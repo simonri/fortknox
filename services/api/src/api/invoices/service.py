@@ -674,3 +674,32 @@ async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
   of drafts updated and never raises."""
   raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")
+
+
+async def resolve_supplier_settlement_side(session: AsyncSession, company_id: Any, supplier_invoice_id: str) -> dict[str, str]:
+  """src/lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide: which voucher line settles the supplier
+  invoice, `{side: 'ap_debit' | 'bank_credit', accountPrefix: '244' | '19', entrySide: 'debit' | 'credit'}` from the
+  supplier_invoice_settlement_side RPC; a failed or unknown answer is logged and falls back to AP_DEBIT_SIDE
+  ({side: 'ap_debit', accountPrefix: '244', entrySide: 'debit'}). Stub (PLAN 4.10), needed by purchasing.api.01
+  (GET /supplier-invoices/{id}/voucher-candidates)."""
+  raise PortStub("src/lib/invoices/supplier-settlement-side.ts:resolveSupplierSettlementSide")
+
+
+async def find_matching_vouchers_for_supplier_invoice(
+  session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], options: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+  """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice: the posted verifikat that
+  carry the invoice's settlement side and could be its payment, ranked (exact amount + supplier, exact, fuzzy ±1%
+  capped at 500 SEK, date proximity). `options` {limit?, dateWindowDays?, settlementSide?}. Stub (PLAN 4.10), needed by
+  purchasing.api.01 (GET /supplier-invoices/{id}/voucher-candidates)."""
+  raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:findMatchingVouchersForSupplierInvoice")
+
+
+async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/supplier-voucher-matching.ts linkSupplierInvoiceToVoucher: settle the supplier invoice against an
+  existing posted verifikat through the link_supplier_invoice_to_voucher RPC (`params` {supplierInvoiceId,
+  journalEntryId, notes?}), then emit supplier_invoice.paid when settled, anchor its document and auto-reconcile the
+  paying bank row. `{ok: True, result: {invoiceStatus, paidAmount, remainingAmount, paymentAmount, paymentId,
+  journalEntryId, reconciledTransactionId}}` or `{ok: False, code: 'LINK_SI_VOUCHER_*', details?}`. Stub (PLAN 4.10),
+  needed by purchasing.api.01 (POST /supplier-invoices/{id}/link-to-voucher)."""
+  raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher")

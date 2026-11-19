@@ -11010,6 +11010,756 @@
         ]
       }
     },
+    "/supplier-invoices/exists": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Check whether a supplier invoice number exists",
+        "description": "Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:\n(company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',\n'reversed'). The create route's structured 409 stays the authoritative backstop.",
+        "operationId": "supplier_invoice_exists",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/lifecycle": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Supplier invoice lifecycle stages",
+        "description": "The derived lifecycle stage per invoice (Inkommen \u2192 Avst\u00e4md) plus counts per stage: the Ink\u00f6p pipeline bar and\nthe invoice page's flow strip.",
+        "operationId": "supplier_invoice_lifecycle",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/payment-batches/preview": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Preview a supplier payment batch",
+        "description": "Which of the selected invoices are eligible (per-line defaults, payee, reference, warnings), which are excluded\nand why, and whether the company's own bank details (the pain.001 debtor) are complete. The same evaluation as\ncreate, so the preview never promises what create would refuse. requireWrite matches create.",
+        "operationId": "preview_payment_batch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/payment-batches": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "List supplier payment batches",
+        "description": "Settlement progress is derived from the live invoice rows (never stored): settled = remaining_amount at or under\nthe \u00f6re epsilon. Active (created) batches carry their member invoice ids, for the list page's \"I betalfil\" chips.",
+        "operationId": "list_payment_batches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Create a supplier payment batch",
+        "description": "Snapshot payee + reference + amount per invoice and mint the pain.001 MsgId. Books nothing, settles nothing; the\nclient downloads the file from GET /payment-batches/{id}/file afterwards.",
+        "operationId": "create_payment_batch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/supplier-invoices/payment-batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Get a supplier payment batch",
+        "description": "The batch row plus its items joined to the live invoice state (status + remaining).",
+        "operationId": "get_payment_batch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/payment-batches/{batch_id}/cancel": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Cancel a supplier payment batch",
+        "description": "Compare-and-set on status='created': of two racing cancels exactly one wins, the other gets ALREADY_CANCELLED.\nA file already uploaded to the bank is not recalled by this.",
+        "operationId": "cancel_payment_batch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/payment-batches/{batch_id}/file": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Download a supplier payment batch file",
+        "description": "The file regenerates deterministically from the stored batch and item rows (msg_id and created_at were fixed at\ncreation), so every download is byte-identical. requireWrite: the download stamps file_generated_at and bumps\ndownload_count. Per BFL the file is r\u00e4kenskapsinformation for the payments it initiates.",
+        "operationId": "download_payment_batch_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/voucher-candidates": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Voucher candidates for a supplier invoice",
+        "description": "The candidates the mark-paid dialog's \"Befintlig verifikation\" tab suggests, with the side that was searched so\nthe dialog words its intro and empty state from it.",
+        "operationId": "voucher_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/link-to-voucher": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Link a supplier invoice to a verifikat",
+        "description": "Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its\nsettlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a\nsupplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused\n(LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).",
+        "operationId": "link_to_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expense-claims": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "List expense claims",
+        "operationId": "list_expense_claims",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Register an expense claim",
+        "description": "Register an utl\u00e4gg and post its verifikat (shared with the v1 operation expense-claims.create and\ngnubok_create_expense_claim).",
+        "operationId": "create_expense_claim",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/expense-claims/payouts": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "List expense payout batches",
+        "operationId": "list_payouts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Record an expense payout",
+        "description": "Record that one person was paid back for their claims (shared with expense-claims.record-payout and\ngnubok_record_expense_payout).",
+        "operationId": "create_payout",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/expense-claims/{claim_id}": {
+      "delete": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Delete an expense claim",
+        "description": "Remove an unpaid utl\u00e4gg. Its verifikat is reversed with a storno entry, never deleted (BFL 5 kap 5 \u00a7).",
+        "operationId": "delete_expense_claim",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Claim Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expense-claims/suggest-template": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Suggest expense templates",
+        "description": "The AI fallback of the expense template chooser: ranks the caller's candidate templates for a description the\nkeyword lists have never seen. An empty result is a valid answer, never an error.",
+        "operationId": "suggest_template",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/mileage/trips": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "List mileage trips",
+        "operationId": "list_trips",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Create a mileage trip",
+        "operationId": "create_trip",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/mileage/trips/{trip_id}": {
+      "patch": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Update a draft mileage trip",
+        "operationId": "update_trip",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Delete a draft mileage trip",
+        "operationId": "delete_trip",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mileage/book": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Book a mileage period",
+        "operationId": "book_mileage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/mileage/salary-push": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Push mileage to a salary run",
+        "operationId": "salary_push",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/mileage/export": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Export the k\u00f6rjournal as CSV",
+        "description": "K\u00f6rjournal CSV (Skatteverket audit underlag). The validated dates are also what the filename is built from, so\nnothing user-controlled reaches the header unchecked.",
+        "operationId": "export_trips",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/mileage/distance": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Suggest a driving distance",
+        "description": "Proxies the OSM lookups server-side: the user's addresses never reach Nominatim/OSRM from their own browser. The\nsandbox guard keeps demo traffic off the public OSM budget.",
+        "operationId": "mileage_distance_suggestion",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/articles": {
       "get": {
         "tags": [

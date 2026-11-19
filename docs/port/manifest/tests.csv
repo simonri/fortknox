@@ -218,7 +218,7 @@ src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,bank
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,9,222,done,cases 9/9 (test_open_banking_health_probe.py)
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,banking,25,687,done,cases 25/25 (test_open_banking_sync.py: run_bank_sync with sync_account_transactions and the entitlement read faked as in the TS; the fake timers are an injected clock and a short report deadline)
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
-src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,
+src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,cases 0/n: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,todo,
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,8,168,todo,
@@ -330,10 +330,10 @@ src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,10
 src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,6,194,todo,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,8,197,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,131,todo,
-src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,todo,
-src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,
-src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,
-src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,
+src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
 src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
 src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)
@@ -448,22 +448,22 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test
 src/app/api/skills/__tests__/routes.test.ts,test,agent,36,264,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,17,352,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
-src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,todo,
-src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,todo,
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,todo,
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,todo,
-src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,todo,
-src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,todo,
-src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,todo,
-src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,todo,
-src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,3,106,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,285,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,296,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,23,917,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,16,373,todo,
-src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,todo,
-src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,todo,
-src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,todo,
+src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,todo,cases 0/n: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
+src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,todo,"cases 0/n: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
+src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,todo,cases 0/n: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,3,106,done,cases 3/3 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,285,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,296,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,23,917,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,16,373,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,done,cases 4/4 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
+src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,todo,cases 0/n: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py

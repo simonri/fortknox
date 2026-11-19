@@ -13,7 +13,7 @@ The rules live in api.expenses.claim_actions, shared with the v1 operations and 
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from starlette.responses import JSONResponse, Response
 
 from api.agent import service as agent_service
@@ -29,8 +29,7 @@ from api.companies.capabilities import require_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.expenses import claim_actions, claims_service
 from api.expenses.claim_actions import ExpenseOperationContext
-
-router = APIRouter(tags=["expense-claims"])
+from api.expenses.router import router
 
 
 def _ctx(ctx: RouteContext) -> ExpenseOperationContext:

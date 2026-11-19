@@ -127,6 +127,8 @@ import type {
   BokslutReadinessResponses,
   BookedCoverageData,
   BookedCoverageResponses,
+  BookMileageData,
+  BookMileageResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -143,6 +145,9 @@ import type {
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  CancelPaymentBatchData,
+  CancelPaymentBatchErrors,
+  CancelPaymentBatchResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -197,6 +202,8 @@ import type {
   CreateDimensionValueData,
   CreateDimensionValueErrors,
   CreateDimensionValueResponses,
+  CreateExpenseClaimData,
+  CreateExpenseClaimResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
   CreateJournalEntryData,
@@ -207,6 +214,10 @@ import type {
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
+  CreatePaymentBatchData,
+  CreatePaymentBatchResponses,
+  CreatePayoutData,
+  CreatePayoutResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -214,6 +225,8 @@ import type {
   CreateSupplierResponses,
   CreateTransactionData,
   CreateTransactionResponses,
+  CreateTripData,
+  CreateTripResponses,
   CreateVersionData,
   CreateVersionErrors,
   CreateVersionResponses,
@@ -260,6 +273,9 @@ import type {
   DeleteDocumentData,
   DeleteDocumentErrors,
   DeleteDocumentResponses,
+  DeleteExpenseClaimData,
+  DeleteExpenseClaimErrors,
+  DeleteExpenseClaimResponses,
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
@@ -279,6 +295,9 @@ import type {
   DeleteTransactionData,
   DeleteTransactionErrors,
   DeleteTransactionResponses,
+  DeleteTripData,
+  DeleteTripErrors,
+  DeleteTripResponses,
   DepreciationCommitData,
   DepreciationCommitErrors,
   DepreciationCommitResponses,
@@ -310,6 +329,9 @@ import type {
   DocumentTextData,
   DocumentTextErrors,
   DocumentTextResponses,
+  DownloadPaymentBatchFileData,
+  DownloadPaymentBatchFileErrors,
+  DownloadPaymentBatchFileResponses,
   DuplicatePaymentCheckData,
   DuplicatePaymentCheckErrors,
   DuplicatePaymentCheckResponses,
@@ -338,6 +360,8 @@ import type {
   ExportCustomersResponses,
   ExportSuppliersData,
   ExportSuppliersResponses,
+  ExportTripsData,
+  ExportTripsResponses,
   ExtensionCatalogData,
   ExtensionCatalogErrors,
   ExtensionCatalogResponses,
@@ -385,6 +409,9 @@ import type {
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetPaymentBatchData,
+  GetPaymentBatchErrors,
+  GetPaymentBatchResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -446,6 +473,9 @@ import type {
   LinkJournalEntryErrors,
   LinkJournalEntryResponses,
   LinkResponses,
+  LinkToVoucherData,
+  LinkToVoucherErrors,
+  LinkToVoucherResponses,
   ListAccountsData,
   ListAccountsResponses,
   ListAccrualsData,
@@ -487,6 +517,8 @@ import type {
   ListDocumentsResponses,
   ListEventsData,
   ListEventsResponses,
+  ListExpenseClaimsData,
+  ListExpenseClaimsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
   ListJournalEntriesData,
@@ -500,6 +532,10 @@ import type {
   ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
+  ListPaymentBatchesData,
+  ListPaymentBatchesResponses,
+  ListPayoutsData,
+  ListPayoutsResponses,
   ListRulesData,
   ListRulesResponses,
   ListSignoffsData,
@@ -511,6 +547,8 @@ import type {
   ListTeamMembersResponses,
   ListTransactionsData,
   ListTransactionsResponses,
+  ListTripsData,
+  ListTripsResponses,
   ListUserCompanyBankConnectionsData,
   ListUserCompanyBankConnectionsResponses,
   ListVersionsData,
@@ -566,6 +604,8 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  MileageDistanceSuggestionData,
+  MileageDistanceSuggestionResponses,
   MoveTransactionCashAccountData,
   MoveTransactionCashAccountErrors,
   MoveTransactionCashAccountResponses,
@@ -612,6 +652,8 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewPaymentBatchData,
+  PreviewPaymentBatchResponses,
   PromoteData,
   PromoteResponses,
   PromoteUndoData,
@@ -709,6 +751,8 @@ import type {
   RevokeTeamInviteResponses,
   RotRutSignalData,
   RotRutSignalResponses,
+  SalaryPushData,
+  SalaryPushResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
   SearchDocumentsData,
@@ -740,6 +784,12 @@ import type {
   SuggestCategoriesResponses,
   SuggestData,
   SuggestResponses,
+  SuggestTemplateData,
+  SuggestTemplateResponses,
+  SupplierInvoiceExistsData,
+  SupplierInvoiceExistsResponses,
+  SupplierInvoiceLifecycleData,
+  SupplierInvoiceLifecycleResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   TaggingApplyData,
@@ -837,6 +887,9 @@ import type {
   UpdateTransactionTitleData,
   UpdateTransactionTitleErrors,
   UpdateTransactionTitleResponses,
+  UpdateTripData,
+  UpdateTripErrors,
+  UpdateTripResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
   UploadDocumentData,
@@ -849,6 +902,9 @@ import type {
   VacationYearBasisResponses,
   VersionData,
   VersionResponses,
+  VoucherCandidatesData,
+  VoucherCandidatesErrors,
+  VoucherCandidatesResponses,
   WorklistBadgesData,
   WorklistBadgesErrors,
   WorklistBadgesResponses,
@@ -6682,6 +6738,439 @@ export const exportSuppliers = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/export/suppliers",
+    ...options,
+  });
+
+/**
+ * Check whether a supplier invoice number exists
+ *
+ * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
+ * (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
+ * 'reversed'). The create route's structured 409 stays the authoritative backstop.
+ */
+export const supplierInvoiceExists = <ThrowOnError extends boolean = false>(
+  options?: Options<SupplierInvoiceExistsData, ThrowOnError>,
+): RequestResult<SupplierInvoiceExistsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SupplierInvoiceExistsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/exists",
+    ...options,
+  });
+
+/**
+ * Supplier invoice lifecycle stages
+ *
+ * The derived lifecycle stage per invoice (Inkommen → Avstämd) plus counts per stage: the Inköp pipeline bar and
+ * the invoice page's flow strip.
+ */
+export const supplierInvoiceLifecycle = <ThrowOnError extends boolean = false>(
+  options?: Options<SupplierInvoiceLifecycleData, ThrowOnError>,
+): RequestResult<SupplierInvoiceLifecycleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SupplierInvoiceLifecycleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/lifecycle",
+    ...options,
+  });
+
+/**
+ * Preview a supplier payment batch
+ *
+ * Which of the selected invoices are eligible (per-line defaults, payee, reference, warnings), which are excluded
+ * and why, and whether the company's own bank details (the pain.001 debtor) are complete. The same evaluation as
+ * create, so the preview never promises what create would refuse. requireWrite matches create.
+ */
+export const previewPaymentBatch = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewPaymentBatchData, ThrowOnError>,
+): RequestResult<PreviewPaymentBatchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewPaymentBatchResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches/preview",
+    ...options,
+  });
+
+/**
+ * List supplier payment batches
+ *
+ * Settlement progress is derived from the live invoice rows (never stored): settled = remaining_amount at or under
+ * the öre epsilon. Active (created) batches carry their member invoice ids, for the list page's "I betalfil" chips.
+ */
+export const listPaymentBatches = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPaymentBatchesData, ThrowOnError>,
+): RequestResult<ListPaymentBatchesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPaymentBatchesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches",
+    ...options,
+  });
+
+/**
+ * Create a supplier payment batch
+ *
+ * Snapshot payee + reference + amount per invoice and mint the pain.001 MsgId. Books nothing, settles nothing; the
+ * client downloads the file from GET /payment-batches/{id}/file afterwards.
+ */
+export const createPaymentBatch = <ThrowOnError extends boolean = false>(
+  options?: Options<CreatePaymentBatchData, ThrowOnError>,
+): RequestResult<CreatePaymentBatchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreatePaymentBatchResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches",
+    ...options,
+  });
+
+/**
+ * Get a supplier payment batch
+ *
+ * The batch row plus its items joined to the live invoice state (status + remaining).
+ */
+export const getPaymentBatch = <ThrowOnError extends boolean = false>(
+  options: Options<GetPaymentBatchData, ThrowOnError>,
+): RequestResult<
+  GetPaymentBatchResponses,
+  GetPaymentBatchErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPaymentBatchResponses,
+    GetPaymentBatchErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches/{batch_id}",
+    ...options,
+  });
+
+/**
+ * Cancel a supplier payment batch
+ *
+ * Compare-and-set on status='created': of two racing cancels exactly one wins, the other gets ALREADY_CANCELLED.
+ * A file already uploaded to the bank is not recalled by this.
+ */
+export const cancelPaymentBatch = <ThrowOnError extends boolean = false>(
+  options: Options<CancelPaymentBatchData, ThrowOnError>,
+): RequestResult<
+  CancelPaymentBatchResponses,
+  CancelPaymentBatchErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelPaymentBatchResponses,
+    CancelPaymentBatchErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches/{batch_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Download a supplier payment batch file
+ *
+ * The file regenerates deterministically from the stored batch and item rows (msg_id and created_at were fixed at
+ * creation), so every download is byte-identical. requireWrite: the download stamps file_generated_at and bumps
+ * download_count. Per BFL the file is räkenskapsinformation for the payments it initiates.
+ */
+export const downloadPaymentBatchFile = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadPaymentBatchFileData, ThrowOnError>,
+): RequestResult<
+  DownloadPaymentBatchFileResponses,
+  DownloadPaymentBatchFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadPaymentBatchFileResponses,
+    DownloadPaymentBatchFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/payment-batches/{batch_id}/file",
+    ...options,
+  });
+
+/**
+ * Voucher candidates for a supplier invoice
+ *
+ * The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
+ * the dialog words its intro and empty state from it.
+ */
+export const voucherCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<VoucherCandidatesData, ThrowOnError>,
+): RequestResult<
+  VoucherCandidatesResponses,
+  VoucherCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    VoucherCandidatesResponses,
+    VoucherCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/voucher-candidates",
+    ...options,
+  });
+
+/**
+ * Link a supplier invoice to a verifikat
+ *
+ * Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
+ * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+ * supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
+ * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).
+ */
+export const linkToVoucher = <ThrowOnError extends boolean = false>(
+  options: Options<LinkToVoucherData, ThrowOnError>,
+): RequestResult<LinkToVoucherResponses, LinkToVoucherErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    LinkToVoucherResponses,
+    LinkToVoucherErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/link-to-voucher",
+    ...options,
+  });
+
+/**
+ * List expense claims
+ */
+export const listExpenseClaims = <ThrowOnError extends boolean = false>(
+  options?: Options<ListExpenseClaimsData, ThrowOnError>,
+): RequestResult<ListExpenseClaimsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListExpenseClaimsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims",
+    ...options,
+  });
+
+/**
+ * Register an expense claim
+ *
+ * Register an utlägg and post its verifikat (shared with the v1 operation expense-claims.create and
+ * gnubok_create_expense_claim).
+ */
+export const createExpenseClaim = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateExpenseClaimData, ThrowOnError>,
+): RequestResult<CreateExpenseClaimResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateExpenseClaimResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims",
+    ...options,
+  });
+
+/**
+ * List expense payout batches
+ */
+export const listPayouts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPayoutsData, ThrowOnError>,
+): RequestResult<ListPayoutsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListPayoutsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims/payouts",
+    ...options,
+  });
+
+/**
+ * Record an expense payout
+ *
+ * Record that one person was paid back for their claims (shared with expense-claims.record-payout and
+ * gnubok_record_expense_payout).
+ */
+export const createPayout = <ThrowOnError extends boolean = false>(
+  options?: Options<CreatePayoutData, ThrowOnError>,
+): RequestResult<CreatePayoutResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreatePayoutResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims/payouts",
+    ...options,
+  });
+
+/**
+ * Delete an expense claim
+ *
+ * Remove an unpaid utlägg. Its verifikat is reversed with a storno entry, never deleted (BFL 5 kap 5 §).
+ */
+export const deleteExpenseClaim = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteExpenseClaimData, ThrowOnError>,
+): RequestResult<
+  DeleteExpenseClaimResponses,
+  DeleteExpenseClaimErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteExpenseClaimResponses,
+    DeleteExpenseClaimErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims/{claim_id}",
+    ...options,
+  });
+
+/**
+ * Suggest expense templates
+ *
+ * The AI fallback of the expense template chooser: ranks the caller's candidate templates for a description the
+ * keyword lists have never seen. An empty result is a valid answer, never an error.
+ */
+export const suggestTemplate = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestTemplateData, ThrowOnError>,
+): RequestResult<SuggestTemplateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SuggestTemplateResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/expense-claims/suggest-template",
+    ...options,
+  });
+
+/**
+ * List mileage trips
+ */
+export const listTrips = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTripsData, ThrowOnError>,
+): RequestResult<ListTripsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListTripsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/trips",
+    ...options,
+  });
+
+/**
+ * Create a mileage trip
+ */
+export const createTrip = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateTripData, ThrowOnError>,
+): RequestResult<CreateTripResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateTripResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/trips",
+    ...options,
+  });
+
+/**
+ * Delete a draft mileage trip
+ */
+export const deleteTrip = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteTripData, ThrowOnError>,
+): RequestResult<DeleteTripResponses, DeleteTripErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteTripResponses,
+    DeleteTripErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/trips/{trip_id}",
+    ...options,
+  });
+
+/**
+ * Update a draft mileage trip
+ */
+export const updateTrip = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateTripData, ThrowOnError>,
+): RequestResult<UpdateTripResponses, UpdateTripErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateTripResponses,
+    UpdateTripErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/trips/{trip_id}",
+    ...options,
+  });
+
+/**
+ * Book a mileage period
+ */
+export const bookMileage = <ThrowOnError extends boolean = false>(
+  options?: Options<BookMileageData, ThrowOnError>,
+): RequestResult<BookMileageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BookMileageResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/mileage/book",
+      ...options,
+    },
+  );
+
+/**
+ * Push mileage to a salary run
+ */
+export const salaryPush = <ThrowOnError extends boolean = false>(
+  options?: Options<SalaryPushData, ThrowOnError>,
+): RequestResult<SalaryPushResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SalaryPushResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/salary-push",
+    ...options,
+  });
+
+/**
+ * Export the körjournal as CSV
+ *
+ * Körjournal CSV (Skatteverket audit underlag). The validated dates are also what the filename is built from, so
+ * nothing user-controlled reaches the header unchecked.
+ */
+export const exportTrips = <ThrowOnError extends boolean = false>(
+  options?: Options<ExportTripsData, ThrowOnError>,
+): RequestResult<ExportTripsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ExportTripsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/export",
+    ...options,
+  });
+
+/**
+ * Suggest a driving distance
+ *
+ * Proxies the OSM lookups server-side: the user's addresses never reach Nominatim/OSRM from their own browser. The
+ * sandbox guard keeps demo traffic off the public OSM budget.
+ */
+export const mileageDistanceSuggestion = <ThrowOnError extends boolean = false>(
+  options?: Options<MileageDistanceSuggestionData, ThrowOnError>,
+): RequestResult<MileageDistanceSuggestionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    MileageDistanceSuggestionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/mileage/distance",
     ...options,
   });
 

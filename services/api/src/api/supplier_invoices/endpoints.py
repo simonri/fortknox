@@ -4,6 +4,7 @@ order: the static paths before /supplier-invoices/{id}, which would otherwise ta
 from api.supplier_invoices import (
   lookup_endpoints,  # noqa: F401 - registers /exists and /lifecycle
   payment_batch_endpoints,  # noqa: F401 - registers the /payment-batches routes
+  voucher_link_endpoints,  # noqa: F401 - registers /{id}/voucher-candidates and /{id}/link-to-voucher (after the static paths)
 )
 from api.supplier_invoices.router import router
 

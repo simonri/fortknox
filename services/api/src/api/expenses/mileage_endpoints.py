@@ -15,7 +15,7 @@ A booked trip is körjournal underlag for its verifikat: immutable and undeletab
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -37,9 +37,8 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.expenses import mileage_distance, mileage_service
 from api.expenses.mileage_csv import mileage_trips_to_csv
+from api.expenses.router import router
 from api.onboarding import service as onboarding_service
-
-router = APIRouter(tags=["mileage"])
 
 _ISO_DATE = js_re(ISO_DATE_RE)
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
