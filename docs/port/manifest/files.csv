@@ -6158,17 +6158,17 @@ tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,api,741,assets,assets.test
 tests/pg/assets.pg.test.ts,pg_test,api,677,assets,assets.tests.01,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,api,363,agent,agent.tests.01,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,api,675,purchasing,purchasing.tests.01,todo,
-tests/pg/bank-account-selection.pg.test.ts,pg_test,api,464,banking,banking.tests.01,todo,
-tests/pg/bank-booking-context.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
-tests/pg/bank-callback-finalization.pg.test.ts,pg_test,api,254,banking,banking.tests.01,todo,
-tests/pg/bank-consent-erasure.pg.test.ts,pg_test,api,118,banking,banking.tests.01,todo,
-tests/pg/bank-disconnect.pg.test.ts,pg_test,api,190,banking,banking.tests.01,todo,
-tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,233,banking,banking.tests.01,todo,
+tests/pg/bank-account-selection.pg.test.ts,pg_test,api,464,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_account_selection.py
+tests/pg/bank-booking-context.pg.test.ts,pg_test,api,279,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_booking_context.py
+tests/pg/bank-callback-finalization.pg.test.ts,pg_test,api,254,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py
+tests/pg/bank-consent-erasure.pg.test.ts,pg_test,api,118,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_consent_erasure.py
+tests/pg/bank-disconnect.pg.test.ts,pg_test,api,190,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_disconnect.py
+tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,233,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_ingest_route.py
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,128,reconciliation,reconciliation.tests.01,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9 (it.each per kind: 9 guard parametrizations run, the viewer 42501 from the guard's lock_cash_account_company; the 8 that promote, both races included, needs_stub api.cash_accounts.service.promote_psd2_cash_account)"
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,191,documents,documents.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
 tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
-tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,todo,
-tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
+tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_supersede.py
+tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_sync_result.py
 tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 3/4 (dropped: RLS on with no policies, PLAN 4.1 step 4)"
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,307,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8 (the tests row was closed when it was ported; this closes the file row to match)
@@ -6182,10 +6182,10 @@ tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,api,336,platform,platform.tes
 tests/pg/brands.pg.test.ts,pg_test,api,237,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
 tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,api,219,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,api,240,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_mixed_currency.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
-tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,api,198,banking,banking.tests.01,todo,
-tests/pg/bulk-book-transactions.pg.test.ts,pg_test,api,527,banking,banking.tests.01,todo,
+tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,api,198,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bulk_book_transactions.py (TestBulkBookTransactionsServiceActor)
+tests/pg/bulk-book-transactions.pg.test.ts,pg_test,api,527,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bulk_book_transactions.py
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,api,255,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
-tests/pg/cash-account-promotion.pg.test.ts,pg_test,api,317,banking,banking.tests.01,todo,
+tests/pg/cash-account-promotion.pg.test.ts,pg_test,api,317,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_cash_account_promotion.py
 tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,api,418,banking,banking.tests.02,done,ported early by banking.api.05: services/api/src/api/tests/banking/test_pg_cash_account_twin_heal.py
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,api,307,banking,banking.tests.02,todo,
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,api,347,banking,banking.tests.02,todo,

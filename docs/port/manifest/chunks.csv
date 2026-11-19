@@ -315,7 +315,7 @@ agent.tests.01,agent,tests,6,13,1894,tests/pg/agent-atom-registry.pg.test.ts,tes
 arkiv.tests.01,arkiv,tests,6,8,691,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,todo,
 assets.tests.01,assets,tests,3,4,1904,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,todo,
 auth.tests.01,auth,tests,0,13,2355,tests/pg/account-deletion-rpcs.pg.test.ts,tests/proxy.test.ts,done,13 of 13 file rows closed; cases 88/104 (16 dropped: roles/grants/RLS under PLAN 4.1 step 4 and the Supabase-env proxy guard); 10 proxy cases needs_stub on tenancy's white-label guard
-banking.tests.01,banking,tests,2,11,3094,tests/pg/bank-account-selection.pg.test.ts,tests/pg/cash-account-promotion.pg.test.ts,todo,
+banking.tests.01,banking,tests,2,11,3094,tests/pg/bank-account-selection.pg.test.ts,tests/pg/cash-account-promotion.pg.test.ts,done,"all 11 file rows closed: 163 of 165 counted cases ported (2 consent-erasure grant/RLS cases dropped), 2 strict xfails, the bank-disconnect suite needs_stub on mcp's RPC"
 banking.tests.02,banking,tests,2,13,3433,tests/pg/cash-account-twin-heal.pg.test.ts,tests/pg/transaction-assistant-reads.pg.test.ts,todo,
 banking.tests.03,banking,tests,2,6,1395,tests/pg/transaction_voucher_links.pg.test.ts,tests/pg/transactions-transaction-method.pg.test.ts,todo,
 billing.tests.01,billing,tests,5,2,245,tests/pg/self-billing-invoice.pg.test.ts,tests/pg/trial-suppression-byra.pg.test.ts,todo,
