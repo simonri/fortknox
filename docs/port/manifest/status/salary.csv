@@ -101,3 +101,71 @@ stubs,api.salary.service.payee_account_parts,done,ported: services/api/src/api/s
 stubs,api.salary.service.lookup_bic_by_clearing,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.lookup_bic_by_bank_name,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
 events,salary_run.approval_reverted,done,emitted by services/api/src/api/salary/run_status_recall.py unapprove_salary_run (POST /salary/runs/{run_id}/unapprove)
+files,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+routes,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+files,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
+routes,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
+files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
+routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
+files,src/app/api/salary/runs/[id]/approve/route.ts,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
+routes,src/app/api/salary/runs/[id]/approve/route.ts,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
+files,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
+routes,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
+files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
+routes,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
+files,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
+routes,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
+files,src/app/api/salary/runs/[id]/employees/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+routes,src/app/api/salary/runs/[id]/employees/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+routes,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
+routes,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
+files,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,todo,salary.api.01 second pass: waits on payment/bank-list (salary.api.05)
+routes,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,todo,salary.api.01 second pass: waits on payment/bank-list (salary.api.05)
+files,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,todo,"salary.api.01 second pass: waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint)"
+routes,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,todo,"salary.api.01 second pass: waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint)"
+files,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity)"
+routes,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity)"
+files,src/app/api/salary/runs/[id]/payment/pain001/route.ts,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity)"
+routes,src/app/api/salary/runs/[id]/payment/pain001/route.ts,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity)"
+files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+files,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
+routes,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
+files,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
+routes,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
+files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
+routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
+files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
+tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
+files,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
+tests,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
+files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
+tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
+files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
+tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
+tests,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
+tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
+files,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
+tests,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
+files,src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,todo,ported with its route (waits on payment/bank-list (salary.api.05))
+tests,src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,todo,ported with its route (waits on payment/bank-list (salary.api.05))
+files,src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint))"
+tests,src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint))"
+files,src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity))"
+tests,src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity))"
+files,src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity))"
+tests,src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity))"
+files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
+tests,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
+files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
+tests,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
+files,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
+tests,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
