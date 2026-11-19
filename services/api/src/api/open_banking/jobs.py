@@ -130,8 +130,12 @@ async def run_health_probe(session: AsyncSession, ctx: CronContext) -> dict[str,
       except DBAPIError as e:
         ctx.log.error("failed to mark probed-dead connections as expired", error=str(e.orig), connectionIds=group_ids)  # noqa: TRY400
         continue
+      # The TS's expiry UPDATE and the notification stamp were committed on their own: commit per group so a later
+      # group's failure (or the run's end) cannot undo an expiry whose e-mail has already gone out.
+      await session.commit()
       first = group[0]
       await send_consent_expiry_notification(session, first, 0, True, base_url)
+      await session.commit()
       ctx.log.info("health probe found a dead session", connectionIds=group_ids, sharedAcrossCompanies=len(group) > 1, bankName=first["bank_name"])
       probe_results.extend({"connectionId": str(c["id"]), "bankName": c["bank_name"]} for c in group)
     except Exception as err:

@@ -127,22 +127,26 @@ async def _handle_denial(session: AsyncSession, error: str, error_description: s
           error_description=error_description,
         )
         # Each write was its own committed call in the TS; a failed one is logged and the denial still redirects.
-        async with session.begin_nested():
-          if pending["status"] == "pending":
-            # A fresh connect that never became a connection: delete the row instead of parking it in 'error'.
-            await session.execute(
-              text("DELETE FROM bank_connections WHERE id = :id AND company_id = :c AND oauth_state = :s AND status = 'pending'"),
-              {"id": pending["id"], "c": pending["company_id"], "s": state},
-            )
-          else:
-            # Reconnect of an established connection: keep the row and surface the failure on it; a session expiry
-            # during authorization itself is 'expired' so the panel offers the reconnect.
-            expiry = bool(_SESSION_EXPIRY.search(f"{error} {error_description or ''}"))
-            await session.execute(
-              text("""UPDATE bank_connections SET status = :st, error_message = :m, oauth_state = NULL
-                       WHERE id = :id AND company_id = :c AND oauth_state = :s AND status IN ('pending','expired','error')"""),
-              {"st": "expired" if expiry else "error", "m": user_message, "id": pending["id"], "c": pending["company_id"], "s": state},
-            )
+        try:
+          async with session.begin_nested():
+            if pending["status"] == "pending":
+              # A fresh connect that never became a connection: delete the row instead of parking it in 'error'.
+              await session.execute(
+                text("DELETE FROM bank_connections WHERE id = :id AND company_id = :c AND oauth_state = :s AND status = 'pending'"),
+                {"id": pending["id"], "c": pending["company_id"], "s": state},
+              )
+            else:
+              # Reconnect of an established connection: keep the row and surface the failure on it; a session expiry
+              # during authorization itself is 'expired' so the panel offers the reconnect.
+              expiry = bool(_SESSION_EXPIRY.search(f"{error} {error_description or ''}"))
+              await session.execute(
+                text("""UPDATE bank_connections SET status = :st, error_message = :m, oauth_state = NULL
+                         WHERE id = :id AND company_id = :c AND oauth_state = :s AND status IN ('pending','expired','error')"""),
+                {"st": "expired" if expiry else "error", "m": user_message, "id": pending["id"], "c": pending["company_id"], "s": state},
+              )
+        except DBAPIError as write_error:
+          # supabase-js returned {error} without throwing: the emit and the detailed redirect still happen.
+          log.error("[enable-banking] Failed to clean up pending bank connection:", error=str(write_error))  # noqa: TRY400
         await session.commit()
         await _emit(
           session,

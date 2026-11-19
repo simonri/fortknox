@@ -734,6 +734,22 @@ class TestBankDenial:
     assert "bank_connection.consent_denied" in h.emitted_types()
     assert h.calls["create"] == []
 
+  async def test_still_emits_and_redirects_in_detail_when_the_cleanup_write_fails(
+    self, h: Harness, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Not ported from the TS: supabase-js's .delete() returned {error} without throwing, so a failed cleanup write
+    still left the audit event and the detailed redirect to the initiating origin."""
+    from api.open_banking import callback as callback_module
+
+    real_text = callback_module.text
+    monkeypatch.setattr(callback_module, "text", lambda sql: real_text(sql.replace("DELETE FROM bank_connections", "DELETE FROM no_such_bank_connections")))
+    await h.update_pending(status="pending", oauth_origin="https://books.partner.example")
+    res, _ = await complete(client, {"error": "access_denied", "state": "valid-state", "error_description": "cancelled"})
+    url = urlsplit(location(res))
+    assert f"{url.scheme}://{url.netloc}" == "https://books.partner.example"
+    assert query_of(location(res))["bank_error_code"] == "access_denied"
+    assert "bank_connection.consent_denied" in h.emitted_types()
+
   async def test_keeps_an_established_connection_expired_when_the_bank_reports_session_expiry(self, h: Harness, client: httpx.AsyncClient) -> None:
     await h.update_pending(status="expired")
     await complete(client, {"error": "session_expired", "state": "valid-state"})

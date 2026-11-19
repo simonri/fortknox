@@ -49,12 +49,16 @@ async def send_consent_expiry_notification(
     if not email_service.is_configured():
       return
 
-    email = (await session.execute(text("SELECT email FROM users WHERE id = :u"), {"u": connection["user_id"]})).scalar_one_or_none()
+    # Each read and the stamp run in their own savepoint: the TS's calls were independent PostgREST requests, so a
+    # failed one must not leave the caller's transaction aborted (the cron commits per probed group).
+    async with session.begin_nested():
+      email = (await session.execute(text("SELECT email FROM users WHERE id = :u"), {"u": connection["user_id"]})).scalar_one_or_none()
     if not email:
       return
-    company_name = (
-      await session.execute(text("SELECT company_name FROM company_settings WHERE company_id = :c"), {"c": connection["company_id"]})
-    ).scalar_one_or_none()
+    async with session.begin_nested():
+      company_name = (
+        await session.execute(text("SELECT company_name FROM company_settings WHERE company_id = :c"), {"c": connection["company_id"]})
+      ).scalar_one_or_none()
 
     data = ConsentExpiryEmailData(
       bank_name=connection["bank_name"],
@@ -72,6 +76,7 @@ async def send_consent_expiry_notification(
         reply_to=get_branding().support_email,
       )
     )
-    await session.execute(text("UPDATE bank_connections SET last_expiry_notification_at = now() WHERE id = :id"), {"id": connection["id"]})
+    async with session.begin_nested():
+      await session.execute(text("UPDATE bank_connections SET last_expiry_notification_at = now() WHERE id = :id"), {"id": connection["id"]})
   except Exception as error:
     log.error("[bank-sync-cron] failed to send consent expiry notification:", error=str(error))  # noqa: TRY400 - logged as the TS console.error did

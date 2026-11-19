@@ -126,3 +126,32 @@ class TestHealthProbe:
     answer(probes, RuntimeError("network"), "dead")
     result = await run(session)
     assert (result["probed"], result["probedDead"]) == (2, 1)
+
+
+class TestHealthProbeCommitsPerGroup:
+  """Not ported from the TS: there each expiry UPDATE and the notification stamp were their own committed request.
+  A database error inside the consent mail must not abort the run's transaction and undo every later expiry."""
+
+  async def test_a_failed_notification_read_does_not_undo_later_groups_expiries(
+    self, session: AsyncSession, company: UUID, user: User, probes: list[Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.open_banking import consent_expiry_notification as notification
+
+    class _Mail:
+      def is_configured(self) -> bool:
+        return True
+
+      async def send_email(self, _options: Any) -> None:
+        return None
+
+    monkeypatch.setattr(notification.settings, "BANK_CONSENT_EXPIRY_EMAILS", "true")
+    monkeypatch.setattr(notification, "get_email_service", lambda: _Mail())
+    real_text = notification.text
+    monkeypatch.setattr(notification, "text", lambda sql: real_text(sql.replace("FROM users", "FROM no_such_users_table")))
+
+    first = await connection(session, company, user, session_id="sess-1")
+    second = await connection(session, company, user, session_id="sess-2")
+    answer(probes, "dead")
+    result = await run(session)
+    assert result["probedDead"] == 2
+    assert [(await row(session, c))["status"] for c in (first, second)] == ["expired", "expired"]
