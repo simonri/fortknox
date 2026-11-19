@@ -660,7 +660,7 @@ function:get_kpi_report_aggregates,function,get_kpi_report_aggregates,reports,py
 function:get_ledger_deep_context,function,get_ledger_deep_context,reports,python_service,sql secdef=f auth=f len=9106 triggers=,todo,
 function:get_ledger_key_evidence,function,get_ledger_key_evidence,reports,python_service,sql secdef=f auth=f len=3744 triggers=,todo,
 function:get_ledger_usage_stats,function,get_ledger_usage_stats,reports,python_service,sql secdef=f auth=f len=8640 triggers=,todo,
-function:get_next_arrival_number,function,get_next_arrival_number,purchasing,python_service,plpgsql secdef=t auth=t len=1055 triggers=,todo,
+function:get_next_arrival_number,function,get_next_arrival_number,purchasing,python_service,plpgsql secdef=t auth=t len=1055 triggers=,done,services/api/src/api/supplier_invoices/service.py get_next_arrival_number
 function:get_observed_parties,function,get_observed_parties,parties,python_service,sql secdef=f auth=f len=5077 triggers=,done,services/api/src/api/parties/observed.py get_observed_parties_rpc (keys with the Python ledger_key; tests: test_observed_parties.py)
 function:get_onboarding_books_summary,function,get_onboarding_books_summary,onboarding,python_service,plpgsql secdef=f auth=f len=2123 triggers=,todo,
 function:get_trial_balance_aggregates,function,get_trial_balance_aggregates,bookkeeping,python_service,plpgsql secdef=f auth=f len=3667 triggers=,done,services/api/src/api/bookkeeping/trial_balance_aggregates.py (ported early by bookkeeping.tests.02; SECURITY INVOKER as the gl_lines tenant guard; exclude-final calls closing's result_closing_entry_ids stub); tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py

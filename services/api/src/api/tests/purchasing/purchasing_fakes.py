@@ -116,7 +116,20 @@ def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
       return 0.25
 
 
+# src/lib/vat/vat-rate-unit.ts normalizeVatRateToFraction
+def normalize_vat_rate_to_fraction(rate: Any) -> float:
+  try:
+    n = float(rate)
+  except (TypeError, ValueError):
+    return 0
+  if n != n or n in (float("inf"), float("-inf")) or n < 0:
+    return 0
+  fraction = n / 100 if n > 1 else n
+  return fraction if fraction <= 1 else 0
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, vat, "normalize_vat_rate_to_fraction", normalize_vat_rate_to_fraction)
   fake_if_stubbed(monkeypatch, vat, "treatment_deducts_input_vat", treatment_deducts_input_vat)
   fake_if_stubbed(monkeypatch, vat, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
   # The request schema imported the two by name.

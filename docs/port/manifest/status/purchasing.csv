@@ -89,27 +89,27 @@ tests,src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,todo,"cases 0/n:
 files,src/app/api/receipt-hunt/run/__tests__/route.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 tests,src/app/api/receipt-hunt/run/__tests__/route.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 files,src/app/api/receipt-hunt/run/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/approve/route.ts,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-tests,src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-files,src/app/api/supplier-invoices/[id]/book/route.ts,todo,not ported yet: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-files,src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,todo,"not ported yet: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-tests,src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,todo,"cases 0/n: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-files,src/app/api/supplier-invoices/[id]/credit/route.ts,todo,"not ported yet: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-files,src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,todo,not ported yet: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+files,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py (cases 17/17)
+tests,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
+files,src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py (cases 15/15)
+tests,src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,done,cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
+files,src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py (cases 5/5)
+tests,src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+files,src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py (cases 5/5)
+tests,src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+files,src/app/api/supplier-invoices/[id]/approve/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py approve_supplier_invoice
+files,src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py (cases 9/9; the it.each rows parametrized)
+tests,src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py
+files,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py supplier_invoice_bank_entered
+files,src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py (cases 11/11)
+tests,src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py
+files,src/app/api/supplier-invoices/[id]/book/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py book_supplier_invoice
+files,src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py (cases 9/9)
+tests,src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py
+files,src/app/api/supplier-invoices/[id]/credit/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py credit_supplier_invoice
+files,src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py (cases 10/10)
+tests,src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py
+files,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py move_supplier_invoice_item_account
 files,src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_voucher_link_routes.py (cases 3/3)
 tests,src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
 files,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py link_to_voucher (invoicing's linkSupplierInvoiceToVoucher is a stub)
@@ -123,29 +123,40 @@ files,src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.
 tests,src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 files,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 files,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
-files,src/app/api/supplier-invoices/[id]/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-tests,src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-files,src/app/api/supplier-invoices/[id]/uncredit/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+files,src/app/api/supplier-invoices/[id]/route.ts,done,services/api/src/api/supplier_invoices/invoice_endpoints.py (get / update / delete_supplier_invoice)
+files,src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py (cases 10/10)
+tests,src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py
+files,src/app/api/supplier-invoices/[id]/uncredit/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py uncredit_supplier_invoice
 files,src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_voucher_link_routes.py (cases 4/4)
 tests,src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
 files,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py voucher_candidates (invoicing's matcher and settlement side are stubs)
-files,src/app/api/supplier-invoices/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
-tests,src/app/api/supplier-invoices/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
-files,src/app/api/supplier-invoices/route.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
+files,src/app/api/supplier-invoices/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py (cases 56/56)
+tests,src/app/api/supplier-invoices/__tests__/route.test.ts,done,cases 56/56 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py
+files,src/app/api/supplier-invoices/route.ts,done,services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice)
 routes,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 routes,src/app/api/receipt-hunt/agent-handoff/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
 routes,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,todo,not ported yet: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
 routes,src/app/api/receipt-hunt/cron/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 routes,src/app/api/receipt-hunt/run/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-routes,src/app/api/supplier-invoices/[id]/approve/route.ts,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-routes,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-routes,src/app/api/supplier-invoices/[id]/book/route.ts,todo,not ported yet: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-routes,src/app/api/supplier-invoices/[id]/credit/route.ts,todo,"not ported yet: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-routes,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,todo,not ported yet: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/[id]/approve/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/book/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/credit/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 routes,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
-routes,src/app/api/supplier-invoices/[id]/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-routes,src/app/api/supplier-invoices/[id]/uncredit/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-routes,src/app/api/supplier-invoices/route.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
+routes,src/app/api/supplier-invoices/[id]/route.ts,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/uncredit/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
+routes,src/app/api/supplier-invoices/route.ts,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
+files,src/lib/supplier-invoices/create.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/create.py
+files,src/lib/supplier-invoices/manage.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/manage.py
+files,src/lib/supplier-invoices/lifecycle.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle.py
+files,src/lib/supplier-invoices/credit.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/credit.py
+files,src/lib/supplier-invoices/credit-note.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/credit_note.py
+files,src/lib/supplier-invoices/book-service.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/book_service.py
+files,src/lib/supplier-invoices/item-account.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/item_account.py
+files,src/lib/expenses/payer.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/payer.py
+files,src/lib/supplier-invoices/credit-target.ts,todo,"partly ported early by purchasing.api.01 (credit_amount, compare_credit_to_invoice, credit_note_from_reading in services/api/src/api/supplier_invoices/credit.py); the pool and resolver stay with purchasing.api.06"
+db_objects,function:get_next_arrival_number,done,services/api/src/api/supplier_invoices/service.py get_next_arrival_number
+stubs,api.supplier_invoices.service.get_next_arrival_number,done,ported: services/api/src/api/supplier_invoices/service.py get_next_arrival_number

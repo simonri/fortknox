@@ -510,16 +510,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
 /api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,271,done,GET/HEAD/PUT/OPTIONS /storage/{path} (services/api/src/api/storage/endpoints.py)
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,58,todo,
-/api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,yes,95,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-/api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,yes,45,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-/api/supplier-invoices/[id]/book,POST,src/app/api/supplier-invoices/[id]/book/route.ts,purchasing,,route_context,yes,36,todo,not ported yet: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-/api/supplier-invoices/[id]/credit,POST,src/app/api/supplier-invoices/[id]/credit/route.ts,purchasing,,route_context,yes,63,todo,"not ported yet: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-/api/supplier-invoices/[id]/items/[itemId],PATCH,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,purchasing,,route_context,yes,40,todo,not ported yet: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+/api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,yes,95,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,yes,45,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/book,POST,src/app/api/supplier-invoices/[id]/book/route.ts,purchasing,,route_context,yes,36,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/credit,POST,src/app/api/supplier-invoices/[id]/credit/route.ts,purchasing,,route_context,yes,63,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/items/[itemId],PATCH,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,purchasing,,route_context,yes,40,done,services/api/src/api/supplier_invoices/action_endpoints.py
 /api/supplier-invoices/[id]/link-to-voucher,POST,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,purchasing,,route_context,yes,64,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 /api/supplier-invoices/[id]/mark-paid/preview,GET,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,purchasing,,route_context,yes,208,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 /api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,yes,434,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
-/api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,yes,190,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-/api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,yes,30,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+/api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,yes,190,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
+/api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,yes,30,done,services/api/src/api/supplier_invoices/action_endpoints.py
 /api/supplier-invoices/[id]/voucher-candidates,GET,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,purchasing,,route_context,yes,68,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 /api/supplier-invoices/exists,GET,src/app/api/supplier-invoices/exists/route.ts,purchasing,,route_context,,49,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
 /api/supplier-invoices/lifecycle,GET,src/app/api/supplier-invoices/lifecycle/route.ts,purchasing,,route_context,,28,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
@@ -528,7 +528,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices/payment-batches/[id],GET,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,purchasing,,route_context,yes,24,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 /api/supplier-invoices/payment-batches/preview,POST,src/app/api/supplier-invoices/payment-batches/preview/route.ts,purchasing,,route_context,yes,36,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 /api/supplier-invoices/payment-batches,GET POST,src/app/api/supplier-invoices/payment-batches/route.ts,purchasing,,route_context,yes,97,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-/api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,yes,90,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
+/api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,yes,90,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
 /api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,169,done,GET/PUT/DELETE /suppliers/{id}
 /api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,yes,103,done,GET/POST /suppliers
 /api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,yes,190,todo,

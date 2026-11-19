@@ -91,7 +91,9 @@ async def test_returns_400_for_a_settled_invoice(client: httpx.AsyncClient, sess
   assert writes.payloads == []
 
 
-async def test_rejects_an_invalid_body_before_writing_anything(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, writes: Writes) -> None:
+async def test_rejects_an_invalid_body_before_writing_anything(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, writes: Writes
+) -> None:
   invoice = await existing_row(session, company, user)
   res = await client.put(f"/supplier-invoices/{invoice}", json={"due_date": "not-a-date"})
   assert res.status_code == 400

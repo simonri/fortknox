@@ -448,22 +448,22 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test
 src/app/api/skills/__tests__/routes.test.ts,test,agent,36,264,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,17,352,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
-src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,todo,cases 0/n: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,todo,cases 0/n: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
-src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
-src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,todo,cases 0/n: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
-src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,todo,"cases 0/n: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
-src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,todo,cases 0/n: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
+src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,done,cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py
+src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py
+src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py
+src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py
 src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,3,106,done,cases 3/3 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,285,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,296,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,23,917,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
 src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,16,373,todo,"cases 0/n: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
-src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,todo,cases 0/n: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,done,cases 4/4 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
-src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,todo,cases 0/n: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
+src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,done,cases 56/56 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py

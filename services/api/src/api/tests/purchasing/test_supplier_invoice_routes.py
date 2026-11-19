@@ -87,7 +87,7 @@ async def test_get_returns_401_when_not_authenticated(app: FastAPI) -> None:
 
 async def test_get_returns_supplier_invoices_list(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
   a = await insert_si(session, company, user.id, supplier_invoice_number="A")
-  b = await insert_si(session, company, user.id, supplier_invoice_number="B", due_date=__import__("datetime").date(2024, 8, 1))
+  b = await insert_si(session, company, user.id, supplier_invoice_number="B", due_date="2024-08-01")
   res = await client.get(BASE)
   assert res.status_code == 200
   data = res.json()["data"]
