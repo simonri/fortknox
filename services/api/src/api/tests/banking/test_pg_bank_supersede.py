@@ -307,7 +307,8 @@ class TestAtomicSupersession:
   @pytest.mark.parametrize("name", ["anon", "authenticated"])
   async def test_denies_the_role(self, w: World, name: str) -> None:
     # The service-role-only EXECUTE grant: no SQL function of that name is left for a database caller to execute.
-    assert await scalar(w.session, "SELECT to_regproc('public.supersede_bank_connections')") is None
+    functions = "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = :name"
+    assert await scalar(w.session, functions, name="supersede_bank_connections") == 0
 
   async def test_denies_an_unknown_service_actor(self, w: World) -> None:
     assert (await refusal(w.session, w.supersede(await w.token(), [], uuid4()))).code == "42501"

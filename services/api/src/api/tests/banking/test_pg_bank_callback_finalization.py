@@ -250,7 +250,8 @@ class TestAtomicCallbackFinalization:
   async def test_denies_read_and_write_access(self, w: World, who: str) -> None:
     # The service-role-only EXECUTE grants: no SQL function of either name is left for a database caller to execute.
     for name in ("read_bank_callback_configuration", "finalize_bank_callback"):
-      assert await scalar(w.session, f"SELECT to_regproc('public.{name}')") is None
+      functions = "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = :name"
+      assert await scalar(w.session, functions, name=name) == 0
 
   @pytest.mark.parametrize("kind", ["viewer", "foreign-actor", "wrong-state", "wrong-connection"])
   async def test_refuses_through_the_service_client(self, w: World, kind: str) -> None:
