@@ -822,6 +822,10 @@ async def ingest_transactions(
       "counterparty_iban": _or_null(raw.get("counterparty_iban")),
       "counterparty_account": _or_null(raw.get("counterparty_account")),
     }
+    # supabase-js drops undefined keys, so PostgREST left those columns to their defaults (currency 'SEK').
+    for key in ("external_id", "currency"):
+      if key not in raw:
+        del insert_payload[key]
     new_transaction: dict[str, Any] | None = None
     insert_error: _Refusal | None = None
     try:
