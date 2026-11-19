@@ -1,32 +1,42 @@
-"""Salary services. Stubs for the parts other modules need before salary is ported (PLAN 4.10)."""
+"""Salary services other modules import: the ported functions re-exported from their submodules, and stubs for the
+parts not ported yet (PLAN 4.10)."""
 
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from pydantic import BeforeValidator
 
 from api.common.port_stub import PortStub
+from api.salary.jamkning_rules import JamkningIssue, validate_jamkning
+from api.salary.payment.bank_account import (
+  BankIssue,
+  lookup_bic_by_bank_name,
+  lookup_bic_by_clearing,
+  normalize_bank_number,
+  payee_account_parts,
+  resolve_domestic_bank_account,
+  validate_employee_bank_account,
+)
+from api.salary.personnummer import decrypt_personnummer, encrypt_personnummer
 
-
-@dataclass(frozen=True, slots=True)
-class JamkningIssue:
-  field: Literal["jamkning_valid_from", "jamkning_valid_to"]
-  message: str
-
-
-@dataclass(frozen=True, slots=True)
-class BankIssue:
-  field: Literal["clearing_number", "bank_account_number"]
-  code: Literal["clearing_format", "account_format", "account_required", "clearing_required"]
-  message: str
-
-
-def validate_jamkning(fields: Any) -> list[JamkningIssue]:
-  raise PortStub("src/lib/salary/jamkning-rules.ts:validateJamkning")
-
-
-def validate_employee_bank_account(clearing_raw: str | None, account_raw: str | None) -> list[BankIssue]:
-  raise PortStub("src/lib/salary/payment/bank-account.ts:validateEmployeeBankAccount")
+__all__ = [
+  "BankIssue",
+  "JamkningIssue",
+  "PayslipLinkEmail",
+  "SalaryCalculationPolicySchema",
+  "build_payslip_link_email",
+  "decrypt_personnummer",
+  "encrypt_personnummer",
+  "generate_agi_xml",
+  "generate_ku10_xml",
+  "lookup_bic_by_bank_name",
+  "lookup_bic_by_clearing",
+  "normalize_bank_number",
+  "payee_account_parts",
+  "resolve_domestic_bank_account",
+  "validate_employee_bank_account",
+  "validate_jamkning",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,45 +72,7 @@ def generate_agi_xml(company: Any, employees: list[Any], totals: Any, is_correct
   raise PortStub("src/lib/salary/agi/xml-generator.ts:generateAGIXml")
 
 
-def encrypt_personnummer(personnummer: str) -> str:
-  """AES-256-GCM ciphertext of a personnummer for storage, as hex iv + ciphertext + auth tag (the key is scrypt of
-  PERSONNUMMER_ENCRYPTION_KEY; a dev-only key outside production)."""
-  raise PortStub("src/lib/salary/personnummer.ts:encryptPersonnummer")
 
 
-def decrypt_personnummer(encrypted: str) -> str:
-  """The stored personnummer back to plaintext; a raw 12-digit value is returned as is. Raises on a value that does
-  not decrypt (wrong key, tampered or not ciphertext)."""
-  raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")
 
 
-def normalize_bank_number(value: str | None) -> str:
-  """src/lib/salary/payment/bank-account.ts normalizeBankNumber: spaces and hyphens stripped ("8327-9" -> "83279").
-  Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
-  raise PortStub("src/lib/salary/payment/bank-account.ts:normalizeBankNumber")
-
-
-def resolve_domestic_bank_account(clearing: str | None, account: str | None) -> dict[str, Any]:
-  """src/lib/salary/payment/bank-account.ts resolveDomesticBankAccount, the one definition of a payable Swedish
-  account: `{"ok": True, "clearing4", "account_digits"}` or `{"ok": False, "problem": "clearing_format" |
-  "account_format"}`. Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/supplier-payee.ts)."""
-  raise PortStub("src/lib/salary/payment/bank-account.ts:resolveDomesticBankAccount")
-
-
-def payee_account_parts(payee_name: str, clearing: str | None, account: str | None) -> dict[str, str]:
-  """src/lib/salary/payment/bank-account.ts payeeAccountParts: `{"clearing4", "account_digits"}` of a payable pair,
-  else a PayeeAccountError naming the payee (never the number). Stub (PLAN 4.10), needed by banking.api.06
-  (lib/payments/pain001-supplier.ts)."""
-  raise PortStub("src/lib/salary/payment/bank-account.ts:payeeAccountParts")
-
-
-def lookup_bic_by_clearing(clearing: str | None) -> str | None:
-  """src/lib/salary/payment/bank-account.ts lookupBicByClearing: the BIC of a confidently known clearing range, else
-  None. Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
-  raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByClearing")
-
-
-def lookup_bic_by_bank_name(name: str | None) -> str | None:
-  """src/lib/salary/payment/bank-account.ts lookupBicByBankName: the BIC of a free-text bank name, else None. Stub
-  (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
-  raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByBankName")
