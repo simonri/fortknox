@@ -7327,6 +7327,35 @@ export type FinalizeResponses = {
   200: unknown;
 };
 
+export type RefreshExchangeRate2Data = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/refresh-exchange-rate";
+};
+
+export type RefreshExchangeRate2Errors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RefreshExchangeRate2Error =
+  RefreshExchangeRate2Errors[keyof RefreshExchangeRate2Errors];
+
+export type RefreshExchangeRate2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

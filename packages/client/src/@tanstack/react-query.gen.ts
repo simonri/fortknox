@@ -270,6 +270,7 @@ import {
   references,
   refreshCompanyProfile,
   refreshExchangeRate,
+  refreshExchangeRate2,
   registeredExpenseClaims,
   registerPeppol,
   registryLookup,
@@ -739,6 +740,8 @@ import type {
   ReferencesData,
   ReferencesError,
   RefreshCompanyProfileData,
+  RefreshExchangeRate2Data,
+  RefreshExchangeRate2Error,
   RefreshExchangeRateData,
   RefreshExchangeRateError,
   RegisteredExpenseClaimsData,
@@ -10140,6 +10143,38 @@ export const finalizeMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await finalize({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Refresh an unbooked invoice's exchange rate
+ *
+ * Repair path for a foreign-currency invoice whose SEK conversion is missing or was stamped from the wrong day's
+ * rate. Changes only exchange_rate, exchange_rate_date and the three *_sek columns; the invoice's own currency
+ * amounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 §): delivery_date when set,
+ * otherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 §: storno or inline rättelse).
+ */
+export const refreshExchangeRate2Mutation = (
+  options?: Partial<Options<RefreshExchangeRate2Data>>,
+): UseMutationOptions<
+  unknown,
+  RefreshExchangeRate2Error,
+  Options<RefreshExchangeRate2Data>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RefreshExchangeRate2Error,
+    Options<RefreshExchangeRate2Data>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await refreshExchangeRate2({
         ...options,
         ...fnOptions,
         throwOnError: true,

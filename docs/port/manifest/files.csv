@@ -752,8 +752,8 @@ src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invo
 src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
 src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)
-src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api,403,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,route,api,265,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api,403,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_refresh_exchange_rate_route.py
+src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,route,api,265,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/refresh-exchange-rate)
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,api,126,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_rot_rut_route.py
 src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/rot-rut)
 src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,todo,

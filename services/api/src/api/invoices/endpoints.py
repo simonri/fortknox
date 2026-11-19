@@ -7,12 +7,14 @@
   GET  /invoices/{id}/deliveries          minimized delivery metadata of an invoice
   POST /invoices/{id}/quote-status        record the customer's decision on a quote
   POST /invoices/{id}/finalize            number an unnumbered draft and emit invoice.created
+  POST /invoices/{id}/refresh-exchange-rate   fill in an unbooked foreign invoice's taxable-event rate
 
 ensureInitialized() has no counterpart: event handlers register at import (PLAN 4.5).
 """
 
 import re
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Request
@@ -23,6 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
+from api.bookkeeping import period_service
 from api.bookkeeping.rows import pg_error_message
 from api.common.api_schemas.invoices import SetQuoteStatusSchema
 from api.common.errors import error_response, error_response_from_code
@@ -32,6 +35,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import uuid as zod_uuid
 from api.common.zod import zod_output
+from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
@@ -42,6 +46,8 @@ from api.invoices.numbering import ensure_invoice_number, peek_next_invoice_numb
 from api.invoices.peppol_failed_invoices import list_peppol_failed_invoice_ids
 from api.invoices.quote_status import format_quote_number
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items, select_one
+from api.money import from_double, round_ore, to_double
+from api.onboarding import service as onboarding_service
 
 router = APIRouter(tags=["invoices"])
 
@@ -331,3 +337,196 @@ async def finalize(ctx: RouteContext, invoice_id: str) -> Response:
 
   await event_bus.emit(event(InvoiceCreated(invoice=complete, company_id=str(ctx.company_id), user_id=str(ctx.user.id))), session=ctx.session)
   return _json({"data": complete})
+
+
+# ── POST /invoices/{id}/refresh-exchange-rate ────────────────────────────────────────────────────────────────────
+
+_FX_COLUMNS = ", ".join(
+  f"i.{c}"
+  for c in (
+    "id",
+    "status",
+    "currency",
+    "invoice_date",
+    "delivery_date",
+    "subtotal",
+    "vat_amount",
+    "total",
+    "exchange_rate",
+    "exchange_rate_date",
+    "subtotal_sek",
+    "vat_amount_sek",
+    "total_sek",
+    "journal_entry_id",
+  )
+)
+
+
+async def _entries_for_source(ctx: RouteContext, invoice_id: str) -> list[dict[str, Any]]:
+  rows = await ctx.session.execute(
+    text("SELECT id, voucher_series, voucher_number FROM journal_entries WHERE company_id = :c AND source_id = CAST(:id AS uuid) LIMIT 1"),
+    {"c": ctx.company_id, "id": invoice_id},
+  )
+  return [{"id": str(r.id), "voucher_series": r.voucher_series, "voucher_number": r.voucher_number} for r in rows]
+
+
+@router.post("/invoices/{invoice_id}/refresh-exchange-rate", summary="Refresh an unbooked invoice's exchange rate", response_model=None)
+@with_route_context("invoice.refreshExchangeRate", require_write=True)
+async def refresh_exchange_rate(ctx: RouteContext, invoice_id: str) -> Response:
+  """Repair path for a foreign-currency invoice whose SEK conversion is missing or was stamped from the wrong day's
+  rate. Changes only exchange_rate, exchange_rate_date and the three *_sek columns; the invoice's own currency
+  amounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 §): delivery_date when set,
+  otherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 §: storno or inline rättelse)."""
+  # Defense in depth: a malformed id would otherwise reach Postgres as an invalid uuid literal (22P02).
+  if not is_uuid(invoice_id):
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": "id", "reason": "not_a_uuid"})
+
+  # Riksbanken is a gated external service in the sandbox.
+  blocked = await onboarding_service.guard_sandbox(ctx.session, ctx.company_id)
+  if blocked:
+    return blocked
+
+  # The *_sek columns are projected solely so the post-update compensation below can restore the exact prior values
+  # if a concurrent booking wins.
+  try:
+    async with ctx.session.begin_nested():
+      invoice = await select_invoice_columns(ctx.session, invoice_id, ctx.company_id, _FX_COLUMNS)
+  except DBAPIError:
+    invoice = None
+  if invoice is None:
+    return error_response_from_code("INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+
+  # A SEK invoice has no conversion to repair.
+  if invoice["currency"] == "SEK":
+    return _json({"data": invoice})
+
+  # Guard 1: already booked → the SEK values live in a verifikat. journal_entries by source_id is the authoritative
+  # check (older booked rows can still carry a NULL journal_entry_id).
+  if invoice["journal_entry_id"]:
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_BOOKED", ctx.log, request_id=ctx.request_id, details={"invoice_id": invoice_id, "journal_entry_id": invoice["journal_entry_id"]}
+    )
+  try:
+    async with ctx.session.begin_nested():
+      linked = await _entries_for_source(ctx, invoice_id)
+  except DBAPIError as e:
+    # Fail closed: an unknown booking state must not authorise a re-rate.
+    ctx.log.error("invoice fx refresh: journal entry lookup failed", error=repr(e), invoiceId=invoice_id)
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  if linked:
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_BOOKED", ctx.log, request_id=ctx.request_id, details={"invoice_id": invoice_id, "journal_entry_id": linked[0]["id"]}
+    )
+
+  # Guard 2: period locks. The invoice's verifikat is dated invoice_date; resolve_period_status_for_date fails CLOSED.
+  period_status = await period_service.resolve_period_status_for_date(ctx.session, ctx.company_id, invoice["invoice_date"])
+  if period_status.status != "open":
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_PERIOD_LOCKED",
+      ctx.log,
+      request_id=ctx.request_id,
+      details={
+        "invoice_id": invoice_id,
+        "date": invoice["invoice_date"],
+        "period_status": period_status.status,
+        "lock_date": period_status.lock_date,
+        "lookup_failed": period_status.lookup_failed or False,
+      },
+    )
+
+  rate_date = invoice["delivery_date"] or invoice["invoice_date"]
+  rate = await riksbanken.fetch_exchange_rate(invoice["currency"], rate_date, ctx.session)
+  if not rate:
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_RATE_UNAVAILABLE",
+      ctx.log,
+      request_id=ctx.request_id,
+      details={"invoice_id": invoice_id, "currency": invoice["currency"], "date": rate_date},
+    )
+
+  rate_value = to_double(rate["rate"])
+  # Idempotent: nothing to write when the stored rate already is the taxable-event rate.
+  stored_rate = invoice["exchange_rate"]
+  if stored_rate is not None and to_double(stored_rate) == rate_value and invoice["exchange_rate_date"] == rate["date"]:
+    return _json({"data": invoice})
+
+  def to_sek(amount: Any) -> Decimal:
+    return round_ore(to_double(amount) * rate_value)
+
+  try:
+    async with ctx.session.begin_nested():
+      updated = await select_one(
+        ctx.session,
+        """
+          UPDATE invoices SET exchange_rate = :rate, exchange_rate_date = CAST(CAST(:rate_date AS text) AS date), subtotal_sek = :subtotal,
+                              vat_amount_sek = :vat, total_sek = :total, updated_at = :now
+          WHERE id = CAST(:id AS uuid) AND company_id = :c AND journal_entry_id IS NULL
+          RETURNING *
+        """,
+        {
+          "rate": from_double(rate_value),
+          "rate_date": rate["date"],
+          "subtotal": to_sek(invoice["subtotal"]),
+          "vat": to_sek(invoice["vat_amount"]),
+          "total": to_sek(invoice["total"]),
+          "now": datetime.now(UTC),
+          "id": invoice_id,
+          "c": ctx.company_id,
+        },
+      )
+  except DBAPIError as e:
+    ctx.log.error("invoice fx refresh: persist failed", error=repr(e), invoiceId=invoice_id)
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  # TOCTOU: a concurrent send/book between the guard above and this write must lose.
+  if updated is None:
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_BOOKED", ctx.log, request_id=ctx.request_id, details={"invoice_id": invoice_id, "reason": "booked_concurrently"}
+    )
+
+  # TOCTOU compensation: a booking flow that read the invoice at the OLD rate can commit its journal entry after the
+  # journal_entries check and before invoices.journal_entry_id is stamped. Re-check by source_id; if an entry
+  # appeared, restore the prior values via a CAS on the values this request just wrote and report the conflict.
+  try:
+    async with ctx.session.begin_nested():
+      post_entries = await _entries_for_source(ctx, invoice_id)
+  except DBAPIError as e:
+    # Cannot tell whether a booking won the race: leave the update in place but make the blind spot visible.
+    ctx.log.warning("invoice fx refresh: post-update booking recheck failed", invoiceId=invoice_id, error=pg_error_message(e))
+    post_entries = []
+  if post_entries:
+    try:
+      async with ctx.session.begin_nested():
+        await ctx.session.execute(
+          text("""
+            UPDATE invoices SET exchange_rate = :rate, exchange_rate_date = CAST(CAST(:rate_date AS text) AS date), subtotal_sek = :subtotal,
+                                vat_amount_sek = :vat, total_sek = :total, updated_at = :now
+            WHERE id = CAST(:id AS uuid) AND company_id = :c AND exchange_rate = :written_rate
+              AND exchange_rate_date = CAST(CAST(:written_date AS text) AS date)
+          """),
+          {
+            "rate": None if stored_rate is None else from_double(to_double(stored_rate)),
+            "rate_date": invoice["exchange_rate_date"],
+            "subtotal": _numeric_or_none(invoice["subtotal_sek"]),
+            "vat": _numeric_or_none(invoice["vat_amount_sek"]),
+            "total": _numeric_or_none(invoice["total_sek"]),
+            "now": datetime.now(UTC),
+            "id": invoice_id,
+            "c": ctx.company_id,
+            "written_rate": from_double(rate_value),
+            "written_date": rate["date"],
+          },
+        )
+    except DBAPIError as e:
+      ctx.log.error("invoice fx refresh: revert after concurrent booking failed", error=repr(e), invoiceId=invoice_id)
+    return error_response_from_code(
+      "INVOICE_FX_REFRESH_BOOKED",
+      ctx.log,
+      request_id=ctx.request_id,
+      details={"invoice_id": invoice_id, "journal_entry_id": post_entries[0]["id"], "reason": "booked_concurrently_reverted"},
+    )
+
+  return _json({"data": updated})
+
+
+def _numeric_or_none(value: Any) -> Decimal | None:
+  return None if value is None else from_double(to_double(value))

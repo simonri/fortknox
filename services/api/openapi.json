@@ -11472,6 +11472,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/refresh-exchange-rate": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Refresh an unbooked invoice's exchange rate",
+        "description": "Repair path for a foreign-currency invoice whose SEK conversion is missing or was stamped from the wrong day's\nrate. Changes only exchange_rate, exchange_rate_date and the three *_sek columns; the invoice's own currency\namounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 \u00a7): delivery_date when set,\notherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 \u00a7: storno or inline r\u00e4ttelse).",
+        "operationId": "refresh_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

@@ -283,7 +283,7 @@ src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,t
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,todo,
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,todo,
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
-src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,todo,
+src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,done,cases 6/6 (test_rot_rut_route.py)
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,invoicing,39,1181,todo,
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,invoicing,12,296,todo,

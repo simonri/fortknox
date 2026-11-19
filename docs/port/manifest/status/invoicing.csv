@@ -36,3 +36,7 @@ db_objects,function:peppol_failed_invoice_ids,done,services/api/src/api/invoices
 db_objects,function:list_invoice_delivery_summaries,done,services/api/src/api/invoices/delivery_summaries.py list_invoice_delivery_summaries
 stubs,api.invoices.service.peek_next_invoice_number,done,ported: services/api/src/api/invoices/numbering.py (re-exported from service); integrity/test_pg_definer_function_grants.py marker removed
 stubs,api.invoices.service.generate_delivery_note_number,done,ported: services/api/src/api/invoices/numbering.py (re-exported from service); integrity/test_pg_definer_function_grants.py marker removed
+files,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/refresh-exchange-rate)
+files,src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_refresh_exchange_rate_route.py
+routes,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,done,POST /invoices/{invoice_id}/refresh-exchange-rate
+tests,src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)

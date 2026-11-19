@@ -19,7 +19,10 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.models.user import User
+from api.onboarding import service as onboarding_service
 from api.salary import service as salary_service
+from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.ledger.owner_fakes import guard_sandbox
 from api.tests.parties.owner_fakes import decrypt_personnummer, encrypt_personnummer, fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -37,6 +40,7 @@ def mask_personnummer(personnummer: str) -> str:
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "mask_personnummer", mask_personnummer)
@@ -122,6 +126,29 @@ async def insert_document(session: AsyncSession, company_id: UUID, user_id: UUID
     {"id": document_id, "u": user_id, "c": company_id, "path": f"documents/{user_id}/{document_id}.pdf", "name": file_name, "sha": "a" * 64},
   )
   return document_id
+
+
+async def insert_draft_entry(
+  session: AsyncSession, company_id: UUID, user_id: UUID, *, source_id: UUID | None = None, entry_date: date = date(2026, 6, 15)
+) -> UUID:
+  """A draft journal entry (the start of a booking) in a 2026 fiscal period, referencing `source_id`."""
+  period_id = (
+    await session.execute(
+      text("SELECT id FROM fiscal_periods WHERE company_id = :c AND :d BETWEEN period_start AND period_end"), {"c": company_id, "d": entry_date}
+    )
+  ).scalar_one_or_none()
+  if period_id is None:
+    period_id = await insert_fiscal_period(session, user_id, company_id)
+  entry_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO journal_entries (id, user_id, company_id, fiscal_period_id, entry_date, description, source_type, source_id, status, voucher_number)
+      VALUES (:id, :u, :c, :p, :d, 'Faktura', 'invoice_created', :s, 'draft',
+              (SELECT coalesce(max(voucher_number), 0) + 1 FROM journal_entries WHERE company_id = :c))
+    """),
+    {"id": entry_id, "u": user_id, "c": company_id, "p": period_id, "d": entry_date, "s": source_id},
+  )
+  return entry_id
 
 
 @asynccontextmanager
