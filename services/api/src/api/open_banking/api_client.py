@@ -541,8 +541,9 @@ def _pick_balance_by_type(balances: list[dict[str, Any]], preference: list[str])
   return None
 
 
-def _js_amount(value: Any) -> Decimal:
-  """parseFloat(amount) as a Decimal with the digits of the JS number (NaN stays NaN)."""
+def js_amount(value: Any) -> Decimal:
+  """parseFloat(amount) as a Decimal with the digits of the JS number (NaN stays NaN). A JSON number (the connector's
+  amounts) is read as String(number) first, so it gets the same digits as the direct path's decimal string."""
   number = js_parse_float(value if isinstance(value, str) else str(value))
   if math.isnan(number):
     return Decimal("NaN")
@@ -565,9 +566,9 @@ async def get_account_balance(account_uid: str) -> dict[str, Any] | None:
   if not balance:
     return None
   available_balance = _pick_balance_by_type(balances, AVAILABLE_BALANCE_TYPES)
-  available = _js_amount(available_balance["balance_amount"]["amount"]) if available_balance else None
+  available = js_amount(available_balance["balance_amount"]["amount"]) if available_balance else None
   return {
-    "amount": _js_amount(balance["balance_amount"]["amount"]),
+    "amount": js_amount(balance["balance_amount"]["amount"]),
     "date": balance.get("reference_date") or _today_iso(),
     "available": available if available is not None and available.is_finite() else None,
   }
@@ -861,7 +862,7 @@ def convert_transaction(tx: Mapping[str, Any], account_currency: str) -> dict[st
   raw = tx["transaction_amount"]["amount"]
   raw_amount = js_parse_float(raw if isinstance(raw, str) else str(raw))
   is_credit = tx.get("credit_debit_indicator") == "CRDT"
-  magnitude = _js_amount(raw).copy_abs()
+  magnitude = js_amount(raw).copy_abs()
   amount = magnitude if is_credit else magnitude.copy_negate()  # -Math.abs: a zero debit is -0
 
   creditor_name = (tx.get("creditor") or {}).get("name") or tx.get("creditor_name")

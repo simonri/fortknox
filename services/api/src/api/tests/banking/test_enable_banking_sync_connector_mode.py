@@ -11,6 +11,7 @@ asserts the abort's outcome as well as the abort itself."""
 import asyncio
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -21,7 +22,7 @@ from api.mcp import service as connect
 from api.open_banking import api_client, ingest_route, sync
 from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncError, SessionExpiredError
 from api.open_banking.sync import sync_account_transactions
-from api.tests.banking.eb_fakes import fake_connect_contract
+from api.tests.banking.eb_fakes import fake_connect_codes, fake_connect_contract
 from api.transactions.external_id import build_stable_external_ids
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -122,6 +123,7 @@ class Connector:
     monkeypatch.setattr(api_client, "get_all_transactions_with_raw", no_direct_fetch)
     monkeypatch.setattr(api_client, "get_account_balance", no_balance)
     fake_connect_contract(monkeypatch)
+    fake_connect_codes(monkeypatch)
 
 
 @pytest.fixture
@@ -164,10 +166,11 @@ class TestSyncAccountTransactionsInConnectorMode:
     }
 
     raw = ingest.calls[0][3]
-    expected_ids = build_stable_external_ids("eb", "SE4550000000058398257466", [{"date": "2026-09-01", "amount": -125.5}] * 2)
+    expected_ids = build_stable_external_ids("eb", "SE4550000000058398257466", [{"date": "2026-09-01", "amount": Decimal("-125.5")}] * 2)
     assert [r["external_id"] for r in raw] == expected_ids
     assert raw[0]["date"] == "2026-09-01"
-    assert raw[0]["amount"] == -125.5
+    assert raw[0]["amount"] == Decimal("-125.5")
+    assert isinstance(raw[0]["amount"], Decimal)
     assert raw[0]["counterparty_iban"] == "SE4550000000058398257466"
     assert raw[0]["counterparty_account"] is None
     assert raw[0]["import_source"] == "enable_banking"
@@ -179,6 +182,32 @@ class TestSyncAccountTransactionsInConnectorMode:
     assert result["imported"] == 2
     assert result["returnedMinBookingDate"] == "2026-09-01"
     assert result["returnedMaxBookingDate"] == "2026-09-01"
+
+  async def test_reads_connector_amounts_as_decimal_money_with_the_direct_paths_stored_keys(self, session: AsyncSession, c: Connector) -> None:
+    # Not a TS case (Fortknox's money rule): the connector's JSON numbers reach the ingest as Decimal, with the digits
+    # and the external ids the direct path's convert_transaction gives the same bank amounts.
+    amounts = [(-125.5, "125.50", "DBIT"), (100, "100", "CRDT"), (0.1, "0.10", "CRDT")]
+    remote = {
+      **REMOTE,
+      "transactions": [{**REMOTE["transactions"][1], "amount": amount} for amount, _, _ in amounts],
+      "skipped_pending": 0,
+    }
+    c.answer = response(200, remote)
+    ingest = Ingest()
+    await run(session, account(), ingest)
+    raw = ingest.calls[0][3]
+    direct = [
+      api_client.convert_transaction(
+        {"transaction_amount": {"amount": text, "currency": "SEK"}, "credit_debit_indicator": indicator, "booking_date": "2026-09-01"}, "SEK"
+      )["amount"]
+      for _, text, indicator in amounts
+    ]
+    assert [r["amount"] for r in raw] == [Decimal("-125.5"), Decimal(100), Decimal("0.1")]
+    assert all(isinstance(r["amount"], Decimal) for r in raw)
+    assert [r["amount"] for r in raw] == direct
+    assert [str(r["amount"]) for r in raw] == [str(d) for d in direct]
+    direct_ids = build_stable_external_ids("eb", "SE4550000000058398257466", [{"date": "2026-09-01", "amount": d} for d in direct])
+    assert [r["external_id"] for r in raw] == direct_ids
 
   async def test_maps_the_connector_410_onto_session_expired_error(self, session: AsyncSession, c: Connector) -> None:
     c.answer = response(410, {"error": "expired", "code": "CONNECTOR_BANK_SESSION_EXPIRED", "retryable": False})

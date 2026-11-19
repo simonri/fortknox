@@ -17,6 +17,7 @@ from api.cash_accounts import heal_twins
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.heal_twins import get_twin_repair_receipt, heal_twin_cash_accounts, report_historical_twin_repairs, verify_twin_repair
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.port_stub import PortStub
 from api.models.platform import ProcessingHistory
 from api.reports import service as reports_service
 from sqlalchemy import insert
@@ -247,3 +248,23 @@ async def test_the_module_reads_the_rpcs_at_call_time() -> None:
   # The wrappers reach the RPCs through their modules, so the SQL ports replace the stubs without touching them.
   assert heal_twins.cash_accounts_service is cash_accounts_service
   assert heal_twins.reports_service is reports_service
+
+
+class TestOnlyDatabaseRefusalsAreWrapped:
+  """Not a TS case: the TS wrapped only the RPC's returned `{ error }`. A PortStub or a programming error is not a
+  database refusal, so it propagates as itself instead of as 'cash account twin ... failed: ...'."""
+
+  @pytest.mark.parametrize("error", [PortStub("function:report_historical_cash_twin_repairs"), ValueError("bug")], ids=["port-stub", "bug"])
+  @pytest.mark.parametrize("call", ["plan", "heal", "verify", "report"])
+  async def test_propagates_a_non_refusal_unwrapped(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, error: Exception, call: str) -> None:
+    Rpcs(monkeypatch, error=error)
+    with pytest.raises(type(error)) as caught:
+      if call == "plan":
+        await heal_twin_cash_accounts(session, COMPANY_ID, {"dryRun": True})
+      elif call == "heal":
+        await heal_twin_cash_accounts(session, COMPANY_ID, WRITE)
+      elif call == "verify":
+        await verify_twin_repair(session, COMPANY_ID, OPERATION_ID)
+      else:
+        await report_historical_twin_repairs(session, COMPANY_ID, OPERATION_ID)
+    assert caught.value is error

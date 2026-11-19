@@ -200,7 +200,9 @@ async def sync_account_transactions(
     total_fetched = len(remote["transactions"]) + remote["skipped_pending"]
     booked_entries = []
     for tx in remote["transactions"]:
-      fields: dict[str, Any] = {"amount": tx["amount"], "currency": tx["currency"], "description": tx["description"]}
+      # The connector's amount is a JSON number. Money is a Decimal with the JS number's digits, as the direct path's
+      # convert_transaction gives it, so both paths hand build_stable_external_ids and the ingest the same value.
+      fields: dict[str, Any] = {"amount": api_client.js_amount(tx["amount"]), "currency": tx["currency"], "description": tx["description"]}
       for key in (
         "counterparty_name",
         "counterparty_account",

@@ -21,12 +21,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.audit.processing_history import AppendEventInput, prepare_processing_history_row
 from api.cash_accounts import service as cash_accounts_service
+from api.cash_accounts.manage import CashAccountRpcError
 from api.common.js_error import database_error_fields, error_with
 from api.reports import service as reports_service
 
 type TwinSkipReason = Literal[
   "split-ledgers", "no-live-row", "several-live-rows", "routing-outside-group", "retirement-dependencies", "identity-mismatch", "already-merged"
 ]
+
+# What the TS wrapped: the RPC's returned `{ error }`, a database refusal. The ported RPCs raise CashAccountRpcError for
+# their `RAISE ... USING ERRCODE` and the kept SQL guards raise DBAPIError. Anything else (a PortStub, a bug) is not a
+# refusal and propagates unwrapped.
+RPC_REFUSALS: tuple[type[Exception], ...] = (CashAccountRpcError, DBAPIError)
 
 _FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
 _VERIFY_STATUSES = ("consistent", "changed", "insufficient-evidence")
@@ -87,7 +93,7 @@ async def heal_twin_cash_accounts(session: AsyncSession, company_id: str, option
         options["operationId"],
         actor,
       )
-  except Exception as e:
+  except RPC_REFUSALS as e:
     message, code = _refusal(e)
     raise error_with(f"cash account twin repair failed: {message}", code=code) from e
   if (
@@ -140,7 +146,7 @@ async def verify_twin_repair(session: AsyncSession, company_id: str, operation_i
   verifiedAt}`."""
   try:
     data = await cash_accounts_service.verify_cash_account_twin_repair(session, company_id, operation_id)  # type: ignore[arg-type]
-  except Exception as e:
+  except RPC_REFUSALS as e:
     message, code = _refusal(e)
     raise error_with(f"cash account twin verification failed: {message}", code=code) from e
   if (
@@ -186,7 +192,7 @@ async def report_historical_twin_repairs(session: AsyncSession, company_id: str 
       UUID(company_id) if company_id else None,
       UUID(started_event_id) if started_event_id else None,
     )
-  except Exception as e:
+  except RPC_REFUSALS as e:
     message, code = _refusal(e)
     raise error_with(f"historical cash twin inspection failed: {message}", code=code) from e
   if not isinstance(data, list) or (started_event_id and len(data) != 1) or any(not _valid_report(row, company_id, started_event_id) for row in data):
