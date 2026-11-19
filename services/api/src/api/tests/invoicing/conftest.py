@@ -44,6 +44,8 @@ def mask_personnummer(personnummer: str) -> str:
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in vat_fakes.FAKES.items():
     fake_if_stubbed(monkeypatch, vat_service, name, fake)
+  for name, fake in vat_fakes.SALARY_FAKES.items():
+    fake_if_stubbed(monkeypatch, salary_service, name, fake)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)

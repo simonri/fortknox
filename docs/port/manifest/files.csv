@@ -724,8 +724,8 @@ src/app/api/import/suppliers/__tests__/execute.test.ts,test,api,146,import_expor
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,api,89,import_export,import_export.api.02,todo,
 src/app/api/import/suppliers/execute/route.ts,route,api,190,import_export,import_export.api.02,todo,
 src/app/api/import/suppliers/parse/route.ts,route,api,106,import_export,import_export.api.02,todo,
-src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,347,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,347,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_invoice_id_route.py
+src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_invoice_id_route.py
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,"next session: needs book-service.ts + book-invoice-deferred.ts (invoicing.api.03) and issue-and-book-invoice.ts (api.06), which renders the invoice PDF (render-invoice-pdf.ts api.11 over pdf-template.tsx api.08, the WeasyPrint port)"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_route.py
@@ -756,7 +756,7 @@ src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api
 src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,route,api,265,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/refresh-exchange-rate)
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,api,126,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_rot_rut_route.py
 src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/rot-rut)
-src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,todo,"next session: GET/PATCH/DELETE need build-invoice-write.ts (api.04, 835 lines), invoice-payee.ts, is-editable-draft.ts, delete-draft-invoice.ts and replace-invoice-items.ts"
+src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (PATCH and DELETE /invoices/{invoice_id})
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,api,1181,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer, issue-and-book-invoice.ts, issue-credit-note.ts, invoice-deliveries.ts, email-recipients.ts and lib/email/invoice-templates (mail)"
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,todo,
@@ -4690,7 +4690,7 @@ src/lib/invoices/book-service.ts,lib,api,432,invoicing,invoicing.api.03,todo,
 src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,todo,
 src/lib/invoices/build-credit-note-item.ts,lib,api,38,invoicing,invoicing.api.03,todo,
 src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,todo,
-src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,todo,
+src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,done,services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01)
 src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,todo,
 src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,todo,
 src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
@@ -4702,7 +4702,7 @@ src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,t
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,todo,
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,todo,
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
-src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,todo,
+src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
 src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,todo,
 src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,todo,
@@ -4748,14 +4748,14 @@ src/lib/invoices/invoice-list-row-tone.ts,lib,api,34,invoicing,invoicing.api.06,
 src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-list-tabs.ts,lib,api,125,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-matching.ts,lib,api,549,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-payee.ts,lib,api,178,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-payee.ts,lib,api,178,invoicing,invoicing.api.06,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-payment-row.ts,lib,api,154,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-pdf-source.ts,lib,api,212,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,todo,
-src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,todo,
+src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
 src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,todo,
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,todo,
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,todo,
@@ -4801,7 +4801,7 @@ src/lib/invoices/peppol-registration.ts,lib,api,511,invoicing,invoicing.api.09,t
 src/lib/invoices/peppol-send-service.ts,lib,api,930,invoicing,invoicing.api.10,todo,
 src/lib/invoices/peppol-settings-service.ts,lib,api,348,invoicing,invoicing.api.10,todo,
 src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,todo,
-src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,todo,
+src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 src/lib/invoices/preview-draft.ts,lib,api,547,invoicing,invoicing.api.10,todo,
 src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
 src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.10,todo,
@@ -4811,7 +4811,7 @@ src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.a
 src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,todo,
 src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,todo,
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,todo,
-src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,todo,
+src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-file.ts,lib,api,676,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-link-voucher.ts,lib,api,171,invoicing,invoicing.api.11,todo,
@@ -4824,7 +4824,7 @@ src/lib/invoices/rot-rut-payout-set-matching.ts,lib,api,187,invoicing,invoicing.
 src/lib/invoices/rot-rut-receivable.ts,lib,api,180,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-reclaim-reversal.ts,lib,api,105,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-reclaim.ts,lib,api,473,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,todo,
+src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
 src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,todo,

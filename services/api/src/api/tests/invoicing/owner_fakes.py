@@ -1,6 +1,10 @@
 """TS behavior of the vat module's country helpers (src/lib/vat/country-codes.ts) that invoicing reaches while they
 are PortStubs in api.vat.service. Built on the parties fakes of the same table."""
 
+import re
+from datetime import UTC, datetime
+from typing import Any
+
 from api.tests.parties import owner_fakes as parties_fakes
 
 ASSIGNED_COUNTRY_CODES = frozenset(
@@ -39,4 +43,64 @@ FAKES = {
   "is_eu_goods_destination": is_eu_goods_destination,
   "is_eu_trade_vat_prefix": is_eu_trade_vat_prefix,
   "vat_number_country_prefix": vat_number_country_prefix,
+}
+
+
+# ── salary/personnummer-format.ts ────────────────────────────────────────────────────────────────────────────────
+
+
+def _luhn_validate(number: str) -> bool:
+  if len(number) < 2:
+    return False
+  total = 0
+  for i, ch in enumerate(reversed(number[:-1])):
+    d = int(ch) * (2 if i % 2 == 0 else 1)
+    total += d - 9 if d > 9 else d
+  return (10 - total % 10) % 10 == int(number[-1])
+
+
+def validate_personnummer(personnummer: str) -> dict[str, Any]:
+  digits = re.sub(r"\D", "", personnummer)
+  if len(digits) != 12:
+    return {"valid": False, "error": "Personnummer måste vara 12 siffror (ÅÅÅÅMMDDNNNN)"}
+  year, month, day = int(digits[:4]), int(digits[4:6]), int(digits[6:8])
+  if year < 1900 or year > 2100:
+    return {"valid": False, "error": "Ogiltigt år"}
+  if month < 1 or month > 12:
+    return {"valid": False, "error": "Ogiltig månad"}
+  birth_day = day - 60 if day > 60 else day
+  if birth_day < 1 or birth_day > 31:
+    return {"valid": False, "error": "Ogiltig dag"}
+  if not _luhn_validate(digits[2:]):
+    return {"valid": False, "error": "Ogiltigt kontrollnummer (Luhn)"}
+  return {"valid": True}
+
+
+def expand_personnummer_to12(value: str, now: Any = None) -> str | None:
+  now = now or datetime.now(UTC)
+  trimmed = value.strip()
+  digits = re.sub(r"\D", "", trimmed)
+  if len(digits) == 12:
+    return digits
+  if len(digits) != 10:
+    return None
+  yy, month, day = int(digits[:2]), int(digits[2:4]), int(digits[4:6])
+  birth_day = day - 60 if day > 60 else day
+  today = now.year * 10000 + now.month * 100 + now.day
+  year = (now.year // 100) * 100 + yy
+  if year * 10000 + month * 100 + birth_day > today:
+    year -= 100
+  if "+" in trimmed:
+    year -= 100
+  return f"{year}{digits[2:]}"
+
+
+def extract_last4(personnummer: str) -> str:
+  return re.sub(r"\D", "", personnummer)[-4:]
+
+
+SALARY_FAKES = {
+  "validate_personnummer": validate_personnummer,
+  "expand_personnummer_to12": expand_personnummer_to12,
+  "extract_last4": extract_last4,
 }

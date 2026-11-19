@@ -11702,6 +11702,96 @@
         }
       }
     },
+    "/invoices/{invoice_id}": {
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delete or makulera a draft invoice",
+        "description": "An unnumbered draft is hard deleted (no F-series number consumed); a numbered draft is makulerad (status\n'cancelled', number retained, ML 17 kap 24\u00a7 / BFNAR 2013:2). Only drafts: sent or paid invoices are reversed with a\ncredit note.",
+        "operationId": "delete_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Edit a draft invoice in place",
+        "description": "Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status\nare preserved, and invoice.created is never emitted. Validation and computation are shared with POST /invoices\n(build_invoice_write).",
+        "operationId": "update_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

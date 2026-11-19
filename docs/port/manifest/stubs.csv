@@ -249,7 +249,7 @@ api.sie.service.undo_sie_import_chunk,import_export,bookkeeping.api.05,"function
 api.sie.service.undo_sie_duplicate_repair_chunk,import_export,bookkeeping.api.05,"function:undo_sie_duplicate_repair_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)",todo,
 api.sie.service.commit_opening_balance_replacement,import_export,bookkeeping.api.05,"function:commit_opening_balance_replacement (RPC, db_objects import_export/python_service; engine.replace_opening_balance_entry)",todo,
 web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,banking,bookkeeping.api.05,"src/lib/cash-accounts/ledger-slots.ts:CURRENCY_LEDGER_DEFAULTS (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/cash-accounts/ledger-slots.test.ts; fx-line-slot)",done,ported: apps/web/src/lib/cash-accounts/ledger-slots.ts (web copy of the whole file; banking.api.05)
-api.invoices.service.compute_deduction,invoicing,bookkeeping.api.06,src/lib/invoices/rot-rut-rules.ts:computeDeduction,todo,
+api.invoices.service.compute_deduction,invoicing,bookkeeping.api.06,src/lib/invoices/rot-rut-rules.ts:computeDeduction,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export)
 api.invoices.service.DEDUCTION_TYPE_LABELS,invoicing,bookkeeping.api.06,"src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py)",todo,
 api.invoices.service.find_supplier_invoice_match,invoicing,bookkeeping.api.06,src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch,todo,
 api.invoices.service.log_match_event,invoicing,bookkeeping.api.06,src/lib/invoices/match-log.ts:logMatchEvent,todo,
@@ -547,6 +547,10 @@ api.vat.service.country_permits_reverse_charge,vat,invoicing.api.01,src/lib/vat/
 api.vat.service.is_eu_goods_destination,vat,invoicing.api.01,src/lib/vat/country-codes.ts:isEuGoodsDestination (lib/invoices/vat-rules.ts),todo,
 api.vat.service.is_eu_trade_vat_prefix,vat,invoicing.api.01,src/lib/vat/country-codes.ts:isEuTradeVatPrefix (lib/invoices/vat-rules.ts),todo,
 api.vat.service.vat_number_country_prefix,vat,invoicing.api.01,src/lib/vat/country-codes.ts:vatNumberCountryPrefix (lib/invoices/vat-rules.ts),todo,
+api.salary.service.validate_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:validatePersonnummer (lib/invoices/build-invoice-write.ts),todo,
+api.salary.service.expand_personnummer_to12,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:expandPersonnummerTo12 (lib/invoices/build-invoice-write.ts),todo,
+api.salary.service.extract_last4,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:extractLast4 (lib/invoices/build-invoice-write.ts),todo,
+api.salary.service.encrypt_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer (lib/invoices/build-invoice-write.ts),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
@@ -624,8 +628,8 @@ api.vat.service.default_country_for_party,vat,platform.api.02,src/lib/vat/countr
 api.vat.service.check_country_consistency,vat,platform.api.02,src/lib/vat/country-codes.ts:checkCountryConsistency,todo,
 api.dimensions.service.rule_value_problem,ledger,platform.api.02,src/lib/dimensions/rule-value.ts:ruleValueProblem,done,ported: services/api/src/api/dimensions/rule_value.py (re-exported by api.dimensions.service)
 api.invoices.service.compute_line_net,invoicing,platform.api.02,src/lib/invoices/line-amounts.ts:computeLineNet,done,ported: services/api/src/api/invoices/line_amounts.py (service re-export); needs_stub marker removed in platform/test_api_schemas_gron_teknik.py
-api.invoices.service.deduction_line_issues,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:deductionLineIssues,todo,
-api.invoices.service.normalize_housework_type,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType,todo,
+api.invoices.service.deduction_line_issues,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:deductionLineIssues,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
+api.invoices.service.normalize_housework_type,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
 api.invoices.service.mentions_period_placeholder,invoicing,platform.api.02,src/lib/invoices/recurring-placeholders.ts:mentionsPeriodPlaceholder,todo,
 api.invoices.service.parse_custom_issuance_lines,invoicing,platform.api.02,src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines,todo,
 api.customers.service.is_personal_number_org_number_disallowed,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:isPersonalNumberOrgNumberDisallowed,done,closed by parties.api.01: real port re-exported from api.customers.service

@@ -111,6 +111,7 @@ import {
   deleteDimensionValue,
   deleteDocument,
   deleteExtensionData,
+  deleteInvoice,
   deleteInvoiceFont,
   deleteJournalEntry,
   deleteLink,
@@ -346,6 +347,7 @@ import {
   updateDimensionValue,
   updateExtensionSettings,
   updateFiscalPeriod,
+  updateInvoice,
   updateJournalEntry,
   updateJournalEntryNotes,
   updateMe,
@@ -521,6 +523,8 @@ import type {
   DeleteDocumentError,
   DeleteExtensionDataData,
   DeleteExtensionDataError,
+  DeleteInvoiceData,
+  DeleteInvoiceError,
   DeleteInvoiceFontData,
   DeleteJournalEntryData,
   DeleteJournalEntryError,
@@ -869,6 +873,8 @@ import type {
   UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
+  UpdateInvoiceData,
+  UpdateInvoiceError,
   UpdateJournalEntryData,
   UpdateJournalEntryError,
   UpdateJournalEntryNotesData,
@@ -10329,6 +10335,68 @@ export const convertInvoiceToOrderMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await convertInvoiceToOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete or makulera a draft invoice
+ *
+ * An unnumbered draft is hard deleted (no F-series number consumed); a numbered draft is makulerad (status
+ * 'cancelled', number retained, ML 17 kap 24§ / BFNAR 2013:2). Only drafts: sent or paid invoices are reversed with a
+ * credit note.
+ */
+export const deleteInvoiceMutation = (
+  options?: Partial<Options<DeleteInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteInvoiceError,
+  Options<DeleteInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteInvoiceError,
+    Options<DeleteInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Edit a draft invoice in place
+ *
+ * Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status
+ * are preserved, and invoice.created is never emitted. Validation and computation are shared with POST /invoices
+ * (build_invoice_write).
+ */
+export const updateInvoiceMutation = (
+  options?: Partial<Options<UpdateInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateInvoiceError,
+  Options<UpdateInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateInvoiceError,
+    Options<UpdateInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

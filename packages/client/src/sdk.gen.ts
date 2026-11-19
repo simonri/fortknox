@@ -269,8 +269,11 @@ import type {
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
+  DeleteInvoiceData,
+  DeleteInvoiceErrors,
   DeleteInvoiceFontData,
   DeleteInvoiceFontResponses,
+  DeleteInvoiceResponses,
   DeleteJournalEntryData,
   DeleteJournalEntryErrors,
   DeleteJournalEntryResponses,
@@ -848,6 +851,9 @@ import type {
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
+  UpdateInvoiceData,
+  UpdateInvoiceErrors,
+  UpdateInvoiceResponses,
   UpdateJournalEntryData,
   UpdateJournalEntryErrors,
   UpdateJournalEntryNotesData,
@@ -7080,6 +7086,46 @@ export const convertInvoiceToOrder = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/convert-to-order",
+    ...options,
+  });
+
+/**
+ * Delete or makulera a draft invoice
+ *
+ * An unnumbered draft is hard deleted (no F-series number consumed); a numbered draft is makulerad (status
+ * 'cancelled', number retained, ML 17 kap 24§ / BFNAR 2013:2). Only drafts: sent or paid invoices are reversed with a
+ * credit note.
+ */
+export const deleteInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteInvoiceData, ThrowOnError>,
+): RequestResult<DeleteInvoiceResponses, DeleteInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteInvoiceResponses,
+    DeleteInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Edit a draft invoice in place
+ *
+ * Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status
+ * are preserved, and invoice.created is never emitted. Validation and computation are shared with POST /invoices
+ * (build_invoice_write).
+ */
+export const updateInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateInvoiceData, ThrowOnError>,
+): RequestResult<UpdateInvoiceResponses, UpdateInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateInvoiceResponses,
+    UpdateInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}",
     ...options,
   });
 

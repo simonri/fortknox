@@ -110,3 +110,21 @@ def lookup_bic_by_bank_name(name: str | None) -> str | None:
   """src/lib/salary/payment/bank-account.ts lookupBicByBankName: the BIC of a free-text bank name, else None. Stub
   (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
   raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByBankName")
+
+
+def validate_personnummer(personnummer: str) -> dict[str, Any]:
+  """src/lib/salary/personnummer-format.ts validatePersonnummer: {valid: True} or {valid: False, error: <Swedish
+  message>} for a 12-digit personnummer or samordningsnummer (format, year/month/day, Luhn over the last 10 digits).
+  Stub (PLAN 4.10) for invoicing.api.01 (build-invoice-write.ts)."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:validatePersonnummer")
+
+
+def expand_personnummer_to12(value: str, now: Any = None) -> str | None:
+  """src/lib/salary/personnummer-format.ts expandPersonnummerTo12: 10 or 12 digits to the 12-digit form (century the
+  most recent birth date not after `now`, minus 100 with a '+'), else None. Stub (PLAN 4.10) for invoicing.api.01."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:expandPersonnummerTo12")
+
+
+def extract_last4(personnummer: str) -> str:
+  """src/lib/salary/personnummer-format.ts extractLast4: the last four digits. Stub (PLAN 4.10) for invoicing.api.01."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:extractLast4")

@@ -9,6 +9,8 @@
   POST /invoices/{id}/finalize            number an unnumbered draft and emit invoice.created
   POST /invoices/{id}/refresh-exchange-rate   fill in an unbooked foreign invoice's taxable-event rate
   POST /invoices/{id}/convert             proforma or quote -> invoice
+  PATCH  /invoices/{id}                   edit a draft in place (header + lines)
+  DELETE /invoices/{id}                   hard delete an unnumbered draft, makulera a numbered one
   POST /invoices/{id}/convert-to-order    proforma or quote -> draft kundorder
   GET  /invoices/{id}/voucher-candidates  posted verifikat that could be the invoice's payment
   POST /invoices/{id}/link-to-voucher     mark the invoice paid by an existing verifikat
@@ -16,6 +18,7 @@
 ensureInitialized() has no counterpart: event handlers register at import (PLAN 4.5).
 """
 
+import json
 import re
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -30,9 +33,9 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping import period_service
-from api.bookkeeping.rows import pg_error_message
+from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.api_schemas.banking import LinkInvoiceToVoucherSchema
-from api.common.api_schemas.invoices import SetQuoteStatusSchema
+from api.common.api_schemas.invoices import SetQuoteStatusSchema, UpdateInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS, private_no_store
@@ -44,7 +47,7 @@ from api.common.zod import zod_output
 from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
-from api.invoices import convert_to_invoice, voucher_matching
+from api.invoices import build_invoice_write, convert_to_invoice, drafts, payee, voucher_matching
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
@@ -656,3 +659,170 @@ async def convert_invoice_to_order(ctx: RouteContext, invoice_id: str) -> Respon
     return service_failure_response(result, ctx.log, ctx.request_id)
   order = result.order or {}
   return _json({"data": order, "sales_order_id": order["id"]}, status_code=201)
+
+
+# ── DELETE /invoices/{id} ────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.delete("/invoices/{invoice_id}", summary="Delete or makulera a draft invoice", response_model=None)
+@with_route_context("invoice.delete", require_write=True)
+async def delete_invoice(ctx: RouteContext, invoice_id: str) -> Response:
+  """An unnumbered draft is hard deleted (no F-series number consumed); a numbered draft is makulerad (status
+  'cancelled', number retained, ML 17 kap 24§ / BFNAR 2013:2). Only drafts: sent or paid invoices are reversed with a
+  credit note."""
+  op_log = ctx.log.bind(invoiceId=invoice_id)
+  result = await drafts.delete_draft_invoice(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, invoice_id=invoice_id)
+  if not result.ok:
+    return error_response_from_code(result.code or "INVOICE_DELETE_FAILED", op_log, request_id=ctx.request_id)
+  if result.outcome == "deleted":
+    return _json({"data": {"deleted": True}})
+  return _json({"data": {"cancelled": True, "invoice_number": result.invoice_number}})
+
+
+# ── PATCH /invoices/{id} ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _series_locked(document_type: str) -> bool:
+  return document_type in ("quote", "delivery_note")
+
+
+def _bind_invoice_value(key: str, value: Any) -> Any:
+  if key in ("default_dimensions", "payment_details"):
+    return None if value is None and key == "payment_details" else json.dumps(value)
+  if isinstance(value, float):
+    return from_double(value)
+  return value
+
+
+_INVOICE_CASTS = {
+  "customer_id": "uuid",
+  "invoice_date": "date",
+  "due_date": "date",
+  "delivery_date": "date",
+  "valid_until": "date",
+  "exchange_rate_date": "date",
+  "default_dimensions": "jsonb",
+  "payment_details": "jsonb",
+  "payment_cash_account_id": "uuid",
+}
+
+
+@router.patch("/invoices/{invoice_id}", summary="Edit a draft invoice in place", response_model=None)
+@with_route_context("invoice.update", require_write=True)
+async def update_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
+  """Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status
+  are preserved, and invoice.created is never emitted. Validation and computation are shared with POST /invoices
+  (build_invoice_write)."""
+  try:
+    input_ = zod_output(await validate_body(request, UpdateInvoiceSchema, log=ctx.log, operation="invoice.update"))
+  except ValidationFailed as failed:
+    return failed.response
+
+  try:
+    async with ctx.session.begin_nested():
+      existing = await select_invoice_columns(
+        ctx.session,
+        invoice_id,
+        ctx.company_id,
+        "i.id, i.status, i.invoice_number, i.journal_entry_id, i.is_self_billed, i.credited_invoice_id, i.document_type, i.quote_status,"
+        + " i.deduction_personnummer_encrypted, i.deduction_personnummer_last4, i.vat_treatment_override, i.delivery_country",
+      )
+  except DBAPIError:
+    existing = None
+  if existing is None:
+    return error_response_from_code("INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  if not drafts.is_editable_invoice_draft(existing):
+    return error_response_from_code("INVOICE_UPDATE_NOT_DRAFT", ctx.log, request_id=ctx.request_id)
+
+  # An omitted document_type means "unchanged", never "invoice".
+  existing_type = existing["document_type"] or "invoice"
+  document_type = input_.get("document_type") or existing_type
+  if existing_type != document_type and (_series_locked(existing_type) or _series_locked(document_type)):
+    return error_response_from_code(
+      "INVOICE_UPDATE_DOCUMENT_TYPE_LOCKED", ctx.log, request_id=ctx.request_id, details={"from": existing_type, "to": document_type}
+    )
+
+  try:
+    async with ctx.session.begin_nested():
+      customer = await select_one(
+        ctx.session,
+        "SELECT * FROM customers WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+        {"id": input_["customer_id"], "c": ctx.company_id},
+      )
+  except DBAPIError:
+    customer = None
+  if customer is None:
+    return error_response_from_code("INVOICE_CUSTOMER_NOT_FOUND", ctx.log, request_id=ctx.request_id, details={"customerId": input_["customer_id"]})
+
+  build = await build_invoice_write.build_invoice_write_data(
+    ctx.session,
+    company_id=ctx.company_id,
+    customer=customer,
+    document_type=document_type,
+    input_=input_,
+    # The stored personnummer exists only as ciphertext: an edit that leaves the field empty keeps it (#1175).
+    existing_personnummer={"encrypted": existing["deduction_personnummer_encrypted"], "last4": existing["deduction_personnummer_last4"]}
+    if existing["deduction_personnummer_encrypted"]
+    else None,
+    # The editor never sends vat_treatment / delivery_country, so a draft that stated its own treatment keeps it (#2906).
+    existing_vat_override={"vat_treatment": existing["vat_treatment_override"], "delivery_country": existing["delivery_country"]},
+  )
+  if not build.ok:
+    if build.db_error is not None:
+      ctx.log.error("invoice write build failed on a DB lookup", error=repr(build.db_error))
+      return error_response(build.db_error, ctx.log, request_id=ctx.request_id)
+    return error_response_from_code(build.code or "INVOICE_CREATE_INSERT_FAILED", ctx.log, request_id=ctx.request_id, details=build.details)
+
+  # Payee choice: omitted = unchanged; null = back to the per-currency default.
+  payee_fields: dict[str, Any] = {}
+  if "payment_cash_account_id" in input_:
+    choice = await payee.resolve_invoice_payee_choice(ctx.session, ctx.company_id, input_["currency"], input_["payment_cash_account_id"])
+    if not choice.ok:
+      return error_response_from_code(choice.code or "INVOICE_PAYEE_ACCOUNT_INVALID", ctx.log, request_id=ctx.request_id, details=choice.details)
+    payee_fields = choice.fields or {}
+
+  # Öresavrundning is display-only and optional: an omitted flag must not reset the draft's stored one.
+  update_fields = dict(build.invoice_fields)
+  if "ore_rounding" not in input_:
+    update_fields.pop("ore_rounding", None)
+  sets = {**update_fields, **payee_fields, "updated_at": datetime.now(UTC)}
+  assignments = ", ".join(f"{k} = CAST(CAST(:{k} AS text) AS {_INVOICE_CASTS[k]})" if k in _INVOICE_CASTS else f"{k} = :{k}" for k in sets)
+  # The status guard turns a concurrent send/finalize into a 0-row update.
+  try:
+    async with ctx.session.begin_nested():
+      updated = (
+        await ctx.session.execute(
+          text(f"UPDATE invoices SET {assignments} WHERE id = CAST(:_id AS uuid) AND company_id = CAST(:_c AS uuid) AND status = 'draft' RETURNING id"),
+          {**{k: _bind_invoice_value(k, v) for k, v in sets.items()}, "_id": invoice_id, "_c": ctx.company_id},
+        )
+      ).all()
+  except DBAPIError as e:
+    ctx.log.error("invoice update failed", error=repr(e), invoiceId=invoice_id)
+    return error_response_from_code(
+      "INVOICE_CREATE_INSERT_FAILED", ctx.log, request_id=ctx.request_id, details={"pgCode": pg_error_code(e), "pgMessage": get_error_message(e)}
+    )
+  if not updated:
+    return error_response_from_code("INVOICE_UPDATE_NOT_DRAFT", ctx.log, request_id=ctx.request_id)
+
+  replaced = await drafts.replace_invoice_items(ctx.session, invoice_id, build.items)
+  if not replaced.ok:
+    if replaced.stage == "guard":
+      return error_response_from_code(replaced.code or "INVOICE_UPDATE_DROPS_ORDER_LINK", ctx.log, request_id=ctx.request_id)
+    ctx.log.error(f"invoice items {replaced.stage} failed on update", error=repr(replaced.error), invoiceId=invoice_id)
+    assert replaced.error is not None
+    return error_response_from_code(
+      "INVOICE_CREATE_ITEMS_FAILED",
+      ctx.log,
+      request_id=ctx.request_id,
+      details={"pgCode": pg_error_code(replaced.error), "pgMessage": get_error_message(replaced.error)},
+    )
+
+  try:
+    async with ctx.session.begin_nested():
+      complete = await select_invoice_with_customer_and_items(ctx.session, invoice_id)
+  except DBAPIError:
+    complete = None
+  body: dict[str, Any] = {"data": complete}
+  if build.warnings:
+    body["warnings"] = build.warnings
+  return _json(body)
