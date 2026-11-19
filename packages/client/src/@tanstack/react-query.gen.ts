@@ -115,6 +115,7 @@ import {
   deleteLogo,
   deleteSupplier,
   deleteTransaction,
+  deliveries,
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
@@ -142,6 +143,7 @@ import {
   extraction,
   extractionFields,
   extractionStatus,
+  finalize,
   getArticle,
   getByraBrand,
   getCounterparts,
@@ -236,6 +238,7 @@ import {
   moveTransactionCashAccount,
   newClientContext,
   newCompanyContext,
+  nextNumber,
   nextVoucherNumber,
   openingBalanceReview,
   openInvoices,
@@ -250,6 +253,7 @@ import {
   patchPreferences,
   patchRule,
   patchSignupAccess,
+  peppolFailed,
   periodStatus,
   pipeline,
   postDue,
@@ -258,6 +262,7 @@ import {
   promote,
   promoteUndo,
   pruneAccounts,
+  quoteStatus,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -291,6 +296,7 @@ import {
   revokeApiKey,
   revokeInvite,
   revokeTeamInvite,
+  rotRut,
   rotRutSignal,
   searchCompanies,
   searchDocuments,
@@ -516,6 +522,8 @@ import type {
   DeleteSupplierError,
   DeleteTransactionData,
   DeleteTransactionError,
+  DeliveriesData,
+  DeliveriesError,
   DepreciationCommitData,
   DepreciationCommitError,
   DepreciationPreviewData,
@@ -560,6 +568,8 @@ import type {
   ExtractionFieldsError,
   ExtractionStatusData,
   ExtractionStatusError,
+  FinalizeData,
+  FinalizeError,
   GetArticleData,
   GetArticleError,
   GetByraBrandData,
@@ -692,6 +702,7 @@ import type {
   MoveTransactionCashAccountError,
   NewClientContextData,
   NewCompanyContextData,
+  NextNumberData,
   NextVoucherNumberData,
   OpeningBalanceReviewData,
   OpeningBalanceReviewError,
@@ -707,6 +718,7 @@ import type {
   PatchRuleData,
   PatchRuleError,
   PatchSignupAccessData,
+  PeppolFailedData,
   PeriodStatusData,
   PipelineData,
   PipelineError,
@@ -716,6 +728,8 @@ import type {
   PromoteData,
   PromoteUndoData,
   PruneAccountsData,
+  QuoteStatusData,
+  QuoteStatusError,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -772,6 +786,8 @@ import type {
   RevokeInviteError,
   RevokeTeamInviteData,
   RevokeTeamInviteError,
+  RotRutData,
+  RotRutError,
   RotRutSignalData,
   SearchCompaniesData,
   SearchDocumentsData,
@@ -9969,6 +9985,170 @@ export const exportArticlesOptions = (options?: Options<ExportArticlesData>) =>
     },
     queryKey: exportArticlesQueryKey(options),
   });
+
+export const nextNumberQueryKey = (options?: Options<NextNumberData>) =>
+  createQueryKey("nextNumber", options);
+
+/**
+ * Preview the next invoice number
+ */
+export const nextNumberOptions = (options?: Options<NextNumberData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof nextNumberQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await nextNumber({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: nextNumberQueryKey(options),
+  });
+
+export const peppolFailedQueryKey = (options?: Options<PeppolFailedData>) =>
+  createQueryKey("peppolFailed", options);
+
+/**
+ * Invoices whose latest Peppol delivery failed
+ *
+ * Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's
+ * "Peppol misslyckades" chip. One definition with the Att göra row, so the chips and the count agree.
+ */
+export const peppolFailedOptions = (options?: Options<PeppolFailedData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof peppolFailedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await peppolFailed({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: peppolFailedQueryKey(options),
+  });
+
+export const rotRutQueryKey = (options: Options<RotRutData>) =>
+  createQueryKey("rotRut", options);
+
+/**
+ * The invoice's masked ROT/RUT personnummer
+ *
+ * The display form of the invoice's ROT/RUT personnummer, `YYYYMMDD-XXXX`. The mask is computed here from the
+ * ciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored
+ * value cannot be decrypted.
+ */
+export const rotRutOptions = (options: Options<RotRutData>) =>
+  queryOptions<
+    unknown,
+    RotRutError,
+    unknown,
+    ReturnType<typeof rotRutQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await rotRut({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: rotRutQueryKey(options),
+  });
+
+export const deliveriesQueryKey = (options: Options<DeliveriesData>) =>
+  createQueryKey("deliveries", options);
+
+/**
+ * Delivery history of an invoice
+ *
+ * Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full
+ * recipient addresses stay server-side; returned addresses are masked again here as defense in depth.
+ */
+export const deliveriesOptions = (options: Options<DeliveriesData>) =>
+  queryOptions<
+    unknown,
+    DeliveriesError,
+    unknown,
+    ReturnType<typeof deliveriesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await deliveries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: deliveriesQueryKey(options),
+  });
+
+/**
+ * Record the customer's decision on a quote
+ *
+ * Open, accepted or declined. Any transition between the three is allowed until the quote has been converted to
+ * an invoice, after which the decision is locked. "expired" is never written: it is derived from valid_until.
+ * Accepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.
+ */
+export const quoteStatusMutation = (
+  options?: Partial<Options<QuoteStatusData>>,
+): UseMutationOptions<unknown, QuoteStatusError, Options<QuoteStatusData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    QuoteStatusError,
+    Options<QuoteStatusData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await quoteStatus({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Finalize a draft invoice
+ *
+ * "Granska och skapa": turns an unnumbered draft into a real, issued invoice: allocates the F-series number and
+ * emits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,
+ * because the number now belongs to the gap-free series (ML 17 kap 24§).
+ */
+export const finalizeMutation = (
+  options?: Partial<Options<FinalizeData>>,
+): UseMutationOptions<unknown, FinalizeError, Options<FinalizeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    FinalizeError,
+    Options<FinalizeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await finalize({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Confirm or dismiss suggested parties

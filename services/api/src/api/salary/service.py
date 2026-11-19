@@ -74,6 +74,12 @@ def decrypt_personnummer(encrypted: str) -> str:
   raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")
 
 
+def mask_personnummer(personnummer: str) -> str:
+  """src/lib/salary/personnummer-format.ts maskPersonnummer: the digits' first eight then `-XXXX` (birth date
+  visible, suffix hidden). Stub (PLAN 4.10), needed by invoicing.api.01 (lib/invoices/deduction-personnummer.ts)."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:maskPersonnummer")
+
+
 def normalize_bank_number(value: str | None) -> str:
   """src/lib/salary/payment/bank-account.ts normalizeBankNumber: spaces and hyphens stripped ("8327-9" -> "83279").
   Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""

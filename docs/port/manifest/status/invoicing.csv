@@ -1,0 +1,38 @@
+table,key,status,notes
+files,src/app/api/invoices/next-number/route.ts,done,services/api/src/api/invoices/endpoints.py (GET /invoices/next-number)
+files,src/app/api/invoices/next-number/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_next_number_route.py
+files,src/app/api/invoices/peppol-failed/route.ts,done,services/api/src/api/invoices/endpoints.py (GET /invoices/peppol-failed)
+files,src/app/api/invoices/peppol-failed/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_failed_route.py
+files,src/app/api/invoices/[id]/rot-rut/route.ts,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/rot-rut)
+files,src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_route.py
+files,src/app/api/invoices/[id]/deliveries/route.ts,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
+files,src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
+files,src/app/api/invoices/[id]/quote-status/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)
+files,src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
+files,src/app/api/invoices/[id]/finalize/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
+files,src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_finalize_route.py
+files,src/lib/invoices/quote-status.ts,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
+files,src/lib/invoices/peppol-failed-invoices.ts,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
+files,src/lib/invoices/deduction-personnummer.ts,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
+files,src/lib/invoices/delivery-recipient-statuses.ts,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
+files,src/lib/invoices/invoice-customer.ts,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
+files,src/lib/invoices/ensure-invoice-number.ts,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
+routes,src/app/api/invoices/next-number/route.ts,done,GET /invoices/next-number
+routes,src/app/api/invoices/peppol-failed/route.ts,done,GET /invoices/peppol-failed
+routes,src/app/api/invoices/[id]/rot-rut/route.ts,done,GET /invoices/{invoice_id}/rot-rut
+routes,src/app/api/invoices/[id]/deliveries/route.ts,done,GET /invoices/{invoice_id}/deliveries
+routes,src/app/api/invoices/[id]/quote-status/route.ts,done,POST /invoices/{invoice_id}/quote-status
+routes,src/app/api/invoices/[id]/finalize/route.ts,done,POST /invoices/{invoice_id}/finalize (emits invoice.created)
+tests,src/app/api/invoices/next-number/__tests__/route.test.ts,done,cases 5/5 (test_next_number_route.py)
+tests,src/app/api/invoices/peppol-failed/__tests__/route.test.ts,done,cases 3/3 (test_peppol_failed_route.py)
+tests,src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,done,cases 6/6 (test_rot_rut_route.py)
+tests,src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
+tests,src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,done,cases 9/9 (test_quote_status_route.py)
+tests,src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,done,cases 7/7 (test_finalize_route.py)
+db_objects,function:peek_next_invoice_number,done,services/api/src/api/invoices/numbering.py peek_next_invoice_number
+db_objects,function:generate_invoice_number,done,services/api/src/api/invoices/numbering.py generate_invoice_number
+db_objects,function:generate_delivery_note_number,done,services/api/src/api/invoices/numbering.py generate_delivery_note_number
+db_objects,function:peppol_failed_invoice_ids,done,services/api/src/api/invoices/peppol_failed_invoices.py peppol_failed_invoice_ids
+db_objects,function:list_invoice_delivery_summaries,done,services/api/src/api/invoices/delivery_summaries.py list_invoice_delivery_summaries
+stubs,api.invoices.service.peek_next_invoice_number,done,ported: services/api/src/api/invoices/numbering.py (re-exported from service); integrity/test_pg_definer_function_grants.py marker removed
+stubs,api.invoices.service.generate_delivery_note_number,done,ported: services/api/src/api/invoices/numbering.py (re-exported from service); integrity/test_pg_definer_function_grants.py marker removed

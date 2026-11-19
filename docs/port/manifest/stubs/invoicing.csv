@@ -1,0 +1,2 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.salary.service.mask_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:maskPersonnummer (lib/invoices/deduction-personnummer.ts; GET /invoices/{id}/rot-rut)

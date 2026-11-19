@@ -1,0 +1,61 @@
+"""The `list_invoice_delivery_summaries` RPC (db_objects: invoicing, python_service; invoicing.api.01), ported from its
+plpgsql body: an invoice's deliveries with the recipients masked to their domain inside the database boundary.
+
+The RPC refused (42501) a caller without auth.uid(), a company other than the caller's active company
+(current_active_company_id(), dropped with RLS: here the active-company resolver the request context uses) and a
+non-member. The acting user is the session's (api.common.db context).
+"""
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.common.db import current_db_context
+from api.companies.active_company import get_active_company_id
+from api.parties.rpc import RpcError
+
+_MASKED = """ARRAY(
+  SELECT CASE WHEN recipient.address ~ '^[^@]+@[^@]+$' THEN '***@' || split_part(recipient.address, '@', 2) ELSE '***' END
+  FROM unnest(delivery.{column}) WITH ORDINALITY AS recipient(address, position)
+  ORDER BY recipient.position
+)"""
+
+
+async def list_invoice_delivery_summaries(session: AsyncSession, company_id: UUID | str, invoice_id: UUID | str) -> list[dict[str, Any]]:
+  ctx = current_db_context(session)
+  user_id = ctx.user_id if ctx is not None else None
+  try:
+    async with session.begin_nested():
+      authorized = user_id is not None and str(await get_active_company_id(session, user_id)) == str(company_id)
+      if authorized:
+        authorized = (
+          await session.execute(
+            text("SELECT 1 FROM company_members AS member WHERE member.company_id = CAST(:c AS uuid) AND member.user_id = :u"),
+            {"c": str(company_id), "u": user_id},
+          )
+        ).first() is not None
+      if not authorized:
+        raise RpcError("not authorized to list invoice delivery summaries", "42501")
+      rows = await session.execute(
+        text(f"""
+          SELECT
+            delivery.id, delivery.channel, delivery.status,
+            {_MASKED.format(column="to_addresses")} AS to_addresses,
+            {_MASKED.format(column="cc_addresses")} AS cc_addresses,
+            delivery.provider, delivery.provider_status, delivery.provider_status_at,
+            regexp_replace(delivery.provider_status_detail, '[A-Za-z0-9._%+-]+@', '***@', 'g') AS provider_status_detail,
+            delivery.provider_recipient_statuses, delivery.error_code, delivery.document_attachment_id,
+            delivery.attachment_filename, delivery.sent_at, delivery.failed_at, delivery.created_at
+          FROM public.invoice_deliveries AS delivery
+          WHERE delivery.company_id = CAST(:c AS uuid) AND delivery.invoice_id = CAST(:i AS uuid) AND delivery.status <> 'preparing'
+          ORDER BY delivery.created_at DESC
+        """),
+        {"c": str(company_id), "i": str(invoice_id)},
+      )
+      return [pg_row(r) for r in rows.mappings()]
+  except DBAPIError as e:
+    raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e

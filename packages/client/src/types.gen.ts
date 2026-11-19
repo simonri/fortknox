@@ -7187,6 +7187,146 @@ export type ExportArticlesResponses = {
   200: unknown;
 };
 
+export type NextNumberData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/next-number";
+};
+
+export type NextNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PeppolFailedData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/peppol-failed";
+};
+
+export type PeppolFailedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RotRutData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/rot-rut";
+};
+
+export type RotRutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RotRutError = RotRutErrors[keyof RotRutErrors];
+
+export type RotRutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeliveriesData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/deliveries";
+};
+
+export type DeliveriesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeliveriesError = DeliveriesErrors[keyof DeliveriesErrors];
+
+export type DeliveriesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type QuoteStatusData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/quote-status";
+};
+
+export type QuoteStatusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type QuoteStatusError = QuoteStatusErrors[keyof QuoteStatusErrors];
+
+export type QuoteStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type FinalizeData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/finalize";
+};
+
+export type FinalizeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type FinalizeError = FinalizeErrors[keyof FinalizeErrors];
+
+export type FinalizeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

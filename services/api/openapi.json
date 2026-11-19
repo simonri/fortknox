@@ -11239,6 +11239,239 @@
         ]
       }
     },
+    "/invoices/next-number": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Preview the next invoice number",
+        "operationId": "next_number",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/peppol-failed": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Invoices whose latest Peppol delivery failed",
+        "description": "Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's\n\"Peppol misslyckades\" chip. One definition with the Att g\u00f6ra row, so the chips and the count agree.",
+        "operationId": "peppol_failed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/rot-rut": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The invoice's masked ROT/RUT personnummer",
+        "description": "The display form of the invoice's ROT/RUT personnummer, `YYYYMMDD-XXXX`. The mask is computed here from the\nciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored\nvalue cannot be decrypted.",
+        "operationId": "rot_rut",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/deliveries": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delivery history of an invoice",
+        "description": "Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full\nrecipient addresses stay server-side; returned addresses are masked again here as defense in depth.",
+        "operationId": "deliveries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/quote-status": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Record the customer's decision on a quote",
+        "description": "Open, accepted or declined. Any transition between the three is allowed until the quote has been converted to\nan invoice, after which the decision is locked. \"expired\" is never written: it is derived from valid_until.\nAccepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.",
+        "operationId": "quote_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/finalize": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Finalize a draft invoice",
+        "description": "\"Granska och skapa\": turns an unnumbered draft into a real, issued invoice: allocates the F-series number and\nemits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,\nbecause the number now belongs to the gap-free series (ML 17 kap 24\u00a7).",
+        "operationId": "finalize",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

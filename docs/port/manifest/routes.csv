@@ -275,8 +275,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,yes,36,todo,
 /api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,yes,42,todo,
 /api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,yes,23,todo,
-/api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,todo,
-/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,todo,
+/api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
+/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,done,POST /invoices/{invoice_id}/finalize (emits invoice.created)
 /api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,yes,82,todo,
 /api/invoices/[id]/mark-paid,POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,yes,296,todo,
 /api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,yes,310,todo,
@@ -284,16 +284,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,yes,44,todo,
 /api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,yes,96,todo,
 /api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,yes,96,todo,
-/api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,todo,
+/api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,done,POST /invoices/{invoice_id}/quote-status
 /api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,yes,265,todo,
-/api/invoices/[id]/rot-rut,GET,src/app/api/invoices/[id]/rot-rut/route.ts,invoicing,,route_context,,56,todo,
+/api/invoices/[id]/rot-rut,GET,src/app/api/invoices/[id]/rot-rut/route.ts,invoicing,,route_context,,56,done,GET /invoices/{invoice_id}/rot-rut
 /api/invoices/[id],DELETE PATCH,src/app/api/invoices/[id]/route.ts,invoicing,,route_context,yes,259,todo,
 /api/invoices/[id]/send,POST,src/app/api/invoices/[id]/send/route.ts,invoicing,,route_context,yes,673,todo,
 /api/invoices/[id]/send-payment-confirmation,POST,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,invoicing,,route_context,yes,222,todo,
 /api/invoices/[id]/voucher-candidates,GET,src/app/api/invoices/[id]/voucher-candidates/route.ts,invoicing,,route_context,yes,53,todo,
 /api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,yes,36,todo,
-/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,55,todo,
-/api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,todo,
+/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,55,done,GET /invoices/next-number
+/api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
 /api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,todo,
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,todo,
 /api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,todo,

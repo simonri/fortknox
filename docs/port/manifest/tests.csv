@@ -273,8 +273,8 @@ src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,245,todo,
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,16,475,todo,
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,486,todo,
-src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,todo,
-src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,7,192,todo,
+src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
+src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,7,192,done,cases 7/7 (test_finalize_route.py)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,4,95,todo,
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,34,1236,todo,
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,618,todo,
@@ -282,15 +282,15 @@ src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,todo
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,todo,
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,todo,
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,todo,
-src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,todo,
+src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,todo,
-src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,todo,
+src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,done,cases 6/6 (test_rot_rut_route.py)
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,invoicing,39,1181,todo,
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,invoicing,12,296,todo,
 src/app/api/invoices/__tests__/route.test.ts,test,invoicing,30,1013,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,14,349,todo,
-src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,5,76,todo,
-src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,todo,
+src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,5,76,done,cases 5/5 (test_next_number_route.py)
+src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,todo,
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,44,862,todo,
 src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,28,471,todo,

@@ -221,19 +221,9 @@ def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   raise PortStub("src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount")
 
 
-async def peek_next_invoice_number(session: AsyncSession, company_id: UUID, document_type: str = "invoice") -> str:
-  """The `peek_next_invoice_number(p_company_id, p_document_type)` RPC (db_objects: invoicing, python_service; called by
-  src/app/api/invoices/next-number/route.ts): previews the next invoice number without consuming it ('F001' for a
-  fresh company with prefix F). A caller with a user in its context must be a member of the company (42501)."""
-  raise PortStub("function:peek_next_invoice_number")
-
-
-async def generate_delivery_note_number(session: AsyncSession, company_id: UUID) -> str:
-  """The `generate_delivery_note_number(p_company_id)` RPC (db_objects: invoicing, python_service; called by
-  src/app/api/invoices/route.ts): allocates the next delivery-note number, `FS-<year>NNN`. A caller with a user in its
-  context must be a member of the company (42501)."""
-  raise PortStub("function:generate_delivery_note_number")
-
+# The numbering RPCs are ported (api.invoices.numbering, invoicing.api.01); re-exported for their callers.
+from api.invoices.numbering import generate_delivery_note_number as generate_delivery_note_number
+from api.invoices.numbering import peek_next_invoice_number as peek_next_invoice_number
 
 # ── Branding constants, invoice font files, Peppol settings (stubs for tenancy.api.01) ───────────────────────
 

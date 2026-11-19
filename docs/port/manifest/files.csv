@@ -732,10 +732,10 @@ src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing
 src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/finalize/route.ts,route,api,101,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
+src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
+src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_finalize_route.py
+src/app/api/invoices/[id]/finalize/route.ts,route,api,101,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,todo,
@@ -750,12 +750,12 @@ src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invo
 src/app/api/invoices/[id]/peppol/route.ts,route,api,96,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
+src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api,403,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,route,api,265,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,api,126,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,api,126,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_rot_rut_route.py
+src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/rot-rut)
 src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,api,1181,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,
@@ -765,10 +765,10 @@ src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,inv
 src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,76,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/next-number/route.ts,route,api,55,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/peppol-failed/route.ts,route,api,18,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,76,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_next_number_route.py
+src/app/api/invoices/next-number/route.ts,route,api,55,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/next-number)
+src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_failed_route.py
+src/app/api/invoices/peppol-failed/route.ts,route,api,18,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/peppol-failed)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,api,208,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,todo,
@@ -4701,9 +4701,9 @@ src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,todo,
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,todo,
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,todo,
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,todo,
-src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,todo,
+src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,todo,
-src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,todo,
+src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
 src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,todo,
 src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,todo,
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,todo,
@@ -4739,10 +4739,10 @@ src/lib/invoices/editor/top-bar-meta.ts,lib,api,59,invoicing,invoicing.api.05,to
 src/lib/invoices/editor/voucher-preview.ts,lib,api,141,invoicing,invoicing.api.05,todo,
 src/lib/invoices/editor-payload.ts,lib,api,175,invoicing,invoicing.api.05,todo,
 src/lib/invoices/email-recipients.ts,lib,api,183,invoicing,invoicing.api.06,todo,
-src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,todo,
+src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
 src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,todo,
 src/lib/invoices/gron-teknik-claim.ts,lib,api,277,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-deliveries.ts,lib,api,264,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-list-row-tone.ts,lib,api,34,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,todo,
@@ -4791,7 +4791,7 @@ src/lib/invoices/peppol-bis-billing.ts,lib,api,744,invoicing,invoicing.api.08,to
 src/lib/invoices/peppol-delivery-sync.ts,lib,api,168,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-delivery.ts,lib,api,245,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-document.ts,lib,api,182,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-failed-invoices.ts,lib,api,37,invoicing,invoicing.api.09,todo,
+src/lib/invoices/peppol-failed-invoices.ts,lib,api,37,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-health.ts,lib,api,544,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-identifiers.ts,lib,api,32,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-inbound-ubl.ts,lib,api,396,invoicing,invoicing.api.09,todo,
@@ -4803,7 +4803,7 @@ src/lib/invoices/peppol-settings-service.ts,lib,api,348,invoicing,invoicing.api.
 src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,todo,
 src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,todo,
 src/lib/invoices/preview-draft.ts,lib,api,547,invoicing,invoicing.api.10,todo,
-src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,todo,
+src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
 src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.10,todo,
 src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,todo,
 src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,todo,
