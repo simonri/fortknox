@@ -13,10 +13,13 @@ from api.transactions.payments.swish import is_valid_swish as is_valid_swish
 from api.transactions.payments.swish import normalise_swish as normalise_swish
 
 
-async def ingest_transactions(session: Any, company_id: str, user_id: str, raw: list[dict[str, Any]], options: dict[str, Any] | None = None) -> dict[str, Any]:
-  """The shared transaction ingestion pipeline (dedupe, reconcile, auto-categorize, auto-match): an IngestResult
-  `{imported, duplicates, reconciled, auto_categorized, auto_matched_invoices, errors, transaction_ids}`."""
-  raise PortStub("src/lib/transactions/ingest.ts:ingestTransactions")
+async def ingest_transactions(session: Any, company_id: Any, user_id: Any, raw: list[dict[str, Any]], options: dict[str, Any] | None = None) -> dict[str, Any]:
+  """The shared transaction ingestion pipeline (dedupe, insert, suggest matches, auto-categorize in development):
+  an IngestResult `{imported, duplicates, reconciled, auto_categorized, auto_matched_invoices, errors,
+  transaction_ids, first_error?, shadow_*}` (api.transactions.ingest, banking.api.08)."""
+  from api.transactions import ingest  # ingest reaches the bookkeeping engine, which imports this module
+
+  return dict(await ingest.ingest_transactions(session, company_id, user_id, raw, options))
 
 
 async def bulk_book_transactions(

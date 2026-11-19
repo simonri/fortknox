@@ -531,6 +531,13 @@ def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: lis
   raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")
 
 
+def find_rot_rut_payout_set_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/rot-rut-payout-set-matching.ts findRotRutPayoutSetMatch: the exact covering set of open begäran
+  whose expected payouts add up to a SEK income row Skatteverket paid as one transfer ({requests, confidence,
+  matchMethod, ...}), or None. Stub (PLAN 4.10) for banking.api.08 (ingest)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch")
+
+
 def paid_at_from_date(payment_date: str) -> str:
   """src/lib/invoices/paid-at.ts paidAtFromDate: the paid_at timestamp of a settlement on `payment_date`
   (`<date>T12:00:00Z`). Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
