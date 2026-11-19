@@ -565,7 +565,7 @@ tests,tests/pg/bank-consent-erasure.pg.test.ts,done,"cases 4/6 (services/api/src
 files,tests/pg/bank-disconnect.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_disconnect.py
 tests,tests/pg/bank-disconnect.pg.test.ts,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_bank_disconnect.py, 19 rows, all needs_stub(api.mcp.service.disconnect_bank_connection): mcp owns the RPC; run green once against a fake transcribed from its SQL; the anon row of 'denies %s' is not ported; DECISIONS banking.tests.01)"
 files,tests/pg/bank-ingest-route.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_ingest_route.py
-tests,tests/pg/bank-ingest-route.pg.test.ts,done,"cases 14/14 (services/api/src/api/tests/banking/test_pg_bank_ingest_route.py, 25 rows; the unrelated company sends its own company and gets the same PT409, the anonymous half is not ported; DECISIONS banking.tests.01)"
+tests,tests/pg/bank-ingest-route.pg.test.ts,done,"cases 14/14 (services/api/src/api/tests/banking/test_pg_bank_ingest_route.py, 23 rows; the unrelated company sends its own company and gets the same PT409, the anonymous half is not ported; DECISIONS banking.tests.01)"
 files,tests/pg/bank-supersede.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_supersede.py
 tests,tests/pg/bank-supersede.pg.test.ts,done,"cases 21/21 (services/api/src/api/tests/banking/test_pg_bank_supersede.py, 28 rows; 'denies the %s role' asserts no SQL function is left (the service-only grant); DECISIONS banking.tests.01)"
 files,tests/pg/bank-sync-result.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bank_sync_result.py
