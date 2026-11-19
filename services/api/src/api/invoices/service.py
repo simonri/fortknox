@@ -388,6 +388,14 @@ async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, id
 # pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
 NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
 
+# src/lib/invoices/matchable-statuses.ts:MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES and
+# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stubs: values copied verbatim, RULINGS
+# ruling 1; pinned by tests/parity/banking/test_parity_banking_owner_values.py): the statuses a bank transaction can still be
+# matched against, as the transactions page filters its reads.
+MATCHABLE_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
+MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
+OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid", "partially_paid")
+
 
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,

@@ -27,6 +27,7 @@ from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
+from api.invoices.service import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES, OPEN_ROT_RUT_PAYOUT_STATUSES
 from api.transactions.endpoints import router as transactions_router
 from api.transactions.migration_coverage import fetch_migration_coverage_end
 
@@ -104,12 +105,6 @@ _TRANSACTION_LIST_SELECT = """
     FROM transaction_voucher_links l WHERE l.transaction_id = t.id AND l.company_id = t.company_id
   ), '[]'::json) AS transaction_voucher_links
 """
-
-# MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES (src/lib/invoices/matchable-statuses.ts) and
-# OPEN_ROT_RUT_PAYOUT_STATUSES (src/lib/invoices/rot-rut-payout-matching.ts), as the page passed them.
-MATCHABLE_INVOICE_STATUSES = ("sent", "overdue", "partially_paid")
-MATCHABLE_SUPPLIER_INVOICE_STATUSES = ("registered", "approved", "overdue", "partially_paid")
-OPEN_ROT_RUT_PAYOUT_STATUSES = ("generated", "submitted", "paid", "partially_paid")
 
 _ROT_RUT_REQUEST_SELECT = """
   r.id, r.name, r.deduction_type, r.status, r.requested_total, r.decided_total, r.settlement_journal_entry_id,
