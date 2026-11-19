@@ -43,6 +43,20 @@ def normalize_bank_transaction_code(value: Any) -> str | None:
   raise PortStub("packages/connect-contract/src/index.ts:normalizeBankTransactionCode")
 
 
+def safe_parse_bank_sync_response(value: Any) -> dict[str, Any]:
+  """packages/connect-contract/src/index.ts `bankSyncResponseSchema.safeParse(value)`: `{"success": True, "data":
+  {transactions: [NormalizedBankTransaction], raw_pages, skipped_pending, returned_min_booking_date,
+  returned_max_booking_date, effective_date_from, pages}}` or `{"success": False, "issues": [{"path": [...],
+  "message": str}]}`. Stub for banking.api.05's connector-mode sync (sync.ts fetchBookedViaConnector)."""
+  raise PortStub("packages/connect-contract/src/index.ts:bankSyncResponseSchema")
+
+
+def safe_parse_connector_error(value: Any) -> dict[str, Any]:
+  """packages/connect-contract/src/index.ts `connectorErrorSchema.safeParse(value)`: `{"success": True, "data": {error,
+  code, retryable?, detail?}}` or `{"success": False, "issues": [...]}`. Stub for banking.api.05's connector-mode sync."""
+  raise PortStub("packages/connect-contract/src/index.ts:connectorErrorSchema")
+
+
 def get_authorization_header() -> str:
   """src/lib/connect/upstreams/enable-banking-jwt.ts getAuthorizationHeader: `Bearer <RS256 JWT>` for the Enable
   Banking API, minted from the app id and private key and cached until shortly before it expires."""
