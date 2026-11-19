@@ -112,12 +112,6 @@ files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second 
 routes,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 files,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
 routes,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
-files,src/app/api/salary/runs/[id]/employees/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-routes,src/app/api/salary/runs/[id]/employees/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-files,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-routes,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
-routes,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 files,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
@@ -134,12 +128,6 @@ files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported wit
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
 tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
-files,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
-tests,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
-files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
-tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
-files,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
-tests,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,todo,ported with its route (waits on run-employees (salary.api.07))
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
@@ -178,3 +166,17 @@ routes,src/app/api/salary/runs/[id]/approve/route.ts,done,POST /salary/runs/{run
 files,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_approve_route.py
 tests,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
 files,src/lib/salary/ytd.ts,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py
+files,src/app/api/salary/runs/[id]/employees/route.ts,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/employees)
+routes,src/app/api/salary/runs/[id]/employees/route.ts,done,POST /salary/runs/{run_id}/employees
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,done,services/api/src/api/salary/run_lifecycle_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id})
+routes,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,done,GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id}
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims)
+routes,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,done,POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims
+files,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_employees_routes.py
+tests,src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,done,cases 4/4 (test_run_employees_routes.py TestAddEmployeeToRun)
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_employees_routes.py
+tests,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,done,cases 7/7 (test_run_employees_routes.py TestGetRunEmployee and TestPatchRunEmployeeMonthlySalary)
+files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_expense_claims_route.py
+tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,cases 5/5 (test_run_expense_claims_route.py)
+files,src/lib/salary/run-employees.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
+files,src/lib/salary/expense-claim-lines.ts,todo,"partial (salary.api.01): services/api/src/api/salary/expense_claim_lines.py has everything but settleExpenseClaimsForBookedRun, which calls purchasing's settle_expense_claims_via_salary_run (book-run)"

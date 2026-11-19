@@ -8515,3 +8515,164 @@ export type ApproveRunResponses = {
    */
   200: unknown;
 };
+
+export type AddRunEmployeeExpenseClaimsData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Employee Id
+     */
+    employee_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/employees/{employee_id}/expense-claims";
+};
+
+export type AddRunEmployeeExpenseClaimsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddRunEmployeeExpenseClaimsError =
+  AddRunEmployeeExpenseClaimsErrors[keyof AddRunEmployeeExpenseClaimsErrors];
+
+export type AddRunEmployeeExpenseClaimsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AddRunEmployeeData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/employees";
+};
+
+export type AddRunEmployeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddRunEmployeeError =
+  AddRunEmployeeErrors[keyof AddRunEmployeeErrors];
+
+export type AddRunEmployeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteRunEmployeeData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Employee Id
+     */
+    employee_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/employees/{employee_id}";
+};
+
+export type DeleteRunEmployeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteRunEmployeeError =
+  DeleteRunEmployeeErrors[keyof DeleteRunEmployeeErrors];
+
+export type DeleteRunEmployeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetRunEmployeeData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Employee Id
+     */
+    employee_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/employees/{employee_id}";
+};
+
+export type GetRunEmployeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetRunEmployeeError =
+  GetRunEmployeeErrors[keyof GetRunEmployeeErrors];
+
+export type GetRunEmployeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateRunEmployeeData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Employee Id
+     */
+    employee_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/employees/{employee_id}";
+};
+
+export type UpdateRunEmployeeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateRunEmployeeError =
+  UpdateRunEmployeeErrors[keyof UpdateRunEmployeeErrors];
+
+export type UpdateRunEmployeeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

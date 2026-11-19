@@ -31,6 +31,12 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  AddRunEmployeeData,
+  AddRunEmployeeErrors,
+  AddRunEmployeeExpenseClaimsData,
+  AddRunEmployeeExpenseClaimsErrors,
+  AddRunEmployeeExpenseClaimsResponses,
+  AddRunEmployeeResponses,
   AddSignupAccessData,
   AddSignupAccessResponses,
   AdmissionData,
@@ -306,6 +312,9 @@ import type {
   DeleteRecurringLineErrors,
   DeleteRecurringLineResponses,
   DeleteRunData,
+  DeleteRunEmployeeData,
+  DeleteRunEmployeeErrors,
+  DeleteRunEmployeeResponses,
   DeleteRunErrors,
   DeleteRunResponses,
   DeleteSupplierData,
@@ -442,6 +451,9 @@ import type {
   GetRuleErrors,
   GetRuleResponses,
   GetRunData,
+  GetRunEmployeeData,
+  GetRunEmployeeErrors,
+  GetRunEmployeeResponses,
   GetRunErrors,
   GetRunResponses,
   GetSalaryBankListData,
@@ -930,6 +942,9 @@ import type {
   UpdateRecurringLineErrors,
   UpdateRecurringLineResponses,
   UpdateRunData,
+  UpdateRunEmployeeData,
+  UpdateRunEmployeeErrors,
+  UpdateRunEmployeeResponses,
   UpdateRunErrors,
   UpdateRunResponses,
   UpdateSettingsData,
@@ -7818,5 +7833,104 @@ export const approveRun = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/approve",
+    ...options,
+  });
+
+/**
+ * Put the employee's open expense claims on the payslip
+ *
+ * "Lägg till öppna utlägg" (#2331): the server resolves the claims, a client never sends amounts. Booking the run
+ * later marks exactly these claims paid.
+ */
+export const addRunEmployeeExpenseClaims = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<AddRunEmployeeExpenseClaimsData, ThrowOnError>,
+): RequestResult<
+  AddRunEmployeeExpenseClaimsResponses,
+  AddRunEmployeeExpenseClaimsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AddRunEmployeeExpenseClaimsResponses,
+    AddRunEmployeeExpenseClaimsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/employees/{employee_id}/expense-claims",
+    ...options,
+  });
+
+/**
+ * Add an employee to a draft salary run
+ */
+export const addRunEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<AddRunEmployeeData, ThrowOnError>,
+): RequestResult<AddRunEmployeeResponses, AddRunEmployeeErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AddRunEmployeeResponses,
+    AddRunEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/employees",
+    ...options,
+  });
+
+/**
+ * Remove an employee from a draft salary run
+ */
+export const deleteRunEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteRunEmployeeData, ThrowOnError>,
+): RequestResult<
+  DeleteRunEmployeeResponses,
+  DeleteRunEmployeeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteRunEmployeeResponses,
+    DeleteRunEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * One employee's pay spec within a salary run
+ */
+export const getRunEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<GetRunEmployeeData, ThrowOnError>,
+): RequestResult<GetRunEmployeeResponses, GetRunEmployeeErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetRunEmployeeResponses,
+    GetRunEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * Edit one employee's salary or overrides in a run
+ *
+ * monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.
+ */
+export const updateRunEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateRunEmployeeData, ThrowOnError>,
+): RequestResult<
+  UpdateRunEmployeeResponses,
+  UpdateRunEmployeeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateRunEmployeeResponses,
+    UpdateRunEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/employees/{employee_id}",
     ...options,
   });

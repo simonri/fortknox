@@ -17,6 +17,8 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  addRunEmployee,
+  addRunEmployeeExpenseClaims,
   addSignupAccess,
   admission,
   aliases,
@@ -125,6 +127,7 @@ import {
   deleteLogo,
   deleteRecurringLine,
   deleteRun,
+  deleteRunEmployee,
   deleteSupplier,
   deleteTransaction,
   deleteWorkedHours,
@@ -177,6 +180,7 @@ import {
   getRegister,
   getRule,
   getRun,
+  getRunEmployee,
   getSalaryBankList,
   getSalaryBankListPdf,
   getSalaryBgLb,
@@ -374,6 +378,7 @@ import {
   updateMe,
   updateRecurringLine,
   updateRun,
+  updateRunEmployee,
   updateSettings,
   updateSupplier,
   updateTeamMemberRole,
@@ -404,6 +409,10 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  AddRunEmployeeData,
+  AddRunEmployeeError,
+  AddRunEmployeeExpenseClaimsData,
+  AddRunEmployeeExpenseClaimsError,
   AddSignupAccessData,
   AdmissionData,
   AdmissionError,
@@ -572,6 +581,8 @@ import type {
   DeleteRecurringLineData,
   DeleteRecurringLineError,
   DeleteRunData,
+  DeleteRunEmployeeData,
+  DeleteRunEmployeeError,
   DeleteRunError,
   DeleteSupplierData,
   DeleteSupplierError,
@@ -658,6 +669,8 @@ import type {
   GetRuleData,
   GetRuleError,
   GetRunData,
+  GetRunEmployeeData,
+  GetRunEmployeeError,
   GetRunError,
   GetSalaryBankListData,
   GetSalaryBankListError,
@@ -952,6 +965,8 @@ import type {
   UpdateRecurringLineData,
   UpdateRecurringLineError,
   UpdateRunData,
+  UpdateRunEmployeeData,
+  UpdateRunEmployeeError,
   UpdateRunError,
   UpdateSettingsData,
   UpdateSupplierData,
@@ -11449,6 +11464,144 @@ export const approveRunMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await approveRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Put the employee's open expense claims on the payslip
+ *
+ * "Lägg till öppna utlägg" (#2331): the server resolves the claims, a client never sends amounts. Booking the run
+ * later marks exactly these claims paid.
+ */
+export const addRunEmployeeExpenseClaimsMutation = (
+  options?: Partial<Options<AddRunEmployeeExpenseClaimsData>>,
+): UseMutationOptions<
+  unknown,
+  AddRunEmployeeExpenseClaimsError,
+  Options<AddRunEmployeeExpenseClaimsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AddRunEmployeeExpenseClaimsError,
+    Options<AddRunEmployeeExpenseClaimsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addRunEmployeeExpenseClaims({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add an employee to a draft salary run
+ */
+export const addRunEmployeeMutation = (
+  options?: Partial<Options<AddRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  AddRunEmployeeError,
+  Options<AddRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AddRunEmployeeError,
+    Options<AddRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addRunEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove an employee from a draft salary run
+ */
+export const deleteRunEmployeeMutation = (
+  options?: Partial<Options<DeleteRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteRunEmployeeError,
+  Options<DeleteRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteRunEmployeeError,
+    Options<DeleteRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteRunEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getRunEmployeeQueryKey = (options: Options<GetRunEmployeeData>) =>
+  createQueryKey("getRunEmployee", options);
+
+/**
+ * One employee's pay spec within a salary run
+ */
+export const getRunEmployeeOptions = (options: Options<GetRunEmployeeData>) =>
+  queryOptions<
+    unknown,
+    GetRunEmployeeError,
+    unknown,
+    ReturnType<typeof getRunEmployeeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunEmployee({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunEmployeeQueryKey(options),
+  });
+
+/**
+ * Edit one employee's salary or overrides in a run
+ *
+ * monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.
+ */
+export const updateRunEmployeeMutation = (
+  options?: Partial<Options<UpdateRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateRunEmployeeError,
+  Options<UpdateRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateRunEmployeeError,
+    Options<UpdateRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateRunEmployee({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -1,0 +1,276 @@
+"""A draft salary run's roster: add an employee, set this month's salary or hours, remove an employee (port of
+src/lib/salary/run-employees.ts, ported early by salary.api.01), shared by the dashboard routes, v1 and MCP.
+
+Results are `{"ok": True, "data"}` or `{"ok": False, "code", "details"?}`. Amounts are roundOre'd on the doubles the TS
+held and written as their Decimals.
+"""
+
+import math
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.api_schemas.salary import SALARY_OVERRIDE_MAX
+from api.money import from_double, round_ore_double, to_double
+from api.salary.account_mapping import get_line_item_account
+from api.salary.deviation_period import run_deviation_window
+from api.salary.rows import attempt, db_message, insert_returning, json_row, sqlstate, update_returning
+
+HOURS_WORKED_MAX = 744
+
+
+def degree_adjusted_monthly_salary(monthly_salary: Any, employment_degree: Any) -> float:
+  """work-schedule.ts degreeAdjustedMonthlySalary: roundOre(monthly x degree / 100), degree 100 when unset."""
+  degree = 100.0 if employment_degree is None else to_double(employment_degree)
+  return round_ore_double((to_double(monthly_salary) if monthly_salary else 0.0) * (degree / 100))
+
+
+def _internal(error: Any, **extra: Any) -> dict[str, Any]:
+  return {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": db_message(error), **extra}}
+
+
+async def _assert_run_draft_for_roster(session: AsyncSession, company_id: Any, salary_run_id: str) -> dict[str, Any]:
+  found = await attempt(
+    session,
+    "SELECT id, status, period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs "
+    + "WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
+    {"id": salary_run_id, "c": company_id},
+  )
+  if found.error is not None:
+    return _internal(found.error)
+  if not found.rows:
+    return {"ok": False, "code": "SALARY_RUN_NOT_FOUND"}
+  run = json_row(found.rows[0])
+  if run["status"] != "draft":
+    return {"ok": False, "code": "SALARY_RUN_EMPLOYEES_NOT_DRAFT", "details": {"current_status": run["status"]}}
+  return {"ok": True, "data": run}
+
+
+async def add_employee_to_run(
+  session: AsyncSession, *, company_id: Any, salary_run_id: str, employee_id: str, hours_worked: Any = None, dry_run: bool = False
+) -> dict[str, Any]:
+  """Snapshot an active employee onto a draft run with its base salary line (Grundlön / Timlön)."""
+  gate = await _assert_run_draft_for_roster(session, company_id, salary_run_id)
+  if not gate["ok"]:
+    return gate
+
+  found = await attempt(
+    session,
+    "SELECT id, employment_degree, monthly_salary, hourly_rate, salary_type, employment_type, tax_table_number, tax_column FROM employees "
+    + "WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND is_active = true",
+    {"id": employee_id, "c": company_id},
+  )
+  if found.error is not None:
+    return _internal(found.error)
+  if not found.rows:
+    return {"ok": False, "code": "EMPLOYEE_NOT_FOUND"}
+  emp = json_row(found.rows[0])
+
+  existing = await attempt(
+    session,
+    "SELECT id FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid)",
+    {"r": salary_run_id, "e": employee_id},
+  )
+  if existing.error is not None:
+    return _internal(existing.error)
+  if len(existing.rows) > 1:
+    return _internal(RuntimeError("JSON object requested, multiple (or no) rows returned"))
+  if existing.rows:
+    return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_DUPLICATE", "details": {"salary_run_employee_id": str(existing.rows[0]["id"])}}
+
+  snapshot = {
+    "salary_run_id": salary_run_id,
+    "employee_id": emp["id"],
+    "company_id": str(company_id),
+    "employment_degree": emp["employment_degree"],
+    "monthly_salary": emp["monthly_salary"] or 0,
+    "salary_type": emp["salary_type"],
+    "hours_worked": hours_worked,
+    "tax_table_number": emp["tax_table_number"],
+    "tax_column": emp["tax_column"],
+  }
+  if dry_run:
+    return {"ok": True, "data": {**snapshot, "id": None}}
+
+  inserted = await insert_returning(session, "salary_run_employees", snapshot)
+  if inserted.error is not None:
+    if sqlstate(inserted.error) == "23505":
+      return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_DUPLICATE"}
+    return _internal(inserted.error)
+  sre = json_row(inserted.rows[0])
+
+  monthly = emp["salary_type"] == "monthly"
+  base_type = "monthly_salary" if monthly else "hourly_salary"
+  base_amount = (
+    degree_adjusted_monthly_salary(emp["monthly_salary"], emp["employment_degree"])
+    if monthly
+    else round_ore_double((to_double(emp["hourly_rate"]) if emp["hourly_rate"] else 0.0) * (to_double(hours_worked) if hours_worked else 0.0))
+  )
+  line = await insert_returning(
+    session,
+    "salary_line_items",
+    {
+      "salary_run_employee_id": sre["id"],
+      "company_id": str(company_id),
+      "item_type": base_type,
+      "description": "Grundlön" if monthly else "Timlön",
+      "quantity": hours_worked if emp["salary_type"] == "hourly" else None,
+      "unit_price": emp["hourly_rate"] if emp["salary_type"] == "hourly" else None,
+      "amount": from_double(base_amount),
+      "is_taxable": True,
+      "is_avgift_basis": True,
+      "is_vacation_basis": True,
+      "account_number": get_line_item_account(base_type, emp["employment_type"]),
+      "sort_order": 0,
+    },
+    returning="id",
+  )
+  if line.error is not None:
+    return _internal(line.error)
+  return {"ok": True, "data": sre}
+
+
+def _finite(value: Any) -> bool:
+  try:
+    return math.isfinite(to_double(value))
+  except (TypeError, ValueError, ArithmeticError):
+    return False
+
+
+async def set_run_employee_salary(
+  session: AsyncSession,
+  *,
+  company_id: Any,
+  salary_run_id: str,
+  employee_id: str,
+  monthly_salary: Any = None,
+  hours_worked: Any = None,
+  has_monthly: bool | None = None,
+  has_hours: bool | None = None,
+  dry_run: bool = False,
+) -> dict[str, Any]:
+  """This month's base salary (monthly) or hours (hourly) for one employee on a draft run; clears the calculation."""
+  has_monthly = monthly_salary is not None if has_monthly is None else has_monthly
+  has_hours = hours_worked is not None if has_hours is None else has_hours
+  if has_monthly == has_hours:
+    return {"ok": False, "code": "VALIDATION_ERROR", "details": {"message": "Pass exactly one of monthly_salary or hours_worked"}}
+  if has_monthly and (not _finite(monthly_salary) or to_double(monthly_salary) < 0 or to_double(monthly_salary) > SALARY_OVERRIDE_MAX):
+    return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "monthly_salary", "max": SALARY_OVERRIDE_MAX}}
+  if has_hours and (not _finite(hours_worked) or to_double(hours_worked) < 0 or to_double(hours_worked) > HOURS_WORKED_MAX):
+    return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "hours_worked", "max": HOURS_WORKED_MAX}}
+  gate = await _assert_run_draft_for_roster(session, company_id, salary_run_id)
+  if not gate["ok"]:
+    return gate
+
+  found = await attempt(
+    session,
+    "SELECT id, employee_id, salary_type, employment_degree, monthly_salary, hours_worked FROM salary_run_employees "
+    + "WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
+    {"r": salary_run_id, "e": employee_id, "c": company_id},
+  )
+  if found.error is not None:
+    return _internal(found.error, code=sqlstate(found.error))
+  if not found.rows:
+    return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_NOT_FOUND"}
+  row = json_row(found.rows[0])
+  if (has_monthly and row["salary_type"] != "monthly") or (has_hours and row["salary_type"] != "hourly"):
+    return {"ok": False, "code": "SALARY_RUN_SALARY_FIELD_MISMATCH", "details": {"salary_type": row["salary_type"]}}
+
+  monthly = round_ore_double(to_double(monthly_salary)) if has_monthly else row["monthly_salary"]
+  hours = round_ore_double(to_double(hours_worked)) if has_hours else row["hours_worked"]
+  hourly_rate: Any = None
+  if has_hours:
+    window = run_deviation_window(gate["data"])
+    worked = await attempt(
+      session,
+      "SELECT hours FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
+      + "AND work_date >= CAST(:s AS date) AND work_date <= CAST(:t AS date)",
+      {"c": company_id, "e": employee_id, "s": window.start, "t": window.end},
+    )
+    if worked.error is not None:
+      return _internal(worked.error)
+    if worked.rows:
+      calendar_hours = 0.0
+      for day in worked.rows:
+        calendar_hours = round_ore_double(calendar_hours + to_double(day["hours"]))
+      return {
+        "ok": False,
+        "code": "SALARY_RUN_HOURS_FROM_CALENDAR",
+        "details": {"calendar_hours": from_double(calendar_hours), "period_start": window.start, "period_end": window.end},
+      }
+    rate = await attempt(
+      session, "SELECT hourly_rate FROM employees WHERE id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c", {"e": employee_id, "c": company_id}
+    )
+    if rate.error is not None:
+      return _internal(rate.error)
+    hourly_rate = json_row(rate.rows[0])["hourly_rate"] if rate.rows else None
+    if hourly_rate is None or not _finite(hourly_rate):
+      return {"ok": False, "code": "SALARY_RUN_HOURLY_RATE_MISSING", "details": {"employee_id": employee_id}}
+
+  data = {
+    "salary_run_employee_id": row["id"],
+    "employee_id": row["employee_id"],
+    "salary_type": row["salary_type"],
+    "employment_degree": row["employment_degree"],
+    "previous_monthly_salary": row["monthly_salary"],
+    "monthly_salary": monthly,
+    "previous_hours_worked": row["hours_worked"],
+    "hours_worked": hours,
+    "hourly_rate": hourly_rate,
+  }
+  if dry_run:
+    return {"ok": True, "data": data}
+
+  values = {"hours_worked": hours, "calculation_breakdown": None} if has_hours else {"monthly_salary": monthly, "calculation_breakdown": None}
+  updated = await update_returning(session, "salary_run_employees", values, {"id": row["id"], "company_id": company_id}, returning="id")
+  if updated.error is not None:
+    return _internal(updated.error, code=sqlstate(updated.error))
+
+  # The base line follows; its write error is not read in the TS either.
+  if has_monthly:
+    base = round_ore_double(to_double(monthly) * (to_double(row["employment_degree"]) / 100))
+    await update_returning(
+      session,
+      "salary_line_items",
+      {"amount": from_double(base)},
+      {"salary_run_employee_id": row["id"], "company_id": company_id, "item_type": "monthly_salary"},
+      returning="id",
+    )
+  else:
+    base = round_ore_double((to_double(hourly_rate) if hourly_rate else 0.0) * (to_double(hours) if hours else 0.0))
+    await update_returning(
+      session,
+      "salary_line_items",
+      {"amount": from_double(base), "quantity": hours, "unit_price": hourly_rate},
+      {"salary_run_employee_id": row["id"], "company_id": company_id, "item_type": "hourly_salary"},
+      returning="id",
+    )
+  return {"ok": True, "data": data}
+
+
+async def remove_employee_from_run(session: AsyncSession, *, company_id: Any, salary_run_id: str, employee_id: str, dry_run: bool = False) -> dict[str, Any]:
+  """Remove an employee from a draft run; their line items cascade."""
+  gate = await _assert_run_draft_for_roster(session, company_id, salary_run_id)
+  if not gate["ok"]:
+    return gate
+  found = await attempt(
+    session,
+    "SELECT id FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) "
+    + "AND company_id = :c",
+    {"r": salary_run_id, "e": employee_id, "c": company_id},
+  )
+  if found.error is not None:
+    return _internal(found.error)
+  if not found.rows:
+    return {"ok": False, "code": "SALARY_RUN_EMPLOYEE_NOT_FOUND"}
+  if dry_run:
+    return {"ok": True, "data": {"deleted": True, "employee_id": employee_id}}
+  deleted = await attempt(
+    session,
+    "DELETE FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) "
+    + "AND company_id = :c",
+    {"r": salary_run_id, "e": employee_id, "c": company_id},
+  )
+  if deleted.error is not None:
+    return _internal(deleted.error)
+  return {"ok": True, "data": {"deleted": True, "employee_id": employee_id}}

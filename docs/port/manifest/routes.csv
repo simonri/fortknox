@@ -452,9 +452,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,yes,60,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 /api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,yes,49,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 /api/salary/runs/[id]/correct,POST,src/app/api/salary/runs/[id]/correct/route.ts,salary,,route_context,yes,82,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
-/api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,yes,34,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
-/api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,yes,215,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-/api/salary/runs/[id]/employees,POST,src/app/api/salary/runs/[id]/employees/route.ts,salary,,route_context,yes,39,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+/api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,yes,34,done,POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims
+/api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,yes,215,done,GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id}
+/api/salary/runs/[id]/employees,POST,src/app/api/salary/runs/[id]/employees/route.ts,salary,,route_context,yes,39,done,POST /salary/runs/{run_id}/employees
 /api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,yes,69,done,PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}
 /api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,yes,39,done,POST /salary/runs/{run_id}/lines
 /api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,yes,32,done,POST /salary/runs/{run_id}/paid (no TS test; one case in test_run_routes.py)

@@ -392,9 +392,9 @@ src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,done,cas
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,todo,ported with its route (waits on correct-run (salary.api.03))
-src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,7,211,todo,ported with its route (waits on run-employees (salary.api.07))
-src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,117,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
-src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,salary,4,120,todo,ported with its route (waits on run-employees (salary.api.07))
+src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,7,211,done,cases 7/7 (test_run_employees_routes.py TestGetRunEmployee and TestPatchRunEmployeeMonthlySalary)
+src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,117,done,cases 5/5 (test_run_expense_claims_route.py)
+src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,salary,4,120,done,cases 4/4 (test_run_employees_routes.py TestAddEmployeeToRun)
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,6,137,done,cases 6/6 (test_run_lines_routes.py)
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,7,123,done,cases 7/7 (test_run_lines_routes.py TestSparsePatch)
 src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,3,93,done,cases 3/3 (test_run_lines_routes.py)

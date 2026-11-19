@@ -1028,12 +1028,12 @@ src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,tod
 src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,api,121,salary,salary.api.01,todo,ported with its route (waits on correct-run (salary.api.03))
 src/app/api/salary/runs/[id]/correct/route.ts,route,api,82,salary,salary.api.01,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
-src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,api,211,salary,salary.api.01,todo,ported with its route (waits on run-employees (salary.api.07))
-src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,api,117,salary,salary.api.01,todo,ported with its route (waits on expense-claim-lines (salary.api.04))
-src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,route,api,34,salary,salary.api.01,todo,salary.api.01 second pass: waits on expense-claim-lines (salary.api.04)
-src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,route,api,215,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
-src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,api,120,salary,salary.api.01,todo,ported with its route (waits on run-employees (salary.api.07))
-src/app/api/salary/runs/[id]/employees/route.ts,route,api,39,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-employees (salary.api.07)
+src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,api,211,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_employees_routes.py
+src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,api,117,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_expense_claims_route.py
+src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,route,api,34,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims)
+src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,route,api,215,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id})
+src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,api,120,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_employees_routes.py
+src/app/api/salary/runs/[id]/employees/route.ts,route,api,39,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/employees)
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,api,137,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_lines_routes.py
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,api,123,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_lines_routes.py
 src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,route,api,69,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (PATCH/DELETE /salary/runs/{run_id}/lines/{line_id})
@@ -5569,7 +5569,7 @@ src/lib/salary/employee-recurring-lines.ts,lib,api,439,salary,salary.api.04,done
 src/lib/salary/employee-soft-delete.ts,lib,api,75,salary,salary.api.04,todo,
 src/lib/salary/employee-update-rules.ts,lib,api,90,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py
 src/lib/salary/employment-rules.ts,lib,api,39,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
-src/lib/salary/expense-claim-lines.ts,lib,api,402,salary,salary.api.04,todo,
+src/lib/salary/expense-claim-lines.ts,lib,api,402,salary,salary.api.04,todo,"partial (salary.api.01): services/api/src/api/salary/expense_claim_lines.py has everything but settleExpenseClaimsForBookedRun, which calls purchasing's settle_expense_claims_via_salary_run (book-run)"
 src/lib/salary/jamkning-patch.ts,lib,api,49,salary,salary.api.04,todo,
 src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
 src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,todo,
@@ -5624,7 +5624,7 @@ src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,todo,
 src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
 src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/register_locks.py
 src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,todo,
-src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,todo,
+src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
 src/lib/salary/run-status-recall.ts,lib,api,260,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,todo,
 src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,todo,
