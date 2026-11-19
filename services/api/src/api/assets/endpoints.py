@@ -61,8 +61,10 @@ def _k2_excluded(excluded: Any, entity_type: str | None) -> JSONResponse:
 async def _company_framework(session: AsyncSession, company_id: UUID) -> dict[str, Any] | None:
   """`.from('companies').select('accounting_framework, entity_type').eq('id', companyId).single()`'s data: the row,
   or None (the routes read no error, so a failed read is "not K3")."""
+  # A savepoint, so a failed read leaves the request's transaction usable (supabase-js's reads were independent).
   try:
-    row = (await session.execute(text("SELECT accounting_framework, entity_type FROM companies WHERE id = :id"), {"id": company_id})).mappings().first()
+    async with session.begin_nested():
+      row = (await session.execute(text("SELECT accounting_framework, entity_type FROM companies WHERE id = :id"), {"id": company_id})).mappings().first()
   except DBAPIError:
     return None
   return dict(row) if row is not None else None

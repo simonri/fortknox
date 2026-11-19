@@ -70,6 +70,8 @@ def schema_issues(name: str, body: str) -> dict[str, Any]:
   if result.success:
     return {"success": True, "data": js_stringify(_doubles(zod_output(result.data))), "issues": []}
   assert result.error is not None
+  # A refinement that crashed or hit a stub on a partial object stops early (Zod's ran to the end): never acceptable.
+  assert not [fn for reason, fn in result.error.skipped if reason in ("error", "stub")], body
   return {"success": False, "data": None, "issues": [{"code": i.code, "path": list(i.path), "message": i.message} for i in result.error.issues]}
 
 
