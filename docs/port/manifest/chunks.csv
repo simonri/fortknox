@@ -99,7 +99,7 @@ banking.api.07,banking,api,2,11,3300,src/lib/transactions/bank-sync-store.ts,src
 banking.api.08,banking,api,2,7,3371,src/lib/transactions/document-attach.ts,src/lib/transactions/invoice-match-suggestion.ts,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
 banking.api.09,banking,api,2,14,2693,src/lib/transactions/is-booked.ts,src/lib/transactions/underlag-status.ts,done,"all 25 file rows closed (14 lib: 8 early, 6 here; 11 test: 3 early, 8 here)"
 banking.script.01,banking,script,2,3,654,scripts/heal-twin-cash-accounts.ts,scripts/repair-svea-mirror-card-accounts.sql,done,"all 3 file rows closed (2 ported as api.cli banking commands, the Svea one-shot SQL dropped)"
-banking.web.01,banking,web,2,2,51,src/app/(dashboard)/settings/banking/page.tsx,src/app/(dashboard)/transactions/loading.tsx,todo,
+banking.web.01,banking,web,2,2,51,src/app/(dashboard)/settings/banking/page.tsx,src/app/(dashboard)/transactions/loading.tsx,done,all 2 file rows closed
 banking.web.02,banking,web,2,1,5223,src/app/(dashboard)/transactions/page.tsx,src/app/(dashboard)/transactions/page.tsx,todo,
 banking.web.03,banking,web,2,14,3087,src/components/transactions/AiCategorizeProposal.tsx,src/components/transactions/InboxZeroState.tsx,todo,
 banking.web.04,banking,web,2,6,2870,src/components/transactions/InvoiceMatchDialog.tsx,src/components/transactions/MoveTransactionCashAccountDialog.tsx,todo,

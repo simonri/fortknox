@@ -142,7 +142,7 @@ src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,done,a
 src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/assistant/page.tsx,page,web,10,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14)
 src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) over apps/web/src/lib/settings/backup-redirect.ts
-src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,todo,
+src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; the Suspense boundary is dropped (router-state useSearchParams never suspends); test apps/web/src/components/transactions/banking-web01.test.tsx
 src/app/(dashboard)/settings/billing/page.tsx,page,web,7,billing,billing.web.01,todo,
 src/app/(dashboard)/settings/bookkeeping/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 src/app/(dashboard)/settings/brand/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
@@ -181,7 +181,7 @@ src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.
 src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
 src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
 src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
-src/app/(dashboard)/transactions/loading.tsx,layout,web,38,banking,banking.web.01,todo,
+src/app/(dashboard)/transactions/loading.tsx,layout,web,38,banking,banking.web.01,done,"apps/web/src/components/transactions/TransactionsLoading.tsx (verbatim); banking.web.02 sets it as the /transactions route's pendingComponent (PLAN 4.7, FOLLOWUPS); test apps/web/src/components/transactions/banking-web01.test.tsx"
 src/app/(dashboard)/transactions/page.tsx,page,web,5223,banking,banking.web.02,todo,
 src/app/(onboarding)/layout.tsx,layout,web,62,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/loading.tsx,layout,web,18,onboarding,onboarding.web.01,todo,

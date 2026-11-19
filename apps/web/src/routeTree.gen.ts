@@ -50,6 +50,7 @@ import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/a
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
 import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings/assistant'
 import { Route as AppSettingsBackupRouteImport } from './routes/_app/settings/backup'
+import { Route as AppSettingsBankingRouteImport } from './routes/_app/settings/banking'
 import { Route as AppSettingsBookkeepingRouteImport } from './routes/_app/settings/bookkeeping'
 import { Route as AppSettingsBrandRouteImport } from './routes/_app/settings/brand'
 import { Route as AppSettingsCompanyRouteImport } from './routes/_app/settings/company'
@@ -276,6 +277,11 @@ const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
   path: '/backup',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsBankingRoute = AppSettingsBankingRouteImport.update({
+  id: '/banking',
+  path: '/banking',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsBookkeepingRoute = AppSettingsBookkeepingRouteImport.update({
   id: '/bookkeeping',
   path: '/bookkeeping',
@@ -413,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/company': typeof AppSettingsCompanyRoute
@@ -474,6 +481,7 @@ export interface FileRoutesByTo {
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/company': typeof AppSettingsCompanyRoute
@@ -538,6 +546,7 @@ export interface FileRoutesById {
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
   '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/banking': typeof AppSettingsBankingRoute
   '/_app/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/_app/settings/brand': typeof AppSettingsBrandRoute
   '/_app/settings/company': typeof AppSettingsCompanyRoute
@@ -602,6 +611,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/settings/assistant'
     | '/settings/backup'
+    | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
     | '/settings/company'
@@ -663,6 +673,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/settings/assistant'
     | '/settings/backup'
+    | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
     | '/settings/company'
@@ -726,6 +737,7 @@ export interface FileRouteTypes {
     | '/_app/settings/api'
     | '/_app/settings/assistant'
     | '/_app/settings/backup'
+    | '/_app/settings/banking'
     | '/_app/settings/bookkeeping'
     | '/_app/settings/brand'
     | '/_app/settings/company'
@@ -1063,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsBackupRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/banking': {
+      id: '/_app/settings/banking'
+      path: '/banking'
+      fullPath: '/settings/banking'
+      preLoaderRoute: typeof AppSettingsBankingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/bookkeeping': {
       id: '/_app/settings/bookkeeping'
       path: '/bookkeeping'
@@ -1211,6 +1230,7 @@ interface AppSettingsRouteChildren {
   AppSettingsApiRoute: typeof AppSettingsApiRoute
   AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
   AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsBankingRoute: typeof AppSettingsBankingRoute
   AppSettingsBookkeepingRoute: typeof AppSettingsBookkeepingRoute
   AppSettingsBrandRoute: typeof AppSettingsBrandRoute
   AppSettingsCompanyRoute: typeof AppSettingsCompanyRoute
@@ -1232,6 +1252,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsApiRoute: AppSettingsApiRoute,
   AppSettingsAssistantRoute: AppSettingsAssistantRoute,
   AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsBankingRoute: AppSettingsBankingRoute,
   AppSettingsBookkeepingRoute: AppSettingsBookkeepingRoute,
   AppSettingsBrandRoute: AppSettingsBrandRoute,
   AppSettingsCompanyRoute: AppSettingsCompanyRoute,
