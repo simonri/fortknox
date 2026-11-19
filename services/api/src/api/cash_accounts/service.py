@@ -1,6 +1,6 @@
-"""Canonical read/write surface for cash_accounts (port of src/lib/cash-accounts/service.ts, in part, and
-resolve-account.ts). The functions banking.api.01's routes and the other modules' callers need are ported (early, by
-banking.api.01); the rest are still stubs until banking.api.06 (PLAN 4.10).
+"""Canonical read/write surface for cash_accounts (port of src/lib/cash-accounts/service.ts and resolve-account.ts).
+Most of it was ported early by banking.api.01 and .02 for their routes; banking.api.06 adds upsert_from_psd2,
+ensure_manual_cash_account, set_ledger_account and set_primary. The PSD2 half lives in api.cash_accounts.psd2.
 
 Accounted's methods took an RLS-scoped Supabase client and filtered by company_id as defense in depth; here the
 company_id predicate is the tenancy.
@@ -23,6 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cash_accounts import invoice_payee
 from api.cash_accounts import primary as primary_rules
 from api.cash_accounts.ledger_slots import default_ledger_for_currency, holder_adoptable_by, normalize_iban, overflow_ledger_slots
+from api.common.js_error import database_error_fields
+from api.common.zod import js_trim
 
 __all__ = [
   "describe_cash_account_siblings",
@@ -47,6 +49,7 @@ __all__ = [
   "resolve_account",
   "set_enabled",
   "set_voucher_series",
+  "ensure_manual_cash_account",
 ]
 
 log = structlog.get_logger("cash-accounts")
@@ -55,7 +58,9 @@ _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
 
 def _db_message(error: DBAPIError) -> str:
-  return str(error.orig)
+  """The server's message of a driver error (the TS's `error.message`), without the adapter's class-name prefix."""
+  fields = database_error_fields(error)
+  return fields["message"] if fields is not None else str(error.orig)
 
 
 def resolve_account(cash_accounts: Sequence[Any], cash_account_id: str | None, currency: str) -> dict[str, Any]:
@@ -363,6 +368,152 @@ async def reenable_if_unused(session: AsyncSession, company_id: UUID | str, row:
     raise CashAccountServiceError("cash_accounts re-enable failed: the account changed while it was being turned back on, try again")
   log.info("re-enabled a disabled cash account: transactions are being put on it", companyId=str(company_id), cashAccountId=str(row["id"]))
   return True
+
+
+def _sqlstate(error: BaseException) -> str | None:
+  fields = database_error_fields(error)
+  return fields["code"] if fields is not None else None
+
+
+def _error_code(error: BaseException) -> str | None:
+  """The TS's `error.code`: a ported RPC's raised ERRCODE, else the driver error's SQLSTATE."""
+  if isinstance(error, DBAPIError):
+    return _sqlstate(error)
+  code = getattr(error, "code", None)
+  return code if isinstance(code, str) else None
+
+
+async def upsert_from_psd2(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> None:
+  """src/lib/cash-accounts/service.ts upsertFromPsd2: promote and mirror a PSD2 account through one database
+  transaction (the promote_psd2_cash_account port, in a savepoint). Routing, movable transactions, retirement and
+  primary handover either all commit or all roll back; never a fallback to independent table writes after an error.
+
+  `input_` is the UpsertFromPsd2Input: bank_connection_id, external_uid, currency, ledger_account, iban?, bban?,
+  name?, balance?, available_balance?, balance_updated_at?, enabled?, reuse_cash_account_id? (the row matched by IBAN,
+  promoted in place so it keeps its id, ledger and transactions) and expected_session_id? (rejects a callback or
+  selection saved for a replaced bank session). A refusal raises CashAccountServiceError('cash_accounts upsert
+  failed: <message>') with the RPC's code."""
+  from api.cash_accounts import psd2
+  from api.cash_accounts.manage import CashAccountRpcError
+
+  try:
+    async with session.begin_nested():
+      data = await psd2.promote_psd2_cash_account(session, company_id, dict(input_))
+  except (CashAccountRpcError, DBAPIError) as e:
+    message = _db_message(e) if isinstance(e, DBAPIError) else str(e)
+    raise CashAccountServiceError(f"cash_accounts upsert failed: {message}", _error_code(e)) from e
+  cash_account_id = data.get("cashAccountId") if isinstance(data, Mapping) else None
+  if not isinstance(cash_account_id, str) or len(cash_account_id) == 0:
+    raise CashAccountServiceError("cash_accounts upsert failed: missing promotion acknowledgement")
+
+
+async def _insert_manual_row(session: AsyncSession, company_id: UUID | str, ledger_account: str, currency: str, name: str) -> Any:
+  """The manual row's INSERT, in its own savepoint (a 23505 leaves the transaction usable for the re-read)."""
+  async with session.begin_nested():
+    return (
+      await session.execute(
+        text("""
+          INSERT INTO cash_accounts (company_id, ledger_account, currency, name, enabled, is_primary, source)
+          VALUES (:c, :l, :cur, :n, true, false, 'manual') RETURNING id
+        """),
+        {"c": company_id, "l": ledger_account, "cur": currency, "n": name},
+      )
+    ).scalar_one()
+
+
+async def ensure_manual_cash_account(session: AsyncSession, company_id: UUID | str, ledger_account: str, currency: str, name: str | None = None) -> str:
+  """src/lib/cash-accounts/service.ts ensureManualCashAccount: find (or create) a manual cash account for a BAS ledger
+  slot, so transactions ingested outside the PSD2 flow (create_transactions / CSV) carry a real cash_account_id
+  instead of NULL. Without the link, reconciliation 404s on the account and the match dialog falls back to 1930
+  (issue #1016).
+
+  Manual rows (source='manual', bank_connection_id null) are already first-class: every company is seeded a manual
+  1930 the same way, and upsert_from_psd2 promotes a manual holder in place if a bank later claims the slot, so
+  pre-creating one here does not race the PSD2 sync.
+
+  Keyed on the (company_id, ledger_account) UNIQUE constraint: a concurrent insert surfaces as 23505, read as "someone
+  else won the race" and re-read. The row's currency follows the first transaction that created it; a ledger account
+  holds one currency by that same constraint. A disabled row no bank connection holds is turned back on
+  (reenable_if_unused). Returns the row's id."""
+  try:
+    async with session.begin_nested():
+      existing = (
+        (
+          await session.execute(
+            text("SELECT id, currency, enabled, bank_connection_id, invoice_payee FROM cash_accounts WHERE company_id = :c AND ledger_account = :l LIMIT 2"),
+            {"c": company_id, "l": ledger_account},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError as e:
+    raise CashAccountServiceError(f"ensureManualCashAccount lookup failed: {_db_message(e)}") from e
+  upper = currency.upper()
+
+  # (company_id, ledger_account) is UNIQUE, so a ledger holds exactly one currency. A different-currency transaction
+  # pointing at the same ledger is a real conflict (a SEK row landing on a ledger already claimed for USD): fail loudly
+  # instead of binding it to the wrong-currency account. Applied to the row found up front and to the winner of a 23505
+  # race alike.
+  def id_if_same_currency(row: Mapping[str, Any]) -> str:
+    if row["currency"] and row["currency"].upper() != upper:
+      raise CashAccountServiceError(f"Cash account {ledger_account} is denominated in {row['currency']}, not {upper}")
+    return str(row["id"])
+
+  if existing:
+    row = dict(existing[0])
+    id_ = id_if_same_currency(row)
+    await reenable_if_unused(session, company_id, {**row, "id": id_})
+    return id_
+
+  trimmed = js_trim(name) if isinstance(name, str) else ""
+  try:
+    inserted = await _insert_manual_row(session, company_id, ledger_account, upper, trimmed or f"Bankkonto {upper}")
+  except DBAPIError as e:
+    # Lost the (company_id, ledger_account) race: re-read the winner's row.
+    if _sqlstate(e) == "23505":
+      reread = (
+        (
+          await session.execute(
+            text("SELECT id, currency FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"), {"c": company_id, "l": ledger_account}
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+      if reread is not None:
+        return id_if_same_currency(reread)
+    log.error("ensureManualCashAccount insert failed", companyId=str(company_id), ledgerAccount=ledger_account, error=_db_message(e))  # noqa: TRY400
+    raise CashAccountServiceError(f"ensureManualCashAccount insert failed: {_db_message(e)}") from e
+  return str(inserted)
+
+
+async def set_ledger_account(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, ledger_account: str) -> None:
+  """src/lib/cash-accounts/service.ts setLedgerAccount: remap a cash account to a different BAS ledger account. The
+  (company_id, ledger_account) UNIQUE constraint is surfaced as an error so the UI can prompt the user to resolve."""
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("UPDATE cash_accounts SET ledger_account = :l WHERE company_id = :c AND id = :id"), {"l": ledger_account, "c": company_id, "id": cash_account_id}
+      )
+  except DBAPIError as e:
+    raise CashAccountServiceError(f"cash_accounts setLedgerAccount failed: {_db_message(e)}") from e
+
+
+async def set_primary(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> None:
+  """src/lib/cash-accounts/service.ts setPrimary: mark a cash account as the company's primary through the
+  set_cash_account_primary port, so the clear-old-primary and set-new-primary updates happen in one transaction (a
+  savepoint here). The intermediate "no primary" state is never visible to concurrent readers: skattekonto-booking's
+  __PRIMARY_SEK__ resolver runs through get_primary() and would otherwise see None in the gap."""
+  from api.cash_accounts import psd2
+  from api.cash_accounts.manage import CashAccountRpcError
+
+  try:
+    async with session.begin_nested():
+      await psd2.set_cash_account_primary(session, company_id, cash_account_id)
+  except (CashAccountRpcError, DBAPIError) as e:
+    message = _db_message(e) if isinstance(e, DBAPIError) else str(e)
+    raise CashAccountServiceError(f"cash_accounts setPrimary failed: {message}") from e
 
 
 # ---------------------------------------------------------------------------
