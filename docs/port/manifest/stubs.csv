@@ -122,6 +122,7 @@ api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/ap
 api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
 api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout),todo,
+web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,agent,banking.web.02,src/lib/worklist/types.ts:ExpensePayoutDue (owner-value type stub,todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py

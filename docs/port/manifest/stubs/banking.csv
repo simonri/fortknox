@@ -87,3 +87,4 @@ api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/ap
 api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
 api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout)
+web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,agent,banking.web.02,src/lib/worklist/types.ts:ExpensePayoutDue (owner-value type stub, RULINGS ruling 1; the transactions row type potential_expense_payout)

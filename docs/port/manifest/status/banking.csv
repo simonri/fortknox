@@ -72,13 +72,13 @@ stubs,api.worker.cron_placeholders.open_banking_sync,todo,run_bank_sync ported (
 stubs,api.worker.cron_placeholders.open_banking_health_probe,done,ported: services/api/src/api/open_banking/jobs.py open_banking_health_probe (placeholder row removed)
 stubs,banking:src/app/api/transactions/[id]/categorize/route.ts receipts,done,"POST /transactions/{id}/categorize reads receipts inside the company (receipts_select); cross-tenant case TestReceiptsTenancy in test_transaction_categorize_route.py. The route writes no receipts row, so the insert/update/delete policies stay with their writers (documents)"
 files,src/lib/transactions/manage.ts,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
-files,src/lib/transactions/origin.ts,done,ported early by banking.api.01: services/api/src/api/transactions/origin.py
+files,src/lib/transactions/origin.ts,done,"ported early by banking.api.01: services/api/src/api/transactions/origin.py; also web: apps/web/src/lib/transactions/origin.ts (verbatim, banking.web.02)"
 files,src/lib/transactions/document-attach.ts,done,ported early by banking.api.01: services/api/src/api/transactions/document_attach.py
 files,src/lib/transactions/inbox-underlag.ts,done,ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
 stubs,api.transactions.service.resolve_booked_journal_entry_ids,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.resolve_underlag_anchoring,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.complete_inbox_items_for_booked_transaction,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
-files,src/lib/transactions/is-booked.ts,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
+files,src/lib/transactions/is-booked.ts,done,"ported early by banking.api.01: services/api/src/api/transactions/is_booked.py; also web: apps/web/src/lib/transactions/is-booked.ts (the pure readers, banking.web.02)"
 files,src/lib/transactions/booking-duplicate-detection.ts,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
 files,src/lib/transactions/booking-duplicate-guard.ts,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
 files,src/lib/transactions/invoice-match-suggestion.ts,done,ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)
@@ -479,3 +479,14 @@ files,src/app/(dashboard)/settings/banking/page.tsx,done,"apps/web/src/routes/_a
 files,src/app/(dashboard)/transactions/loading.tsx,done,"apps/web/src/components/transactions/TransactionsLoading.tsx (verbatim); banking.web.02 sets it as the /transactions route's pendingComponent (PLAN 4.7, FOLLOWUPS); test apps/web/src/components/transactions/banking-web01.test.tsx"
 pages,src/app/(dashboard)/settings/banking/page.tsx,done,"apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is a stub until banking.web.07 (RULINGS 14)"
 chunks,banking.web.01,done,all 2 file rows closed
+files,src/components/transactions/transaction-types.ts,done,apps/web/src/components/transactions/transaction-types.ts (verbatim); ported early by banking.web.02
+files,src/components/transactions/source-filter-storage.ts,done,apps/web/src/components/transactions/source-filter-storage.ts (verbatim); ported early by banking.web.02
+files,src/components/transactions/review-underlag.ts,done,apps/web/src/components/transactions/review-underlag.ts (verbatim); ported early by banking.web.02
+files,src/components/transactions/detach-underlag.ts,done,apps/web/src/components/transactions/detach-underlag.ts (verbatim); ported early by banking.web.02
+files,src/components/transactions/__tests__/source-filter-storage.test.ts,done,apps/web/src/components/transactions/source-filter-storage.test.ts; ported early by banking.web.02
+files,src/components/transactions/__tests__/review-underlag.test.ts,done,apps/web/src/components/transactions/review-underlag.test.ts; ported early by banking.web.02
+files,src/components/transactions/__tests__/detach-underlag.test.ts,done,apps/web/src/components/transactions/detach-underlag.test.ts; ported early by banking.web.02
+tests,src/components/transactions/__tests__/source-filter-storage.test.ts,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
+tests,src/components/transactions/__tests__/review-underlag.test.ts,done,"cases 10/10 (apps/web/src/components/transactions/review-underlag.test.ts; the 3 wiring cases read QuickReviewDialog and the /transactions route file and skip until both land)"
+tests,src/components/transactions/__tests__/detach-underlag.test.ts,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 5 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and the /transactions route file and skip until they land)"
+files,src/app/(dashboard)/transactions/page.tsx,todo,"banking.web.02 partial: the page imports 33 banking.web.03-06 files (about 9.4k lines) which are ported early first, leaves up; done so far: transaction-types, source-filter-storage, review-underlag, detach-underlag (+ tests), browser copies of is-booked, origin, rot-rut-payout-matching, tax/expense-warnings. Left: the remaining web.03-06 components, browser copies of proposal/category-mapping/category-suggestions/direct-booking (need the static template catalogue in the browser or an API read), API reads for the page's Supabase queries, then the page"

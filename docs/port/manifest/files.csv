@@ -182,7 +182,7 @@ src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,
 src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
 src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
 src/app/(dashboard)/transactions/loading.tsx,layout,web,38,banking,banking.web.01,done,"apps/web/src/components/transactions/TransactionsLoading.tsx (verbatim); banking.web.02 sets it as the /transactions route's pendingComponent (PLAN 4.7, FOLLOWUPS); test apps/web/src/components/transactions/banking-web01.test.tsx"
-src/app/(dashboard)/transactions/page.tsx,page,web,5223,banking,banking.web.02,todo,
+src/app/(dashboard)/transactions/page.tsx,page,web,5223,banking,banking.web.02,todo,"banking.web.02 partial: the page imports 33 banking.web.03-06 files (about 9.4k lines) which are ported early first, leaves up; done so far: transaction-types, source-filter-storage, review-underlag, detach-underlag (+ tests), browser copies of is-booked, origin, rot-rut-payout-matching, tax/expense-warnings. Left: the remaining web.03-06 components, browser copies of proposal/category-mapping/category-suggestions/direct-booking (need the static template catalogue in the browser or an API read), API reads for the page's Supabase queries, then the page"
 src/app/(onboarding)/layout.tsx,layout,web,62,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/loading.tsx,layout,web,18,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,api,174,onboarding,onboarding.web.01,todo,
@@ -2341,20 +2341,20 @@ src/components/transactions/TransactionInboxCard.tsx,component,web,582,banking,b
 src/components/transactions/TransactionStatusBar.tsx,component,web,98,banking,banking.web.06,todo,
 src/components/transactions/VatTreatmentSelect.tsx,component,web,70,banking,banking.web.06,todo,
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,web,194,banking,banking.web.03,todo,
-src/components/transactions/__tests__/detach-underlag.test.ts,test,web,117,banking,banking.web.06,todo,
+src/components/transactions/__tests__/detach-underlag.test.ts,test,web,117,banking,banking.web.06,done,apps/web/src/components/transactions/detach-underlag.test.ts; ported early by banking.web.02
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,web,396,banking,banking.web.06,todo,
 src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,web,144,banking,banking.web.03,todo,
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,web,274,banking,banking.web.06,todo,
 src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,web,41,banking,banking.web.03,todo,
-src/components/transactions/__tests__/review-underlag.test.ts,test,web,133,banking,banking.web.06,todo,
-src/components/transactions/__tests__/source-filter-storage.test.ts,test,web,122,banking,banking.web.06,todo,
-src/components/transactions/detach-underlag.ts,component,web,28,banking,banking.web.06,todo,
+src/components/transactions/__tests__/review-underlag.test.ts,test,web,133,banking,banking.web.06,done,apps/web/src/components/transactions/review-underlag.test.ts; ported early by banking.web.02
+src/components/transactions/__tests__/source-filter-storage.test.ts,test,web,122,banking,banking.web.06,done,apps/web/src/components/transactions/source-filter-storage.test.ts; ported early by banking.web.02
+src/components/transactions/detach-underlag.ts,component,web,28,banking,banking.web.06,done,apps/web/src/components/transactions/detach-underlag.ts (verbatim); ported early by banking.web.02
 src/components/transactions/invoice-candidate-ranking.ts,component,web,246,banking,banking.web.06,todo,
 src/components/transactions/invoice-match-fx.ts,component,web,117,banking,banking.web.06,todo,
 src/components/transactions/proposal-why.ts,component,web,18,banking,banking.web.06,todo,
-src/components/transactions/review-underlag.ts,component,web,66,banking,banking.web.06,todo,
-src/components/transactions/source-filter-storage.ts,component,web,58,banking,banking.web.06,todo,
-src/components/transactions/transaction-types.ts,component,web,124,banking,banking.web.06,todo,
+src/components/transactions/review-underlag.ts,component,web,66,banking,banking.web.06,done,apps/web/src/components/transactions/review-underlag.ts (verbatim); ported early by banking.web.02
+src/components/transactions/source-filter-storage.ts,component,web,58,banking,banking.web.06,done,apps/web/src/components/transactions/source-filter-storage.ts (verbatim); ported early by banking.web.02
+src/components/transactions/transaction-types.ts,component,web,124,banking,banking.web.06,done,apps/web/src/components/transactions/transaction-types.ts (verbatim); ported early by banking.web.02
 src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,73,web_shell,web_shell.web.02,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web,64,web_shell,web_shell.web.03,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
 src/components/ui/account-chip.tsx,component,web,26,web_shell,web_shell.web.02,done,apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs)
@@ -5823,12 +5823,12 @@ src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,418,banking,banking.api
 src/lib/transactions/inbox-underlag.ts,lib,api,433,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
 src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,done,"services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
 src/lib/transactions/invoice-match-suggestion.ts,lib,api,445,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)
-src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
+src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/is_booked.py; also web: apps/web/src/lib/transactions/is-booked.ts (the pure readers, banking.web.02)"
 src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
 src/lib/transactions/manage.ts,lib,api,433,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
 src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,done,services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end; no caller until banking.web.02's transactions page)
-src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/origin.py
+src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/origin.py; also web: apps/web/src/lib/transactions/origin.ts (verbatim, banking.web.02)"
 src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 src/lib/transactions/propose.ts,lib,api,162,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.api.09,done,services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)
