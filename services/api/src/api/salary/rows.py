@@ -79,6 +79,22 @@ async def upsert_returning(
   )
 
 
+async def upsert_many_returning(
+  session: AsyncSession, table: str, rows: list[dict[str, Any]], *, on_conflict: str, returning: str = "*"
+) -> DbResult:
+  """`.upsert(rows, { onConflict })` of several rows in one statement (every row carries the same keys)."""
+  keys = list(rows[0])
+  cols = ", ".join(keys)
+  picks = ", ".join(f"v.{k}" for k in keys)
+  updates = ", ".join(f"{k} = EXCLUDED.{k}" for k in keys)
+  return await attempt(
+    session,
+    f"INSERT INTO {table} ({cols}) SELECT {picks} FROM jsonb_populate_recordset(NULL::public.{table}, CAST(:p AS jsonb)) "
+    f"WITH ORDINALITY AS v ORDER BY v.ordinality ON CONFLICT ({on_conflict}) DO UPDATE SET {updates} RETURNING {returning}",
+    {"p": js_stringify(to_js_value(rows))},
+  )
+
+
 async def update_returning(
   session: AsyncSession, table: str, values: Mapping[str, Any], filters: Mapping[str, Any], *, returning: str = "*"
 ) -> DbResult:

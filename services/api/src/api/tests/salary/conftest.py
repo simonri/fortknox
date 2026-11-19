@@ -114,6 +114,36 @@ async def insert_run(session: AsyncSession, company_id: UUID, user_id: UUID, *, 
   )
 
 
+async def insert_run_employee(session: AsyncSession, company_id: UUID, run_id: UUID, employee_id: UUID, **values: Any) -> UUID:
+  """A salary_run_employees row (monthly 30 000, full time unless given)."""
+  return await insert_row(
+    session,
+    "salary_run_employees",
+    {"salary_run_id": run_id, "employee_id": employee_id, "company_id": company_id, "employment_degree": 100, "monthly_salary": 30000, "salary_type": "monthly", **values},
+  )
+
+
+async def insert_line_item(session: AsyncSession, company_id: UUID, run_employee_id: UUID, **values: Any) -> UUID:
+  """A salary_line_items row on a run employee."""
+  return await insert_row(
+    session,
+    "salary_line_items",
+    {"salary_run_employee_id": run_employee_id, "company_id": company_id, "item_type": "other", "description": "Rad", "amount": 100, **values},
+  )
+
+
+async def rename_table(session: AsyncSession, table: str) -> None:
+  """Make every statement on `table` fail (42P01): Accounted's queued read error."""
+  await session.execute(text(f"ALTER TABLE {table} RENAME TO {table}_gone"))
+
+
+async def skip_writes(session: AsyncSession, table: str, when: str = "BEFORE UPDATE") -> None:
+  """A trigger that silently skips each write (the row vanished between read and write: zero rows answered)."""
+  name = f"skip_{table}_{uuid4().hex[:8]}"
+  await session.execute(text(f"CREATE OR REPLACE FUNCTION pg_temp.{name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$"))
+  await session.execute(text(f"CREATE TRIGGER {name} {when} ON {table} FOR EACH ROW EXECUTE FUNCTION pg_temp.{name}()"))
+
+
 async def row(session: AsyncSession, table: str, row_id: UUID | str) -> dict[str, Any]:
   return dict((await session.execute(text(f"SELECT * FROM {table} WHERE id = :id"), {"id": row_id})).mappings().one())
 
