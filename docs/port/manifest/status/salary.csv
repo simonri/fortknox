@@ -87,7 +87,7 @@ files,src/lib/salary/one-off-tax.ts,done,ported early by salary.api.01: services
 files,src/lib/salary/calculated-line-items.ts,done,ported early by salary.api.01: services/api/src/api/salary/calculated_line_items.py
 files,src/lib/salary/run-status-recall.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 files,src/lib/salary/shift-premium-engine.ts,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
-files,src/lib/salary/vacation-category.ts,todo,"partial, ported early by salary.api.01: validateVacationCategoryLine and its constants in services/api/src/api/salary/vacation_category.py"
+files,src/lib/salary/vacation-category.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py
 files,src/lib/salary/benefits.ts,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"
 files,src/lib/salary/worked-days.ts,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
 stubs,api.salary.service.encrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
@@ -110,8 +110,8 @@ files,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass
 routes,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 routes,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
-files,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
-routes,src/app/api/salary/runs/[id]/correct/route.ts,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
+files,src/app/api/salary/runs/[id]/correct/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
+routes,src/app/api/salary/runs/[id]/correct/route.ts,done,POST /salary/runs/{run_id}/correct
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 files,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
@@ -126,8 +126,8 @@ files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src
 tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
-files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
-tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
+files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_correct_route.py
+tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
@@ -183,3 +183,7 @@ files,src/lib/salary/expense-claim-lines.ts,todo,"partial (salary.api.01): servi
 files,src/lib/salary/benefit-payments.ts,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
 files,src/lib/salary/ku/ku10-generator.ts,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
 stubs,api.salary.service.generate_ku10_xml,done,ported: services/api/src/api/salary/ku10_generator.py (salary.api.01; re-exported from api.salary.service)
+files,src/lib/salary/correct-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/correct_run.py
+files,src/lib/salary/payslips/links.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
+files,src/lib/salary/vacation-ledger.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
+files,src/lib/salary/vacation-year.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py

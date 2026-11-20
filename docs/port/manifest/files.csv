@@ -1026,8 +1026,8 @@ src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
-src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,api,121,salary,salary.api.01,todo,ported with its route (waits on correct-run (salary.api.03))
-src/app/api/salary/runs/[id]/correct/route.ts,route,api,82,salary,salary.api.01,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)
+src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,api,121,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_correct_route.py
+src/app/api/salary/runs/[id]/correct/route.ts,route,api,82,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,api,211,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_employees_routes.py
 src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,api,117,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_expense_claims_route.py
 src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,route,api,34,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims)
@@ -5558,7 +5558,7 @@ src/lib/salary/calculation-engine.ts,lib,api,1166,salary,salary.api.03,todo,
 src/lib/salary/calculation-policy.ts,lib,api,146,salary,salary.api.03,todo,
 src/lib/salary/calendar-leave.ts,lib,api,112,salary,salary.api.03,todo,
 src/lib/salary/clearable-field.ts,lib,api,24,salary,salary.api.03,todo,
-src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,todo,
+src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/correct_run.py
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,todo,
 src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,todo,
 src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,todo,
@@ -5606,7 +5606,7 @@ src/lib/salary/payslips/__tests__/links.test.ts,test,api,190,salary,salary.api.0
 src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,api,139,salary,salary.api.06,todo,
 src/lib/salary/payslips/build-payslip-data.ts,lib,api,290,salary,salary.api.06,todo,
 src/lib/salary/payslips/email-template.ts,lib,api,52,salary,salary.api.06,todo,
-src/lib/salary/payslips/links.ts,lib,api,138,salary,salary.api.06,todo,
+src/lib/salary/payslips/links.ts,lib,api,138,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
 src/lib/salary/payslips/section-snapshot.ts,lib,api,136,salary,salary.api.06,todo,
 src/lib/salary/payslips/send.ts,lib,api,295,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,api,48,salary,salary.api.06,todo,
@@ -5635,10 +5635,10 @@ src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,todo,
 src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,todo,
 src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,todo,
 src/lib/salary/update-run.ts,lib,api,233,salary,salary.api.10,todo,
-src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,todo,"partial, ported early by salary.api.01: validateVacationCategoryLine and its constants in services/api/src/api/salary/vacation_category.py"
-src/lib/salary/vacation-ledger.ts,lib,api,424,salary,salary.api.10,todo,
+src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py
+src/lib/salary/vacation-ledger.ts,lib,api,424,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
 src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,todo,
-src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,todo,
+src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,todo,
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,todo,
 src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"

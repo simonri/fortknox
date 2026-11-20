@@ -6,6 +6,7 @@ from api.salary import (
   employee_endpoints,  # noqa: F401 - registers the employee and payroll-config routes
   payment_endpoints,  # noqa: F401 - registers the payment-file and bank-list routes
   register_endpoints,  # noqa: F401 - registers the benefit, recurring-line, opening-balance and worked-hours routes
+  run_booking_endpoints,  # noqa: F401 - registers the correct, book, preview and calculate routes
   run_endpoints,  # noqa: F401 - registers the salary-run routes
   run_lifecycle_endpoints,  # noqa: F401 - registers the approve route
 )
