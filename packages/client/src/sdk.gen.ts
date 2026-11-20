@@ -187,6 +187,9 @@ import type {
   CorrectMetadataData,
   CorrectMetadataErrors,
   CorrectMetadataResponses,
+  CorrectRunData,
+  CorrectRunErrors,
+  CorrectRunResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateArticleData,
@@ -431,6 +434,9 @@ import type {
   GetJournalEntryData,
   GetJournalEntryErrors,
   GetJournalEntryResponses,
+  GetKu10Data,
+  GetKu10Errors,
+  GetKu10Responses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
@@ -445,6 +451,9 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetPublicPayslipPdfData,
+  GetPublicPayslipPdfErrors,
+  GetPublicPayslipPdfResponses,
   GetRegisterData,
   GetRegisterResponses,
   GetRuleData,
@@ -455,7 +464,13 @@ import type {
   GetRunEmployeeErrors,
   GetRunEmployeeResponses,
   GetRunErrors,
+  GetRunPayslipPdfData,
+  GetRunPayslipPdfErrors,
+  GetRunPayslipPdfResponses,
   GetRunResponses,
+  GetRunUnderlagPdfData,
+  GetRunUnderlagPdfErrors,
+  GetRunUnderlagPdfResponses,
   GetSalaryBankListData,
   GetSalaryBankListErrors,
   GetSalaryBankListPdfData,
@@ -812,6 +827,9 @@ import type {
   SearchDocumentsResponses,
   SelectCompanyData,
   SelectCompanyResponses,
+  SendRunPayslipsData,
+  SendRunPayslipsErrors,
+  SendRunPayslipsResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -7174,6 +7192,183 @@ export const enrichCandidates = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * KU10 kontrolluppgift XML for a calendar year
+ */
+export const getKu10 = <ThrowOnError extends boolean = false>(
+  options: Options<GetKu10Data, ThrowOnError>,
+): RequestResult<GetKu10Responses, GetKu10Errors, ThrowOnError> =>
+  (options.client ?? client).get<GetKu10Responses, GetKu10Errors, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/salary/ku/{year}",
+      ...options,
+    },
+  );
+
+/**
+ * Download the salary run's pain.001 payment file
+ */
+export const getSalaryPain001 = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryPain001Data, ThrowOnError>,
+): RequestResult<
+  GetSalaryPain001Responses,
+  GetSalaryPain001Errors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryPain001Responses,
+    GetSalaryPain001Errors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/pain001",
+    ...options,
+  });
+
+/**
+ * Download the salary run's Bankgirot LB payment file
+ */
+export const getSalaryBgLb = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBgLbData, ThrowOnError>,
+): RequestResult<GetSalaryBgLbResponses, GetSalaryBgLbErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSalaryBgLbResponses,
+    GetSalaryBgLbErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bg-lb",
+    ...options,
+  });
+
+/**
+ * The salary run's bank list (payments in the file)
+ */
+export const getSalaryBankList = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBankListData, ThrowOnError>,
+): RequestResult<
+  GetSalaryBankListResponses,
+  GetSalaryBankListErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryBankListResponses,
+    GetSalaryBankListErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bank-list",
+    ...options,
+  });
+
+/**
+ * The salary run's bank list as a PDF
+ */
+export const getSalaryBankListPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBankListPdfData, ThrowOnError>,
+): RequestResult<
+  GetSalaryBankListPdfResponses,
+  GetSalaryBankListPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryBankListPdfResponses,
+    GetSalaryBankListPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bank-list/pdf",
+    ...options,
+  });
+
+/**
+ * The booked salary run's bokföringsunderlag as a PDF
+ *
+ * Lönesammanställning: per-employee figures plus the posted verifikat. Read-only; booked and corrected runs.
+ */
+export const getRunUnderlagPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetRunUnderlagPdfData, ThrowOnError>,
+): RequestResult<
+  GetRunUnderlagPdfResponses,
+  GetRunUnderlagPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetRunUnderlagPdfResponses,
+    GetRunUnderlagPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/underlag/pdf",
+    ...options,
+  });
+
+/**
+ * One employee's payslip PDF in a salary run
+ *
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
+ * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ */
+export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetRunPayslipPdfData, ThrowOnError>,
+): RequestResult<
+  GetRunPayslipPdfResponses,
+  GetRunPayslipPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetRunPayslipPdfResponses,
+    GetRunPayslipPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payslips/{employee_id}/pdf",
+    ...options,
+  });
+
+/**
+ * Public payslip PDF behind an emailed link
+ *
+ * The token IS the authentication: strict hash equality, revocation and expiry, a per-token rate limit. Salary
+ * PII: masked personnummer only, no-store, and the raw token is never logged.
+ */
+export const getPublicPayslipPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetPublicPayslipPdfData, ThrowOnError>,
+): RequestResult<
+  GetPublicPayslipPdfResponses,
+  GetPublicPayslipPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPublicPayslipPdfResponses,
+    GetPublicPayslipPdfErrors,
+    ThrowOnError
+  >({ url: "/payslip/{token}/pdf", ...options });
+
+/**
+ * Email every employee a secure link to their payslip
+ *
+ * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
+ * (lib: api.salary.payslips.send, shared with the v1 operation).
+ */
+export const sendRunPayslips = <ThrowOnError extends boolean = false>(
+  options: Options<SendRunPayslipsData, ThrowOnError>,
+): RequestResult<
+  SendRunPayslipsResponses,
+  SendRunPayslipsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SendRunPayslipsResponses,
+    SendRunPayslipsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payslips/send",
+    ...options,
+  });
+
+/**
  * List employees
  */
 export const listEmployees = <ThrowOnError extends boolean = false>(
@@ -7318,82 +7513,6 @@ export const upsertAbsence = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/employees/{employee_id}/absence",
-    ...options,
-  });
-
-/**
- * Download the salary run's pain.001 payment file
- */
-export const getSalaryPain001 = <ThrowOnError extends boolean = false>(
-  options: Options<GetSalaryPain001Data, ThrowOnError>,
-): RequestResult<
-  GetSalaryPain001Responses,
-  GetSalaryPain001Errors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetSalaryPain001Responses,
-    GetSalaryPain001Errors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/runs/{run_id}/payment/pain001",
-    ...options,
-  });
-
-/**
- * Download the salary run's Bankgirot LB payment file
- */
-export const getSalaryBgLb = <ThrowOnError extends boolean = false>(
-  options: Options<GetSalaryBgLbData, ThrowOnError>,
-): RequestResult<GetSalaryBgLbResponses, GetSalaryBgLbErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    GetSalaryBgLbResponses,
-    GetSalaryBgLbErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/runs/{run_id}/payment/bg-lb",
-    ...options,
-  });
-
-/**
- * The salary run's bank list (payments in the file)
- */
-export const getSalaryBankList = <ThrowOnError extends boolean = false>(
-  options: Options<GetSalaryBankListData, ThrowOnError>,
-): RequestResult<
-  GetSalaryBankListResponses,
-  GetSalaryBankListErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetSalaryBankListResponses,
-    GetSalaryBankListErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/runs/{run_id}/payment/bank-list",
-    ...options,
-  });
-
-/**
- * The salary run's bank list as a PDF
- */
-export const getSalaryBankListPdf = <ThrowOnError extends boolean = false>(
-  options: Options<GetSalaryBankListPdfData, ThrowOnError>,
-): RequestResult<
-  GetSalaryBankListPdfResponses,
-  GetSalaryBankListPdfErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetSalaryBankListPdfResponses,
-    GetSalaryBankListPdfErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/runs/{run_id}/payment/bank-list/pdf",
     ...options,
   });
 
@@ -7658,6 +7777,25 @@ export const batchWorkedHours = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/employees/{employee_id}/worked-hours/batch",
+    ...options,
+  });
+
+/**
+ * Create a correction run for a booked salary run
+ *
+ * Rättelse (BFL 5 kap 5 §): storno the original's entries, mark it corrected and create a draft correction run
+ * for the same period (lib: api.salary.correct_run).
+ */
+export const correctRun = <ThrowOnError extends boolean = false>(
+  options: Options<CorrectRunData, ThrowOnError>,
+): RequestResult<CorrectRunResponses, CorrectRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CorrectRunResponses,
+    CorrectRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/correct",
     ...options,
   });
 

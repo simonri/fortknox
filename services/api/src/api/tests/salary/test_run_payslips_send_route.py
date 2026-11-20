@@ -229,6 +229,18 @@ class TestPayslipSectionsFixedAtFirstSend:
     stored = await row(session, "salary_runs", run_id)
     assert (stored["payslip_show_employer_cost"], stored["payslip_show_breakdown"]) == (False, False)
     assert stored["payslip_sections_issued_at"] is not None
+    # Only a run without a snapshot matches the update: a concurrent first send holding the run as it was before
+    # (no snapshot) and other switches reads back what the winner stored instead of overwriting it.
+    from api.salary.payslips.section_snapshot import issue_payslip_sections
+
+    late = await issue_payslip_sections(
+      session,
+      company_id=company,
+      run={"id": run_id, "status": "approved"},
+      settings={"salary_payslip_show_employer_cost": True, "salary_payslip_show_breakdown": True},
+    )
+    assert late.ok
+    assert (late.snapshot["payslip_show_employer_cost"], late.snapshot["payslip_show_breakdown"]) == (False, False)
 
   async def test_never_rewrites_the_snapshot_of_a_run_already_sent(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World

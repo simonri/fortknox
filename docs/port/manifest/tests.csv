@@ -390,7 +390,7 @@ src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,done,"ca
 src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,done,cases 15/15 (test_run_routes.py)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
-src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
+src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,"salary.api.01 in progress: ported with the book route (book-run, salary-entries)"
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,7,211,done,cases 7/7 (test_run_employees_routes.py TestGetRunEmployee and TestPatchRunEmployeeMonthlySalary)
 src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,117,done,cases 5/5 (test_run_expense_claims_route.py)
@@ -404,7 +404,7 @@ src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6
 src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,6,165,done,cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,14,398,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
-src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
+src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,done,cases 8/8 (test_run_recall_routes.py)
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"

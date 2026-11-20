@@ -1020,12 +1020,12 @@ src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,api,188,salary,salary.
 src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
 src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
-src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
+src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator (the generate_agi_xml stub), agi/reporting-period, declared-avgifter; byte-exact AGI parity fixture to add to salary_declarations_oracle.ts"
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_approve_route.py
 src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/approve)
-src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
-src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
-src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
+src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,todo,"salary.api.01 in progress: ported with the book route (book-run, salary-entries)"
+src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: book-run, salary-entries, declared-avgifter, lonevaxling, expense-claim-lines settleExpenseClaimsForBookedRun (purchasing settle stub)"
+src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: run-calculation, calculation-engine, calculation-policy (the SalaryCalculationPolicySchema stub), tax-tables + tax-tables-fallback (8k lines of data: generate from the TS literal and pin with parity), absence-calculator, derive-absence-line-items, calendar-leave, work-schedule, vacation-pay-rate"
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,api,121,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_correct_route.py
 src/app/api/salary/runs/[id]/correct/route.ts,route,api,82,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,api,211,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_employees_routes.py
@@ -1052,8 +1052,8 @@ src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,t
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,162,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; WeasyPrint templates/salary/payslip.html)
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,api,432,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py
 src/app/api/salary/runs/[id]/payslips/send/route.ts,route,api,52,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (POST /salary/runs/{run_id}/payslips/send)
-src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
-src/app/api/salary/runs/[id]/preview/route.ts,route,api,126,salary,salary.api.01,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
+src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
+src/app/api/salary/runs/[id]/preview/route.ts,route,api,126,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: salary-entries, declared-avgifter, lonevaxling (posted-run-entries is done)"
 src/app/api/salary/runs/[id]/revert/route.ts,route,api,24,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/revert)
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,api,112,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
 src/app/api/salary/runs/[id]/review/route.ts,route,api,55,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/review)

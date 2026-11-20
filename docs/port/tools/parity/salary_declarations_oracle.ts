@@ -7,8 +7,8 @@
  * Python: api.salary.ku10_generator.generate_ku10_xml, api.salary.agi_xml_generator.generate_agi_xml.
  */
 
-import { encryptPersonnummer } from "@/lib/salary/personnummer";
 import { generateKU10Xml } from "@/lib/salary/ku/ku10-generator";
+import { encryptPersonnummer } from "@/lib/salary/personnummer";
 
 type WithPnr = { personnummer?: unknown };
 

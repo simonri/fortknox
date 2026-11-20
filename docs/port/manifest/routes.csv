@@ -447,10 +447,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,yes,128,done,GET/POST /salary/employees
 /api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,done,GET /salary/ku/{year}
 /api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,done,GET /salary/payroll-config/{year} (no TS test)
-/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,yes,67,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
+/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,yes,67,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator, agi/reporting-period, declared-avgifter"
 /api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,yes,144,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved)
-/api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,yes,60,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
-/api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,yes,49,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
+/api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,yes,60,todo,"salary.api.01 in progress: own-module libs still to port early: book-run, salary-entries, declared-avgifter, lonevaxling"
+/api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,yes,49,todo,"salary.api.01 in progress: own-module libs still to port early: run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items, calendar-leave, work-schedule, vacation-pay-rate"
 /api/salary/runs/[id]/correct,POST,src/app/api/salary/runs/[id]/correct/route.ts,salary,,route_context,yes,82,done,POST /salary/runs/{run_id}/correct
 /api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,yes,34,done,POST /salary/runs/{run_id}/employees/{employee_id}/expense-claims
 /api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,yes,215,done,GET/PATCH/DELETE /salary/runs/{run_id}/employees/{employee_id}
@@ -464,7 +464,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/payment/pain001,GET,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,yes,95,done,GET /salary/runs/{run_id}/payment/pain001
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,done,POST /salary/runs/{run_id}/payslips/send
-/api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
+/api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,"salary.api.01 in progress: own-module libs still to port early: salary-entries, declared-avgifter, lonevaxling"
 /api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,yes,24,done,POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
 /api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,yes,55,done,POST /salary/runs/{run_id}/review
 /api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,yes,324,done,GET/PATCH/DELETE /salary/runs/{run_id}

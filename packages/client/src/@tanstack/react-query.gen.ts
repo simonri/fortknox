@@ -77,6 +77,7 @@ import {
   confirmSuggestions,
   correctJournalEntry,
   correctMetadata,
+  correctRun,
   createApiKey,
   createArticle,
   createAttachment,
@@ -171,16 +172,20 @@ import {
   getHeartbeat,
   getInviteInfo,
   getJournalEntry,
+  getKu10,
   getMcpConnector,
   getMe,
   getOpeningBalances,
   getPayrollConfig,
   getPeppol,
   getPreferences,
+  getPublicPayslipPdf,
   getRegister,
   getRule,
   getRun,
   getRunEmployee,
+  getRunPayslipPdf,
+  getRunUnderlagPdf,
   getSalaryBankList,
   getSalaryBankListPdf,
   getSalaryBgLb,
@@ -328,6 +333,7 @@ import {
   searchCompanies,
   searchDocuments,
   selectCompany,
+  sendRunPayslips,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -505,6 +511,8 @@ import type {
   CorrectJournalEntryError,
   CorrectMetadataData,
   CorrectMetadataError,
+  CorrectRunData,
+  CorrectRunError,
   CreateApiKeyData,
   CreateArticleData,
   CreateAttachmentData,
@@ -655,6 +663,8 @@ import type {
   GetInviteInfoData,
   GetJournalEntryData,
   GetJournalEntryError,
+  GetKu10Data,
+  GetKu10Error,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
@@ -665,6 +675,8 @@ import type {
   GetPayrollConfigError,
   GetPeppolData,
   GetPreferencesData,
+  GetPublicPayslipPdfData,
+  GetPublicPayslipPdfError,
   GetRegisterData,
   GetRuleData,
   GetRuleError,
@@ -672,6 +684,10 @@ import type {
   GetRunEmployeeData,
   GetRunEmployeeError,
   GetRunError,
+  GetRunPayslipPdfData,
+  GetRunPayslipPdfError,
+  GetRunUnderlagPdfData,
+  GetRunUnderlagPdfError,
   GetSalaryBankListData,
   GetSalaryBankListError,
   GetSalaryBankListPdfData,
@@ -883,6 +899,8 @@ import type {
   SearchCompaniesData,
   SearchDocumentsData,
   SelectCompanyData,
+  SendRunPayslipsData,
+  SendRunPayslipsError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -10492,6 +10510,262 @@ export const enrichCandidatesOptions = (
     queryKey: enrichCandidatesQueryKey(options),
   });
 
+export const getKu10QueryKey = (options: Options<GetKu10Data>) =>
+  createQueryKey("getKu10", options);
+
+/**
+ * KU10 kontrolluppgift XML for a calendar year
+ */
+export const getKu10Options = (options: Options<GetKu10Data>) =>
+  queryOptions<
+    unknown,
+    GetKu10Error,
+    unknown,
+    ReturnType<typeof getKu10QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKu10({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKu10QueryKey(options),
+  });
+
+export const getSalaryPain001QueryKey = (
+  options: Options<GetSalaryPain001Data>,
+) => createQueryKey("getSalaryPain001", options);
+
+/**
+ * Download the salary run's pain.001 payment file
+ */
+export const getSalaryPain001Options = (
+  options: Options<GetSalaryPain001Data>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryPain001Error,
+    unknown,
+    ReturnType<typeof getSalaryPain001QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryPain001({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryPain001QueryKey(options),
+  });
+
+export const getSalaryBgLbQueryKey = (options: Options<GetSalaryBgLbData>) =>
+  createQueryKey("getSalaryBgLb", options);
+
+/**
+ * Download the salary run's Bankgirot LB payment file
+ */
+export const getSalaryBgLbOptions = (options: Options<GetSalaryBgLbData>) =>
+  queryOptions<
+    unknown,
+    GetSalaryBgLbError,
+    unknown,
+    ReturnType<typeof getSalaryBgLbQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBgLb({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBgLbQueryKey(options),
+  });
+
+export const getSalaryBankListQueryKey = (
+  options: Options<GetSalaryBankListData>,
+) => createQueryKey("getSalaryBankList", options);
+
+/**
+ * The salary run's bank list (payments in the file)
+ */
+export const getSalaryBankListOptions = (
+  options: Options<GetSalaryBankListData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListError,
+    unknown,
+    ReturnType<typeof getSalaryBankListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListQueryKey(options),
+  });
+
+export const getSalaryBankListPdfQueryKey = (
+  options: Options<GetSalaryBankListPdfData>,
+) => createQueryKey("getSalaryBankListPdf", options);
+
+/**
+ * The salary run's bank list as a PDF
+ */
+export const getSalaryBankListPdfOptions = (
+  options: Options<GetSalaryBankListPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListPdfError,
+    unknown,
+    ReturnType<typeof getSalaryBankListPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankListPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListPdfQueryKey(options),
+  });
+
+export const getRunUnderlagPdfQueryKey = (
+  options: Options<GetRunUnderlagPdfData>,
+) => createQueryKey("getRunUnderlagPdf", options);
+
+/**
+ * The booked salary run's bokföringsunderlag as a PDF
+ *
+ * Lönesammanställning: per-employee figures plus the posted verifikat. Read-only; booked and corrected runs.
+ */
+export const getRunUnderlagPdfOptions = (
+  options: Options<GetRunUnderlagPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetRunUnderlagPdfError,
+    unknown,
+    ReturnType<typeof getRunUnderlagPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunUnderlagPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunUnderlagPdfQueryKey(options),
+  });
+
+export const getRunPayslipPdfQueryKey = (
+  options: Options<GetRunPayslipPdfData>,
+) => createQueryKey("getRunPayslipPdf", options);
+
+/**
+ * One employee's payslip PDF in a salary run
+ *
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
+ * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ */
+export const getRunPayslipPdfOptions = (
+  options: Options<GetRunPayslipPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetRunPayslipPdfError,
+    unknown,
+    ReturnType<typeof getRunPayslipPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunPayslipPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunPayslipPdfQueryKey(options),
+  });
+
+export const getPublicPayslipPdfQueryKey = (
+  options: Options<GetPublicPayslipPdfData>,
+) => createQueryKey("getPublicPayslipPdf", options);
+
+/**
+ * Public payslip PDF behind an emailed link
+ *
+ * The token IS the authentication: strict hash equality, revocation and expiry, a per-token rate limit. Salary
+ * PII: masked personnummer only, no-store, and the raw token is never logged.
+ */
+export const getPublicPayslipPdfOptions = (
+  options: Options<GetPublicPayslipPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetPublicPayslipPdfError,
+    unknown,
+    ReturnType<typeof getPublicPayslipPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPublicPayslipPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPublicPayslipPdfQueryKey(options),
+  });
+
+/**
+ * Email every employee a secure link to their payslip
+ *
+ * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
+ * (lib: api.salary.payslips.send, shared with the v1 operation).
+ */
+export const sendRunPayslipsMutation = (
+  options?: Partial<Options<SendRunPayslipsData>>,
+): UseMutationOptions<
+  unknown,
+  SendRunPayslipsError,
+  Options<SendRunPayslipsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendRunPayslipsError,
+    Options<SendRunPayslipsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendRunPayslips({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listEmployeesQueryKey = (options?: Options<ListEmployeesData>) =>
   createQueryKey("listEmployees", options);
 
@@ -10725,115 +10999,6 @@ export const upsertAbsenceMutation = (
   };
   return mutationOptions;
 };
-
-export const getSalaryPain001QueryKey = (
-  options: Options<GetSalaryPain001Data>,
-) => createQueryKey("getSalaryPain001", options);
-
-/**
- * Download the salary run's pain.001 payment file
- */
-export const getSalaryPain001Options = (
-  options: Options<GetSalaryPain001Data>,
-) =>
-  queryOptions<
-    unknown,
-    GetSalaryPain001Error,
-    unknown,
-    ReturnType<typeof getSalaryPain001QueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getSalaryPain001({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getSalaryPain001QueryKey(options),
-  });
-
-export const getSalaryBgLbQueryKey = (options: Options<GetSalaryBgLbData>) =>
-  createQueryKey("getSalaryBgLb", options);
-
-/**
- * Download the salary run's Bankgirot LB payment file
- */
-export const getSalaryBgLbOptions = (options: Options<GetSalaryBgLbData>) =>
-  queryOptions<
-    unknown,
-    GetSalaryBgLbError,
-    unknown,
-    ReturnType<typeof getSalaryBgLbQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getSalaryBgLb({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getSalaryBgLbQueryKey(options),
-  });
-
-export const getSalaryBankListQueryKey = (
-  options: Options<GetSalaryBankListData>,
-) => createQueryKey("getSalaryBankList", options);
-
-/**
- * The salary run's bank list (payments in the file)
- */
-export const getSalaryBankListOptions = (
-  options: Options<GetSalaryBankListData>,
-) =>
-  queryOptions<
-    unknown,
-    GetSalaryBankListError,
-    unknown,
-    ReturnType<typeof getSalaryBankListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getSalaryBankList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getSalaryBankListQueryKey(options),
-  });
-
-export const getSalaryBankListPdfQueryKey = (
-  options: Options<GetSalaryBankListPdfData>,
-) => createQueryKey("getSalaryBankListPdf", options);
-
-/**
- * The salary run's bank list as a PDF
- */
-export const getSalaryBankListPdfOptions = (
-  options: Options<GetSalaryBankListPdfData>,
-) =>
-  queryOptions<
-    unknown,
-    GetSalaryBankListPdfError,
-    unknown,
-    ReturnType<typeof getSalaryBankListPdfQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getSalaryBankListPdf({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getSalaryBankListPdfQueryKey(options),
-  });
 
 export const listBenefitsQueryKey = (options: Options<ListBenefitsData>) =>
   createQueryKey("listBenefits", options);
@@ -11202,6 +11367,32 @@ export const batchWorkedHoursMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await batchWorkedHours({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a correction run for a booked salary run
+ *
+ * Rättelse (BFL 5 kap 5 §): storno the original's entries, mark it corrected and create a draft correction run
+ * for the same period (lib: api.salary.correct_run).
+ */
+export const correctRunMutation = (
+  options?: Partial<Options<CorrectRunData>>,
+): UseMutationOptions<unknown, CorrectRunError, Options<CorrectRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CorrectRunError,
+    Options<CorrectRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctRun({
         ...options,
         ...fnOptions,
         throwOnError: true,
