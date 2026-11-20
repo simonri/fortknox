@@ -14,6 +14,13 @@ def is_arkiv_section_enabled(company_id: str | None) -> bool:
   raise PortStub("src/lib/arkiv/flag.ts:isArkivSectionEnabled")
 
 
+def arkiv_section_rollout() -> Literal["all"] | list[str]:
+  """src/lib/arkiv/flag.ts arkivSectionRollout: the companies that see the Dokument section, ARKIV_COMPANY_IDS as 'all'
+  ('*') or its company ids, each once in order ([] when unset). Stub (PLAN 4.10), needed by purchasing.api.01 (the
+  invoice-inbox sweep's route-from-arkiv passes)."""
+  raise PortStub("src/lib/arkiv/flag.ts:arkivSectionRollout")
+
+
 def is_arkiv_enabled(company_id: Any) -> bool:
   """src/lib/arkiv/flag.ts isArkivEnabled: the shelf, on for every company; a company id is still required. Stub
   (PLAN 4.10), needed by documents.api.01."""

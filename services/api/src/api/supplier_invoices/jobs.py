@@ -3,6 +3,9 @@
 - `supplier_invoices.underlag_reconcile` (45 5 * * *): port of
   src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts (purchasing.api.01). Daily repair of inbox
   items stranded on already-booked transactions (#1548), through banking's reconcile_stranded_inbox_underlag.
+- `supplier_invoices.inbox_sweep` (*/2 * * * *): port of src/app/api/extensions/invoice-inbox/sweep/cron/route.ts
+  (purchasing.api.01). Crash recovery for the staged upload (inbox_sweep.run_inbox_sweep): stale 'processing' rows
+  flipped to 'received', and the two Arkiv routing passes.
 - `supplier_invoices.update_overdue` (0 6 * * *): the pg_cron job `SELECT public.update_overdue_supplier_invoices()`
   (db_objects: purchasing, python_job), ported here with it.
 
@@ -19,6 +22,7 @@ from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
 from api.integrations.loader import load_extensions
 from api.integrations.registry import extension_registry
+from api.supplier_invoices import inbox_sweep
 from api.transactions.inbox_underlag_reconcile import reconcile_stranded_inbox_underlag
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
@@ -47,6 +51,15 @@ async def run_underlag_reconcile(session: AsyncSession, ctx: CronContext) -> dic
   require_invoice_inbox(ctx)
   summary = await reconcile_stranded_inbox_underlag(session, execute=True, log=ctx.log, actor_id=UNDERLAG_RECONCILE_ACTOR_ID)
   ctx.log.info("invoice inbox underlag reconcile complete", **summary)
+  return {"data": dict(summary)}
+
+
+async def run_inbox_sweep(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
+  """The sweep pass, behind the same registry gate. Overlap with a slow previous run is safe: the flip is a guarded
+  claim on status='processing' with extracted_data still NULL."""
+  require_invoice_inbox(ctx)
+  summary = await inbox_sweep.run_inbox_sweep(session)
+  ctx.log.info("invoice inbox sweep complete", **summary)
   return {"data": dict(summary)}
 
 
@@ -92,6 +105,11 @@ async def _run(name: str, run: Any) -> Any:
 @actor(actor_name="supplier_invoices.underlag_reconcile", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("45 5 * * *"))
 async def supplier_invoices_underlag_reconcile() -> None:
   await _run(UNDERLAG_RECONCILE_ACTOR_ID, run_underlag_reconcile)
+
+
+@actor(actor_name="supplier_invoices.inbox_sweep", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("*/2 * * * *"))
+async def supplier_invoices_inbox_sweep() -> None:
+  await _run("cron.invoice_inbox_sweep", run_inbox_sweep)
 
 
 async def _update_overdue(session: AsyncSession, _ctx: CronContext) -> None:

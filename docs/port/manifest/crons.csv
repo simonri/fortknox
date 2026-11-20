@@ -25,7 +25,7 @@ path,schedule,module,source,status,notes
 /api/webhooks/dispatch/cron,* * * * *,events,vercel,replaced,"actor webhooks.dispatch, CronTrigger * * * * * UTC (services/api/src/api/webhooks/jobs.py)"
 /api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,todo,
 /api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,todo,
-/api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,todo,
+/api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,replaced,"actor supplier_invoices.inbox_sweep, */2 * * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,45 5 * * *,purchasing,vercel,replaced,"actor supplier_invoices.underlag_reconcile, 45 5 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/complete-invoice-lines/cron,20 * * * *,import_export,vercel,todo,

@@ -1,10 +1,12 @@
 """TS-behavior fakes for the owner stubs purchasing's routes reach (fake_if_stubbed: each applies only while the owner's
 function is still a PortStub, so the cases run the real port once the owner lands)."""
 
+import os
 import re
-from typing import Any
+from typing import Any, Literal
 
 import pytest
+from api.arkiv import service as arkiv
 from api.common.api_schemas import purchasing as purchasing_schemas
 from api.money import to_double
 from api.public_v1 import service as public_v1
@@ -128,7 +130,26 @@ def normalize_vat_rate_to_fraction(rate: Any) -> float:
   return fraction if fraction <= 1 else 0
 
 
+# src/lib/arkiv/flag.ts arkivSectionRollout / isArkivSectionEnabled
+def arkiv_section_rollout() -> Literal["all"] | list[str]:
+  raw = (os.environ.get("ARKIV_COMPANY_IDS") or "").strip()
+  if not raw:
+    return []
+  if raw == "*":
+    return "all"
+  return list(dict.fromkeys(s.strip() for s in raw.split(",") if s.strip()))
+
+
+def is_arkiv_section_enabled(company_id: str | None) -> bool:
+  if not company_id:
+    return False
+  rollout = arkiv.arkiv_section_rollout()
+  return rollout == "all" or str(company_id) in rollout
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, arkiv, "arkiv_section_rollout", arkiv_section_rollout)
+  fake_if_stubbed(monkeypatch, arkiv, "is_arkiv_section_enabled", is_arkiv_section_enabled)
   fake_if_stubbed(monkeypatch, vat, "normalize_vat_rate_to_fraction", normalize_vat_rate_to_fraction)
   fake_if_stubbed(monkeypatch, vat, "treatment_deducts_input_vat", treatment_deducts_input_vat)
   fake_if_stubbed(monkeypatch, vat, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)

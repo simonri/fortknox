@@ -72,7 +72,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/skatteverket/vat/kvittenser/cron", "30 */2 * * *", "skatteverket", "skatteverket.vat_kvittenser"),
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
-  _route("/api/extensions/invoice-inbox/sweep/cron", "*/2 * * * *", "purchasing", "supplier_invoices.inbox_sweep"),
   _route("/api/extensions/arcim-migration/worker/cron", "* * * * *", "import_export", "migration_providers.arcim_worker"),
   _route("/api/extensions/arcim-migration/complete-invoice-lines/cron", "20 * * * *", "import_export", "migration_providers.arcim_complete_invoice_lines"),
   _route("/api/extensions/arcim-migration/cleanup/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_cleanup"),
