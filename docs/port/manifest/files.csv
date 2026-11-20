@@ -1016,8 +1016,8 @@ src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,route,api,223,sala
 src/app/api/salary/employees/[id]/worked-hours/route.ts,route,api,154,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/worked-hours)
 src/app/api/salary/employees/__tests__/route.test.ts,test,api,377,salary,salary.api.01,done,services/api/src/api/tests/salary/test_employees_route.py
 src/app/api/salary/employees/route.ts,route,api,128,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees)
-src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,api,188,salary,salary.api.01,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
-src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
+src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,api,188,salary,salary.api.01,done,services/api/src/api/tests/salary/test_ku_route.py
+src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
 src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
 src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
@@ -5550,7 +5550,7 @@ src/lib/salary/agi/kontrollera-schemas.ts,lib,api,119,salary,salary.api.02,todo,
 src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,todo,
 src/lib/salary/agi/xml-generator.ts,lib,api,681,salary,salary.api.02,todo,
 src/lib/salary/agi-submission-state.ts,lib,api,188,salary,salary.api.02,todo,
-src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,todo,
+src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
 src/lib/salary/benefits.ts,lib,api,202,salary,salary.api.02,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"
 src/lib/salary/book-run.ts,lib,api,584,salary,salary.api.03,todo,
 src/lib/salary/calculated-line-items.ts,lib,api,88,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calculated_line_items.py
@@ -5572,7 +5572,7 @@ src/lib/salary/employment-rules.ts,lib,api,39,salary,salary.api.04,done,ported e
 src/lib/salary/expense-claim-lines.ts,lib,api,402,salary,salary.api.04,todo,"partial (salary.api.01): services/api/src/api/salary/expense_claim_lines.py has everything but settleExpenseClaimsForBookedRun, which calls purchasing's settle_expense_claims_via_salary_run (book-run)"
 src/lib/salary/jamkning-patch.ts,lib,api,49,salary,salary.api.04,todo,
 src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
-src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,todo,
+src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
 src/lib/salary/list-runs.ts,lib,api,110,salary,salary.api.04,todo,
 src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,todo,
 src/lib/salary/manual-payslip-lines.ts,lib,api,232,salary,salary.api.05,todo,

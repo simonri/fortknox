@@ -25,6 +25,8 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | bg_lb_tax_payment.expected.json.gz            | parity:salary_payment_oracle.ts#bankgiroPaymentBgLbAt        | api.salary.payment.bg_lb_generator.generate_bankgiro_payment_bg_lb |
 | utbetalningsnummer.expected.json.gz           | src/lib/salary/payment/bg-lb-generator.ts#utbetalningsnummer | api.salary.payment.bg_lb_generator.utbetalningsnummer   |
 | effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
+| resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
+| ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
 
 The payment files are byte-exact: the generators run with the clock frozen (salary_payment_oracle.ts), the recorded
@@ -377,10 +379,71 @@ def tax_payment_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+KU_ORGS = ["556123-4567", "5561234567", "165561234567", "16 556123-4567", "556123 4567", "1234567890", "", "abc", "16556123456", "005561234567"]
+KU_AMOUNTS: list[object] = [0, 0.4, 0.5, 1.5, 2.5, -0.5, -3, 48000, 96000.49, 96000.5, 13328, 1234.565, {"$num": "-0"}]
+
+
+def ku_amount(rng: random.Random) -> object:
+  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
+
+
+def ku10_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  while len(out) < n:
+    company = {
+      "orgNumber": rng.choice(KU_ORGS) if rng.random() < 0.3 else rng.choice(KU_ORGS[:3]),
+      "companyName": rng.choice(NAMES[:6]),
+      "year": rng.choice([2025, 2026]),
+      "contactName": rng.choice(NAMES),
+      "contactPhone": rng.choice(["0701234567", "", "+46 70-123 45 67"]),
+      "contactEmail": rng.choice(["ku@test.se", "", "a&b@test.se"]),
+    }
+    emps = []
+    for i in range(rng.randint(0, 5)):
+      emp: dict[str, object] = {
+        "personnummer": rng.choice(["199001011234", "200012319876", "raw:not-a-ciphertext"]),
+        "specificationNumber": rng.choice([i + 1, 570, 0]),
+        "totalGross": ku_amount(rng),
+        "totalTax": ku_amount(rng),
+        "totalAvgifterBasis": ku_amount(rng),
+      }
+      for key in ("benefitCar", "benefitHousing", "benefitMeals", "benefitOther"):
+        if rng.random() < 0.3:
+          emp[key] = ku_amount(rng)
+      if rng.random() < 0.6:
+        emp["employmentStart"] = rng.choice(["2024-01-01", "2026-03-15"])
+      if rng.random() < 0.2:
+        emp["employmentEnd"] = "2026-10-31"
+      emps.append(emp)
+    out.append([company, emps])
+  return out
+
+
+BENEFIT_TYPES = ["benefit_car", "benefit_housing", "benefit_meals", "benefit_wellness", "benefit_bike", "benefit_other"]
+
+
+def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = [[[]], [[{"itemType": "benefit_car", "amount": 6664}, {"itemType": "net_deduction_benefit_payment", "amount": -6664}]]]
+  while len(out) < n:
+    lines = []
+    kinds = rng.sample(BENEFIT_TYPES, rng.choice([1, 1, 1, 2]))
+    for _ in range(rng.randint(0, 6)):
+      pick = rng.random()
+      if pick < 0.45:
+        lines.append({"itemType": rng.choice(kinds), "amount": rng.choice([6664, 2480, 0.1, 0.2, 1.005, 0, -50, rng.randint(1, 10**6) / 100])})
+      elif pick < 0.8:
+        lines.append({"itemType": "net_deduction_benefit_payment", "amount": rng.choice([-6664, -2000, -9000, -0.1, -1.005, 100, 0, -rng.randint(1, 10**6) / 100])})
+      else:
+        lines.append({"itemType": rng.choice(["gross_deduction_pension", "monthly_salary", "net_deduction_other"]), "amount": money(rng)})
+    out.append([lines])
+  return out
+
+
 def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  env = {**os.environ, "TZ": "UTC"}
+  # The KU10/AGI Programnamn is the product name lowercased: recorded under Fortknox's branding.
+  env = {**os.environ, "TZ": "UTC", "NEXT_PUBLIC_BRANDING_APP_NAME": "Fortknox"}
   subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=env)
 
 
@@ -441,6 +504,8 @@ def main() -> None:
     record("src/lib/salary/payment/effective-net.ts", "effectiveNetPayout", nets, SALARY / "effective_net_payout.expected.json.gz", t)
     tx_ids = [[m, i] for m in ("ACCOUNTED-5560000000-2026-04", "X" * 40, "", "A") for i in (0, 1, 9, 99, 9999, 10000)]
     record("src/lib/salary/payment/pain001-generator.ts", "pain001TransactionId", tx_ids, SALARY / "pain001_transaction_id.expected.json.gz", t)
+    record("src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t)
+    record("parity:salary_declarations_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
     employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
     record(
       "src/lib/salary/account-mapping.ts",

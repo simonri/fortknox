@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from api.money import from_double, to_double
-from api.salary import account_mapping, benefits, one_off_tax, personnummer, shift_premium_engine
+from api.salary import account_mapping, benefit_payments, benefits, ku10_generator, one_off_tax, personnummer, shift_premium_engine
 from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
 from api.tests.parity.conftest import ParityFixture
@@ -182,3 +182,51 @@ def test_effective_net_payout(parity_fixture: Callable[[str], ParityFixture], as
 
 def test_pain001_transaction_id(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
   assert_parity(pain001_generator.pain001_transaction_id, parity_fixture("salary/pain001_transaction_id.expected.json.gz"))
+
+
+def _encrypted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """salary_declarations_oracle.ts's `encrypted`: plaintext personnummer encrypted with this side's key, a `raw:`
+  value handed over as the (undecryptable) ciphertext it names."""
+  out = []
+  for row in rows:
+    pnr = row.get("personnummer")
+    if isinstance(pnr, str):
+      row = {**row, "personnummer": pnr[4:] if pnr.startswith("raw:") else personnummer.encrypt_personnummer(pnr)}
+    out.append(row)
+  return out
+
+
+def test_ku10_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/ku10_xml.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
+  assert_parity(lambda company, employees: ku10_generator.generate_ku10_xml(company, _encrypted(employees)), fixture, args=_plain_args)
+
+
+def _resolution(result: Any) -> dict[str, Any]:
+  if not result.ok:
+    return {"ok": False, "error": result.error}
+  b = result.benefits
+  return {
+    "ok": True,
+    "benefits": _decimals(
+      {
+        "grossByType": b.gross_by_type,
+        "taxableByType": b.taxable_by_type,
+        "grossTotal": b.gross_total,
+        "paid": b.paid,
+        "reduction": b.reduction,
+        "reducedType": b.reduced_type,
+        "taxableTotal": b.taxable_total,
+      }
+    ),
+  }
+
+
+def test_resolve_taxable_benefits(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/resolve_taxable_benefits.expected.json.gz")
+  assert sum(1 for case in fixture.cases if case.result["ok"] and case.result["benefits"]["reduction"] > 0) > 200
+  assert sum(1 for case in fixture.cases if not case.result["ok"]) > 20
+  assert_parity(
+    lambda lines: _resolution(benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"]} for li in lines])),
+    fixture,
+  )

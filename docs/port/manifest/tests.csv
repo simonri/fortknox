@@ -387,7 +387,7 @@ src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,t
 src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,14,358,done,cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
 src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,17,404,done,"cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
 src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"
-src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
+src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,done,cases 15/15 (test_run_routes.py)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"

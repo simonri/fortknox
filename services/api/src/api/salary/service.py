@@ -8,6 +8,7 @@ from pydantic import BeforeValidator
 
 from api.common.port_stub import PortStub
 from api.salary.jamkning_rules import JamkningIssue, validate_jamkning
+from api.salary.ku10_generator import generate_ku10_xml
 from api.salary.payment.bank_account import (
   BankIssue,
   lookup_bic_by_bank_name,
@@ -60,11 +61,6 @@ def _salary_calculation_policy(value: Any) -> Any:
 # src/lib/salary/calculation-policy.ts:SalaryCalculationPolicySchema: a strict object of the payroll conventions with
 # their defaults. Validating a value raises PortStub until salary ports it.
 type SalaryCalculationPolicySchema = Annotated[dict[str, Any], BeforeValidator(_salary_calculation_policy)]
-
-
-def generate_ku10_xml(company: Any, employees: list[Any]) -> str:
-  """The KU10 kontrolluppgift file (Skatteverket KU 12.0 XSD) for the company and its employees."""
-  raise PortStub("src/lib/salary/ku/ku10-generator.ts:generateKU10Xml")
 
 
 def generate_agi_xml(company: Any, employees: list[Any], totals: Any, is_correction: bool = False) -> str:

@@ -102,8 +102,8 @@ stubs,api.salary.service.lookup_bic_by_bank_name,done,ported: services/api/src/a
 events,salary_run.approval_reverted,done,emitted by services/api/src/api/salary/run_status_recall.py unapprove_salary_run (POST /salary/runs/{run_id}/unapprove)
 files,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 routes,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
-files,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
-routes,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
+files,src/app/api/salary/ku/[year]/route.ts,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
+routes,src/app/api/salary/ku/[year]/route.ts,done,GET /salary/ku/{year}
 files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
 routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
 files,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
@@ -122,8 +122,8 @@ files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 sec
 routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
 files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
-files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
-tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
+files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py
+tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
@@ -180,3 +180,6 @@ files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests
 tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,cases 5/5 (test_run_expense_claims_route.py)
 files,src/lib/salary/run-employees.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
 files,src/lib/salary/expense-claim-lines.ts,todo,"partial (salary.api.01): services/api/src/api/salary/expense_claim_lines.py has everything but settleExpenseClaimsForBookedRun, which calls purchasing's settle_expense_claims_via_salary_run (book-run)"
+files,src/lib/salary/benefit-payments.ts,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
+files,src/lib/salary/ku/ku10-generator.ts,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
+stubs,api.salary.service.generate_ku10_xml,done,ported: services/api/src/api/salary/ku10_generator.py (salary.api.01; re-exported from api.salary.service)

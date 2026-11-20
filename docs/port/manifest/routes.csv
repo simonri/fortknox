@@ -445,7 +445,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,yes,223,done,POST /salary/employees/{employee_id}/worked-hours/batch
 /api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,yes,154,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours
 /api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,yes,128,done,GET/POST /salary/employees
-/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
+/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,done,GET /salary/ku/{year}
 /api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,done,GET /salary/payroll-config/{year} (no TS test)
 /api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,yes,67,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
 /api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,yes,144,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved)
