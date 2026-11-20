@@ -56,7 +56,7 @@ files,src/app/api/invoices/[id]/pdf/route.ts,todo,next session: needs render-inv
 files,src/app/api/invoices/preview-pdf/route.ts,todo,"next session: needs the invoice PDF renderer (api.08/api.11), preview-draft.ts (api.10) and payment-qr.ts (api.07)"
 files,src/app/api/invoices/[id]/send/route.ts,todo,"next session: needs the invoice PDF renderer, issue-and-book-invoice.ts, issue-credit-note.ts, invoice-deliveries.ts, email-recipients.ts and lib/email/invoice-templates (mail)"
 files,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,todo,"next session: needs the invoice PDF renderer, payment-confirmation.ts, email-recipients.ts and lib/email/invoice-templates"
-files,src/app/api/invoices/preview-email/route.ts,todo,"next session: needs preview-draft.ts (api.10), email-recipients.ts (api.06) and lib/email/invoice-templates + invoice-sender"
+files,src/app/api/invoices/preview-email/route.ts,done,services/api/src/api/invoices/preview_endpoints.py (POST /invoices/preview-email)
 files,src/app/api/invoices/[id]/peppol/route.ts,todo,"next session: needs peppol-delivery.ts stagePeppolDelivery (api.09), peppol-document.ts (api.09) over peppol-bis-billing.ts (api.08, byte-exact UBL) and peppol-transport.ts (api.10)"
 files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry
 files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,todo,next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)
@@ -149,3 +149,26 @@ stubs,api.invoices.service.normalize_currency_code,done,ported: services/api/src
 stubs,api.invoices.service.plan_amount_sweeps,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
 stubs,api.invoices.service.magnitudes_within_tolerance,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
 stubs,api.invoices.service.invoice_amount_sek,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+files,src/app/api/invoices/preview-email/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_preview_email_route.py
+routes,src/app/api/invoices/preview-email/route.ts,done,POST /invoices/preview-email
+tests,src/app/api/invoices/preview-email/__tests__/route.test.ts,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)
+files,src/lib/invoices/preview-draft.ts,done,services/api/src/api/invoices/preview_draft.py (ported early by invoicing.api.01)
+files,src/lib/invoices/email-recipients.ts,done,services/api/src/api/invoices/email_recipients.py (ported early by invoicing.api.01)
+files,src/lib/invoices/customer-greeting-name.ts,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
+files,src/lib/invoices/payment-accounts.ts,done,services/api/src/api/invoices/payment_accounts.py (ported early by invoicing.api.01)
+files,src/lib/invoices/payment-rows.ts,done,services/api/src/api/invoices/payment_rows.py (ported early by invoicing.api.01; OCR via api.payment_files.service stub)
+files,src/lib/invoices/ocr-reference.ts,done,"services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01)"
+files,src/lib/invoices/rounding.ts,done,services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01)
+files,src/lib/invoices/build-credit-note.ts,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
+files,src/lib/invoices/build-credit-note-item.ts,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
+stubs,api.invoices.service.build_invoice_payment_rows,done,ported: services/api/src/api/invoices/payment_rows.py (service re-export); needs_stub markers lifted in platform mail tests (four OCR cases now wait on api.payment_files.service.generate_ocr_reference)
+stubs,api.invoices.service.company_with_invoice_payment_account,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export)
+stubs,api.invoices.service.customer_greeting_name,done,ported: services/api/src/api/invoices/email_recipients.py (service re-export)
+stubs,api.invoices.service.describe_missing_invoice_payment_account,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export)
+stubs,api.invoices.service.get_amount_to_pay,done,ported: services/api/src/api/invoices/rounding.py (service re-export of get_amount_to_pay and AmountToPay); needs_stub markers removed in platform mail tests
+stubs,api.invoices.service.get_display_total,done,ported: services/api/src/api/invoices/rounding.py (service re-export)
+stubs,api.invoices.service.has_usable_invoice_payment_account,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export)
+stubs,api.invoices.service.is_invoice_payment_account_currency,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export); needs_stub markers removed in platform/test_errors_get_error_message.py
+stubs,api.invoices.service.MAX_INVOICE_EMAIL_COPY_RECIPIENTS,done,ported: services/api/src/api/invoices/email_recipients.py (service re-export)
+stubs,api.invoices.service.NON_IBAN_CURRENCIES,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export)
+stubs,api.invoices.service.normalize_invoice_payment_account,done,ported: services/api/src/api/invoices/payment_accounts.py (service re-export)

@@ -11837,6 +11837,31 @@
         }
       }
     },
+    "/invoices/preview-email": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Preview the email an invoice draft would be sent with",
+        "description": "{data: {subject, html, editable, from, reply_to, to, cc, missing}}: `editable` keeps the placeholders (what the\neditor's \"Redigera text f\u00f6r den h\u00e4r fakturan\" starts from), `from` names the company's own verified sending domain\nwhen it has one (address None = the platform address), `reply_to` None leaves out the \"reply to this email\" line,\n`to` / `cc` are the customer's address and the fixed copies, `missing` what the draft still lacks.",
+        "operationId": "preview_invoice_email",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

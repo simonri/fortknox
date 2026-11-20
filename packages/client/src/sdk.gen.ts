@@ -641,6 +641,8 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewInvoiceEmailData,
+  PreviewInvoiceEmailResponses,
   PreviewNextInvoiceNumberData,
   PreviewNextInvoiceNumberResponses,
   PromoteData,
@@ -7149,6 +7151,27 @@ export const markInvoicePaid = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/mark-paid",
+    ...options,
+  });
+
+/**
+ * Preview the email an invoice draft would be sent with
+ *
+ * {data: {subject, html, editable, from, reply_to, to, cc, missing}}: `editable` keeps the placeholders (what the
+ * editor's "Redigera text för den här fakturan" starts from), `from` names the company's own verified sending domain
+ * when it has one (address None = the platform address), `reply_to` None leaves out the "reply to this email" line,
+ * `to` / `cc` are the customer's address and the fixed copies, `missing` what the draft still lacks.
+ */
+export const previewInvoiceEmail = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewInvoiceEmailData, ThrowOnError>,
+): RequestResult<PreviewInvoiceEmailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewInvoiceEmailResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/preview-email",
     ...options,
   });
 

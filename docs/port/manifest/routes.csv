@@ -294,7 +294,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,yes,36,todo,
 /api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,55,done,GET /invoices/next-number
 /api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
-/api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,todo,
+/api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,todo,
 /api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,todo,
 /api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,todo,

@@ -291,7 +291,7 @@ src/app/api/invoices/__tests__/route.test.ts,test,invoicing,30,1013,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,14,349,todo,
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,5,76,done,cases 5/5 (test_next_number_route.py)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
-src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,todo,
+src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,44,862,todo,
 src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,28,471,todo,
 src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,invoicing,5,150,todo,

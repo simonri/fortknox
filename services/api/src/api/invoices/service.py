@@ -12,9 +12,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.invoices import email_recipients as _email_recipients
+from api.invoices import payment_accounts as _payment_accounts
+from api.invoices import payment_rows as _payment_rows
+from api.invoices import rounding as _rounding
 
-# src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (stub: MAX_INVOICE_EMAIL_RECIPIENTS - 1)
-MAX_INVOICE_EMAIL_COPY_RECIPIENTS = 20 - 1
+# src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
+MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
 # src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (stub: JS source copied verbatim)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
@@ -80,8 +84,8 @@ DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
   },
 }
 
-# src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim)
-NON_IBAN_CURRENCIES = ("USD", "GBP")
+# src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (ported early by invoicing.api.01)
+NON_IBAN_CURRENCIES = _payment_accounts.NON_IBAN_CURRENCIES
 
 # src/lib/invoices/recurring-placeholders.ts:PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE (stub: value copied verbatim)
 PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE = "Ange Periodstart för att kunna använda {periodstart}, {periodslut} och {nästa periodstart}."
@@ -127,73 +131,77 @@ def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | N
   `invoice.ore_rounding ?? company.ore_rounding ?? True`; it applies to SEK only, when the total has öre: displayed is
   the total rounded half away from zero, rounding_delta `Math.round((displayed - total) * 100) / 100`. Otherwise the
   total itself with delta 0. Stub (PLAN 4.10) for bookkeeping.api.06's early port of proposePaymentLines."""
-  raise PortStub("src/lib/invoices/rounding.ts:getDisplayTotal")
+  from api.invoices.rounding import get_display_total as impl
+
+  return impl(invoice, company)
 
 
-@dataclass(frozen=True, slots=True)
-class AmountToPay:
-  """rounding.ts AmountToPay: the öre-rounded display total, whether a ROT/RUT deduction applies, and what the
-  customer owes (`to_pay`)."""
-
-  rounding: Any
-  deduction_applies: bool
-  to_pay: Any
+AmountToPay = _rounding.AmountToPay
 
 
 def get_amount_to_pay(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> AmountToPay:
   """The amount the customer is asked to pay: getDisplayTotal, then minus the ROT/RUT deduction (fakturamodellen)."""
-  raise PortStub("src/lib/invoices/rounding.ts:getAmountToPay")
+  from api.invoices.rounding import get_amount_to_pay as impl
+
+  return impl(invoice, company)
 
 
 def company_with_invoice_payment_account(company: Mapping[str, Any], currency: str | None, payment_details: Any) -> Mapping[str, Any]:
   """The company settings with the payment-account fields of the invoice's currency (a EUR invoice never prints the
   SEK account)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:companyWithInvoicePaymentAccount")
+  from api.invoices.payment_accounts import company_with_invoice_payment_account as impl
+
+  return impl(company, currency, payment_details)
 
 
 def customer_greeting_name(customer: Mapping[str, Any]) -> str:
   """The name a customer mail greets ("Hej Erik,"): a person's first name, a business's name, or ""."""
-  raise PortStub("src/lib/invoices/customer-greeting-name.ts:customerGreetingName")
+  from api.invoices.email_recipients import customer_greeting_name as impl
+
+  return impl(customer)
 
 
-@dataclass(frozen=True, slots=True)
-class InvoicePaymentRow:
-  """payment-rows.ts InvoicePaymentRow; `emphasis` marks the reference the customer copies into the bank."""
-
-  key: str
-  label: str
-  value: str
-  emphasis: bool | None = None
+InvoicePaymentRow = _payment_rows.InvoicePaymentRow
 
 
 def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[str, Any], lang: Literal["sv", "en"]) -> list[InvoicePaymentRow]:
   """The PDF payment box's rows (same order, budget and labels), shared with the invoice and reminder mails."""
-  raise PortStub("src/lib/invoices/payment-rows.ts:buildInvoicePaymentRows")
+  from api.invoices.payment_rows import build_invoice_payment_rows as impl
+
+  return impl(company=company, invoice=invoice, lang=lang)
 
 
 def is_invoice_payment_account_currency(value: Any) -> bool:
   """Whether `value` is a currency an invoice payment account can be held in (INVOICE_PAYMENT_ACCOUNT_CURRENCIES)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency")
+  from api.invoices.payment_accounts import is_invoice_payment_account_currency as impl
+
+  return impl(value)
 
 
 def normalize_invoice_payment_account(account: Mapping[str, Any]) -> dict[str, str | None]:
   """src/lib/invoices/payment-accounts.ts normalizeInvoicePaymentAccount: the ten InvoicePaymentAccount keys trimmed
   (blank is None); iban and bic also lose inner whitespace and are upper-cased, bank_code and foreign_account_number
   lose inner whitespace. Stub (PLAN 4.10) for banking.api.01's cash-account payee."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount")
+  from api.invoices.payment_accounts import normalize_invoice_payment_account as impl
+
+  return impl(account)
 
 
 def has_usable_invoice_payment_account(account: Mapping[str, Any] | None, currency: str) -> bool:
   """src/lib/invoices/payment-accounts.ts hasUsableInvoicePaymentAccount: a foreign account needs an IBAN, or for
   USD/GBP bank_code + foreign_account_number + bic; SEK needs an IBAN, bankgiro, plusgiro, Swish or clearing +
   account number. Stub (PLAN 4.10) for banking.api.01's isUsableInvoicePayee."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount")
+  from api.invoices.payment_accounts import has_usable_invoice_payment_account as impl
+
+  return impl(account, currency)
 
 
 def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
   for a foreign currency)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount")
+  from api.invoices.payment_accounts import describe_missing_invoice_payment_account as impl
+
+  return impl(currency)
 
 
 # The numbering RPCs are ported (api.invoices.numbering, invoicing.api.01); re-exported for their callers.

@@ -2,8 +2,8 @@
 """Port of src/lib/errors/__tests__/get-error-message.test.ts.
 
 The typed bookkeeping errors (lib/bookkeeping/errors.ts) and the invoice payment-account helpers
-(lib/invoices/payment-accounts.ts) are other modules' to port: the cases that need them wait for those stubs
-(needs_stub)."""
+(lib/invoices/payment-accounts.ts, ported early by invoicing.api.01) are other modules' ports; the cases run against
+them."""
 
 import re
 from typing import Any
@@ -398,24 +398,18 @@ def payment_envelope(currency: Any = None) -> dict[str, Any]:
   return {"error": error}
 
 
-needs_payment_accounts = pytest.mark.needs_stub("api.invoices.service.is_invoice_payment_account_currency")
-
-
 class TestInvoiceSendPaymentAccountMissing:
-  @needs_payment_accounts
   def test_sek_invoice_names_bankgiro_plusgiro_swish_not_a_currency_account(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400)
     assert "bankgiro" in msg
     assert "Inställningar → Fakturering" in msg
     assert not re.search("valuta", msg, re.I)
 
-  @needs_payment_accounts
   def test_eur_invoice_asks_for_an_iban_account_for_eur(self) -> None:
     msg = get_error_message(payment_envelope("EUR"), status_code=400)
     assert "EUR" in msg
     assert "IBAN" in msg
 
-  @needs_payment_accounts
   def test_english_locale_gets_the_currency_specific_english_text(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400, locale="en")
     assert "bankgiro" in msg
@@ -426,12 +420,10 @@ class TestInvoiceSendPaymentAccountMissing:
     # The original case's first half: no currency in details never reaches the invoicing stub.
     assert get_error_message(payment_envelope(), status_code=400) == entry("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING").message_sv
 
-  @needs_payment_accounts
   def test_without_a_currency_in_details_falls_back_to_the_registry_text_unknown_currency(self) -> None:
     # The same case's second half: a currency with no payment account kind is asked of the invoicing stub.
     assert get_error_message(payment_envelope("JPY"), status_code=400) == entry("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING").message_sv
 
-  @needs_payment_accounts
   def test_preview_surfaces_whole_body_plus_invoice_context_still_yields_the_specific_text(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400, context="invoice", locale="sv")
     assert "bankgiro" in msg

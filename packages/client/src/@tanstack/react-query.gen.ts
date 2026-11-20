@@ -265,6 +265,7 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  previewInvoiceEmail,
   previewNextInvoiceNumber,
   promote,
   promoteUndo,
@@ -746,6 +747,7 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PreviewInvoiceEmailData,
   PreviewNextInvoiceNumberData,
   PromoteData,
   PromoteUndoData,
@@ -10427,6 +10429,38 @@ export const markInvoicePaidMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await markInvoicePaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Preview the email an invoice draft would be sent with
+ *
+ * {data: {subject, html, editable, from, reply_to, to, cc, missing}}: `editable` keeps the placeholders (what the
+ * editor's "Redigera text för den här fakturan" starts from), `from` names the company's own verified sending domain
+ * when it has one (address None = the platform address), `reply_to` None leaves out the "reply to this email" line,
+ * `to` / `cc` are the customer's address and the fixed copies, `missing` what the draft still lacks.
+ */
+export const previewInvoiceEmailMutation = (
+  options?: Partial<Options<PreviewInvoiceEmailData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewInvoiceEmailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewInvoiceEmailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewInvoiceEmail({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -7561,6 +7561,20 @@ export type MarkInvoicePaidResponses = {
   200: unknown;
 };
 
+export type PreviewInvoiceEmailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/preview-email";
+};
+
+export type PreviewInvoiceEmailResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

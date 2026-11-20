@@ -136,7 +136,6 @@ def _invoice_data() -> InvoiceEmailData:
 
 
 class TestInvoiceMail:
-  @pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
   @pytest.mark.asyncio
   async def test_branded_mail_rides_the_brand_sender_domain_company_stays_the_display_sender(self, brand: BrandResolver) -> None:
     brand.result = VERIFIED
@@ -150,7 +149,6 @@ class TestInvoiceMail:
     assert "Siffra" not in html
     assert "Kund AB" in html
 
-  @pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
   @pytest.mark.asyncio
   async def test_unbranded_template_output_unchanged_and_platform_free(self, brand: BrandResolver) -> None:
     sender = await get_sender_for_company("company-1")
@@ -183,7 +181,6 @@ def _reminder_data(action_url: str) -> ReminderEmailData:
 
 
 class TestReminderMail:
-  @pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
   @pytest.mark.asyncio
   async def test_branded_action_link_on_the_brand_home_domain_no_accounted_leakage(self, brand: BrandResolver) -> None:
     brand.result = VERIFIED
@@ -197,7 +194,6 @@ class TestReminderMail:
     assert not _accounted(html)
     assert "https://app.siffra.se/invoice-action/tok-1" in text
 
-  @pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
   @pytest.mark.asyncio
   async def test_unbranded_canonical_action_link_and_unchanged_output(self, brand: BrandResolver) -> None:
     sender = await get_sender_for_company("company-1")
