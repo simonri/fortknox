@@ -118,8 +118,8 @@ files,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 sec
 routes,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 files,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
 routes,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
-files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
-routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
+files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/underlag/pdf; WeasyPrint templates/salary/run_underlag.html)
+routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,GET /salary/runs/{run_id}/underlag/pdf
 files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py
@@ -134,8 +134,8 @@ files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,po
 tests,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
 files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
 tests,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
-files,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
-tests,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
+files,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_underlag_route.py
+tests,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"
 tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
 files,src/app/api/salary/runs/[id]/payment/pain001/route.ts,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/pain001)
 routes,src/app/api/salary/runs/[id]/payment/pain001/route.ts,done,GET /salary/runs/{run_id}/payment/pain001
@@ -187,3 +187,6 @@ files,src/lib/salary/correct-run.ts,done,ported early by salary.api.01: services
 files,src/lib/salary/payslips/links.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
 files,src/lib/salary/vacation-ledger.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
 files,src/lib/salary/vacation-year.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py
+files,src/lib/salary/run-underlag.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs)
+files,src/lib/salary/pdf/run-underlag-template.tsx,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
+files,src/lib/salary/posted-run-entries.ts,done,ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py

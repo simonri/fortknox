@@ -407,7 +407,7 @@ src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,1
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,done,cases 8/8 (test_run_recall_routes.py)
-src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
+src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"
 src/app/api/salary/runs/__tests__/route.test.ts,test,salary,12,342,todo,
 src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,salary,4,91,todo,
 src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,invoicing,10,208,todo,

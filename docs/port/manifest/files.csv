@@ -1060,8 +1060,8 @@ src/app/api/salary/runs/[id]/review/route.ts,route,api,55,salary,salary.api.01,d
 src/app/api/salary/runs/[id]/route.ts,route,api,324,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id})
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,api,206,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_recall_routes.py
 src/app/api/salary/runs/[id]/unapprove/route.ts,route,api,32,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/unapprove)
-src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,api,108,salary,salary.api.01,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
-src/app/api/salary/runs/[id]/underlag/pdf/route.ts,route,api,31,salary,salary.api.01,todo,"salary.api.01 second pass: waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint)"
+src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,api,108,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_underlag_route.py
+src/app/api/salary/runs/[id]/underlag/pdf/route.ts,route,api,31,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/underlag/pdf; WeasyPrint templates/salary/run_underlag.html)
 src/app/api/salary/runs/__tests__/route.test.ts,test,api,342,salary,salary.api.02,todo,
 src/app/api/salary/runs/route.ts,route,api,217,salary,salary.api.02,todo,
 src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,api,91,salary,salary.api.02,todo,
@@ -5615,10 +5615,10 @@ src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,api,93,salary,sa
 src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,salary.api.06,todo,
 src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
 src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,todo,
-src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,todo,
+src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
 src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
-src/lib/salary/posted-run-entries.ts,lib,api,112,salary,salary.api.06,todo,
+src/lib/salary/posted-run-entries.ts,lib,api,112,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py
 src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,todo,
 src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,todo,
 src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
@@ -5626,7 +5626,7 @@ src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,done,ported ea
 src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,todo,
 src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
 src/lib/salary/run-status-recall.ts,lib,api,260,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
-src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,todo,
+src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs)
 src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,todo,
 src/lib/salary/semesterberedning.ts,lib,api,651,salary,salary.api.08,todo,
 src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)

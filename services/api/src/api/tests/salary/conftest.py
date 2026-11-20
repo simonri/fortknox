@@ -15,8 +15,10 @@ import pytest_asyncio
 from api.common.route_context import request_user
 from api.models.user import User
 from api.payment_files import service as payment_files_service
+from api.reports import service as reports_service
 from api.salary.personnummer import encrypt_personnummer
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.salary import owner_fakes as salary_fakes
 from api.tests.salary.owner_fakes import validate_swedish_account_checksum
 from api.tests.tenancy.conftest import make_company
 from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
@@ -34,6 +36,9 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, payment_files_service, "luhn_check_digit", luhn_check_digit)
   fake_if_stubbed(monkeypatch, payment_files_service, "validate_bankgiro_number", validate_bankgiro_number)
   fake_if_stubbed(monkeypatch, payment_files_service, "validate_swedish_account_checksum", validate_swedish_account_checksum)
+  # reports: src/lib/reports/salary-journal.ts toSalaryJournalRow / salaryJournalTotals (the run underlag's rows).
+  fake_if_stubbed(monkeypatch, reports_service, "to_salary_journal_row", salary_fakes.to_salary_journal_row)
+  fake_if_stubbed(monkeypatch, reports_service, "salary_journal_totals", salary_fakes.salary_journal_totals)
 
 
 @pytest_asyncio.fixture
@@ -164,3 +169,46 @@ async def row(session: AsyncSession, table: str, row_id: UUID | str) -> dict[str
 
 async def count(session: AsyncSession, sql: str, **params: Any) -> int:
   return int((await session.execute(text(sql), params)).scalar_one())
+
+
+async def salary_entry(
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  run_id: UUID,
+  lines: list[tuple[str, Any, Any]],
+  *,
+  description: str = "Lön",
+  voucher_series: str = "A",
+  voucher_number: int = 1,
+  entry_date: str = "2026-08-25",
+) -> UUID:
+  """A posted salary_payment verifikat of the run (accounts seeded, a 2026 fiscal period made if missing): a voucher
+  the run booked, written as the engine leaves it (draft, then posted)."""
+  from datetime import date
+
+  from api.tests.ledger.conftest import insert_account, insert_entry, insert_period
+
+  for number in {line[0] for line in lines}:
+    exists = await count(session, "SELECT count(*) FROM chart_of_accounts WHERE company_id = :c AND account_number = :n", c=company_id, n=number)
+    if not exists:
+      await insert_account(session, company_id, user_id, number)
+  period = (await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c ORDER BY period_start LIMIT 1"), {"c": company_id})).scalar()
+  period = period or await insert_period(session, company_id, user_id)
+  entry_id, _ = await insert_entry(
+    session,
+    company_id,
+    user_id,
+    period,
+    lines,
+    entry_date=date.fromisoformat(entry_date),
+    status="draft",
+    description=description,
+    voucher_series=voucher_series,
+    source_type="salary_payment",
+  )
+  await session.execute(
+    text("UPDATE journal_entries SET source_id = :r, voucher_number = :n WHERE id = :id"), {"r": run_id, "n": voucher_number, "id": entry_id}
+  )
+  await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id"), {"id": entry_id})
+  return entry_id

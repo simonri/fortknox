@@ -1,0 +1,117 @@
+{#- Lönesammanställning (port of src/lib/salary/pdf/run-underlag-template.tsx): the bokföringsunderlag of one salary
+run, filed with its verifikat (BFL 7 kap). Swedish in both locales. A4 landscape. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "36pt 36pt 50pt 36pt" %}
+{% set font_size = "8.5pt" %}
+{% block style %}
+@page { size: A4 landscape; }
+html { color: #1a1a1a; }
+@page { @bottom-left { content: element(footer); vertical-align: top; } @bottom-right { content: "Sida " counter(page) " av " counter(pages); font-size: 7pt; color: #999; vertical-align: top; padding-top: 5pt; } }
+.footer { position: running(footer); font-size: 7pt; color: #999; padding-top: 5pt; }
+.header { display: flex; justify-content: space-between; margin-bottom: 16pt; }
+.title { font-size: 16pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #666; }
+.company-name { font-size: 12pt; font-weight: 700; }
+.company-info { font-size: 8pt; color: #666; margin-top: 2pt; }
+.right { text-align: right; }
+.notice { font-size: 8.5pt; margin-bottom: 12pt; padding: 6pt; background: #f5f5f5; }
+.section { margin-bottom: 16pt; }
+.section-title { font-size: 10pt; font-weight: 700; margin-bottom: 6pt; padding-bottom: 3pt; border-bottom: 1pt solid #e0e0e0; }
+.entry { page-break-inside: avoid; }
+.entry-title { font-size: 9pt; font-weight: 700; margin-top: 8pt; margin-bottom: 3pt; }
+th { font-size: 7.5pt; font-weight: 700; color: #666; padding: 4pt 0; border-bottom: 1pt solid #ccc; }
+td { padding: 2.5pt 0; }
+tr { page-break-inside: avoid; }
+tr.alt td { background: #f8f8f8; }
+tr.total td { padding: 4pt 0; border-top: 1.5pt solid #1a1a1a; font-weight: 700; }
+.col-name { width: 21.4%; }
+.col-pnr { width: 7.1%; }
+.col-amount { text-align: right; }
+table.employees .col-amount { width: 10.2%; }
+.col-account { width: 7.4%; }
+.col-account-name { width: 27.8%; }
+.col-line-desc { width: 29.6%; }
+table.entry-lines .col-amount { width: 14.8%; }
+{% endblock %}
+{% block body %}
+<div class="footer">{{ data.companyName }} · Org.nr {{ data.companyOrgNumber }} · Lönesammanställning {{ period_label }} · Upprättad {{ generated_date }} av {{ app_name }}</div>
+<div class="header">
+  <div>
+    <div class="title">Lönesammanställning{% if data.isCorrection %} (rättelsekörning){% endif %}</div>
+    <div class="subtitle">Bokföringsunderlag, lön {{ period_label }} · Utbetalning {{ data.paymentDate }}</div>
+    {% if vouchers %}<div class="company-info">Verifikationer: {{ vouchers | join(", ") }}</div>{% endif %}
+  </div>
+  <div class="right">
+    <div class="company-name">{{ data.companyName }}</div>
+    <div class="company-info">Org.nr {{ data.companyOrgNumber }}</div>
+  </div>
+</div>
+{% if data.corrected %}
+<div class="notice">Lönekörningen har korrigerats genom en rättelsekörning. Underlaget visar körningen som den bokfördes ursprungligen.</div>
+{% endif %}
+<div class="section">
+  <div class="section-title">Per anställd</div>
+  <table class="employees">
+    <tr>
+      <th class="col-name">Anställd</th>
+      <th class="col-pnr">Pnr (4)</th>
+      <th class="col-amount">Bruttolön</th>
+      <th class="col-amount">Skatt</th>
+      <th class="col-amount">Nettolön</th>
+      <th class="col-amount">Arbetsgivaravg.</th>
+      <th class="col-amount">Semesterlöneskuld</th>
+      <th class="col-amount">Avg. semesterlön</th>
+      <th class="col-amount">Total kostnad</th>
+    </tr>
+    {% for row in rows %}
+    <tr{% if loop.index0 % 2 == 1 %} class="alt"{% endif %}>
+      <td class="col-name">{{ row.employeeName }}</td>
+      <td class="col-pnr">{{ row.personnummerLast4 }}</td>
+      {% for amount in row.amounts %}<td class="col-amount">{{ amount }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+    <tr class="total">
+      <td class="col-name">Summa ({{ rows | length }} anställda)</td>
+      <td class="col-pnr"></td>
+      {% for amount in totals %}<td class="col-amount">{{ amount }}</td>{% endfor %}
+    </tr>
+  </table>
+</div>
+<div class="section">
+  <div class="section-title">Kontering</div>
+  {% if not entries %}
+  <div>Nollkörning: inga verifikationer bokfördes för den här körningen.</div>
+  {% else %}
+  {% for entry in entries %}
+  <div class="entry">
+    <div class="entry-title">{% if entry.voucher %}{{ entry.voucher }} · {% endif %}{{ entry.description }}</div>
+    <table class="entry-lines">
+      <tr>
+        <th class="col-account">Konto</th>
+        <th class="col-account-name">Kontonamn</th>
+        <th class="col-line-desc">Beskrivning</th>
+        <th class="col-amount">Debet</th>
+        <th class="col-amount">Kredit</th>
+      </tr>
+      {% for line in entry.lines %}
+      <tr{% if loop.index0 % 2 == 1 %} class="alt"{% endif %}>
+        <td class="col-account">{{ line.account_number }}</td>
+        <td class="col-account-name">{{ line.account_name or "" }}</td>
+        <td class="col-line-desc">{{ line.line_description }}</td>
+        <td class="col-amount">{{ line.debit_text }}</td>
+        <td class="col-amount">{{ line.credit_text }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total">
+        <td class="col-account"></td>
+        <td class="col-account-name">Summa</td>
+        <td class="col-line-desc"></td>
+        <td class="col-amount">{{ entry.debit_text }}</td>
+        <td class="col-amount">{{ entry.credit_text }}</td>
+      </tr>
+    </table>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

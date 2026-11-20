@@ -2,3 +2,5 @@ stub,owner_module,needed_by_chunk,ts_source
 api.tax.service.is_swedish_holiday_iso,tax,salary.api.01,src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO (lib/salary/shift-premium-engine.ts computePremiumLines OB helgdag)
 api.payment_files.service.luhn_check_digit,purchasing,salary.api.01,src/lib/bankgiro/luhn.ts:luhnCheckDigit (lib/salary/payment/bg-lb-generator.ts utbetalningsnummer; faked by tests/salary/owner_fakes.py)
 api.payment_files.service.validate_swedish_account_checksum,purchasing,salary.api.01,src/lib/bankgiro/account-number.ts:validateSwedishAccountChecksum (lib/salary/payment/bank-account.ts checkEmployeeAccountChecksum; faked by tests/salary/owner_fakes.py)
+api.reports.service.to_salary_journal_row,reports,salary.api.01,src/lib/reports/salary-journal.ts:toSalaryJournalRow (lib/salary/run-underlag.ts buildSalaryRunUnderlag; faked by tests/salary/owner_fakes.py)
+api.reports.service.salary_journal_totals,reports,salary.api.01,src/lib/reports/salary-journal.ts:salaryJournalTotals (lib/salary/run-underlag.ts buildSalaryRunUnderlag; faked by tests/salary/owner_fakes.py)
