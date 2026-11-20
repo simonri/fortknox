@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from api.tests.parties import owner_fakes as parties_fakes
+from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate
 
 ASSIGNED_COUNTRY_CODES = frozenset(
   (
@@ -104,3 +105,24 @@ SALARY_FAKES = {
   "expand_personnummer_to12": expand_personnummer_to12,
   "extract_last4": extract_last4,
 }
+
+
+# ── purchasing's src/lib/bankgiro/luhn.ts (api.payment_files.service stubs) ───────────────────────────────────────
+
+
+def generate_ocr_reference(invoice_number: str) -> str:
+  digits = re.sub(r"\D", "", invoice_number)
+  if len(digits) == 0 or len(digits) > 24:
+    return invoice_number
+  return digits + str(luhn_check_digit(digits))
+
+
+def validate_ocr_reference(ocr: str) -> bool:
+  if not re.fullmatch(r"[0-9]+", ocr):
+    return False
+  if len(ocr) < 2 or len(ocr) > 25:
+    return False
+  return luhn_validate(ocr)
+
+
+LUHN_FAKES = {"generate_ocr_reference": generate_ocr_reference, "validate_ocr_reference": validate_ocr_reference}

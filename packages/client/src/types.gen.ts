@@ -7532,6 +7532,35 @@ export type UpdateInvoiceResponses = {
   200: unknown;
 };
 
+export type MarkInvoicePaidData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/mark-paid";
+};
+
+export type MarkInvoicePaidErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkInvoicePaidError =
+  MarkInvoicePaidErrors[keyof MarkInvoicePaidErrors];
+
+export type MarkInvoicePaidResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

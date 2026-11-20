@@ -365,7 +365,9 @@ OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
   with backslash, % and _ escaped so an ILIKE matches them literally."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")
+  from api.invoices.duplicate_payment_guard import escape_like_pattern as impl
+
+  return impl(value)
 
 
 def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
@@ -394,34 +396,44 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
 
 
-# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (stubs, PLAN 4.10): needed by
-# banking.api.01's invoice-match suggestion (api.transactions.invoice_match_suggestion) on the categorize route.
+# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (ported early by invoicing.api.01),
+# re-exported for banking.api.01's invoice-match suggestion; resolved on first call (import cycle).
 
 
 def duplicate_amount_tolerance_pct() -> float:
   """DUPLICATE_AMOUNT_TOLERANCE_PCT: the ± fraction a payment and an invoice amount may differ by."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT")
+  from api.invoices.duplicate_payment_guard import DUPLICATE_AMOUNT_TOLERANCE_PCT
+
+  return DUPLICATE_AMOUNT_TOLERANCE_PCT
 
 
 def duplicate_date_window_days() -> int:
   """DUPLICATE_DATE_WINDOW_DAYS: the ± days around the payment / invoice date."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS")
+  from api.invoices.duplicate_payment_guard import DUPLICATE_DATE_WINDOW_DAYS
+
+  return DUPLICATE_DATE_WINDOW_DAYS
 
 
 def normalize_ocr_reference(value: str | None) -> str:
   """normalizeOcrReference: the reference's digits only ('' for none)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference")
+  from api.invoices.duplicate_payment_guard import normalize_ocr_reference as impl
+
+  return impl(value)
 
 
 def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
   """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
   digits or its printed OCR (Luhn check digit appended)."""
-  raise PortStub("src/lib/invoices/ocr-keys.ts:matchesNormalizedReference")
+  from api.invoices.ocr_keys import matches_normalized_reference as impl
+
+  return impl(invoice_number, normalized_reference)
 
 
 def normalize_currency_code(code: str | None) -> str:
   """duplicate-guard-currency.ts normalizeCurrencyCode: upper-cased, None/'' read as SEK."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode")
+  from api.invoices.duplicate_guard_currency import normalize_currency_code as impl
+
+  return impl(code)
 
 
 def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, Any]:
@@ -429,19 +441,25 @@ def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, An
   for a ComparableAmount `{amount, currency, sek}`: the band in its own currency, plus a kronor band when it is
   foreign and has a SEK value. (The TS's `currencyFilter` is `currency` as a PostgREST or-filter: SEK matches NULL
   too.)"""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps")
+  from api.invoices.duplicate_guard_currency import plan_amount_sweeps as impl
+
+  return impl(reference, pct)
 
 
 def magnitudes_within_tolerance(reference: Mapping[str, Any], row: Mapping[str, Any], pct: float) -> bool:
   """duplicate-guard-currency.ts magnitudesWithinTolerance: same currency compares amounts, else both SEK values
   (False when either is None)."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance")
+  from api.invoices.duplicate_guard_currency import magnitudes_within_tolerance as impl
+
+  return impl(reference, row, pct)
 
 
-def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> float | None:
+def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> Any:
   """duplicate-guard-currency.ts invoiceAmountSek: an invoice amount in SEK from a stored conversion (total_sek
   pro-rated, else the rate), None when none establishes one."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek")
+  from api.invoices.duplicate_guard_currency import invoice_amount_sek as impl
+
+  return impl(amount, currency, total, total_sek, exchange_rate)
 
 
 # ── Stubs for banking.api.02 (the /transactions routes) ──
@@ -497,7 +515,9 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
   journalEntryId, transactionId?, exchangeRate?, notes?}; amount = newPaidAmount minus the prior paid_amount, öre
   rounded); {ok: true, id} or {ok: false, error, code?} (code the SQLSTATE, e.g. 23505). Stub (PLAN 4.10) for
   banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow")
+  from api.invoices.invoice_payment_row import record_invoice_payment_row as impl
+
+  return await impl(session, params)
 
 
 async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any], log: Any) -> dict[str, Any]:
@@ -516,7 +536,9 @@ def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_c
   pure-SEK whole-krona payment settle a sub-krona remainder in full. {ok: true, plan: {newPaidAmount, newRemaining,
   isFullyPaid, newStatus, oreSettled}} or {ok: false, code: 'MATCH_AMOUNT_EXCEEDS_REMAINING', details:
   {transaction_amount, remaining_amount, excess}}. Stub (PLAN 4.10) for banking.api.02 (match-invoice)."""
-  raise PortStub("src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment")
+  from api.invoices.apply_invoice_payment import plan_invoice_payment as impl
+
+  return impl(invoice, payment_amount_in_invoice_currency, opts)
 
 
 def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:

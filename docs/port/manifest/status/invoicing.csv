@@ -46,20 +46,20 @@ files,src/lib/invoices/convert-to-invoice.ts,done,services/api/src/api/invoices/
 routes,src/app/api/invoices/[id]/convert/route.ts,done,POST /invoices/{invoice_id}/convert (emits invoice.created)
 tests,src/app/api/invoices/[id]/convert/__tests__/route.test.ts,done,cases 16/16 (test_convert_route.py)
 files,src/app/api/invoices/[id]/book/route.ts,todo,"next session: needs book-service.ts + book-invoice-deferred.ts (invoicing.api.03) and issue-and-book-invoice.ts (api.06), which renders the invoice PDF (render-invoice-pdf.ts api.11 over pdf-template.tsx api.08, the WeasyPrint port)"
-files,src/app/api/invoices/bulk-book/route.ts,todo,"next session: same blocker as [id]/book (book-service.ts bulkBookInvoices over issue-and-book-invoice.ts and the invoice PDF renderer)"
+files,src/app/api/invoices/bulk-book/route.ts,todo,next session: same blocker as [id]/book (book-service.ts bulkBookInvoices over issue-and-book-invoice.ts and the invoice PDF renderer)
 files,src/app/api/invoices/[id]/convert-to-order/route.ts,todo,"next session: needs src/lib/sales-orders convert-to-sales-order.ts, write.ts, lines.ts, load.ts, progress.ts, result.ts, respond.ts, ensure-order-number.ts (invoicing.api.14)"
 files,src/app/api/invoices/[id]/link-to-voucher/route.ts,todo,"next session: needs voucher-matching.ts linkInvoiceToVoucher (invoicing.api.14) and the link_invoice_to_voucher RPC (python_service, ~20k chars of plpgsql; also bookkeeping.tests.02's open stub)"
-files,src/app/api/invoices/[id]/voucher-candidates/route.ts,todo,"next session: needs voucher-matching.ts findMatchingVouchersForInvoice (invoicing.api.14) and voucher-matching-shared.ts (api.13)"
-files,src/app/api/invoices/[id]/mark-paid/route.ts,todo,"next session: needs settle-invoice-payment.ts (api.12), duplicate-payment-candidates.ts (api.05), apply-invoice-payment.ts deriveCustomerSettlementAmount (api.02), invoice-payee.ts (api.06)"
+files,src/app/api/invoices/[id]/voucher-candidates/route.ts,todo,next session: needs voucher-matching.ts findMatchingVouchersForInvoice (invoicing.api.14) and voucher-matching-shared.ts (api.13)
+files,src/app/api/invoices/[id]/mark-paid/route.ts,done,services/api/src/api/invoices/payment_endpoints.py (POST /invoices/{invoice_id}/mark-paid)
 files,src/app/api/invoices/[id]/mark-sent/route.ts,todo,"next session: needs issue-and-book-invoice.ts and issue-credit-note.ts (api.06, both render the invoice PDF), issuance-custom-lines.ts, invoice-deliveries.ts, payment-accounts.ts"
-files,src/app/api/invoices/[id]/pdf/route.ts,todo,"next session: needs render-invoice-pdf.ts (api.11) over the pdf-template.tsx WeasyPrint port (api.08) with text-parity fixtures (PLAN 4.6)"
+files,src/app/api/invoices/[id]/pdf/route.ts,todo,next session: needs render-invoice-pdf.ts (api.11) over the pdf-template.tsx WeasyPrint port (api.08) with text-parity fixtures (PLAN 4.6)
 files,src/app/api/invoices/preview-pdf/route.ts,todo,"next session: needs the invoice PDF renderer (api.08/api.11), preview-draft.ts (api.10) and payment-qr.ts (api.07)"
 files,src/app/api/invoices/[id]/send/route.ts,todo,"next session: needs the invoice PDF renderer, issue-and-book-invoice.ts, issue-credit-note.ts, invoice-deliveries.ts, email-recipients.ts and lib/email/invoice-templates (mail)"
 files,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,todo,"next session: needs the invoice PDF renderer, payment-confirmation.ts, email-recipients.ts and lib/email/invoice-templates"
 files,src/app/api/invoices/preview-email/route.ts,todo,"next session: needs preview-draft.ts (api.10), email-recipients.ts (api.06) and lib/email/invoice-templates + invoice-sender"
 files,src/app/api/invoices/[id]/peppol/route.ts,todo,"next session: needs peppol-delivery.ts stagePeppolDelivery (api.09), peppol-document.ts (api.09) over peppol-bis-billing.ts (api.08, byte-exact UBL) and peppol-transport.ts (api.10)"
-files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,"next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry"
-files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,todo,"next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)"
+files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry
+files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,todo,next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)
 files,src/app/api/invoices/[id]/route.ts,todo,"next session: GET/PATCH/DELETE need build-invoice-write.ts (api.04, 835 lines), invoice-payee.ts, is-editable-draft.ts, delete-draft-invoice.ts and replace-invoice-items.ts"
 files,src/lib/invoices/__tests__/deduction-personnummer.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 files,src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
@@ -128,3 +128,24 @@ files,src/lib/invoices/rot-rut-rules.ts,done,services/api/src/api/invoices/rot_r
 stubs,api.invoices.service.compute_deduction,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export)
 stubs,api.invoices.service.deduction_line_issues,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
 stubs,api.invoices.service.normalize_housework_type,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
+files,src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_mark_paid_route.py
+routes,src/app/api/invoices/[id]/mark-paid/route.ts,done,POST /invoices/{invoice_id}/mark-paid
+tests,src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,done,cases 34/34 (test_mark_paid_route.py)
+files,src/lib/invoices/settle-invoice-payment.ts,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
+files,src/lib/invoices/apply-invoice-payment.ts,done,services/api/src/api/invoices/apply_invoice_payment.py (ported early by invoicing.api.01)
+files,src/lib/invoices/invoice-payment-row.ts,done,services/api/src/api/invoices/invoice_payment_row.py (ported early by invoicing.api.01)
+files,src/lib/invoices/duplicate-payment-candidates.ts,done,services/api/src/api/invoices/duplicate_payment_candidates.py (ported early by invoicing.api.01; customer and supplier sides)
+files,src/lib/invoices/duplicate-payment-guard.ts,done,services/api/src/api/invoices/duplicate_payment_guard.py (ported early by invoicing.api.01)
+files,src/lib/invoices/duplicate-guard-currency.ts,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)
+files,src/lib/invoices/ocr-keys.ts,done,services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs)
+stubs,api.invoices.service.plan_invoice_payment,done,ported: services/api/src/api/invoices/apply_invoice_payment.py (service re-export)
+stubs,api.invoices.service.record_invoice_payment_row,done,ported: services/api/src/api/invoices/invoice_payment_row.py (service re-export)
+stubs,api.invoices.service.escape_like_pattern,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
+stubs,api.invoices.service.normalize_ocr_reference,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
+stubs,api.invoices.service.duplicate_amount_tolerance_pct,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py DUPLICATE_AMOUNT_TOLERANCE_PCT (service re-export)
+stubs,api.invoices.service.duplicate_date_window_days,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py DUPLICATE_DATE_WINDOW_DAYS (service re-export)
+stubs,api.invoices.service.matches_normalized_reference,done,"ported: services/api/src/api/invoices/ocr_keys.py (service re-export; reaches purchasing's generate_ocr_reference stub, faked in banking/categorize_fakes.py)"
+stubs,api.invoices.service.normalize_currency_code,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+stubs,api.invoices.service.plan_amount_sweeps,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+stubs,api.invoices.service.magnitudes_within_tolerance,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+stubs,api.invoices.service.invoice_amount_sek,done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)

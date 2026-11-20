@@ -738,8 +738,8 @@ src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicin
 src/app/api/invoices/[id]/finalize/route.ts,route,api,101,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_link_to_voucher_route.py
 src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/link-to-voucher)
-src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,todo,"next session: needs settle-invoice-payment.ts (api.12), duplicate-payment-candidates.ts (api.05), apply-invoice-payment.ts deriveCustomerSettlementAmount (api.02), invoice-payee.ts (api.06)"
+src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_mark_paid_route.py
+src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,done,services/api/src/api/invoices/payment_endpoints.py (POST /invoices/{invoice_id}/mark-paid)
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,todo,"next session: needs issue-and-book-invoice.ts and issue-credit-note.ts (api.06, both render the invoice PDF), issuance-custom-lines.ts, invoice-deliveries.ts, payment-accounts.ts"
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,todo,
@@ -4677,7 +4677,7 @@ src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,api,641,bookkeepi
 src/lib/invoices/__tests__/voucher-matching.test.ts,test,api,868,invoicing,invoicing.api.14,todo,
 src/lib/invoices/already-explained-guard.ts,lib,api,302,invoicing,invoicing.api.02,todo,
 src/lib/invoices/amount-due.ts,lib,api,84,invoicing,invoicing.api.02,todo,
-src/lib/invoices/apply-invoice-payment.ts,lib,api,199,invoicing,invoicing.api.02,todo,
+src/lib/invoices/apply-invoice-payment.ts,lib,api,199,invoicing,invoicing.api.02,done,services/api/src/api/invoices/apply_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/apply-recurring-schedule-update.ts,lib,api,360,invoicing,invoicing.api.03,todo,
 src/lib/invoices/apply-supplier-payment.ts,lib,api,426,invoicing,invoicing.api.03,todo,
 src/lib/invoices/attach-settlement-voucher.ts,lib,api,398,invoicing,invoicing.api.03,todo,
@@ -4706,11 +4706,11 @@ src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,
 src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
 src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,todo,
 src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,todo,
-src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,todo,
+src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)
 src/lib/invoices/duplicate-guard-history.ts,lib,api,197,invoicing,invoicing.api.04,todo,
-src/lib/invoices/duplicate-payment-candidates.ts,lib,api,594,invoicing,invoicing.api.05,todo,
+src/lib/invoices/duplicate-payment-candidates.ts,lib,api,594,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_candidates.py (ported early by invoicing.api.01; customer and supplier sides)
 src/lib/invoices/duplicate-payment-detection.ts,lib,api,823,invoicing,invoicing.api.05,todo,
-src/lib/invoices/duplicate-payment-guard.ts,lib,api,141,invoicing,invoicing.api.05,todo,
+src/lib/invoices/duplicate-payment-guard.ts,lib,api,141,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_guard.py (ported early by invoicing.api.01)
 src/lib/invoices/editor/__tests__/channel.test.ts,test,api,116,invoicing,invoicing.api.05,todo,
 src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,api,82,invoicing,invoicing.api.05,todo,
 src/lib/invoices/editor/__tests__/details.test.ts,test,api,170,invoicing,invoicing.api.05,todo,
@@ -4749,7 +4749,7 @@ src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,tod
 src/lib/invoices/invoice-list-tabs.ts,lib,api,125,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-matching.ts,lib,api,549,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-payee.ts,lib,api,178,invoicing,invoicing.api.06,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
-src/lib/invoices/invoice-payment-row.ts,lib,api,154,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-payment-row.ts,lib,api,154,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_payment_row.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-pdf-source.ts,lib,api,212,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,todo,
@@ -4766,7 +4766,7 @@ src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,todo,
 src/lib/invoices/match-log.ts,lib,api,44,invoicing,invoicing.api.07,todo,
 src/lib/invoices/match-payment-plan.ts,lib,api,133,invoicing,invoicing.api.07,todo,
 src/lib/invoices/matchable-statuses.ts,lib,api,88,invoicing,invoicing.api.07,todo,
-src/lib/invoices/ocr-keys.ts,lib,api,93,invoicing,invoicing.api.07,todo,
+src/lib/invoices/ocr-keys.ts,lib,api,93,invoicing,invoicing.api.07,done,services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs)
 src/lib/invoices/ocr-reference.ts,lib,api,40,invoicing,invoicing.api.07,todo,
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
 src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
@@ -4830,7 +4830,7 @@ src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,todo,
 src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,todo,
 src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,todo,
-src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,todo,
+src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,todo,
 src/lib/invoices/supplier-settlement-side.ts,lib,api,88,invoicing,invoicing.api.12,todo,
 src/lib/invoices/supplier-voucher-matching.ts,lib,api,942,invoicing,invoicing.api.13,todo,

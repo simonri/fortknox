@@ -554,6 +554,9 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkInvoicePaidData,
+  MarkInvoicePaidErrors,
+  MarkInvoicePaidResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
   MatchBatchRouteData,
@@ -7126,6 +7129,26 @@ export const updateInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Mark an invoice as paid
+ */
+export const markInvoicePaid = <ThrowOnError extends boolean = false>(
+  options: Options<MarkInvoicePaidData, ThrowOnError>,
+): RequestResult<
+  MarkInvoicePaidResponses,
+  MarkInvoicePaidErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MarkInvoicePaidResponses,
+    MarkInvoicePaidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/mark-paid",
     ...options,
   });
 

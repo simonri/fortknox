@@ -42,15 +42,15 @@ api.invoices.service.is_invoice_payment_account_currency,invoicing,banking.api.0
 api.sie.service.sync_mapped_accounts,import_export,banking.api.01,src/lib/import/account-sync.ts:syncMappedAccounts (the chart row of a manual bank account; insertManualBankAccount),todo,
 api.onboarding.service.guard_sandbox,onboarding,banking.api.01,src/lib/sandbox/guard.ts:guardSandbox (PATCH /transactions/{id}/cash-account),todo,
 api.public_v1.service.check_period_lock,public_api,banking.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (categorize: the private-marking and null-entry period lock answers),todo,
-api.invoices.service.escape_like_pattern,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern (invoice-match suggestion),todo,
-api.invoices.service.duplicate_amount_tolerance_pct,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT (invoice-match suggestion),todo,
-api.invoices.service.duplicate_date_window_days,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS (invoice-match suggestion),todo,
-api.invoices.service.normalize_ocr_reference,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference (invoice-match suggestion),todo,
-api.invoices.service.matches_normalized_reference,invoicing,banking.api.01,src/lib/invoices/ocr-keys.ts:matchesNormalizedReference (invoice-match suggestion),todo,
-api.invoices.service.normalize_currency_code,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode (invoice-match suggestion),todo,
-api.invoices.service.plan_amount_sweeps,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps (invoice-match suggestion),todo,
-api.invoices.service.magnitudes_within_tolerance,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance (invoice-match suggestion),todo,
-api.invoices.service.invoice_amount_sek,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek (invoice-match suggestion),todo,
+api.invoices.service.escape_like_pattern,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
+api.invoices.service.duplicate_amount_tolerance_pct,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_payment_guard.py DUPLICATE_AMOUNT_TOLERANCE_PCT (service re-export)
+api.invoices.service.duplicate_date_window_days,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_payment_guard.py DUPLICATE_DATE_WINDOW_DAYS (service re-export)
+api.invoices.service.normalize_ocr_reference,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
+api.invoices.service.matches_normalized_reference,invoicing,banking.api.01,src/lib/invoices/ocr-keys.ts:matchesNormalizedReference (invoice-match suggestion),done,"ported: services/api/src/api/invoices/ocr_keys.py (service re-export; reaches purchasing's generate_ocr_reference stub, faked in banking/categorize_fakes.py)"
+api.invoices.service.normalize_currency_code,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+api.invoices.service.plan_amount_sweeps,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+api.invoices.service.magnitudes_within_tolerance,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
+api.invoices.service.invoice_amount_sek,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek (invoice-match suggestion),done,ported: services/api/src/api/invoices/duplicate_guard_currency.py (service re-export)
 api.vat.service.is_account_vat_treatment,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (categorize account_override: reconcileRcBasisWithCostAccount),todo,
 api.vat.service.resolve_vat_treatment_ruta,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (categorize account_override: reconcileRcBasisWithCostAccount),todo,
 api.mcp.service.bank_connector_mode,mcp,banking.api.01,src/lib/connect/instance/upstreams.ts:bankConnectorMode (Enable Banking requests via the hosted connector),todo,
@@ -81,12 +81,12 @@ api.invoices.service.load_open_rot_rut_payout_requests,invoicing,banking.api.02,
 api.invoices.service.find_rot_rut_payout_match,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch (batch-match-invoices),todo,
 api.invoices.service.paid_at_from_date,invoicing,banking.api.02,"src/lib/invoices/paid-at.ts:paidAtFromDate (link-journal-entry, match-invoice)",done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
 api.invoices.service.emit_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled (link-journal-entry, match-invoice)",done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
-api.invoices.service.record_invoice_payment_row,invoicing,banking.api.02,"src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow (link-journal-entry, match-invoice)",todo,
+api.invoices.service.record_invoice_payment_row,invoicing,banking.api.02,"src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow (link-journal-entry, match-invoice)",done,ported: services/api/src/api/invoices/invoice_payment_row.py (service re-export)
 api.invoices.service.clear_settled_invoice_suggestions,invoicing,banking.api.02,"src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions (link-journal-entry, match-invoice, match-supplier-invoice)",done,ported: services/api/src/api/invoices/clear_settled.py (service re-export)
 api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/match-log.ts:logMatchEvent (link-journal-entry, match-invoice, match-supplier-invoice)",todo,
 api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout),todo,
 api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout),todo,
-api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice),todo,
+api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice),done,ported: services/api/src/api/invoices/apply_invoice_payment.py (service re-export)
 api.invoices.service.plan_supplier_bank_match,invoicing,banking.api.02,src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch (POST /transactions/{id}/match-supplier-invoice and its preview; apply-supplier-payment.ts exports no applySupplierPayment),todo,
 api.invoices.service.emit_supplier_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled (match-supplier-invoice, match-batch)",done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
 api.invoices.service.guard_already_explained,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained (match-batch.ts),todo,
@@ -224,7 +224,7 @@ api.sie.service.is_valid_registry_code,import_export,bookkeeping.api.01,src/lib/
 api.closing.service.compute_object_closing_balances,closing,bookkeeping.api.01,"function:compute_object_closing_balances (RPC, db_objects closing/python_service)",todo,
 api.invoices.service.invoice_customer_share,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerShare,todo,
 api.dimensions.service.retag_line_dimensions,ledger,bookkeeping.api.02,"function:retag_line_dimensions (RPC, db_objects ledger python_service; port/ledger has it as api.dimensions.retag_service.retag_line_dimensions)",done,ported: services/api/src/api/dimensions/retag_service.py (api.dimensions.service delegates at call time)
-api.invoices.service.escape_like_pattern,invoicing,bookkeeping.api.02,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,todo,
+api.invoices.service.escape_like_pattern,invoicing,bookkeeping.api.02,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
 api.invoices.service.NON_ISSUED_INVOICE_STATUSES,invoicing,bookkeeping.api.02,"src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)",todo,
 api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,bookkeeping.api.02,"src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)",todo,
 api.reports.service.resolve_user_labels_from_profiles,reports,bookkeeping.api.02,src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles,todo,
@@ -551,6 +551,8 @@ api.salary.service.validate_personnummer,salary,invoicing.api.01,src/lib/salary/
 api.salary.service.expand_personnummer_to12,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:expandPersonnummerTo12 (lib/invoices/build-invoice-write.ts),todo,
 api.salary.service.extract_last4,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:extractLast4 (lib/invoices/build-invoice-write.ts),todo,
 api.salary.service.encrypt_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer (lib/invoices/build-invoice-write.ts),todo,
+api.payment_files.service.generate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:generateOcrReference (lib/invoices/ocr-keys.ts; POST /invoices/{id}/mark-paid duplicate guard),todo,
+api.payment_files.service.validate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:validateOcrReference (lib/invoices/ocr-keys.ts distinctiveReferenceKeys),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
@@ -561,7 +563,7 @@ api.reports.service.get_opening_balances,reports,ledger.api.01,src/lib/reports/o
 api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS,todo,
 api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping,todo,
 api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox,todo,
-api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,todo,
+api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,done,ported: services/api/src/api/invoices/duplicate_payment_guard.py (service re-export)
 api.reports.service.fetch_payments_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf,todo,
 api.reports.service.outstanding_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:outstandingAsOf,todo,
 api.reports.service.today_iso_date,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:todayIsoDate,todo,

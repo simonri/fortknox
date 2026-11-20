@@ -278,7 +278,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
 /api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,done,POST /invoices/{invoice_id}/finalize (emits invoice.created)
 /api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,yes,82,done,POST /invoices/{invoice_id}/link-to-voucher
-/api/invoices/[id]/mark-paid,POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,yes,296,todo,
+/api/invoices/[id]/mark-paid,POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,yes,296,done,POST /invoices/{invoice_id}/mark-paid
 /api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,yes,310,todo,
 /api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,todo,
 /api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,yes,44,todo,

@@ -228,6 +228,7 @@ import {
   lockFiscalPeriod,
   makePrimary,
   manifest,
+  markInvoicePaid,
   markOpeningBalance,
   matchBatchRoute,
   matchExpensePayout,
@@ -694,6 +695,8 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MarkInvoicePaidData,
+  MarkInvoicePaidError,
   MarkOpeningBalanceData,
   MatchBatchRouteData,
   MatchBatchRouteError,
@@ -10397,6 +10400,33 @@ export const updateInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark an invoice as paid
+ */
+export const markInvoicePaidMutation = (
+  options?: Partial<Options<MarkInvoicePaidData>>,
+): UseMutationOptions<
+  unknown,
+  MarkInvoicePaidError,
+  Options<MarkInvoicePaidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkInvoicePaidError,
+    Options<MarkInvoicePaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markInvoicePaid({
         ...options,
         ...fnOptions,
         throwOnError: true,

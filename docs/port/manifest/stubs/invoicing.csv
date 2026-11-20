@@ -8,3 +8,5 @@ api.salary.service.validate_personnummer,salary,invoicing.api.01,src/lib/salary/
 api.salary.service.expand_personnummer_to12,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:expandPersonnummerTo12 (lib/invoices/build-invoice-write.ts)
 api.salary.service.extract_last4,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:extractLast4 (lib/invoices/build-invoice-write.ts)
 api.salary.service.encrypt_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer (lib/invoices/build-invoice-write.ts)
+api.payment_files.service.generate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:generateOcrReference (lib/invoices/ocr-keys.ts; POST /invoices/{id}/mark-paid duplicate guard)
+api.payment_files.service.validate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:validateOcrReference (lib/invoices/ocr-keys.ts distinctiveReferenceKeys)

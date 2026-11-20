@@ -20,6 +20,7 @@ import pytest
 import pytest_asyncio
 from api.models.user import User
 from api.onboarding import service as onboarding_service
+from api.payment_files import service as payment_files_service
 from api.salary import service as salary_service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing import owner_fakes as vat_fakes
@@ -46,6 +47,8 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_if_stubbed(monkeypatch, vat_service, name, fake)
   for name, fake in vat_fakes.SALARY_FAKES.items():
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
+  for name, fake in vat_fakes.LUHN_FAKES.items():
+    fake_if_stubbed(monkeypatch, payment_files_service, name, fake)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
