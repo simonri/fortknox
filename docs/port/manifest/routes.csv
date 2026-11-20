@@ -463,7 +463,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,yes,101,done,GET /salary/runs/{run_id}/payment/bg-lb
 /api/salary/runs/[id]/payment/pain001,GET,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,yes,95,done,GET /salary/runs/{run_id}/payment/pain001
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
-/api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
+/api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,done,POST /salary/runs/{run_id}/payslips/send
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
 /api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,yes,24,done,POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
 /api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,yes,55,done,POST /salary/runs/{run_id}/review

@@ -403,7 +403,7 @@ src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,
 src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6,168,done,"cases 6/6 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
 src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,6,165,done,cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,14,398,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
-src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
+src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,done,cases 8/8 (test_run_recall_routes.py)

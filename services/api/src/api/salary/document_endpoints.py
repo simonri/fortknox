@@ -9,6 +9,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.responses import Response
 
+from api.agent import service as agent_service
 from api.auth.service import require_write_permission
 from api.common.content_disposition import content_disposition
 from api.common.db.context import DBContext, set_session_context
@@ -16,13 +17,17 @@ from api.common.db_error import db_error
 from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.token_rate_limit import create_token_rate_limiter
+from api.companies import capabilities
 from api.companies import context as companies_context
+from api.companies.entitlement_keys import CAPABILITY
 from api.postgres import DBSession
+from api.salary.payment_endpoints import js_json
 from api.salary.payslips import links
 from api.salary.payslips.build_payslip_data import build_payslip_data, parse_payslip_audience_param, payslip_file_name
 from api.salary.payslips.links import is_valid_payslip_token_format
 from api.salary.payslips.payslip_pdf import render_payslip_pdf
 from api.salary.payslips.section_snapshot import issue_payslip_sections
+from api.salary.payslips.send import send_payslips
 from api.salary.router import router
 from api.salary.rows import attempt, json_row
 from api.salary.run_underlag import build_salary_run_underlag, render_run_underlag_pdf, salary_run_underlag_file_name
@@ -224,3 +229,24 @@ async def get_public_payslip_pdf(session: DBSession, token: str) -> Response:
       "Cache-Control": "no-store",
     },
   )
+
+
+@router.post("/salary/runs/{run_id}/payslips/send", summary="Email every employee a secure link to their payslip", response_model=None)
+@with_route_context("salary_run.payslips_send", require_write=True)
+async def send_run_payslips(ctx: RouteContext, run_id: str) -> Response:
+  """Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
+  (lib: api.salary.payslips.send, shared with the v1 operation)."""
+  outcome = await send_payslips(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log, salary_run_id=run_id)
+  if not outcome.ok:
+    if outcome.code == "SALARY_PAYSLIPS_SEND_SANDBOX" and outcome.sandbox_response is not None:
+      return outcome.sandbox_response
+    if outcome.code == "SALARY_PAYSLIPS_SEND_CAPABILITY_BLOCKED":
+      return capabilities.capability_blocked_response(CAPABILITY.email_send)
+    return agent_service.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if outcome.dry_run:
+    return js_json({"data": outcome.preview})
+  data = outcome.data or {}
+  body = {"sent": data["sent"], "skipped": data["skipped"], "total": data["total"]}
+  if data["errors"]:
+    body = {"sent": data["sent"], "skipped": data["skipped"], "errors": data["errors"], "total": data["total"]}
+  return js_json({"data": body})
