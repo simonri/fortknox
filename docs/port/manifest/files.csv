@@ -841,8 +841,8 @@ src/app/api/parties/resolver/cron/route.ts,route,api,56,parties,parties.api.01,d
 src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
 src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
 src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
-src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,api,323,salary,salary.api.01,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
-src/app/api/payslip/[token]/pdf/route.ts,route,api,128,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,api,323,salary,salary.api.01,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py
+src/app/api/payslip/[token]/pdf/route.ts,route,api,128,salary,salary.api.01,done,"services/api/src/api/salary/document_endpoints.py (GET /payslip/{token}/pdf, public: the token is the authentication)"
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,api,582,agent,agent.api.01,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,api,306,agent,agent.api.01,todo,
 src/app/api/pending-operations/[id]/commit/route.ts,route,api,73,agent,agent.api.01,todo,
@@ -1048,8 +1048,8 @@ src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,api,168,
 src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,route,api,101,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/bg-lb)
 src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,api,165,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py
 src/app/api/salary/runs/[id]/payment/pain001/route.ts,route,api,95,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/pain001)
-src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,api,398,salary,salary.api.01,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
-src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,162,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,api,398,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py
+src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,162,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; WeasyPrint templates/salary/payslip.html)
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,api,432,salary,salary.api.01,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
 src/app/api/salary/runs/[id]/payslips/send/route.ts,route,api,52,salary,salary.api.01,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
@@ -5604,17 +5604,17 @@ src/lib/salary/payslip-zip-report.ts,lib,api,91,salary,salary.api.05,todo,
 src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,api,429,salary,salary.api.06,todo,
 src/lib/salary/payslips/__tests__/links.test.ts,test,api,190,salary,salary.api.06,todo,
 src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,api,139,salary,salary.api.06,todo,
-src/lib/salary/payslips/build-payslip-data.ts,lib,api,290,salary,salary.api.06,todo,
+src/lib/salary/payslips/build-payslip-data.ts,lib,api,290,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/build_payslip_data.py
 src/lib/salary/payslips/email-template.ts,lib,api,52,salary,salary.api.06,todo,
 src/lib/salary/payslips/links.ts,lib,api,138,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
-src/lib/salary/payslips/section-snapshot.ts,lib,api,136,salary,salary.api.06,todo,
+src/lib/salary/payslips/section-snapshot.ts,lib,api,136,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/section_snapshot.py
 src/lib/salary/payslips/send.ts,lib,api,295,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,api,48,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,api,60,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,api,93,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,salary.api.06,todo,
 src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
-src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,todo,
+src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py
 src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
 src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
@@ -5639,7 +5639,7 @@ src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,done,ported
 src/lib/salary/vacation-ledger.ts,lib,api,424,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
 src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,todo,
 src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py
-src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,todo,
+src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,todo,
 src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
 src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py

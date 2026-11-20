@@ -337,7 +337,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,done,POST /parties/resolver/run
 /api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,done,GET /parties
 /api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,done,POST /parties/suggest
-/api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,128,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+/api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,128,done,GET /payslip/{token}/pdf
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,yes,73,todo,
 /api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,123,todo,
 /api/pending-operations/[id],PATCH,src/app/api/pending-operations/[id]/route.ts,agent,,route_context,yes,255,todo,
@@ -462,7 +462,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,done,GET /salary/runs/{run_id}/payment/bank-list
 /api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,yes,101,done,GET /salary/runs/{run_id}/payment/bg-lb
 /api/salary/runs/[id]/payment/pain001,GET,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,yes,95,done,GET /salary/runs/{run_id}/payment/pain001
-/api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+/api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
 /api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,yes,24,done,POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)

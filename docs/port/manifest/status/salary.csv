@@ -100,8 +100,8 @@ stubs,api.salary.service.payee_account_parts,done,ported: services/api/src/api/s
 stubs,api.salary.service.lookup_bic_by_clearing,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.lookup_bic_by_bank_name,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
 events,salary_run.approval_reverted,done,emitted by services/api/src/api/salary/run_status_recall.py unapprove_salary_run (POST /salary/runs/{run_id}/unapprove)
-files,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
-routes,src/app/api/payslip/[token]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+files,src/app/api/payslip/[token]/pdf/route.ts,done,"services/api/src/api/salary/document_endpoints.py (GET /payslip/{token}/pdf, public: the token is the authentication)"
+routes,src/app/api/payslip/[token]/pdf/route.ts,done,GET /payslip/{token}/pdf
 files,src/app/api/salary/ku/[year]/route.ts,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
 routes,src/app/api/salary/ku/[year]/route.ts,done,GET /salary/ku/{year}
 files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
@@ -112,24 +112,24 @@ files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second 
 routes,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 files,src/app/api/salary/runs/[id]/correct/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
 routes,src/app/api/salary/runs/[id]/correct/route.ts,done,POST /salary/runs/{run_id}/correct
-files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
-routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
+files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; WeasyPrint templates/salary/payslip.html)
+routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
 files,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 routes,src/app/api/salary/runs/[id]/payslips/send/route.ts,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 files,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
 routes,src/app/api/salary/runs/[id]/preview/route.ts,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)
 files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/underlag/pdf; WeasyPrint templates/salary/run_underlag.html)
 routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,GET /salary/runs/{run_id}/underlag/pdf
-files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
-tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py
+tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py cases 10/10
 files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py
 tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_correct_route.py
 tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
-files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
-tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
+files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py
+tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
 files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
 tests,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
 files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
@@ -190,3 +190,7 @@ files,src/lib/salary/vacation-year.ts,done,ported early by salary.api.01: servic
 files,src/lib/salary/run-underlag.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs)
 files,src/lib/salary/pdf/run-underlag-template.tsx,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
 files,src/lib/salary/posted-run-entries.ts,done,ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py
+files,src/lib/salary/payslips/build-payslip-data.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/build_payslip_data.py
+files,src/lib/salary/payslips/section-snapshot.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/section_snapshot.py
+files,src/lib/salary/pdf/payslip-template.tsx,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py
+files,src/lib/salary/vaxa-stod.ts,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
