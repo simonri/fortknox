@@ -703,3 +703,24 @@ async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, 
   journalEntryId, reconciledTransactionId}}` or `{ok: False, code: 'LINK_SI_VOUCHER_*', details?}`. Stub (PLAN 4.10),
   needed by purchasing.api.01 (POST /supplier-invoices/{id}/link-to-voucher)."""
   raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher")
+
+
+async def find_duplicate_payment_candidates_for_supplier_invoice(session: AsyncSession, params: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """src/lib/invoices/duplicate-payment-candidates.ts findDuplicatePaymentCandidatesForSupplierInvoice: the outbound
+  bank rows that already look like this payment (`params` {companyId, invoice {supplier_invoice_number,
+  payment_reference, supplier_name, currency, total, total_sek, exchange_rate}, paymentAmount (invoice currency),
+  paymentDate}): the first distinctive token of the supplier name against merchant_name OR description, a ±2 % band
+  per currency, ranked. Each candidate {id, date, amount, description, merchant_name, journal_entry_id, match_reason,
+  match_confidence, ...}; [] without a usable supplier name. Stub (PLAN 4.10), needed by purchasing.api.01
+  (POST /supplier-invoices/{id}/mark-paid)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-candidates.ts:findDuplicatePaymentCandidatesForSupplierInvoice")
+
+
+async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, input_: Mapping[str, Any]) -> None:
+  """src/lib/invoices/duplicate-guard-history.ts recordSupplierInvoiceDuplicateGuardBypass: re-run the detector and
+  append one GUARD_BYPASSED audit_log row naming the payment voucher and the candidates the guard would have flagged
+  (BFNAR 2013:2 p. 9.16). `input_` {companyId, invoice {id, supplier_invoice_number, payment_reference, supplier_name,
+  currency, total, total_sek, exchange_rate}, paymentAmount, paymentDate, paymentAccount, journalEntryId, actor
+  {user_id, actor_type}}. Never raises. Stub (PLAN 4.10), needed by purchasing.api.01
+  (POST /supplier-invoices/{id}/mark-paid)."""
+  raise PortStub("src/lib/invoices/duplicate-guard-history.ts:recordSupplierInvoiceDuplicateGuardBypass")
