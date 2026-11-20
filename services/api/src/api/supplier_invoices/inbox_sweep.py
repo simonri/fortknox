@@ -11,7 +11,7 @@ still NULL), so the sweep and the worker never both win one row. Cross-company b
 """
 
 import datetime as dt
-from typing import Any, NotRequired, TypedDict
+from typing import NotRequired, TypedDict
 
 import structlog
 from sqlalchemy import text
@@ -48,7 +48,7 @@ async def run_inbox_sweep(session: AsyncSession) -> InboxSweepSummary:
     if requeued > 0:
       log.info("brought routed rows back to underlag", requeued=requeued)
   except Exception as err:
-    log.error("routed row requeue failed", error=str(err))
+    log.exception("routed row requeue failed", error=str(err))
   try:
     async with session.begin_nested():
       routed = await route_from_arkiv.route_stale_queue_items(session)
@@ -56,7 +56,7 @@ async def run_inbox_sweep(session: AsyncSession) -> InboxSweepSummary:
       log.info("routed stale queue rows to arkiv", routed=routed)
     return {**summary, "routed": routed, "requeued": requeued}
   except Exception as err:
-    log.error("stale queue routing failed", error=str(err))
+    log.exception("stale queue routing failed", error=str(err))
     return {**summary, "routed": 0, "requeued": requeued}
 
 
@@ -72,7 +72,7 @@ async def _flip_stale_processing(session: AsyncSession) -> InboxSweepSummary:
       ).scalars()
       ids = [str(i) for i in stale]
   except Exception as err:
-    log.error("stale-processing select failed", error=str(err))
+    log.exception("stale-processing select failed", error=str(err))
     return {"flipped": 0}
   if not ids:
     return {"flipped": 0}
@@ -92,7 +92,7 @@ async def _flip_stale_processing(session: AsyncSession) -> InboxSweepSummary:
         )
       ).all()
   except Exception as err:
-    log.error("stale-processing flip failed", error=str(err))
+    log.exception("stale-processing flip failed", error=str(err))
     return {"flipped": 0}
   flipped = len(claimed)
   if flipped > 0:

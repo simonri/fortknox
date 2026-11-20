@@ -331,9 +331,9 @@ src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,6,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,8,197,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,131,todo,
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
-src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
+src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,done,cases 6/6 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
+src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,done,cases 12/12 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
 src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
 src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)

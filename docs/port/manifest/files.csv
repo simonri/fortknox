@@ -863,11 +863,11 @@ src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,api,131,pep
 src/app/api/peppol/outbound/status/cron/route.ts,route,api,59,peppol,peppol.api.01,todo,
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,api,74,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py (cases 3/3)
 src/app/api/receipt-hunt/agent-handoff/route.ts,route,api,30,purchasing,purchasing.api.01,done,services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs)
-src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,api,118,purchasing,purchasing.api.01,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/cron/route.ts,route,api,93,purchasing,purchasing.api.01,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,api,133,purchasing,purchasing.api.01,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,api,214,purchasing,purchasing.api.01,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-src/app/api/receipt-hunt/run/route.ts,route,api,196,purchasing,purchasing.api.01,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,api,118,purchasing,purchasing.api.01,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py (cases 5/5; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5)"
+src/app/api/receipt-hunt/cron/route.ts,route,api,93,purchasing,purchasing.api.01,done,"services/api/src/api/expenses/jobs.py run_receipt_hunt (actor expenses.receipt_hunt, 30 5 * * * UTC)"
+src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,api,133,purchasing,purchasing.api.01,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py (cases 6/6, through the real route context)"
+src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,api,214,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py (cases 12/12)
+src/app/api/receipt-hunt/run/route.ts,route,api,196,purchasing,purchasing.api.01,done,"services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_run (the lease and the daily budget on the limiter's Redis, api.auth.rate_limit_http)"
 src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,route,api,87,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/endpoints.py (GET/DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId})
 src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,route,api,85,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
 src/app/api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore/route.ts,route,api,55,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/account_endpoints.py (POST .../items/{itemId}/ignore)
@@ -5232,15 +5232,15 @@ src/lib/receipt-hunt/__tests__/ingest.test.ts,test,api,378,purchasing,purchasing
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,api,172,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,api,85,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,api,430,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/adjudicate.ts,lib,api,210,purchasing,purchasing.api.04,todo,
+src/lib/receipt-hunt/adjudicate.ts,lib,api,210,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
 src/lib/receipt-hunt/agent-worklist.ts,lib,api,412,purchasing,purchasing.api.04,todo,
 src/lib/receipt-hunt/document-claims.ts,lib,api,81,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/fx.ts,lib,api,123,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/hunt.ts,lib,api,772,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/ingest.ts,lib,api,336,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/mail-intelligence.ts,lib,api,237,purchasing,purchasing.api.05,todo,
+src/lib/receipt-hunt/fx.ts,lib,api,123,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/fx.py; its test file stays purchasing.api.04's
+src/lib/receipt-hunt/hunt.ts,lib,api,772,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/hunt.py; smoke cases services/api/src/api/tests/purchasing/test_receipt_hunt_lib_smoke.py; its test files stay purchasing.api.05's
+src/lib/receipt-hunt/ingest.ts,lib,api,336,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/ingest.py (channels' mail-search service is a stub); its test file stays purchasing.api.05's
+src/lib/receipt-hunt/mail-intelligence.ts,lib,api,237,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/mail_intelligence.py; its test file stays purchasing.api.05's
 src/lib/receipt-hunt/portal-directory.ts,lib,api,199,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/select.ts,lib,api,368,purchasing,purchasing.api.05,todo,
+src/lib/receipt-hunt/select.ts,lib,api,368,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/select.py (agent's scoreUnderlagCandidates is a stub); its test file stays purchasing.api.05's
 src/lib/reconciliation/__tests__/actions.test.ts,test,api,658,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_actions.py
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,api,111,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments_store.py
 src/lib/reconciliation/__tests__/attachments.test.ts,test,api,158,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments.py

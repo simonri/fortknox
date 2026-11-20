@@ -40,6 +40,9 @@ import type {
   AliasesResponses,
   ApplyCashMismatchFixData,
   ApplyCashMismatchFixResponses,
+  ApproveSupplierInvoiceData,
+  ApproveSupplierInvoiceErrors,
+  ApproveSupplierInvoiceResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -132,6 +135,9 @@ import type {
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
+  BookSupplierInvoiceData,
+  BookSupplierInvoiceErrors,
+  BookSupplierInvoiceResponses,
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
@@ -222,6 +228,8 @@ import type {
   CreateSignoffErrors,
   CreateSignoffResponses,
   CreateSupplierData,
+  CreateSupplierInvoiceData,
+  CreateSupplierInvoiceResponses,
   CreateSupplierResponses,
   CreateTransactionData,
   CreateTransactionResponses,
@@ -230,6 +238,9 @@ import type {
   CreateVersionData,
   CreateVersionErrors,
   CreateVersionResponses,
+  CreditSupplierInvoiceData,
+  CreditSupplierInvoiceErrors,
+  CreditSupplierInvoiceResponses,
   CurrencyRateData,
   CurrencyRateResponses,
   DashboardContextData,
@@ -291,6 +302,9 @@ import type {
   DeleteLogoResponses,
   DeleteSupplierData,
   DeleteSupplierErrors,
+  DeleteSupplierInvoiceData,
+  DeleteSupplierInvoiceErrors,
+  DeleteSupplierInvoiceResponses,
   DeleteSupplierResponses,
   DeleteTransactionData,
   DeleteTransactionErrors,
@@ -427,6 +441,9 @@ import type {
   GetSignupAccessResponses,
   GetSupplierData,
   GetSupplierErrors,
+  GetSupplierInvoiceData,
+  GetSupplierInvoiceErrors,
+  GetSupplierInvoiceResponses,
   GetSupplierResponses,
   HealthData,
   HealthResponses,
@@ -541,6 +558,8 @@ import type {
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
+  ListSupplierInvoicesData,
+  ListSupplierInvoicesResponses,
   ListSuppliersData,
   ListSuppliersResponses,
   ListTeamMembersData,
@@ -568,6 +587,9 @@ import type {
   ManifestResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
+  MarkSupplierInvoicePaidData,
+  MarkSupplierInvoicePaidErrors,
+  MarkSupplierInvoicePaidResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -606,6 +628,9 @@ import type {
   MigrationResetPreviewResponses,
   MileageDistanceSuggestionData,
   MileageDistanceSuggestionResponses,
+  MoveSupplierInvoiceItemAccountData,
+  MoveSupplierInvoiceItemAccountErrors,
+  MoveSupplierInvoiceItemAccountResponses,
   MoveTransactionCashAccountData,
   MoveTransactionCashAccountErrors,
   MoveTransactionCashAccountResponses,
@@ -654,6 +679,9 @@ import type {
   PostSessionGateResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
+  PreviewSupplierInvoicePaymentData,
+  PreviewSupplierInvoicePaymentErrors,
+  PreviewSupplierInvoicePaymentResponses,
   PromoteData,
   PromoteResponses,
   PromoteUndoData,
@@ -669,6 +697,8 @@ import type {
   RattelseLogResponses,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntAgentHandoffResponses,
+  ReceiptHuntRunData,
+  ReceiptHuntRunResponses,
   RecordateData,
   RecordateErrors,
   RecordateResponses,
@@ -788,6 +818,9 @@ import type {
   SuggestResponses,
   SuggestTemplateData,
   SuggestTemplateResponses,
+  SupplierInvoiceBankEnteredData,
+  SupplierInvoiceBankEnteredErrors,
+  SupplierInvoiceBankEnteredResponses,
   SupplierInvoiceExistsData,
   SupplierInvoiceExistsResponses,
   SupplierInvoiceLifecycleData,
@@ -821,6 +854,9 @@ import type {
   UncategorizeTransactionData,
   UncategorizeTransactionErrors,
   UncategorizeTransactionResponses,
+  UncreditSupplierInvoiceData,
+  UncreditSupplierInvoiceErrors,
+  UncreditSupplierInvoiceResponses,
   UnderlagStatusReadsData,
   UnderlagStatusReadsResponses,
   UnhideBookingTemplateData,
@@ -882,6 +918,9 @@ import type {
   UpdateSettingsResponses,
   UpdateSupplierData,
   UpdateSupplierErrors,
+  UpdateSupplierInvoiceData,
+  UpdateSupplierInvoiceErrors,
+  UpdateSupplierInvoiceResponses,
   UpdateSupplierResponses,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleErrors,
@@ -6744,6 +6783,38 @@ export const exportSuppliers = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List supplier invoices
+ */
+export const listSupplierInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSupplierInvoicesData, ThrowOnError>,
+): RequestResult<ListSupplierInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSupplierInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices",
+    ...options,
+  });
+
+/**
+ * Register a supplier invoice
+ */
+export const createSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSupplierInvoiceData, ThrowOnError>,
+): RequestResult<CreateSupplierInvoiceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSupplierInvoiceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices",
+    ...options,
+  });
+
+/**
  * Check whether a supplier invoice number exists
  *
  * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
@@ -6906,6 +6977,247 @@ export const downloadPaymentBatchFile = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/supplier-invoices/payment-batches/{batch_id}/file",
+    ...options,
+  });
+
+/**
+ * Delete an unbooked supplier invoice
+ *
+ * Never a credit note, only unpaid states, no verifikat / payment / accrual / payment-batch row
+ * (lib/supplier-invoices/manage.ts, shared with v1 supplier-invoices.delete).
+ */
+export const deleteSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  DeleteSupplierInvoiceResponses,
+  DeleteSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteSupplierInvoiceResponses,
+    DeleteSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Get a supplier invoice
+ */
+export const getSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<GetSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  GetSupplierInvoiceResponses,
+  GetSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSupplierInvoiceResponses,
+    GetSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Update a supplier invoice
+ *
+ * Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
+ * the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
+ * (#1230).
+ */
+export const updateSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  UpdateSupplierInvoiceResponses,
+  UpdateSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateSupplierInvoiceResponses,
+    UpdateSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Approve a supplier invoice
+ */
+export const approveSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<ApproveSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  ApproveSupplierInvoiceResponses,
+  ApproveSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ApproveSupplierInvoiceResponses,
+    ApproveSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/approve",
+    ...options,
+  });
+
+/**
+ * Mark a supplier invoice as entered in the bank
+ *
+ * A mark, not a payment: it books nothing and moves no amount or status; the clear_supplier_invoice_bank_entered
+ * trigger drops it when a payment lands.
+ */
+export const supplierInvoiceBankEntered = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SupplierInvoiceBankEnteredData, ThrowOnError>,
+): RequestResult<
+  SupplierInvoiceBankEnteredResponses,
+  SupplierInvoiceBankEnteredErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SupplierInvoiceBankEnteredResponses,
+    SupplierInvoiceBankEnteredErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/bank-entered",
+    ...options,
+  });
+
+/**
+ * Book a deferred supplier invoice
+ *
+ * The explicit "Bokför" step for companies with defer_invoice_booking (#967).
+ */
+export const bookSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<BookSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  BookSupplierInvoiceResponses,
+  BookSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookSupplierInvoiceResponses,
+    BookSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/book",
+    ...options,
+  });
+
+/**
+ * Credit a supplier invoice
+ *
+ * The body is optional. Empty, the credit note is dated today and numbered KREDIT-<original>; with inbox_item_id the
+ * credit takes that document's date, number and file (#2980).
+ */
+export const creditSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CreditSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  CreditSupplierInvoiceResponses,
+  CreditSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreditSupplierInvoiceResponses,
+    CreditSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/credit",
+    ...options,
+  });
+
+/**
+ * Undo a supplier invoice credit
+ */
+export const uncreditSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<UncreditSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  UncreditSupplierInvoiceResponses,
+  UncreditSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UncreditSupplierInvoiceResponses,
+    UncreditSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/uncredit",
+    ...options,
+  });
+
+/**
+ * Move a supplier invoice line to another account
+ */
+export const moveSupplierInvoiceItemAccount = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<MoveSupplierInvoiceItemAccountData, ThrowOnError>,
+): RequestResult<
+  MoveSupplierInvoiceItemAccountResponses,
+  MoveSupplierInvoiceItemAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    MoveSupplierInvoiceItemAccountResponses,
+    MoveSupplierInvoiceItemAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/items/{item_id}",
+    ...options,
+  });
+
+/**
+ * Mark a supplier invoice as paid
+ */
+export const markSupplierInvoicePaid = <ThrowOnError extends boolean = false>(
+  options: Options<MarkSupplierInvoicePaidData, ThrowOnError>,
+): RequestResult<
+  MarkSupplierInvoicePaidResponses,
+  MarkSupplierInvoicePaidErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MarkSupplierInvoicePaidResponses,
+    MarkSupplierInvoicePaidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/mark-paid",
+    ...options,
+  });
+
+/**
+ * Preview the supplier payment verifikat
+ */
+export const previewSupplierInvoicePayment = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<PreviewSupplierInvoicePaymentData, ThrowOnError>,
+): RequestResult<
+  PreviewSupplierInvoicePaymentResponses,
+  PreviewSupplierInvoicePaymentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PreviewSupplierInvoicePaymentResponses,
+    PreviewSupplierInvoicePaymentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/supplier-invoices/{invoice_id}/mark-paid/preview",
     ...options,
   });
 
@@ -7194,6 +7506,27 @@ export const receiptHuntAgentHandoff = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/receipt-hunt/agent-handoff",
+    ...options,
+  });
+
+/**
+ * Run one receipt hunt pass
+ *
+ * A run of the hunt that a person asked for: a bounded pass that reports what it found and what is left, so the
+ * person decides whether to press again. Writes no journal entries: every pairing is an
+ * attach_document_to_transaction proposal that waits for approval. Reads nothing from the request: the per-press
+ * bounds are the server's. require_write: a press archives documents, files inbox items and stages proposals.
+ */
+export const receiptHuntRun = <ThrowOnError extends boolean = false>(
+  options?: Options<ReceiptHuntRunData, ThrowOnError>,
+): RequestResult<ReceiptHuntRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReceiptHuntRunResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/receipt-hunt/run",
     ...options,
   });
 

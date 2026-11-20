@@ -282,6 +282,16 @@ class Settings(BaseSettings):
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
 
+  # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
+  # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
+  # (RECEIPT_HUNT_MODEL_ID; unset falls back to AI_MODEL, then claude-sonnet-5, where Accounted fell back to
+  # BEDROCK_MODEL_ID) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
+  # RECEIPT_HUNT_MAX_MAILS, default 40; a value that is not a positive number keeps the default).
+  RECEIPT_HUNT_COMPANY_IDS: str = ""
+  RECEIPT_HUNT_MODEL_ID: str = ""
+  RECEIPT_HUNT_MAX_RECEIPTS: str = ""
+  RECEIPT_HUNT_MAX_MAILS: str = ""
+
   # SCB:s företagsregister (api.parties.scb.config), Accounted's SCB_API_CERT_PFX_BASE64 / SCB_API_CERT_PASSWORD /
   # SCB_API_BASE_URL: the client certificate SCB issues, base64, and its password; empty means not configured.
   SCB_API_CERT_PFX_BASE64: str = ""

@@ -204,7 +204,9 @@ async def route_classified_document(
   if not waiting:
     return "left"
   await session.execute(
-    text("UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(:now AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"),
+    text(
+      "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"
+    ),
     {"now": _now_iso(), "t": doc_type, "ids": [i["id"] for i in waiting]},
   )
   return "routed_to_arkiv"
@@ -241,7 +243,9 @@ async def route_stale_queue_items(session: AsyncSession) -> int:
   now = _now_iso()
   for doc_type, ids in by_type.items():
     await session.execute(
-      text("UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(:now AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"),
+      text(
+        "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"
+      ),
       {"now": now, "t": doc_type, "ids": ids},
     )
     routed += len(ids)
@@ -260,7 +264,9 @@ async def requeue_hidden_routed_items(session: AsyncSession) -> int:
   if len(section) > 0:
     where = " AND NOT (company_id = ANY(CAST(:section AS uuid[])))"
     params["section"] = list(section)
-  ids = [r["id"] for r in await _rows(session, f"SELECT id::text AS id FROM invoice_inbox_items WHERE routed_to_arkiv_at IS NOT NULL{where} LIMIT {_BATCH}", params)]
+  ids = [
+    r["id"] for r in await _rows(session, f"SELECT id::text AS id FROM invoice_inbox_items WHERE routed_to_arkiv_at IS NOT NULL{where} LIMIT {_BATCH}", params)
+  ]
   if not ids:
     return 0
   await session.execute(

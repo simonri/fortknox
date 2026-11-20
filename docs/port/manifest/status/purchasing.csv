@@ -81,14 +81,14 @@ files,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,done,"services/ap
 files,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py (cases 3/3)
 tests,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
 files,src/app/api/receipt-hunt/agent-handoff/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs)
-files,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-tests,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/receipt-hunt/cron/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-tests,src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/receipt-hunt/run/__tests__/route.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-tests,src/app/api/receipt-hunt/run/__tests__/route.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/receipt-hunt/run/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+files,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py (cases 5/5; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5)"
+tests,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
+files,src/app/api/receipt-hunt/cron/route.ts,done,"services/api/src/api/expenses/jobs.py run_receipt_hunt (actor expenses.receipt_hunt, 30 5 * * * UTC)"
+files,src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py (cases 6/6, through the real route context)"
+tests,src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,done,cases 6/6 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
+files,src/app/api/receipt-hunt/run/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py (cases 12/12)
+tests,src/app/api/receipt-hunt/run/__tests__/route.test.ts,done,cases 12/12 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
+files,src/app/api/receipt-hunt/run/route.ts,done,"services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_run (the lease and the daily budget on the limiter's Redis, api.auth.rate_limit_http)"
 files,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py (cases 17/17)
 tests,src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
 files,src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py (cases 15/15)
@@ -137,8 +137,8 @@ routes,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,done,servi
 routes,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
 routes,src/app/api/receipt-hunt/agent-handoff/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
 routes,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,replaced,actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5)
-routes,src/app/api/receipt-hunt/cron/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-routes,src/app/api/receipt-hunt/run/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+routes,src/app/api/receipt-hunt/cron/route.ts,replaced,actor expenses.receipt_hunt (services/api/src/api/expenses/jobs.py): crons are Dramatiq actors (PLAN 4.5)
+routes,src/app/api/receipt-hunt/run/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/approve/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
 routes,src/app/api/supplier-invoices/[id]/book/route.ts,done,services/api/src/api/supplier_invoices/action_endpoints.py
@@ -165,3 +165,14 @@ stubs,api.worker.cron_placeholders.supplier_invoices_inbox_sweep,done,ported: se
 files,src/extensions/general/invoice-inbox/lib/sweep.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/inbox_sweep.py run_inbox_sweep; its test file stays purchasing.api.03's
 files,src/extensions/general/invoice-inbox/lib/route-from-arkiv.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/route_from_arkiv.py; its test file stays purchasing.api.03's
 files,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts,todo,partly ported early by purchasing.api.01 (emptyResult in services/api/src/api/supplier_invoices/extract_invoice_fields.py); the extraction stays with purchasing.api.03
+crons,/api/receipt-hunt/cron,replaced,"actor expenses.receipt_hunt, 30 5 * * * UTC (services/api/src/api/expenses/jobs.py)"
+stubs,api.worker.cron_placeholders.expenses_receipt_hunt,done,ported: services/api/src/api/expenses/jobs.py expenses_receipt_hunt
+env,RECEIPT_HUNT_COMPANY_IDS,done,"FORTKNOX_RECEIPT_HUNT_COMPANY_IDS (api.settings, api.expenses.jobs)"
+env,RECEIPT_HUNT_MODEL_ID,done,"FORTKNOX_RECEIPT_HUNT_MODEL_ID (api.settings, api.expenses.receipt_hunt.adjudicate; unset falls back to FORTKNOX_AI_MODEL, then claude-sonnet-5)"
+files,src/lib/receipt-hunt/hunt.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/hunt.py; smoke cases services/api/src/api/tests/purchasing/test_receipt_hunt_lib_smoke.py; its test files stay purchasing.api.05's
+files,src/lib/receipt-hunt/select.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/select.py (agent's scoreUnderlagCandidates is a stub); its test file stays purchasing.api.05's
+files,src/lib/receipt-hunt/ingest.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/ingest.py (channels' mail-search service is a stub); its test file stays purchasing.api.05's
+files,src/lib/receipt-hunt/mail-intelligence.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/mail_intelligence.py; its test file stays purchasing.api.05's
+files,src/lib/receipt-hunt/adjudicate.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
+files,src/lib/receipt-hunt/fx.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/fx.py; its test file stays purchasing.api.04's
+chunks,purchasing.api.01,done,"all 67 file rows closed (the supplier-invoice core, mark-paid over invoicing's detector stubs, receipt-hunt run and its actor, the inbox sweep actor); some cases needs_stub on invoicing's duplicate detector"

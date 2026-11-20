@@ -141,7 +141,7 @@ invoicing.web.04,invoicing,web,3,1,4803,src/components/invoices/InvoiceEditor.ts
 invoicing.web.05,invoicing,web,3,6,3241,src/components/invoices/InvoiceReviewContent.tsx,src/components/invoices/RotRutPayoutDialog.tsx,todo,
 invoicing.web.06,invoicing,web,3,16,3474,src/components/invoices/SendInvoiceDialog.tsx,src/components/invoices/editor/SendConfirmDialog.tsx,todo,
 invoicing.web.07,invoicing,web,3,14,3296,src/components/invoices/editor/use-editor-previews.ts,src/lib/invoices/list-variant.tsx,todo,
-purchasing.api.01,purchasing,api,3,34,2659,src/app/api/expense-claims/[id]/route.ts,src/app/api/supplier-invoices/route.ts,todo,
+purchasing.api.01,purchasing,api,3,34,2659,src/app/api/expense-claims/[id]/route.ts,src/app/api/supplier-invoices/route.ts,done,"all 67 file rows closed (the supplier-invoice core, mark-paid over invoicing's detector stubs, receipt-hunt run and its actor, the inbox sweep actor); some cases needs_stub on invoicing's duplicate detector"
 purchasing.api.02,purchasing,api,3,1,3084,src/extensions/general/invoice-inbox/index.ts,src/extensions/general/invoice-inbox/index.ts,todo,
 purchasing.api.03,purchasing,api,3,12,3193,src/extensions/general/invoice-inbox/lib/custom-domains.ts,src/lib/bankgiro/luhn.ts,todo,
 purchasing.api.04,purchasing,api,3,12,3466,src/lib/expenses/expense-claim-actions.ts,src/lib/receipt-hunt/fx.ts,todo,

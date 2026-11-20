@@ -11010,6 +11010,52 @@
         ]
       }
     },
+    "/supplier-invoices": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "List supplier invoices",
+        "operationId": "list_supplier_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Register a supplier invoice",
+        "operationId": "create_supplier_invoice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/supplier-invoices/exists": {
       "get": {
         "tags": [
@@ -11246,6 +11292,511 @@
             "schema": {
               "type": "string",
               "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Get a supplier invoice",
+        "operationId": "get_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Update a supplier invoice",
+        "description": "Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;\nthe two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted\n(#1230).",
+        "operationId": "update_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Delete an unbooked supplier invoice",
+        "description": "Never a credit note, only unpaid states, no verifikat / payment / accrual / payment-batch row\n(lib/supplier-invoices/manage.ts, shared with v1 supplier-invoices.delete).",
+        "operationId": "delete_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/approve": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Approve a supplier invoice",
+        "operationId": "approve_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/bank-entered": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Mark a supplier invoice as entered in the bank",
+        "description": "A mark, not a payment: it books nothing and moves no amount or status; the clear_supplier_invoice_bank_entered\ntrigger drops it when a payment lands.",
+        "operationId": "supplier_invoice_bank_entered",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/book": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Book a deferred supplier invoice",
+        "description": "The explicit \"Bokf\u00f6r\" step for companies with defer_invoice_booking (#967).",
+        "operationId": "book_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/credit": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Credit a supplier invoice",
+        "description": "The body is optional. Empty, the credit note is dated today and numbered KREDIT-<original>; with inbox_item_id the\ncredit takes that document's date, number and file (#2980).",
+        "operationId": "credit_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/uncredit": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Undo a supplier invoice credit",
+        "operationId": "uncredit_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Move a supplier invoice line to another account",
+        "operationId": "move_supplier_invoice_item_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/mark-paid": {
+      "post": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Mark a supplier invoice as paid",
+        "operationId": "mark_supplier_invoice_paid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/supplier-invoices/{invoice_id}/mark-paid/preview": {
+      "get": {
+        "tags": [
+          "supplier-invoices"
+        ],
+        "summary": "Preview the supplier payment verifikat",
+        "operationId": "preview_supplier_invoice_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
             }
           }
         ],
@@ -11768,6 +12319,31 @@
         "summary": "Receipt hunt agent handoff",
         "description": "`clients` is which of Claude / ChatGPT / Grok this user has connected over MCP; `count` is the Att g\u00f6ra row's own\nnumber, so the button and the row never disagree. Read-only. The TS read api_keys with the service client (keys\nfollow the person, not the company); here the request's session reads them by user, as tenancy scopes only\ncompany-scoped models.",
         "operationId": "receipt_hunt_agent_handoff",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/receipt-hunt/run": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Run one receipt hunt pass",
+        "description": "A run of the hunt that a person asked for: a bounded pass that reports what it found and what is left, so the\nperson decides whether to press again. Writes no journal entries: every pairing is an\nattach_document_to_transaction proposal that waits for approval. Reads nothing from the request: the per-press\nbounds are the server's. require_write: a press archives documents, files inbox items and stages proposals.",
+        "operationId": "receipt_hunt_run",
         "responses": {
           "200": {
             "description": "Successful Response",

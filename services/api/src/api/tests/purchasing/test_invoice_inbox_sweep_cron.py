@@ -19,7 +19,7 @@ from api.integrations.registry import extension_registry
 from api.models.user import User
 from api.supplier_invoices import inbox_sweep, jobs
 from api.supplier_invoices.extract_invoice_fields import empty_result
-from api.tests.banking.conftest import insert_inbox_item
+from api.tests.banking.conftest import insert_document, insert_inbox_item
 from api.worker import scheduler_middleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -107,3 +107,21 @@ async def test_the_sweep_brings_routed_rows_of_hidden_companies_back_and_routes_
   assert summary["routed"] == 0
   row = await _item(session, routed)
   assert (row["routed_to_arkiv_at"], row["routed_doc_type"]) == (None, None)
+
+
+async def test_the_sweep_routes_a_queue_row_whose_document_arkiv_typed_as_an_agreement(
+  session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  # Every company sees the Dokument section: nothing is requeued, and the agreement leaves Underlag for Arkiv.
+  monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
+  document = await insert_document(session, company, user.id)
+  await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement', admission_state = 'admitted' WHERE id = :id"), {"id": document})
+  item = await insert_inbox_item(session, company, user.id, document_id=document)
+  # The inbox reader saw a bill in this one: it stays.
+  billed = await insert_inbox_item(session, company, user.id, document_id=document, extracted_data='{"documentKind": "supplier_invoice"}')
+  summary = await inbox_sweep.run_inbox_sweep(session)
+  assert summary["requeued"] == 0
+  assert summary["routed"] >= 1
+  row = await _item(session, item)
+  assert row["routed_to_arkiv_at"] is not None and row["routed_doc_type"] == "agreement"
+  assert (await _item(session, billed))["routed_to_arkiv_at"] is None
