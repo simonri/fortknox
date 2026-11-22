@@ -23,6 +23,7 @@ from api.common.js_error import UNDEFINED, js_str, js_trim
 from api.common.js_json import js_number
 from api.common.xml import escape_xml
 from api.money import js_math_round, to_double, truncate_to_whole_kronor
+from api.salary.js_format import js_to_fixed
 from api.salary.payment.pain001_generator import js_to_fixed2
 from api.salary.personnummer import decrypt_personnummer
 from api.settings import settings
@@ -128,7 +129,7 @@ def _assert_payload_size(xml: str) -> None:
   size = len(xml.encode("utf-8"))
   limit = AGI_PROD_MAX_BYTES if _resolve_skatteverket_env() == "production" else AGI_TEST_MAX_BYTES
   if size > limit:
-    mb = f"{size / (1024 * 1024):.1f}"
+    mb = js_to_fixed(size / (1024 * 1024), 1)
     limit_mb = limit // (1024 * 1024)
     raise AGIPayloadTooLargeError(
       f"AGI XML är för stort ({mb} MB). Skatteverkets gräns för denna miljö är {limit_mb} MB "
