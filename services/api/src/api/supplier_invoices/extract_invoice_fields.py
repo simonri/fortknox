@@ -47,6 +47,42 @@ def empty_result() -> dict[str, Any]:
   }
 
 
+# ── htmlToText (ported early by purchasing.api.02 for the mail-body underlag) ──────────────────────────────────────
+
+MAX_EXTRACTION_TEXT_LENGTH = 50_000
+
+_DROP_BLOCKS = re.compile(r"<(script|style|head|title)\b[^>]*>[\s\S]*?</\1\s*>", re.IGNORECASE)
+_COMMENTS = re.compile(r"<!--[\s\S]*?-->")
+_BLOCK_ENDS = re.compile(r"</(p|div|tr|li|h[1-6]|table|thead|tbody|section|article|blockquote|pre)\s*>", re.IGNORECASE)
+_BREAKS = re.compile(r"<(br|hr)\b[^>]*/?>", re.IGNORECASE)
+_TAGS = re.compile(r"<[^>]+>")
+_DECIMAL_ENTITY = re.compile(r"&#(\d+);")
+_HEX_ENTITY = re.compile(r"&#x([0-9a-f]+);", re.IGNORECASE)
+
+
+def _code_point(code: int) -> str:
+  return chr(code) if 31 < code <= 0x10FFFF else " "
+
+
+def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str:
+  """Best-effort HTML to text for mail-body invoices (never rendered, so not a sanitiser): script/style/head blocks
+  and comments dropped, block boundaries kept as newlines, the entities that occur in practice decoded, whitespace
+  collapsed."""
+  without_blocks = _COMMENTS.sub(" ", _DROP_BLOCKS.sub(" ", html))
+  with_breaks = _BREAKS.sub("\n", _BLOCK_ENDS.sub("\n", without_blocks))
+  stripped = _TAGS.sub(" ", with_breaks)
+  decoded = stripped
+  for pattern, value in (("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&apos;", "'")):
+    decoded = re.sub(pattern, value, decoded, flags=re.IGNORECASE)
+  decoded = _DECIMAL_ENTITY.sub(lambda m: _code_point(int(m.group(1))), decoded)
+  decoded = _HEX_ENTITY.sub(lambda m: _code_point(int(m.group(1), 16)), decoded)
+  decoded = re.sub("&amp;", "&", decoded, flags=re.IGNORECASE)
+  out = re.sub(r"[ \t]+", " ", decoded)
+  out = re.sub(r"\s*\n\s*", "\n", out)
+  out = re.sub(r"\n{3,}", "\n\n", out)
+  return out.strip()[:max_length]
+
+
 # ── ExtractionSchema ─────────────────────────────────────────────────────────────────────────────────────────────────
 #
 # Zod's z.object() parse written out by hand: .catch(null) on the classification fields (a hallucinated enum degrades
