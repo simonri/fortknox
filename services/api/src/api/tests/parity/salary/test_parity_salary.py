@@ -98,6 +98,20 @@ def test_calculate_bike_benefit(parity_fixture: Callable[[str], ParityFixture], 
   assert_parity(lambda v: _decimals(benefits.calculate_bike_benefit(v)), fixture)
 
 
+def test_calculate_car_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/calculate_car_benefit.expected.json.gz")
+  assert_parity(lambda params, config: _decimals(benefits.calculate_car_benefit(params, config)), fixture)
+
+
+def test_get_meal_benefit_value(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(benefits.get_meal_benefit_value, parity_fixture("salary/get_meal_benefit_value.expected.json.gz"))
+
+
+def test_calculate_wellness_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/calculate_wellness_benefit.expected.json.gz")
+  assert_parity(lambda amount, ytd, config: _decimals(benefits.calculate_wellness_benefit(amount, ytd, config)), fixture)
+
+
 def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], monkeypatch: pytest.MonkeyPatch) -> None:
   # isSwedishHolidayISO is tax's (stub api.tax.service.is_swedish_holiday_iso); its recorded answers stand in for it.
   holidays = parity_fixture("salary/is_swedish_holiday_iso.expected.json.gz")
