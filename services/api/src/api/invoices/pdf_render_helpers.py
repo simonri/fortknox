@@ -187,7 +187,11 @@ async def _download_custom_font_data_url(company_id: str, storage_path: str) -> 
   if not content or len(content) > P.INVOICE_FONT_UPLOAD_MAX_BYTES:
     return None
   file_format = detect_invoice_font_file_format(content)
-  return to_invoice_font_data_url(content, file_format) if file_format else None
+  if not file_format:
+    # The bytes are there but are no TTF/WOFF: the TS's Font.load failure, which it remembered for the process.
+    _invalid_custom_font_paths.add(storage_path)
+    return None
+  return to_invoice_font_data_url(content, file_format)
 
 
 async def prepare_invoice_font(company: Mapping[str, Any], branding: P.InvoiceBranding) -> tuple[P.InvoiceBranding, str | None]:
@@ -202,7 +206,6 @@ async def prepare_invoice_font(company: Mapping[str, Any], branding: P.InvoiceBr
       if src:
         digest = hashlib.sha256(storage_path.encode()).hexdigest()[:12]
         return replace(branding, font_family=f"{P.CUSTOM_INVOICE_FONT_RENDER_PREFIX}{digest}"), src
-      _invalid_custom_font_paths.add(storage_path)
     font_log.warning("custom invoice font unavailable, using Helvetica", company_id=str(company.get("company_id")))
   return replace(branding, font_family="Helvetica"), None
 

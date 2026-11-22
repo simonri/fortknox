@@ -35,6 +35,12 @@ class Calls:
     self.issue_answers: list[IssueResult] = []
 
 
+@pytest.fixture(autouse=True)
+def _pdf_bytes(render_spy: RenderSpy) -> None:
+  """The archive's magic-byte check reads a PDF header (the TS mocked the issuance, so no bytes were archived)."""
+  render_spy.buffer = b"%PDF-1.4\n%fake-pdf\n"
+
+
 @pytest.fixture
 def calls(monkeypatch: pytest.MonkeyPatch, render_spy: RenderSpy) -> Calls:
   c = Calls()
@@ -150,6 +156,9 @@ async def test_issues_and_books_drafts_via_issue_and_book_invoice(
   assert body["data"]["summary"] == {"total": 1, "booked": 1, "failed": 0}
   delivery = (await session.execute(text("SELECT channel, status FROM invoice_deliveries WHERE invoice_id = :i"), {"i": UUID_1})).one()
   assert tuple(delivery) == ("manual", "marked_sent")
+  # The issued invoice's PDF is archived as underlag on its verifikat.
+  archived = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE company_id = :c"), {"c": company})).scalars().all()
+  assert archived == [row["journal_entry_id"]]
 
 
 async def test_rejects_drafts_per_item_under_deferred_booking_without_issuing_them(
