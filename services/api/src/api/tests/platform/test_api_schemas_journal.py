@@ -3,7 +3,6 @@ schemas."""
 
 from typing import Any
 
-import pytest
 from api.common.api_schemas.banking import BookTransactionSchema, BulkBookSchema, CategorizeTransactionSchema, MatchInvoiceSchema, MatchSupplierInvoiceSchema
 from api.common.api_schemas.invoices import MarkInvoicePaidSchema, MarkInvoiceSentSchema
 from api.common.api_schemas.journal import CreateJournalEntryLineSchema, CreateJournalEntrySchema, InlineRattelseLineSchema
@@ -61,7 +60,6 @@ class TestSingleSideLineRule:
     raw = {"lines": [{"account_number": "1930", "debit_amount": 100, "credit_amount": 100}, {"account_number": "1510", "debit_amount": 0, "credit_amount": 0}]}
     assert both_sides_issue(MarkInvoicePaidSchema, raw) is not None
 
-  @pytest.mark.needs_stub("api.invoices.service.parse_custom_issuance_lines")
   def test_mark_invoice_sent_schema_leaves_the_rule_to_parse_custom_issuance_lines(self) -> None:
     # The documented exception: parseCustomIssuanceLines returns the targeted INVOICE_MARK_SENT_LINES_INVALID.
     lines = [{"account_number": "1510", "debit_amount": 125, "credit_amount": 125}, {"account_number": "3001", "debit_amount": 0, "credit_amount": 100}]

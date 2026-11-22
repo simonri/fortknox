@@ -571,6 +571,9 @@ import type {
   MarkInvoicePaidData,
   MarkInvoicePaidErrors,
   MarkInvoicePaidResponses,
+  MarkInvoiceSentData,
+  MarkInvoiceSentErrors,
+  MarkInvoiceSentResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
   MatchBatchRouteData,
@@ -7193,6 +7196,28 @@ export const bulkBookInvoicesRoute = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/bulk-book",
+    ...options,
+  });
+
+/**
+ * Mark an invoice as sent without emailing it
+ *
+ * {success, status: 'sent', journal_entry_id, partial?, partial_failures?}.
+ */
+export const markInvoiceSent = <ThrowOnError extends boolean = false>(
+  options: Options<MarkInvoiceSentData, ThrowOnError>,
+): RequestResult<
+  MarkInvoiceSentResponses,
+  MarkInvoiceSentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MarkInvoiceSentResponses,
+    MarkInvoiceSentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/mark-sent",
     ...options,
   });
 

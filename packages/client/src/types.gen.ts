@@ -7575,6 +7575,35 @@ export type BulkBookInvoicesRouteResponses = {
   200: unknown;
 };
 
+export type MarkInvoiceSentData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/mark-sent";
+};
+
+export type MarkInvoiceSentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkInvoiceSentError =
+  MarkInvoiceSentErrors[keyof MarkInvoiceSentErrors];
+
+export type MarkInvoiceSentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkInvoicePaidData = {
   body?: never;
   path: {

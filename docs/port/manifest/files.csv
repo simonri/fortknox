@@ -740,8 +740,8 @@ src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,in
 src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/link-to-voucher)
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_mark_paid_route.py
 src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,done,services/api/src/api/invoices/payment_endpoints.py (POST /invoices/{invoice_id}/mark-paid)
-src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,todo,"todo: needs markInvoiceSentAndBook / finishIssuedInvoice (issue-and-book-invoice.ts api.06, which archives the PDF), issueCreditNote (issue-credit-note.ts api.06), parseCustomIssuanceLines (issuance-custom-lines.ts api.06), recordInvoiceDelivery (invoice-deliveries.ts api.06) and renderInvoicePdfBuffer (render-invoice-pdf.ts api.11) over InvoicePDF (pdf-template.tsx api.08 with lib/invoices/pdf/{styles,labels,payment-area,text-fit,format,geometry}.ts), prepareInvoicePdfRender (pdf-render-helpers.ts api.07) and resolveInvoicePaymentQr (payment-qr.ts api.07, bank-payment-qr.ts), with text-parity fixtures (PLAN 4.6)"
+src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_mark_sent_route.py
+src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,done,services/api/src/api/invoices/mark_sent_endpoints.py (POST /invoices/{invoice_id}/mark-sent)
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_pdf_route.py
 src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (GET /invoices/{invoice_id}/pdf)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,297,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_route.py
@@ -4756,9 +4756,9 @@ src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,todo,
 src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
-src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,todo,
+src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01)
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
-src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,todo,
+src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01)
 src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,todo,
 src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)
 src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,556,invoicing,invoicing.api.07,todo,

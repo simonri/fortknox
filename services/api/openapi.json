@@ -11863,6 +11863,52 @@
         ]
       }
     },
+    "/invoices/{invoice_id}/mark-sent": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Mark an invoice as sent without emailing it",
+        "description": "{success, status: 'sent', journal_entry_id, partial?, partial_failures?}.",
+        "operationId": "mark_invoice_sent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/{invoice_id}/mark-paid": {
       "post": {
         "tags": [

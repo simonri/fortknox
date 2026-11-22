@@ -277,7 +277,7 @@ src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,23
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,7,192,done,cases 7/7 (test_finalize_route.py)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,4,95,done,cases 4/4 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,34,1236,done,cases 34/34 (test_mark_paid_route.py)
-src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,618,todo,
+src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,618,done,cases 19/19 (test_mark_sent_route.py; issuance and the credit note run for real)
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,done,cases 18/18 (test_pdf_route.py; the template is a spy there and pinned by tests/parity/invoicing/test_parity_invoice_pdf.py)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,done,cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,done,cases 4/4 (test_peppol_deliveries_route.py)

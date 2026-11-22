@@ -266,3 +266,10 @@ files,src/lib/invoices/book-service.ts,done,services/api/src/api/invoices/book_s
 files,src/lib/invoices/book-invoice-deferred.ts,done,services/api/src/api/invoices/book_service.py book_invoice_deferred (ported early by invoicing.api.01)
 files,src/lib/invoices/issue-and-book-invoice.ts,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
 db_objects,function:record_manual_invoice_delivery,done,services/api/src/api/invoices/issue_and_book.py record_manual_invoice_delivery
+files,src/app/api/invoices/[id]/mark-sent/route.ts,done,services/api/src/api/invoices/mark_sent_endpoints.py (POST /invoices/{invoice_id}/mark-sent)
+files,src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_mark_sent_route.py
+routes,src/app/api/invoices/[id]/mark-sent/route.ts,done,POST /invoices/{invoice_id}/mark-sent
+tests,src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,done,cases 19/19 (test_mark_sent_route.py; issuance and the credit note run for real)
+files,src/lib/invoices/issue-credit-note.ts,done,services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01)
+files,src/lib/invoices/issuance-custom-lines.ts,done,services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01)
+stubs,api.invoices.service.parse_custom_issuance_lines,done,ported by invoicing.api.01 (issuance-custom-lines.ts)

@@ -234,6 +234,7 @@ import {
   makePrimary,
   manifest,
   markInvoicePaid,
+  markInvoiceSent,
   markOpeningBalance,
   matchBatchRoute,
   matchExpensePayout,
@@ -715,6 +716,8 @@ import type {
   ManifestData,
   MarkInvoicePaidData,
   MarkInvoicePaidError,
+  MarkInvoiceSentData,
+  MarkInvoiceSentError,
   MarkOpeningBalanceData,
   MatchBatchRouteData,
   MatchBatchRouteError,
@@ -10482,6 +10485,35 @@ export const bulkBookInvoicesRouteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await bulkBookInvoicesRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark an invoice as sent without emailing it
+ *
+ * {success, status: 'sent', journal_entry_id, partial?, partial_failures?}.
+ */
+export const markInvoiceSentMutation = (
+  options?: Partial<Options<MarkInvoiceSentData>>,
+): UseMutationOptions<
+  unknown,
+  MarkInvoiceSentError,
+  Options<MarkInvoiceSentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkInvoiceSentError,
+    Options<MarkInvoiceSentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markInvoiceSent({
         ...options,
         ...fnOptions,
         throwOnError: true,

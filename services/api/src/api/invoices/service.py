@@ -124,8 +124,44 @@ def mentions_period_placeholder(texts: list[str | None]) -> bool:
 
 
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
-  """The user-edited issuance lines of mark-sent/send: {ok: true, lines} or {ok: false, error, details}."""
-  raise PortStub("src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines")
+  """The user-edited issuance lines of mark-sent/send (src/lib/invoices/issuance-custom-lines.ts, ported early by
+  invoicing.api.01): {ok: true, lines} (lines None when none were given) or {ok: false, error: invalid_body |
+  invalid_lines | unbalanced, details}. A line on both sides and a 29xx accrual interim account are refused; the
+  rows must balance to the öre (roundOre per line, summed in doubles)."""
+  import re
+
+  from api.common.api_schemas.invoices import MarkInvoiceSentSchema
+  from api.common.zod import safe_parse, zod_output
+  from api.money import js_math_round, round_ore_double, to_double
+
+  if raw_body is None:
+    return {"ok": True, "lines": None}
+  parsed = safe_parse(MarkInvoiceSentSchema, raw_body)
+  if not parsed.success:
+    form: list[str] = []
+    fields: dict[str, list[str]] = {}
+    for issue in parsed.error.issues:
+      if issue.path:
+        fields.setdefault(str(issue.path[0]), []).append(issue.message)
+      else:
+        form.append(issue.message)
+    return {"ok": False, "error": "invalid_body", "details": {"formErrors": form, "fieldErrors": fields}}
+  lines = zod_output(parsed.data).get("lines")
+  if not lines:
+    return {"ok": True, "lines": None}
+  for index, line in enumerate(lines):
+    if to_double(line["debit_amount"]) > 0 and to_double(line["credit_amount"]) > 0:
+      return {"ok": False, "error": "invalid_lines", "details": {"reason": "both_sides", "index": index}}
+    if re.fullmatch(r"29\d{2}", line["account_number"], re.ASCII):
+      return {"ok": False, "error": "invalid_lines", "details": {"reason": "accrual_interim_account", "account": line["account_number"]}}
+  total_debit = 0.0
+  total_credit = 0.0
+  for line in lines:
+    total_debit += round_ore_double(to_double(line["debit_amount"]))
+    total_credit += round_ore_double(to_double(line["credit_amount"]))
+  if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
+    return {"ok": False, "error": "unbalanced", "details": {"totalDebit": total_debit, "totalCredit": total_credit}}
+  return {"ok": True, "lines": lines}
 
 
 def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> dict[str, Any]:
