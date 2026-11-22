@@ -7575,6 +7575,34 @@ export type BulkBookInvoicesRouteResponses = {
   200: unknown;
 };
 
+export type ListInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices";
+};
+
+export type ListInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateInvoiceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices";
+};
+
+export type CreateInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkInvoiceSentData = {
   body?: never;
   path: {

@@ -210,6 +210,8 @@ import type {
   CreateDimensionValueResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
+  CreateInvoiceData,
+  CreateInvoiceResponses,
   CreateJournalEntryData,
   CreateJournalEntryResponses,
   CreateLinkData,
@@ -521,6 +523,8 @@ import type {
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
+  ListInvoicesData,
+  ListInvoicesResponses,
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesErrors,
   ListInvoiceVoucherCandidatesResponses,
@@ -7196,6 +7200,36 @@ export const bulkBookInvoicesRoute = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/bulk-book",
+    ...options,
+  });
+
+/**
+ * List invoices
+ */
+export const listInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<ListInvoicesData, ThrowOnError>,
+): RequestResult<ListInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListInvoicesResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/invoices",
+      ...options,
+    },
+  );
+
+/**
+ * Create an invoice or a credit note
+ */
+export const createInvoice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateInvoiceData, ThrowOnError>,
+): RequestResult<CreateInvoiceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateInvoiceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices",
     ...options,
   });
 

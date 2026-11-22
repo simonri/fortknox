@@ -88,6 +88,7 @@ import {
   createDimensionRule,
   createDimensionValue,
   createFiscalPeriod,
+  createInvoice,
   createJournalEntry,
   createLink,
   createLinks,
@@ -213,6 +214,7 @@ import {
   listEvents,
   listFiscalPeriods,
   listInvoiceDeliveries,
+  listInvoices,
   listInvoiceVoucherCandidates,
   listJournalEntries,
   listLinks,
@@ -498,6 +500,7 @@ import type {
   CreateDimensionValueData,
   CreateDimensionValueError,
   CreateFiscalPeriodData,
+  CreateInvoiceData,
   CreateJournalEntryData,
   CreateLinkData,
   CreateLinkError,
@@ -687,6 +690,7 @@ import type {
   ListFiscalPeriodsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
+  ListInvoicesData,
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesError,
   ListJournalEntriesData,
@@ -10485,6 +10489,54 @@ export const bulkBookInvoicesRouteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await bulkBookInvoicesRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listInvoicesQueryKey = (options?: Options<ListInvoicesData>) =>
+  createQueryKey("listInvoices", options);
+
+/**
+ * List invoices
+ */
+export const listInvoicesOptions = (options?: Options<ListInvoicesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoicesQueryKey(options),
+  });
+
+/**
+ * Create an invoice or a credit note
+ */
+export const createInvoiceMutation = (
+  options?: Partial<Options<CreateInvoiceData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateInvoiceData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

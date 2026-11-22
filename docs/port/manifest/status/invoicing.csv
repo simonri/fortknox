@@ -310,3 +310,8 @@ files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-783b9b55.
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-9ff52b0e.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-9ff52b0e.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-9f178d7a.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-9f178d7a.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-d3581a0b.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-d3581a0b.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/app/api/invoices/route.ts,done,services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
+routes,src/app/api/invoices/route.ts,done,GET /invoices; POST /invoices (emits invoice.created)
+files,src/app/api/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoices_collection_route.py
+tests,src/app/api/invoices/__tests__/route.test.ts,done,cases 30/30 (test_invoices_collection_route.py; the builder and numbering run for real; the GET's DB error is a uuid cast refusal)
+files,src/lib/invoices/invoice-register-coverage.ts,done,services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02)

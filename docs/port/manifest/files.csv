@@ -762,7 +762,7 @@ src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_send_payment_confirmation_route.py
 src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/{invoice_id}/send-payment-confirmation)
 src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates)
-src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
+src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoices_collection_route.py
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_bulk_book_route.py
 src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,done,services/api/src/api/invoices/book_endpoints.py (POST /invoices/bulk-book)
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,76,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_next_number_route.py
@@ -785,7 +785,7 @@ src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoi
 src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/route.ts,route,api,533,invoicing,invoicing.api.02,todo,
+src/app/api/invoices/route.ts,route,api,533,invoicing,invoicing.api.02,done,services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,332,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/self-billed/route.ts,route,api,133,invoicing,invoicing.api.02,todo,
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,api,237,reports,reports.api.01,todo,
@@ -4751,7 +4751,7 @@ src/lib/invoices/invoice-matching.ts,lib,api,549,invoicing,invoicing.api.06,todo
 src/lib/invoices/invoice-payee.ts,lib,api,178,invoicing,invoicing.api.06,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-payment-row.ts,lib,api,154,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_payment_row.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-pdf-source.ts,lib,api,212,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.api.06,done,services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02)
 src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,todo,
