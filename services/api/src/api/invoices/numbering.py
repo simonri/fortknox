@@ -1,6 +1,6 @@
 """Invoice numbering (invoicing.api.01): the `peek_next_invoice_number` and `generate_invoice_number` RPCs
 (db_objects: invoicing, python_service), ported statement by statement from their plpgsql bodies, and
-src/lib/invoices/ensure-invoice-number.ts (ported early).
+src/lib/invoices/ensure-invoice-number.ts (ported early). invoicing.api.02 adds `generate_quote_number`.
 
 The RPCs' fail-closed gate trusted a caller without auth.uid() (service role or a direct connection) and otherwise
 required a company_members row (42501). Here the caller is the session's acting user (api.common.db context); a
@@ -29,6 +29,21 @@ async def _guard_member(session: AsyncSession, company_id: UUID | str) -> None:
   ).scalar_one_or_none()
   if member is None:
     raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
+
+
+async def _guard_writer(session: AsyncSession, company_id: UUID | str) -> None:
+  """generate_quote_number's gate (20260902222000): a member AND not a viewer, so a viewer cannot consume the series."""
+  ctx = current_db_context(session)
+  if ctx is None or ctx.user_id is None:
+    return
+  member = (
+    await session.execute(
+      text("SELECT 1 FROM company_members WHERE user_id = :u AND company_id = CAST(:c AS uuid) AND role <> 'viewer'"),
+      {"u": ctx.user_id, "c": str(company_id)},
+    )
+  ).scalar_one_or_none()
+  if member is None:
+    raise RpcError(f"unauthorized: caller may not allocate quote numbers for company {company_id}", "42501")
 
 
 # The same gate guards the other numbering RPCs of the module (generate_sales_order_number).
@@ -149,3 +164,26 @@ async def ensure_invoice_number(session: AsyncSession, company_id: UUID | str, i
 
   invoice["invoice_number"] = assigned
   return assigned
+
+
+async def generate_quote_number(session: AsyncSession, company_id: UUID | str) -> str:
+  """The `generate_quote_number(p_company_id)` RPC: allocates the next offert number, `OF-nnn` (LPAD to at least 3,
+  never truncated), from company_settings.next_quote_number."""
+  try:
+    async with session.begin_nested():
+      await _guard_writer(session, company_id)
+      number = (
+        await session.execute(
+          text("""
+            UPDATE company_settings SET next_quote_number = next_quote_number + 1, updated_at = now()
+            WHERE company_id = CAST(:c AS uuid) RETURNING next_quote_number - 1
+          """),
+          {"c": str(company_id)},
+        )
+      ).scalar_one_or_none()
+      if number is None:
+        raise RpcError(f"Company settings not found for company {company_id}")
+      digits = str(number)
+      return "OF-" + digits.rjust(max(3, len(digits)), "0")
+  except DBAPIError as e:
+    raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e

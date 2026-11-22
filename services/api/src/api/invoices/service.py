@@ -620,28 +620,26 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
 async def guard_already_explained(
   session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
-  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained: detect the posted unlinked vouchers that already
-  explain the bank row (detectExplainingVoucherSetForTransaction) and bind the caller's override {force?,
-  expected_journal_entry_ids?} to that set: {status: 'clear'} | {status: 'blocked', set, force_rejected} | {status:
-  'overridden', set} | {status: 'unverifiable', error} (force with a failed detector). A detector failure calls
-  `options.onDetectError` and fails open without force. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained")
+  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import guard_already_explained as impl
+
+  return await impl(session, company_id, transaction, override, options)
 
 
 def already_explained_details(outcome: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails: a 'blocked' outcome's details block
-  {vouchers, total, bank_account_number, same_date, force_rejected}. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails")
+  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import already_explained_details as impl
+
+  return impl(outcome)
 
 
 async def record_explained_override(
   session: AsyncSession, company_id: Any, transaction_id: str, explaining_set: Mapping[str, Any], audit: Mapping[str, Any], on_error: Any = None
 ) -> None:
-  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride: the BankTransactionDuplicateDismissed
-  behandlingshistorik record of an honoured override (dismissed_journal_entry_ids, dismissed_voucher_labels,
-  total_ore, bank_account_number, same_date, via); `audit` {actor, via}. Best-effort: a failure calls `on_error`.
-  Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:recordExplainedOverride")
+  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import record_explained_override as impl
+
+  await impl(session, company_id, transaction_id, explaining_set, audit, on_error)
 
 
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:

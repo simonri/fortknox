@@ -276,3 +276,37 @@ stubs,api.invoices.service.parse_custom_issuance_lines,done,ported by invoicing.
 files,src/app/api/invoices/[id]/send/route.ts,todo,"todo: the closure it needs is ported (render_invoice_pdf, issue_and_book mark_invoice_sent_and_book / finish_issued_invoice / restore_unbooked_draft, issue_credit_note, parse_custom_issuance_lines, credit_note_send_mode, the mail templates and recipients); left: the route itself and invoice-deliveries.ts' tracked email (reserve_invoice_delivery, capture_invoice_delivery_payload, finalize_invoice_delivery RPCs, python_service) with its 39 cases"
 files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,"todo: left sendInvoiceViaPeppol (peppol-send-service.ts) and peppol-delivery.ts findReplaceableSubmission / persistVerifiedPeppolEvent over the ported issue_and_book (mark_invoice_sent_and_book, finish_issued_invoice, restore_unbooked_draft) and the staged-delivery path, with its 39 cases"
 files,src/lib/invoices/invoice-deliveries.ts,todo,"partly ported early by invoicing.api.01 (issue_and_book.py record_manual_invoice_delivery, InvoiceDeliverySnapshotError); reserveInvoiceDelivery / sendTrackedInvoiceEmail and their RPCs remain"
+files,src/lib/invoices/already-explained-guard.ts,done,services/api/src/api/invoices/already_explained_guard.py
+files,src/lib/invoices/__tests__/already-explained-guard.test.ts,done,services/api/src/api/tests/invoicing/test_already_explained_guard.py
+tests,src/lib/invoices/__tests__/already-explained-guard.test.ts,done,cases 21/21 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
+stubs,api.invoices.service.guard_already_explained,done,ported: services/api/src/api/invoices/already_explained_guard.py (service re-export)
+stubs,api.invoices.service.already_explained_details,done,ported: services/api/src/api/invoices/already_explained_guard.py (service re-export)
+stubs,api.invoices.service.record_explained_override,done,ported: services/api/src/api/invoices/already_explained_guard.py (service re-export)
+files,src/lib/invoices/__tests__/amount-due.test.ts,done,services/api/src/api/tests/invoicing/test_amount_due.py
+tests,src/lib/invoices/__tests__/amount-due.test.ts,done,cases 12/12 (test_amount_due.py)
+files,src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+tests,src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,done,cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1)
+db_objects,function:generate_quote_number,done,services/api/src/api/invoices/numbering.py generate_quote_number
+files,src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+tests,src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,done,cases 2/2 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
+files,src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+tests,src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,done,cases 4/4 (test_pg_invoice_schema.py)
+files,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+tests,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,done,cases 4/4 (test_pg_invoice_schema.py)
+files,src/lib/invoices/__tests__/reminder-days.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
+tests,src/lib/invoices/__tests__/reminder-days.pg.test.ts,done,cases 3/3 (test_pg_invoice_schema.py; the it.each runs its 4 rows)
+files,src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py
+tests,src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,done,cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
+files,src/lib/invoices/__tests__/delivery-country-projections.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py
+tests,src/lib/invoices/__tests__/delivery-country-projections.test.ts,done,cases 2/2 (test_invoice_source_shapes.py over the Python SQL literals; the ports read SELECT i.* so the threshold is 1 not 6)
+files,src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,replaced,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py TestInvoiceQrModeSchema: the columns and CHECKs asked of the migrated database (the migration is the baseline)
+tests,src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,replaced,cases 6/6 (schema introspection; the no-writes and PostgREST-reload cases assert the schema they left behind)
+files,src/lib/invoices/__tests__/pdf-tree.ts,replaced,test helper for the react-pdf element-tree template tests; the Python template is pinned by tests/parity/invoicing/test_parity_invoice_pdf.py and RenderSpy (tests/invoicing/conftest.py)
+tests,src/lib/invoices/__tests__/pdf-tree.ts,replaced,helper (0 cases); see the files row
+files,src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,todo,reads src/app/(dashboard)/invoices/page.tsx: ported with that page in invoicing.web.02
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-created-synthesized.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-created-synthesized.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-783b9b55.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-783b9b55.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-9ff52b0e.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-9ff52b0e.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-9f178d7a.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-9f178d7a.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
+files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-d3581a0b.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-d3581a0b.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
