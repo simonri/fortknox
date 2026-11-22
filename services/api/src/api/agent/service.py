@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +22,20 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "webshop_order",
   "inbox_item",
 )
+
+
+class ExpensePayoutDue(TypedDict):
+  """src/lib/worklist/types.ts ExpensePayoutDue (type stub, RULINGS ruling 1; keys pinned by
+  tests/parity/purchasing/test_parity_purchasing_api04.py): one person's registered utlägg, summed for a payout."""
+
+  key: str  # employee_id, or `owner:<claimant_name trimmed and lower-cased>` for claims without one
+  employee_id: str | None
+  claimant_name: str
+  liability_account: str  # 2893 (AB owner), 2018 (EF owner) or 2820 (employee)
+  claim_count: int
+  claim_ids: list[str]  # the registered claims behind the total, in expense_date order
+  total_sek: float
+  oldest_expense_date: str  # ISO date of the oldest unpaid claim
 
 
 @dataclass(frozen=True, slots=True)
