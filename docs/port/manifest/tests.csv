@@ -293,10 +293,10 @@ src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,5,76,don
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,44,862,done,cases 44/44 (test_preview_pdf_route.py)
-src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,28,471,todo,
-src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,invoicing,5,150,todo,
-src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,14,423,todo,
-src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,13,307,todo,
+src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,28,471,done,"cases 28/28 (test_recurring_routes.py TestPatchReactivation/TestPatchCombinedEditRollback/TestPatchBillingPeriodPlaceholders; the refused item inserts are a check-violation trigger, the clock is recurring_endpoints.now_utc)"
+src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,invoicing,5,150,done,cases 5/5 (test_recurring_run_and_cron.py TestRunNow/TestRunNowBillingPeriod)
+src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,14,423,done,cases 14/14 (test_recurring_routes.py TestList/TestCreate/TestCreateTextRowsAndBillingPeriod; the captured insert payloads are read back from the rows)
+src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,13,307,done,cases 13/13 (test_recurring_run_and_cron.py TestRecurringCron/TestRecurringCronBillingPeriod; plus the hourly UTC trigger pinned)
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,7,163,done,cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,done,cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,10,332,done,cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)

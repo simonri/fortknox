@@ -773,14 +773,14 @@ src/app/api/invoices/preview-email/__tests__/route.test.ts,test,api,208,invoicin
 src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,done,services/api/src/api/invoices/preview_endpoints.py (POST /invoices/preview-email)
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_preview_pdf_route.py
 src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/preview-pdf)
-src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,todo,with the recurring [id] route
-src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,todo,"needs applyRecurringScheduleUpdate (apply-recurring-schedule-update.ts api.03, 360 lines), periodPlaceholderProblem (recurring-placeholders.ts, invoicing's stub) and recurring-run-date.ts"
-src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,todo,with the run route (recurring-schedule-service.ts api.10)
-src/app/api/invoices/recurring/[id]/run/route.ts,route,api,105,invoicing,invoicing.api.02,todo,"needs executeRecurringSchedule (recurring-schedule-service.ts api.10, 838 lines), advancePeriodStart (recurring-placeholders.ts) and isSandboxCompany"
-src/app/api/invoices/recurring/__tests__/route.test.ts,test,api,423,invoicing,invoicing.api.02,todo,with GET/POST /invoices/recurring
-src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,api,307,invoicing,invoicing.api.02,todo,with the invoices.recurring actor
-src/app/api/invoices/recurring/cron/route.ts,route,api,285,invoicing,invoicing.api.02,todo,becomes the invoices.recurring actor replacing the cron placeholder; needs executeRecurringSchedule (recurring-schedule-service.ts api.10) and advancePeriodStart
-src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02,todo,needs recurring-schedule-items.ts and recurring-run-date.ts (api.10) and the schedule create over CreateRecurringScheduleSchema
+src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_recurring_routes.py
+src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,done,services/api/src/api/invoices/recurring_endpoints.py (GET/PATCH/DELETE /invoices/recurring/{schedule_id})
+src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
+src/app/api/invoices/recurring/[id]/run/route.ts,route,api,105,invoicing,invoicing.api.02,done,services/api/src/api/invoices/recurring_endpoints.py (POST /invoices/recurring/{schedule_id}/run)
+src/app/api/invoices/recurring/__tests__/route.test.ts,test,api,423,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_recurring_routes.py
+src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,api,307,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
+src/app/api/invoices/recurring/cron/route.ts,route,api,285,invoicing,invoicing.api.02,replaced,"services/api/src/api/invoices/jobs.py actor invoices.recurring (hourly, 0 * * * * UTC), replacing the cron placeholder"
+src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02,done,services/api/src/api/invoices/recurring_endpoints.py (GET/POST /invoices/recurring)
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,done,services/api/src/api/invoices/reminder_action_endpoints.py (GET/POST /invoices/reminders/action; public: the action token is the credential)
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
@@ -4678,7 +4678,7 @@ src/lib/invoices/__tests__/voucher-matching.test.ts,test,api,868,invoicing,invoi
 src/lib/invoices/already-explained-guard.ts,lib,api,302,invoicing,invoicing.api.02,done,services/api/src/api/invoices/already_explained_guard.py
 src/lib/invoices/amount-due.ts,lib,api,84,invoicing,invoicing.api.02,done,services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01)
 src/lib/invoices/apply-invoice-payment.ts,lib,api,199,invoicing,invoicing.api.02,done,services/api/src/api/invoices/apply_invoice_payment.py (ported early by invoicing.api.01)
-src/lib/invoices/apply-recurring-schedule-update.ts,lib,api,360,invoicing,invoicing.api.03,todo,
+src/lib/invoices/apply-recurring-schedule-update.ts,lib,api,360,invoicing,invoicing.api.03,done,services/api/src/api/invoices/apply_recurring_schedule_update.py (ported early by invoicing.api.02)
 src/lib/invoices/apply-supplier-payment.ts,lib,api,426,invoicing,invoicing.api.03,todo,
 src/lib/invoices/attach-settlement-voucher.ts,lib,api,398,invoicing,invoicing.api.03,todo,
 src/lib/invoices/backfill-invoice-payment-rows.ts,lib,api,210,invoicing,invoicing.api.03,todo,
@@ -4743,7 +4743,7 @@ src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,
 src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
 src/lib/invoices/gron-teknik-claim.ts,lib,api,277,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
-src/lib/invoices/invoice-deliveries.ts,lib,api,264,invoicing,invoicing.api.06,todo,"partly ported early by invoicing.api.01 (issue_and_book.py record_manual_invoice_delivery, InvoiceDeliverySnapshotError); reserveInvoiceDelivery / sendTrackedInvoiceEmail and their RPCs remain"
+src/lib/invoices/invoice-deliveries.ts,lib,api,264,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_deliveries.py reserveInvoiceDelivery/sendTrackedInvoiceEmail (ported early by invoicing.api.02) and issue_and_book.py recordManualInvoiceDelivery (invoicing.api.01)
 src/lib/invoices/invoice-list-row-tone.ts,lib,api,34,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-list-tabs.ts,lib,api,125,invoicing,invoicing.api.06,todo,
@@ -4804,10 +4804,10 @@ src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,done
 src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 src/lib/invoices/preview-draft.ts,lib,api,547,invoicing,invoicing.api.10,done,services/api/src/api/invoices/preview_draft.py (ported early by invoicing.api.01)
 src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
-src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.10,todo,
-src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,todo,
-src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,todo,
-src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,todo,
+src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_placeholders.py (ported early by invoicing.api.02)
+src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_run_date.py (ported early by invoicing.api.02)
+src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02)
+src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02)
 src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,todo,
 src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)

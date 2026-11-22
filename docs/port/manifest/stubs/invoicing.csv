@@ -18,3 +18,4 @@ api.payment_files.service.format_plusgiro_number,purchasing,invoicing.api.01,src
 api.vat.service.get_country_name,vat,invoicing.api.01,src/lib/vat/country-codes.ts:getCountryName (lib/invoices/pdf-template.tsx)
 api.public_v1.service.check_period_lock,public_api,invoicing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/invoices/book-service.ts lockFailure)
 api.invoices.service.process_overdue_reminders,invoicing,invoicing.api.02,src/lib/invoices/reminder-processor.ts:processOverdueReminders (the invoices.reminders job; reached only with REMINDERS_SENDING_ENABLED on)
+api.onboarding.service.is_sandbox_company,onboarding,invoicing.api.02,"src/lib/sandbox/guard.ts:isSandboxCompany (the recurring run route and the invoices.recurring actor, and execute_recurring_schedule's email chokepoint)"

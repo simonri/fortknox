@@ -58,6 +58,11 @@ _NOT_FOUND = {"error": "Schedule not found", "type": "not_found"}
 _NO_EMAIL = {"error": "Customer has no email address: automatic sending requires one", "type": "validation_error"}
 
 
+def now_utc() -> datetime:
+  """`new Date()`; tests pin it."""
+  return datetime.now(UTC)
+
+
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data), status_code=status_code)
 
@@ -138,11 +143,11 @@ async def create_recurring_schedule(request: Request, ctx: RouteContext) -> Resp
       return JSONResponse(
         {"error": "start_date must fall on day_of_month (clamped to the last day in shorter months)", "type": "validation_error"}, status_code=400
       )
-    today_stockholm, _ = get_stockholm_date_hour(datetime.now(UTC))
+    today_stockholm, _ = get_stockholm_date_hour(now_utc())
     if input_["start_date"] < today_stockholm:
       return JSONResponse({"error": "start_date cannot be in the past", "type": "validation_error"}, status_code=400)
 
-  next_run_date = compute_initial_run_date(datetime.now(UTC).date(), input_["day_of_month"], input_.get("start_date"))
+  next_run_date = compute_initial_run_date(now_utc().date(), input_["day_of_month"], input_.get("start_date"))
 
   try:
     async with ctx.session.begin_nested():
@@ -246,7 +251,7 @@ async def update_recurring_schedule(request: Request, ctx: RouteContext, schedul
     day_changed = "day_of_month" in input_ and input_["day_of_month"] != existing["day_of_month"]
     effective_day = input_["day_of_month"] if "day_of_month" in input_ else existing["day_of_month"]
     effective_interval = input_.get("interval_months") or existing.get("interval_months") or 1
-    today_stockholm, _ = get_stockholm_date_hour(datetime.now(UTC))
+    today_stockholm, _ = get_stockholm_date_hour(now_utc())
     stockholm_today = datetime.fromisoformat(today_stockholm).date()
 
     # An explicit next_run_date re-phases the schedule: on the grid for the effective day, strictly in the future.
@@ -365,14 +370,14 @@ async def run_recurring_schedule_now(ctx: RouteContext, schedule_id: str) -> Res
   suppress_auto_send = await onboarding_service.is_sandbox_company(ctx.session, ctx.company_id) if schedule["auto_send"] else False
 
   try:
-    result = await execute_recurring_schedule(ctx.session, schedule, datetime.now(UTC), suppress_auto_send=suppress_auto_send)
+    result = await execute_recurring_schedule(ctx.session, schedule, now_utc(), suppress_auto_send=suppress_auto_send)
   except Exception as err:
     ctx.log.error("run-now failed to generate invoice", error=repr(err), scheduleId=schedule_id)
     return error_response(err, ctx.log, request_id=ctx.request_id)
 
   # Record the run for the list view; next_run_date stays. The period DOES advance: the invoice covers it.
   fields: dict[str, Any] = {
-    "last_run_at": datetime.now(UTC),
+    "last_run_at": now_utc(),
     "last_invoice_id": result.invoice_id,
     "last_run_warning": result.warning,
     "generated_count": schedule["generated_count"] + 1,

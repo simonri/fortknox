@@ -61,10 +61,8 @@ export async function resolveDraft(
   state.askedFor = null;
   const m = await selfBilled();
   const result = await m.resolveSelfBilledSaleDraft(
-    // biome-ignore lint/suspicious/noExplicitAny: a one-row Supabase double
     customerOnly(customer) as any,
     "company",
-    // biome-ignore lint/suspicious/noExplicitAny: the recorded input
     input as any,
   );
   return { result, rateAskedFor: state.askedFor };

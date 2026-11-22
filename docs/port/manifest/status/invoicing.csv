@@ -275,7 +275,7 @@ files,src/lib/invoices/issuance-custom-lines.ts,done,services/api/src/api/invoic
 stubs,api.invoices.service.parse_custom_issuance_lines,done,ported by invoicing.api.01 (issuance-custom-lines.ts)
 files,src/app/api/invoices/[id]/send/route.ts,todo,"todo: the closure it needs is ported (render_invoice_pdf, issue_and_book mark_invoice_sent_and_book / finish_issued_invoice / restore_unbooked_draft, issue_credit_note, parse_custom_issuance_lines, credit_note_send_mode, the mail templates and recipients); left: the route itself and invoice-deliveries.ts' tracked email (reserve_invoice_delivery, capture_invoice_delivery_payload, finalize_invoice_delivery RPCs, python_service) with its 39 cases"
 files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,"todo: left sendInvoiceViaPeppol (peppol-send-service.ts) and peppol-delivery.ts findReplaceableSubmission / persistVerifiedPeppolEvent over the ported issue_and_book (mark_invoice_sent_and_book, finish_issued_invoice, restore_unbooked_draft) and the staged-delivery path, with its 39 cases"
-files,src/lib/invoices/invoice-deliveries.ts,todo,"partly ported early by invoicing.api.01 (issue_and_book.py record_manual_invoice_delivery, InvoiceDeliverySnapshotError); reserveInvoiceDelivery / sendTrackedInvoiceEmail and their RPCs remain"
+files,src/lib/invoices/invoice-deliveries.ts,done,services/api/src/api/invoices/invoice_deliveries.py reserveInvoiceDelivery/sendTrackedInvoiceEmail (ported early by invoicing.api.02) and issue_and_book.py recordManualInvoiceDelivery (invoicing.api.01)
 files,src/lib/invoices/already-explained-guard.ts,done,services/api/src/api/invoices/already_explained_guard.py
 files,src/lib/invoices/__tests__/already-explained-guard.test.ts,done,services/api/src/api/tests/invoicing/test_already_explained_guard.py
 tests,src/lib/invoices/__tests__/already-explained-guard.test.ts,done,cases 21/21 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
@@ -371,12 +371,33 @@ files,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,todo,needs 
 files,src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,todo,with the link-voucher route (rot-rut-link-voucher.ts api.11)
 files,src/app/api/rot-rut/beslut/import/route.ts,todo,needs importRotRutBeslutFile (rot-rut-beslut-import.ts api.11) and RotRutBeslutFileSchema's parser
 files,src/app/api/rot-rut/beslut/__tests__/route.test.ts,todo,with the beslut import route (rot-rut-beslut-import.ts api.11)
-files,src/app/api/invoices/recurring/route.ts,todo,needs recurring-schedule-items.ts and recurring-run-date.ts (api.10) and the schedule create over CreateRecurringScheduleSchema
-files,src/app/api/invoices/recurring/__tests__/route.test.ts,todo,with GET/POST /invoices/recurring
-files,src/app/api/invoices/recurring/[id]/route.ts,todo,"needs applyRecurringScheduleUpdate (apply-recurring-schedule-update.ts api.03, 360 lines), periodPlaceholderProblem (recurring-placeholders.ts, invoicing's stub) and recurring-run-date.ts"
-files,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,todo,with the recurring [id] route
-files,src/app/api/invoices/recurring/[id]/run/route.ts,todo,"needs executeRecurringSchedule (recurring-schedule-service.ts api.10, 838 lines), advancePeriodStart (recurring-placeholders.ts) and isSandboxCompany"
-files,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,todo,with the run route (recurring-schedule-service.ts api.10)
-files,src/app/api/invoices/recurring/cron/route.ts,todo,becomes the invoices.recurring actor replacing the cron placeholder; needs executeRecurringSchedule (recurring-schedule-service.ts api.10) and advancePeriodStart
-files,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,todo,with the invoices.recurring actor
+files,src/app/api/invoices/recurring/route.ts,done,services/api/src/api/invoices/recurring_endpoints.py (GET/POST /invoices/recurring)
+files,src/app/api/invoices/recurring/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_routes.py
+files,src/app/api/invoices/recurring/[id]/route.ts,done,services/api/src/api/invoices/recurring_endpoints.py (GET/PATCH/DELETE /invoices/recurring/{schedule_id})
+files,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_routes.py
+files,src/app/api/invoices/recurring/[id]/run/route.ts,done,services/api/src/api/invoices/recurring_endpoints.py (POST /invoices/recurring/{schedule_id}/run)
+files,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
+files,src/app/api/invoices/recurring/cron/route.ts,replaced,"services/api/src/api/invoices/jobs.py actor invoices.recurring (hourly, 0 * * * * UTC), replacing the cron placeholder"
+files,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
 db_objects,function:refresh_sales_order_completion,replaced,"the kept SQL function in 0003_reviewed_functions (the completion triggers run the same body), called by services/api/src/api/sales_orders/transitions.py on confirm"
+routes,src/app/api/invoices/recurring/route.ts,done,GET/POST /invoices/recurring
+tests,src/app/api/invoices/recurring/__tests__/route.test.ts,done,cases 14/14 (test_recurring_routes.py TestList/TestCreate/TestCreateTextRowsAndBillingPeriod; the captured insert payloads are read back from the rows)
+routes,src/app/api/invoices/recurring/[id]/route.ts,done,GET/PATCH/DELETE /invoices/recurring/{schedule_id}
+tests,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,done,"cases 28/28 (test_recurring_routes.py TestPatchReactivation/TestPatchCombinedEditRollback/TestPatchBillingPeriodPlaceholders; the refused item inserts are a check-violation trigger, the clock is recurring_endpoints.now_utc)"
+routes,src/app/api/invoices/recurring/[id]/run/route.ts,done,POST /invoices/recurring/{schedule_id}/run
+tests,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,done,cases 5/5 (test_recurring_run_and_cron.py TestRunNow/TestRunNowBillingPeriod)
+routes,src/app/api/invoices/recurring/cron/route.ts,replaced,"Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
+crons,/api/invoices/recurring/cron,replaced,"actor invoices.recurring, CronTrigger 0 * * * * UTC (services/api/src/api/invoices/jobs.py)"
+tests,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,done,cases 13/13 (test_recurring_run_and_cron.py TestRecurringCron/TestRecurringCronBillingPeriod; plus the hourly UTC trigger pinned)
+stubs,api.worker.cron_placeholders.invoices_recurring,done,implemented by invoicing.api.02 (api.invoices.jobs invoices_recurring)
+stubs,api.invoices.service.mentions_period_placeholder,done,implemented by invoicing.api.02 (api.invoices.recurring_placeholders)
+stubs,api.invoices.service.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,done,implemented by invoicing.api.02 (api.invoices.recurring_placeholders)
+files,src/lib/invoices/recurring-schedule-service.ts,done,services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02)
+files,src/lib/invoices/apply-recurring-schedule-update.ts,done,services/api/src/api/invoices/apply_recurring_schedule_update.py (ported early by invoicing.api.02)
+files,src/lib/invoices/recurring-placeholders.ts,done,services/api/src/api/invoices/recurring_placeholders.py (ported early by invoicing.api.02)
+files,src/lib/invoices/recurring-run-date.ts,done,services/api/src/api/invoices/recurring_run_date.py (ported early by invoicing.api.02)
+files,src/lib/invoices/recurring-schedule-items.ts,done,services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02)
+db_objects,function:reserve_invoice_delivery,done,services/api/src/api/invoices/invoice_deliveries.py _reserve_rpc
+db_objects,function:capture_invoice_delivery_payload,done,services/api/src/api/invoices/invoice_deliveries.py _capture_rpc
+db_objects,function:finalize_invoice_delivery,done,services/api/src/api/invoices/invoice_deliveries.py _finalize_rpc
+db_objects,function:authorize_invoice_delivery_service_actor,done,services/api/src/api/invoices/invoice_deliveries.py _authorize_actor (the service-role gate is the server itself: these run only from server code)

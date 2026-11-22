@@ -17,7 +17,6 @@ db_objects,function:assign_specification_number,done,disposition=sql_integrity t
 db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_sie_completed_chunk,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:authorize_invoice_delivery_service_actor,todo,"disposition=python_service helper of ported RPCs capture_invoice_delivery_payload, finalize_invoice_delivery, reserve_invoice_delivery and record_manual_invoice_delivery (no TS caller)"
 db_objects,function:auto_provision_company_inbox,done,"disposition=sql_integrity trigger derives the company_inboxes row on company insert, no external side effect; in 0003_reviewed_functions"
 db_objects,function:bank_anchor_settlement_account,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (TS mentions it in comments only); in 0001_baseline
 db_objects,function:bank_configuration_token,done,"ported by banking.api.01 with its callers: services/api/src/api/cash_accounts/configuration.py bank_configuration_token (the same SELECT, TimeZone UTC for its duration)"
@@ -44,7 +43,6 @@ db_objects,function:caller_is_company_owner,done,disposition=sql_integrity helpe
 db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper of kept trigger enforce_team_member_role_transitions (no TS caller); in 0001_baseline
 db_objects,function:canonical_party_id,done,closed by parties.api.01 (the owner): services/api/src/api/parties/rpc.py canonical_party_id (the dossier's RPC); the SQL copy stays for link_party_on_role_write (0003_reviewed_functions); tests: test_party_rpcs_pg.py TestMergeParties
 db_objects,function:capture_cash_twin_expected_state,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py capture_cash_twin_expected_state (moved with heal_cash_account_twins under PLAN 4.1 step 5 by banking.api.05; the expected states and their hashes are built in SQL)
-db_objects,function:capture_invoice_delivery_payload,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
 db_objects,function:cash_account_payee_changed,done,disposition=sql_integrity helper of kept trigger cash_accounts_payee_admin_only (no TS caller); in 0003_reviewed_functions
 db_objects,function:cash_account_payee_json,done,disposition=sql_integrity helper of kept mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
 db_objects,function:cash_accounts_payee_admin_only,done,"disposition=sql_integrity guard: only owner/admin may change the invoice payee, payee must be BAS 1920-1999; auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions"
@@ -151,7 +149,6 @@ db_objects,function:enqueue_invoice_completion_work,todo,disposition=python_serv
 db_objects,function:ensure_party,done,disposition=sql_integrity helper of kept trigger link_party_on_role_write (no TS caller); auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions
 db_objects,function:erase_user_personal_data,done,disposition=sql_integrity kept guard_bank_configuration_writer checks privilege on it; the Python erasure service calls it after deleting the Auth0 user (auth.* parts patched out); in 0001_baseline
 db_objects,function:fail_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
-db_objects,function:finalize_invoice_delivery,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
 db_objects,function:flag_sie_next_period_review,done,disposition=sql_integrity trigger derives the next year's opening-balance review state and writes its audit_log row; in 0003_reviewed_functions
 db_objects,function:float4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:float8_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"

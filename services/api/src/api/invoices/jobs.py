@@ -11,6 +11,8 @@ vercel.json ran it. Each schedule is worked in its own sessions, one per write t
 claim commits before the spawn and a failed spawn can release it.
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -99,7 +101,7 @@ _DUE_SCHEDULES = """
   SELECT s.*, COALESCE((SELECT json_agg(to_jsonb(it) ORDER BY it.sort_order, it.created_at, it.id) FROM recurring_invoice_schedule_items it
                          WHERE it.schedule_id = s.id), '[]'::json) AS items
     FROM recurring_invoice_schedules s
-   WHERE s.status = 'active' AND s.next_run_date <= CAST(:today AS date)
+   WHERE s.status = 'active' AND s.next_run_date <= CAST(CAST(:today AS text) AS date)
 """
 
 
@@ -108,15 +110,16 @@ def now_utc() -> datetime:
   return datetime.now(UTC)
 
 
-async def _company_session(company_id: Any) -> AsyncSession:
-  session = AsyncSessionMaker()
-  await set_session_context(session, DBContext(company_id=UUID(str(company_id)), actor_type="cron"))
-  return session
+@asynccontextmanager
+async def _company_session(company_id: Any) -> AsyncIterator[AsyncSession]:
+  async with AsyncSessionMaker() as session:
+    await set_session_context(session, DBContext(company_id=UUID(str(company_id)), actor_type="cron"))
+    yield session
 
 
 async def _update_schedule(schedule: dict[str, Any], fields: dict[str, Any], extra_where: dict[str, Any] | None = None) -> list[dict[str, Any]]:
   """One committed `.update(fields).eq('id').eq('company_id')[...].select('id')` on the schedule."""
-  async with await _company_session(schedule["company_id"]) as session:
+  async with _company_session(schedule["company_id"]) as session:
     rows = await update_returning(
       session, "recurring_invoice_schedules", fields, {"id": schedule["id"], "company_id": schedule["company_id"], **(extra_where or {})}, "id"
     )
@@ -188,7 +191,7 @@ async def run_recurring_invoices(ctx: CronContext) -> RecurringRunSummary:
     claim_ts = now
     gate = "last_run_at = CAST(:prev AS timestamptz)" if last_run_at else "last_run_at IS NULL"
     try:
-      async with await _company_session(schedule["company_id"]) as session:
+      async with _company_session(schedule["company_id"]) as session:
         claimed = (
           await session.execute(
             text(
@@ -207,7 +210,7 @@ async def run_recurring_invoices(ctx: CronContext) -> RecurringRunSummary:
 
     # 5. Spawn the invoice. On a throw, release the claim (restore the prior last_run_at) so a later run retries
     #    today, and persist the failure as the schedule's warning.
-    async with await _company_session(schedule["company_id"]) as session:
+    async with _company_session(schedule["company_id"]) as session:
       # Defence in depth (ASVS V2.3): the sandbox is resolved here too, not only at the service's email chokepoint.
       suppress_auto_send = await onboarding_service.is_sandbox_company(session, schedule["company_id"]) if schedule["auto_send"] else False
       try:

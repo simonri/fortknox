@@ -296,10 +296,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
 /api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,done,POST /invoices/preview-pdf
-/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,todo,
-/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,todo,
-/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,todo,
-/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,todo,
+/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,done,GET/PATCH/DELETE /invoices/recurring/{schedule_id}
+/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,done,POST /invoices/recurring/{schedule_id}/run
+/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,replaced,"Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
+/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,done,GET/POST /invoices/recurring
 /api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,done,GET/POST /invoices/reminders/action
 /api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,todo,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); open until reminder-processor.ts is ported"
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,done,GET /invoices; POST /invoices (emits invoice.created)
