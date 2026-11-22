@@ -557,6 +557,8 @@ import type {
   ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
+  ListPayoutRequestsData,
+  ListPayoutRequestsResponses,
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesErrors,
   ListPeppolDeliveriesResponses,
@@ -664,6 +666,9 @@ import type {
   PatchByraBrandResponses,
   PatchCurrentCompanyData,
   PatchCurrentCompanyResponses,
+  PatchPayoutRequestData,
+  PatchPayoutRequestErrors,
+  PatchPayoutRequestResponses,
   PatchPreferencesData,
   PatchPreferencesResponses,
   PatchRuleData,
@@ -7636,6 +7641,45 @@ export const createInvoiceFromOrder = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/sales-orders/{order_id}/create-invoice",
+    ...options,
+  });
+
+/**
+ * ROT/RUT payout request history
+ */
+export const listPayoutRequests = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPayoutRequestsData, ThrowOnError>,
+): RequestResult<ListPayoutRequestsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPayoutRequestsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests",
+    ...options,
+  });
+
+/**
+ * Advance a ROT/RUT payout request
+ *
+ * Mark the file as uploaded (submitted), or record Skatteverkets beslut (paid / partially_paid / rejected +
+ * decided_total). Booking the actual payout is POST {id}/settle.
+ */
+export const patchPayoutRequest = <ThrowOnError extends boolean = false>(
+  options: Options<PatchPayoutRequestData, ThrowOnError>,
+): RequestResult<
+  PatchPayoutRequestResponses,
+  PatchPayoutRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    PatchPayoutRequestResponses,
+    PatchPayoutRequestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}",
     ...options,
   });
 

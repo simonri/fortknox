@@ -354,3 +354,28 @@ tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,cases 5/5
 files,src/lib/invoices/reminders-enabled.ts,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 files,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
 tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
+files,src/app/api/rot-rut/payout-requests/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
+routes,src/app/api/rot-rut/payout-requests/route.ts,done,GET /rot-rut/payout-requests
+files,src/app/api/rot-rut/payout-requests/[id]/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
+routes,src/app/api/rot-rut/payout-requests/[id]/route.ts,done,PATCH /rot-rut/payout-requests/{request_id}
+files,src/app/api/rot-rut/__tests__/routes.test.ts,todo,"cases 6/34 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (list + PATCH); left: the eligible, payout-file and settle cases, which wait on rot-rut-service.ts / rot-rut-file.ts / rot-rut-settle.ts (api.11/api.12) and their routes"
+tests,src/app/api/rot-rut/__tests__/routes.test.ts,todo,cases 6/34 (test_rot_rut_payout_request_routes.py)
+files,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,todo,"cases 1/6 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (the payout-requests filter); left: eligible and payout-file over rot-rut-service.ts (api.12)"
+tests,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,todo,cases 1/6 (test_rot_rut_payout_request_routes.py)
+files,src/app/api/rot-rut/eligible/route.ts,todo,"needs listRotRutCandidates / listGronTeknikCandidates (rot-rut-service.ts api.12, over rot-rut-list-status.ts api.11)"
+files,src/app/api/rot-rut/payout-file/route.ts,todo,"needs createRotRutPayoutRequest (rot-rut-service.ts api.12) over rot-rut-file.ts (api.11, 676 lines, the HUS XML) and uploadDocument"
+files,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,todo,"needs settleRotRutPayoutRequest (rot-rut-settle.ts api.12, 651 lines) over rot-rut-entries (bookkeeping) and rot-rut-receivable.ts (api.11)"
+files,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,todo,"needs reclaimRotRutRefusal (rot-rut-reclaim.ts api.11, 473 lines) and the reclaim verifikat through the engine"
+files,src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,todo,with the reclaim route (rot-rut-reclaim.ts api.11)
+files,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,todo,"needs linkRotRutPayoutVoucher / listRotRutPayoutVoucherCandidates (rot-rut-link-voucher.ts api.11) and the link_rot_rut_payout_voucher RPC (python_service)"
+files,src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,todo,with the link-voucher route (rot-rut-link-voucher.ts api.11)
+files,src/app/api/rot-rut/beslut/import/route.ts,todo,needs importRotRutBeslutFile (rot-rut-beslut-import.ts api.11) and RotRutBeslutFileSchema's parser
+files,src/app/api/rot-rut/beslut/__tests__/route.test.ts,todo,with the beslut import route (rot-rut-beslut-import.ts api.11)
+files,src/app/api/invoices/recurring/route.ts,todo,"needs recurring-schedule-items.ts and recurring-run-date.ts (api.10) and the schedule create over CreateRecurringScheduleSchema"
+files,src/app/api/invoices/recurring/__tests__/route.test.ts,todo,with GET/POST /invoices/recurring
+files,src/app/api/invoices/recurring/[id]/route.ts,todo,"needs applyRecurringScheduleUpdate (apply-recurring-schedule-update.ts api.03, 360 lines), periodPlaceholderProblem (recurring-placeholders.ts, invoicing's stub) and recurring-run-date.ts"
+files,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,todo,with the recurring [id] route
+files,src/app/api/invoices/recurring/[id]/run/route.ts,todo,"needs executeRecurringSchedule (recurring-schedule-service.ts api.10, 838 lines), advancePeriodStart (recurring-placeholders.ts) and isSandboxCompany"
+files,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,todo,with the run route (recurring-schedule-service.ts api.10)
+files,src/app/api/invoices/recurring/cron/route.ts,todo,"becomes the invoices.recurring actor replacing the cron placeholder; needs executeRecurringSchedule (recurring-schedule-service.ts api.10) and advancePeriodStart"
+files,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,todo,with the invoices.recurring actor

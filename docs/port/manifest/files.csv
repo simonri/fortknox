@@ -773,14 +773,14 @@ src/app/api/invoices/preview-email/__tests__/route.test.ts,test,api,208,invoicin
 src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,done,services/api/src/api/invoices/preview_endpoints.py (POST /invoices/preview-email)
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_preview_pdf_route.py
 src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/preview-pdf)
-src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/[id]/run/route.ts,route,api,105,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/__tests__/route.test.ts,test,api,423,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,api,307,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/cron/route.ts,route,api,285,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02,todo,
+src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,todo,with the recurring [id] route
+src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,todo,"needs applyRecurringScheduleUpdate (apply-recurring-schedule-update.ts api.03, 360 lines), periodPlaceholderProblem (recurring-placeholders.ts, invoicing's stub) and recurring-run-date.ts"
+src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,todo,with the run route (recurring-schedule-service.ts api.10)
+src/app/api/invoices/recurring/[id]/run/route.ts,route,api,105,invoicing,invoicing.api.02,todo,"needs executeRecurringSchedule (recurring-schedule-service.ts api.10, 838 lines), advancePeriodStart (recurring-placeholders.ts) and isSandboxCompany"
+src/app/api/invoices/recurring/__tests__/route.test.ts,test,api,423,invoicing,invoicing.api.02,todo,with GET/POST /invoices/recurring
+src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,api,307,invoicing,invoicing.api.02,todo,with the invoices.recurring actor
+src/app/api/invoices/recurring/cron/route.ts,route,api,285,invoicing,invoicing.api.02,todo,becomes the invoices.recurring actor replacing the cron placeholder; needs executeRecurringSchedule (recurring-schedule-service.ts api.10) and advancePeriodStart
+src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02,todo,needs recurring-schedule-items.ts and recurring-run-date.ts (api.10) and the schedule create over CreateRecurringScheduleSchema
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,done,services/api/src/api/invoices/reminder_action_endpoints.py (GET/POST /invoices/reminders/action; public: the action token is the credential)
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
@@ -979,19 +979,19 @@ src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,route,api,215,r
 src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,api,140,reports,reports.api.02,todo,
 src/app/api/reports/vat-declaration/settlement-proposal/route.ts,route,api,84,reports,reports.api.02,todo,
 src/app/api/reports/vat-declaration/xlsx/route.ts,route,api,100,reports,reports.api.02,todo,
-src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,api,200,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/__tests__/routes.test.ts,test,api,553,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/beslut/import/route.ts,route,api,44,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/eligible/route.ts,route,api,54,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-file/route.ts,route,api,100,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,api,156,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,route,api,88,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,api,130,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,66,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/route.ts,route,api,139,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,route,api,77,invoicing,invoicing.api.02,todo,
-src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.api.02,todo,
+src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,api,200,invoicing,invoicing.api.02,todo,cases 1/6 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (the payout-requests filter); left: eligible and payout-file over rot-rut-service.ts (api.12)
+src/app/api/rot-rut/__tests__/routes.test.ts,test,api,553,invoicing,invoicing.api.02,todo,"cases 6/34 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (list + PATCH); left: the eligible, payout-file and settle cases, which wait on rot-rut-service.ts / rot-rut-file.ts / rot-rut-settle.ts (api.11/api.12) and their routes"
+src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.02,todo,with the beslut import route (rot-rut-beslut-import.ts api.11)
+src/app/api/rot-rut/beslut/import/route.ts,route,api,44,invoicing,invoicing.api.02,todo,needs importRotRutBeslutFile (rot-rut-beslut-import.ts api.11) and RotRutBeslutFileSchema's parser
+src/app/api/rot-rut/eligible/route.ts,route,api,54,invoicing,invoicing.api.02,todo,"needs listRotRutCandidates / listGronTeknikCandidates (rot-rut-service.ts api.12, over rot-rut-list-status.ts api.11)"
+src/app/api/rot-rut/payout-file/route.ts,route,api,100,invoicing,invoicing.api.02,todo,"needs createRotRutPayoutRequest (rot-rut-service.ts api.12) over rot-rut-file.ts (api.11, 676 lines, the HUS XML) and uploadDocument"
+src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,api,156,invoicing,invoicing.api.02,todo,with the link-voucher route (rot-rut-link-voucher.ts api.11)
+src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,route,api,88,invoicing,invoicing.api.02,todo,needs linkRotRutPayoutVoucher / listRotRutPayoutVoucherCandidates (rot-rut-link-voucher.ts api.11) and the link_rot_rut_payout_voucher RPC (python_service)
+src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,api,130,invoicing,invoicing.api.02,todo,with the reclaim route (rot-rut-reclaim.ts api.11)
+src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,66,invoicing,invoicing.api.02,todo,"needs reclaimRotRutRefusal (rot-rut-reclaim.ts api.11, 473 lines) and the reclaim verifikat through the engine"
+src/app/api/rot-rut/payout-requests/[id]/route.ts,route,api,139,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
+src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,route,api,77,invoicing,invoicing.api.02,todo,"needs settleRotRutPayoutRequest (rot-rut-settle.ts api.12, 651 lines) over rot-rut-entries (bookkeeping) and rot-rut-receivable.ts (api.11)"
+src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
 src/app/api/rules/[id]/route.ts,route,api,65,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py (rules_service ported early)
 src/app/api/rules/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
 src/app/api/rules/route.ts,route,api,18,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py

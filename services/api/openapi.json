@@ -12653,6 +12653,76 @@
         }
       }
     },
+    "/rot-rut/payout-requests": {
+      "get": {
+        "tags": [
+          "rot-rut"
+        ],
+        "summary": "ROT/RUT payout request history",
+        "operationId": "list_payout_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}": {
+      "patch": {
+        "tags": [
+          "rot-rut"
+        ],
+        "summary": "Advance a ROT/RUT payout request",
+        "description": "Mark the file as uploaded (submitted), or record Skatteverkets beslut (paid / partially_paid / rejected +\ndecided_total). Booking the actual payout is POST {id}/settle.",
+        "operationId": "patch_payout_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

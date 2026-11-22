@@ -228,6 +228,7 @@ import {
   listMembers,
   listNoDocRequired,
   listPayeeDefaults,
+  listPayoutRequests,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listRules,
@@ -273,6 +274,7 @@ import {
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
+  patchPayoutRequest,
   patchPreferences,
   patchRule,
   patchSignupAccess,
@@ -721,6 +723,7 @@ import type {
   ListMembersData,
   ListNoDocRequiredData,
   ListPayeeDefaultsData,
+  ListPayoutRequestsData,
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
@@ -784,6 +787,8 @@ import type {
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
+  PatchPayoutRequestData,
+  PatchPayoutRequestError,
   PatchPreferencesData,
   PatchRuleData,
   PatchRuleError,
@@ -11129,6 +11134,64 @@ export const createInvoiceFromOrderMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createInvoiceFromOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPayoutRequestsQueryKey = (
+  options?: Options<ListPayoutRequestsData>,
+) => createQueryKey("listPayoutRequests", options);
+
+/**
+ * ROT/RUT payout request history
+ */
+export const listPayoutRequestsOptions = (
+  options?: Options<ListPayoutRequestsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPayoutRequestsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPayoutRequests({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPayoutRequestsQueryKey(options),
+  });
+
+/**
+ * Advance a ROT/RUT payout request
+ *
+ * Mark the file as uploaded (submitted), or record Skatteverkets beslut (paid / partially_paid / rejected +
+ * decided_total). Booking the actual payout is POST {id}/settle.
+ */
+export const patchPayoutRequestMutation = (
+  options?: Partial<Options<PatchPayoutRequestData>>,
+): UseMutationOptions<
+  unknown,
+  PatchPayoutRequestError,
+  Options<PatchPayoutRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PatchPayoutRequestError,
+    Options<PatchPayoutRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchPayoutRequest({
         ...options,
         ...fnOptions,
         throwOnError: true,
