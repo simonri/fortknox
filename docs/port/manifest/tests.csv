@@ -372,9 +372,9 @@ src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,
 src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,reports,7,140,todo,
 src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,invoicing,7,200,todo,cases 1/7 (test_rot_rut_payout_request_routes.py)
 src/app/api/rot-rut/__tests__/routes.test.ts,test,invoicing,26,553,todo,cases 6/26 (test_rot_rut_payout_request_routes.py)
-src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,todo,
-src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,invoicing,9,156,todo,
-src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,todo,
+src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,done,"cases 4/4 (test_rot_rut_beslut_and_link_routes.py TestBeslutImport, over the real import and apply_rot_rut_beslut)"
+src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,invoicing,9,156,done,cases 9/9 (test_rot_rut_beslut_and_link_routes.py TestLinkVoucherPost/TestLinkVoucherGet; the mocked link outcomes are reached through the real RPC port)
+src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
 src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,9,126,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
 src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,179,todo,
 src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,30,616,todo,

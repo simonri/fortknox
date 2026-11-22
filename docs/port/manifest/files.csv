@@ -981,14 +981,14 @@ src/app/api/reports/vat-declaration/settlement-proposal/route.ts,route,api,84,re
 src/app/api/reports/vat-declaration/xlsx/route.ts,route,api,100,reports,reports.api.02,todo,
 src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,api,200,invoicing,invoicing.api.02,todo,cases 1/7 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (the payout-requests filter); left: eligible and payout-file
 src/app/api/rot-rut/__tests__/routes.test.ts,test,api,553,invoicing,invoicing.api.02,todo,"cases 6/26 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (list + PATCH); left: the eligible, payout-file and settle cases"
-src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.02,todo,with the beslut import route (rot-rut-beslut-import.ts api.11)
-src/app/api/rot-rut/beslut/import/route.ts,route,api,44,invoicing,invoicing.api.02,todo,needs importRotRutBeslutFile (rot-rut-beslut-import.ts api.11) and RotRutBeslutFileSchema's parser
+src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_rot_rut_beslut_and_link_routes.py
+src/app/api/rot-rut/beslut/import/route.ts,route,api,44,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/beslut/import)
 src/app/api/rot-rut/eligible/route.ts,route,api,54,invoicing,invoicing.api.02,todo,"needs listRotRutCandidates / listGronTeknikCandidates (rot-rut-service.ts api.12, over rot-rut-list-status.ts api.11)"
 src/app/api/rot-rut/payout-file/route.ts,route,api,100,invoicing,invoicing.api.02,todo,"needs createRotRutPayoutRequest (rot-rut-service.ts api.12) over rot-rut-file.ts (api.11, 676 lines, the HUS XML) and uploadDocument"
-src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,api,156,invoicing,invoicing.api.02,todo,with the link-voucher route (rot-rut-link-voucher.ts api.11)
-src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,route,api,88,invoicing,invoicing.api.02,todo,needs linkRotRutPayoutVoucher / listRotRutPayoutVoucherCandidates (rot-rut-link-voucher.ts api.11) and the link_rot_rut_payout_voucher RPC (python_service)
-src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,api,130,invoicing,invoicing.api.02,todo,with the reclaim route (rot-rut-reclaim.ts api.11)
-src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,66,invoicing,invoicing.api.02,todo,"needs reclaimRotRutRefusal (rot-rut-reclaim.ts api.11, 473 lines) and the reclaim verifikat through the engine"
+src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,api,156,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_rot_rut_beslut_and_link_routes.py
+src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,route,api,88,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET/POST /rot-rut/payout-requests/{request_id}/link-voucher)
+src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,api,130,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_route.py
+src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,66,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/payout-requests/{request_id}/reclaim)
 src/app/api/rot-rut/payout-requests/[id]/route.ts,route,api,139,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
 src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,route,api,77,invoicing,invoicing.api.02,todo,"needs settleRotRutPayoutRequest (rot-rut-settle.ts api.12, 651 lines) over rot-rut-entries (bookkeeping) and rot-rut-receivable.ts (api.11)"
 src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
@@ -4812,9 +4812,9 @@ src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,to
 src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
-src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_beslut_import.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-file.ts,lib,api,676,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-link-voucher.ts,lib,api,171,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-link-voucher.ts,lib,api,171,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_link_voucher.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-list-status.ts,lib,api,144,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-match-transaction.ts,lib,api,173,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-overview.ts,lib,api,35,invoicing,invoicing.api.11,todo,
@@ -4823,7 +4823,7 @@ src/lib/invoices/rot-rut-payout-matching.ts,lib,api,138,invoicing,invoicing.api.
 src/lib/invoices/rot-rut-payout-set-matching.ts,lib,api,187,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-receivable.ts,lib,api,180,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-reclaim-reversal.ts,lib,api,105,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-reclaim.ts,lib,api,473,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-reclaim.ts,lib,api,473,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_reclaim.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
 src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,todo,

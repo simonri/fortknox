@@ -18,7 +18,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.common.api_schemas.invoices import RotRutBeslutFileSchema, RotRutLinkVoucherSchema, RotRutRequestPatchSchema
+from api.common.api_schemas.invoices import RotRutBeslutFileSchema, RotRutLinkVoucherSchema, RotRutReclaimSchema, RotRutRequestPatchSchema
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
@@ -27,6 +27,7 @@ from api.common.zod import zod_output
 from api.invoices.endpoints import router
 from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
 from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
+from api.invoices.rot_rut_reclaim import reclaim_rot_rut_refusal
 from api.invoices.rot_rut_rules import is_deduction_type
 from api.invoices.rows import select_one
 
@@ -255,6 +256,37 @@ async def link_voucher(request: Request, ctx: RouteContext, request_id: str) -> 
       alreadyLinked=result["already_linked"],
     )
   return _json({"data": result})
+
+
+@router.post("/rot-rut/payout-requests/{request_id}/reclaim", summary="Book a refused ROT/RUT share back onto the customer", response_model=None)
+@with_route_context("rot_rut.requests.reclaim", require_write=True)
+async def reclaim_refused_share(request: Request, ctx: RouteContext, request_id: str) -> Response:
+  """Books the share of a begäran that Skatteverket refused back onto the customer(s) and reopens their invoices:
+  Debit 1510 / Credit 1513 per invoice. The amounts come from the recorded beslut; the body carries only the date."""
+  try:
+    input_ = zod_output(await validate_body(request, RotRutReclaimSchema))
+  except ValidationFailed as failed:
+    return failed.response
+
+  outcome = await reclaim_rot_rut_refusal(ctx.session, ctx.user.id, ctx.company_id, request_id=request_id, booking_date=input_["booking_date"])
+  if not outcome["ok"]:
+    if outcome["kind"] == "code":
+      details = jsonable_encoder(outcome["details"]) if "details" in outcome else UNDEFINED
+      return error_response_from_code(outcome["code"], ctx.log, request_id=ctx.request_id, details=details)
+    if outcome["stage"] == "book":
+      ctx.log.error("failed to book rot/rut reclaim entry", error=repr(outcome["error"]))
+    else:
+      ctx.log.error("rot/rut reclaim failed", error=repr(outcome["error"]), stage=outcome["stage"])
+    return error_response(outcome["error"], ctx.log, request_id=ctx.request_id)
+
+  ctx.log.info(
+    "rot/rut refused share reclaimed",
+    userId=str(ctx.user.id),
+    payoutRequestId=request_id,
+    journalEntryId=outcome["journal_entry_id"],
+    reclaimedTotal=str(outcome["reclaimed_total"]),
+  )
+  return _json({"data": {"journal_entry_id": outcome["journal_entry_id"], "reclaimed_total": outcome["reclaimed_total"], "invoices": outcome["invoices"]}})
 
 
 @router.post("/rot-rut/beslut/import", summary="Import Skatteverkets ROT/RUT beslutsfil", response_model=None)
