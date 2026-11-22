@@ -272,6 +272,9 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
+  # The registered Peppol Access Point adapter the product may send through (Accounted's PEPPOL_TRANSPORT_PROVIDER,
+  # api.invoices.peppol_transport): unset lets only a registered connector transport through.
+  PEPPOL_TRANSPORT_PROVIDER: str = ""
 
   # Documents crons (api.documents.jobs), read at call time as Accounted read process.env: the integrity verify
   # batch (DOCUMENT_VERIFY_BATCH_SIZE, default 200 when unset or not a number) and the vision pages per company and

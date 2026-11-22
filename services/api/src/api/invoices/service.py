@@ -15,6 +15,7 @@ from api.common.port_stub import PortStub
 from api.invoices import email_recipients as _email_recipients
 from api.invoices import payment_accounts as _payment_accounts
 from api.invoices import payment_rows as _payment_rows
+from api.invoices import peppol_transport as _peppol_transport
 from api.invoices import rounding as _rounding
 
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
@@ -306,8 +307,8 @@ async def deregister_company_from_peppol_receiving(session: AsyncSession, compan
 
 def resolve_peppol_transport() -> Any | None:
   """The configured Peppol transport (getPeppolTransportAvailability + getPeppolTransport), or None when no access
-  point is switched on."""
-  raise PortStub("src/lib/invoices/peppol-transport.ts:getPeppolTransport")
+  point is switched on (ported early by invoicing.api.01)."""
+  return _peppol_transport.resolve_peppol_transport()
 
 
 def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:

@@ -524,6 +524,9 @@ import type {
   ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
+  ListPeppolDeliveriesData,
+  ListPeppolDeliveriesErrors,
+  ListPeppolDeliveriesResponses,
   ListPeppolFailedInvoicesData,
   ListPeppolFailedInvoicesResponses,
   ListRulesData,
@@ -7151,6 +7154,29 @@ export const markInvoicePaid = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/mark-paid",
+    ...options,
+  });
+
+/**
+ * Peppol deliveries of an invoice
+ *
+ * {data: deliveries, transport, access}: minimized delivery status (never the XML), whether an access point is
+ * switched on, and the company's Peppol access.
+ */
+export const listPeppolDeliveries = <ThrowOnError extends boolean = false>(
+  options: Options<ListPeppolDeliveriesData, ThrowOnError>,
+): RequestResult<
+  ListPeppolDeliveriesResponses,
+  ListPeppolDeliveriesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListPeppolDeliveriesResponses,
+    ListPeppolDeliveriesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/peppol/deliveries",
     ...options,
   });
 

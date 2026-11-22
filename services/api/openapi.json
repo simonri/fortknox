@@ -11837,6 +11837,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/peppol/deliveries": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Peppol deliveries of an invoice",
+        "description": "{data: deliveries, transport, access}: minimized delivery status (never the XML), whether an access point is\nswitched on, and the company's Peppol access.",
+        "operationId": "list_peppol_deliveries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/preview-email": {
       "post": {
         "tags": [

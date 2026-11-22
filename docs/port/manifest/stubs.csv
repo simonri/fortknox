@@ -814,7 +814,7 @@ api.invoices.service.register_peppol_participant,invoicing,tenancy.api.01,src/li
 api.invoices.service.is_stale_peppol_pending,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:isStalePeppolPending,todo,
 api.invoices.service.can_retry_peppol_registration,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration,todo,
 api.invoices.service.deregister_company_from_peppol_receiving,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving (with the PeppolDeregistration dataclass),todo,
-api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/invoices/peppol-transport.ts:getPeppolTransportAvailability+getPeppolTransport,todo,
+api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/invoices/peppol-transport.ts:getPeppolTransportAvailability+getPeppolTransport,done,ported: services/api/src/api/invoices/peppol_transport.py resolve_peppol_transport (service re-export)
 api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operations/session.ts:sessionFailureResponse,todo,
 api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)",todo,
 api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)",todo,

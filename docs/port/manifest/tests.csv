@@ -280,7 +280,7 @@ src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,34,12
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,618,todo,
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,todo,
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,todo,
-src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,todo,
+src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,done,cases 4/4 (test_peppol_deliveries_route.py)
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,todo,
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)
@@ -1839,10 +1839,10 @@ src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,9,296,
 src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,todo,
 src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,15,324,todo,
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,todo,
-src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,todo,
+src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,done,cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,todo,
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,todo,
-src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,todo,
+src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,done,cases 1/1 (test_peppol_libs.py)
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,todo,
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,done,cases 3/3 (test_pg_invoice_numbering.py)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,15,426,todo,
@@ -1853,7 +1853,7 @@ src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,t
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,todo,
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,todo,
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,todo,
-src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,todo,
+src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,done,cases 5/5 (test_peppol_libs.py)
 src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,3,25,done,cases 3/3 (test_invoicing_libs.py; parity: tests/parity/invoicing)
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,invoicing,7,68,todo,
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,11,78,todo,

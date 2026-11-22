@@ -215,6 +215,7 @@ import {
   listMembers,
   listNoDocRequired,
   listPayeeDefaults,
+  listPeppolDeliveries,
   listPeppolFailedInvoices,
   listRules,
   listSignoffs,
@@ -679,6 +680,8 @@ import type {
   ListMembersData,
   ListNoDocRequiredData,
   ListPayeeDefaultsData,
+  ListPeppolDeliveriesData,
+  ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
   ListRulesData,
   ListSignoffsData,
@@ -10438,6 +10441,37 @@ export const markInvoicePaidMutation = (
   };
   return mutationOptions;
 };
+
+export const listPeppolDeliveriesQueryKey = (
+  options: Options<ListPeppolDeliveriesData>,
+) => createQueryKey("listPeppolDeliveries", options);
+
+/**
+ * Peppol deliveries of an invoice
+ *
+ * {data: deliveries, transport, access}: minimized delivery status (never the XML), whether an access point is
+ * switched on, and the company's Peppol access.
+ */
+export const listPeppolDeliveriesOptions = (
+  options: Options<ListPeppolDeliveriesData>,
+) =>
+  queryOptions<
+    unknown,
+    ListPeppolDeliveriesError,
+    unknown,
+    ReturnType<typeof listPeppolDeliveriesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPeppolDeliveries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPeppolDeliveriesQueryKey(options),
+  });
 
 /**
  * Preview the email an invoice draft would be sent with

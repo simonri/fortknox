@@ -18,13 +18,14 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.agent import service as agent_service
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
 from api.salary import service as salary_service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing import owner_fakes as vat_fakes
-from api.tests.ledger.owner_fakes import guard_sandbox
+from api.tests.ledger.owner_fakes import guard_sandbox, session_failure_response
 from api.tests.parties.owner_fakes import decrypt_personnummer, encrypt_personnummer, fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
 from api.vat import service as vat_service
@@ -53,6 +54,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "mask_personnummer", mask_personnummer)
+  fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
 
 
 @pytest.fixture(autouse=True)

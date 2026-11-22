@@ -745,8 +745,8 @@ src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.a
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,todo,next session: needs render-invoice-pdf.ts (api.11) over the pdf-template.tsx WeasyPrint port (api.08) with text-parity fixtures (PLAN 4.6)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,297,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,todo,next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)
+src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
+src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,done,services/api/src/api/invoices/peppol_endpoints.py (GET /invoices/{invoice_id}/peppol/deliveries)
 src/app/api/invoices/[id]/peppol/route.ts,route,api,96,invoicing,invoicing.api.01,todo,"next session: needs peppol-delivery.ts stagePeppolDelivery (api.09), peppol-document.ts (api.09) over peppol-bis-billing.ts (api.08, byte-exact UBL) and peppol-transport.ts (api.10)"
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,todo,next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry
@@ -4614,10 +4614,10 @@ src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,api,296,invoicin
 src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,api,159,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,api,324,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/pdf-tree.ts,test,api,79,invoicing,invoicing.api.02,todo,
-src/lib/invoices/__tests__/peppol-access.test.ts,test,api,118,invoicing,invoicing.api.08,todo,
+src/lib/invoices/__tests__/peppol-access.test.ts,test,api,118,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,682,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,api,166,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,10,invoicing,invoicing.api.09,todo,
+src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,10,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-document.test.ts,test,api,120,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,api,38,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,api,426,invoicing,invoicing.api.09,todo,
@@ -4628,7 +4628,7 @@ src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,api,243,invoicing,
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,815,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,497,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,api,43,invoicing,invoicing.api.10,todo,
-src/lib/invoices/__tests__/peppol-transport.test.ts,test,api,87,invoicing,invoicing.api.10,todo,
+src/lib/invoices/__tests__/peppol-transport.test.ts,test,api,87,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/quote-status.test.ts,test,api,25,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,api,68,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,api,78,invoicing,invoicing.api.10,todo,
@@ -4786,7 +4786,7 @@ src/lib/invoices/pdf-fonts.ts,lib,api,220,invoicing,invoicing.api.07,todo,
 src/lib/invoices/pdf-glyph-widths.ts,lib,api,41,invoicing,invoicing.api.07,todo,
 src/lib/invoices/pdf-render-helpers.ts,lib,api,255,invoicing,invoicing.api.07,todo,
 src/lib/invoices/pdf-template.tsx,lib,api,942,invoicing,invoicing.api.08,todo,
-src/lib/invoices/peppol-access.ts,lib,api,183,invoicing,invoicing.api.08,todo,
+src/lib/invoices/peppol-access.ts,lib,api,183,invoicing,invoicing.api.08,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-bis-billing.ts,lib,api,744,invoicing,invoicing.api.08,todo,
 src/lib/invoices/peppol-delivery-sync.ts,lib,api,168,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-delivery.ts,lib,api,245,invoicing,invoicing.api.09,todo,
@@ -4800,7 +4800,7 @@ src/lib/invoices/peppol-inbox-delivery.ts,lib,api,298,invoicing,invoicing.api.09
 src/lib/invoices/peppol-registration.ts,lib,api,511,invoicing,invoicing.api.09,todo,
 src/lib/invoices/peppol-send-service.ts,lib,api,930,invoicing,invoicing.api.10,todo,
 src/lib/invoices/peppol-settings-service.ts,lib,api,348,invoicing,invoicing.api.10,todo,
-src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,todo,
+src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,done,services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
 src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 src/lib/invoices/preview-draft.ts,lib,api,547,invoicing,invoicing.api.10,done,services/api/src/api/invoices/preview_draft.py (ported early by invoicing.api.01)
 src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)

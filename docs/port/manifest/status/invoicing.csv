@@ -59,7 +59,7 @@ files,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,todo,"next se
 files,src/app/api/invoices/preview-email/route.ts,done,services/api/src/api/invoices/preview_endpoints.py (POST /invoices/preview-email)
 files,src/app/api/invoices/[id]/peppol/route.ts,todo,"next session: needs peppol-delivery.ts stagePeppolDelivery (api.09), peppol-document.ts (api.09) over peppol-bis-billing.ts (api.08, byte-exact UBL) and peppol-transport.ts (api.10)"
 files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry
-files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,todo,next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)
+files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,done,services/api/src/api/invoices/peppol_endpoints.py (GET /invoices/{invoice_id}/peppol/deliveries)
 files,src/app/api/invoices/[id]/route.ts,todo,"next session: GET/PATCH/DELETE need build-invoice-write.ts (api.04, 835 lines), invoice-payee.ts, is-editable-draft.ts, delete-draft-invoice.ts and replace-invoice-items.ts"
 files,src/lib/invoices/__tests__/deduction-personnummer.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 files,src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
@@ -192,3 +192,15 @@ files,src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,done,services/
 tests,src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,done,cases 18/18 (test_payment_guard_libs.py)
 files,src/lib/invoices/__tests__/apply-invoice-payment.test.ts,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 tests,src/lib/invoices/__tests__/apply-invoice-payment.test.ts,done,cases 27/27 (test_payment_guard_libs.py)
+files,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
+routes,src/app/api/invoices/[id]/peppol/deliveries/route.ts,done,GET /invoices/{invoice_id}/peppol/deliveries
+tests,src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,done,cases 4/4 (test_peppol_deliveries_route.py)
+files,src/lib/invoices/peppol-access.ts,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
+files,src/lib/invoices/peppol-transport.ts,done,services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
+files,src/lib/invoices/__tests__/peppol-access.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/peppol-transport.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
+tests,src/lib/invoices/__tests__/peppol-access.test.ts,done,cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
+tests,src/lib/invoices/__tests__/peppol-transport.test.ts,done,cases 5/5 (test_peppol_libs.py)
+tests,src/lib/invoices/__tests__/peppol-delivery.test.ts,done,cases 1/1 (test_peppol_libs.py)
+stubs,api.invoices.service.resolve_peppol_transport,done,ported: services/api/src/api/invoices/peppol_transport.py resolve_peppol_transport (service re-export)
