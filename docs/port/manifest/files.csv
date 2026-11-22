@@ -742,8 +742,8 @@ src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoic
 src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,done,services/api/src/api/invoices/payment_endpoints.py (POST /invoices/{invoice_id}/mark-paid)
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,todo,"todo: needs markInvoiceSentAndBook / finishIssuedInvoice (issue-and-book-invoice.ts api.06, which archives the PDF), issueCreditNote (issue-credit-note.ts api.06), parseCustomIssuanceLines (issuance-custom-lines.ts api.06), recordInvoiceDelivery (invoice-deliveries.ts api.06) and renderInvoicePdfBuffer (render-invoice-pdf.ts api.11) over InvoicePDF (pdf-template.tsx api.08 with lib/invoices/pdf/{styles,labels,payment-area,text-fit,format,geometry}.ts), prepareInvoicePdfRender (pdf-render-helpers.ts api.07) and resolveInvoicePaymentQr (payment-qr.ts api.07, bank-payment-qr.ts), with text-parity fixtures (PLAN 4.6)"
-src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,todo,"todo: needs renderInvoicePdfBuffer (render-invoice-pdf.ts api.11) over InvoicePDF (pdf-template.tsx api.08 with lib/invoices/pdf/{styles,labels,payment-area,text-fit,format,geometry}.ts), prepareInvoicePdfRender (pdf-render-helpers.ts api.07) and resolveInvoicePaymentQr (payment-qr.ts api.07, bank-payment-qr.ts), with text-parity fixtures (PLAN 4.6), invoice-pdf-source.ts and pdf-filename.ts"
+src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_pdf_route.py
+src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (GET /invoices/{invoice_id}/pdf)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,297,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_route.py
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
 src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,done,services/api/src/api/invoices/peppol_endpoints.py (GET /invoices/{invoice_id}/peppol/deliveries)
@@ -759,8 +759,8 @@ src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.
 src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (PATCH and DELETE /invoices/{invoice_id})
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,api,1181,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,"todo: needs renderInvoicePdfBuffer (render-invoice-pdf.ts api.11) over InvoicePDF (pdf-template.tsx api.08 with lib/invoices/pdf/{styles,labels,payment-area,text-fit,format,geometry}.ts), prepareInvoicePdfRender (pdf-render-helpers.ts api.07) and resolveInvoicePaymentQr (payment-qr.ts api.07, bank-payment-qr.ts), with text-parity fixtures (PLAN 4.6), markInvoiceSentAndBook / finishIssuedInvoice (issue-and-book-invoice.ts api.06, which archives the PDF), issueCreditNote and recordInvoiceDelivery (api.06) and credit-note-send-mode.ts; recipients and the mail templates are ported"
-src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,todo,todo: needs renderInvoicePdfBuffer (the [id]/pdf closure) and payment-confirmation.ts (api.07); recipients and the mail templates are ported
+src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_send_payment_confirmation_route.py
+src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/{invoice_id}/send-payment-confirmation)
 src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates)
 src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,todo,
@@ -771,8 +771,8 @@ src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,api,71,invoicing
 src/app/api/invoices/peppol-failed/route.ts,route,api,18,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/peppol-failed)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,api,208,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_preview_email_route.py
 src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,done,services/api/src/api/invoices/preview_endpoints.py (POST /invoices/preview-email)
-src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,todo,"todo: needs renderInvoicePdfBuffer, the same closure as [id]/pdf; buildInvoicePreviewDraft is ported (preview_draft.py)"
+src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_preview_pdf_route.py
+src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/preview-pdf)
 src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,todo,

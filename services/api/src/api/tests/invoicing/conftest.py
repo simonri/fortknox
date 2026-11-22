@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
+from api.common.api_schemas import invoices as invoice_schemas
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
@@ -48,6 +49,9 @@ def mask_personnummer(personnummer: str) -> str:
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in vat_fakes.FAKES.items():
     fake_if_stubbed(monkeypatch, vat_service, name, fake)
+  # The invoice schemas import the country helpers by name (the delivery_country transform).
+  for name in ("normalize_country_code", "is_assigned_country_code"):
+    fake_if_stubbed(monkeypatch, invoice_schemas, name, vat_fakes.FAKES[name])
   for name, fake in vat_fakes.SALARY_FAKES.items():
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
   for name, fake in vat_fakes.LUHN_FAKES.items():
@@ -179,3 +183,62 @@ async def refuse(session: AsyncSession, table: str, when: str = "INSERT OR UPDAT
   finally:
     await session.execute(text(f"DROP TRIGGER {name} ON {table}"))
     await session.execute(text(f"DROP FUNCTION {name}()"))
+
+
+class RenderSpy:
+  """The TS tests' mocks of react-pdf's renderToBuffer and of InvoicePDF: the template's props are recorded and the
+  bytes are `pdf-bytes`, or the render raises `fail`. Everything before the template (the payee, the branding, the QR
+  code) is the real render_invoice_pdf_buffer; the template itself has its own text parity (tests/parity/invoicing)."""
+
+  def __init__(self) -> None:
+    self.calls: list[Any] = []
+    self.fail: Exception | None = None
+    self.buffer = b"pdf-bytes"
+
+  def __call__(self, props: Any) -> bytes:
+    self.calls.append(props)
+    if self.fail is not None:
+      raise self.fail
+    return self.buffer
+
+  @property
+  def last(self) -> Any:
+    assert self.calls, "InvoicePDF was not called"
+    return self.calls[-1]
+
+
+class FakeEmailService:
+  """The TS tests' mocked getEmailService(): `configured` answers isConfigured(), every sendEmail is recorded and
+  answered with `result`."""
+
+  def __init__(self) -> None:
+    from api.mailer.service import SendEmailResult
+
+    self.configured = True
+    self.sent: list[Any] = []
+    self.result = SendEmailResult(success=True, message_id="msg-1", provider="resend")
+
+  def is_configured(self) -> bool:
+    return self.configured
+
+  async def send_email(self, options: Any) -> Any:
+    self.sent.append(options)
+    return self.result
+
+
+@pytest.fixture
+def email_service(monkeypatch: pytest.MonkeyPatch) -> FakeEmailService:
+  from api.mailer import service as mailer_service
+
+  fake = FakeEmailService()
+  monkeypatch.setattr(mailer_service, "_email_service", fake)
+  return fake
+
+
+@pytest.fixture
+def render_spy(monkeypatch: pytest.MonkeyPatch) -> RenderSpy:
+  from api.invoices import pdf_template
+
+  spy = RenderSpy()
+  monkeypatch.setattr(pdf_template, "render_invoice_pdf_document", spy)
+  return spy

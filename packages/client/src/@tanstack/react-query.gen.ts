@@ -158,6 +158,7 @@ import {
   getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
+  getInvoicePdf,
   getInvoiceRotRut,
   getJournalEntry,
   getMcpConnector,
@@ -268,6 +269,7 @@ import {
   postHeartbeat,
   postSessionGate,
   previewInvoiceEmail,
+  previewInvoicePdf,
   previewNextInvoiceNumber,
   promote,
   promoteUndo,
@@ -310,6 +312,7 @@ import {
   searchCompanies,
   searchDocuments,
   selectCompany,
+  sendPaymentConfirmation,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -605,6 +608,8 @@ import type {
   GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
+  GetInvoicePdfData,
+  GetInvoicePdfError,
   GetInvoiceRotRutData,
   GetInvoiceRotRutError,
   GetJournalEntryData,
@@ -755,6 +760,7 @@ import type {
   PostHeartbeatData,
   PostSessionGateData,
   PreviewInvoiceEmailData,
+  PreviewInvoicePdfData,
   PreviewNextInvoiceNumberData,
   PromoteData,
   PromoteUndoData,
@@ -821,6 +827,8 @@ import type {
   SearchCompaniesData,
   SearchDocumentsData,
   SelectCompanyData,
+  SendPaymentConfirmationData,
+  SendPaymentConfirmationError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -10438,6 +10446,96 @@ export const markInvoicePaidMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await markInvoicePaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getInvoicePdfQueryKey = (options: Options<GetInvoicePdfData>) =>
+  createQueryKey("getInvoicePdf", options);
+
+/**
+ * Download an invoice as PDF
+ *
+ * The invoice re-rendered from today's rows. `?disposition=inline` serves it for in-browser review (anything else
+ * downloads it), `?variant=paid` asks for the betalningsbekräftelse (refused unless the faktura is fully paid) and
+ * `?probe=1` answers 204 without rendering once every refusal has been checked.
+ */
+export const getInvoicePdfOptions = (options: Options<GetInvoicePdfData>) =>
+  queryOptions<
+    unknown,
+    GetInvoicePdfError,
+    unknown,
+    ReturnType<typeof getInvoicePdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoicePdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoicePdfQueryKey(options),
+  });
+
+/**
+ * Render an invoice draft as PDF
+ *
+ * The editor's draft (InvoicePreviewSchema) as the PDF it becomes, inline, without saving anything. Headers:
+ * X-Invoice-Page-Count, X-Invoice-Qr (the code it carries or none:<reason>), X-Invoice-Missing (customer, rows,
+ * payee; absent when nothing is missing) and, on a foreign currency, X-Invoice-Exchange-Rate(-Date).
+ */
+export const previewInvoicePdfMutation = (
+  options?: Partial<Options<PreviewInvoicePdfData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewInvoicePdfData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewInvoicePdfData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewInvoicePdf({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Email the betalningsbekräftelse of a paid invoice
+ *
+ * The paid re-render (BETALD stamp, no pay-again QR) attached to a short confirmation mail. Nothing is written:
+ * the invoice, its verifikat and its delivery history are untouched; the send is logged.
+ */
+export const sendPaymentConfirmationMutation = (
+  options?: Partial<Options<SendPaymentConfirmationData>>,
+): UseMutationOptions<
+  unknown,
+  SendPaymentConfirmationError,
+  Options<SendPaymentConfirmationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendPaymentConfirmationError,
+    Options<SendPaymentConfirmationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendPaymentConfirmation({
         ...options,
         ...fnOptions,
         throwOnError: true,

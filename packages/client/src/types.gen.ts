@@ -7561,6 +7561,77 @@ export type MarkInvoicePaidResponses = {
   200: unknown;
 };
 
+export type GetInvoicePdfData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/pdf";
+};
+
+export type GetInvoicePdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetInvoicePdfError = GetInvoicePdfErrors[keyof GetInvoicePdfErrors];
+
+export type GetInvoicePdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewInvoicePdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/preview-pdf";
+};
+
+export type PreviewInvoicePdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SendPaymentConfirmationData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/send-payment-confirmation";
+};
+
+export type SendPaymentConfirmationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SendPaymentConfirmationError =
+  SendPaymentConfirmationErrors[keyof SendPaymentConfirmationErrors];
+
+export type SendPaymentConfirmationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DownloadPeppolXmlData = {
   body?: never;
   path: {

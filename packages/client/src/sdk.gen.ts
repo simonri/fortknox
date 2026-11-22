@@ -393,6 +393,9 @@ import type {
   GetHeartbeatResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
+  GetInvoicePdfData,
+  GetInvoicePdfErrors,
+  GetInvoicePdfResponses,
   GetInvoiceRotRutData,
   GetInvoiceRotRutErrors,
   GetInvoiceRotRutResponses,
@@ -649,6 +652,8 @@ import type {
   PostSessionGateResponses,
   PreviewInvoiceEmailData,
   PreviewInvoiceEmailResponses,
+  PreviewInvoicePdfData,
+  PreviewInvoicePdfResponses,
   PreviewNextInvoiceNumberData,
   PreviewNextInvoiceNumberResponses,
   PromoteData,
@@ -757,6 +762,9 @@ import type {
   SearchDocumentsResponses,
   SelectCompanyData,
   SelectCompanyResponses,
+  SendPaymentConfirmationData,
+  SendPaymentConfirmationErrors,
+  SendPaymentConfirmationResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -7160,6 +7168,69 @@ export const markInvoicePaid = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/mark-paid",
+    ...options,
+  });
+
+/**
+ * Download an invoice as PDF
+ *
+ * The invoice re-rendered from today's rows. `?disposition=inline` serves it for in-browser review (anything else
+ * downloads it), `?variant=paid` asks for the betalningsbekräftelse (refused unless the faktura is fully paid) and
+ * `?probe=1` answers 204 without rendering once every refusal has been checked.
+ */
+export const getInvoicePdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoicePdfData, ThrowOnError>,
+): RequestResult<GetInvoicePdfResponses, GetInvoicePdfErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetInvoicePdfResponses,
+    GetInvoicePdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/pdf",
+    ...options,
+  });
+
+/**
+ * Render an invoice draft as PDF
+ *
+ * The editor's draft (InvoicePreviewSchema) as the PDF it becomes, inline, without saving anything. Headers:
+ * X-Invoice-Page-Count, X-Invoice-Qr (the code it carries or none:<reason>), X-Invoice-Missing (customer, rows,
+ * payee; absent when nothing is missing) and, on a foreign currency, X-Invoice-Exchange-Rate(-Date).
+ */
+export const previewInvoicePdf = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewInvoicePdfData, ThrowOnError>,
+): RequestResult<PreviewInvoicePdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewInvoicePdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/preview-pdf",
+    ...options,
+  });
+
+/**
+ * Email the betalningsbekräftelse of a paid invoice
+ *
+ * The paid re-render (BETALD stamp, no pay-again QR) attached to a short confirmation mail. Nothing is written:
+ * the invoice, its verifikat and its delivery history are untouched; the send is logged.
+ */
+export const sendPaymentConfirmation = <ThrowOnError extends boolean = false>(
+  options: Options<SendPaymentConfirmationData, ThrowOnError>,
+): RequestResult<
+  SendPaymentConfirmationResponses,
+  SendPaymentConfirmationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SendPaymentConfirmationResponses,
+    SendPaymentConfirmationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/send-payment-confirmation",
     ...options,
   });
 

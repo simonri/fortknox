@@ -242,3 +242,15 @@ files,src/lib/invoices/unit-labels.ts,done,services/api/src/api/invoices/pdf_par
 files,src/lib/invoices/font-files.ts,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
 stubs,api.invoices.service.detect_invoice_font_file_format,done,ported by invoicing.api.01 (font-files.ts)
 stubs,api.invoices.service.get_invoice_font_content_type,done,ported by invoicing.api.01 (font-files.ts)
+files,src/app/api/invoices/[id]/pdf/route.ts,done,services/api/src/api/invoices/pdf_endpoints.py (GET /invoices/{invoice_id}/pdf)
+files,src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_route.py
+routes,src/app/api/invoices/[id]/pdf/route.ts,done,GET /invoices/{invoice_id}/pdf
+tests,src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,done,cases 18/18 (test_pdf_route.py; the template is a spy there and pinned by tests/parity/invoicing/test_parity_invoice_pdf.py)
+files,src/app/api/invoices/preview-pdf/route.ts,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/preview-pdf)
+files,src/app/api/invoices/preview-pdf/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_preview_pdf_route.py
+routes,src/app/api/invoices/preview-pdf/route.ts,done,POST /invoices/preview-pdf
+tests,src/app/api/invoices/preview-pdf/__tests__/route.test.ts,done,cases 44/44 (test_preview_pdf_route.py)
+files,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/{invoice_id}/send-payment-confirmation)
+files,src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_send_payment_confirmation_route.py
+routes,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,done,POST /invoices/{invoice_id}/send-payment-confirmation
+tests,src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,done,cases 12/12 (test_send_payment_confirmation_route.py)
