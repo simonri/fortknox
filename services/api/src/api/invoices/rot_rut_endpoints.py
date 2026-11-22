@@ -18,12 +18,15 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.common.api_schemas.invoices import RotRutRequestPatchSchema
+from api.common.api_schemas.invoices import RotRutBeslutFileSchema, RotRutLinkVoucherSchema, RotRutRequestPatchSchema
 from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.invoices.endpoints import router
+from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
+from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
 from api.invoices.rot_rut_rules import is_deduction_type
 from api.invoices.rows import select_one
 
@@ -191,3 +194,82 @@ async def patch_payout_request(request: Request, ctx: RouteContext, request_id: 
           ctx.log.warning("failed to mirror decided_amount onto item", itemId=str(item.id), message=pg_error_message(e))
 
   return _json({"data": pg_row(updated)})
+
+
+@router.get("/rot-rut/payout-requests/{request_id}/link-voucher", summary="Verifikat a ROT/RUT payout request could be linked to", response_model=None)
+@with_route_context("rot_rut.requests.link_voucher_candidates")
+async def list_link_voucher_candidates(ctx: RouteContext, request_id: str) -> Response:
+  """Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
+  another begäran."""
+  try:
+    async with ctx.session.begin_nested():
+      payout_request = await select_one(
+        ctx.session,
+        "SELECT id, created_at FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
+        {"c": str(ctx.company_id), "id": request_id},
+      )
+  except DBAPIError as e:
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  if payout_request is None:
+    return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+
+  try:
+    async with ctx.session.begin_nested():
+      data = await list_rot_rut_payout_voucher_candidates(ctx.session, ctx.company_id, str(payout_request["created_at"])[:10])
+  except DBAPIError as e:
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return _json({"data": data})
+
+
+@router.post("/rot-rut/payout-requests/{request_id}/link-voucher", summary="Link a ROT/RUT payout request to an existing verifikat", response_model=None)
+@with_route_context("rot_rut.requests.link_voucher", require_write=True)
+async def link_voucher(request: Request, ctx: RouteContext, request_id: str) -> Response:
+  """Links the begäran (and any request_ids the same transfer paid) to a payout verifikat that already exists. Books
+  nothing; dry_run checks without writing."""
+  try:
+    input_ = zod_output(await validate_body(request, RotRutLinkVoucherSchema))
+  except ValidationFailed as failed:
+    return failed.response
+
+  outcome = await link_rot_rut_payout_voucher(
+    ctx.session,
+    ctx.company_id,
+    request_ids=list(dict.fromkeys([request_id, *(input_.get("request_ids") or [])])),
+    journal_entry_id=input_["journal_entry_id"],
+    dry_run=input_.get("dry_run", False),
+  )
+  if not outcome["ok"]:
+    if outcome["kind"] == "code":
+      details = jsonable_encoder(outcome["details"]) if "details" in outcome else UNDEFINED
+      return error_response_from_code(outcome["code"], ctx.log, request_id=ctx.request_id, details=details)
+    ctx.log.error("rot/rut payout voucher link failed", error=repr(outcome["error"]))
+    return error_response(outcome["error"], ctx.log, request_id=ctx.request_id)
+
+  result = outcome["result"]
+  if not result["dry_run"]:
+    ctx.log.info(
+      "rot/rut payout voucher linked",
+      userId=str(ctx.user.id),
+      payoutRequestId=request_id,
+      journalEntryId=input_["journal_entry_id"],
+      alreadyLinked=result["already_linked"],
+    )
+  return _json({"data": result})
+
+
+@router.post("/rot-rut/beslut/import", summary="Import Skatteverkets ROT/RUT beslutsfil", response_model=None)
+@with_route_context("rot_rut.beslut.import", require_write=True)
+async def import_beslut(request: Request, ctx: RouteContext) -> Response:
+  """Record godkänt belopp from the beslutsfil on the matching payout requests. Matching is exact-only and each beslut
+  applies all-or-nothing; unmatched beslut are reported per entry. Booking the payout stays with settle."""
+  try:
+    file = zod_output(await validate_body(request, RotRutBeslutFileSchema))
+  except ValidationFailed as failed:
+    return failed.response
+
+  result = await import_rot_rut_beslut_file(ctx.session, ctx.company_id, file)
+  if not result["ok"]:
+    return error_response_from_code(result["code"], ctx.log, request_id=ctx.request_id)
+
+  ctx.log.info("rot/rut beslutsfil imported", imported=result["imported"], alreadyImported=result["already_imported"], errors=result["errors"])
+  return _json({"data": result})
