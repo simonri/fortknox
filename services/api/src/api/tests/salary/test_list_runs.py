@@ -30,7 +30,7 @@ _ISO = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$"
 
 
 def _encode(r: dict[str, Any] | None) -> str | None:
-  return base64.urlsafe_b64encode(json.dumps({"ts": r["created_at"], "id": r["id"]}).encode()).decode().rstrip("=") if r else None
+  return base64.urlsafe_b64encode(json.dumps({"ts": r["created_at"], "id": r["id"]}, separators=(",", ":")).encode()).decode().rstrip("=") if r else None
 
 
 def _decode(cursor: str | None) -> dict[str, str] | None:
@@ -115,7 +115,7 @@ class TestListSalaryRuns:
         await insert_run(session, company, user.id, period_year=year, period_month=month)
     full = await list_salary_runs(session, company)
     assert len(full["data"]["runs"]) == 50
-    assert full["data"]["next_cursor"] == _encode(full["data"]["runs"][-1])
+    assert full["data"]["next_cursor"] == public_v1.encode_default_cursor(full["data"]["runs"][-1])
 
   async def test_trims_to_the_page_and_points_next_cursor_at_its_last_row_when_more_remain(self, session: AsyncSession, user: User, company: UUID) -> None:
     ids = [await _run(session, company, user, n) for n in (1, 2, 3)]
@@ -124,7 +124,7 @@ class TestListSalaryRuns:
 
     assert result["ok"] is True
     assert _ids(result) == [str(ids[0]), str(ids[1])]
-    assert result["data"]["next_cursor"] == _encode(result["data"]["runs"][1])
+    assert result["data"]["next_cursor"] == public_v1.encode_default_cursor(result["data"]["runs"][1])
 
   async def test_continues_after_the_cursor_with_a_strict_keyset_predicate(self, session: AsyncSession, user: User, company: UUID) -> None:
     ids = [await _run(session, company, user, n) for n in (1, 2, 3)]
@@ -136,7 +136,7 @@ class TestListSalaryRuns:
     assert {r["id"] for r in second_ts_rows} == {str(ids[1]), *map(str, twins)}
 
     cursor_row = second_ts_rows[1]
-    result = await list_salary_runs(session, company, cursor=_encode(cursor_row), limit=10)
+    result = await list_salary_runs(session, company, cursor=public_v1.encode_default_cursor(cursor_row), limit=10)
 
     expected = [r["id"] for r in second_ts_rows[2:]] + [str(ids[2])]
     assert _ids(result) == expected
