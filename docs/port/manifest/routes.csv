@@ -474,11 +474,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,44,todo,
 /api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,todo,
 /api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,38,todo,
-/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,51,todo,
-/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,yes,24,todo,
-/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,yes,89,todo,
-/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,yes,24,todo,
-/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,todo,
+/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,51,done,POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
+/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,yes,24,done,POST /sales-orders/{order_id}/deliver
+/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,yes,89,done,GET/PATCH/DELETE /sales-orders/{order_id}
+/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,yes,24,done,POST /sales-orders/{order_id}/transition
+/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,done,GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,104,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,yes,1109,todo,
 /api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}

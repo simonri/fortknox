@@ -89,9 +89,11 @@ import {
   createDimensionValue,
   createFiscalPeriod,
   createInvoice,
+  createInvoiceFromOrder,
   createJournalEntry,
   createLink,
   createLinks,
+  createOrder,
   createSignoff,
   createSupplier,
   createTransaction,
@@ -119,8 +121,10 @@ import {
   deleteJournalEntry,
   deleteLink,
   deleteLogo,
+  deleteOrder,
   deleteSupplier,
   deleteTransaction,
+  deliverOrder,
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
@@ -166,6 +170,7 @@ import {
   getJournalEntry,
   getMcpConnector,
   getMe,
+  getOrder,
   getPeppol,
   getPreferences,
   getRegister,
@@ -224,6 +229,7 @@ import {
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listRules,
+  listSalesOrders,
   listSignoffs,
   listSuppliers,
   listTeamMembers,
@@ -342,6 +348,7 @@ import {
   transactionsPendingRows,
   transactionsPotentialMatches,
   transactionUnderlag,
+  transitionOrder,
   uncategorizeTransaction,
   underlagStatusReads,
   unhideBookingTemplate,
@@ -364,6 +371,7 @@ import {
   updateJournalEntry,
   updateJournalEntryNotes,
   updateMe,
+  updateOrder,
   updateSettings,
   updateSupplier,
   updateTeamMemberRole,
@@ -501,11 +509,14 @@ import type {
   CreateDimensionValueError,
   CreateFiscalPeriodData,
   CreateInvoiceData,
+  CreateInvoiceFromOrderData,
+  CreateInvoiceFromOrderError,
   CreateJournalEntryData,
   CreateLinkData,
   CreateLinkError,
   CreateLinksData,
   CreateLinksError,
+  CreateOrderData,
   CreateSignoffData,
   CreateSignoffError,
   CreateSupplierData,
@@ -548,10 +559,14 @@ import type {
   DeleteLinkData,
   DeleteLinkError,
   DeleteLogoData,
+  DeleteOrderData,
+  DeleteOrderError,
   DeleteSupplierData,
   DeleteSupplierError,
   DeleteTransactionData,
   DeleteTransactionError,
+  DeliverOrderData,
+  DeliverOrderError,
   DepreciationCommitData,
   DepreciationCommitError,
   DepreciationPreviewData,
@@ -627,6 +642,8 @@ import type {
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  GetOrderData,
+  GetOrderError,
   GetPeppolData,
   GetPreferencesData,
   GetRegisterData,
@@ -703,6 +720,7 @@ import type {
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
   ListRulesData,
+  ListSalesOrdersData,
   ListSignoffsData,
   ListSignoffsError,
   ListSuppliersData,
@@ -874,6 +892,8 @@ import type {
   TransactionsPotentialMatchesData,
   TransactionUnderlagData,
   TransactionUnderlagError,
+  TransitionOrderData,
+  TransitionOrderError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
   UnderlagStatusReadsData,
@@ -916,6 +936,8 @@ import type {
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
+  UpdateOrderData,
+  UpdateOrderError,
   UpdateSettingsData,
   UpdateSupplierData,
   UpdateSupplierError,
@@ -10807,6 +10829,218 @@ export const previewInvoiceEmailMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await previewInvoiceEmail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSalesOrdersQueryKey = (
+  options?: Options<ListSalesOrdersData>,
+) => createQueryKey("listSalesOrders", options);
+
+/**
+ * List sales orders
+ *
+ * The company's kundorder with customer, lines and the derived delivery/invoicing progress. Filters: status,
+ * customer_id, q (order number; customer names are matched client-side over the embedded customer).
+ */
+export const listSalesOrdersOptions = (
+  options?: Options<ListSalesOrdersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSalesOrdersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSalesOrders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSalesOrdersQueryKey(options),
+  });
+
+/**
+ * Create a sales order
+ */
+export const createOrderMutation = (
+  options?: Partial<Options<CreateOrderData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a draft or cancelled sales order
+ *
+ * Orders never book and carry no sequence obligation, so nothing is lost; the RESTRICT FKs make a linked order
+ * undeletable at the DB level regardless.
+ */
+export const deleteOrderMutation = (
+  options?: Partial<Options<DeleteOrderData>>,
+): UseMutationOptions<unknown, DeleteOrderError, Options<DeleteOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteOrderError,
+    Options<DeleteOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getOrderQueryKey = (options: Options<GetOrderData>) =>
+  createQueryKey("getOrder", options);
+
+/**
+ * Get a sales order
+ */
+export const getOrderOptions = (options: Options<GetOrderData>) =>
+  queryOptions<
+    unknown,
+    GetOrderError,
+    unknown,
+    ReturnType<typeof getOrderQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOrder({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOrderQueryKey(options),
+  });
+
+/**
+ * Update a sales order
+ */
+export const updateOrderMutation = (
+  options?: Partial<Options<UpdateOrderData>>,
+): UseMutationOptions<unknown, UpdateOrderError, Options<UpdateOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateOrderError,
+    Options<UpdateOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirm, cancel or reopen a sales order
+ */
+export const transitionOrderMutation = (
+  options?: Partial<Options<TransitionOrderData>>,
+): UseMutationOptions<
+  unknown,
+  TransitionOrderError,
+  Options<TransitionOrderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    TransitionOrderError,
+    Options<TransitionOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await transitionOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register delivered quantities
+ */
+export const deliverOrderMutation = (
+  options?: Partial<Options<DeliverOrderData>>,
+): UseMutationOptions<
+  unknown,
+  DeliverOrderError,
+  Options<DeliverOrderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeliverOrderError,
+    Options<DeliverOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deliverOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a draft invoice from a sales order
+ *
+ * An unnumbered DRAFT kundfaktura for the picked (or remaining / delivered) order lines. The user reviews and sends it
+ * through the normal invoice flow, which books it. Partial invoicing is the point: call again for the rest.
+ */
+export const createInvoiceFromOrderMutation = (
+  options?: Partial<Options<CreateInvoiceFromOrderData>>,
+): UseMutationOptions<
+  unknown,
+  CreateInvoiceFromOrderError,
+  Options<CreateInvoiceFromOrderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateInvoiceFromOrderError,
+    Options<CreateInvoiceFromOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createInvoiceFromOrder({
         ...options,
         ...fnOptions,
         throwOnError: true,

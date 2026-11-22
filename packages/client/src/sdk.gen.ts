@@ -211,6 +211,9 @@ import type {
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
   CreateInvoiceData,
+  CreateInvoiceFromOrderData,
+  CreateInvoiceFromOrderErrors,
+  CreateInvoiceFromOrderResponses,
   CreateInvoiceResponses,
   CreateJournalEntryData,
   CreateJournalEntryResponses,
@@ -220,6 +223,8 @@ import type {
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
+  CreateOrderData,
+  CreateOrderResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -289,12 +294,18 @@ import type {
   DeleteLinkResponses,
   DeleteLogoData,
   DeleteLogoResponses,
+  DeleteOrderData,
+  DeleteOrderErrors,
+  DeleteOrderResponses,
   DeleteSupplierData,
   DeleteSupplierErrors,
   DeleteSupplierResponses,
   DeleteTransactionData,
   DeleteTransactionErrors,
   DeleteTransactionResponses,
+  DeliverOrderData,
+  DeliverOrderErrors,
+  DeliverOrderResponses,
   DepreciationCommitData,
   DepreciationCommitErrors,
   DepreciationCommitResponses,
@@ -413,6 +424,9 @@ import type {
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetOrderData,
+  GetOrderErrors,
+  GetOrderResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -546,6 +560,8 @@ import type {
   ListPeppolFailedInvoicesResponses,
   ListRulesData,
   ListRulesResponses,
+  ListSalesOrdersData,
+  ListSalesOrdersResponses,
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
@@ -834,6 +850,9 @@ import type {
   TransactionUnderlagData,
   TransactionUnderlagErrors,
   TransactionUnderlagResponses,
+  TransitionOrderData,
+  TransitionOrderErrors,
+  TransitionOrderResponses,
   UncategorizeTransactionData,
   UncategorizeTransactionErrors,
   UncategorizeTransactionResponses,
@@ -897,6 +916,9 @@ import type {
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
+  UpdateOrderData,
+  UpdateOrderErrors,
+  UpdateOrderResponses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateSupplierData,
@@ -7425,6 +7447,149 @@ export const previewInvoiceEmail = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/preview-email",
+    ...options,
+  });
+
+/**
+ * List sales orders
+ *
+ * The company's kundorder with customer, lines and the derived delivery/invoicing progress. Filters: status,
+ * customer_id, q (order number; customer names are matched client-side over the embedded customer).
+ */
+export const listSalesOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSalesOrdersData, ThrowOnError>,
+): RequestResult<ListSalesOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSalesOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders",
+    ...options,
+  });
+
+/**
+ * Create a sales order
+ */
+export const createOrder = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateOrderData, ThrowOnError>,
+): RequestResult<CreateOrderResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateOrderResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/sales-orders",
+      ...options,
+    },
+  );
+
+/**
+ * Delete a draft or cancelled sales order
+ *
+ * Orders never book and carry no sequence obligation, so nothing is lost; the RESTRICT FKs make a linked order
+ * undeletable at the DB level regardless.
+ */
+export const deleteOrder = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteOrderData, ThrowOnError>,
+): RequestResult<DeleteOrderResponses, DeleteOrderErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteOrderResponses,
+    DeleteOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}",
+    ...options,
+  });
+
+/**
+ * Get a sales order
+ */
+export const getOrder = <ThrowOnError extends boolean = false>(
+  options: Options<GetOrderData, ThrowOnError>,
+): RequestResult<GetOrderResponses, GetOrderErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetOrderResponses,
+    GetOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}",
+    ...options,
+  });
+
+/**
+ * Update a sales order
+ */
+export const updateOrder = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateOrderData, ThrowOnError>,
+): RequestResult<UpdateOrderResponses, UpdateOrderErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateOrderResponses,
+    UpdateOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}",
+    ...options,
+  });
+
+/**
+ * Confirm, cancel or reopen a sales order
+ */
+export const transitionOrder = <ThrowOnError extends boolean = false>(
+  options: Options<TransitionOrderData, ThrowOnError>,
+): RequestResult<
+  TransitionOrderResponses,
+  TransitionOrderErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TransitionOrderResponses,
+    TransitionOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}/transition",
+    ...options,
+  });
+
+/**
+ * Register delivered quantities
+ */
+export const deliverOrder = <ThrowOnError extends boolean = false>(
+  options: Options<DeliverOrderData, ThrowOnError>,
+): RequestResult<DeliverOrderResponses, DeliverOrderErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    DeliverOrderResponses,
+    DeliverOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}/deliver",
+    ...options,
+  });
+
+/**
+ * Create a draft invoice from a sales order
+ *
+ * An unnumbered DRAFT kundfaktura for the picked (or remaining / delivered) order lines. The user reviews and sends it
+ * through the normal invoice flow, which books it. Partial invoicing is the point: call again for the rest.
+ */
+export const createInvoiceFromOrder = <ThrowOnError extends boolean = false>(
+  options: Options<CreateInvoiceFromOrderData, ThrowOnError>,
+): RequestResult<
+  CreateInvoiceFromOrderResponses,
+  CreateInvoiceFromOrderErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateInvoiceFromOrderResponses,
+    CreateInvoiceFromOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/sales-orders/{order_id}/create-invoice",
     ...options,
   });
 

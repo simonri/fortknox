@@ -1068,16 +1068,16 @@ src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,api,91,salar
 src/app/api/salary/tax-tables/kommuner/route.ts,route,api,44,salary,salary.api.02,todo,
 src/app/api/salary/tax-tables/lookup/route.ts,route,api,35,salary,salary.api.02,todo,
 src/app/api/salary/tax-tables/status/route.ts,route,api,38,salary,salary.api.02,todo,
-src/app/api/sales-orders/[id]/create-invoice/route.ts,route,api,51,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/[id]/deliver/route.ts,route,api,24,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/[id]/route.ts,route,api,89,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/[id]/transition/route.ts,route,api,24,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,api,208,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/__tests__/deliver.test.ts,test,api,159,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/__tests__/id-route.test.ts,test,api,306,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/__tests__/route.test.ts,test,api,199,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/__tests__/transition.test.ts,test,api,126,invoicing,invoicing.api.02,todo,
-src/app/api/sales-orders/route.ts,route,api,62,invoicing,invoicing.api.02,todo,
+src/app/api/sales-orders/[id]/create-invoice/route.ts,route,api,51,invoicing,invoicing.api.02,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/create-invoice)
+src/app/api/sales-orders/[id]/deliver/route.ts,route,api,24,invoicing,invoicing.api.02,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/deliver)
+src/app/api/sales-orders/[id]/route.ts,route,api,89,invoicing,invoicing.api.02,done,services/api/src/api/sales_orders/endpoints.py (GET/PATCH/DELETE /sales-orders/{order_id})
+src/app/api/sales-orders/[id]/transition/route.ts,route,api,24,invoicing,invoicing.api.02,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/transition)
+src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,api,208,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+src/app/api/sales-orders/__tests__/deliver.test.ts,test,api,159,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+src/app/api/sales-orders/__tests__/id-route.test.ts,test,api,306,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+src/app/api/sales-orders/__tests__/route.test.ts,test,api,199,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+src/app/api/sales-orders/__tests__/transition.test.ts,test,api,126,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+src/app/api/sales-orders/route.ts,route,api,62,invoicing,invoicing.api.02,done,services/api/src/api/sales_orders/endpoints.py (GET/POST /sales-orders)
 src/app/api/sandbox/cleanup/cron/__tests__/route.test.ts,test,api,199,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/cleanup/cron/route.ts,route,api,104,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/__tests__/articles.test.ts,test,api,96,onboarding,onboarding.api.01,todo,
@@ -5652,15 +5652,15 @@ src/lib/sales-orders/__tests__/result.test.ts,test,api,83,invoicing,invoicing.ap
 src/lib/sales-orders/__tests__/transitions.test.ts,test,api,173,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/write.test.ts,test,api,512,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/convert-to-sales-order.ts,lib,api,167,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/convert.py (ported early by invoicing.api.01)
-src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02)
 src/lib/sales-orders/ensure-order-number.ts,lib,api,24,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
 src/lib/sales-orders/lines.ts,lib,api,116,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/lines.py (ported early by invoicing.api.01)
 src/lib/sales-orders/load.ts,lib,api,62,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/load.py (ported early by invoicing.api.01)
 src/lib/sales-orders/progress.ts,lib,api,71,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/progress.py (ported early by invoicing.api.01)
-src/lib/sales-orders/register-delivery.ts,lib,api,94,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/register-delivery.ts,lib,api,94,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/register_delivery.py (ported early by invoicing.api.02)
 src/lib/sales-orders/respond.ts,lib,api,15,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
 src/lib/sales-orders/result.ts,lib,api,51,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py (ported early by invoicing.api.01)
-src/lib/sales-orders/transitions.ts,lib,api,73,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/transitions.ts,lib,api,73,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/transitions.py (ported early by invoicing.api.02)
 src/lib/sales-orders/write.ts,lib,api,287,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/write.py (ported early by invoicing.api.01)
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,api,36,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,api,59,onboarding,onboarding.api.02,todo,

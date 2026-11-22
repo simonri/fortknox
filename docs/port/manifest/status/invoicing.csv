@@ -315,3 +315,26 @@ routes,src/app/api/invoices/route.ts,done,GET /invoices; POST /invoices (emits i
 files,src/app/api/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoices_collection_route.py
 tests,src/app/api/invoices/__tests__/route.test.ts,done,cases 30/30 (test_invoices_collection_route.py; the builder and numbering run for real; the GET's DB error is a uuid cast refusal)
 files,src/lib/invoices/invoice-register-coverage.ts,done,services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02)
+files,src/app/api/sales-orders/route.ts,done,services/api/src/api/sales_orders/endpoints.py (GET/POST /sales-orders)
+routes,src/app/api/sales-orders/route.ts,done,GET /sales-orders; POST /sales-orders
+files,src/app/api/sales-orders/[id]/route.ts,done,services/api/src/api/sales_orders/endpoints.py (GET/PATCH/DELETE /sales-orders/{order_id})
+routes,src/app/api/sales-orders/[id]/route.ts,done,GET/PATCH/DELETE /sales-orders/{order_id}
+files,src/app/api/sales-orders/[id]/transition/route.ts,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/transition)
+routes,src/app/api/sales-orders/[id]/transition/route.ts,done,POST /sales-orders/{order_id}/transition
+files,src/app/api/sales-orders/[id]/deliver/route.ts,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/deliver)
+routes,src/app/api/sales-orders/[id]/deliver/route.ts,done,POST /sales-orders/{order_id}/deliver
+files,src/app/api/sales-orders/[id]/create-invoice/route.ts,done,services/api/src/api/sales_orders/endpoints.py (POST /sales-orders/{order_id}/create-invoice)
+routes,src/app/api/sales-orders/[id]/create-invoice/route.ts,done,POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
+files,src/app/api/sales-orders/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+tests,src/app/api/sales-orders/__tests__/route.test.ts,done,cases 12/12 (test_sales_order_routes.py TestList/TestCreate)
+files,src/app/api/sales-orders/__tests__/id-route.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+tests,src/app/api/sales-orders/__tests__/id-route.test.ts,done,cases 18/18 (test_sales_order_routes.py TestGet/TestPatch/TestDelete; the FK refusals are real cancelled invoices still linked)
+files,src/app/api/sales-orders/__tests__/create-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+tests,src/app/api/sales-orders/__tests__/create-invoice.test.ts,done,cases 10/10 (test_sales_order_routes.py TestCreateInvoice; the mocked builder is the real one; the over-invoice trigger fires on a competing invoice)
+files,src/app/api/sales-orders/__tests__/deliver.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+tests,src/app/api/sales-orders/__tests__/deliver.test.ts,done,cases 9/9 (test_sales_order_routes.py TestDeliver)
+files,src/app/api/sales-orders/__tests__/transition.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_routes.py
+tests,src/app/api/sales-orders/__tests__/transition.test.ts,done,cases 8/8 (test_sales_order_routes.py TestTransition)
+files,src/lib/sales-orders/transitions.ts,done,services/api/src/api/sales_orders/transitions.py (ported early by invoicing.api.02)
+files,src/lib/sales-orders/register-delivery.ts,done,services/api/src/api/sales_orders/register_delivery.py (ported early by invoicing.api.02)
+files,src/lib/sales-orders/create-invoice-from-order.ts,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02)

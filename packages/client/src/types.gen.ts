@@ -7833,6 +7833,204 @@ export type PreviewInvoiceEmailResponses = {
   200: unknown;
 };
 
+export type ListSalesOrdersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/sales-orders";
+};
+
+export type ListSalesOrdersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateOrderData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/sales-orders";
+};
+
+export type CreateOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}";
+};
+
+export type DeleteOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteOrderError = DeleteOrderErrors[keyof DeleteOrderErrors];
+
+export type DeleteOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}";
+};
+
+export type GetOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetOrderError = GetOrderErrors[keyof GetOrderErrors];
+
+export type GetOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}";
+};
+
+export type UpdateOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateOrderError = UpdateOrderErrors[keyof UpdateOrderErrors];
+
+export type UpdateOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransitionOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}/transition";
+};
+
+export type TransitionOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TransitionOrderError =
+  TransitionOrderErrors[keyof TransitionOrderErrors];
+
+export type TransitionOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeliverOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}/deliver";
+};
+
+export type DeliverOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeliverOrderError = DeliverOrderErrors[keyof DeliverOrderErrors];
+
+export type DeliverOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateInvoiceFromOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/sales-orders/{order_id}/create-invoice";
+};
+
+export type CreateInvoiceFromOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateInvoiceFromOrderError =
+  CreateInvoiceFromOrderErrors[keyof CreateInvoiceFromOrderErrors];
+
+export type CreateInvoiceFromOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

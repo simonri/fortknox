@@ -410,11 +410,11 @@ src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,todo,
 src/app/api/salary/runs/__tests__/route.test.ts,test,salary,12,342,todo,
 src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,salary,4,91,todo,
-src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,invoicing,10,208,todo,
-src/app/api/sales-orders/__tests__/deliver.test.ts,test,invoicing,9,159,todo,
-src/app/api/sales-orders/__tests__/id-route.test.ts,test,invoicing,19,306,todo,
-src/app/api/sales-orders/__tests__/route.test.ts,test,invoicing,12,199,todo,
-src/app/api/sales-orders/__tests__/transition.test.ts,test,invoicing,8,126,todo,
+src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,invoicing,10,208,done,cases 10/10 (test_sales_order_routes.py TestCreateInvoice; the mocked builder is the real one; the over-invoice trigger fires on a competing invoice)
+src/app/api/sales-orders/__tests__/deliver.test.ts,test,invoicing,9,159,done,cases 9/9 (test_sales_order_routes.py TestDeliver)
+src/app/api/sales-orders/__tests__/id-route.test.ts,test,invoicing,19,306,done,cases 18/18 (test_sales_order_routes.py TestGet/TestPatch/TestDelete; the FK refusals are real cancelled invoices still linked)
+src/app/api/sales-orders/__tests__/route.test.ts,test,invoicing,12,199,done,cases 12/12 (test_sales_order_routes.py TestList/TestCreate)
+src/app/api/sales-orders/__tests__/transition.test.ts,test,invoicing,8,126,done,cases 8/8 (test_sales_order_routes.py TestTransition)
 src/app/api/sandbox/cleanup/cron/__tests__/route.test.ts,test,onboarding,9,199,todo,
 src/app/api/sandbox/seed/__tests__/articles.test.ts,test,onboarding,8,96,todo,
 src/app/api/sandbox/seed/__tests__/customers.test.ts,test,onboarding,1,17,todo,
