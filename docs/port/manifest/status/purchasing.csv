@@ -180,7 +180,7 @@ files,src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,d
 tests,src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
 files,src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py (cases 24/24)
 tests,src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,done,cases 24/24 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
-files,src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,done,"services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py (cases 31/31; one strict xfail on the documents/bookkeeping fold bug, FOLLOWUPS)"
+files,src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py (cases 31/31)
 tests,src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,done,cases 31/31 services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py
 files,src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py (cases 13/13)
 tests,src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,done,cases 13/13 services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py

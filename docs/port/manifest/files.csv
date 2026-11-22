@@ -2633,7 +2633,7 @@ src/extensions/general/enable-banking/manifest.json,extension,api,20,banking,ban
 src/extensions/general/enable-banking/types.ts,extension,api,59,banking,banking.api.05,done,"services/api/src/api/open_banking/types.py (StoredAccount TypedDict; TransactionsFetchStrategy re-exported from api_client); also web: apps/web/src/extensions/general/enable-banking/types.ts (StoredAccount verbatim, banking.web.07)"
 src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,api,552,purchasing,purchasing.api.02,done,services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py (cases 18/18)
-src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,api,918,purchasing,purchasing.api.02,done,"services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py (cases 31/31; one strict xfail on the documents/bookkeeping fold bug, FOLLOWUPS)"
+src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,api,918,purchasing,purchasing.api.02,done,services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py (cases 31/31)
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,api,256,purchasing,purchasing.api.02,done,services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py (cases 13/13)
 src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,api,558,purchasing,purchasing.api.03,todo,
 src/extensions/general/invoice-inbox/__tests__/duplicate-kind-hint.test.ts,test,api,289,purchasing,purchasing.api.03,todo,
