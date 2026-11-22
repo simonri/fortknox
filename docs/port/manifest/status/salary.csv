@@ -199,7 +199,7 @@ stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/
 files,src/lib/salary/declared-avgifter.ts,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
 files,src/lib/salary/salary-entries.ts,done,ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch)
 files,src/lib/salary/lonevaxling.ts,todo,partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04
-files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook)
+files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook and test_book_run.py)
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
@@ -293,4 +293,4 @@ files,src/lib/salary/__tests__/book-run.test.ts,done,services/api/src/api/tests/
 tests,src/lib/salary/__tests__/book-run.test.ts,done,"cases 22/22 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)"
 files,src/lib/salary/__tests__/correct-run.test.ts,done,services/api/src/api/tests/salary/test_correct_run.py
 tests,src/lib/salary/__tests__/correct-run.test.ts,done,"cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')"
-chunks,salary.api.03,done,"all 18 rows closed: the 9 libs were ported early by salary.api.01/02 except clearable-field (web lib, no server consumer); the 9 test files ported, 220/220 cases"
+chunks,salary.api.03,done,"all 18 rows closed: the 9 libs were ported early by salary.api.01/02 except clearable-field (web lib, no server consumer); 7 test files ported here (220 cases), calculation-policy and create-run ported early; 252/252 cases"
