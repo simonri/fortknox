@@ -19,7 +19,8 @@ from api.invoices import recurring_endpoints, recurring_schedule_service
 from api.invoices.recurring_schedule_service import ExecuteResult, execute_recurring_schedule
 from api.models.user import User
 from api.onboarding import service as onboarding_service
-from api.tests.invoicing.conftest import insert_customer, insert_invoice, upsert_settings
+from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.invoicing.conftest import FakeEmailService, RenderSpy, insert_customer, insert_invoice, upsert_settings
 from api.tests.invoicing.test_recurring_routes import insert_schedule, schedule_row
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
@@ -362,3 +363,69 @@ class TestExecuteRecurringSchedule:
     s = await insert_schedule(session, company, user, customer, auto_send=True)
     result = await execute_recurring_schedule(session, await load_schedule(session, s), suppress_auto_send=True)
     assert (result.auto_sent, result.warning) == (False, recurring_schedule_service.MANUAL_SEND_WARNING)
+
+
+class TestExecuteRecurringScheduleAutoSend:
+  """The real auto-send: render, issue and book, then the tracked email through invoice_deliveries' RPC ports."""
+
+  @pytest.fixture(autouse=True)
+  def _sendable(self, monkeypatch: pytest.MonkeyPatch, render_spy: RenderSpy) -> None:
+    render_spy.buffer = b"%PDF-1.4\n%fake-pdf\n"
+
+    async def entitled(*_args: Any) -> bool:
+      return True
+
+    monkeypatch.setattr(recurring_schedule_service.capabilities, "has_capability", entitled)
+
+  async def _schedule(self, session: AsyncSession, company: UUID, user: User) -> UUID:
+    await upsert_settings(
+      session,
+      company,
+      user.id,
+      company_name="Test Firma",
+      accounting_method="accrual",
+      entity_type="enskild_firma",
+      bankgiro="123-4567",
+      vat_registered=True,
+      vat_number="SE556012579001",
+    )
+    await insert_fiscal_period(session, user.id, company, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31), name="2024")
+    customer = await insert_customer(session, company, user.id, "Kund AB", email="kund@test.se", customer_type="swedish_business", country="SE")
+    return await insert_schedule(
+      session, company, user, customer, auto_send=True, items=[{"description": "Konsult", "quantity": 10, "unit": "tim", "unit_price": 1000, "vat_rate": 25}]
+    )
+
+  async def _delivery(self, session: AsyncSession, invoice_id: str) -> dict[str, Any]:
+    return dict((await session.execute(text("SELECT * FROM invoice_deliveries WHERE invoice_id = :i"), {"i": UUID(invoice_id)})).mappings().one())
+
+  async def test_issues_books_and_emails_the_invoice_with_its_delivery_recorded(
+    self, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService
+  ) -> None:
+    s = await self._schedule(session, company, user)
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), datetime(2024, 6, 15, 8, 30, tzinfo=UTC))
+    assert (result.auto_sent, result.warning) == (True, None)
+    invoice = (await session.execute(text("SELECT status, journal_entry_id FROM invoices WHERE id = :i"), {"i": UUID(result.invoice_id)})).one()
+    assert invoice.status == "sent"
+    assert invoice.journal_entry_id is not None
+    delivery = await self._delivery(session, result.invoice_id)
+    assert (delivery["status"], delivery["to_addresses"], delivery["provider_message_id"]) == ("sent", ["kund@test.se"], "msg-1")
+    linked = await session.scalar(text("SELECT journal_entry_id FROM document_attachments WHERE id = :d"), {"d": delivery["document_attachment_id"]})
+    assert linked == invoice.journal_entry_id
+    assert len(email_service.sent) == 1
+    assert email_service.sent[0].attachments[0].content == b"%PDF-1.4\n%fake-pdf\n"
+
+  async def test_a_provider_failure_after_booking_leaves_the_invoice_issued_with_a_manual_delivery_warning(
+    self, session: AsyncSession, company: UUID, user: User, email_service: FakeEmailService
+  ) -> None:
+    from api.mailer.service import SendEmailResult
+
+    email_service.result = SendEmailResult(success=False, provider="resend", error="boom")
+    s = await self._schedule(session, company, user)
+    result = await execute_recurring_schedule(session, await load_schedule(session, s), datetime(2024, 6, 15, 8, 30, tzinfo=UTC))
+    assert result.auto_sent is False
+    assert result.warning is not None
+    assert "är utfärdad och bokförd men e-postmeddelandet kunde inte skickas" in result.warning
+    delivery = await self._delivery(session, result.invoice_id)
+    assert (delivery["status"], delivery["document_attachment_id"], delivery["error_code"]) == ("failed", None, "provider_failed")
+    status = await session.scalar(text("SELECT status FROM invoices WHERE id = :i"), {"i": UUID(result.invoice_id)})
+    assert status == "sent"
