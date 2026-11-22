@@ -32,6 +32,7 @@ from api.bookkeeping.rows import pg_row
 from api.common.js_error import error_message
 from api.common.js_json import js_stringify, to_js_value
 from api.common.logger import create_logger
+from api.common.zod import compile_js_regex
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
@@ -60,7 +61,7 @@ EMAIL_ALLOWED_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES | {"text/html"}
 
 _NOT_WORD = re.compile(r"[^\w.-]", re.ASCII)
 _MIME = re.compile(r"^[\w./+-]+\Z", re.ASCII)
-_LEADING_WS = re.compile(r"^[﻿\s]+")
+_LEADING_WS = compile_js_regex(r"^[\ufeff\s]+")
 _CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]")
 
 

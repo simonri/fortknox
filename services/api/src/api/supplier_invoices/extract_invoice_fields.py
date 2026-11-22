@@ -19,10 +19,10 @@ from api.ai import get_ai_service, read_ai_config
 from api.ai.json import extract_json_object as extract_json_object
 from api.ai.types import AiDocumentInput, AiMeter, ExtractFromDocumentRequest, ExtractionOk, ImageDocument, PdfDocument, TextDocument
 from api.common.invariants.org_number import org_number_key
-from api.common.js_error import error_message
+from api.common.js_error import error_message, js_slice
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
-from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_trim, received_type
+from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_regex, js_trim, received_type
 from api.documents.read.image import fit_image_for_model
 from api.supplier_invoices.extract_prompt import SYSTEM_PROMPT
 
@@ -69,13 +69,22 @@ def empty_result() -> dict[str, Any]:
 
 MAX_EXTRACTION_TEXT_LENGTH = 50_000
 
-_DROP_BLOCKS = re.compile(r"<(script|style|head|title)\b[^>]*>[\s\S]*?</\1\s*>", re.IGNORECASE)
+# JS's [\s\S] (any character) stays a literal Python class: js_regex refuses \S inside a class, and the union of
+# \s and \S is every character under either engine.
+_DROP_BLOCKS = re.compile(js_regex(r"<(script|style|head|title)\b[^>]*>") + r"[\s\S]*?" + js_regex(r"</\1\s*>"), re.ASCII | re.IGNORECASE)
 _COMMENTS = re.compile(r"<!--[\s\S]*?-->")
-_BLOCK_ENDS = re.compile(r"</(p|div|tr|li|h[1-6]|table|thead|tbody|section|article|blockquote|pre)\s*>", re.IGNORECASE)
-_BREAKS = re.compile(r"<(br|hr)\b[^>]*/?>", re.IGNORECASE)
-_TAGS = re.compile(r"<[^>]+>")
-_DECIMAL_ENTITY = re.compile(r"&#(\d+);")
-_HEX_ENTITY = re.compile(r"&#x([0-9a-f]+);", re.IGNORECASE)
+_BLOCK_ENDS = compile_js_regex(r"</(p|div|tr|li|h[1-6]|table|thead|tbody|section|article|blockquote|pre)\s*>", ignore_case=True)
+_BREAKS = compile_js_regex(r"<(br|hr)\b[^>]*/?>", ignore_case=True)
+_TAGS = compile_js_regex(r"<[^>]+>")
+_NAMED_ENTITIES = tuple(
+  (compile_js_regex(entity, ignore_case=True), value) for entity, value in (("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&apos;", "'"))
+)
+_DECIMAL_ENTITY = compile_js_regex(r"&#(\d+);")
+_HEX_ENTITY = compile_js_regex(r"&#x([0-9a-f]+);", ignore_case=True)
+_AMP_ENTITY = compile_js_regex("&amp;", ignore_case=True)
+_SPACES = compile_js_regex(r"[ \t]+")
+_LINE_BREAK_RUN = compile_js_regex(r"\s*\n\s*")
+_BLANK_LINES = compile_js_regex(r"\n{3,}")
 
 
 def _code_point(code: int) -> str:
@@ -90,15 +99,13 @@ def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str
   with_breaks = _BREAKS.sub("\n", _BLOCK_ENDS.sub("\n", without_blocks))
   stripped = _TAGS.sub(" ", with_breaks)
   decoded = stripped
-  for pattern, value in (("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&apos;", "'")):
-    decoded = re.sub(pattern, value, decoded, flags=re.IGNORECASE)
+  for pattern, value in _NAMED_ENTITIES:
+    decoded = pattern.sub(value, decoded)
   decoded = _DECIMAL_ENTITY.sub(lambda m: _code_point(int(m.group(1))), decoded)
   decoded = _HEX_ENTITY.sub(lambda m: _code_point(int(m.group(1), 16)), decoded)
-  decoded = re.sub("&amp;", "&", decoded, flags=re.IGNORECASE)
-  out = re.sub(r"[ \t]+", " ", decoded)
-  out = re.sub(r"\s*\n\s*", "\n", out)
-  out = re.sub(r"\n{3,}", "\n\n", out)
-  return out.strip()[:max_length]
+  decoded = _AMP_ENTITY.sub("&", decoded)
+  out = _BLANK_LINES.sub("\n\n", _LINE_BREAK_RUN.sub("\n", _SPACES.sub(" ", decoded)))
+  return js_slice(js_trim(out), max_length)
 
 
 # ── ExtractionSchema ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -111,8 +118,8 @@ _DOCUMENT_KINDS = ("receipt", "supplier_invoice", "credit_note", "government_let
 _PAYMENT_METHODS = ("card", "swish", "cash", "invoice", "other")
 _MERCHANT_CATEGORIES = ("restaurant", "cafe", "taxi", "parking", "fuel", "grocery", "hotel", "other")
 _LEGIBILITY = ("good", "partial", "unreadable")
-_PURCHASE_TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d\Z")
-_DIGITS = re.compile(r"^\d+\Z")
+_PURCHASE_TIME = compile_js_regex(r"^([01]\d|2[0-3]):[0-5]\d$")
+_DIGITS = compile_js_regex(r"^\d+$")
 _MISSING = object()
 _COST_ACCOUNT_SOURCE = r"^[4-7]\d{3}$"
 _COST_ACCOUNT = compile_js_regex(_COST_ACCOUNT_SOURCE)

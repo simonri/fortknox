@@ -10,7 +10,6 @@ dependency). The recipient parsing (shared-domain addresses, +lev/+ver tags) is 
 import base64
 import hashlib
 import hmac
-import re
 import time
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -18,6 +17,7 @@ from typing import Any, Literal
 import httpx
 
 from api.common.js_json import json_parse
+from api.common.zod import compile_js_regex
 from api.settings import settings
 
 RESEND_API_BASE_URL = "https://api.resend.com"
@@ -136,7 +136,7 @@ async def fetch_inbound_attachment(email_id: str, attachment_id: str) -> ResendA
 
 # ── Recipients ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-_ADDRESS = re.compile(r"^\s*([^@\s]+)@([^@\s]+?)\s*\Z")
+_ADDRESS = compile_js_regex(r"^\s*([^@\s]+)@([^@\s]+?)\s*$")
 
 
 @dataclass(frozen=True, slots=True)

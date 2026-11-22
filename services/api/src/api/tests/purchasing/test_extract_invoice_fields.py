@@ -544,3 +544,17 @@ class TestAgentExtractionSchema:
   def test_the_ai_schema_still_forces_the_suggestion_to_null(self) -> None:
     parsed = parse_extraction_schema({**VALID_RESULT, "lineItems": [{**VALID_RESULT["lineItems"][0], "accountSuggestion": "5410"}]})
     assert parsed["lineItems"][0]["accountSuggestion"] is None
+
+
+class TestJsRegexSemantics:
+  """Python-only: Zod's .regex() runs JS regexes without the u flag, so `\\d` is ASCII 0-9 only."""
+
+  def test_non_ascii_digits_degrade_purchase_time_and_card_last4_to_null(self) -> None:
+    parsed = parse_extraction_schema({**VALID_RESULT, "purchaseTime": "1\u0663:30", "payment": {"method": "card", "cardLast4": "\u0661\u0662\u0663\u0664"}})
+    assert parsed["purchaseTime"] is None
+    assert parsed["payment"] == {"method": "card", "cardLast4": None}
+
+  def test_a_trailing_newline_does_not_pass_the_anchored_patterns(self) -> None:
+    parsed = parse_extraction_schema({**VALID_RESULT, "purchaseTime": "13:30\n", "payment": {"method": "card", "cardLast4": "123\n"}})
+    assert parsed["purchaseTime"] is None
+    assert parsed["payment"] == {"method": "card", "cardLast4": None}

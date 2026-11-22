@@ -96,6 +96,11 @@ class TestParseRecipients:
   def test_returns_an_empty_array_for_no_recipients(self) -> None:
     assert parse_recipients([]) == []
 
+  def test_trims_js_whitespace_only(self) -> None:
+    # Python-only: JS's \\s takes U+FEFF but not U+001C or U+0085 (expected values from Node).
+    recipients = ["\ufeffok@a.se\ufeff", "\x1cok@a.se", "ok@a.se\x85"]
+    assert parse_recipients(recipients) == [("ok", "a.se"), ("\x1cok", "a.se"), ("ok", "a.se\x85")]
+
 
 class TestExtractSharedRecipientsForDomain:
   def test_returns_every_shared_domain_recipient_in_order_with_its_tag(self) -> None:
@@ -171,6 +176,12 @@ class TestEnsureHtmlDocument:
     full = "\n  <!doctype html><html></html>"
     assert ensure_html_document(full).decode() == full
 
+  def test_skips_js_whitespace_only(self) -> None:
+    # Python-only: JS's \\s takes U+2028 but not U+001C or U+0085 (expected values from Node).
+    assert ensure_html_document("\ufeff\u2028<html></html>").decode() == "\ufeff\u2028<html></html>"
+    for head in ("\x1c<html></html>", "\x85<html></html>"):
+      assert ensure_html_document(head).decode().startswith("<!doctype html>\n<html>\n<head>")
+
   def test_produces_bytes_that_pass_the_document_service_magic_check(self) -> None:
     assert validate_document_magic_bytes(ensure_html_document("<td>999 kr</td>"), "text/html") is None
 
@@ -196,6 +207,23 @@ class TestHtmlToText:
 
   def test_caps_the_output_length(self) -> None:
     assert len(html_to_text(f"<p>{'a' * 80_000}</p>")) <= 50_000
+
+  # Python-only: the TS regexes run with JS semantics (no u flag); expected values taken from Node.
+  def test_decimal_entities_take_ascii_digits_only(self) -> None:
+    assert html_to_text("a&#\u0666\u0665;b") == "a&#\u0666\u0665;b"
+
+  def test_whitespace_is_js_whitespace(self) -> None:
+    assert html_to_text("x\ufeff\ny") == "x\ny"
+    assert html_to_text("x\x1c\ny") == "x\x1c\ny"
+    assert html_to_text("\ufeffx\x85") == "x\x85"
+
+  def test_case_folding_and_word_boundaries_are_ascii(self) -> None:
+    assert html_to_text("<\u017fcript>evil()</\u017fcript>ok") == "evil() ok"
+    assert html_to_text("&nb\u017fp;x") == "&nb\u017fp;x"
+    assert html_to_text("<title\xe9>x</title>y") == "y"
+
+  def test_the_cap_counts_utf16_code_units(self) -> None:
+    assert html_to_text("\U0001f600\U0001f600", 3) == "\U0001f600\ud83d"
 
 
 # ── fallback-kontering.test.ts ────────────────────────────────────────────────────────────────────────────────────
