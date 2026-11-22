@@ -361,7 +361,11 @@ class TestPatchFields:
     self, session: AsyncSession, company: UUID, user: User
   ) -> None:
     response, i1 = await self.edit(
-      session, company, user, {"documentKind": "supplier_invoice", "invoice": {"creditedInvoiceNumber": "10234"}}, {**full_extraction(), "documentKind": "credit_note"}
+      session,
+      company,
+      user,
+      {"documentKind": "supplier_invoice", "invoice": {"creditedInvoiceNumber": "10234"}},
+      {**full_extraction(), "documentKind": "credit_note"},
     )
     assert response.status_code == 200
     merged = await self.merged(session, i1)
@@ -373,7 +377,9 @@ class TestPatchFields:
     response, _ = await self.edit(session, company, user, {"documentKind": "parking_ticket"})
     assert response.status_code == 400
 
-  async def test_returns_409_when_the_row_changed_under_the_edit(self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_returns_409_when_the_row_changed_under_the_edit(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     from api.documents import inbox_item_actions
 
     real_fetch = inbox_item_actions.repository.fetch
@@ -386,7 +392,9 @@ class TestPatchFields:
       if not raced and sql.lstrip().startswith("SELECT id, extracted_data, created_supplier_invoice_id, updated_at"):
         raced = True
         async with replica(s):
-          await s.execute(text("UPDATE invoice_inbox_items SET updated_at = updated_at + interval '1 second' WHERE id = CAST(:id AS uuid)"), {"id": params["id"]})
+          await s.execute(
+            text("UPDATE invoice_inbox_items SET updated_at = updated_at + interval '1 second' WHERE id = CAST(:id AS uuid)"), {"id": params["id"]}
+          )
       return out
 
     monkeypatch.setattr(inbox_item_actions.repository, "fetch", racing_fetch)
@@ -516,7 +524,15 @@ async def insert_event(session: AsyncSession, company: UUID, payload: dict[str, 
       INSERT INTO processing_history (event_id, company_id, correlation_id, aggregate_type, aggregate_id, event_type, payload, actor, occurred_at)
       VALUES (:e, :c, :corr, 'System', :corr, :t, CAST(:p AS jsonb), CAST(:a AS jsonb), :at)
     """),
-    {"e": event_id, "c": company, "corr": EMAIL_ID, "t": event_type, "p": json.dumps(payload), "a": '{"type": "system", "id": "resend-inbound"}', "at": occurred_at},
+    {
+      "e": event_id,
+      "c": company,
+      "corr": EMAIL_ID,
+      "t": event_type,
+      "p": json.dumps(payload),
+      "a": '{"type": "system", "id": "resend-inbound"}',
+      "at": occurred_at,
+    },
   )
   return str(event_id)
 

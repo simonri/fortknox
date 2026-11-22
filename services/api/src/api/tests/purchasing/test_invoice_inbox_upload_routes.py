@@ -19,8 +19,10 @@ import pytest
 from api.ai import config as ai_config
 from api.bookkeeping import document_service
 from api.bookkeeping.document_service import DocumentServiceError, StoredObject
+from api.common.js_error import error_with
 from api.companies import capabilities
 from api.models.user import User
+from api.rate_limit.inbox import InboxLimitResult
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices import upload_and_extract as pipeline
 from api.supplier_invoices.extract_invoice_fields import empty_result
@@ -29,8 +31,6 @@ from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.fixtures.receipt_images import receipt_image
 from api.tests.purchasing.conftest import fetch_row
 from api.tests.purchasing.inbox_harness import Quota, body_of, make_ctx, make_request, multipart_request, quota, route
-from api.rate_limit.inbox import InboxLimitResult
-from api.common.js_error import error_with
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -147,7 +147,13 @@ class TestStagedExtractionPageCountGate:
     assert response.status_code == 200
     data = body_of(response)["data"]
     # The receipt ack: the row exists, extraction has not landed, nothing is reported skipped.
-    assert (data["status"], data["extracted_data"], data["extraction_skipped"], data["skip_reason"], data["page_count"]) == ("processing", None, False, None, 10)
+    assert (data["status"], data["extracted_data"], data["extraction_skipped"], data["skip_reason"], data["page_count"]) == (
+      "processing",
+      None,
+      False,
+      None,
+      10,
+    )
 
     # The deferred extraction read the slice: the first 7 pages plus the LAST (400x600) one.
     sent = pdf_pages(ai.calls[0]["buffer"])
@@ -157,7 +163,9 @@ class TestStagedExtractionPageCountGate:
     assert (row["status"], row["extraction_skipped"]) == ("received", False)
     assert row["extracted_data"]["pages"] == {"total": 10, "analyzed": 8}
 
-  async def test_defers_pdfs_at_or_below_the_native_page_budget_and_extracts_the_full_buffer(self, session: AsyncSession, company: UUID, user: User, ai: Ai) -> None:
+  async def test_defers_pdfs_at_or_below_the_native_page_budget_and_extracts_the_full_buffer(
+    self, session: AsyncSession, company: UUID, user: User, ai: Ai
+  ) -> None:
     ctx, _, _ = make_ctx(session, company, user.id)
     response = await route("POST", "/upload")(upload_req(make_pdf(6), "6-page.pdf"), ctx)
     data = body_of(response)["data"]
@@ -344,7 +352,13 @@ class TestRetryExtraction:
         text("INSERT INTO suppliers (company_id, user_id, name, vat_number) VALUES (:c, :u, 'Adobe', 'IE6364992H') RETURNING id"), {"c": company, "u": user.id}
       )
     ).scalar_one()
-    ai.result = {**EXTRACTION_SUCCESS, "data": {**EXTRACTION_SUCCESS["data"], "supplier": {**EXTRACTION_SUCCESS["data"]["supplier"], "name": "Adobe Systems Software Ireland Ltd", "vatNumber": "IE6364992H"}}}
+    ai.result = {
+      **EXTRACTION_SUCCESS,
+      "data": {
+        **EXTRACTION_SUCCESS["data"],
+        "supplier": {**EXTRACTION_SUCCESS["data"]["supplier"], "name": "Adobe Systems Software Ireland Ltd", "vatNumber": "IE6364992H"},
+      },
+    }
     item_id = await self.with_document(session, company, user)
     assert (await self.retry(session, company, user, item_id)).status_code == 200
     assert (await item_of(session, item_id))["matched_supplier_id"] == adobe
@@ -451,7 +465,9 @@ class TestUploadCreate:
     assert error["message"] == "Filen är för stor. Maxstorlek är 10 MB."
     assert signed.create_calls == []
 
-  async def test_is_rate_limited_like_upload_and_mints_nothing_when_limited(self, session: AsyncSession, company: UUID, user: User, signed: Signed, quota: Quota) -> None:
+  async def test_is_rate_limited_like_upload_and_mints_nothing_when_limited(
+    self, session: AsyncSession, company: UUID, user: User, signed: Signed, quota: Quota
+  ) -> None:
     quota.result = InboxLimitResult(ok=False, retry_after_sec=42, scope="minute")
     response = await self.create(session, company, user, create_body())
     assert response.status_code == 429
@@ -459,7 +475,9 @@ class TestUploadCreate:
     assert body_of(response)["error"]["code"] == "RATE_LIMITED"
     assert signed.create_calls == []
 
-  async def test_reserves_a_company_scoped_upload_and_returns_the_raw_signed_url(self, session: AsyncSession, company: UUID, user: User, signed: Signed) -> None:
+  async def test_reserves_a_company_scoped_upload_and_returns_the_raw_signed_url(
+    self, session: AsyncSession, company: UUID, user: User, signed: Signed
+  ) -> None:
     response = await self.create(session, company, user, create_body())
     assert response.status_code == 200
     company_id, user_id, upload_id, file_name = signed.create_calls[0]
@@ -518,7 +536,15 @@ class TestUploadComplete:
     # The complete step never spends quota: create already did.
     assert quota.calls == []
     assert signed.complete_calls == [
-      (str(company), str(user.id), UPLOAD_ID, "faktura.pdf", "application/pdf", None, {"extractionOwner": "invoice-inbox", "uploadSource": "file_upload", "dedupeByContent": True})
+      (
+        str(company),
+        str(user.id),
+        UPLOAD_ID,
+        "faktura.pdf",
+        "application/pdf",
+        None,
+        {"extractionOwner": "invoice-inbox", "uploadSource": "file_upload", "dedupeByContent": True},
+      )
     ]
     assert signed.pipeline_calls == [
       (
@@ -548,7 +574,9 @@ class TestUploadComplete:
         {"id": UPLOAD_ID, "u": user.id, "c": company, "sha": "b" * 64},
       )
       item_id = str(await insert_inbox_item(session, company, user.id, document_id=UUID(UPLOAD_ID), matched_supplier_id=supplier, extraction_skipped=False))
-    await session.execute(text("UPDATE invoice_inbox_items SET extracted_data = CAST(:d AS jsonb) WHERE id = :id"), {"d": '{"totals": {"total": 125}}', "id": item_id})
+    await session.execute(
+      text("UPDATE invoice_inbox_items SET extracted_data = CAST(:d AS jsonb) WHERE id = :id"), {"d": '{"totals": {"total": 125}}', "id": item_id}
+    )
     response = await self.complete(session, company, user, complete_body())
     assert response.status_code == 200
     assert body_of(response)["data"] == {
@@ -565,8 +593,12 @@ class TestUploadComplete:
     }
     assert signed.complete_calls == [] and signed.pipeline_calls == []
 
-  async def test_maps_a_viewer_role_denial_on_the_document_insert_to_403_in_swedish(self, session: AsyncSession, company: UUID, user: User, signed: Signed) -> None:
-    signed.complete_error = error_with('Failed to create document record: new row violates row-level security policy for table "document_attachments"', code="42501")
+  async def test_maps_a_viewer_role_denial_on_the_document_insert_to_403_in_swedish(
+    self, session: AsyncSession, company: UUID, user: User, signed: Signed
+  ) -> None:
+    signed.complete_error = error_with(
+      'Failed to create document record: new row violates row-level security policy for table "document_attachments"', code="42501"
+    )
     response = await self.complete(session, company, user, complete_body())
     assert response.status_code == 403
     error = body_of(response)["error"]
@@ -576,7 +608,9 @@ class TestUploadComplete:
     assert signed.pipeline_calls == []
 
   async def test_maps_an_expired_or_never_written_reservation_to_404_in_swedish(self, session: AsyncSession, company: UUID, user: User, signed: Signed) -> None:
-    signed.complete_error = DocumentServiceError("Document upload was not found or has expired. Create a new upload URL and try again.", code="DOCUMENT_UPLOAD_NOT_FOUND")
+    signed.complete_error = DocumentServiceError(
+      "Document upload was not found or has expired. Create a new upload URL and try again.", code="DOCUMENT_UPLOAD_NOT_FOUND"
+    )
     response = await self.complete(session, company, user, complete_body())
     assert response.status_code == 404
     error = body_of(response)["error"]
@@ -595,7 +629,9 @@ class TestUploadComplete:
     assert "could not be read" in error["message_en"]
     assert signed.pipeline_calls == []
 
-  async def test_answers_400_with_registry_copy_when_the_put_left_an_empty_object(self, session: AsyncSession, company: UUID, user: User, signed: Signed) -> None:
+  async def test_answers_400_with_registry_copy_when_the_put_left_an_empty_object(
+    self, session: AsyncSession, company: UUID, user: User, signed: Signed
+  ) -> None:
     signed.complete_error = DocumentServiceError("Uploaded file is empty", code="DOC_UPLOAD_EMPTY")
     response = await self.complete(session, company, user, complete_body())
     error = body_of(response)["error"]

@@ -176,3 +176,44 @@ files,src/lib/receipt-hunt/mail-intelligence.ts,done,ported early by purchasing.
 files,src/lib/receipt-hunt/adjudicate.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
 files,src/lib/receipt-hunt/fx.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/fx.py; its test file stays purchasing.api.04's
 chunks,purchasing.api.01,done,"all 67 file rows closed (the supplier-invoice core, mark-paid over invoicing's detector stubs, receipt-hunt run and its actor, the inbox sweep actor); some cases needs_stub on invoicing's duplicate detector"
+files,src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py (cases 18/18)
+tests,src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py (cases 24/24)
+tests,src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,done,cases 24/24 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,done,"services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py (cases 31/31; one strict xfail on the documents/bookkeeping fold bug, FOLLOWUPS)"
+tests,src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,done,cases 31/31 services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py
+files,src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py (cases 13/13)
+tests,src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,done,cases 13/13 services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py (cases 9/9)
+tests,src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py (cases 7/7; the it.each rows parametrized)
+tests,src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,done,"services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py (cases 12/12; the missing-item case asserts the real PGRST116 500, FOLLOWUPS)"
+tests,src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,done,cases 12/12 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py (cases 7/7)
+tests,src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py (cases 7/7)
+tests,src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py (cases 10/10)
+tests,src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py (cases 7/7)
+tests,src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py (cases 5/5; the it.each rows parametrized)
+tests,src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+files,src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py (cases 18/18)
+tests,src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+files,src/extensions/general/invoice-inbox/lib/custom-domains.ts,done,"ported early by purchasing.api.02: services/api/src/api/supplier_invoices/custom_domains.py (Resend domains API over httpx, resend_inbound.resend_request); its test file stays purchasing.api.03's"
+files,src/extensions/general/invoice-inbox/lib/inbox-provisioning.ts,done,ported early by purchasing.api.02: services/api/src/api/supplier_invoices/inbox_provisioning.py; its test file stays purchasing.api.03's
+files,src/extensions/general/invoice-inbox/lib/mirror-extraction.ts,done,ported early by purchasing.api.02: services/api/src/api/supplier_invoices/mirror_extraction.py (savepoint on the caller's session); its test file stays purchasing.api.03's
+files,src/extensions/general/invoice-inbox/lib/resend-inbound.ts,done,"ported early by purchasing.api.02: services/api/src/api/supplier_invoices/resend_inbound.py (REST over httpx, Svix verification with hmac); its test file stays purchasing.api.03's"
+files,src/extensions/general/invoice-inbox/lib/upload-and-extract.ts,done,ported early by purchasing.api.02: services/api/src/api/supplier_invoices/upload_and_extract.py (pypdfium2 for pdf-lib; the deferred extraction is the actor supplier_invoices.inbox_deferred_extraction); its test files stay purchasing.api.03's
+files,src/extensions/general/invoice-inbox/lib/fallback-kontering.ts,done,ported early by purchasing.api.02: services/api/src/api/supplier_invoices/fallback_kontering.py; its test file stays purchasing.api.03's
+files,src/extensions/general/invoice-inbox/lib/email-body-underlag.tsx,done,"ported early by purchasing.api.02: services/api/src/api/supplier_invoices/email_body_underlag.py + templates/email_body_underlag.html (WeasyPrint, originals embedded as PDF attachments); its test file stays purchasing.web.04's"
+files,src/lib/receipt-hunt/portal-directory.ts,done,ported early by purchasing.api.02: services/api/src/api/expenses/receipt_hunt/portal_directory.py; its test file stays purchasing.api.05's
+files,src/lib/supplier-invoices/credit-target.ts,done,"ported early: credit_amount, compare_credit_to_invoice, credit_note_from_reading by purchasing.api.01 (services/api/src/api/supplier_invoices/credit.py); normalizeInvoiceNumber, pickCreditTarget, the pool, resolveCreditTarget and resolveInboxCreditTarget by purchasing.api.02 (services/api/src/api/supplier_invoices/credit_target.py); its test file stays purchasing.api.06's"
+files,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts,todo,"partly ported early: emptyResult by purchasing.api.01; ExtractionSchema (parse_extraction_schema), htmlToText and fetchOwnCompanyIdentity by purchasing.api.02 (services/api/src/api/supplier_invoices/extract_invoice_fields.py, service.py); extractInvoiceFields stays purchasing.api.03's"
+stubs,api.supplier_invoices.service.resolve_inbox_credit_target,done,ported: services/api/src/api/supplier_invoices/credit_target.py resolve_inbox_credit_target (service delegates)
+stubs,api.supplier_invoices.service.rotate_company_inbox,done,ported: services/api/src/api/supplier_invoices/service.py rotate_company_inbox
+stubs,api.supplier_invoices.service.claim_custom_domain,done,ported: services/api/src/api/supplier_invoices/service.py claim_custom_domain over custom_domains.claim_custom_domain
+stubs,api.supplier_invoices.service.fetch_own_company_identity,done,ported: services/api/src/api/supplier_invoices/service.py fetch_own_company_identity
+db_objects,function:rotate_company_inbox,done,services/api/src/api/supplier_invoices/service.py rotate_company_inbox (generate_inbox_local_part stays SQL)

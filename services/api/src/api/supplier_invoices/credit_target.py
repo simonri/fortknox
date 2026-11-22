@@ -166,5 +166,10 @@ async def resolve_inbox_credit_target(
   return await resolve_credit_target(
     session,
     company_id,
-    {"supplierId": str(resolved) if resolved else None, "referencedNumber": reading["referencedNumber"], "total": reading["total"], "currency": reading["currency"]},
+    {
+      "supplierId": str(resolved) if resolved else None,
+      "referencedNumber": reading["referencedNumber"],
+      "total": reading["total"],
+      "currency": reading["currency"],
+    },
   )

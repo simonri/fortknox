@@ -18,9 +18,7 @@ def compose_inbox_address(local_part: str, domain: str) -> str:
 
 
 async def get_active_inbox(session: AsyncSession, company_id: UUID | str) -> dict[str, Any] | None:
-  fetched = await repository.fetch(
-    session, "SELECT * FROM company_inboxes WHERE company_id = CAST(:c AS uuid) AND status = 'active'", {"c": str(company_id)}
-  )
+  fetched = await repository.fetch(session, "SELECT * FROM company_inboxes WHERE company_id = CAST(:c AS uuid) AND status = 'active'", {"c": str(company_id)})
   if fetched.error is not None:
     raise RuntimeError(f"Failed to load inbox: {fetched.error.get('message')}")
   if len(fetched.rows) > 1:

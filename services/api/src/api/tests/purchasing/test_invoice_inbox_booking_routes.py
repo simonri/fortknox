@@ -144,7 +144,9 @@ class TestBookDirect:
     assert response.status_code == 200
     assert [line.get("dimensions") for line in engine.entries[0][2]["lines"]] == [{"1": "KS01", "6": "P001"}, None, None]
 
-  async def test_rejects_a_malformed_line_dimensions_bag_with_400_before_booking(self, session: AsyncSession, company: UUID, user: User, engine: Engine) -> None:
+  async def test_rejects_a_malformed_line_dimensions_bag_with_400_before_booking(
+    self, session: AsyncSession, company: UUID, user: User, engine: Engine
+  ) -> None:
     lines = [
       {"account_number": "6540", "debit_amount": 99, "credit_amount": 0, "dimensions": {"projekt": "P001"}},
       {"account_number": "1930", "debit_amount": 0, "credit_amount": 99},
@@ -379,7 +381,9 @@ class TestSuggestBooking:
     assert data["direction_mismatch"] is True
     assert data["rule_name"] == "Drivmedel"
 
-  async def test_degrades_to_no_proposal_when_neither_side_of_the_mapping_resolves(self, session: AsyncSession, company: UUID, user: User, mapping: Mapping) -> None:
+  async def test_degrades_to_no_proposal_when_neither_side_of_the_mapping_resolves(
+    self, session: AsyncSession, company: UUID, user: User, mapping: Mapping
+  ) -> None:
     mapping.result = mapping_result(debit_account="", credit_account="")
     item_id, _ = await queue_rows(session, company, user)
     response = await suggest(session, company, user, item_id)
@@ -387,7 +391,9 @@ class TestSuggestBooking:
     data = body_of(response)["data"]
     assert (data["source"], data["lines"]) == ("no_mapping", [])
 
-  async def test_still_hands_the_dialog_the_bank_amount_when_there_is_no_proposal(self, session: AsyncSession, company: UUID, user: User, mapping: Mapping) -> None:
+  async def test_still_hands_the_dialog_the_bank_amount_when_there_is_no_proposal(
+    self, session: AsyncSession, company: UUID, user: User, mapping: Mapping
+  ) -> None:
     mapping.result = mapping_result(debit_account="", credit_account="")
     item_id, _ = await queue_rows(session, company, user)
     data = await suggested(session, company, user, item_id)
@@ -451,7 +457,9 @@ class TestSuggestBooking:
     accounts = [line["account_number"] for line in (await suggested(session, company, user, item_id))["lines"]]
     assert "1930" in accounts and "1931" in accounts
 
-  async def test_reports_the_engine_placeholder_as_no_proposal_not_as_an_answer(self, session: AsyncSession, company: UUID, user: User, mapping: Mapping) -> None:
+  async def test_reports_the_engine_placeholder_as_no_proposal_not_as_an_answer(
+    self, session: AsyncSession, company: UUID, user: User, mapping: Mapping
+  ) -> None:
     mapping.result = mapping_result(rule=None, template_id=_ABSENT, debit_account="6991", confidence=0.1, requires_review=True)
     item_id, _ = await queue_rows(session, company, user)
     data = await suggested(session, company, user, item_id)
@@ -462,7 +470,9 @@ class TestSuggestBooking:
     item_id, _ = await queue_rows(session, company, user)
     assert (await suggested(session, company, user, item_id))["source"] == "counterparty_template"
 
-  async def test_carries_each_lines_dimensions_bag_as_the_booking_would_post_it(self, session: AsyncSession, company: UUID, user: User, mapping: Mapping) -> None:
+  async def test_carries_each_lines_dimensions_bag_as_the_booking_would_post_it(
+    self, session: AsyncSession, company: UUID, user: User, mapping: Mapping
+  ) -> None:
     mapping.result = mapping_result(
       rule=None,
       template_id=_ABSENT,
@@ -495,7 +505,9 @@ class TestSuggestBooking:
     assert data["source"] == "counterparty_template"
     assert data["lines"]
 
-  async def test_reports_a_database_failure_as_a_failure_not_as_a_missing_document(self, session: AsyncSession, company: UUID, user: User, mapping: Mapping) -> None:
+  async def test_reports_a_database_failure_as_a_failure_not_as_a_missing_document(
+    self, session: AsyncSession, company: UUID, user: User, mapping: Mapping
+  ) -> None:
     item_id, _ = await queue_rows(session, company, user)
     await session.execute(text("ALTER TABLE invoice_inbox_items RENAME COLUMN created_journal_entry_id TO created_journal_entry_id_gone"))
     try:

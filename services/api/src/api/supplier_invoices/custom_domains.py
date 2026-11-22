@@ -196,7 +196,9 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID | str, raw
   row_id = str(inserted.first["id"])
 
   async def rollback() -> None:
-    await repository.fetch(session, "DELETE FROM company_inbound_domains WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": row_id, "c": str(company_id)})
+    await repository.fetch(
+      session, "DELETE FROM company_inbound_domains WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": row_id, "c": str(company_id)}
+    )
 
   try:
     # Receiving only: we never send from the customer's domain.
@@ -340,9 +342,7 @@ async def find_company_for_recipient_domains(session: AsyncSession, recipient_do
 async def apply_domain_status_from_webhook(session: AsyncSession, event: Mapping[str, Any]) -> bool:
   """A Resend `domain.updated` event, so verification flips without "Kontrollera igen". The event's 'verified' carries
   no capability breakdown: receiving is confirmed with Resend before a row ever flips to verified (fail closed)."""
-  found = (
-    await repository.fetch(session, "SELECT id, verified_at FROM company_inbound_domains WHERE resend_domain_id = :rid", {"rid": event.get("id")})
-  ).first
+  found = (await repository.fetch(session, "SELECT id, verified_at FROM company_inbound_domains WHERE resend_domain_id = :rid", {"rid": event.get("id")})).first
   if found is None:
     return False
   row = pg_row(found)
@@ -360,7 +360,9 @@ async def apply_domain_status_from_webhook(session: AsyncSession, event: Mapping
     if not receiving_confirmed:
       sets = "last_checked_at = CAST(:now AS timestamptz)" + (", dns_records = CAST(:records AS jsonb)" if has_records else "")
       kept = await repository.fetch(
-        session, f"UPDATE company_inbound_domains SET {sets} WHERE id = CAST(:id AS uuid)", {"now": now, "records": _jsonb(event.get("records")), "id": row["id"]}
+        session,
+        f"UPDATE company_inbound_domains SET {sets} WHERE id = CAST(:id AS uuid)",
+        {"now": now, "records": _jsonb(event.get("records")), "id": row["id"]},
       )
       return kept.error is None
 

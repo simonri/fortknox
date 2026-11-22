@@ -113,7 +113,9 @@ async def convert(session: AsyncSession, company: UUID, user: User, item_id: str
 
 
 async def invoice_row(session: AsyncSession, company: UUID) -> dict[str, Any] | None:
-  row = (await session.execute(text("SELECT * FROM supplier_invoices WHERE company_id = :c ORDER BY created_at DESC LIMIT 1"), {"c": company})).mappings().first()
+  row = (
+    (await session.execute(text("SELECT * FROM supplier_invoices WHERE company_id = :c ORDER BY created_at DESC LIMIT 1"), {"c": company})).mappings().first()
+  )
   return dict(row) if row is not None else None
 
 
@@ -139,17 +141,22 @@ class TestConvert:
     response, _ = await convert(session, company, user, str(uuid4()), world["body"])
     assert response.status_code == 404
 
-  async def test_returns_409_when_item_already_linked_to_a_supplier_invoice(self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]) -> None:
+  async def test_returns_409_when_item_already_linked_to_a_supplier_invoice(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
+  ) -> None:
     async with replica(session):
       item_id = await item(session, company, user, created_supplier_invoice_id=uuid4())
     response, _ = await convert(session, company, user, item_id, world["body"])
     assert response.status_code == 409
 
-  async def test_refuses_a_credit_note_with_409_and_the_invoice_it_credits(self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]) -> None:
+  async def test_refuses_a_credit_note_with_409_and_the_invoice_it_credits(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
+  ) -> None:
     supplier_id = world["supplier_id"]
     await session.execute(
       text("""
-        INSERT INTO supplier_invoices (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, total)
+        INSERT INTO supplier_invoices
+          (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, total)
         VALUES (:c, :u, :s, 3, 'F-2024-001', DATE '2024-06-15', DATE '2024-07-15', 'approved', 'SEK', 12500)
       """),
       {"c": company, "u": user.id, "s": supplier_id},
@@ -230,13 +237,17 @@ class TestConvert:
     assert response.status_code == 200
     assert (await invoice_row(session, company) or {})["notes"] is None
 
-  async def test_never_defaults_an_unreviewed_caption_onto_the_supplier_invoice(self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]) -> None:
+  async def test_never_defaults_an_unreviewed_caption_onto_the_supplier_invoice(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
+  ) -> None:
     item_id = await item(session, company, user, source="whatsapp", channel_context={"channel": "whatsapp", "caption": "lunch med Anna, hon bjöd tillbaka"})
     response, _ = await convert(session, company, user, item_id, world["body"])
     assert response.status_code == 200
     assert (await invoice_row(session, company) or {})["notes"] is None
 
-  async def test_keeps_caller_supplied_notes_over_the_channel_context_on_convert(self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]) -> None:
+  async def test_keeps_caller_supplied_notes_over_the_channel_context_on_convert(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
+  ) -> None:
     item_id = await item(session, company, user, source="whatsapp", channel_context={"channel": "whatsapp", "user_note": "Från chatten"})
     response, _ = await convert(session, company, user, item_id, {**world["body"], "notes": "Egen anteckning"})
     assert response.status_code == 200
@@ -407,7 +418,8 @@ class TestCreditTarget:
     supplier_id = await supplier(session, company, user)
     await session.execute(
       text("""
-        INSERT INTO supplier_invoices (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, total)
+        INSERT INTO supplier_invoices
+          (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, total)
         VALUES (:c, :u, :s, 3, 'F-2024-001', DATE '2024-06-15', DATE '2024-07-15', 'approved', 'SEK', 12500)
       """),
       {"c": company, "u": user.id, "s": supplier_id},
@@ -435,7 +447,9 @@ class TestConvertNonVatRegistered:
   xfail, so the fix in the owner turns it red until the marker goes.
   """
 
-  _FOLD_TAKES_DOUBLES = pytest.mark.xfail(strict=True, raises=Exception, reason="documents.inbox_convert passes Decimals to fold_seller_vat_into_cost (FOLLOWUPS)")
+  _FOLD_TAKES_DOUBLES = pytest.mark.xfail(
+    strict=True, raises=Exception, reason="documents.inbox_convert passes Decimals to fold_seller_vat_into_cost (FOLLOWUPS)"
+  )
 
   NET_AT_25: dict[str, Any] = {**VALID_CONVERT_BODY, "items": [{"description": "Båtplats", "amount": 2000, "account_number": "5010", "vat_rate": 0.25}]}
 

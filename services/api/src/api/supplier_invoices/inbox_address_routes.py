@@ -16,7 +16,16 @@ from api.common.zod import ZodModel, ZodValidationError, ZString, max_len, min_l
 from api.integrations.types import ExtensionContext
 from api.settings import settings
 from api.supplier_invoices import custom_domains, inbox_provisioning
-from api.supplier_invoices.inbox_common import BodyError, check_inbox_quota, extension_log, read_json, respond, retry_after_header, unauthorized, zod_error_message
+from api.supplier_invoices.inbox_common import (
+  BodyError,
+  check_inbox_quota,
+  extension_log,
+  read_json,
+  respond,
+  retry_after_header,
+  unauthorized,
+  zod_error_message,
+)
 from api.supplier_invoices.upload_and_extract import is_sandbox_company
 
 

@@ -91,13 +91,7 @@ def _is_winansi(code: int) -> bool:
 
 
 def _is_dropped_symbol(code: int) -> bool:
-  return (
-    0x1F000 <= code <= 0x1FAFF
-    or 0x2600 <= code <= 0x27BF
-    or 0x2B00 <= code <= 0x2BFF
-    or code in (0xFE0F, 0xFE0E, 0x200D)
-    or 0x1F3FB <= code <= 0x1F3FF
-  )
+  return 0x1F000 <= code <= 0x1FAFF or 0x2600 <= code <= 0x27BF or 0x2B00 <= code <= 0x2BFF or code in (0xFE0F, 0xFE0E, 0x200D) or 0x1F3FB <= code <= 0x1F3FF
 
 
 def pdf_safe_text(text: str) -> str:
@@ -194,7 +188,13 @@ def _render(model: dict[str, Any], generated_at: str, stamp: datetime) -> bytes:
     {
       "title": model["subject"],
       "generated_at": generated_at,
-      "headers": [("Från", model["from"]), ("Till", model["to"]), ("Ämne", model["subject"]), ("Mottaget", model["receivedAt"]), ("Message-ID", model["messageId"])],
+      "headers": [
+        ("Från", model["from"]),
+        ("Till", model["to"]),
+        ("Ämne", model["subject"]),
+        ("Mottaget", model["receivedAt"]),
+        ("Message-ID", model["messageId"]),
+      ],
       "lines": model["lines"],
       "truncated": model["truncated"],
     },
@@ -214,9 +214,7 @@ def _render(model: dict[str, Any], generated_at: str, stamp: datetime) -> bytes:
   return HTML(string=html, base_url=PDF_DIR.as_uri() + "/").write_pdf(attachments=attachments)
 
 
-async def render_email_body_underlag(
-  input_: dict[str, Any], *, require_substantive: bool = False, generated_at: str | None = None
-) -> dict[str, Any] | None:
+async def render_email_body_underlag(input_: dict[str, Any], *, require_substantive: bool = False, generated_at: str | None = None) -> dict[str, Any] | None:
   """The body as a PDF with the received parts embedded, as `{name, buffer, type}`; None when there is no body."""
   model = build_email_body_underlag_model(input_, require_substantive=require_substantive)
   if model is None:

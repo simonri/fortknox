@@ -47,7 +47,9 @@ async def resend_request(method: str, path: str, *, json: Any = None, params: di
     async with httpx.AsyncClient(base_url=RESEND_API_BASE_URL, timeout=_TIMEOUT) as client:
       response = await client.request(method, path, json=json, params=params, headers=headers)
   except httpx.HTTPError as e:
-    return ResendResult(error={"name": "application_error", "message": str(e) or "Unable to fetch data. The request could not be resolved.", "statusCode": None})
+    return ResendResult(
+      error={"name": "application_error", "message": str(e) or "Unable to fetch data. The request could not be resolved.", "statusCode": None}
+    )
   try:
     body = response.json() if response.content else None
   except ValueError:

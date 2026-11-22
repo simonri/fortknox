@@ -130,7 +130,7 @@ def ensure_html_document(html: str) -> bytes:
   """Wrap a mail-body fragment in a minimal document shell unless it already is one: the archive holds self-contained
   files, and the magic-byte check wants a doctype or root element."""
   head = _LEADING_WS.sub("", html)[:256].lower()
-  full_document = head.startswith("<!doctype html") or head.startswith("<html") or head.startswith("<?xml")
+  full_document = head.startswith(("<!doctype html", "<html", "<?xml"))
   full = html if full_document else f'<!doctype html>\n<html>\n<head><meta charset="utf-8"></head>\n<body>\n{html}\n</body>\n</html>\n'
   return full.encode("utf-8")
 
@@ -155,7 +155,7 @@ async def _history(session: AsyncSession, event: AppendEventInput, failure: str)
   try:
     await append_processing_history_with_session(session, event)
   except Exception as err:
-    log.error(failure, {"error": error_message(err)})
+    log.error(failure, {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
 
 
 def _actor(source: Source, user_id: str, actor_id: str | None) -> dict[str, str]:
@@ -233,7 +233,9 @@ async def _process_archived_document_inner(
       hint_after = hint_before
       hint_skipped: str | None = None
       incoming = meta.get("kindHint")
-      still_open = adopted.get("created_supplier_invoice_id") is None and adopted.get("created_journal_entry_id") is None and adopted.get("matched_transaction_id") is None
+      still_open = (
+        adopted.get("created_supplier_invoice_id") is None and adopted.get("created_journal_entry_id") is None and adopted.get("matched_transaction_id") is None
+      )
       if incoming is not None and incoming != hint_before:
         if not still_open:
           hint_skipped = "consumed"
@@ -349,7 +351,9 @@ async def _process_archived_document_inner(
   if opts.get("deferExtraction") and sync_skip is None:
     # Staged path: extraction WILL call the model, so the row lands as 'processing' and the response goes; the
     # deferred job (or, after a crash, the sweep cron) flips it to 'received'.
-    inbox = await _insert_item(session, {**row_values, "status": "processing", "extracted_data": None, "extraction_skipped": False, "matched_supplier_id": None})
+    inbox = await _insert_item(
+      session, {**row_values, "status": "processing", "extracted_data": None, "extraction_skipped": False, "matched_supplier_id": None}
+    )
     result = {
       "document_id": doc_id,
       "inbox_item_id": inbox["id"],
@@ -402,7 +406,14 @@ async def _process_archived_document_inner(
   # Supplier match by org-nr, then VAT number, then case-insensitive name (no AI fuzz).
   matched_supplier_id = await match_supplier_id(session, company_id, extracted.get("supplier") or {})
   inbox = await _insert_item(
-    session, {**row_values, "status": "received", "extracted_data": _jsonb(extracted), "extraction_skipped": skip_extraction, "matched_supplier_id": matched_supplier_id}
+    session,
+    {
+      **row_values,
+      "status": "received",
+      "extracted_data": _jsonb(extracted),
+      "extraction_skipped": skip_extraction,
+      "matched_supplier_id": matched_supplier_id,
+    },
   )
 
   await mirror_extraction_to_document(
@@ -537,7 +548,7 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
         if sliced is not None and job.get("pageCount") is not None:
           extracted["pages"] = {"total": job["pageCount"], "analyzed": job["maxAutoExtractPages"]}
     except Exception as err:
-      log.error("[invoice-inbox] Deferred extraction failed:", {"error": error_message(err)})
+      log.error("[invoice-inbox] Deferred extraction failed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
 
     matched_supplier_id = await match_supplier_id(session, job["companyId"], extracted.get("supplier") or {})
     claimed = await repository.fetch(
@@ -558,10 +569,19 @@ async def run_deferred_extraction(session: AsyncSession, job: dict[str, Any], bu
 
     await mirror_extraction_to_document(session, job["documentId"], {"data": extracted, "rawText": raw_text, "model": model, "skipped": skip_reason})
     await _attempted(
-      session, job["companyId"], job["correlationId"], job["documentId"], job["itemId"], extracted, raw_text, extraction_skipped, skip_reason, job.get("pageCount")
+      session,
+      job["companyId"],
+      job["correlationId"],
+      job["documentId"],
+      job["itemId"],
+      extracted,
+      raw_text,
+      extraction_skipped,
+      skip_reason,
+      job.get("pageCount"),
     )
   except Exception as err:
-    log.error("[invoice-inbox] Deferred extraction worker crashed:", {"error": error_message(err)})
+    log.error("[invoice-inbox] Deferred extraction worker crashed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
     # Best-effort flip so the row does not sit in 'processing' until the sweep.
     try:
       await repository.fetch(
@@ -601,5 +621,5 @@ async def process_archived_document(
           session, document_id=str(doc["id"]), company_id=str(company_id), user_id=str(user_id), doc_type=known["doc_type"], admission=known["admission_state"]
         )
       except Exception as err:
-        log.error("[invoice-inbox] routing a deduplicated document failed:", {"error": error_message(err)})
+        log.error("[invoice-inbox] routing a deduplicated document failed:", {"error": error_message(err)})  # noqa: TRY400 - the TS console.error, no traceback
   return result

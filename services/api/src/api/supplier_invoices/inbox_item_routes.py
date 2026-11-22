@@ -58,8 +58,7 @@ from api.supplier_invoices.inbox_common import (
   zod_error_message,
 )
 from api.suppliers.match import match_supplier_id
-from api.transactions import categorize_core
-from api.transactions import inbox_underlag
+from api.transactions import categorize_core, inbox_underlag
 from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag
 
 # Received-mail panel window (#2181): 30 days covers "the mail I sent last week"; the hard cap keeps the query bounded.
@@ -120,9 +119,7 @@ async def list_items(request: Request, ctx: ExtensionContext | None) -> Response
   if status:
     where += " AND status = :status"
     params["status"] = status
-  fetched = await repository.fetch(
-    ctx.session, f"SELECT {_LIST_COLUMNS} FROM invoice_inbox_items WHERE {where} ORDER BY created_at DESC LIMIT :n", params
-  )
+  fetched = await repository.fetch(ctx.session, f"SELECT {_LIST_COLUMNS} FROM invoice_inbox_items WHERE {where} ORDER BY created_at DESC LIMIT :n", params)
   if fetched.error is not None:
     return respond({"error": _message(fetched.error)}, 500)
 
@@ -220,7 +217,8 @@ async def item_credit_target(request: Request, ctx: ExtensionContext | None) -> 
 
   fetched = await repository.fetch(
     ctx.session,
-    "SELECT id, kind_hint, matched_supplier_id, extracted_data, document_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+    "SELECT id, kind_hint, matched_supplier_id, extracted_data, document_id FROM invoice_inbox_items "
+    + "WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
     {"id": item_id, "c": ctx.company_id},
   )
   if fetched.error is not None:
@@ -725,7 +723,7 @@ async def book_direct(request: Request, ctx: ExtensionContext | None) -> Respons
 
 
 async def bulk_book(request: Request, ctx: ExtensionContext | None) -> Response:
-  """"Bokför valda" (Modell B): each selected item booked against its matched bank transaction with one shared
+  """ "Bokför valda" (Modell B): each selected item booked against its matched bank transaction with one shared
   category + VAT treatment, individual verifikat; ineligible items are skipped, not errored."""
   if ctx is None:
     return unauthorized()
@@ -799,9 +797,7 @@ async def suggest_booking(request: Request, ctx: ExtensionContext | None) -> Res
 
   try:
     settings_row = (
-      await repository.fetch(
-        ctx.session, "SELECT entity_type, vat_registered FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": ctx.company_id}
-      )
+      await repository.fetch(ctx.session, "SELECT entity_type, vat_registered FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": ctx.company_id})
     ).first
     # Resolved, never defaulted: a guessed form proposes the wrong owner and course accounts.
     entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, settings_row.get("entity_type") if settings_row else None)
@@ -817,9 +813,7 @@ async def suggest_booking(request: Request, ctx: ExtensionContext | None) -> Res
     confidence = mapping.get("confidence")
     is_placeholder = not mapping.get("rule") and not mapping.get("template_id") and confidence is not None and to_double(confidence) <= 0.1
     if is_placeholder or not mapping.get("debit_account") or not mapping.get("credit_account"):
-      return respond(
-        {"data": {"source": "no_mapping", "lines": [], "confidence": confidence, **empty_proposal_extras(settlement_account)}}
-      )
+      return respond({"data": {"source": "no_mapping", "lines": [], "confidence": confidence, **empty_proposal_extras(settlement_account)}})
 
     # The rule branch computes VAT in the transaction's own currency while every other line is in SEK, which
     # understates ingående moms on a non-SEK row by the rate: withheld until the engine is fixed.
@@ -827,9 +821,7 @@ async def suggest_booking(request: Request, ctx: ExtensionContext | None) -> Res
     is_foreign = tx.get("currency") != "SEK" and sek_amount is not None and abs(to_double(sek_amount)) != abs(to_double(tx["amount"]))
     if mapping.get("rule") and is_foreign:
       ctx.log.info("suggest-booking: withheld a rule-branch proposal on a foreign-currency row", {"itemId": item_id, "currency": tx.get("currency")})
-      return respond(
-        {"data": {"source": "currency_unsupported", "lines": [], "confidence": None, **empty_proposal_extras(settlement_account)}}
-      )
+      return respond({"data": {"source": "currency_unsupported", "lines": [], "confidence": None, **empty_proposal_extras(settlement_account)}})
 
     # A line's bag is part of what would be posted: a multi-line template tags its business lines one by one.
     lines = []
@@ -899,5 +891,5 @@ async def purchases(_request: Request, ctx: ExtensionContext | None) -> Response
       )
     return respond({"data": {"count": len(found), "purchases": out}})
   except Exception as err:
-    ctx.log.error("purchases lookup failed", {"error": error_message(err)})
+    ctx.log.error("purchases lookup failed", {"error": error_message(err)})  # noqa: TRY400 - the TS logged the message
     return respond({"error": "Kunde inte hämta köpen"}, 500)

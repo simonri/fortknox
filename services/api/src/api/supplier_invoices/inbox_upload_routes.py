@@ -182,7 +182,8 @@ async def upload(request: Request, ctx: ExtensionContext | None) -> Response:
     # The document service raises its user-facing failures in Swedish; the registry copy stands in otherwise.
     message = _thrown_message(error)
     return respond(
-      {"error": {"code": "INBOX_UPLOAD_FAILED", "message": message or "Uppladdningen misslyckades. Försök igen.", "message_en": message or "Upload failed."}}, 500
+      {"error": {"code": "INBOX_UPLOAD_FAILED", "message": message or "Uppladdningen misslyckades. Försök igen.", "message_en": message or "Upload failed."}},
+      500,
     )
 
 
@@ -333,7 +334,8 @@ async def attach_document(request: Request, ctx: ExtensionContext | None) -> Res
   item = (
     await repository.fetch(
       ctx.session,
-      "SELECT id, document_id, status, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+      "SELECT id, document_id, status, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items "
+      + "WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": item_id, "c": ctx.company_id},
     )
   ).first
@@ -382,7 +384,9 @@ async def attach_document(request: Request, ctx: ExtensionContext | None) -> Res
       extracted["pages"] = {"total": page_count, "analyzed": max_pages}
     doc_id = str(doc["id"])
     await mirror_extraction_to_document(
-      ctx.session, doc_id, {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": skip_reason or extraction.get("skipped")}
+      ctx.session,
+      doc_id,
+      {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": skip_reason or extraction.get("skipped")},
     )
 
     linked = await repository.fetch(
@@ -458,7 +462,9 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
   if not limit.ok:
     return respond(
       {
-        "error": "För många tolkningsförsök på kort tid. Försök igen om en stund." if limit.scope == "minute" else "Dagsgränsen för tolkningar är nådd. Försök igen imorgon.",
+        "error": "För många tolkningsförsök på kort tid. Försök igen om en stund."
+        if limit.scope == "minute"
+        else "Dagsgränsen för tolkningar är nådd. Försök igen imorgon.",
         "retry_after": limit.retry_after_sec,
       },
       429,
@@ -472,7 +478,8 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
   item = (
     await repository.fetch(
       ctx.session,
-      "SELECT id, document_id, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+      "SELECT id, document_id, correlation_id, created_supplier_invoice_id FROM invoice_inbox_items "
+      + "WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": item_id, "c": ctx.company_id},
     )
   ).first
@@ -515,7 +522,9 @@ async def retry_extraction(request: Request, ctx: ExtensionContext | None) -> Re
     )
     extracted = extraction["data"]
     await mirror_extraction_to_document(
-      ctx.session, document_id, {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": extraction.get("skipped")}
+      ctx.session,
+      document_id,
+      {"data": extracted, "rawText": extraction.get("rawText"), "model": extraction.get("model"), "skipped": extraction.get("skipped")},
     )
 
     # Re-running the extraction re-runs the match ("Tolka om" must be able to produce a link); only a positive match

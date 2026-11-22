@@ -26,7 +26,9 @@ class PortalEntry:
 
 
 PORTAL_DIRECTORY: tuple[PortalEntry, ...] = (
-  PortalEntry("Google Workspace", ("google workspace", "google gsuite", "google apps"), "https://admin.google.com", "Fakturor ligger under Fakturering i adminkonsolen."),
+  PortalEntry(
+    "Google Workspace", ("google workspace", "google gsuite", "google apps"), "https://admin.google.com", "Fakturor ligger under Fakturering i adminkonsolen."
+  ),
   PortalEntry("Google Cloud", ("google cloud", "google svcs", "gcp"), "https://console.cloud.google.com/billing"),
   PortalEntry("OpenAI", ("openai", "chatgpt"), "https://platform.openai.com/settings/organization/billing", "Fakturor under Settings, Billing."),
   PortalEntry("Microsoft 365", ("microsoft", "msft", "office 365"), "https://admin.microsoft.com/#/billing/bills-payments/invoices"),

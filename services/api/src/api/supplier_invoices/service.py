@@ -53,12 +53,16 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   in one savepoint, so a failure on any of them leaves the company's active inbox in place."""
   await guard_jwt_member(session, company_id)
   user_id = session_user_id(session)
-  authorized = user_id is not None and (
-    await session.execute(
-      text("SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = :u AND role IN ('owner', 'admin')"),
-      {"c": str(company_id), "u": user_id},
-    )
-  ).scalar_one_or_none() is not None
+  authorized = (
+    user_id is not None
+    and (
+      await session.execute(
+        text("SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = :u AND role IN ('owner', 'admin')"),
+        {"c": str(company_id), "u": user_id},
+      )
+    ).scalar_one_or_none()
+    is not None
+  )
   if not authorized:
     raise RpcRaise("Not authorized to rotate inbox for this company", "42501")
 
