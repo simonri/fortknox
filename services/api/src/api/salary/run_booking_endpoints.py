@@ -1,22 +1,26 @@
-"""The salary-run ledger routes: correct (port of src/app/api/salary/runs/[id]/correct/route.ts); book, preview and
-calculate register here as they land. They keep the dashboard's legacy `{ error }` messages and status codes."""
+"""The salary-run ledger routes: correct, book, preview and calculate (ports of src/app/api/salary/runs/[id]/
+{correct,book,preview,calculate}/route.ts). Correct, preview and calculate keep the dashboard's legacy `{ error }`
+messages and status codes; book answers the structured envelope."""
 
 from typing import Any
 
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from api.bookkeeping.service import bookkeeping_error_response
+from api.bookkeeping.service import bookkeeping_error_response, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_primary_bank_account
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.money import from_double, round_ore_double, to_double
+from api.salary.book_run import book_paid_salary_run
 from api.salary.correct_run import correct_salary_run
 from api.salary.payment_endpoints import js_json
 from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows
-from api.salary.salary_entries import build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
+from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 
 NOT_BOOKED_MESSAGE = "Kan bara korrigera bokförda lönekörningar"
 PERIOD_CONFLICT_MESSAGE = "Det finns redan en aktiv lönekörning för denna period. Ta bort den först."
@@ -57,6 +61,30 @@ async def correct_run(ctx: RouteContext, run_id: str) -> Response:
     },
     201,
   )
+
+
+@router.post("/salary/runs/{run_id}/book", summary="Book a paid salary run (creates its journal entries)", response_model=None)
+@with_route_context("salary_run.book", require_write=True)
+async def book_run(ctx: RouteContext, run_id: str) -> Response:
+  """paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
+  book_salary_run pending-operation executor (MCP gnubok_book_salary_run)."""
+  op_log = ctx.log.bind(salaryRunId=run_id)
+  try:
+    result = await book_paid_salary_run(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, salary_run_id=run_id, log=op_log)
+    if not result["ok"]:
+      if result.get("dbError") is not None:
+        return error_response(result["dbError"], op_log, request_id=ctx.request_id)
+      return error_response_from_code(result["code"], op_log, request_id=ctx.request_id, details=result.get("details", UNDEFINED))
+    return js_json({"data": result["data"]["run"]})
+  except Exception as err:
+    if is_bookkeeping_error(err):
+      return error_response(err, op_log, request_id=ctx.request_id)
+    # Posted vouchers of the run that this booking would not post: the message names them, so the user knows which
+    # ones to reverse.
+    if isinstance(err, SalaryRunPartiallyBookedError):
+      return error_response_from_code(err.code, op_log, request_id=ctx.request_id, details=err.details, message_sv=str(err), message_en=err.message_en)
+    op_log.exception("salary booking failed")
+    return error_response_from_code("SALARY_RUN_BOOK_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
 
 
 @router.get("/salary/runs/{run_id}/preview", summary="Preview the journal entries booking the salary run would create", response_model=None)

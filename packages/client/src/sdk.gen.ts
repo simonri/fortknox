@@ -142,6 +142,9 @@ import type {
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
+  BookRunData,
+  BookRunErrors,
+  BookRunResponses,
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
@@ -7799,6 +7802,25 @@ export const correctRun = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/correct",
+    ...options,
+  });
+
+/**
+ * Book a paid salary run (creates its journal entries)
+ *
+ * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
+ * book_salary_run pending-operation executor (MCP gnubok_book_salary_run).
+ */
+export const bookRun = <ThrowOnError extends boolean = false>(
+  options: Options<BookRunData, ThrowOnError>,
+): RequestResult<BookRunResponses, BookRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookRunResponses,
+    BookRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/book",
     ...options,
   });
 

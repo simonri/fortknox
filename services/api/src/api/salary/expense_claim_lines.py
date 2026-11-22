@@ -1,6 +1,5 @@
 """Employee expense claims (utlägg) paid through a salary run (port of src/lib/salary/expense-claim-lines.ts, ported
-early by salary.api.01; settleExpenseClaimsForBookedRun stays with book-run, it calls purchasing's
-settle_expense_claims_via_salary_run).
+early by salary.api.01; settleExpenseClaimsForBookedRun calls purchasing's settle_expense_claims_via_salary_run).
 
 "Lägg till öppna utlägg" puts every registered, unscheduled claim of an employee on a draft run's payslip as tax-free
 expense_reimbursement lines linked by source_expense_claim_id (#2331). The server resolves the claims; a client never
@@ -9,8 +8,11 @@ sends amounts. Amounts are roundOre'd on the doubles PostgREST handed the TS.
 
 from typing import Any
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.js_json import js_stringify
+from api.expenses import service as expenses
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, sum_ore, to_double
 from api.salary.payslip_lines import assert_run_draft, resolve_run_employee
@@ -213,3 +215,33 @@ async def assert_linked_expense_claims_open(session: AsyncSession, company_id: A
   if problems:
     return {"ok": False, "code": "SALARY_RUN_EXPENSE_CLAIM_NOT_OPEN", "details": {"claims": problems}}
   return {"ok": True, "claim_count": len(linked)}
+
+
+async def settle_expense_claims_for_booked_run(session: AsyncSession, *, company_id: Any, user_id: Any, salary_run_id: str) -> dict[str, Any]:
+  """Mark the claims a booked run repays paid (purchasing's settle_expense_claims_via_salary_run): one payout batch
+  per employee and liability account pointing at the salary verifikat, no verifikat of its own. Idempotent."""
+  try:
+    row = await expenses.settle_expense_claims_via_salary_run(session, company_id, salary_run_id, user_id)
+  except DBAPIError as err:
+    return {"ok": False, "code": "SETTLE_FAILED", "detail": db_message(err)}
+  if not row:
+    return {"ok": False, "code": "SETTLE_FAILED", "detail": "empty RPC response"}
+  if not row.get("ok"):
+    return {"ok": False, "code": row.get("code") or "SETTLE_FAILED", "detail": js_stringify(row["details"]) if row.get("details") else None}
+  return {
+    "ok": True,
+    "data": {
+      "claim_count": row.get("claim_count") or 0,
+      "already_settled": row.get("already_settled") or 0,
+      "total_sek": from_double(round_ore_double(to_double(row.get("total_sek") or 0))),
+      "batches": [
+        {
+          "batch_id": b["batch_id"],
+          "employee_id": b["employee_id"],
+          "total_sek": from_double(round_ore_double(to_double(b["total_sek"]))),
+          "claim_count": b["claim_count"],
+        }
+        for b in row.get("batches") or []
+      ],
+    },
+  }

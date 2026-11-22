@@ -319,7 +319,7 @@ function:claim_due_webhook_deliveries,function,claim_due_webhook_deliveries,even
 function:claim_email_change_request,function,claim_email_change_request,channels,python_service,plpgsql secdef=t auth=t len=1039 triggers=,todo,disposition=python_service RPC called from app/api/account/email/route.ts; ported with the channels service
 function:claim_invoice_completion_work,function,claim_invoice_completion_work,invoicing,python_service,plpgsql secdef=f auth=f len=3211 triggers=,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 function:claim_provider_migration_job,function,claim_provider_migration_job,import_export,python_service,plpgsql secdef=f auth=f len=631 triggers=,todo,
-function:claim_salary_run_booking,function,claim_salary_run_booking,salary,python_service,sql secdef=f auth=f len=448 triggers=,todo,
+function:claim_salary_run_booking,function,claim_salary_run_booking,salary,python_service,sql secdef=f auth=f len=448 triggers=,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 function:claim_sandbox_seed,function,claim_sandbox_seed,onboarding,python_service,plpgsql secdef=t auth=t len=3946 triggers=,todo,
 function:claim_sie_import_bank_sweep,function,claim_sie_import_bank_sweep,import_export,python_service,plpgsql secdef=t auth=f len=740 triggers=,todo,
 function:claim_sie_import_job,function,claim_sie_import_job,import_export,python_service,plpgsql secdef=t auth=f len=1736 triggers=,todo,

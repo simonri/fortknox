@@ -10,6 +10,7 @@ Results are `{"ok": True, "data": ...}` or `{"ok": False, "code", "details"?}`.
 """
 
 import math
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.exc import DBAPIError
@@ -238,7 +239,7 @@ async def delete_employee_benefit(session: AsyncSession, *, company_id: Any, emp
 
 def _stored_annual_market_value(metadata: dict[str, Any] | None) -> Any:
   value = (metadata or {}).get("annual_market_value")
-  is_number = isinstance(value, int | float) and not isinstance(value, bool)
+  is_number = isinstance(value, int | float | Decimal) and not isinstance(value, bool)
   return value if is_number and math.isfinite(value) else None
 
 

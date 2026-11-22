@@ -59,6 +59,7 @@ import {
   bokslutReadiness,
   bookedCoverage,
   bookResidual,
+  bookRun,
   bookTransaction,
   bulkBook,
   bulkBookTemplates,
@@ -485,6 +486,8 @@ import type {
   BookedCoverageData,
   BookResidualData,
   BookResidualError,
+  BookRunData,
+  BookRunError,
   BookTransactionData,
   BookTransactionError,
   BulkBookData,
@@ -11396,6 +11399,32 @@ export const correctRunMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await correctRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a paid salary run (creates its journal entries)
+ *
+ * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
+ * book_salary_run pending-operation executor (MCP gnubok_book_salary_run).
+ */
+export const bookRunMutation = (
+  options?: Partial<Options<BookRunData>>,
+): UseMutationOptions<unknown, BookRunError, Options<BookRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookRunError,
+    Options<BookRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookRun({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -36,7 +36,7 @@ routes,src/app/api/salary/runs/[id]/revert/route.ts,done,POST /salary/runs/{run_
 files,src/app/api/salary/runs/[id]/unapprove/route.ts,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/unapprove)
 routes,src/app/api/salary/runs/[id]/unapprove/route.ts,done,POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted)
 files,src/app/api/salary/employees/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employees_route.py
-tests,src/app/api/salary/employees/__tests__/route.test.ts,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"
+tests,src/app/api/salary/employees/__tests__/route.test.ts,done,"cases 17/17 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)"
 files,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
 tests,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,cases 30/30 (test_employee_route.py)
 files,src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
@@ -106,8 +106,8 @@ files,src/app/api/salary/ku/[year]/route.ts,done,services/api/src/api/salary/dec
 routes,src/app/api/salary/ku/[year]/route.ts,done,GET /salary/ku/{year}
 files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator (the generate_agi_xml stub), agi/reporting-period, declared-avgifter; byte-exact AGI parity fixture to add to salary_declarations_oracle.ts"
 routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator, agi/reporting-period, declared-avgifter"
-files,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: book-run, salary-entries, declared-avgifter, lonevaxling, expense-claim-lines settleExpenseClaimsForBookedRun (purchasing settle stub)"
-routes,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: book-run, salary-entries, declared-avgifter, lonevaxling"
+files,src/app/api/salary/runs/[id]/book/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/book)
+routes,src/app/api/salary/runs/[id]/book/route.ts,done,POST /salary/runs/{run_id}/book (emits salary_run.booked)
 files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: run-calculation, calculation-engine, calculation-policy (the SalaryCalculationPolicySchema stub), tax-tables + tax-tables-fallback (8k lines of data: generate from the TS literal and pin with parity), absence-calculator, derive-absence-line-items, calendar-leave, work-schedule, vacation-pay-rate"
 routes,src/app/api/salary/runs/[id]/calculate/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items, calendar-leave, work-schedule, vacation-pay-rate"
 files,src/app/api/salary/runs/[id]/correct/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
@@ -124,8 +124,8 @@ files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/
 tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py cases 10/10
 files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py
 tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
-files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"salary.api.01 in progress: ported with the book route (book-run, salary-entries)"
-tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"salary.api.01 in progress: ported with the book route (book-run, salary-entries)"
+files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_book_route.py
+tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,done,"cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +6: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_correct_route.py
 tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py
@@ -179,7 +179,7 @@ tests,src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.t
 files,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_expense_claims_route.py
 tests,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,done,cases 5/5 (test_run_expense_claims_route.py)
 files,src/lib/salary/run-employees.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
-files,src/lib/salary/expense-claim-lines.ts,todo,"partial (salary.api.01): services/api/src/api/salary/expense_claim_lines.py has everything but settleExpenseClaimsForBookedRun, which calls purchasing's settle_expense_claims_via_salary_run (book-run)"
+files,src/lib/salary/expense-claim-lines.ts,done,ported early by salary.api.01: services/api/src/api/salary/expense_claim_lines.py (settleExpenseClaimsForBookedRun calls purchasing's stub api.expenses.service.settle_expense_claims_via_salary_run)
 files,src/lib/salary/benefit-payments.ts,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
 files,src/lib/salary/ku/ku10-generator.ts,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
 stubs,api.salary.service.generate_ku10_xml,done,ported: services/api/src/api/salary/ku10_generator.py (salary.api.01; re-exported from api.salary.service)
@@ -198,5 +198,9 @@ files,src/lib/salary/payslips/send.ts,done,ported early by salary.api.01: servic
 files,src/lib/salary/payslips/email-template.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
 files,src/lib/salary/declared-avgifter.ts,done,ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (pinned through tests/parity/salary/salary_run_entry_lines)
-files,src/lib/salary/salary-entries.ts,todo,"partial (salary.api.01): the pure builder (salaryRunDataFromRows, salaryRunDescription, buildSalaryRunEntryLines, splitAvgifterLiability) in services/api/src/api/salary/salary_entries.py; createSalaryRunEntries lands with the book route"
+files,src/lib/salary/salary-entries.ts,done,"ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch)"
 files,src/lib/salary/lonevaxling.ts,todo,"partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04"
+files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE)
+db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
+events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
+events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run

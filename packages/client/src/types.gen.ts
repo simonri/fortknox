@@ -8376,6 +8376,34 @@ export type CorrectRunResponses = {
   200: unknown;
 };
 
+export type BookRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/book";
+};
+
+export type BookRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookRunError = BookRunErrors[keyof BookRunErrors];
+
+export type BookRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type PreviewRunData = {
   body?: never;
   path: {
