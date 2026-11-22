@@ -474,7 +474,8 @@ class TestSeveralRecipients:
     companies = [(await other_company(session, f"co{i}-ab-abcd"))[0] for i in range(7)]
     resend.event = received_event(to=[f"co{i}-ab-abcd@arcim.io" for i in range(7)])
     data = body_of(await post(session))["data"]
-    assert len(data["targets"]) == 5
+    assert [t["company_id"] for t in data["targets"]] == [str(c) for c in companies[:5]]
+    assert len(resend.uploads) == 5
     assert data["deferred"] == [{"company_id": str(c), "reason": "fan_out_capped"} for c in companies[5:]]
     capped = (await mail_records(session, companies[6]))[0]
     assert (capped["outcome"], capped["inbox_item_id"], capped["attachments"]) == ("fan_out_capped", None, [])
