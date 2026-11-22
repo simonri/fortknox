@@ -125,7 +125,7 @@ tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/
 files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py
 tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_book_route.py
-tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,done,"cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +6: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it)"
+tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,done,"cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +10: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it, no open period releases the claim, an utlägg repayment books while the settle stub answers SETTLE_FAILED, the executor walk and its refusal)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_correct_route.py
 tests,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_correct_route.py cases 4/4 (+2: roster copy with provenance and link revocation, a second correct)"
 files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py
@@ -197,16 +197,16 @@ files,src/lib/salary/vaxa-stod.ts,done,ported early by salary.api.01: services/a
 files,src/lib/salary/payslips/send.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/send.py
 files,src/lib/salary/payslips/email-template.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
-files,src/lib/salary/declared-avgifter.ts,done,ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (pinned through tests/parity/salary/salary_run_entry_lines)
+files,src/lib/salary/declared-avgifter.ts,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
 files,src/lib/salary/salary-entries.ts,done,"ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch)"
 files,src/lib/salary/lonevaxling.ts,todo,"partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04"
-files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE)
+files,src/lib/salary/book-run.ts,done,"ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook)"
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
 files,src/lib/salary/agi/xml-generator.ts,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
 files,src/lib/salary/agi/generate-declaration.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
-files,src/lib/salary/agi/reporting-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py
+files,src/lib/salary/agi/reporting-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*)
 stubs,api.salary.service.generate_agi_xml,done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 events,agi.generated,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
 files,src/lib/salary/work-schedule.ts,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it)"

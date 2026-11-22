@@ -18,6 +18,7 @@ from api.salary import (
   account_mapping,
   benefit_payments,
   benefits,
+  declared_avgifter,
   ku10_generator,
   one_off_tax,
   personnummer,
@@ -26,6 +27,7 @@ from api.salary import (
   vacation_pay_rate,
   work_schedule,
 )
+from api.salary.agi import reporting_period
 from api.salary.agi import xml_generator as agi_xml_generator
 from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
@@ -294,3 +296,59 @@ def test_schedule_and_vacation_rate(
   name: str, fn: Callable[..., Any], parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]
 ) -> None:
   assert_parity(lambda *args: _decimals(fn(*args)), parity_fixture(f"salary/{name}.expected.json.gz"), args=_plain_args)
+
+
+def _declared_params(p: dict[str, Any]) -> declared_avgifter.DeclaredAvgifterParams:
+  def opt(v: Any) -> float | None:
+    return None if v is None else to_double(v)
+
+  return declared_avgifter.DeclaredAvgifterParams(standard_rate=to_double(p["standardRate"]), youth_cap=opt(p.get("youthCap")), vaxa_cap=opt(p.get("vaxaCap")))
+
+
+def test_declared_avgifter_compute(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/declared_avgifter_compute.expected.json.gz")
+  assert sum(1 for case in fixture.cases if len(case.result["cells"]) > 1) > 200
+
+  def call(rows: list[dict[str, Any]], params: dict[str, Any]) -> Any:
+    out = declared_avgifter.compute_declared_avgifter(rows, _declared_params(params))
+    return _decimals({"cells": out.cells, "totalUnderlag": out.total_underlag, "totalAmount": out.total_amount})
+
+  assert_parity(call, fixture, args=_plain_args)
+
+
+def test_declared_avgifter_with_overrides(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def call(rows: list[dict[str, Any]], params: dict[str, Any]) -> Any:
+    out = declared_avgifter.compute_declared_avgifter_with_overrides(rows, _declared_params(params))
+    return _decimals({"totalAmount": out.total_amount, "totalUnderlag": out.total_underlag, "byCategory": out.by_category})
+
+  assert_parity(call, parity_fixture("salary/declared_avgifter_with_overrides.expected.json.gz"), args=_plain_args)
+
+
+def test_declared_avgifter_params(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def call(calculation_params: Any) -> Any:
+    p = declared_avgifter.resolve_declared_avgifter_params(calculation_params)
+    return _decimals({"standardRate": p.standard_rate, "youthCap": p.youth_cap, "vaxaCap": p.vaxa_cap})
+
+  assert_parity(call, parity_fixture("salary/declared_avgifter_params.expected.json.gz"), args=_plain_args)
+
+
+def test_declared_avgifter_reporting_category(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(
+    lambda row: declared_avgifter.reporting_category(to_double(row["rate"]), row.get("category")),
+    parity_fixture("salary/declared_avgifter_reporting_category.expected.json.gz"),
+    args=_plain_args,
+  )
+
+
+def test_agi_reporting_period(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def period(run: dict[str, Any]) -> Any:
+    p = reporting_period.agi_reporting_period(run)
+    return {"periodYear": p.period_year, "periodMonth": p.period_month}
+
+  def as_period(p: dict[str, Any]) -> reporting_period.AgiReportingPeriod:
+    return reporting_period.AgiReportingPeriod(p["periodYear"], p["periodMonth"])
+
+  assert_parity(period, parity_fixture("salary/agi_reporting_period.expected.json.gz"), args=_plain_args)
+  assert_parity(reporting_period.agi_period_differs_from_run_period, parity_fixture("salary/agi_period_differs.expected.json.gz"), args=_plain_args)
+  assert_parity(lambda p: reporting_period.format_agi_period_compact(as_period(p)), parity_fixture("salary/agi_period_compact.expected.json.gz"))
+  assert_parity(lambda p: reporting_period.format_agi_period_dashed(as_period(p)), parity_fixture("salary/agi_period_dashed.expected.json.gz"))

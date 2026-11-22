@@ -5,18 +5,20 @@ args were the contract). Here the run and roster are rows, the claim is the real
 cases replace create_salary_run_entries at book_run's import site. The extra cases post for real: the vouchers are
 exactly build_salary_run_entry_lines, and a re-book adopts what is already posted."""
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
+import structlog
 from api.events.bus import event_bus
 from api.models.user import User
 from api.salary import book_run
 from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 from api.tests.ledger.conftest import insert_period
-from api.tests.salary.conftest import anonymous, count, insert_employee, insert_run, insert_run_employee, row, salary_entry
+from api.tests.salary.conftest import anonymous, count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, row, salary_entry
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -314,3 +316,78 @@ class TestPosting:
     assert res.status_code == 409
     assert res.json()["error"]["details"] == {"voucher_numbers": ["L7"], "entry_ids": [str(stray)]}
     assert (await row(session, "salary_runs", run_id))["status"] == "paid"
+
+
+class TestPostingEdges:
+  async def test_answers_500_without_an_open_fiscal_period_and_hands_the_claim_back(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await paid_run(session, user, company, **TOTALS)
+    await insert_run_employee(session, company, run_id, await insert_employee(session, company, user.id), **ROSTER)
+    res = await client.post(URL.format(run_id))
+    assert res.status_code == 500
+    body = res.json()["error"]
+    assert body["code"] == "SALARY_RUN_BOOK_FAILED"
+    assert "Ingen öppen räkenskapsperiod" in body["details"]["reason"]
+    stored = await row(session, "salary_runs", run_id)
+    assert (stored["status"], stored["booking_claim_id"]) == ("paid", None)
+
+  async def test_books_an_utlagg_repayment_while_the_claim_settle_is_not_ported(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # purchasing's settle_expense_claims_via_salary_run is a stub: the TS's failed RPC is logged and the booking
+    # stands (the claim stays open until purchasing lands).
+    await insert_period(session, company, user.id)
+    run_id = await paid_run(session, user, company, total_net=Decimal("250.50"))
+    eid = await insert_employee(session, company, user.id)
+    sre = await insert_run_employee(session, company, run_id, eid, gross_salary=0, net_salary=Decimal("250.50"))
+    claim = await insert_row(
+      session,
+      "expense_claims",
+      {
+        "company_id": company,
+        "user_id": user.id,
+        "employee_id": eid,
+        "claimant_name": "Anna Andersson",
+        "description": "Kabel",
+        "expense_date": date(2026, 4, 1),
+        "amount_sek": Decimal("250.50"),
+        "expense_account": "5410",
+        "liability_account": "2820",
+      },
+    )
+    await insert_line_item(
+      session, company, sre, item_type="expense_reimbursement", amount=Decimal("250.50"), account_number="2820", source_expense_claim_id=claim
+    )
+    res = await client.post(URL.format(run_id))
+    assert res.status_code == 200, res.text
+    assert (await row(session, "salary_runs", run_id))["status"] == "booked"
+    assert await _booked_lines(session, company, run_id) == [[("1930", Decimal("0"), Decimal("250.50")), ("2820", Decimal("250.50"), Decimal("0"))]]
+
+
+class TestAdvanceAndBook:
+  """The book_salary_run pending-operation executor path (MCP gnubok_book_salary_run)."""
+
+  async def test_walks_a_calculated_draft_run_to_booked_with_the_warnings(
+    self, session: AsyncSession, user: User, company: UUID, emitted: list[dict[str, Any]]
+  ) -> None:
+    await insert_period(session, company, user.id)
+    run_id = await insert_run(session, company, user.id, period_month=4, status="draft", voucher_series="A", **TOTALS)
+    eid = await insert_employee(session, company, user.id, f_skatt_status="not_verified")
+    await insert_run_employee(session, company, run_id, eid, **ROSTER, calculation_breakdown='{"steps": []}')
+    result = await book_run.advance_and_book_salary_run(session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=structlog.get_logger())
+    assert result["ok"] is True, result
+    warnings = result["data"]["warnings"]
+    assert "Anna Andersson: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)" in warnings
+    assert "Anna Andersson: E-post saknas, lönebesked kan inte skickas" in warnings
+    assert [e["type"] for e in emitted if e["type"].startswith("salary_run.")] == ["salary_run.approved", "salary_run.booked"]
+    stored = await row(session, "salary_runs", run_id)
+    assert (stored["status"], stored["approved_by"]) == ("booked", user.id)
+    assert stored["paid_at"] is not None and stored["salary_entry_id"] is not None
+
+  async def test_refuses_a_roster_row_without_a_calculation(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, period_month=4, status="review", **TOTALS)
+    await insert_run_employee(session, company, run_id, await insert_employee(session, company, user.id), **ROSTER)
+    result = await book_run.advance_and_book_salary_run(session, company_id=company, user_id=user.id, salary_run_id=str(run_id), log=structlog.get_logger())
+    assert (result["ok"], result["code"], result["details"]) == (False, "SALARY_RUN_NOT_CALCULATED", {"employees": ["Anna Andersson"]})
+    assert (await row(session, "salary_runs", run_id))["status"] == "review"

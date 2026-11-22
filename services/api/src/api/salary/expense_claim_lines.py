@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_stringify
+from api.common.port_stub import PortStub
 from api.expenses import service as expenses
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, sum_ore, to_double
@@ -224,6 +225,9 @@ async def settle_expense_claims_for_booked_run(session: AsyncSession, *, company
     row = await expenses.settle_expense_claims_via_salary_run(session, company_id, salary_run_id, user_id)
   except DBAPIError as err:
     return {"ok": False, "code": "SETTLE_FAILED", "detail": db_message(err)}
+  except PortStub as err:
+    # The RPC not existing yet is the TS's failed rpc call: logged by the caller, the booking stands.
+    return {"ok": False, "code": "SETTLE_FAILED", "detail": str(err)}
   if not row:
     return {"ok": False, "code": "SETTLE_FAILED", "detail": "empty RPC response"}
   if not row.get("ok"):

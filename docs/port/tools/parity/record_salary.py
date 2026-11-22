@@ -30,6 +30,8 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
 | individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
+| declared_avgifter_*.expected.json.gz          | src/lib/salary/declared-avgifter.ts (each export)            | api.salary.declared_avgifter                            |
+| agi_reporting_period, agi_period_*            | src/lib/salary/agi/reporting-period.ts (each export)         | api.salary.agi.reporting_period                         |
 | work_schedule_*.expected.json.gz              | src/lib/salary/work-schedule.ts (each export)                | api.salary.work_schedule                                |
 | vacation_pay_rate_*.expected.json.gz          | src/lib/salary/vacation-pay-rate.ts (each export)            | api.salary.vacation_pay_rate                            |
 | pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
@@ -730,6 +732,56 @@ def record_booking(t: Path) -> None:
   record("parity:salary_declarations_oracle.ts", "agiXmlAt", agi_cases(agi_rng, 800), SALARY / "agi_xml.expected.json.gz", t)
   snapshots = [[[agi_employee(agi_rng, i) for i in range(agi_rng.randint(0, 4))]] for _ in range(200)]
   record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
+  da = "src/lib/salary/declared-avgifter.ts"
+  da_rng = random.Random(f"{SEED}:declared-avgifter")
+  da_rates: list[object] = [0.3142, 0.3142, 0.1021, 0.2081, 0.2032, 0.1549, 0, 0.3142000001, 0.10215, 0.2082, 0.2083]
+  da_categories: list[object] = ["standard", "reduced_65plus", "youth", "vaxa_stod", "exempt", None, UNDEFINED]
+  da_params: list[object] = [
+    {"standardRate": 0.3142, "youthCap": None, "vaxaCap": None},
+    {"standardRate": 0.3142, "youthCap": 25000, "vaxaCap": None},
+    {"standardRate": 0.3142, "youthCap": 25000.5, "vaxaCap": 35000},
+    {"standardRate": 0.3142, "youthCap": None, "vaxaCap": 35000},
+    {"standardRate": 0.2, "youthCap": 0, "vaxaCap": None},
+  ]
+
+  def da_row(override: bool) -> dict[str, object]:
+    row: dict[str, object] = {
+      "basis": da_rng.choice([0, 30000.99, 51158, 25000, 24999.99, 40000.5, -100, da_rng.randint(0, 9_000_000) / 100]),
+      "rate": da_rng.choice(da_rates),
+      "category": da_rng.choice(da_categories),
+    }
+    if override and da_rng.random() < 0.3:
+      row["overrideAmount"] = da_rng.choice([5000, 0, 9999.99, 1234.5, da_rng.randint(0, 3_000_000) / 100])
+    elif override and da_rng.random() < 0.2:
+      row["overrideAmount"] = None
+    return row
+
+  da_cases = [[[da_row(False) for _ in range(da_rng.randint(0, 6))], da_rng.choice(da_params)] for _ in range(800)]
+  record(da, "computeDeclaredAvgifter", da_cases, SALARY / "declared_avgifter_compute.expected.json.gz", t)
+  da_hybrid = [[[da_row(True) for _ in range(da_rng.randint(0, 6))], da_rng.choice(da_params)] for _ in range(800)]
+  record(da, "computeDeclaredAvgifterWithOverrides", da_hybrid, SALARY / "declared_avgifter_with_overrides.expected.json.gz", t)
+  calc_params: list[object] = [
+    None,
+    UNDEFINED,
+    {},
+    {"avgifterTotal": 0.3142},
+    {"avgifterTotal": 0.2, "avgifterYouthSalaryCap": 25000, "avgifterVaxaStodCap": 35000},
+    {"avgifterTotal": "0.3142", "avgifterYouthSalaryCap": None},
+    {"avgifterTotal": {"$num": "NaN"}, "avgifterVaxaStodCap": {"$num": "Infinity"}},
+    {"avgifterTotal": True},
+  ]
+  record(da, "resolveDeclaredAvgifterParams", [[c] for c in calc_params], SALARY / "declared_avgifter_params.expected.json.gz", t)
+  record(da, "reportingCategory", [[{"rate": r, "category": c}] for r in da_rates for c in da_categories], SALARY / "declared_avgifter_reporting_category.expected.json.gz", t)
+  rp = "src/lib/salary/agi/reporting-period.ts"
+  run_rows: list[object] = []
+  for pd in [None, UNDEFINED, "2026-09-25", "2026-08-31", "2027-01-05", "2026-13-01", "2026-00-10", "26-09-25", "2026-9-25", "2026-09", "x2026-09-25", 20260925]:
+    for py, pm in [(2026, 8), (2026, 9), (2026, 12)]:
+      run_rows.append({"payment_date": pd, "period_year": py, "period_month": pm})
+  record(rp, "agiReportingPeriod", [[r] for r in run_rows], SALARY / "agi_reporting_period.expected.json.gz", t)
+  record(rp, "agiPeriodDiffersFromRunPeriod", [[r] for r in run_rows], SALARY / "agi_period_differs.expected.json.gz", t)
+  periods = [{"periodYear": y, "periodMonth": m} for y in (2026, 2018, 999) for m in (1, 9, 10, 12)]
+  record(rp, "formatAgiPeriodCompact", [[x] for x in periods], SALARY / "agi_period_compact.expected.json.gz", t)
+  record(rp, "formatAgiPeriodDashed", [[x] for x in periods], SALARY / "agi_period_dashed.expected.json.gz", t)
   ws = "src/lib/salary/work-schedule.ts"
   ws_rng = random.Random(f"{SEED}:work-schedule")
   hours: list[object] = [None, UNDEFINED, 40, 0, -5, 37.5, 38.25, 20, 4, 30, 32, 16.5, 7.6, 1, 168, "40", "abc", {"$num": "NaN"}]
