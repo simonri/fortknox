@@ -300,8 +300,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,todo,
 /api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,todo,
 /api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,todo,
-/api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,todo,
-/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,todo,
+/api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,done,GET/POST /invoices/reminders/action
+/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,replaced,Dramatiq actor invoices.reminders (no cron trigger: Accounted had no vercel.json entry; operators enqueue it)
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,done,GET /invoices; POST /invoices (emits invoice.created)
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,yes,133,done,POST /invoices/self-billed (emits invoice.created)
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,

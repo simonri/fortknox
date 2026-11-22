@@ -297,8 +297,8 @@ src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,28,47
 src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,invoicing,5,150,todo,
 src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,14,423,todo,
 src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,13,307,todo,
-src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,7,163,todo,
-src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,todo,
+src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,7,163,done,cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
+src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,done,cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,10,332,done,cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,229,todo,
@@ -1862,7 +1862,7 @@ src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,invoicing,3,69,done,
 src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,invoicing,4,173,todo,
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,invoicing,2,146,todo,
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,invoicing,21,320,todo,
-src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,26,todo,
+src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,26,done,cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,invoicing,2,63,todo,
 src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,invoicing,12,253,todo,
 src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,invoicing,12,302,todo,

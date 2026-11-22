@@ -7833,6 +7833,34 @@ export type PreviewInvoiceEmailResponses = {
   200: unknown;
 };
 
+export type GetReminderActionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/reminders/action";
+};
+
+export type GetReminderActionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RespondToReminderData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/reminders/action";
+};
+
+export type RespondToReminderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CreateSelfBilledInvoiceData = {
   body?: never;
   path?: never;

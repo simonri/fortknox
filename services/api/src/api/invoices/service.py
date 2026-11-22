@@ -666,6 +666,15 @@ async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[st
   raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")
 
 
+async def process_overdue_reminders() -> dict[str, Any]:
+  """src/lib/invoices/reminder-processor.ts processOverdueReminders: send the due reminder level of every overdue
+  invoice of every company with reminders on, book the påminnelseavgift and record the reminder row; the run summary
+  {processed, sent, failed, results: [{invoiceId, invoiceNumber, customerEmail, reminderLevel, success, error?}]}.
+  Stub (PLAN 4.10, owned by invoicing.api.11) for invoicing.api.02's reminder job, which only reaches it once
+  REMINDERS_SENDING_ENABLED is turned on."""
+  raise PortStub("src/lib/invoices/reminder-processor.ts:processOverdueReminders")
+
+
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
   of drafts updated and never raises."""

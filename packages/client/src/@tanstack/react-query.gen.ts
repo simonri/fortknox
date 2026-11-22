@@ -175,6 +175,7 @@ import {
   getPeppol,
   getPreferences,
   getRegister,
+  getReminderAction,
   getRule,
   getSettings,
   getSignupAccess,
@@ -311,6 +312,7 @@ import {
   resetExecute,
   resetPreview,
   resolverRun,
+  respondToReminder,
   retagLine,
   retagLog,
   retireLink,
@@ -649,6 +651,7 @@ import type {
   GetPeppolData,
   GetPreferencesData,
   GetRegisterData,
+  GetReminderActionData,
   GetRuleData,
   GetRuleError,
   GetSettingsData,
@@ -837,6 +840,7 @@ import type {
   ResetPreviewData,
   ResetPreviewError,
   ResolverRunData,
+  RespondToReminderData,
   RetagLineData,
   RetagLineError,
   RetagLogData,
@@ -10831,6 +10835,61 @@ export const previewInvoiceEmailMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await previewInvoiceEmail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getReminderActionQueryKey = (
+  options?: Options<GetReminderActionData>,
+) => createQueryKey("getReminderAction", options);
+
+/**
+ * The reminder behind a public action link
+ */
+export const getReminderActionOptions = (
+  options?: Options<GetReminderActionData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderActionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderAction({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderActionQueryKey(options),
+  });
+
+/**
+ * Record a customer's answer to a reminder
+ */
+export const respondToReminderMutation = (
+  options?: Partial<Options<RespondToReminderData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RespondToReminderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RespondToReminderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await respondToReminder({
         ...options,
         ...fnOptions,
         throwOnError: true,

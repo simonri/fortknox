@@ -24,6 +24,7 @@ from api.invoices import payment_endpoints as invoice_payment_endpoints  # noqa:
 from api.invoices import pdf_endpoints as invoice_pdf_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import peppol_endpoints as invoice_peppol_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import preview_endpoints as invoice_preview_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import reminder_action_endpoints as invoice_reminder_action_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import self_billed_endpoints as invoice_self_billed_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices.endpoints import router as invoices_router
 from api.mcp.endpoints import router as mcp_router

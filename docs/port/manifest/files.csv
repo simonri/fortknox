@@ -781,10 +781,10 @@ src/app/api/invoices/recurring/__tests__/route.test.ts,test,api,423,invoicing,in
 src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,api,307,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/cron/route.ts,route,api,285,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,todo,
+src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
+src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,done,services/api/src/api/invoices/reminder_action_endpoints.py (GET/POST /invoices/reminders/action; public: the action token is the credential)
+src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
+src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,replaced,services/api/src/api/invoices/jobs.py actor invoices.reminders (unscheduled as in Accounted; gated by REMINDERS_SENDING_ENABLED; processOverdueReminders is invoicing.api.11's stub)
 src/app/api/invoices/route.ts,route,api,533,invoicing,invoicing.api.02,done,services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,332,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_self_billed_route.py
 src/app/api/invoices/self-billed/route.ts,route,api,133,invoicing,invoicing.api.02,done,services/api/src/api/invoices/self_billed_endpoints.py (POST /invoices/self-billed)
@@ -4637,7 +4637,7 @@ src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,api,69,invoicing,inv
 src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,api,173,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,api,146,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,api,320,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/reminders-enabled.test.ts,test,api,26,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/reminders-enabled.test.ts,test,api,26,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,api,63,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,api,253,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,api,302,invoicing,invoicing.api.11,todo,
@@ -4809,7 +4809,7 @@ src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,to
 src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,todo,
 src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,todo,
 src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,todo,
-src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,todo,
+src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,todo,

@@ -12278,6 +12278,42 @@
         ]
       }
     },
+    "/invoices/reminders/action": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The reminder behind a public action link",
+        "operationId": "get_reminder_action",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Record a customer's answer to a reminder",
+        "operationId": "respond_to_reminder",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/self-billed": {
       "post": {
         "tags": [

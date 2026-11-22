@@ -435,6 +435,8 @@ import type {
   GetPreferencesResponses,
   GetRegisterData,
   GetRegisterResponses,
+  GetReminderActionData,
+  GetReminderActionResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -757,6 +759,8 @@ import type {
   ResetPreviewResponses,
   ResolverRunData,
   ResolverRunResponses,
+  RespondToReminderData,
+  RespondToReminderResponses,
   RetagLineData,
   RetagLineErrors,
   RetagLineResponses,
@@ -7451,6 +7455,30 @@ export const previewInvoiceEmail = <ThrowOnError extends boolean = false>(
     url: "/invoices/preview-email",
     ...options,
   });
+
+/**
+ * The reminder behind a public action link
+ */
+export const getReminderAction = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderActionData, ThrowOnError>,
+): RequestResult<GetReminderActionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderActionResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/invoices/reminders/action", ...options });
+
+/**
+ * Record a customer's answer to a reminder
+ */
+export const respondToReminder = <ThrowOnError extends boolean = false>(
+  options?: Options<RespondToReminderData, ThrowOnError>,
+): RequestResult<RespondToReminderResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RespondToReminderResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/invoices/reminders/action", ...options });
 
 /**
  * Register a received self-billing invoice

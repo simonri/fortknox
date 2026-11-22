@@ -343,3 +343,14 @@ routes,src/app/api/invoices/self-billed/route.ts,done,POST /invoices/self-billed
 files,src/app/api/invoices/self-billed/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_self_billed_route.py
 tests,src/app/api/invoices/self-billed/__tests__/route.test.ts,done,cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 files,src/lib/invoices/self-billed-sale.ts,done,services/api/src/api/invoices/self_billed_sale.py (ported early by invoicing.api.02)
+files,src/app/api/invoices/reminders/action/route.ts,done,services/api/src/api/invoices/reminder_action_endpoints.py (GET/POST /invoices/reminders/action; public: the action token is the credential)
+routes,src/app/api/invoices/reminders/action/route.ts,done,GET/POST /invoices/reminders/action
+files,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
+tests,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
+files,src/app/api/invoices/reminders/cron/route.ts,replaced,services/api/src/api/invoices/jobs.py actor invoices.reminders (unscheduled as in Accounted; gated by REMINDERS_SENDING_ENABLED; processOverdueReminders is invoicing.api.11's stub)
+routes,src/app/api/invoices/reminders/cron/route.ts,replaced,Dramatiq actor invoices.reminders (no cron trigger: Accounted had no vercel.json entry; operators enqueue it)
+files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
+tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
+files,src/lib/invoices/reminders-enabled.ts,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
+files,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
+tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
