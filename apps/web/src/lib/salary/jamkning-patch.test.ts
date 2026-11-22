@@ -5,8 +5,8 @@
 import { describe, expect, it } from "vitest";
 import {
   isJamkningEditable,
-  jamkningPatch,
   type JamkningFormState,
+  jamkningPatch,
 } from "./jamkning-patch";
 
 function state(overrides: Partial<JamkningFormState> = {}): JamkningFormState {
