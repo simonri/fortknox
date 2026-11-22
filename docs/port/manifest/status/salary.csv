@@ -230,10 +230,10 @@ tests,src/lib/salary/__tests__/absence-calculator.test.ts,done,cases 18/18 (test
 files,src/lib/salary/__tests__/work-schedule-threading.test.ts,done,services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
 tests,src/lib/salary/__tests__/work-schedule-threading.test.ts,done,cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
 chunks,salary.api.01,done,"all 36 rows closed; the calculate route ported with run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items and calendar-leave early"
-tests,src/lib/salary/__tests__/calculation-engine.test.ts,todo,"cases 0/128: subject ported early by salary.api.01 (api.salary.calculation_engine), covered meanwhile by parity calculate_salary (2 500 seeded cases); the cases port with salary.api.03"
+tests,src/lib/salary/__tests__/calculation-engine.test.ts,done,"cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
 tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,todo,"cases 0/46: subject ported early by salary.api.01 (api.salary.derive_absence_line_items), covered meanwhile by parity derive_absence (2 500) and sjukloneperioder; the cases port with salary.api.04"
 tests,src/lib/salary/__tests__/employment-degree.test.ts,todo,"cases 0/12: subjects ported early by salary.api.01 (run_calculation, calculation_engine), covered meanwhile by parity calculate_salary; the cases port with salary.api.04"
-tests,src/lib/salary/__tests__/benefit-payment.test.ts,todo,"cases 0/35: the engine benefit step ported early by salary.api.01, covered meanwhile by parity calculate_salary and resolve_taxable_benefits; the cases port with salary.api.03"
+tests,src/lib/salary/__tests__/benefit-payment.test.ts,done,"cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)"
 files,src/app/api/salary/runs/route.ts,done,services/api/src/api/salary/run_list_endpoints.py (GET/POST /salary/runs)
 routes,src/app/api/salary/runs/route.ts,done,GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
 files,src/app/api/salary/runs/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_list_route.py
@@ -280,3 +280,17 @@ files,src/lib/salary/__tests__/next-run-period.test.ts,done,services/api/src/api
 tests,src/lib/salary/__tests__/next-run-period.test.ts,done,cases 12/12 (test_next_run_period.py)
 stubs,web:apps/web/src/lib/salary/agi-submission-state.ts AgiSubmissionState,done,replaced by the full port (salary.api.02): apps/web/src/lib/salary/agi-submission-state.ts
 chunks,salary.api.02,done,all 29 rows closed; create-run and next-run-period ported early with their tests; benefit parity fixtures recorded by docs/port/tools/parity/record_salary_benefits.py
+files,src/lib/salary/clearable-field.ts,done,"apps/web/src/lib/salary/clearable-field.ts (no server consumer: only the employee edit page reads it; ported early for salary.web.01)"
+files,src/lib/salary/__tests__/clearable-field.test.ts,done,apps/web/src/lib/salary/clearable-field.test.ts
+tests,src/lib/salary/__tests__/clearable-field.test.ts,done,cases 5/5 (vitest: apps/web/src/lib/salary/clearable-field.test.ts)
+files,src/lib/salary/__tests__/calculated-line-items.test.ts,done,services/api/src/api/tests/salary/test_calculated_line_items.py
+tests,src/lib/salary/__tests__/calculated-line-items.test.ts,done,cases 4/4 (test_calculated_line_items.py)
+files,src/lib/salary/__tests__/declared-avgifter.test.ts,done,services/api/src/api/tests/salary/test_declared_avgifter.py
+tests,src/lib/salary/__tests__/declared-avgifter.test.ts,done,cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
+files,src/lib/salary/__tests__/calculation-engine.test.ts,done,services/api/src/api/tests/salary/test_calculation_engine.py (shared config and personnummer mock: engine_support.py)
+files,src/lib/salary/__tests__/benefit-payment.test.ts,done,services/api/src/api/tests/salary/test_benefit_payment.py
+files,src/lib/salary/__tests__/book-run.test.ts,done,services/api/src/api/tests/salary/test_book_run.py
+tests,src/lib/salary/__tests__/book-run.test.ts,done,"cases 22/22 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)"
+files,src/lib/salary/__tests__/correct-run.test.ts,done,services/api/src/api/tests/salary/test_correct_run.py
+tests,src/lib/salary/__tests__/correct-run.test.ts,done,"cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')"
+chunks,salary.api.03,done,"all 18 rows closed: the 9 libs were ported early by salary.api.01/02 except clearable-field (web lib, no server consumer); the 9 test files ported, 220/220 cases"

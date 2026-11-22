@@ -106,9 +106,7 @@ class TestCalculateSalary:
     assert result["grossDeductions"] == 0
 
   def test_still_applies_a_genuine_bruttoloneavdrag_next_to_absence_rows(self) -> None:
-    result = calc(
-      basic(monthlySalary=31500, lineItems=[item("sick_karens", -1163.08, gross_deduction=True), item("deduction", -1000, gross_deduction=True)])
-    )
+    result = calc(basic(monthlySalary=31500, lineItems=[item("sick_karens", -1163.08, gross_deduction=True), item("deduction", -1000, gross_deduction=True)]))
     assert result["grossSalary"] == 29336.92
     assert result["grossDeductions"] == 1000
 
@@ -445,7 +443,9 @@ class TestHardeningRealisticCombinedScenarios:
 
   def test_hourly_worker_with_no_manual_line_items_still_gets_correct_semesterersattning(self) -> None:
     r = calc(
-      basic(salaryType="hourly", monthlySalary=0, hourlyRate=250, hoursWorked=160, vacationRule="semesterersattning", lineItems=[base_line(40000, "hourly_salary")])
+      basic(
+        salaryType="hourly", monthlySalary=0, hourlyRate=250, hoursWorked=160, vacationRule="semesterersattning", lineItems=[base_line(40000, "hourly_salary")]
+      )
     )
     assert r["vacationCompensation"] == 4800
     assert r["grossSalary"] == 44800
@@ -983,9 +983,7 @@ class TestCalculationPolicySignedTaxableAdditions:
 class TestCalculationPolicyNetRoundingNearest:
   @pytest.mark.parametrize(("salary", "expected_net", "rounding"), [(40000.49, 40000, -0.49), (40000.5, 40001, 0.5)])
   def test_rounds_to_the_nearest_krona_and_reports_the_signed_difference(self, salary: float, expected_net: float, rounding: float) -> None:
-    result = calc(
-      basic(monthlySalary=salary, fSkattStatus="f_skatt", roundNetToWholeKrona=True, calculationPolicy=parse_policy({"net_rounding": "nearest"}))
-    )
+    result = calc(basic(monthlySalary=salary, fSkattStatus="f_skatt", roundNetToWholeKrona=True, calculationPolicy=parse_policy({"net_rounding": "nearest"})))
     assert result["netSalary"] == expected_net
     assert result["netRounding"] == rounding
     assert result["grossSalary"] == salary

@@ -2230,18 +2230,18 @@ src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,25,764,don
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,salary,5,53,done,cases 5/5 (test_agi_reporting_period.py)
 src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,30,502,done,cases 30/30 (test_agi_submission_state.py)
 src/lib/salary/__tests__/agi-xml.test.ts,test,salary,56,566,done,cases 56/56 (test_agi_xml.py; Programnamn stays the gnubok wire identifier)
-src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,35,457,todo,"cases 0/35: the engine benefit step ported early by salary.api.01, covered meanwhile by parity calculate_salary and resolve_taxable_benefits; the cases port with salary.api.03"
+src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,35,457,done,cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
 src/lib/salary/__tests__/benefits.test.ts,test,salary,13,179,done,"cases 13/13 (test_benefits.py; parity calculate_car_benefit, get_meal_benefit_value, calculate_wellness_benefit)"
-src/lib/salary/__tests__/book-run.test.ts,test,salary,22,652,todo,
-src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,4,43,todo,
-src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,128,2070,todo,"cases 0/128: subject ported early by salary.api.01 (api.salary.calculation_engine), covered meanwhile by parity calculate_salary (2 500 seeded cases); the cases port with salary.api.03"
+src/lib/salary/__tests__/book-run.test.ts,test,salary,22,652,done,cases 22/22 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)
+src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,4,43,done,cases 4/4 (test_calculated_line_items.py)
+src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,128,2070,done,"cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
 src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,22,216,done,cases 22/22 (test_calculation_policy.py)
-src/lib/salary/__tests__/clearable-field.test.ts,test,salary,5,32,todo,
-src/lib/salary/__tests__/correct-run.test.ts,test,salary,13,453,todo,
+src/lib/salary/__tests__/clearable-field.test.ts,test,salary,5,32,done,cases 5/5 (vitest: apps/web/src/lib/salary/clearable-field.test.ts)
+src/lib/salary/__tests__/correct-run.test.ts,test,salary,13,453,done,cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')
 src/lib/salary/__tests__/create-run.test.ts,test,salary,10,295,done,cases 10/10 (test_create_run.py; plus 1 base-line case)
 src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,339,todo,
 src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,5,68,todo,
-src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,13,203,todo,
+src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,13,203,done,cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
 src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,46,896,todo,"cases 0/46: subject ported early by salary.api.01 (api.salary.derive_absence_line_items), covered meanwhile by parity derive_absence (2 500) and sjukloneperioder; the cases port with salary.api.04"
 src/lib/salary/__tests__/deviation-period.test.ts,test,salary,18,260,todo,
 src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,pg_test,salary,8,118,done,cases 8/8 (test_pg_ef_no_owner_employee.py)

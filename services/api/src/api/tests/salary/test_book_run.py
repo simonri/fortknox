@@ -241,7 +241,9 @@ class TestAdvanceAndBookSalaryRun:
 
 
 class TestBookPaidSalaryRun:
-  async def test_requires_the_run_to_be_in_paid_status(self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]) -> None:
+  async def test_requires_the_run_to_be_in_paid_status(
+    self, session: AsyncSession, user: User, company: UUID, log: RecordingLog, fakes: dict[str, Any]
+  ) -> None:
     run_id = await make_run(session, user, company, status="approved")
     result = await book(session, user, company, run_id, log)
     assert (result["ok"], result["code"], result["details"]) == (False, "SALARY_RUN_NOT_CALCULATED", {"reason": "must_be_paid_status"})
@@ -478,4 +480,3 @@ class TestSalaryRunBookingClaim:
     result = await advance(session, user, company, run_id, log)
     assert result == {"ok": False, "code": "SALARY_RUN_BOOKING_IN_PROGRESS"}
     assert posting["calls"] == []
-

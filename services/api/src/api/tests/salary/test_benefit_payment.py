@@ -296,8 +296,7 @@ class TestTheRunLevelWarning:
     lines = [*collect_described_lines(STORED, RECURRING), car_line()]
     entries = describe_double_benefit_adjustments("Anna Andersson", lines, benefits_of(lines))
     assert entries == [
-      'Anna Andersson: bruttolöneavdraget "Bilförmån justering vid nettolöneavdrag" (6 664 kr) '
-      + "tas bort under Återkommande lönerader på den anställde"
+      'Anna Andersson: bruttolöneavdraget "Bilförmån justering vid nettolöneavdrag" (6 664 kr) ' + "tas bort under Återkommande lönerader på den anställde"
     ]
     warning = double_benefit_adjustment_warning(entries)
     assert warning is not None
@@ -366,25 +365,19 @@ class TestStaleBenefitTotalRefusal:
     assert "innan kontrolluppgiften skapas" in refusal
 
   def test_names_the_other_document_for_the_agi(self) -> None:
-    refusal = stale_benefit_total_refusal(
-      **BASE, document="arbetsgivardeklarationen", stored_benefit_values=CAR, benefits=benefits_of([car(), payment(-CAR)])
-    )
+    refusal = stale_benefit_total_refusal(**BASE, document="arbetsgivardeklarationen", stored_benefit_values=CAR, benefits=benefits_of([car(), payment(-CAR)]))
     assert refusal is not None
     assert "innan arbetsgivardeklarationen skapas" in refusal
 
   def test_passes_a_payslip_the_fixed_engine_calculated(self) -> None:
     assert stale_benefit_total_refusal(**BASE, document="kontrolluppgiften", stored_benefit_values=0, benefits=benefits_of([car(), payment(-CAR)])) is None
-    assert (
-      stale_benefit_total_refusal(**BASE, document="kontrolluppgiften", stored_benefit_values=4664, benefits=benefits_of([car(), payment(-2000)])) is None
-    )
+    assert stale_benefit_total_refusal(**BASE, document="kontrolluppgiften", stored_benefit_values=4664, benefits=benefits_of([car(), payment(-2000)])) is None
 
   def test_never_touches_a_payslip_without_a_reduction(self) -> None:
     assert stale_benefit_total_refusal(**BASE, document="kontrolluppgiften", stored_benefit_values=1, benefits=benefits_of([car()])) is None
 
   def test_compares_in_whole_ore_so_float_noise_is_not_a_mismatch(self) -> None:
     assert (
-      stale_benefit_total_refusal(
-        **BASE, document="kontrolluppgiften", stored_benefit_values=0.1 + 0.2, benefits=benefits_of([car(670.47), payment(-670.17)])
-      )
+      stale_benefit_total_refusal(**BASE, document="kontrolluppgiften", stored_benefit_values=0.1 + 0.2, benefits=benefits_of([car(670.47), payment(-670.17)]))
       is None
     )

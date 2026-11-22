@@ -13,12 +13,22 @@ from uuid import UUID
 import httpx
 import pytest
 import structlog
-from api.events.bus import event_bus
 from api.models.user import User
 from api.salary import book_run
 from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 from api.tests.ledger.conftest import insert_period
-from api.tests.salary.conftest import anonymous, count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, journal_entry_ids, row, salary_entry
+from api.tests.salary.conftest import (
+  anonymous,
+  count,
+  insert_employee,
+  insert_line_item,
+  insert_row,
+  insert_run,
+  insert_run_employee,
+  journal_entry_ids,
+  row,
+  salary_entry,
+)
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession

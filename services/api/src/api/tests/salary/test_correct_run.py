@@ -21,7 +21,19 @@ from api.salary import correct_run
 from api.salary.correct_run import CorrectSalaryRunResult
 from api.salary.rows import sqlstate
 from api.tests.ledger.conftest import insert_period
-from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, refuse, rename_table, row, salary_entry, skip_writes
+from api.tests.salary.conftest import (
+  count,
+  insert_employee,
+  insert_line_item,
+  insert_row,
+  insert_run,
+  insert_run_employee,
+  refuse,
+  rename_table,
+  row,
+  salary_entry,
+  skip_writes,
+)
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,7 +99,11 @@ async def vouchers(session: AsyncSession, user: User, company: UUID, run_id: UUI
   """n posted salary vouchers of the run: what it booked (salary, avgifter, vacation)."""
   await insert_period(session, company, user.id)
   return [
-    str(await salary_entry(session, company, user.id, run_id, [("7210", 100, 0), ("1930", 0, 100)], voucher_series="L", voucher_number=100 + i, entry_date="2026-03-25"))
+    str(
+      await salary_entry(
+        session, company, user.id, run_id, [("7210", 100, 0), ("1930", 0, 100)], voucher_series="L", voucher_number=100 + i, entry_date="2026-03-25"
+      )
+    )
     for i in range(n)
   ]
 
@@ -95,9 +111,7 @@ async def vouchers(session: AsyncSession, user: User, company: UUID, run_id: UUI
 async def booked_run(session: AsyncSession, user: User, company: UUID, *, entries: int = 3, status: str = "booked") -> tuple[UUID, list[str]]:
   """The booked original: March 2026 with a February deviation window, its vouchers linked (salary, avgifter,
   vacation; no pension)."""
-  run_id = await insert_run(
-    session, company, user.id, status=status, deviation_period_start=_d("2026-02-01"), deviation_period_end=_d("2026-02-28"), **WINDOW
-  )
+  run_id = await insert_run(session, company, user.id, status=status, deviation_period_start=_d("2026-02-01"), deviation_period_end=_d("2026-02-28"), **WINDOW)
   ids = await vouchers(session, user, company, run_id, entries) if entries else []
   columns = ["salary_entry_id", "avgifter_entry_id", "vacation_entry_id"][: len(ids)]
   for column, entry_id in zip(columns, ids, strict=True):
@@ -262,9 +276,7 @@ class TestLive:
       "2026-02-28",
     )
     assert correction["corrects_run_id"] == run_id
-    copied = (
-      (await session.execute(text("SELECT * FROM salary_run_employees WHERE salary_run_id = :r"), {"r": correction["id"]})).mappings().one()
-    )
+    copied = (await session.execute(text("SELECT * FROM salary_run_employees WHERE salary_run_id = :r"), {"r": correction["id"]})).mappings().one()
     assert (copied["employee_id"], copied["company_id"], copied["monthly_salary"], copied["tax_table_number"]) == (eid, company, 30000, 30)
     line = (await session.execute(text("SELECT * FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": copied["id"]})).mappings().one()
     assert (line["company_id"], line["item_type"], line["amount"], line["account_number"]) == (company, "monthly_salary", 30000, "7210")

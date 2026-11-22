@@ -5479,18 +5479,18 @@ src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,api,764,salary,sa
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,api,53,salary,salary.api.02,done,services/api/src/api/tests/salary/test_agi_reporting_period.py
 src/lib/salary/__tests__/agi-submission-state.test.ts,test,api,502,salary,salary.api.02,done,services/api/src/api/tests/salary/test_agi_submission_state.py
 src/lib/salary/__tests__/agi-xml.test.ts,test,api,566,salary,salary.api.02,done,services/api/src/api/tests/salary/test_agi_xml.py
-src/lib/salary/__tests__/benefit-payment.test.ts,test,api,457,salary,salary.api.03,todo,
+src/lib/salary/__tests__/benefit-payment.test.ts,test,api,457,salary,salary.api.03,done,services/api/src/api/tests/salary/test_benefit_payment.py
 src/lib/salary/__tests__/benefits.test.ts,test,api,179,salary,salary.api.02,done,services/api/src/api/tests/salary/test_benefits.py
-src/lib/salary/__tests__/book-run.test.ts,test,api,652,salary,salary.api.03,todo,
-src/lib/salary/__tests__/calculated-line-items.test.ts,test,api,43,salary,salary.api.03,todo,
-src/lib/salary/__tests__/calculation-engine.test.ts,test,api,2070,salary,salary.api.03,todo,
+src/lib/salary/__tests__/book-run.test.ts,test,api,652,salary,salary.api.03,done,services/api/src/api/tests/salary/test_book_run.py
+src/lib/salary/__tests__/calculated-line-items.test.ts,test,api,43,salary,salary.api.03,done,services/api/src/api/tests/salary/test_calculated_line_items.py
+src/lib/salary/__tests__/calculation-engine.test.ts,test,api,2070,salary,salary.api.03,done,services/api/src/api/tests/salary/test_calculation_engine.py (shared config and personnummer mock: engine_support.py)
 src/lib/salary/__tests__/calculation-policy.test.ts,test,api,216,salary,salary.api.03,done,services/api/src/api/tests/salary/test_calculation_policy.py (ported early by salary.api.01)
-src/lib/salary/__tests__/clearable-field.test.ts,test,api,32,salary,salary.api.03,todo,
-src/lib/salary/__tests__/correct-run.test.ts,test,api,453,salary,salary.api.03,todo,
+src/lib/salary/__tests__/clearable-field.test.ts,test,api,32,salary,salary.api.03,done,apps/web/src/lib/salary/clearable-field.test.ts
+src/lib/salary/__tests__/correct-run.test.ts,test,api,453,salary,salary.api.03,done,services/api/src/api/tests/salary/test_correct_run.py
 src/lib/salary/__tests__/create-run.test.ts,test,api,295,salary,salary.api.03,done,services/api/src/api/tests/salary/test_create_run.py (ported early by salary.api.02)
 src/lib/salary/__tests__/cutover-parity.test.ts,test,api,339,salary,salary.api.10,todo,
 src/lib/salary/__tests__/day-value-sek.test.ts,test,api,68,salary,salary.api.08,todo,
-src/lib/salary/__tests__/declared-avgifter.test.ts,test,api,203,salary,salary.api.03,todo,
+src/lib/salary/__tests__/declared-avgifter.test.ts,test,api,203,salary,salary.api.03,done,services/api/src/api/tests/salary/test_declared_avgifter.py
 src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,api,896,salary,salary.api.04,todo,
 src/lib/salary/__tests__/deviation-period.test.ts,test,api,260,salary,salary.api.04,todo,
 src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,pg_test,api,118,salary,salary.api.02,done,services/api/src/api/tests/integrity/test_pg_ef_no_owner_employee.py
@@ -5557,7 +5557,7 @@ src/lib/salary/calculated-line-items.ts,lib,api,88,salary,salary.api.03,done,por
 src/lib/salary/calculation-engine.ts,lib,api,1166,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/calculation_engine.py (parity: calculate_salary, monthly_base_salary, engine_helpers, vacation_accrual)"
 src/lib/salary/calculation-policy.ts,lib,api,146,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calculation_policy.py (closes the SalaryCalculationPolicySchema stub)
 src/lib/salary/calendar-leave.ts,lib,api,112,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calendar_leave.py (parity: calendar_leave)
-src/lib/salary/clearable-field.ts,lib,api,24,salary,salary.api.03,todo,
+src/lib/salary/clearable-field.ts,lib,api,24,salary,salary.api.03,done,apps/web/src/lib/salary/clearable-field.ts (no server consumer: only the employee edit page reads it; ported early for salary.web.01)
 src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/correct_run.py
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,done,ported early by salary.api.02: services/api/src/api/salary/create_run.py
 src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
