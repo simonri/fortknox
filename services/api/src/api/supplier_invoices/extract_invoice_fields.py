@@ -91,6 +91,12 @@ def _code_point(code: int) -> str:
   return chr(code) if 31 < code <= 0x10FFFF else " "
 
 
+def _decimal_code_point(digits: str) -> str:
+  significant = digits.lstrip("0")
+  # More than 7 digits is always past 0x10FFFF; int() would also raise on over 4300 digits where Node's Number() does not.
+  return " " if len(significant) > 7 else _code_point(int(significant or "0"))
+
+
 def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str:
   """Best-effort HTML to text for mail-body invoices (never rendered, so not a sanitiser): script/style/head blocks
   and comments dropped, block boundaries kept as newlines, the entities that occur in practice decoded, whitespace
@@ -101,7 +107,7 @@ def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str
   decoded = stripped
   for pattern, value in _NAMED_ENTITIES:
     decoded = pattern.sub(value, decoded)
-  decoded = _DECIMAL_ENTITY.sub(lambda m: _code_point(int(m.group(1))), decoded)
+  decoded = _DECIMAL_ENTITY.sub(lambda m: _decimal_code_point(m.group(1)), decoded)
   decoded = _HEX_ENTITY.sub(lambda m: _code_point(int(m.group(1), 16)), decoded)
   decoded = _AMP_ENTITY.sub("&", decoded)
   out = _BLANK_LINES.sub("\n\n", _LINE_BREAK_RUN.sub("\n", _SPACES.sub(" ", decoded)))

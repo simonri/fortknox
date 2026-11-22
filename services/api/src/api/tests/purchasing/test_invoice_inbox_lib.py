@@ -212,6 +212,11 @@ class TestHtmlToText:
   def test_decimal_entities_take_ascii_digits_only(self) -> None:
     assert html_to_text("a&#\u0666\u0665;b") == "a&#\u0666\u0665;b"
 
+  def test_oversized_decimal_entity_becomes_a_space_like_node(self) -> None:
+    assert html_to_text("a &#" + "1" * 5000 + "; b") == "a b"
+    assert html_to_text("a&#" + "0" * 5000 + "65;b") == "aAb"
+    assert html_to_text("a&#99999999;b") == "a b"
+
   def test_whitespace_is_js_whitespace(self) -> None:
     assert html_to_text("x\ufeff\ny") == "x\ny"
     assert html_to_text("x\x1c\ny") == "x\x1c\ny"
