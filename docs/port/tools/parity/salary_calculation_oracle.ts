@@ -7,26 +7,29 @@
  */
 
 import {
-  calculateAvgifterRate,
-  calculateKarensavdrag,
-  calculateSalary,
-  calculateSjuklon as engineSjuklon,
-  calculateVacationAccrual,
-  monthlyBaseSalary,
-  prorateBaseSalaryForPeriod,
-  type SalaryCalculationInput,
-} from "@/lib/salary/calculation-engine";
-import {
   calculateParentalLeaveDeduction,
   calculateSjuklon,
   calculateVabDeduction,
   calculateVacationPay,
 } from "@/lib/salary/absence-calculator";
-import { calendarLeaveDeduction, type CalendarLeaveInput } from "@/lib/salary/calendar-leave";
+import {
+  calculateAvgifterRate,
+  calculateKarensavdrag,
+  calculateSalary,
+  calculateVacationAccrual,
+  calculateSjuklon as engineSjuklon,
+  monthlyBaseSalary,
+  prorateBaseSalaryForPeriod,
+  type SalaryCalculationInput,
+} from "@/lib/salary/calculation-engine";
+import {
+  type CalendarLeaveInput,
+  calendarLeaveDeduction,
+} from "@/lib/salary/calendar-leave";
 import {
   buildSjukloneperioder,
-  deriveAbsenceLineItems,
   type DeriveInput,
+  deriveAbsenceLineItems,
   sjukloneperiodGapTolerance,
 } from "@/lib/salary/derive-absence-line-items";
 import type { PayrollConfig } from "@/lib/salary/payroll-config";
@@ -47,15 +50,33 @@ function guarded<T>(fn: () => T): T | { error: string } {
 }
 
 /** tax-tables.ts getFallbackRates, which is not exported. */
-function fallbackRates(year: number, tableNumber: number, column: number): TaxTableRate[] {
+function fallbackRates(
+  year: number,
+  tableNumber: number,
+  column: number,
+): TaxTableRate[] {
   const rows = FALLBACK_TAX_TABLES[year]?.[tableNumber];
   if (!rows || column < 1 || column > 6) return [];
   const colIndex = column + 1;
   return rows.map((row) => {
-    const base = { tableYear: year, tableNumber, columnNumber: column, incomeFrom: row[0], incomeTo: row[1] || 9999999 };
+    const base = {
+      tableYear: year,
+      tableNumber,
+      columnNumber: column,
+      incomeFrom: row[0],
+      incomeTo: row[1] || 9999999,
+    };
     return row[8] === 1
-      ? { ...base, kind: "percent" as const, taxPercent: row[colIndex] as number }
-      : { ...base, kind: "amount" as const, taxAmount: row[colIndex] as number };
+      ? {
+          ...base,
+          kind: "percent" as const,
+          taxPercent: row[colIndex] as number,
+        }
+      : {
+          ...base,
+          kind: "amount" as const,
+          taxAmount: row[colIndex] as number,
+        };
   });
 }
 
@@ -63,21 +84,41 @@ export function fallbackTables(): typeof FALLBACK_TAX_TABLES {
   return FALLBACK_TAX_TABLES;
 }
 
-export function lookupFallback(year: number, table: number, column: number, income: number) {
-  return guarded(() => lookupTaxAmount(table, column, income, fallbackRates(year, table, column)));
+export function lookupFallback(
+  year: number,
+  table: number,
+  column: number,
+  income: number,
+) {
+  return guarded(() =>
+    lookupTaxAmount(table, column, income, fallbackRates(year, table, column)),
+  );
 }
 
-export function lookupRates(table: number, column: number, income: number, rates: TaxTableRate[]) {
+export function lookupRates(
+  table: number,
+  column: number,
+  income: number,
+  rates: TaxTableRate[],
+) {
   return guarded(() => lookupTaxAmount(table, column, income, rates));
 }
 
 export function percentageTax(income: number, percentage: number | null) {
-  return percentage === null ? calculateSidoinkomstTax(income) : calculateJamkningTax(income, percentage);
+  return percentage === null
+    ? calculateSidoinkomstTax(income)
+    : calculateJamkningTax(income, percentage);
 }
 
-export function calculateWithFallback(input: SalaryCalculationInput, config: PayrollConfig, pairs: Array<[number, number]>) {
+export function calculateWithFallback(
+  input: SalaryCalculationInput,
+  config: PayrollConfig,
+  pairs: Array<[number, number]>,
+) {
   const year = Number(input.paymentDate.slice(0, 4));
-  const rates = pairs.flatMap(([table, column]) => fallbackRates(year, table, column));
+  const rates = pairs.flatMap(([table, column]) =>
+    fallbackRates(year, table, column),
+  );
   return guarded(() => calculateSalary(input, config, rates));
 }
 
@@ -85,22 +126,38 @@ export function baseSalary(input: Parameters<typeof monthlyBaseSalary>[0]) {
   return monthlyBaseSalary(input);
 }
 
-export function prorate(start: string | undefined, end: string | null | undefined, periodStart: string | undefined, periodEnd: string | undefined) {
+export function prorate(
+  start: string | undefined,
+  end: string | null | undefined,
+  periodStart: string | undefined,
+  periodEnd: string | undefined,
+) {
   return prorateBaseSalaryForPeriod(start, end, periodStart, periodEnd);
 }
 
-export function avgifterRate(input: SalaryCalculationInput, config: PayrollConfig, paymentYear: number) {
+export function avgifterRate(
+  input: SalaryCalculationInput,
+  config: PayrollConfig,
+  paymentYear: number,
+) {
   return calculateAvgifterRate(input, config, paymentYear);
 }
 
-export function engineHelpers(monthlySalary: number, sickDays: number, config: PayrollConfig, dailyDivisor: number) {
+export function engineHelpers(
+  monthlySalary: number,
+  sickDays: number,
+  config: PayrollConfig,
+  dailyDivisor: number,
+) {
   return {
     karensavdrag: calculateKarensavdrag(monthlySalary, config),
     sjuklon: engineSjuklon(monthlySalary, sickDays, config, dailyDivisor),
   };
 }
 
-export function vacationAccrual(params: Parameters<typeof calculateVacationAccrual>[0]) {
+export function vacationAccrual(
+  params: Parameters<typeof calculateVacationAccrual>[0],
+) {
   return calculateVacationAccrual(params);
 }
 
@@ -108,8 +165,14 @@ export function derive(input: DeriveInput) {
   return guarded(() => deriveAbsenceLineItems(input));
 }
 
-export function sjukloneperioder(dates: string[], workdaysPerWeek: number | null | undefined) {
-  return { tolerance: sjukloneperiodGapTolerance(workdaysPerWeek), segments: buildSjukloneperioder(dates, workdaysPerWeek) };
+export function sjukloneperioder(
+  dates: string[],
+  workdaysPerWeek: number | null | undefined,
+) {
+  return {
+    tolerance: sjukloneperiodGapTolerance(workdaysPerWeek),
+    segments: buildSjukloneperioder(dates, workdaysPerWeek),
+  };
 }
 
 export function calendarLeave(input: CalendarLeaveInput) {
@@ -125,12 +188,25 @@ export function absenceCalculator(
   dailyDivisor: number,
 ) {
   return {
-    sjuklon: calculateSjuklon(monthlySalary, days, config, aterinsjuknande, dailyDivisor),
+    sjuklon: calculateSjuklon(
+      monthlySalary,
+      days,
+      config,
+      aterinsjuknande,
+      dailyDivisor,
+    ),
     vab: calculateVabDeduction(monthlySalary, days, ytd, dailyDivisor),
-    parental: calculateParentalLeaveDeduction(monthlySalary, days, ytd, dailyDivisor),
+    parental: calculateParentalLeaveDeduction(
+      monthlySalary,
+      days,
+      ytd,
+      dailyDivisor,
+    ),
   };
 }
 
-export function vacationPay(params: Parameters<typeof calculateVacationPay>[0]) {
+export function vacationPay(
+  params: Parameters<typeof calculateVacationPay>[0],
+) {
   return calculateVacationPay(params);
 }

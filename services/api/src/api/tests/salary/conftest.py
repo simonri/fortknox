@@ -6,16 +6,19 @@ Here requests run through the real routes against the migrated database: `client
 statement the database refuses: `refuse`). Owner-module stubs the routes reach are faked with their TS behavior.
 """
 
+from collections.abc import Iterator
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 import pytest_asyncio
+from api.common import fetch as fetch_module
 from api.common.route_context import request_user
 from api.models.user import User
 from api.payment_files import service as payment_files_service
 from api.reports import service as reports_service
+from api.salary import tax_tables
 from api.salary.personnummer import encrypt_personnummer
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary import owner_fakes as salary_fakes
@@ -39,6 +42,20 @@ def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   # reports: src/lib/reports/salary-journal.ts toSalaryJournalRow / salaryJournalTotals (the run underlag's rows).
   fake_if_stubbed(monkeypatch, reports_service, "to_salary_journal_row", salary_fakes.to_salary_journal_row)
   fake_if_stubbed(monkeypatch, reports_service, "salary_journal_totals", salary_fakes.salary_journal_totals)
+
+
+@pytest.fixture(autouse=True)
+def _skatteverket_offline(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+  """Tests never reach Skatteverket's tax table API: every fetch fails, so a 2026 table comes from the bundled
+  fallback (as during an outage) and the in-memory cache starts and ends empty."""
+
+  async def offline(url: str, init: Any = None) -> Any:
+    raise OSError("network down")
+
+  monkeypatch.setattr(fetch_module, "fetch", offline)
+  tax_tables.clear_tax_table_cache()
+  yield
+  tax_tables.clear_tax_table_cache()
 
 
 @pytest_asyncio.fixture

@@ -432,7 +432,7 @@ async def load_and_derive_absence(
 
   period = await attempt(
     session,
-    f"{base} AND absence_date >= CAST(:s AS date) AND absence_date <= CAST(:t AS date) ORDER BY absence_date",
+    f"{base} AND absence_date >= CAST(CAST(:s AS text) AS date) AND absence_date <= CAST(CAST(:t AS text) AS date) ORDER BY absence_date",
     {**params, "s": period_start, "t": period_end},
   )
   if period.error is not None:
@@ -445,7 +445,7 @@ async def load_and_derive_absence(
   if (calculation_policy or {}).get("long_leave") == "calendar_after_five_workdays":
     context = await attempt(
       session,
-      f"{base} AND absence_date >= CAST(:s AS date) AND absence_date <= CAST(:t AS date) ORDER BY ctid",
+      f"{base} AND absence_date >= CAST(CAST(:s AS text) AS date) AND absence_date <= CAST(CAST(:t AS text) AS date) ORDER BY ctid",
       {**params, "s": _add_days(period_start, -31), "t": _add_days(period_end, 31)},
     )
     if context.error is not None:
@@ -454,7 +454,7 @@ async def load_and_derive_absence(
 
   lookback = await attempt(
     session,
-    f"{base} AND absence_type = 'sick' AND absence_date >= CAST(:s AS date) AND absence_date < CAST(:t AS date) ORDER BY ctid",
+    f"{base} AND absence_type = 'sick' AND absence_date >= CAST(CAST(:s AS text) AS date) AND absence_date < CAST(CAST(:t AS text) AS date) ORDER BY ctid",
     {**params, "s": _add_days(period_start, -365), "t": period_start},
   )
   if lookback.error is not None:
@@ -464,7 +464,7 @@ async def load_and_derive_absence(
   year_start = f"{period_start[:4]}-01-01"
   ytd_sql = (
     "SELECT count(*) AS n FROM salary_absence_days WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
-    + "AND absence_type = :type AND absence_date >= CAST(:s AS date) AND absence_date < CAST(:t AS date)"
+    + "AND absence_type = :type AND absence_date >= CAST(CAST(:s AS text) AS date) AND absence_date < CAST(CAST(:t AS text) AS date)"
   )
   vab = await attempt(session, ytd_sql, {**params, "type": "vab", "s": year_start, "t": period_start})
   parental = await attempt(session, ytd_sql, {**params, "type": "parental", "s": year_start, "t": period_start})

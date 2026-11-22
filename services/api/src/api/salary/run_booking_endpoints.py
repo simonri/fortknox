@@ -20,6 +20,7 @@ from api.salary.payment_endpoints import js_json
 from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows
+from api.salary.run_calculation import run_salary_calculation
 from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 
 NOT_BOOKED_MESSAGE = "Kan bara korrigera bokförda lönekörningar"
@@ -151,3 +152,20 @@ async def preview_run(ctx: RouteContext, run_id: str) -> Response:
     "pensionEntry": to_entry(f"{desc}: Pensionsavsättning", built["pensionLines"]),
   }
   return js_json({"data": {"balanced": all(e is None or e["balanced"] for e in entries.values()), **entries}})
+
+
+@router.post("/salary/runs/{run_id}/calculate", summary="Calculate a draft salary run", response_model=None)
+@with_route_context("salary_run.calculate", require_write=True)
+async def calculate_run(ctx: RouteContext, run_id: str) -> Response:
+  """Thin wrapper over api.salary.run_calculation (shared with the v1 calculate route): `{ data, warnings }` on
+  success, the structured envelope on failure. The run stays a draft; the explicit /review verb freezes it."""
+  result = await run_salary_calculation(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, log=ctx.log, request_id=ctx.request_id)
+  if not result.ok or result.code is not None:
+    return error_response_from_code(
+      result.code or "SALARY_RUN_CALCULATE_FAILED",
+      ctx.log,
+      request_id=ctx.request_id,
+      details=UNDEFINED if result.details is None else result.details,
+      status=result.status,
+    )
+  return js_json({"data": result.run, "warnings": result.warnings})

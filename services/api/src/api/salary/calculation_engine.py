@@ -301,9 +301,7 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     )
 
   taxable_income = _r(gross_salary + total_benefits)
-  steps.append(
-    _step("Skattegrundande inkomst", "bruttolön + förmåner", {"gross_salary": gross_salary, "benefit_values": total_benefits}, taxable_income)
-  )
+  steps.append(_step("Skattegrundande inkomst", "bruttolön + förmåner", {"gross_salary": gross_salary, "benefit_values": total_benefits}, taxable_income))
 
   # Step 6: skatteavdrag. Engångsskatt lines leave the monthly table and are taxed per rate group; jämkning, the flat
   # 30 % paths and F-skatt govern the whole payslip.
@@ -737,7 +735,10 @@ def calculate_vacation_accrual(
       "accrual": accrual,
       "steps": [
         _step(
-          f"Semesteravsättning (procentregeln {fmt_pct(rate)})", f"semesterunderlag × {fmt_pct(rate)}", {"vacation_basis": vacation_basis, "rate": rate}, accrual
+          f"Semesteravsättning (procentregeln {fmt_pct(rate)})",
+          f"semesterunderlag × {fmt_pct(rate)}",
+          {"vacation_basis": vacation_basis, "rate": rate},
+          accrual,
         )
       ],
     }
