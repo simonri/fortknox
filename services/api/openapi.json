@@ -14086,6 +14086,124 @@
           }
         }
       }
+    },
+    "/salary/runs": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "List salary runs",
+        "operationId": "list_runs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Create a salary run with defaults",
+        "operationId": "create_run_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/tax-tables/kommuner": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Municipalities with their tax table numbers",
+        "operationId": "kommuner",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/tax-tables/lookup": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Look up the tax withholding for an income",
+        "operationId": "lookup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/tax-tables/status": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Whether Skatteverket's tax table API is reachable",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

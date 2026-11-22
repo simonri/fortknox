@@ -98,6 +98,7 @@ import {
   createLink,
   createLinks,
   createRecurringLine,
+  createRunRoute,
   createSignoff,
   createSupplier,
   createTransaction,
@@ -211,6 +212,7 @@ import {
   inviteToTeam,
   invoiceReferences,
   journalEntryChain,
+  kommuner,
   kuSignal,
   link,
   linkJournalEntry,
@@ -245,6 +247,7 @@ import {
   listPayeeDefaults,
   listRecurringLines,
   listRules,
+  listRuns,
   listSignoffs,
   listSuppliers,
   listTeamMembers,
@@ -255,6 +258,7 @@ import {
   listVoucherSequences,
   listWorkedHours,
   lockFiscalPeriod,
+  lookup,
   makePrimary,
   manifest,
   markOpeningBalance,
@@ -347,6 +351,7 @@ import {
   setProfile,
   setUiState,
   signup,
+  status,
   strikeLines,
   suggest,
   suggestCategories,
@@ -546,6 +551,7 @@ import type {
   CreateLinksError,
   CreateRecurringLineData,
   CreateRecurringLineError,
+  CreateRunRouteData,
   CreateSignoffData,
   CreateSignoffError,
   CreateSupplierData,
@@ -733,6 +739,7 @@ import type {
   InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
+  KommunerData,
   KuSignalData,
   LinkData,
   LinkError,
@@ -774,6 +781,7 @@ import type {
   ListRecurringLinesData,
   ListRecurringLinesError,
   ListRulesData,
+  ListRunsData,
   ListSignoffsData,
   ListSignoffsError,
   ListSuppliersData,
@@ -788,6 +796,7 @@ import type {
   ListWorkedHoursError,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
+  LookupData,
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
@@ -925,6 +934,7 @@ import type {
   SetProfileData,
   SetUiStateData,
   SignupData,
+  StatusData,
   StrikeLinesData,
   StrikeLinesError,
   SuggestCategoriesData,
@@ -11926,3 +11936,126 @@ export const updateRunEmployeeMutation = (
   };
   return mutationOptions;
 };
+
+export const listRunsQueryKey = (options?: Options<ListRunsData>) =>
+  createQueryKey("listRuns", options);
+
+/**
+ * List salary runs
+ */
+export const listRunsOptions = (options?: Options<ListRunsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRunsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRuns({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRunsQueryKey(options),
+  });
+
+/**
+ * Create a salary run with defaults
+ */
+export const createRunRouteMutation = (
+  options?: Partial<Options<CreateRunRouteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateRunRouteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateRunRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createRunRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const kommunerQueryKey = (options?: Options<KommunerData>) =>
+  createQueryKey("kommuner", options);
+
+/**
+ * Municipalities with their tax table numbers
+ */
+export const kommunerOptions = (options?: Options<KommunerData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof kommunerQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await kommuner({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: kommunerQueryKey(options),
+  });
+
+export const lookupQueryKey = (options?: Options<LookupData>) =>
+  createQueryKey("lookup", options);
+
+/**
+ * Look up the tax withholding for an income
+ */
+export const lookupOptions = (options?: Options<LookupData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof lookupQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await lookup({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: lookupQueryKey(options),
+  });
+
+export const statusQueryKey = (options?: Options<StatusData>) =>
+  createQueryKey("status", options);
+
+/**
+ * Whether Skatteverket's tax table API is reachable
+ */
+export const statusOptions = (options?: Options<StatusData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof statusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await status({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: statusQueryKey(options),
+  });

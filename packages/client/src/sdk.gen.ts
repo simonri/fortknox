@@ -239,6 +239,8 @@ import type {
   CreateRecurringLineData,
   CreateRecurringLineErrors,
   CreateRecurringLineResponses,
+  CreateRunRouteData,
+  CreateRunRouteResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -536,6 +538,8 @@ import type {
   JournalEntryChainData,
   JournalEntryChainErrors,
   JournalEntryChainResponses,
+  KommunerData,
+  KommunerResponses,
   KuSignalData,
   KuSignalResponses,
   LinkData,
@@ -611,6 +615,8 @@ import type {
   ListRecurringLinesResponses,
   ListRulesData,
   ListRulesResponses,
+  ListRunsData,
+  ListRunsResponses,
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
@@ -635,6 +641,8 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
+  LookupData,
+  LookupResponses,
   MakePrimaryData,
   MakePrimaryErrors,
   MakePrimaryResponses,
@@ -863,6 +871,8 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  StatusData,
+  StatusResponses,
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
@@ -8158,5 +8168,69 @@ export const updateRunEmployee = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * List salary runs
+ */
+export const listRuns = <ThrowOnError extends boolean = false>(
+  options?: Options<ListRunsData, ThrowOnError>,
+): RequestResult<ListRunsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListRunsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs",
+    ...options,
+  });
+
+/**
+ * Create a salary run with defaults
+ */
+export const createRunRoute = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateRunRouteData, ThrowOnError>,
+): RequestResult<CreateRunRouteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateRunRouteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs",
+    ...options,
+  });
+
+/**
+ * Municipalities with their tax table numbers
+ */
+export const kommuner = <ThrowOnError extends boolean = false>(
+  options?: Options<KommunerData, ThrowOnError>,
+): RequestResult<KommunerResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<KommunerResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/tax-tables/kommuner",
+    ...options,
+  });
+
+/**
+ * Look up the tax withholding for an income
+ */
+export const lookup = <ThrowOnError extends boolean = false>(
+  options?: Options<LookupData, ThrowOnError>,
+): RequestResult<LookupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<LookupResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/tax-tables/lookup",
+    ...options,
+  });
+
+/**
+ * Whether Skatteverket's tax table API is reachable
+ */
+export const status = <ThrowOnError extends boolean = false>(
+  options?: Options<StatusData, ThrowOnError>,
+): RequestResult<StatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<StatusResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/tax-tables/status",
     ...options,
   });

@@ -8964,3 +8964,73 @@ export type UpdateRunEmployeeResponses = {
    */
   200: unknown;
 };
+
+export type ListRunsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/runs";
+};
+
+export type ListRunsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateRunRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/runs";
+};
+
+export type CreateRunRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type KommunerData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/tax-tables/kommuner";
+};
+
+export type KommunerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LookupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/tax-tables/lookup";
+};
+
+export type LookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/salary/tax-tables/status";
+};
+
+export type StatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

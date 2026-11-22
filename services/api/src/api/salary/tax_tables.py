@@ -121,7 +121,10 @@ def _fallback_rates(year: int, table_number: int, column: int) -> list[TaxTableR
   out: list[TaxTableRate] = []
   for row in rows:
     base = {"tableYear": year, "tableNumber": table_number, "columnNumber": column, "incomeFrom": row[0], "incomeTo": row[1] or _OPEN_ENDED}
-    out.append({**base, "kind": "percent", "taxPercent": row[col]} if row[8] == 1 else {**base, "kind": "amount", "taxAmount": row[col]})
+    # A NaN column (a non-numeric ?column= on the lookup route) passed the range check in the TS too: row[NaN] is
+    # undefined, and no rate ever matches the column.
+    value = row[col] if isinstance(col, int) else None
+    out.append({**base, "kind": "percent", "taxPercent": value} if row[8] == 1 else {**base, "kind": "amount", "taxAmount": value})
   return out
 
 

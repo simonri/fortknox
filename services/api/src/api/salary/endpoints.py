@@ -10,6 +10,8 @@ from api.salary import (
   run_booking_endpoints,  # noqa: F401 - registers the correct, book, preview and calculate routes
   run_endpoints,  # noqa: F401 - registers the salary-run routes
   run_lifecycle_endpoints,  # noqa: F401 - registers the approve route
+  run_list_endpoints,  # noqa: F401 - registers the salary-run list and one-click create
+  tax_table_endpoints,  # noqa: F401 - registers the kommuner, lookup and status tax-table routes
 )
 from api.salary.router import router
 
