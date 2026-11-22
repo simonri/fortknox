@@ -21,7 +21,7 @@ from api.invoices.display import JS_WHITESPACE, to_single_line
 from api.invoices.line_amounts import compute_line_amounts, has_line_discount
 from api.invoices.payment_accounts import resolve_invoice_payment_account
 from api.invoices.rounding import get_display_total
-from api.money import js_math_round, round_ore_double, to_double
+from api.money import ORE_TOLERANCE, equal_ore, js_math_round, round_ore_double, to_double
 from api.payment_files import service as luhn
 from api.supplier_invoices import service as supplier_invoices
 
@@ -49,7 +49,6 @@ UNIT_CODES: dict[str, str] = {
   "vecka": "WEE",
 }
 
-_ORE_TOLERANCE = 0.005
 _JS_WS_OR_HYPHEN = re.compile(f"[{re.escape(JS_WHITESPACE)}-]")
 _JS_WS = re.compile(f"[{re.escape(JS_WHITESPACE)}]+")
 _SWEDISH_VAT = re.compile(r"^SE[0-9]{12}$")
@@ -78,7 +77,7 @@ def _round(value: float) -> float:
 
 
 def _equal(left: Any, right: Any) -> bool:
-  return abs(_n(left) - _n(right)) <= _ORE_TOLERANCE
+  return equal_ore(_n(left), _n(right))
 
 
 def format_money(value: float) -> str:
@@ -473,7 +472,7 @@ def _prepare_invoice(
     category_vat_total += group["taxAmount"]
   category_vat_total = _round(category_vat_total)
   vat_delta = _round(line_vat_total - category_vat_total)
-  vat_delta_band = _ORE_TOLERANCE * (len(product_items) + len(tax_breakdown) + 1)
+  vat_delta_band = to_double(ORE_TOLERANCE) * (len(product_items) + len(tax_breakdown) + 1)
   if abs(vat_delta) > vat_delta_band:
     issues.append(
       _issue(

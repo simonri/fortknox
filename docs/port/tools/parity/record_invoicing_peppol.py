@@ -13,6 +13,7 @@ inputs are seeded, so a re-record against the same Accounted commit reproduces t
 """
 
 import json
+import math
 import random
 import subprocess
 import tempfile
@@ -270,9 +271,42 @@ def broken(rng: random.Random, n: int) -> dict[str, object]:
   return case
 
 
+# equalOre's boundary: |a - b| <= 0.005 in doubles. A double difference is exactly 0.005 only against a zero (or
+# tiny) other side, so these cases zero the line amounts and put the perturbation on one compared field. Each field
+# gets 0.005 exactly, one ulp either side, and 0.005 over a non-zero base (which lands just off the boundary).
+HALF_ORE = 0.005
+BOUNDARY_DELTAS = [HALF_ORE, math.nextafter(HALF_ORE, 1.0), math.nextafter(HALF_ORE, 0.0), -HALF_ORE]
+BOUNDARY_FIELDS = ["line_total", "line_vat", "subtotal", "vat_amount", "total", "line_total_base", "vat_base"]
+
+
+def boundary(rng: random.Random, n: int, field: str, delta: float) -> dict[str, object]:
+  case = valid_case(rng, 1000 + n)
+  invoice, items = case["invoice"], case["items"]
+  assert isinstance(invoice, dict) and isinstance(items, list)
+  product = [i for i in items if i["line_type"] != "text"]
+  for item in product:
+    item.update({"quantity": 1, "unit_price": 0, "discount_percent": None, "line_total": 0, "vat_amount": 0})
+  invoice.update({"subtotal": 0, "vat_amount": 0, "total": 0})
+  first = product[0]
+  rate = float(first["vat_rate"])  # type: ignore[arg-type]
+  if field == "line_total":
+    first["line_total"] = delta
+  elif field == "line_vat":
+    first["vat_amount"] = delta
+  elif field in ("subtotal", "vat_amount", "total"):
+    invoice[field] = delta
+  elif field == "line_total_base":
+    first.update({"quantity": 3, "unit_price": 33.33, "line_total": 99.99 + delta, "vat_amount": ore(99.99 * rate / 100)})
+  else:
+    first.update({"quantity": 1, "unit_price": 100, "line_total": 100, "vat_amount": rate + delta})
+  return case
+
+
 def main() -> None:
   rng = random.Random(SEED)
   cases = [[valid_case(rng, n)] for n in range(400)] + [[broken(rng, n)] for n in range(260)]
+  pairs = [(f, d) for f in BOUNDARY_FIELDS for d in BOUNDARY_DELTAS]
+  cases += [[boundary(rng, i, field, delta)] for i, (field, delta) in enumerate(pairs)]
   OUT.mkdir(parents=True, exist_ok=True)
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "peppol.cases.json"
