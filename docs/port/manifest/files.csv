@@ -786,8 +786,8 @@ src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/route.ts,route,api,533,invoicing,invoicing.api.02,done,services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
-src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,332,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/self-billed/route.ts,route,api,133,invoicing,invoicing.api.02,todo,
+src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,332,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_self_billed_route.py
+src/app/api/invoices/self-billed/route.ts,route,api,133,invoicing,invoicing.api.02,done,services/api/src/api/invoices/self_billed_endpoints.py (POST /invoices/self-billed)
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,api,237,reports,reports.api.01,todo,
 src/app/api/kpi/preferences/route.ts,route,api,111,reports,reports.api.01,todo,
 src/app/api/log/route.ts,route,api,54,platform,platform.api.01,done,services/api/src/api/common/endpoints.py (POST /log); per-/24 30/min limit as a rule in services/api/src/api/rate_limit.py
@@ -4828,7 +4828,7 @@ src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,done,se
 src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01)
-src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,todo,
+src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,done,services/api/src/api/invoices/self_billed_sale.py (ported early by invoicing.api.02)
 src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,todo,

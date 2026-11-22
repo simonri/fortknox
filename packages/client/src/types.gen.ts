@@ -7833,6 +7833,20 @@ export type PreviewInvoiceEmailResponses = {
   200: unknown;
 };
 
+export type CreateSelfBilledInvoiceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/self-billed";
+};
+
+export type CreateSelfBilledInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListSalesOrdersData = {
   body?: never;
   path?: never;

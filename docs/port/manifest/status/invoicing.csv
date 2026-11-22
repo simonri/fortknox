@@ -338,3 +338,8 @@ tests,src/app/api/sales-orders/__tests__/transition.test.ts,done,cases 8/8 (test
 files,src/lib/sales-orders/transitions.ts,done,services/api/src/api/sales_orders/transitions.py (ported early by invoicing.api.02)
 files,src/lib/sales-orders/register-delivery.ts,done,services/api/src/api/sales_orders/register_delivery.py (ported early by invoicing.api.02)
 files,src/lib/sales-orders/create-invoice-from-order.ts,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02)
+files,src/app/api/invoices/self-billed/route.ts,done,services/api/src/api/invoices/self_billed_endpoints.py (POST /invoices/self-billed)
+routes,src/app/api/invoices/self-billed/route.ts,done,POST /invoices/self-billed (emits invoice.created)
+files,src/app/api/invoices/self-billed/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_self_billed_route.py
+tests,src/app/api/invoices/self-billed/__tests__/route.test.ts,done,cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
+files,src/lib/invoices/self-billed-sale.ts,done,services/api/src/api/invoices/self_billed_sale.py (ported early by invoicing.api.02)

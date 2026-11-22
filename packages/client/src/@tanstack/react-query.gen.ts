@@ -94,6 +94,7 @@ import {
   createLink,
   createLinks,
   createOrder,
+  createSelfBilledInvoice,
   createSignoff,
   createSupplier,
   createTransaction,
@@ -517,6 +518,7 @@ import type {
   CreateLinksData,
   CreateLinksError,
   CreateOrderData,
+  CreateSelfBilledInvoiceData,
   CreateSignoffData,
   CreateSignoffError,
   CreateSupplierData,
@@ -10829,6 +10831,33 @@ export const previewInvoiceEmailMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await previewInvoiceEmail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register a received self-billing invoice
+ */
+export const createSelfBilledInvoiceMutation = (
+  options?: Partial<Options<CreateSelfBilledInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateSelfBilledInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSelfBilledInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSelfBilledInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

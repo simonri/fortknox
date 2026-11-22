@@ -299,7 +299,7 @@ src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,14,423,tod
 src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,13,307,todo,
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,7,163,todo,
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,todo,
-src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,10,332,todo,
+src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,10,332,done,cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,229,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,67,1583,todo,

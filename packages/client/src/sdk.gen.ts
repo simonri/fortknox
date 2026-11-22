@@ -225,6 +225,8 @@ import type {
   CreateLinksResponses,
   CreateOrderData,
   CreateOrderResponses,
+  CreateSelfBilledInvoiceData,
+  CreateSelfBilledInvoiceResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -7447,6 +7449,22 @@ export const previewInvoiceEmail = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/preview-email",
+    ...options,
+  });
+
+/**
+ * Register a received self-billing invoice
+ */
+export const createSelfBilledInvoice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSelfBilledInvoiceData, ThrowOnError>,
+): RequestResult<CreateSelfBilledInvoiceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSelfBilledInvoiceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/self-billed",
     ...options,
   });
 
