@@ -276,25 +276,25 @@ class TestAPersonsTypeReachesTheItemInUnderlag:
   ) -> None:
     d = await doc(session, company, user, extracted={"lineItems": []})
     queued = await item(session, company, user, d, kind_hint=None, extracted_data=READ_AS_INVOICE)
-    rows = route_from_arkiv._rows
+    write = route_from_arkiv._write
 
-    async def booked_meanwhile(s: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-      if sql.lstrip().startswith("UPDATE invoice_inbox_items"):
-        async with replica(s):
-          await s.execute(text("UPDATE invoice_inbox_items SET created_journal_entry_id = :je WHERE id = CAST(:id AS uuid)"), {"je": uuid4(), "id": queued})
-      return await rows(s, sql, params)
+    async def booked_meanwhile(s: AsyncSession, sql: str, params: dict[str, Any], step: str) -> list[dict[str, Any]]:
+      async with replica(s):
+        await s.execute(text("UPDATE invoice_inbox_items SET created_journal_entry_id = :je WHERE id = CAST(:id AS uuid)"), {"je": uuid4(), "id": queued})
+      return await write(s, sql, params, step)
 
-    monkeypatch.setattr(route_from_arkiv, "_rows", booked_meanwhile)
+    monkeypatch.setattr(route_from_arkiv, "_write", booked_meanwhile)
     assert await classified(session, company, user, d, "receipt", decided_by="human") == "booked"
     assert (await item_row(session, queued))["kind_hint"] is None
 
   async def test_throws_when_the_write_fails_so_the_handler_logs_it(self, session: AsyncSession, company: UUID, user: User) -> None:
     d = await doc(session, company, user, extracted={"lineItems": []})
-    await item(session, company, user, d, kind_hint=None, extracted_data=READ_AS_INVOICE)
+    queued = await item(session, company, user, d, kind_hint=None, extracted_data=READ_AS_INVOICE)
     async with refuse(session, "invoice_inbox_items", "UPDATE"):
-      with pytest.raises(Exception, match="boom"):
-        async with session.begin_nested():
-          await classified(session, company, user, d, "receipt", decided_by="human")
+      with pytest.raises(route_from_arkiv.RouteFromArkivError, match="inbox item update failed: .*boom"):
+        await classified(session, company, user, d, "receipt", decided_by="human")
+    # The refusal is contained: the caller's transaction (the handler's request session) carries on.
+    assert (await item_row(session, queued))["kind_hint"] is None
 
 
 @pytest.mark.asyncio
@@ -394,11 +394,11 @@ class TestRequeueHiddenRoutedItems:
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.delenv("ARKIV_COMPANY_IDS")
-    await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
+    routed = await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     async with refuse(session, "invoice_inbox_items", "UPDATE"):
-      with pytest.raises(Exception, match="boom"):
-        async with session.begin_nested():
-          await requeue_hidden_routed_items(session)
+      with pytest.raises(route_from_arkiv.RouteFromArkivError, match="routed item requeue failed: .*boom"):
+        await requeue_hidden_routed_items(session)
+    assert (await item_row(session, routed))["routed_doc_type"] == "agreement.loan"
 
 
 class TestInboxSawABill:

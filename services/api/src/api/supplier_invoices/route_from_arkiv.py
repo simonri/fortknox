@@ -22,6 +22,7 @@ from typing import Any, Literal
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.ops import attempt
 from api.arkiv import service as arkiv
 from api.common.js_json import js_to_number
 from api.documents.inbox_kind import resolve_inbox_kind
@@ -109,6 +110,15 @@ async def _rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list
   return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
 
 
+async def _write(session: AsyncSession, sql: str, params: dict[str, Any], step: str) -> list[dict[str, Any]]:
+  """One write in a savepoint, so a refusal leaves the caller's transaction usable; it raises the TS's
+  `<step> failed: <message>` for the handler or the sweep to log."""
+  result = await attempt(session, sql, params)
+  if result.error is not None:
+    raise RouteFromArkivError(f"{step} failed: {result.error.orig}")
+  return result.rows
+
+
 async def route_classified_document(
   session: AsyncSession,
   *,
@@ -155,13 +165,14 @@ async def route_classified_document(
       if answer and "extracted_data" in answer:
         sets.append("extracted_data = CAST(:extracted AS jsonb)")
         params["extracted"] = to_json(answer["extracted_data"])
-      updated = await _rows(
+      updated = await _write(
         session,
         f"""UPDATE invoice_inbox_items SET {", ".join(sets)}
              WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
                AND created_supplier_invoice_id IS NULL AND created_journal_entry_id IS NULL AND matched_transaction_id IS NULL
              RETURNING id""",
         params,
+        "inbox item update",
       )
       if not updated:
         return "booked"
@@ -203,11 +214,11 @@ async def route_classified_document(
   ]
   if not waiting:
     return "left"
-  await session.execute(
-    text(
-      "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"
-    ),
+  await _write(
+    session,
+    "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))",
     {"now": _now_iso(), "t": doc_type, "ids": [i["id"] for i in waiting]},
+    "inbox item update",
   )
   return "routed_to_arkiv"
 
@@ -242,11 +253,11 @@ async def route_stale_queue_items(session: AsyncSession) -> int:
   routed = 0
   now = _now_iso()
   for doc_type, ids in by_type.items():
-    await session.execute(
-      text(
-        "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))"
-      ),
+    await _write(
+      session,
+      "UPDATE invoice_inbox_items SET routed_to_arkiv_at = CAST(CAST(:now AS text) AS timestamptz), routed_doc_type = :t WHERE id = ANY(CAST(:ids AS uuid[]))",
       {"now": now, "t": doc_type, "ids": ids},
+      "stale queue update",
     )
     routed += len(ids)
   return routed
@@ -269,8 +280,10 @@ async def requeue_hidden_routed_items(session: AsyncSession) -> int:
   ]
   if not ids:
     return 0
-  await session.execute(
-    text("UPDATE invoice_inbox_items SET routed_to_arkiv_at = NULL, routed_doc_type = NULL WHERE id = ANY(CAST(:ids AS uuid[]))"),
+  await _write(
+    session,
+    "UPDATE invoice_inbox_items SET routed_to_arkiv_at = NULL, routed_doc_type = NULL WHERE id = ANY(CAST(:ids AS uuid[]))",
     {"ids": ids},
+    "routed item requeue",
   )
   return len(ids)
