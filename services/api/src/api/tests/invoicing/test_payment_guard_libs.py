@@ -15,7 +15,14 @@ from api.invoices.apply_invoice_payment import (
   plan_invoice_payment,
   plan_invoice_payment_for_lines,
 )
-from api.invoices.duplicate_guard_currency import currency_row_filter, invoice_amount_sek, magnitudes_within_tolerance, normalize_currency_code, plan_amount_sweeps, tolerance_band
+from api.invoices.duplicate_guard_currency import (
+  currency_row_filter,
+  invoice_amount_sek,
+  magnitudes_within_tolerance,
+  normalize_currency_code,
+  plan_amount_sweeps,
+  tolerance_band,
+)
 from api.invoices.duplicate_payment_guard import (
   COUNTERPARTY_NEEDLE_SHAPE,
   counterparty_needle,

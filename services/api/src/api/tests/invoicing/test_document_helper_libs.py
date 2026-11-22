@@ -159,9 +159,7 @@ class TestInvoiceShowsOcrReference:
     assert invoice_shows_ocr_reference({"bankgiro": "123-4567", "plusgiro": None, "invoice_show_bankgiro": False}, "sv") is False
     assert invoice_shows_ocr_reference({"bankgiro": None, "plusgiro": "12 34 56-7", "invoice_show_plusgiro": False}, "sv") is False
     assert (
-      invoice_shows_ocr_reference(
-        {"bankgiro": "123-4567", "plusgiro": "12 34 56-7", "invoice_show_bankgiro": False, "invoice_show_plusgiro": False}, "sv"
-      )
+      invoice_shows_ocr_reference({"bankgiro": "123-4567", "plusgiro": "12 34 56-7", "invoice_show_bankgiro": False, "invoice_show_plusgiro": False}, "sv")
       is False
     )
 
@@ -366,7 +364,10 @@ class TestResolveInvoiceEmailRecipients:
     assert exceeds_invoice_email_recipient_limit(over) is True
 
   def test_trims_and_de_duplicates_address_text(self) -> None:
-    assert parse_invoice_recipient_text(" finance@example.test,\nDIRECTOR@example.test; finance@example.test ") == ["finance@example.test", "DIRECTOR@example.test"]
+    assert parse_invoice_recipient_text(" finance@example.test,\nDIRECTOR@example.test; finance@example.test ") == [
+      "finance@example.test",
+      "DIRECTOR@example.test",
+    ]
 
   def test_reports_per_send_collisions_instead_of_silently_changing_recipient_precedence(self) -> None:
     assert find_additional_invoice_recipient_collisions(
