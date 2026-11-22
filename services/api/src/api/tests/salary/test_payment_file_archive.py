@@ -58,7 +58,13 @@ async def paid_run(session: AsyncSession, company: UUID, user: User, *, period_m
   await session.execute(text("UPDATE companies SET org_number = '556000-0000' WHERE id = :c"), {"c": company})
   run_id = await insert_run(session, company, user.id, period_month=period_month, payment_date=f"2026-{period_month:02d}-24", status="approved")
   employee_id = await insert_employee(
-    session, company, user.id, personnummer=f"1902030400{period_month:02d}", clearing_number="6000", bank_account_number="123456789", specification_number=period_month
+    session,
+    company,
+    user.id,
+    personnummer=f"1902030400{period_month:02d}",
+    clearing_number="6000",
+    bank_account_number="123456789",
+    specification_number=period_month,
   )
   await insert_run_employee(session, company, run_id, employee_id, net_salary=20000.5, tax_withheld=6000)
   return run_id

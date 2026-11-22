@@ -23,8 +23,8 @@ WEB_LIB = Path(__file__).resolve().parents[6] / "apps" / "web" / "src" / "lib" /
 
 def manual_line_types() -> list[str]:
   source = (WEB_LIB / "manual-payslip-lines.ts").read_text(encoding="utf-8")
-  specs = source.split("export const MANUAL_PAYSLIP_LINE_SPECS", 1)[1].split("};", 1)[0]
-  return re.findall(r"^\s+(\w+): \{ label:", specs, flags=re.MULTILINE)
+  specs = source.split("export const MANUAL_PAYSLIP_LINE_SPECS", 1)[1].split("\n};", 1)[0]
+  return re.findall(r"^\s+(\w+): \{\s*label:", specs, flags=re.MULTILINE)
 
 
 class TestManualPayslipLineCatalogue:

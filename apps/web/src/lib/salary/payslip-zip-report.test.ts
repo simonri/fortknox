@@ -1,8 +1,15 @@
 /** Port of src/lib/salary/__tests__/payslip-zip-report.test.ts (12 cases). */
 import { describe, expect, it } from "vitest";
-import { buildPayslipZipReport, type PayslipZipAttempt, payslipEmployeeLabel } from "./payslip-zip-report";
+import {
+  buildPayslipZipReport,
+  type PayslipZipAttempt,
+  payslipEmployeeLabel,
+} from "./payslip-zip-report";
 
-function attempts(names: string[], failing: string[] = []): PayslipZipAttempt[] {
+function attempts(
+  names: string[],
+  failing: string[] = [],
+): PayslipZipAttempt[] {
   return names.map((name) => ({ name, ok: !failing.includes(name) }));
 }
 
@@ -77,7 +84,10 @@ describe("buildPayslipZipReport", () => {
   });
 
   it("honours a custom display limit", () => {
-    const report = buildPayslipZipReport(attempts(twenty, twenty.slice(0, 4)), 2);
+    const report = buildPayslipZipReport(
+      attempts(twenty, twenty.slice(0, 4)),
+      2,
+    );
     expect(report.missingShown).toEqual(["Anställd 1", "Anställd 2"]);
     expect(report.missingOverflow).toBe(2);
   });
@@ -85,7 +95,12 @@ describe("buildPayslipZipReport", () => {
 
 describe("payslipEmployeeLabel", () => {
   it("uses the full name when the employee relation is present", () => {
-    expect(payslipEmployeeLabel("a1b2c3d4-1111", { first_name: "Anna", last_name: "Andersson" })).toBe("Anna Andersson");
+    expect(
+      payslipEmployeeLabel("a1b2c3d4-1111", {
+        first_name: "Anna",
+        last_name: "Andersson",
+      }),
+    ).toBe("Anna Andersson");
   });
 
   it("falls back to the id prefix when the employee relation is missing", () => {
@@ -94,10 +109,20 @@ describe("payslipEmployeeLabel", () => {
   });
 
   it("falls back to the id prefix when the name is blank", () => {
-    expect(payslipEmployeeLabel("a1b2c3d4-1111", { first_name: "  ", last_name: null })).toBe("a1b2c3d4");
+    expect(
+      payslipEmployeeLabel("a1b2c3d4-1111", {
+        first_name: "  ",
+        last_name: null,
+      }),
+    ).toBe("a1b2c3d4");
   });
 
   it("tolerates a half-filled name", () => {
-    expect(payslipEmployeeLabel("a1b2c3d4-1111", { first_name: null, last_name: "Andersson" })).toBe("Andersson");
+    expect(
+      payslipEmployeeLabel("a1b2c3d4-1111", {
+        first_name: null,
+        last_name: "Andersson",
+      }),
+    ).toBe("Andersson");
   });
 });

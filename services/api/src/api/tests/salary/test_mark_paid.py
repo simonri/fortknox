@@ -15,9 +15,11 @@ from uuid import UUID
 import pytest
 from api.accounts.ops import sqlstate
 from api.models.user import User
+from api.salary import mark_paid
 from api.salary.mark_paid import mark_salary_run_paid
 from api.tests.salary.conftest import insert_run, refuse, rename_table, row, skip_writes
 from api.tests.tenancy.conftest import make_company
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -82,14 +84,33 @@ class TestMarkSalaryRunPaid:
     assert stored["status"] == "paid"
     assert before <= stored["paid_at"] <= datetime.now(UTC)
 
-  async def test_reports_a_run_that_moved_on_between_the_read_and_the_write_as_a_race(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_reports_a_run_that_moved_on_between_the_read_and_the_write_as_a_race(
+    self, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     run_id = await approved_run(session, company, user)
-    await skip_writes(session, "salary_runs")
+    read = mark_paid.select_rows
+
+    async def read_then_book(*args: Any, **kwargs: Any) -> Any:
+      """The read sees the run approved; a concurrent request books it before the write."""
+      result = await read(*args, **kwargs)
+      await session.execute(text("UPDATE salary_runs SET status = 'booked' WHERE id = :r"), {"r": run_id})
+      return result
+
+    monkeypatch.setattr(mark_paid, "select_rows", read_then_book)
     assert await mark_salary_run_paid(session, company_id=company, salary_run_id=str(run_id)) == {
       "ok": False,
       "code": "SALARY_RUN_MARK_PAID_NOT_APPROVED",
       "details": {"reason": "race"},
     }
+    # The write never overwrote what the run moved on to.
+    stored = await row(session, "salary_runs", run_id)
+    assert (stored["status"], stored["paid_at"]) == ("booked", None)
+
+  async def test_reports_a_zero_row_update_as_a_race(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await approved_run(session, company, user)
+    await skip_writes(session, "salary_runs")
+    result = await mark_salary_run_paid(session, company_id=company, salary_run_id=str(run_id))
+    assert result == {"ok": False, "code": "SALARY_RUN_MARK_PAID_NOT_APPROVED", "details": {"reason": "race"}}
 
   async def test_hands_database_errors_to_the_door(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id = await approved_run(session, company, user)

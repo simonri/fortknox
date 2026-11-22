@@ -51,13 +51,13 @@ class World:
   async def lines(self) -> int:
     return await count(self.session, "SELECT count(*) FROM salary_line_items WHERE salary_run_employee_id = :s", s=self.sre)
 
-  async def create(self, input: dict[str, Any], *, target: dict[str, str] | None = None, dry_run: bool = False, run: str | None = None) -> dict[str, Any]:
+  async def create(self, body: dict[str, Any], *, target: dict[str, str] | None = None, dry_run: bool = False, run: str | None = None) -> dict[str, Any]:
     return await create_payslip_line(
       self.session,
       company_id=self.company,
       salary_run_id=run or self.run,
       target=target or {"employeeId": self.employee},
-      body=input,
+      body=body,
       dry_run=dry_run,
     )
 

@@ -11,10 +11,9 @@ or `{ok: False, code: 'DB_ERROR', cause}` with the raw database error (its SQLST
 
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from api.public_v1 import service as public_v1
 from api.salary.rows import attempt, json_rows, select_rows
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Explicit projection: never SELECT *.
 ARCHIVE_COLUMNS = "id, format, filename, content_type, charset, sha256, byte_size, payment_date, employee_count, total_amount, generated_at, content"
@@ -40,9 +39,7 @@ async def list_salary_payment_files(session: AsyncSession, *, company_id: Any, s
     params["cursor_ts"] = decoded["ts"]
     params["cursor_id"] = decoded["id"]
 
-  result = await attempt(
-    session, f"SELECT {ARCHIVE_COLUMNS} FROM salary_payment_files WHERE {where} ORDER BY generated_at DESC, id DESC LIMIT :n", params
-  )
+  result = await attempt(session, f"SELECT {ARCHIVE_COLUMNS} FROM salary_payment_files WHERE {where} ORDER BY generated_at DESC, id DESC LIMIT :n", params)
   if result.error is not None:
     return {"ok": False, "code": "DB_ERROR", "cause": result.error}
 

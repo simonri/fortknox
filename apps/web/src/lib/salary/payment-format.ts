@@ -12,11 +12,16 @@
  */
 
 export const SALARY_PAYMENT_FILE_FORMATS = ["pain001", "bg_lb"] as const;
-export type SalaryPaymentFileFormat = (typeof SALARY_PAYMENT_FILE_FORMATS)[number];
+export type SalaryPaymentFileFormat =
+  (typeof SALARY_PAYMENT_FILE_FORMATS)[number];
 
 /** The format when `value` is one of the known formats, otherwise null. */
-export function parseSalaryPaymentFormat(value: unknown): SalaryPaymentFileFormat | null {
-  return (SALARY_PAYMENT_FILE_FORMATS as readonly unknown[]).includes(value) ? (value as SalaryPaymentFileFormat) : null;
+export function parseSalaryPaymentFormat(
+  value: unknown,
+): SalaryPaymentFileFormat | null {
+  return (SALARY_PAYMENT_FILE_FORMATS as readonly unknown[]).includes(value)
+    ? (value as SalaryPaymentFileFormat)
+    : null;
 }
 
 /**

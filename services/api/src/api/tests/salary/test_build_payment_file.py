@@ -60,7 +60,15 @@ async def run_of(session: AsyncSession, company: UUID, user: User, *, status: st
 
 
 async def on_run(
-  session: AsyncSession, company: UUID, user: User, run_id: UUID, employee: dict[str, Any], *, net: float = 20000, tax: float = 6000, override: float | None = None
+  session: AsyncSession,
+  company: UUID,
+  user: User,
+  run_id: UUID,
+  employee: dict[str, Any],
+  *,
+  net: float = 20000,
+  tax: float = 6000,
+  override: float | None = None,
 ) -> str:
   """An employee with the given name and bank details on the run, paid `net` after `tax` (and the override)."""
   employee_id = await insert_employee(session, company, user.id, personnummer=f"19020{employee['specification_number']:07d}", **employee)
@@ -94,7 +102,12 @@ class TestBuildSalaryPaymentFile:
     result = await build(session, company, user, run_id, "pain001")
 
     assert result["ok"] is True
-    assert (result["format"], result["filename"], result["contentType"], result["charset"]) == ("pain001", "pain001_lon_2026-04.xml", "application/xml", "utf-8")
+    assert (result["format"], result["filename"], result["contentType"], result["charset"]) == (
+      "pain001",
+      "pain001_lon_2026-04.xml",
+      "application/xml",
+      "utf-8",
+    )
     assert (result["employeeCount"], result["totalAmount"], result["paymentDate"], result["stamped"]) == (1, 20000, "2026-04-24", True)
     assert isinstance(result["generatedAt"], str)
     # Sender name follows company_settings.company_name, not companies.name.
@@ -259,7 +272,9 @@ class TestBuildSalaryPaymentFile:
     assert "<Id>99612345678</Id>" in result["content"]
 
   @pytest.mark.parametrize("file_format", ["pain001", "bg_lb"])
-  async def test_names_an_employee_whose_stored_details_name_no_payable_account(self, session: AsyncSession, user: User, company: UUID, file_format: str) -> None:
+  async def test_names_an_employee_whose_stored_details_name_no_payable_account(
+    self, session: AsyncSession, user: User, company: UUID, file_format: str
+  ) -> None:
     await set_company(session, company)
     run_id = await run_of(session, company, user)
     await on_run(session, company, user, run_id, ANNA)

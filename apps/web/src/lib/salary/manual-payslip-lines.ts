@@ -101,25 +101,64 @@ const NET_DEDUCTION: ManualLineFlags = {
 };
 
 /** In the order the dialog lists them: reimbursements, extra pay, deductions. */
-export const MANUAL_PAYSLIP_LINE_SPECS: Record<ManualPayslipLineType, ManualLineSpec> = {
-  mileage_taxfree: { label: "Milersättning (skattefri)", flags: TAX_FREE, sign: "addition", unit: "mil" },
-  mileage_taxable: { label: "Milersättning (skattepliktig)", flags: TAXABLE_REIMBURSEMENT, sign: "addition", unit: "mil" },
-  traktamente_taxfree: { label: "Traktamente (skattefritt)", flags: TAX_FREE, sign: "addition", unit: "dagar" },
-  traktamente_taxable: { label: "Traktamente (skattepliktigt)", flags: TAXABLE_REIMBURSEMENT, sign: "addition", unit: "dagar" },
+export const MANUAL_PAYSLIP_LINE_SPECS: Record<
+  ManualPayslipLineType,
+  ManualLineSpec
+> = {
+  mileage_taxfree: {
+    label: "Milersättning (skattefri)",
+    flags: TAX_FREE,
+    sign: "addition",
+    unit: "mil",
+  },
+  mileage_taxable: {
+    label: "Milersättning (skattepliktig)",
+    flags: TAXABLE_REIMBURSEMENT,
+    sign: "addition",
+    unit: "mil",
+  },
+  traktamente_taxfree: {
+    label: "Traktamente (skattefritt)",
+    flags: TAX_FREE,
+    sign: "addition",
+    unit: "dagar",
+  },
+  traktamente_taxable: {
+    label: "Traktamente (skattepliktigt)",
+    flags: TAXABLE_REIMBURSEMENT,
+    sign: "addition",
+    unit: "dagar",
+  },
   bonus: { label: "Bonus", flags: WAGE, sign: "addition" },
   commission: { label: "Provision", flags: WAGE, sign: "addition" },
   overtime: { label: "Övertid", flags: WAGE, sign: "addition", unit: "timmar" },
   other: { label: "Övrigt", flags: WAGE, sign: "addition" },
   correction: { label: "Korrigering", flags: WAGE, sign: "signed" },
-  gross_deduction_other: { label: "Bruttolöneavdrag", flags: GROSS_DEDUCTION, sign: "deduction" },
-  net_deduction_advance: { label: "Avdrag förskott", flags: NET_DEDUCTION, sign: "deduction" },
-  net_deduction_other: { label: "Nettolöneavdrag", flags: NET_DEDUCTION, sign: "deduction" },
+  gross_deduction_other: {
+    label: "Bruttolöneavdrag",
+    flags: GROSS_DEDUCTION,
+    sign: "deduction",
+  },
+  net_deduction_advance: {
+    label: "Avdrag förskott",
+    flags: NET_DEDUCTION,
+    sign: "deduction",
+  },
+  net_deduction_other: {
+    label: "Nettolöneavdrag",
+    flags: NET_DEDUCTION,
+    sign: "deduction",
+  },
 };
 
-export const MANUAL_PAYSLIP_LINE_TYPES = Object.keys(MANUAL_PAYSLIP_LINE_SPECS) as ManualPayslipLineType[];
+export const MANUAL_PAYSLIP_LINE_TYPES = Object.keys(
+  MANUAL_PAYSLIP_LINE_SPECS,
+) as ManualPayslipLineType[];
 
-export function isManualPayslipLineType(type: string): type is ManualPayslipLineType {
-  return Object.prototype.hasOwnProperty.call(MANUAL_PAYSLIP_LINE_SPECS, type);
+export function isManualPayslipLineType(
+  type: string,
+): type is ManualPayslipLineType {
+  return Object.hasOwn(MANUAL_PAYSLIP_LINE_SPECS, type);
 }
 
 export interface ManualLineInput {
@@ -156,7 +195,12 @@ export interface ManualLineCaps {
 export type ManualLineBuild =
   | { ok: true; body: ManualLineBody }
   | { ok: false; reason: "no_amount" }
-  | { ok: false; reason: "above_tax_free_cap"; cap: number; unit: "mil" | "dagar" };
+  | {
+      ok: false;
+      reason: "above_tax_free_cap";
+      cap: number;
+      unit: "mil" | "dagar";
+    };
 
 /**
  * The request body for POST /salary/runs/{id}/lines (minus the
@@ -165,29 +209,48 @@ export type ManualLineBuild =
  * additions positive, a correction keeps the sign typed. Refuses a zero or
  * missing amount, and a tax-free reimbursement priced above its schablon.
  */
-export function buildManualPayslipLine(input: ManualLineInput, caps: ManualLineCaps = {}): ManualLineBuild {
+export function buildManualPayslipLine(
+  input: ManualLineInput,
+  caps: ManualLineCaps = {},
+): ManualLineBuild {
   const spec = MANUAL_PAYSLIP_LINE_SPECS[input.item_type];
   if (!spec) return { ok: false, reason: "no_amount" };
   const quantity = finite(input.quantity);
   const unitPrice = finite(input.unit_price);
   const typed = finite(input.amount);
-  const raw = quantity !== undefined && unitPrice !== undefined ? quantity * unitPrice : typed;
+  const raw =
+    quantity !== undefined && unitPrice !== undefined
+      ? quantity * unitPrice
+      : typed;
   if (raw === undefined) return { ok: false, reason: "no_amount" };
   const magnitude = roundOre(Math.abs(raw));
   if (magnitude === 0) return { ok: false, reason: "no_amount" };
 
   const cap = capFor(input.item_type, caps);
-  if (cap !== undefined && spec.unit && (spec.unit === "mil" || spec.unit === "dagar")) {
+  if (
+    cap !== undefined &&
+    spec.unit &&
+    (spec.unit === "mil" || spec.unit === "dagar")
+  ) {
     // Price per unit: the typed à-pris, or amount over quantity when only the
     // quantity is known. An amount alone cannot be judged and passes.
     const perUnit =
-      unitPrice !== undefined ? unitPrice : quantity !== undefined && quantity > 0 ? magnitude / quantity : undefined;
+      unitPrice !== undefined
+        ? unitPrice
+        : quantity !== undefined && quantity > 0
+          ? magnitude / quantity
+          : undefined;
     if (perUnit !== undefined && perUnit > cap + 1e-9) {
       return { ok: false, reason: "above_tax_free_cap", cap, unit: spec.unit };
     }
   }
 
-  const amount = spec.sign === "deduction" ? -magnitude : spec.sign === "addition" ? magnitude : roundOre(raw);
+  const amount =
+    spec.sign === "deduction"
+      ? -magnitude
+      : spec.sign === "addition"
+        ? magnitude
+        : roundOre(raw);
   const description = (input.description ?? "").trim() || spec.label;
   const body: ManualLineBody = {
     item_type: input.item_type,
@@ -200,10 +263,19 @@ export function buildManualPayslipLine(input: ManualLineInput, caps: ManualLineC
   return { ok: true, body };
 }
 
-function capFor(type: ManualPayslipLineType, caps: ManualLineCaps): number | undefined {
+function capFor(
+  type: ManualPayslipLineType,
+  caps: ManualLineCaps,
+): number | undefined {
   const cap =
-    type === "mileage_taxfree" ? caps.mileage_taxfree : type === "traktamente_taxfree" ? caps.traktamente_taxfree : undefined;
-  return typeof cap === "number" && Number.isFinite(cap) && cap > 0 ? cap : undefined;
+    type === "mileage_taxfree"
+      ? caps.mileage_taxfree
+      : type === "traktamente_taxfree"
+        ? caps.traktamente_taxfree
+        : undefined;
+  return typeof cap === "number" && Number.isFinite(cap) && cap > 0
+    ? cap
+    : undefined;
 }
 
 /**
@@ -212,7 +284,9 @@ function capFor(type: ManualPayslipLineType, caps: ManualLineCaps): number | und
  * the snake_case DB row shape is accepted too). Empty when the run has not
  * been calculated.
  */
-export function manualLineCapsFromRunParams(params: Record<string, unknown> | null | undefined): ManualLineCaps {
+export function manualLineCapsFromRunParams(
+  params: Record<string, unknown> | null | undefined,
+): ManualLineCaps {
   if (!params) return {};
   const num = (...keys: string[]): number | undefined => {
     for (const k of keys) {

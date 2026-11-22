@@ -14,7 +14,11 @@
  * is imported by client components.
  */
 
-import { type DateWindow, type RunDeviationSource, runDeviationWindow } from "./deviation-period";
+import {
+  type DateWindow,
+  type RunDeviationSource,
+  runDeviationWindow,
+} from "./deviation-period";
 
 /**
  * The window the payslip calendar works in for a run: the run's
@@ -52,15 +56,23 @@ export interface LiveAbsenceCounts {
  * salary_run_employees snapshot column lumps them. Rows outside the window
  * are ignored: the calendar also loads the visible grid around it.
  */
-export function countAbsenceDatesInWindow(rows: readonly CalendarAbsenceRow[], window: DateWindow): LiveAbsenceCounts {
+export function countAbsenceDatesInWindow(
+  rows: readonly CalendarAbsenceRow[],
+  window: DateWindow,
+): LiveAbsenceCounts {
   const sick = new Set<string>();
   const vab = new Set<string>();
   const parental = new Set<string>();
   for (const row of rows) {
-    if (row.absence_date < window.start || row.absence_date > window.end) continue;
+    if (row.absence_date < window.start || row.absence_date > window.end)
+      continue;
     if (row.absence_type === "sick") sick.add(row.absence_date);
     else if (row.absence_type === "vab") vab.add(row.absence_date);
-    else if (row.absence_type === "parental" || row.absence_type === "pregnancy" || row.absence_type === "care_relative") {
+    else if (
+      row.absence_type === "parental" ||
+      row.absence_type === "pregnancy" ||
+      row.absence_type === "care_relative"
+    ) {
       parental.add(row.absence_date);
     }
   }

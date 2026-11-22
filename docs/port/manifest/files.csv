@@ -5508,15 +5508,15 @@ src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,api,52,salary,salary.a
 src/lib/salary/__tests__/ku10-generator.test.ts,test,api,57,salary,salary.api.04,done,services/api/src/api/tests/salary/test_ku10_generator.py
 src/lib/salary/__tests__/list-runs.test.ts,test,api,131,salary,salary.api.04,done,services/api/src/api/tests/salary/test_list_runs.py
 src/lib/salary/__tests__/lonevaxling.test.ts,test,api,97,salary,salary.api.04,done,services/api/src/api/tests/salary/test_lonevaxling.py
-src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,api,200,salary,salary.api.05,todo,
-src/lib/salary/__tests__/mark-paid.test.ts,test,api,102,salary,salary.api.05,todo,
-src/lib/salary/__tests__/medelantal.test.ts,test,api,190,salary,salary.api.05,todo,
+src/lib/salary/__tests__/manual-payslip-lines.test.ts,test,api,200,salary,salary.api.05,done,apps/web/src/lib/salary/manual-payslip-lines.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
+src/lib/salary/__tests__/mark-paid.test.ts,test,api,102,salary,salary.api.05,done,services/api/src/api/tests/salary/test_mark_paid.py
+src/lib/salary/__tests__/medelantal.test.ts,test,api,190,salary,salary.api.05,done,services/api/src/api/tests/salary/test_medelantal.py
 src/lib/salary/__tests__/next-run-period.test.ts,test,api,87,salary,salary.api.05,done,services/api/src/api/tests/salary/test_next_run_period.py (ported early by salary.api.02)
-src/lib/salary/__tests__/pain001.test.ts,test,api,177,salary,salary.api.05,todo,
-src/lib/salary/__tests__/payroll-config.test.ts,test,api,62,salary,salary.api.05,todo,
-src/lib/salary/__tests__/payslip-calendar.test.ts,test,api,131,salary,salary.api.05,todo,
-src/lib/salary/__tests__/payslip-lines.test.ts,test,api,602,salary,salary.api.05,todo,
-src/lib/salary/__tests__/payslip-zip-report.test.ts,test,api,112,salary,salary.api.05,todo,
+src/lib/salary/__tests__/pain001.test.ts,test,api,177,salary,salary.api.05,done,services/api/src/api/tests/salary/test_pain001.py
+src/lib/salary/__tests__/payroll-config.test.ts,test,api,62,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payroll_config.py
+src/lib/salary/__tests__/payslip-calendar.test.ts,test,api,131,salary,salary.api.05,done,apps/web/src/lib/salary/payslip-calendar.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
+src/lib/salary/__tests__/payslip-lines.test.ts,test,api,602,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payslip_lines.py
+src/lib/salary/__tests__/payslip-zip-report.test.ts,test,api,112,salary,salary.api.05,done,apps/web/src/lib/salary/payslip-zip-report.test.ts (vitest)
 src/lib/salary/__tests__/personnummer.test.ts,test,api,408,salary,salary.api.06,todo,
 src/lib/salary/__tests__/rates-calendar.test.ts,test,api,57,salary,salary.api.06,todo,
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,todo,
@@ -5575,32 +5575,32 @@ src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,done,ported ea
 src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
 src/lib/salary/list-runs.ts,lib,api,110,salary,salary.api.04,done,services/api/src/api/salary/list_runs.py
 src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,done,services/api/src/api/salary/lonevaxling.py (calculateLoneVaxlingPensionProvision by salary.api.01; calculateLoneVaxling by salary.api.04)
-src/lib/salary/manual-payslip-lines.ts,lib,api,232,salary,salary.api.05,todo,
-src/lib/salary/mark-paid.ts,lib,api,85,salary,salary.api.05,todo,
-src/lib/salary/medelantal.ts,lib,api,95,salary,salary.api.05,todo,
+src/lib/salary/manual-payslip-lines.ts,lib,api,232,salary,salary.api.05,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts (its consumers are the payslip page and AddPayslipLineDialog, salary.web); the catalogue is pinned against the server's line types by tests/salary/test_web_salary_contract.py"
+src/lib/salary/mark-paid.ts,lib,api,85,salary,salary.api.05,done,services/api/src/api/salary/mark_paid.py (re-exported from api.salary.service for the v1 verb and the MCP tool)
+src/lib/salary/medelantal.ts,lib,api,95,salary,salary.api.05,done,services/api/src/api/salary/medelantal.py (re-exported from api.salary.service for bokslut/iXBRL; parity: tests/parity/salary/{compute
 src/lib/salary/next-run-period.ts,lib,api,57,salary,salary.api.05,done,ported early by salary.api.02: services/api/src/api/salary/next_run_period.py
 src/lib/salary/one-off-tax.ts,lib,api,84,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/one_off_tax.py
 src/lib/salary/opening-balances.ts,lib,api,340,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/opening_balances.py
-src/lib/salary/payment/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/bank-list.test.ts,test,api,177,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,api,215,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,api,144,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,api,455,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/effective-net.test.ts,test,api,29,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,api,227,salary,salary.api.05,todo,
-src/lib/salary/payment/__tests__/payment-format.test.ts,test,api,30,salary,salary.api.05,todo,
+src/lib/salary/payment/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bank_account.py
+src/lib/salary/payment/__tests__/bank-list.test.ts,test,api,177,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bank_list.py
+src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,api,215,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bg_lb_generator.py
+src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,api,144,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bg_lb_tax_payment.py
+src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,api,455,salary,salary.api.05,done,services/api/src/api/tests/salary/test_build_payment_file.py
+src/lib/salary/payment/__tests__/effective-net.test.ts,test,api,29,salary,salary.api.05,done,services/api/src/api/tests/salary/test_effective_net.py
+src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,api,227,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payable_account_contract.py
+src/lib/salary/payment/__tests__/payment-format.test.ts,test,api,30,salary,salary.api.05,done,apps/web/src/lib/salary/payment-format.test.ts (vitest)
 src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum)
 src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_list.py
 src/lib/salary/payment/bg-lb-generator.ts,lib,api,394,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bg_lb_generator.py (parity: tests/parity/salary/bg_lb*.expected.json.gz)
 src/lib/salary/payment/build-payment-file.ts,lib,api,594,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/build_payment_file.py
 src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/effective_net.py (parity: effective_net_payout)
 src/lib/salary/payment/pain001-generator.ts,lib,api,216,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/pain001_generator.py (parity: tests/parity/salary/pain001.expected.json.gz)
-src/lib/salary/payment/payment-file-archive.ts,lib,api,121,salary,salary.api.05,todo,
-src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,todo,partial (salary.api.01): SALARY_PAYMENT_FILE_FORMATS and parseSalaryPaymentFormat in api.salary.payment.build_payment_file; salaryBankListUrl is the web's (salary.web)
+src/lib/salary/payment/payment-file-archive.ts,lib,api,121,salary,salary.api.05,done,services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 5 cases in test_payment_file_archive.py)
+src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,done,"server half by salary.api.01 (SALARY_PAYMENT_FILE_FORMATS, parse_salary_payment_format in api.salary.payment.build_payment_file); whole file for the web: apps/web/src/lib/salary/payment-format.ts (salaryBankListUrl answers the Fortknox path without /api)"
 src/lib/salary/payroll-config.ts,lib,api,124,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
-src/lib/salary/payslip-calendar.ts,lib,api,74,salary,salary.api.05,todo,
+src/lib/salary/payslip-calendar.ts,lib,api,74,salary,salary.api.05,done,web only: apps/web/src/lib/salary/payslip-calendar.ts; also web: apps/web/src/lib/salary/deviation-period.ts (the pure monthWindow/runDeviationWindow of deviation-period.ts)
 src/lib/salary/payslip-lines.ts,lib,api,375,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payslip_lines.py
-src/lib/salary/payslip-zip-report.ts,lib,api,91,salary,salary.api.05,todo,
+src/lib/salary/payslip-zip-report.ts,lib,api,91,salary,salary.api.05,done,web only: apps/web/src/lib/salary/payslip-zip-report.ts (its consumer is the salary run page)
 src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,api,429,salary,salary.api.06,todo,
 src/lib/salary/payslips/__tests__/links.test.ts,test,api,190,salary,salary.api.06,todo,
 src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,api,139,salary,salary.api.06,todo,

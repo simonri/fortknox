@@ -324,3 +324,43 @@ tests,src/lib/salary/__tests__/list-runs.test.ts,done,cases 9/9 (test_list_runs.
 files,src/lib/salary/__tests__/lonevaxling.test.ts,done,services/api/src/api/tests/salary/test_lonevaxling.py
 tests,src/lib/salary/__tests__/lonevaxling.test.ts,done,cases 8/8 (test_lonevaxling.py)
 chunks,salary.api.04,done,"all 27 rows closed: 9 libs ported early by salary.api.01, employee-commands/employee-soft-delete/list-runs/calculateLoneVaxling ported here, jamkning-patch to the web app; 13 test files, 225/225 cases (plus 15 employee-commands cases); dayValueSek ported early from salary.api.08"
+files,src/lib/salary/manual-payslip-lines.ts,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts (its consumers are the payslip page and AddPayslipLineDialog, salary.web); the catalogue is pinned against the server's line types by tests/salary/test_web_salary_contract.py"
+files,src/lib/salary/mark-paid.ts,done,services/api/src/api/salary/mark_paid.py (re-exported from api.salary.service for the v1 verb and the MCP tool)
+files,src/lib/salary/medelantal.ts,done,services/api/src/api/salary/medelantal.py (re-exported from api.salary.service for bokslut/iXBRL; parity: tests/parity/salary/{compute,resolve}_medelantal.expected.json.gz)
+files,src/lib/salary/payment/payment-file-archive.ts,done,services/api/src/api/salary/payment/payment_file_archive.py (no TS test file; 5 cases in test_payment_file_archive.py)
+files,src/lib/salary/payment/payment-format.ts,done,"server half by salary.api.01 (SALARY_PAYMENT_FILE_FORMATS, parse_salary_payment_format in api.salary.payment.build_payment_file); whole file for the web: apps/web/src/lib/salary/payment-format.ts (salaryBankListUrl answers the Fortknox path without /api)"
+files,src/lib/salary/payslip-calendar.ts,done,"web only: apps/web/src/lib/salary/payslip-calendar.ts; also web: apps/web/src/lib/salary/deviation-period.ts (the pure monthWindow/runDeviationWindow of deviation-period.ts)"
+files,src/lib/salary/payslip-zip-report.ts,done,web only: apps/web/src/lib/salary/payslip-zip-report.ts (its consumer is the salary run page)
+files,src/lib/salary/__tests__/manual-payslip-lines.test.ts,done,apps/web/src/lib/salary/manual-payslip-lines.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
+tests,src/lib/salary/__tests__/manual-payslip-lines.test.ts,done,"cases 18/18 (vitest; the SalaryLineItemTypeSchema, TAX_FREE_REIMBURSEMENT_TYPES and isCalculatedLineType assertions in test_web_salary_contract.py against the Python ports)"
+files,src/lib/salary/__tests__/mark-paid.test.ts,done,services/api/src/api/tests/salary/test_mark_paid.py
+tests,src/lib/salary/__tests__/mark-paid.test.ts,done,"cases 6/6 (test_mark_paid.py; real rows, the race is a concurrent booking between the read and the write; +1 zero-row update)"
+files,src/lib/salary/__tests__/medelantal.test.ts,done,services/api/src/api/tests/salary/test_medelantal.py
+tests,src/lib/salary/__tests__/medelantal.test.ts,done,cases 16/16 (test_medelantal.py; +2 numeric-type cases; parity test_parity_salary_api05.py)
+files,src/lib/salary/__tests__/pain001.test.ts,done,services/api/src/api/tests/salary/test_pain001.py
+tests,src/lib/salary/__tests__/pain001.test.ts,done,cases 17/17 (test_pain001.py)
+files,src/lib/salary/__tests__/payroll-config.test.ts,done,services/api/src/api/tests/salary/test_payroll_config.py
+tests,src/lib/salary/__tests__/payroll-config.test.ts,done,"cases 4/4 (test_payroll_config.py; the year row is a real salary_payroll_config row, a failed read a renamed table)"
+files,src/lib/salary/__tests__/payslip-calendar.test.ts,done,apps/web/src/lib/salary/payslip-calendar.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
+tests,src/lib/salary/__tests__/payslip-calendar.test.ts,done,"cases 11/11 (vitest; the engine-window agreement also against api.salary.deviation_period in test_web_salary_contract.py)"
+files,src/lib/salary/__tests__/payslip-lines.test.ts,done,services/api/src/api/tests/salary/test_payslip_lines.py
+tests,src/lib/salary/__tests__/payslip-lines.test.ts,done,"cases 32/32 (test_payslip_lines.py; real rows; the table-order asserts are asserted on what is stored, 'before reading anything' with a run id that does not exist)"
+files,src/lib/salary/__tests__/payslip-zip-report.test.ts,done,apps/web/src/lib/salary/payslip-zip-report.test.ts (vitest)
+tests,src/lib/salary/__tests__/payslip-zip-report.test.ts,done,cases 12/12 (vitest)
+files,src/lib/salary/payment/__tests__/bank-account.test.ts,done,services/api/src/api/tests/salary/test_bank_account.py
+tests,src/lib/salary/payment/__tests__/bank-account.test.ts,done,cases 45/45 (test_bank_account.py)
+files,src/lib/salary/payment/__tests__/bank-list.test.ts,done,services/api/src/api/tests/salary/test_bank_list.py
+tests,src/lib/salary/payment/__tests__/bank-list.test.ts,done,"cases 10/10 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database)"
+files,src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,done,services/api/src/api/tests/salary/test_bg_lb_generator.py
+tests,src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,done,cases 19/19 (test_bg_lb_generator.py)
+files,src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,done,services/api/src/api/tests/salary/test_bg_lb_tax_payment.py
+tests,src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,done,cases 11/11 (test_bg_lb_tax_payment.py)
+files,src/lib/salary/payment/__tests__/build-payment-file.test.ts,done,services/api/src/api/tests/salary/test_build_payment_file.py
+tests,src/lib/salary/payment/__tests__/build-payment-file.test.ts,done,"cases 22/22 (test_build_payment_file.py; real rows; the query-order asserts become the stored archive row and stamp; COMPANY_NOT_FOUND via a shadowing temp table; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026')"
+files,src/lib/salary/payment/__tests__/effective-net.test.ts,done,services/api/src/api/tests/salary/test_effective_net.py
+tests,src/lib/salary/payment/__tests__/effective-net.test.ts,done,cases 4/4 (test_effective_net.py)
+files,src/lib/salary/payment/__tests__/payable-account-contract.test.ts,done,services/api/src/api/tests/salary/test_payable_account_contract.py
+tests,src/lib/salary/payment/__tests__/payable-account-contract.test.ts,done,"cases 4/4 (test_payable_account_contract.py; the shape table is one parametrized case per shape, 221 shapes)"
+files,src/lib/salary/payment/__tests__/payment-format.test.ts,done,apps/web/src/lib/salary/payment-format.test.ts (vitest)
+tests,src/lib/salary/payment/__tests__/payment-format.test.ts,done,"cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)"
+chunks,salary.api.05,done,"all 35 rows closed: 7 libs ported early by salary.api.01/02, mark-paid/medelantal/payment-file-archive to api/salary, manual-payslip-lines/payslip-calendar/payslip-zip-report/payment-format to the web; 16 test files, 236/236 cases (plus 5 payment-file-archive cases and the web contract test)"

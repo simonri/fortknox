@@ -57,7 +57,14 @@ export function buildPayslipZipReport(
   const failed = missing.length;
   const added = total - failed;
 
-  const outcome: PayslipZipOutcome = total === 0 ? "empty" : failed === 0 ? "complete" : added === 0 ? "none" : "partial";
+  const outcome: PayslipZipOutcome =
+    total === 0
+      ? "empty"
+      : failed === 0
+        ? "complete"
+        : added === 0
+          ? "none"
+          : "partial";
 
   const limit = Math.max(0, maxListed);
   return {
