@@ -1840,7 +1840,7 @@ src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,todo,
 src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,15,324,todo,
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,todo,
 src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,done,cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
-src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,todo,
+src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,done,cases 31/31 (test_peppol_bis_billing.py; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,todo,
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,done,cases 1/1 (test_peppol_libs.py)
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,done,cases 3/3 (test_peppol_document_libs.py)
