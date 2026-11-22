@@ -810,9 +810,9 @@ src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts,te
 src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,purchasing,6,74,todo,
 src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,test,purchasing,9,241,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
 src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,9,77,todo,
-src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,4,252,todo,
+src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,4,252,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
 src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,38,1427,todo,
+src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,38,1427,done,cases 38/38 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
 src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,7,98,todo,
 src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,12,240,done,cases 12/12 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
 src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py

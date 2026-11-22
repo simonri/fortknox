@@ -217,3 +217,9 @@ stubs,api.supplier_invoices.service.rotate_company_inbox,done,ported: services/a
 stubs,api.supplier_invoices.service.claim_custom_domain,done,ported: services/api/src/api/supplier_invoices/service.py claim_custom_domain over custom_domains.claim_custom_domain
 stubs,api.supplier_invoices.service.fetch_own_company_identity,done,ported: services/api/src/api/supplier_invoices/service.py fetch_own_company_identity
 db_objects,function:rotate_company_inbox,done,services/api/src/api/supplier_invoices/service.py rotate_company_inbox (generate_inbox_local_part stays SQL)
+files,src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py (cases 38/38)
+tests,src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,done,cases 38/38 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
+files,src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,done,services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py (cases 4/4)
+tests,src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
+files,src/extensions/general/invoice-inbox/index.ts,done,"services/api/src/api/supplier_invoices/inbox_extension.py (registered as invoice-inbox in api.integrations.loader) over inbox_upload_routes.py, inbox_item_routes.py, inbox_address_routes.py and inbox_inbound_route.py; the document.classified handler routes through route_from_arkiv"
+chunks,purchasing.api.02,done,all 16 file rows closed

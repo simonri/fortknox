@@ -39,6 +39,7 @@ def make_request(
   raw: bytes | None = None,
   content_type: str = "application/json",
   headers: dict[str, str] | None = None,
+  state: dict[str, Any] | None = None,
 ) -> Request:
   """createMockRequest(path, { method, body, searchParams }): `body` is sent as JSON unless `raw` is given."""
   if raw is not None:
@@ -66,6 +67,7 @@ def make_request(
     "headers": [(b"host", b"test.local"), (b"content-type", content_type.encode())] + [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()],
     "scheme": "https",
     "server": ("test.local", 443),
+    "state": dict(state or {}),
   }
   return Request(scope, receive)
 

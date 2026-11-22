@@ -310,7 +310,7 @@ async def inbound(request: Request, _ctx: Any) -> Response:
           INSERT INTO invoice_inbox_items
             (company_id, user_id, status, source, email_from, email_subject, email_received_at, email_body_text, resend_email_id, kind_hint,
              error_message, raw_email_payload)
-          VALUES (CAST(:c AS uuid), CAST(:u AS uuid), 'error', 'email', :f, :s, CAST(:r AS timestamptz), :b, :e, :k, :m, CAST(:p AS jsonb))
+          VALUES (CAST(:c AS uuid), CAST(:u AS uuid), 'error', 'email', :f, :s, CAST(CAST(:r AS text) AS timestamptz), :b, :e, :k, :m, CAST(:p AS jsonb))
         """,
         {
           "c": company_id,
@@ -347,7 +347,8 @@ async def inbound(request: Request, _ctx: Any) -> Response:
               INSERT INTO invoice_inbox_items
                 (company_id, user_id, status, source, email_from, email_subject, email_received_at, email_body_text, resend_email_id,
                  resend_attachment_id, kind_hint, error_message, raw_email_payload)
-              VALUES (CAST(:c AS uuid), CAST(:u AS uuid), 'error', 'email', :f, :s, CAST(:r AS timestamptz), :b, :e, :a, :k, :m, CAST(:p AS jsonb))
+              VALUES (CAST(:c AS uuid), CAST(:u AS uuid), 'error', 'email', :f, :s, CAST(CAST(:r AS text) AS timestamptz), :b, :e, :a, :k, :m,
+                      CAST(:p AS jsonb))
               RETURNING id
             """,
             {

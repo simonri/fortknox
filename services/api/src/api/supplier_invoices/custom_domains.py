@@ -231,8 +231,8 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID | str, raw
       session,
       """
         UPDATE company_inbound_domains
-           SET resend_domain_id = :rid, dns_records = CAST(:records AS jsonb), status = :s, verified_at = CAST(:verified AS timestamptz),
-               last_checked_at = CAST(:now AS timestamptz)
+           SET resend_domain_id = :rid, dns_records = CAST(:records AS jsonb), status = :s, verified_at = CAST(CAST(:verified AS text) AS timestamptz),
+               last_checked_at = CAST(CAST(:now AS text) AS timestamptz)
          WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
         RETURNING *
       """,
@@ -279,7 +279,8 @@ async def check_custom_domain_verification(session: AsyncSession, company_id: UU
       session,
       """
         UPDATE company_inbound_domains
-           SET status = :s, dns_records = CAST(:records AS jsonb), last_checked_at = CAST(:now AS timestamptz), verified_at = CAST(:verified AS timestamptz)
+           SET status = :s, dns_records = CAST(:records AS jsonb), last_checked_at = CAST(CAST(:now AS text) AS timestamptz),
+               verified_at = CAST(CAST(:verified AS text) AS timestamptz)
          WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
         RETURNING *
       """,
@@ -358,7 +359,7 @@ async def apply_domain_status_from_webhook(session: AsyncSession, event: Mapping
     except Exception:
       receiving_confirmed = False
     if not receiving_confirmed:
-      sets = "last_checked_at = CAST(:now AS timestamptz)" + (", dns_records = CAST(:records AS jsonb)" if has_records else "")
+      sets = "last_checked_at = CAST(CAST(:now AS text) AS timestamptz)" + (", dns_records = CAST(:records AS jsonb)" if has_records else "")
       kept = await repository.fetch(
         session,
         f"UPDATE company_inbound_domains SET {sets} WHERE id = CAST(:id AS uuid)",
@@ -367,7 +368,7 @@ async def apply_domain_status_from_webhook(session: AsyncSession, event: Mapping
       return kept.error is None
 
   verified_at = (row.get("verified_at") or now) if status == "verified" else row.get("verified_at")
-  sets = "status = :s, last_checked_at = CAST(:now AS timestamptz), verified_at = CAST(:verified AS timestamptz)"
+  sets = "status = :s, last_checked_at = CAST(CAST(:now AS text) AS timestamptz), verified_at = CAST(CAST(:verified AS text) AS timestamptz)"
   if has_records:
     sets += ", dns_records = CAST(:records AS jsonb)"
   updated = await repository.fetch(
