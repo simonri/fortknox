@@ -38,9 +38,11 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
 
 
 async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
-  """src/lib/supplier-invoices/credit-target.ts resolveInboxCreditTarget: the invoice an inbox credit note credits.
-  Stub (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget")
+  """src/lib/supplier-invoices/credit-target.ts resolveInboxCreditTarget: the invoice an inbox credit note credits
+  (api.supplier_invoices.credit_target, ported early by purchasing.api.02)."""
+  from api.supplier_invoices.credit_target import resolve_inbox_credit_target as resolve
+
+  return await resolve(session, company_id, item, supplier_id=supplier_id)
 
 
 async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
