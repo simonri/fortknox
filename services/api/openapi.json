@@ -11717,6 +11717,52 @@
         }
       }
     },
+    "/salary/runs/{run_id}/agi/xml": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "AGI arbetsgivardeklaration XML for a salary run",
+        "description": "Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570\nstays constant per employee; corrections resubmit with the same number (agi-filing.md).",
+        "operationId": "get_agi_xml",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}/payment/pain001": {
       "get": {
         "tags": [

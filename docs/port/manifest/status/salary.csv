@@ -104,8 +104,8 @@ files,src/app/api/payslip/[token]/pdf/route.ts,done,"services/api/src/api/salary
 routes,src/app/api/payslip/[token]/pdf/route.ts,done,GET /payslip/{token}/pdf
 files,src/app/api/salary/ku/[year]/route.ts,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
 routes,src/app/api/salary/ku/[year]/route.ts,done,GET /salary/ku/{year}
-files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator (the generate_agi_xml stub), agi/reporting-period, declared-avgifter; byte-exact AGI parity fixture to add to salary_declarations_oracle.ts"
-routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator, agi/reporting-period, declared-avgifter"
+files,src/app/api/salary/runs/[id]/agi/xml/route.ts,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/runs/{run_id}/agi/xml)
+routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,done,"GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated)"
 files,src/app/api/salary/runs/[id]/book/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/book)
 routes,src/app/api/salary/runs/[id]/book/route.ts,done,POST /salary/runs/{run_id}/book (emits salary_run.booked)
 files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: run-calculation, calculation-engine, calculation-policy (the SalaryCalculationPolicySchema stub), tax-tables + tax-tables-fallback (8k lines of data: generate from the TS literal and pin with parity), absence-calculator, derive-absence-line-items, calendar-leave, work-schedule, vacation-pay-rate"
@@ -204,3 +204,8 @@ files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/ap
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 events,salary_run.approved,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
+files,src/lib/salary/agi/xml-generator.ts,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
+files,src/lib/salary/agi/generate-declaration.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
+files,src/lib/salary/agi/reporting-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py
+stubs,api.salary.service.generate_agi_xml,done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
+events,agi.generated,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)

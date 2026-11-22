@@ -1,7 +1,7 @@
 event,module,status,notes
 account.deleted,events,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/account/delete/route.ts (auth.api.01)
 agent.feedback,agent,todo,
-agi.generated,salary,todo,
+agi.generated,salary,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
 agi.submitted,salary,todo,
 arsredovisning.forelagd,closing,todo,
 arsredovisning.registered,closing,todo,

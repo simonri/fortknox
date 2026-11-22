@@ -7,6 +7,7 @@ tax helpers take them as they come, which is how a route calls them. The ports t
 shortest digits, the value the TS printed, so a drift of one ulp still fails.
 """
 
+import re
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
@@ -14,6 +15,7 @@ from typing import Any
 import pytest
 from api.money import from_double, to_double
 from api.salary import account_mapping, benefit_payments, benefits, ku10_generator, one_off_tax, personnummer, salary_entries, shift_premium_engine
+from api.salary.agi import xml_generator as agi_xml_generator
 from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
 from api.tests.parity.conftest import ParityFixture
@@ -242,3 +244,23 @@ def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], 
     return salary_entries.build_salary_run_entry_lines(data, salary_entries.salary_run_description(run), bank_account)
 
   assert_parity(call, fixture, args=_plain_args)
+
+
+def test_agi_xml(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/agi_xml.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 400
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str) and "Franvarouppgift" in case.result) > 100
+
+  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], totals: dict[str, Any], is_correction: bool) -> str:
+    created = re.sub(r"\.\d+Z$", "", now_iso)
+    return agi_xml_generator.generate_agi_xml(company, _encrypted(employees), totals, is_correction, now=lambda: created)
+
+  assert_parity(call, fixture, args=_plain_args)
+
+
+def test_individuppgifter_snapshot(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(
+    lambda employees: agi_xml_generator.build_individuppgifter_snapshot(_encrypted(employees)),
+    parity_fixture("salary/individuppgifter_snapshot.expected.json.gz"),
+    args=_plain_args,
+  )

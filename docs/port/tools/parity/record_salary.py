@@ -28,6 +28,8 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
 | salary_run_entry_lines.expected.json.gz       | parity:salary_entries_oracle.ts#salaryRunEntryLines          | api.salary.salary_entries.build_salary_run_entry_lines  |
 | ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
+| agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
+| individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
 | pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
 
 The payment files are byte-exact: the generators run with the clock frozen (salary_payment_oracle.ts), the recorded
@@ -576,6 +578,67 @@ def entry_line_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+AGI_ORGS = ["556123-4567", "5561234567", "165561234567", "196904206942", "19690420-6942", "556123 4567", "1234567890", "", "abc", "5541234567", "16556123456"]
+AGI_PNRS = ["199001011234", "200012319876", "196904206942", "raw:not-a-ciphertext"]
+AGI_HOURS: list[object] = [8, 4, 4.5, 7.25, 0, 0.004, 0.005, 25, 24, 1.255, 2.675, 0.1, {"$num": "NaN"}]
+
+
+def agi_amount(rng: random.Random) -> object:
+  return rng.choice(KU_AMOUNTS) if rng.random() < 0.4 else rng.randint(0, 10**8) / 100
+
+
+def agi_employee(rng: random.Random, i: int) -> dict[str, object]:
+  emp: dict[str, object] = {
+    "personnummer": rng.choice(AGI_PNRS[:3]) if rng.random() < 0.97 else rng.choice(["raw:not-a-ciphertext", UNDEFINED]),
+    "specificationNumber": rng.choice([i + 1, 570]) if rng.random() < 0.97 else rng.choice([0, 1.5, -1]),
+    "grossSalary": agi_amount(rng),
+    "taxWithheld": agi_amount(rng),
+    "avgifterBasis": agi_amount(rng),
+  }
+  if rng.random() < 0.1:
+    emp["removed"] = True
+  if rng.random() < 0.2:
+    emp["fSkattPayment"] = agi_amount(rng)
+    emp["benefitsExcludedFromSAUnderlag"] = rng.choice([True, True, False])
+  for key in ("benefitCar", "benefitFuel", "benefitMeals", "benefitOther"):
+    if rng.random() < 0.3:
+      emp[key] = agi_amount(rng)
+  if rng.random() < 0.25:
+    emp["housingBenefit"] = rng.choice(["smahus", "ej_smahus"])
+  if rng.random() < 0.2:
+    emp["benefitsAdjusted"] = rng.choice([True, False])
+  if rng.random() < 0.35:
+    emp["absenceEvents"] = [
+      {
+        "date": f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
+        "type": rng.choice(["vab", "parental"]),
+        "hours": rng.choice(AGI_HOURS),
+        "specifikationsnummer": rng.randint(1, 9),
+      }
+      for _ in range(rng.randint(0, 4))
+    ]
+  return emp
+
+
+def agi_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  nows = ["2026-11-20T12:00:00.000Z", "2026-02-01T08:30:15.123Z"]
+  while len(out) < n:
+    company = {
+      "orgNumber": rng.choice(AGI_ORGS) if rng.random() < 0.1 else rng.choice(AGI_ORGS[:5]),
+      "companyName": rng.choice(NAMES[:6]),
+      "periodYear": rng.choice([2026, 2026, 2026, 2025, 2025, 2024, 2018]) if rng.random() < 0.97 else rng.choice([2017, 2026.5]),
+      "periodMonth": rng.choice([1, 2, 7, 9, 12, 12, 0, 13]) if rng.random() < 0.05 else rng.randint(1, 12),
+      "contactName": rng.choice(NAMES) if rng.random() < 0.97 else "  ",
+      "contactPhone": rng.choice(["0701234567", "+46 70-123 45 67"]) if rng.random() < 0.97 else "",
+      "contactEmail": rng.choice(["agi@test.se", "a&b@test.se"]) if rng.random() < 0.97 else "",
+    }
+    totals = {"totalTax": agi_amount(rng), "totalAvgifterBasis": agi_amount(rng), "totalAvgifterAmount": agi_amount(rng), "avgifterByCategory": {}}
+    employees = [agi_employee(rng, i) for i in range(rng.randint(0, 5))]
+    out.append([rng.choice(nows), company, employees, totals, rng.choice([False, True])])
+  return out
+
+
 def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
@@ -661,6 +724,10 @@ def main() -> None:
 def record_booking(t: Path) -> None:
   rng = random.Random(f"{SEED}:booking")
   record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
+  agi_rng = random.Random(f"{SEED}:agi")
+  record("parity:salary_declarations_oracle.ts", "agiXmlAt", agi_cases(agi_rng, 800), SALARY / "agi_xml.expected.json.gz", t)
+  snapshots = [[[agi_employee(agi_rng, i) for i in range(agi_rng.randint(0, 4))]] for _ in range(200)]
+  record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
 
 
 if __name__ == "__main__":

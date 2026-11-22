@@ -9,9 +9,11 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.common.error_messages import get_error_message
-from api.common.js_error import js_str
+from api.common.errors import error_response_from_code
+from api.common.js_error import UNDEFINED, js_str
 from api.common.route_context import RouteContext, with_route_context
 from api.money import js_round2, to_double
+from api.salary.agi.generate_declaration import generate_agi_declaration
 from api.salary.benefit_payments import resolve_taxable_benefits, stale_benefit_total_refusal
 from api.salary.ku10_generator import generate_ku10_xml
 from api.salary.router import router
@@ -181,3 +183,30 @@ def ku10_employee(emp: dict[str, Any]) -> dict[str, Any]:
   if emp["employmentEnd"]:
     out["employmentEnd"] = emp["employmentEnd"]
   return out
+
+
+@router.get("/salary/runs/{run_id}/agi/xml", summary="AGI arbetsgivardeklaration XML for a salary run", response_model=None)
+@with_route_context("salary.run.agi.xml")
+async def get_agi_xml(ctx: RouteContext, run_id: str) -> Response:
+  """Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
+  stays constant per employee; corrections resubmit with the same number (agi-filing.md)."""
+  result = await generate_agi_declaration(
+    ctx.session,
+    company_id=ctx.company_id,
+    user_id=ctx.user.id,
+    user_email=ctx.user.email or None,
+    salary_run_id=run_id,
+    log=ctx.log,
+    request_id=ctx.request_id,
+  )
+  if not result.ok:
+    details = UNDEFINED if result.details is None else result.details
+    return error_response_from_code(result.code or "INTERNAL_ERROR", ctx.log, request_id=ctx.request_id, details=details, status=result.status)
+  # Header-injection defence (OWASP V3.2/V4): the org number is user-editable.
+  safe_org = re.sub(r"[^0-9A-Za-z-]", "", result.org_number)
+  safe_period = re.sub(r"[^0-9]", "", f"{result.period_year}{result.period_month:02d}")
+  return Response(
+    result.xml,
+    media_type="application/xml; charset=utf-8",
+    headers={"Content-Disposition": f'attachment; filename="AGI_{safe_org}_{safe_period}.xml"'},
+  )

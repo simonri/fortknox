@@ -160,6 +160,7 @@ import {
   extraction,
   extractionFields,
   extractionStatus,
+  getAgiXml,
   getArticle,
   getByraBrand,
   getCounterparts,
@@ -646,6 +647,8 @@ import type {
   ExtractionFieldsError,
   ExtractionStatusData,
   ExtractionStatusError,
+  GetAgiXmlData,
+  GetAgiXmlError,
   GetArticleData,
   GetArticleError,
   GetByraBrandData,
@@ -10539,6 +10542,34 @@ export const getKu10Options = (options: Options<GetKu10Data>) =>
       return data;
     },
     queryKey: getKu10QueryKey(options),
+  });
+
+export const getAgiXmlQueryKey = (options: Options<GetAgiXmlData>) =>
+  createQueryKey("getAgiXml", options);
+
+/**
+ * AGI arbetsgivardeklaration XML for a salary run
+ *
+ * Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
+ * stays constant per employee; corrections resubmit with the same number (agi-filing.md).
+ */
+export const getAgiXmlOptions = (options: Options<GetAgiXmlData>) =>
+  queryOptions<
+    unknown,
+    GetAgiXmlError,
+    unknown,
+    ReturnType<typeof getAgiXmlQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAgiXml({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAgiXmlQueryKey(options),
   });
 
 export const getSalaryPain001QueryKey = (

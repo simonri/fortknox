@@ -697,7 +697,7 @@ api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.ap
 api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub),todo,
 api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only),todo,
 api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only),done,ported: services/api/src/api/salary/ku10_generator.py (salary.api.01; re-exported from api.salary.service)
-api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only),todo,
+api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only),done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only),todo,
 api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)",todo,
 api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"function:claim_sandbox_seed (RPC, db_objects python_service; tests only)",todo,

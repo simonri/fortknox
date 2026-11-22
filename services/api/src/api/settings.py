@@ -226,6 +226,9 @@ class Settings(BaseSettings):
   # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
   # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
   SKATTEVERKET_ENABLED: str = ""
+  # The Skatteverket environment, "production"/"prod" or "test" (Accounted's SKATTEVERKET_ENV): the AGI XML size
+  # ceiling is 300 MB in production and the stricter 100 MB test one otherwise (api.salary.agi.xml_generator).
+  SKATTEVERKET_ENV: str = ""
   FORCE_PAYWALL: str = ""
   DISABLE_PAYWALL: str = ""
   IDEELL_FORENING_ENABLED: str = ""

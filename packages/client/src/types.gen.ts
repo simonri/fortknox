@@ -7468,6 +7468,34 @@ export type GetKu10Responses = {
   200: unknown;
 };
 
+export type GetAgiXmlData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/agi/xml";
+};
+
+export type GetAgiXmlErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAgiXmlError = GetAgiXmlErrors[keyof GetAgiXmlErrors];
+
+export type GetAgiXmlResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetSalaryPain001Data = {
   body?: never;
   path: {

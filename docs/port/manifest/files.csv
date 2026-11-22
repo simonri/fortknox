@@ -1020,7 +1020,7 @@ src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,api,188,salary,salary.
 src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
 src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
-src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: agi/generate-declaration, agi/xml-generator (the generate_agi_xml stub), agi/reporting-period, declared-avgifter; byte-exact AGI parity fixture to add to salary_declarations_oracle.ts"
+src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,done,services/api/src/api/salary/declaration_endpoints.py (GET /salary/runs/{run_id}/agi/xml)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_approve_route.py
 src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/approve)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_book_route.py
@@ -5545,10 +5545,10 @@ src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,todo,
 src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,todo,
 src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py
 src/lib/salary/account-mapping.ts,lib,api,150,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/account_mapping.py
-src/lib/salary/agi/generate-declaration.ts,lib,api,801,salary,salary.api.02,todo,
+src/lib/salary/agi/generate-declaration.ts,lib,api,801,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
 src/lib/salary/agi/kontrollera-schemas.ts,lib,api,119,salary,salary.api.02,todo,
-src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,todo,
-src/lib/salary/agi/xml-generator.ts,lib,api,681,salary,salary.api.02,todo,
+src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py
+src/lib/salary/agi/xml-generator.ts,lib,api,681,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
 src/lib/salary/agi-submission-state.ts,lib,api,188,salary,salary.api.02,todo,
 src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
 src/lib/salary/benefits.ts,lib,api,202,salary,salary.api.02,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"

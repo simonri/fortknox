@@ -403,6 +403,9 @@ import type {
   ExtractionStatusData,
   ExtractionStatusErrors,
   ExtractionStatusResponses,
+  GetAgiXmlData,
+  GetAgiXmlErrors,
+  GetAgiXmlResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -7210,6 +7213,25 @@ export const getKu10 = <ThrowOnError extends boolean = false>(
       ...options,
     },
   );
+
+/**
+ * AGI arbetsgivardeklaration XML for a salary run
+ *
+ * Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
+ * stays constant per employee; corrections resubmit with the same number (agi-filing.md).
+ */
+export const getAgiXml = <ThrowOnError extends boolean = false>(
+  options: Options<GetAgiXmlData, ThrowOnError>,
+): RequestResult<GetAgiXmlResponses, GetAgiXmlErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAgiXmlResponses,
+    GetAgiXmlErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/agi/xml",
+    ...options,
+  });
 
 /**
  * Download the salary run's pain.001 payment file
