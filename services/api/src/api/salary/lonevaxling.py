@@ -71,7 +71,9 @@ def calculate_lone_vaxling(reduction_amount: float, current_monthly_salary: floa
   steps.append(LoneVaxlingStep("Pensionsavsättning", "reduction × 1.058", {"reduction": reduction_amount, "factor": factor}, pension_contribution))
 
   post_reduction_salary = _r(current_monthly_salary - reduction_amount)
-  steps.append(LoneVaxlingStep("Ny bruttolön", "current - reduction", {"current": current_monthly_salary, "reduction": reduction_amount}, post_reduction_salary))
+  steps.append(
+    LoneVaxlingStep("Ny bruttolön", "current - reduction", {"current": current_monthly_salary, "reduction": reduction_amount}, post_reduction_salary)
+  )
 
   saved_avgifter = _r(reduction_amount * avgifter_rate)
   steps.append(
@@ -96,7 +98,7 @@ def calculate_lone_vaxling(reduction_amount: float, current_monthly_salary: floa
   if post_reduction_salary < pgi_floor:
     warnings.append(
       f"Varning: Ny lön {js_number(_r(post_reduction_salary))} SEK < PGI-golv {js_number(_r(pgi_floor))} SEK/mån. "
-      "Reducerad allmän pension och sjukpenninggrundande inkomst (SGI)."
+      + "Reducerad allmän pension och sjukpenninggrundande inkomst (SGI)."
     )
 
   annual_pension_cap = _r(10 * config["prisbasbelopp"])

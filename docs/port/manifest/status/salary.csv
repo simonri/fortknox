@@ -198,7 +198,6 @@ files,src/lib/salary/payslips/email-template.ts,done,ported early by salary.api.
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
 files,src/lib/salary/declared-avgifter.ts,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
 files,src/lib/salary/salary-entries.ts,done,ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch)
-files,src/lib/salary/lonevaxling.ts,todo,partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04
 files,src/lib/salary/book-run.ts,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook and test_book_run.py)
 db_objects,function:claim_salary_run_booking,done,python_service: services/api/src/api/salary/book_run.py claim_salary_run_booking (the RPC's UPDATE verbatim)
 events,salary_run.booked,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
@@ -231,8 +230,6 @@ files,src/lib/salary/__tests__/work-schedule-threading.test.ts,done,services/api
 tests,src/lib/salary/__tests__/work-schedule-threading.test.ts,done,cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
 chunks,salary.api.01,done,"all 36 rows closed; the calculate route ported with run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items and calendar-leave early"
 tests,src/lib/salary/__tests__/calculation-engine.test.ts,done,"cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
-tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,todo,"cases 0/46: subject ported early by salary.api.01 (api.salary.derive_absence_line_items), covered meanwhile by parity derive_absence (2 500) and sjukloneperioder; the cases port with salary.api.04"
-tests,src/lib/salary/__tests__/employment-degree.test.ts,todo,"cases 0/12: subjects ported early by salary.api.01 (run_calculation, calculation_engine), covered meanwhile by parity calculate_salary; the cases port with salary.api.04"
 tests,src/lib/salary/__tests__/benefit-payment.test.ts,done,"cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)"
 files,src/app/api/salary/runs/route.ts,done,services/api/src/api/salary/run_list_endpoints.py (GET/POST /salary/runs)
 routes,src/app/api/salary/runs/route.ts,done,GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
@@ -294,3 +291,36 @@ tests,src/lib/salary/__tests__/book-run.test.ts,done,"cases 22/22 (test_book_run
 files,src/lib/salary/__tests__/correct-run.test.ts,done,services/api/src/api/tests/salary/test_correct_run.py
 tests,src/lib/salary/__tests__/correct-run.test.ts,done,"cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')"
 chunks,salary.api.03,done,"all 18 rows closed: the 9 libs were ported early by salary.api.01/02 except clearable-field (web lib, no server consumer); 7 test files ported here (220 cases), calculation-policy and create-run ported early; 252/252 cases"
+files,src/lib/salary/employee-commands.ts,done,services/api/src/api/salary/employee_commands.py (no TS test file; 15 cases in test_employee_commands.py)
+files,src/lib/salary/employee-soft-delete.ts,done,services/api/src/api/salary/employee_soft_delete.py
+files,src/lib/salary/jamkning-patch.ts,done,"web only: apps/web/src/lib/salary/jamkning-patch.ts (its one consumer is the employee edit page, salary.web.01)"
+files,src/lib/salary/list-runs.ts,done,services/api/src/api/salary/list_runs.py
+files,src/lib/salary/lonevaxling.ts,done,services/api/src/api/salary/lonevaxling.py (calculateLoneVaxlingPensionProvision by salary.api.01; calculateLoneVaxling by salary.api.04)
+files,src/lib/salary/semesterberedning.ts,todo,partial (salary.api.04): dayValueSek in services/api/src/api/salary/semesterberedning.py (for employment-degree.test.ts); the rest stays with salary.api.08
+files,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,services/api/src/api/tests/salary/test_derive_absence_line_items.py
+tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,cases 46/46 (test_derive_absence_line_items.py)
+files,src/lib/salary/__tests__/deviation-period.test.ts,done,services/api/src/api/tests/salary/test_deviation_period.py
+tests,src/lib/salary/__tests__/deviation-period.test.ts,done,cases 18/18 (test_deviation_period.py)
+files,src/lib/salary/__tests__/employee-benefits.test.ts,done,services/api/src/api/tests/salary/test_employee_benefits.py
+tests,src/lib/salary/__tests__/employee-benefits.test.ts,done,cases 34/34 (test_employee_benefits.py)
+files,src/lib/salary/__tests__/employee-recurring-lines.test.ts,done,services/api/src/api/tests/salary/test_employee_recurring_lines.py
+tests,src/lib/salary/__tests__/employee-recurring-lines.test.ts,done,cases 34/34 (test_employee_recurring_lines.py)
+files,src/lib/salary/__tests__/employee-soft-delete.test.ts,done,services/api/src/api/tests/salary/test_employee_soft_delete.py
+tests,src/lib/salary/__tests__/employee-soft-delete.test.ts,done,cases 7/7 (test_employee_soft_delete.py)
+files,src/lib/salary/__tests__/employee-update-rules.test.ts,done,services/api/src/api/tests/salary/test_employee_update_rules.py
+tests,src/lib/salary/__tests__/employee-update-rules.test.ts,done,cases 15/15 (test_employee_update_rules.py)
+files,src/lib/salary/__tests__/employment-degree.test.ts,done,services/api/src/api/tests/salary/test_employment_degree.py
+tests,src/lib/salary/__tests__/employment-degree.test.ts,done,cases 12/12 (test_employment_degree.py)
+files,src/lib/salary/__tests__/expense-claim-lines.test.ts,done,services/api/src/api/tests/salary/test_expense_claim_lines.py
+tests,src/lib/salary/__tests__/expense-claim-lines.test.ts,done,cases 15/15 (test_expense_claim_lines.py)
+files,src/lib/salary/__tests__/jamkning-patch.test.ts,done,apps/web/src/lib/salary/jamkning-patch.test.ts (vitest)
+tests,src/lib/salary/__tests__/jamkning-patch.test.ts,done,cases 7/7 (apps/web/src/lib/salary/jamkning-patch.test.ts)
+files,src/lib/salary/__tests__/jamkning-rules.test.ts,done,services/api/src/api/tests/salary/test_jamkning_rules.py
+tests,src/lib/salary/__tests__/jamkning-rules.test.ts,done,cases 16/16 (test_jamkning_rules.py)
+files,src/lib/salary/__tests__/ku10-generator.test.ts,done,services/api/src/api/tests/salary/test_ku10_generator.py
+tests,src/lib/salary/__tests__/ku10-generator.test.ts,done,cases 4/4 (test_ku10_generator.py)
+files,src/lib/salary/__tests__/list-runs.test.ts,done,services/api/src/api/tests/salary/test_list_runs.py
+tests,src/lib/salary/__tests__/list-runs.test.ts,done,cases 9/9 (test_list_runs.py)
+files,src/lib/salary/__tests__/lonevaxling.test.ts,done,services/api/src/api/tests/salary/test_lonevaxling.py
+tests,src/lib/salary/__tests__/lonevaxling.test.ts,done,cases 8/8 (test_lonevaxling.py)
+chunks,salary.api.04,done,"all 27 rows closed: 9 libs ported early by salary.api.01, employee-commands/employee-soft-delete/list-runs/calculateLoneVaxling ported here, jamkning-patch to the web app; 13 test files, 225/225 cases (plus 15 employee-commands cases); dayValueSek ported early from salary.api.08"

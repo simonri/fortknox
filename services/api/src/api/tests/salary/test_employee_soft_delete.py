@@ -73,9 +73,7 @@ class TestSoftDeleteEmployee:
   async def test_dry_run_still_answers_employee_not_found(self, session: AsyncSession, user: User, company: UUID) -> None:
     assert await soft_delete_employee(session, company_id=company, employee_id=str(uuid4()), dry_run=True) == {"ok": False, "code": "EMPLOYEE_NOT_FOUND"}
 
-  async def test_hands_a_failed_read_to_the_caller_as_the_raw_database_error_never_as_not_found(
-    self, session: AsyncSession, user: User, company: UUID
-  ) -> None:
+  async def test_hands_a_failed_read_to_the_caller_as_the_raw_database_error_never_as_not_found(self, session: AsyncSession, user: User, company: UUID) -> None:
     await rename_table(session, "employees")
 
     result = await soft_delete_employee(session, company_id=company, employee_id=str(uuid4()))

@@ -88,10 +88,10 @@ def _summary(row: dict[str, Any]) -> dict[str, Any]:
   }
 
 
-async def create_employee(session: AsyncSession, *, company_id: Any, user_id: Any, input: dict[str, Any]) -> dict[str, Any]:
-  """`input` is the validated CreateEmployeeSchema fields with the personnummer replaced by the encrypted pair at
+async def create_employee(session: AsyncSession, *, company_id: Any, user_id: Any, staged: dict[str, Any]) -> dict[str, Any]:
+  """`staged` (the TS's `input`) is the validated CreateEmployeeSchema fields with the personnummer replaced by the encrypted pair at
   staging time."""
-  rest = dict(input)
+  rest = dict(staged)
   personnummer_encrypted = rest.pop("personnummer_encrypted", None)
   personnummer_last4 = rest.pop("personnummer_last4", None)
   if not personnummer_encrypted or not personnummer_last4:

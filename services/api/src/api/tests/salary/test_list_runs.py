@@ -20,7 +20,7 @@ from api.accounts.ops import sqlstate
 from api.common.zod import safe_parse, zod_output
 from api.models.user import User
 from api.public_v1 import service as public_v1
-from api.salary.list_runs import SalaryRunListFiltersSchema, list_salary_runs
+from api.salary.list_runs import SALARY_RUN_SUMMARY_COLUMNS, SalaryRunListFiltersSchema, list_salary_runs
 from api.tests.documents.conftest import fake_while_stubbed
 from api.tests.salary.conftest import insert_run, rename_table
 from api.tests.tenancy.conftest import make_company
@@ -79,9 +79,7 @@ def _ids(result: dict[str, Any]) -> list[str]:
 
 @pytest.mark.asyncio
 class TestListSalaryRuns:
-  async def test_scopes_to_the_company_orders_oldest_first_and_fetches_one_row_past_the_page(
-    self, session: AsyncSession, user: User, company: UUID
-  ) -> None:
+  async def test_scopes_to_the_company_orders_oldest_first_and_fetches_one_row_past_the_page(self, session: AsyncSession, user: User, company: UUID) -> None:
     second = await _run(session, company, user, 2)
     first = await _run(session, company, user, 1)
     other_company = await make_company(session, user)
@@ -93,7 +91,7 @@ class TestListSalaryRuns:
     assert _ids(result) == [str(first), str(second)]
     assert result["data"]["next_cursor"] is None
     one = result["data"]["runs"][0]
-    assert list(one) == [c.strip() for c in "id, period_year, period_month, payment_date, deviation_period_start, deviation_period_end, status, voucher_series, total_gross, total_tax, total_net, total_avgifter, total_employer_cost, agi_generated_at, agi_submitted_at, approved_at, paid_at, booked_at, created_at".split(",")]
+    assert list(one) == [c.strip() for c in SALARY_RUN_SUMMARY_COLUMNS.split(",")]
     assert one["period_year"] == 2026 and one["period_month"] == 1 and one["payment_date"] == "2026-01-25"
     assert one["status"] == "booked" and one["voucher_series"] == "L"
     assert one["total_gross"] == 35000 and one["total_employer_cost"] == 45997

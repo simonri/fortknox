@@ -3,7 +3,11 @@
  * employee edit form sends the three jämkning keys in its PATCH body.
  */
 import { describe, expect, it } from "vitest";
-import { isJamkningEditable, jamkningPatch, type JamkningFormState } from "./jamkning-patch";
+import {
+  isJamkningEditable,
+  jamkningPatch,
+  type JamkningFormState,
+} from "./jamkning-patch";
 
 function state(overrides: Partial<JamkningFormState> = {}): JamkningFormState {
   return {
@@ -19,13 +23,24 @@ function state(overrides: Partial<JamkningFormState> = {}): JamkningFormState {
 
 describe("isJamkningEditable", () => {
   it("is true only for A-skatt without sidoinkomst", () => {
-    expect(isJamkningEditable({ f_skatt_status: "a_skatt", is_sidoinkomst: false })).toBe(true);
-    expect(isJamkningEditable({ f_skatt_status: "a_skatt", is_sidoinkomst: true })).toBe(false);
-    expect(isJamkningEditable({ f_skatt_status: "f_skatt", is_sidoinkomst: false })).toBe(false);
-    expect(isJamkningEditable({ f_skatt_status: "fa_skatt", is_sidoinkomst: false })).toBe(false);
-    expect(isJamkningEditable({ f_skatt_status: "not_verified", is_sidoinkomst: false })).toBe(
-      false,
-    );
+    expect(
+      isJamkningEditable({ f_skatt_status: "a_skatt", is_sidoinkomst: false }),
+    ).toBe(true);
+    expect(
+      isJamkningEditable({ f_skatt_status: "a_skatt", is_sidoinkomst: true }),
+    ).toBe(false);
+    expect(
+      isJamkningEditable({ f_skatt_status: "f_skatt", is_sidoinkomst: false }),
+    ).toBe(false);
+    expect(
+      isJamkningEditable({ f_skatt_status: "fa_skatt", is_sidoinkomst: false }),
+    ).toBe(false);
+    expect(
+      isJamkningEditable({
+        f_skatt_status: "not_verified",
+        is_sidoinkomst: false,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -40,7 +55,11 @@ describe("jamkningPatch", () => {
 
   it("sends explicit nulls when the user cleared the percentage (null = clear the beslut)", () => {
     const patch = jamkningPatch(
-      state({ jamkning_percentage: null, jamkning_valid_from: null, jamkning_valid_to: null }),
+      state({
+        jamkning_percentage: null,
+        jamkning_valid_from: null,
+        jamkning_valid_to: null,
+      }),
     );
     expect(patch).toEqual({
       jamkning_percentage: null,
@@ -90,13 +109,18 @@ describe("jamkningPatch", () => {
   it("omits the keys when the fields were visible but never touched (seeded from the row)", () => {
     // A row stored via the v1 API / MCP with valid_to = null is seeded into the
     // form as-is; an edit elsewhere on the page must not re-send (or alter) it.
-    const patch = jamkningPatch(state({ jamkning_touched: false, jamkning_valid_to: null }));
+    const patch = jamkningPatch(
+      state({ jamkning_touched: false, jamkning_valid_to: null }),
+    );
     expect(patch).toEqual({});
     expect("jamkning_valid_to" in patch).toBe(false);
   });
 
   it("spreads cleanly into a sparse body", () => {
-    const hidden = { first_name: "A", ...jamkningPatch(state({ is_sidoinkomst: true })) };
+    const hidden = {
+      first_name: "A",
+      ...jamkningPatch(state({ is_sidoinkomst: true })),
+    };
     expect(Object.keys(hidden)).toEqual(["first_name"]);
     const edited = { first_name: "A", ...jamkningPatch(state()) };
     expect(Object.keys(edited)).toEqual([

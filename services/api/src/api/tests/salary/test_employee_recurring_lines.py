@@ -160,7 +160,22 @@ class TestCreateEmployeeRecurringLine:
     result = await self._create(session, company, user, employee, amount=-670.166)
     assert result["ok"] is True
     stored = await row(session, "employee_recurring_lines", result["data"]["id"])
-    assert {k: stored[k] for k in ("employee_id", "company_id", "user_id", "item_type", "description", "amount", "account_number", "valid_from", "valid_to", "metadata", "is_active")} == {
+    assert {
+      k: stored[k]
+      for k in (
+        "employee_id",
+        "company_id",
+        "user_id",
+        "item_type",
+        "description",
+        "amount",
+        "account_number",
+        "valid_from",
+        "valid_to",
+        "metadata",
+        "is_active",
+      )
+    } == {
       "employee_id": employee,
       "company_id": company,
       "user_id": user.id,

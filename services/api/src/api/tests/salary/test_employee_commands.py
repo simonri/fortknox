@@ -36,48 +36,54 @@ def _input(**values: Any) -> dict[str, Any]:
 @pytest.mark.asyncio
 class TestCreateEmployee:
   async def test_creates_the_row_from_the_encrypted_pair_and_answers_the_masked_summary(self, session: AsyncSession, user: User, company: UUID) -> None:
-    result = await create_employee(session, company_id=company, user_id=user.id, input=_input(monthly_salary=35000, user_id=str(uuid4()), is_active=False))
+    result = await create_employee(session, company_id=company, user_id=user.id, staged=_input(monthly_salary=35000, user_id=str(uuid4()), is_active=False))
 
     assert result["ok"] is True
     data = result["data"]
-    assert data == {"employee_id": data["employee_id"], "first_name": "Anna", "last_name": "Andersson", "personnummer_masked": mask_personnummer(PNR), "is_active": True}
+    assert data == {
+      "employee_id": data["employee_id"],
+      "first_name": "Anna",
+      "last_name": "Andersson",
+      "personnummer_masked": mask_personnummer(PNR),
+      "is_active": True,
+    }
     stored = await row(session, "employees", data["employee_id"])
     # Keys outside the writable set (user_id, is_active) are ignored; employment_type defaults to 'employee'.
     assert stored["user_id"] == user.id and stored["is_active"] is True
     assert stored["employment_type"] == "employee" and stored["personnummer_last4"] == "1239" and float(stored["monthly_salary"]) == 35000
 
   async def test_refuses_input_without_the_encrypted_pair(self, session: AsyncSession, user: User, company: UUID) -> None:
-    result = await create_employee(session, company_id=company, user_id=user.id, input=_input(personnummer_encrypted=""))
+    result = await create_employee(session, company_id=company, user_id=user.id, staged=_input(personnummer_encrypted=""))
     assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "personnummer_encrypted"}}
 
   async def test_requires_first_name_last_name_and_employment_start(self, session: AsyncSession, user: User, company: UUID) -> None:
-    result = await create_employee(session, company_id=company, user_id=user.id, input=_input(employment_start=None))
+    result = await create_employee(session, company_id=company, user_id=user.id, staged=_input(employment_start=None))
     assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"message": "first_name, last_name and employment_start are required"}}
 
   async def test_refuses_an_owner_on_an_enskild_firma(self, session: AsyncSession, user: User) -> None:
     ef = await make_company(session, user, entity_type="enskild_firma")
-    result = await create_employee(session, company_id=ef, user_id=user.id, input=_input(employment_type="company_owner"))
+    result = await create_employee(session, company_id=ef, user_id=user.id, staged=_input(employment_type="company_owner"))
     assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "employment_type", "message": EF_OWNER_EMPLOYMENT_ERROR}}
     assert await count(session, "SELECT count(*) FROM employees WHERE company_id = :c", c=ef) == 0
 
   async def test_refuses_an_invalid_bank_account_with_every_issue(self, session: AsyncSession, user: User, company: UUID) -> None:
-    result = await create_employee(session, company_id=company, user_id=user.id, input=_input(clearing_number="12", bank_account_number="1"))
+    result = await create_employee(session, company_id=company, user_id=user.id, staged=_input(clearing_number="12", bank_account_number="1"))
     assert result["ok"] is False and result["code"] == "VALIDATION_ERROR"
     assert {i["field"] for i in result["details"]["issues"]} <= {"clearing_number", "bank_account_number"}
     assert result["details"]["issues"]
 
   async def test_never_stores_an_incomplete_jamkning_beslut(self, session: AsyncSession, user: User, company: UUID) -> None:
-    result = await create_employee(session, company_id=company, user_id=user.id, input=_input(jamkning_percentage=20, jamkning_valid_from="2026-01-01"))
+    result = await create_employee(session, company_id=company, user_id=user.id, staged=_input(jamkning_percentage=20, jamkning_valid_from="2026-01-01"))
     assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "jamkning_valid_to", "message": JAMKNING_END_REQUIRED}}
 
   async def test_answers_a_duplicate_personnummer(self, session: AsyncSession, user: User, company: UUID) -> None:
     pair = _input()
-    assert (await create_employee(session, company_id=company, user_id=user.id, input=pair))["ok"] is True
-    assert await create_employee(session, company_id=company, user_id=user.id, input=pair) == {"ok": False, "code": "EMPLOYEE_DUPLICATE_PERSONNUMMER"}
+    assert (await create_employee(session, company_id=company, user_id=user.id, staged=pair))["ok"] is True
+    assert await create_employee(session, company_id=company, user_id=user.id, staged=pair) == {"ok": False, "code": "EMPLOYEE_DUPLICATE_PERSONNUMMER"}
 
   async def test_hands_another_refusal_back_as_internal_error(self, session: AsyncSession, user: User, company: UUID) -> None:
     await refuse(session, "employees", when="BEFORE INSERT", message="boom")
-    assert await create_employee(session, company_id=company, user_id=user.id, input=_input()) == {
+    assert await create_employee(session, company_id=company, user_id=user.id, staged=_input()) == {
       "ok": False,
       "code": "INTERNAL_ERROR",
       "details": {"message": "boom"},
@@ -89,7 +95,9 @@ class TestUpdateEmployee:
   async def test_updates_the_writable_fields_and_answers_the_masked_summary(self, session: AsyncSession, user: User, company: UUID) -> None:
     employee = await insert_employee(session, company, user.id, personnummer=PNR, monthly_salary=30000, tax_table_number=33)
 
-    result = await update_employee(session, company_id=company, employee_id=str(employee), patch={"first_name": "Berit", "monthly_salary": 32000, "is_active": False})
+    result = await update_employee(
+      session, company_id=company, employee_id=str(employee), patch={"first_name": "Berit", "monthly_salary": 32000, "is_active": False}
+    )
 
     assert result == {
       "ok": True,
@@ -115,7 +123,10 @@ class TestUpdateEmployee:
   async def test_answers_employee_not_found_outside_the_company(self, session: AsyncSession, user: User, company: UUID) -> None:
     other = await make_company(session, user, active=False)
     foreign = await insert_employee(session, other, user.id)
-    assert await update_employee(session, company_id=company, employee_id=str(foreign), patch={"first_name": "X"}) == {"ok": False, "code": "EMPLOYEE_NOT_FOUND"}
+    assert await update_employee(session, company_id=company, employee_id=str(foreign), patch={"first_name": "X"}) == {
+      "ok": False,
+      "code": "EMPLOYEE_NOT_FOUND",
+    }
 
   async def test_applies_the_merged_state_rules(self, session: AsyncSession, user: User, company: UUID) -> None:
     employee = await insert_employee(session, company, user.id, salary_type="monthly", monthly_salary=30000, tax_table_number=33)

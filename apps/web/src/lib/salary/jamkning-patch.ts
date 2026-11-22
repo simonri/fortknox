@@ -41,7 +41,9 @@ export function isJamkningEditable(
  * both visible and edited; otherwise an empty object so the sparse patch
  * leaves the stored beslut untouched. Spread the result into the body.
  */
-export function jamkningPatch(state: JamkningFormState): JamkningPatch | Record<string, never> {
+export function jamkningPatch(
+  state: JamkningFormState,
+): JamkningPatch | Record<string, never> {
   if (!isJamkningEditable(state) || !state.jamkning_touched) return {};
   return {
     jamkning_percentage: state.jamkning_percentage,

@@ -4,9 +4,7 @@ on update, so the invariants that span a cleared field and a stored one are pinn
 
 from typing import Any
 
-from api.salary.employee_update_rules import (
-  _ABSENT as UNDEFINED,  # pyright: ignore[reportPrivateUsage]
-)
+from api.salary.employee_update_rules import _ABSENT as UNDEFINED  # pyright: ignore[reportPrivateUsage]
 from api.salary.employee_update_rules import (
   HOURLY_RATE_REQUIRED,
   MONTHLY_SALARY_REQUIRED,

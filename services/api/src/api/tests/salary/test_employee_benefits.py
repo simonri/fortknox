@@ -173,7 +173,15 @@ class TestCreateEmployeeBenefit:
     assert result["ok"] is True and result["data"]["committed"] is True
     assert result["data"]["row"]["monthly_value"] == 4275
     stored = await row(session, "employee_benefits", result["data"]["row"]["id"])
-    assert (stored["employee_id"], stored["company_id"], stored["user_id"], stored["benefit_type"], stored["monthly_value"], stored["valid_to"], stored["is_active"]) == (
+    assert (
+      stored["employee_id"],
+      stored["company_id"],
+      stored["user_id"],
+      stored["benefit_type"],
+      stored["monthly_value"],
+      stored["valid_to"],
+      stored["is_active"],
+    ) == (
       employee,
       company,
       user.id,
@@ -199,7 +207,9 @@ class TestCreateEmployeeBenefit:
     assert result["data"]["preview"]["metadata"]["annual_market_value"] == 15000
     assert await _benefits(session, employee) == 0
 
-  async def test_maps_a_check_violation_on_insert_to_validation_error_with_the_raw_text_in_details(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_maps_a_check_violation_on_insert_to_validation_error_with_the_raw_text_in_details(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     employee = await insert_employee(session, company, user.id)
     message = 'violates check constraint "employee_benefits_check"'
     await refuse(session, "employee_benefits", when="BEFORE INSERT", message=message, errcode="23514")
@@ -247,7 +257,9 @@ class TestUpdateEmployeeBenefit:
     result = await update_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"monthly_value": 100})
     assert result["ok"] is False and result["code"] == "INTERNAL_ERROR"
 
-  async def test_rejects_a_valid_to_only_patch_that_predates_the_stored_valid_from_before_writing(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_rejects_a_valid_to_only_patch_that_predates_the_stored_valid_from_before_writing(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     employee, benefit = await _stored(session, company, user)
     await refuse(session, "employee_benefits", when="BEFORE UPDATE")
     result = await update_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"valid_to": "2026-05-31"})
@@ -271,7 +283,9 @@ class TestUpdateEmployeeBenefit:
   async def test_refuses_annual_market_value_on_a_non_bike_row(self, session: AsyncSession, user: User, company: UUID) -> None:
     employee, benefit = await _stored(session, company, user)
     await refuse(session, "employee_benefits", when="BEFORE UPDATE")
-    result = await update_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"annual_market_value": 12000})
+    result = await update_employee_benefit(
+      session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"annual_market_value": 12000}
+    )
     assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "annual_market_value", "message": ANNUAL_MARKET_VALUE_BIKE_ONLY_MESSAGE}}
 
   async def test_re_derives_the_bike_monthly_value_and_merges_metadata_on_annual_market_value(self, session: AsyncSession, user: User, company: UUID) -> None:
@@ -301,7 +315,12 @@ class TestUpdateEmployeeBenefit:
     await refuse(session, "employee_benefits", when="BEFORE UPDATE")
     before = (await update_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={}))["data"]["row"]
     result = await update_employee_benefit(
-      session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"is_active": False, "description": "Friskvård (avslutad)"}, dry_run=True
+      session,
+      company_id=company,
+      employee_id=str(employee),
+      benefit_id=str(benefit),
+      patch={"is_active": False, "description": "Friskvård (avslutad)"},
+      dry_run=True,
     )
     assert result["ok"] is True and result["data"]["committed"] is False
     assert result["data"]["preview"] == {**before, "is_active": False, "description": "Friskvård (avslutad)"}
@@ -314,7 +333,11 @@ class TestUpdateEmployeeBenefit:
     await refuse(session, "employee_benefits", when="BEFORE UPDATE", message='violates check constraint "employee_benefits_check"', errcode="23514")
     check = await update_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(benefit), patch={"monthly_value": 100})
     assert check["ok"] is False and check["code"] == "VALIDATION_ERROR"
-    assert {k: check["details"][k] for k in ("field", "message", "pg_code")} == {"field": "valid_to", "message": BENEFIT_PERIOD_ORDER_MESSAGE, "pg_code": "23514"}
+    assert {k: check["details"][k] for k in ("field", "message", "pg_code")} == {
+      "field": "valid_to",
+      "message": BENEFIT_PERIOD_ORDER_MESSAGE,
+      "pg_code": "23514",
+    }
 
     await session.execute(_drop_refusals("employee_benefits"))
     await skip_writes(session, "employee_benefits")
@@ -336,7 +359,9 @@ class TestUpdateEmployeeBenefit:
 
 
 # The NO ACTION foreign key's refusal, as PostgREST surfaced it (#2801).
-FK_VIOLATION = 'update or delete on table "employee_benefits" violates foreign key constraint "salary_line_items_source_benefit_id_fkey" on table "salary_line_items"'
+FK_VIOLATION = (
+  'update or delete on table "employee_benefits" violates foreign key constraint "salary_line_items_source_benefit_id_fkey" on table "salary_line_items"'
+)
 
 
 async def _derived_line(session: AsyncSession, company: UUID, user: User, employee: UUID, benefit: UUID, month: int = 7) -> None:
@@ -370,7 +395,9 @@ class TestDeleteEmployeeBenefit:
     missing = await delete_employee_benefit(session, company_id=company, employee_id=str(employee), benefit_id=str(uuid4()), dry_run=True)
     assert missing["ok"] is False and missing["code"] == "NOT_FOUND"
 
-  async def test_deactivates_instead_of_deleting_when_a_payslip_line_already_derives_from_the_row(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_deactivates_instead_of_deleting_when_a_payslip_line_already_derives_from_the_row(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     employee, benefit = await _stored(session, company, user)
     await _derived_line(session, company, user, employee, benefit)
     await refuse(session, "employee_benefits", when="BEFORE DELETE")

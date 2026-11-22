@@ -33,7 +33,7 @@ class SalaryRunListFiltersSchema(ZodModel):
 
 SALARY_RUN_SUMMARY_COLUMNS = (
   "id, period_year, period_month, payment_date, deviation_period_start, deviation_period_end, status, voucher_series, total_gross, total_tax, "
-  "total_net, total_avgifter, total_employer_cost, agi_generated_at, agi_submitted_at, approved_at, paid_at, booked_at, created_at"
+  + "total_net, total_avgifter, total_employer_cost, agi_generated_at, agi_submitted_at, approved_at, paid_at, booked_at, created_at"
 )
 
 

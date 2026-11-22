@@ -89,9 +89,9 @@ class TestJamkningIssueFromDbError:
     assert jamkning_issue_from_db_error(
       CHECK_ERROR, {"jamkning_percentage": 15, "jamkning_valid_from": "2026-01-01", "jamkning_valid_to": None}
     ) == JamkningIssue("jamkning_valid_to", JAMKNING_END_REQUIRED)
-    assert jamkning_issue_from_db_error(
-      CHECK_ERROR, {"jamkning_percentage": 15, "jamkning_valid_from": None, "jamkning_valid_to": None}
-    ) == JamkningIssue("jamkning_valid_from", JAMKNING_START_REQUIRED)
+    assert jamkning_issue_from_db_error(CHECK_ERROR, {"jamkning_percentage": 15, "jamkning_valid_from": None, "jamkning_valid_to": None}) == JamkningIssue(
+      "jamkning_valid_from", JAMKNING_START_REQUIRED
+    )
     assert jamkning_issue_from_db_error(
       CHECK_ERROR, {"jamkning_percentage": 15, "jamkning_valid_from": "2026-06-01", "jamkning_valid_to": "2026-01-31"}
     ) == JamkningIssue("jamkning_valid_to", JAMKNING_ORDER)
@@ -112,7 +112,10 @@ class TestJamkningIssueFromDbError:
     assert jamkning_issue_from_db_error(None) is None
     assert jamkning_issue_from_db_error(CHECK_ERROR["message"]) is None
     # Another CHECK constraint on the same table.
-    assert jamkning_issue_from_db_error({"code": "23514", "message": 'new row for relation "employees" violates check constraint "employees_tax_column_check"'}) is None
+    assert (
+      jamkning_issue_from_db_error({"code": "23514", "message": 'new row for relation "employees" violates check constraint "employees_tax_column_check"'})
+      is None
+    )
     # The constraint name under a different SQLSTATE is not the constraint.
     assert jamkning_issue_from_db_error({"code": "P0001", "message": CHECK_ERROR["message"]}) is None
     assert jamkning_issue_from_db_error({"code": "23514"}) is None

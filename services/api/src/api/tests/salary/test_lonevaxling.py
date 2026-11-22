@@ -67,9 +67,7 @@ class TestCalculateLoneVaxling:
     assert len(result.warnings) > 0
     assert "PGI-golv" in result.warnings[0]
     # The sentence as the TS template literal printed it (JS number text, not Python's 40000.0).
-    assert result.warnings[0] == (
-      "Varning: Ny lön 40000 SEK < PGI-golv 56086.5 SEK/mån. Reducerad allmän pension och sjukpenninggrundande inkomst (SGI)."
-    )
+    assert result.warnings[0] == ("Varning: Ny lön 40000 SEK < PGI-golv 56086.5 SEK/mån. Reducerad allmän pension och sjukpenninggrundande inkomst (SGI).")
 
   def test_does_not_warn_when_salary_stays_above_pgi_floor(self) -> None:
     result = calculate_lone_vaxling(3000, 80000, CONFIG)
