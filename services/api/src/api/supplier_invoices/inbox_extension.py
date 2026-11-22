@@ -16,7 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_error import error_message
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, ExtensionEventHandler
+from api.supplier_invoices import inbox_address_routes as addresses
 from api.supplier_invoices import inbox_item_routes as items
+from api.supplier_invoices import inbox_upload_routes as uploads
 from api.supplier_invoices.inbox_common import extension_log
 from api.supplier_invoices.route_from_arkiv import route_classified_document
 
@@ -62,15 +64,26 @@ invoice_inbox_extension = Extension(
   version="3.0.0",
   event_handlers=[ExtensionEventHandler(event_type="document.classified", handler=handle_document_classified)],
   api_routes=[
+    ApiRouteDefinition(method="POST", path="/upload", handler=uploads.upload),
+    ApiRouteDefinition(method="POST", path="/upload/create", handler=uploads.upload_create),
+    ApiRouteDefinition(method="POST", path="/upload/complete", handler=uploads.upload_complete),
     ApiRouteDefinition(method="GET", path="/items", handler=items.list_items),
     ApiRouteDefinition(method="GET", path="/items/:id/history", handler=items.item_history),
     ApiRouteDefinition(method="GET", path="/items/:id/credit-target", handler=items.item_credit_target),
     ApiRouteDefinition(method="GET", path="/items/:id", handler=items.get_item),
     ApiRouteDefinition(method="PATCH", path="/items/:id/fields", handler=items.update_item_fields),
     ApiRouteDefinition(method="PUT", path="/items/:id/extracted-data", handler=items.replace_extracted_data),
+    ApiRouteDefinition(method="POST", path="/items/:id/attach-document", handler=uploads.attach_document),
     ApiRouteDefinition(method="POST", path="/items/:id/match-supplier", handler=items.match_supplier),
     ApiRouteDefinition(method="POST", path="/items/:id/match-transaction", handler=items.match_transaction),
     ApiRouteDefinition(method="POST", path="/items/:id/unmatch-transaction", handler=items.unmatch_transaction),
+    ApiRouteDefinition(method="POST", path="/items/:id/retry-extraction", handler=uploads.retry_extraction),
+    ApiRouteDefinition(method="GET", path="/inbox/address", handler=addresses.inbox_address),
+    ApiRouteDefinition(method="POST", path="/inbox/rotate", handler=addresses.rotate_inbox),
+    ApiRouteDefinition(method="GET", path="/inbox/domain", handler=addresses.get_domain),
+    ApiRouteDefinition(method="POST", path="/inbox/domain", handler=addresses.claim_domain),
+    ApiRouteDefinition(method="POST", path="/inbox/domain/verify", handler=addresses.verify_domain),
+    ApiRouteDefinition(method="DELETE", path="/inbox/domain", handler=addresses.remove_domain),
     ApiRouteDefinition(method="GET", path="/inbound-history", handler=items.inbound_history),
     ApiRouteDefinition(method="DELETE", path="/items/:id", handler=items.delete_item),
     ApiRouteDefinition(method="POST", path="/items/:id/convert", handler=items.convert_item),

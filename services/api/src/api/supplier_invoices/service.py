@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
-from api.supplier_invoices.rpc_common import guard_jwt_member
+from api.supplier_invoices.rpc_common import RpcRaise, guard_jwt_member, session_user_id
 
 
 async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> int:
@@ -49,8 +49,45 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire the company's
   active inbox address and create a new active `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for
   anyone else, including a caller without a user); a signed-in caller that is not a member of the company is refused
-  first with sqlstate 42501 'caller is not a member of company ...'."""
-  raise PortStub("function:rotate_company_inbox")
+  first with sqlstate 42501 'caller is not a member of company ...'. Ported by purchasing.api.02: the three steps run
+  in one savepoint, so a failure on any of them leaves the company's active inbox in place."""
+  await guard_jwt_member(session, company_id)
+  user_id = session_user_id(session)
+  authorized = user_id is not None and (
+    await session.execute(
+      text("SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = :u AND role IN ('owner', 'admin')"),
+      {"c": str(company_id), "u": user_id},
+    )
+  ).scalar_one_or_none() is not None
+  if not authorized:
+    raise RpcRaise("Not authorized to rotate inbox for this company", "42501")
+
+  company_name = (await session.execute(text("SELECT name FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
+  if company_name is None:
+    raise RpcRaise("Company not found", "P0002")
+
+  async with session.begin_nested():
+    await session.execute(
+      text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = CAST(:c AS uuid) AND status = 'active'"),
+      {"c": str(company_id)},
+    )
+    # generate_inbox_local_part stays SQL (the helper of the kept auto_provision_company_inbox trigger).
+    row = (
+      (
+        await session.execute(
+          text("""
+            WITH part AS (SELECT public.generate_inbox_local_part(:name) AS local_part)
+            INSERT INTO company_inboxes (company_id, local_part, slug_seed, status)
+            SELECT CAST(:c AS uuid), local_part, regexp_replace(local_part, '-[^-]+$', ''), 'active' FROM part
+            RETURNING *
+          """),
+          {"c": str(company_id), "name": company_name},
+        )
+      )
+      .mappings()
+      .one()
+    )
+  return dict(row)
 
 
 async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: UUID, raw_domain: str) -> dict[str, Any]:
@@ -58,15 +95,32 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   and lib/custom-domains.ts): claim `raw_domain` as the company's custom inbound domain. Owner/admin only: anyone else
   gets {ok: False, status: 403, error: 'Behörighet saknas.'} and no company_inbound_domains row is written (the route's
   isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
-  {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
-  raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
+  {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error. Ported by purchasing.api.02
+  over api.supplier_invoices.custom_domains."""
+  from api.supplier_invoices import custom_domains
+
+  if not await custom_domains.is_company_admin(session, user_id, company_id):
+    return {"ok": False, "status": 403, "error": "Behörighet saknas."}
+  result = await custom_domains.claim_custom_domain(session, company_id, raw_domain)
+  if result.ok:
+    return {"ok": True, "data": result.data}
+  return {"ok": False, "status": result.status, "error": result.error}
 
 
 async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:
   """src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts fetchOwnCompanyIdentity: the company's name
-  and org number for the extraction's own-company guard (`{name, orgNumber}`, nulls on any failure). Stub (PLAN
-  4.10), needed by documents.api.01 (the document-extraction handler)."""
-  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:fetchOwnCompanyIdentity")
+  and org number for the extraction's own-company guard (`{orgNumber, name, companyId}`, nulls on any failure, never
+  raising: a persistent lookup failure only disables the guard, and this warning reveals it). Ported early by
+  purchasing.api.02."""
+  from api.common.logger import create_logger
+  from api.documents import repository
+
+  fetched = await repository.fetch(session, "SELECT name, org_number FROM companies WHERE id = CAST(:c AS uuid)", {"c": str(company_id)})
+  if fetched.error is not None:
+    create_logger("invoice-inbox-extract").warn("own_company_identity_lookup_failed", {"company_id": company_id, "error": fetched.error.get("message")})
+    return {"orgNumber": None, "name": None, "companyId": company_id}
+  row = fetched.first or {}
+  return {"orgNumber": row.get("org_number"), "name": row.get("name"), "companyId": company_id}
 
 
 async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any]) -> dict[str, Any]:

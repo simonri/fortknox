@@ -14,6 +14,7 @@ No CRON_SECRET and no maxDuration: a run is an actor, its JSON summary the retur
 """
 
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +24,7 @@ from api.common.db import DBContext, db_context
 from api.integrations.loader import load_extensions
 from api.integrations.registry import extension_registry
 from api.supplier_invoices import inbox_sweep
+from api.supplier_invoices.upload_and_extract import DEFERRED_EXTRACTION_ACTOR, run_deferred_extraction
 from api.transactions.inbox_underlag_reconcile import reconcile_stranded_inbox_underlag
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
@@ -119,3 +121,15 @@ async def _update_overdue(session: AsyncSession, _ctx: CronContext) -> None:
 @actor(actor_name="supplier_invoices.update_overdue", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 6 * * *"))
 async def supplier_invoices_update_overdue() -> None:
   await _run("cron.update_overdue_supplier_invoices", _update_overdue)
+
+
+@actor(actor_name=DEFERRED_EXTRACTION_ACTOR, priority=TaskPriority.MEDIUM, max_retries=0)
+async def supplier_invoices_inbox_deferred_extraction(job: dict[str, Any]) -> None:
+  """The staged web upload's extraction (purchasing.api.02, the TS's after() worker): flushed after the upload
+  committed, the bytes read back from the archive. Never retried: a retry would run the paid extraction again, and the
+  sweep cron recovers a row the job never flipped."""
+  company_id = job.get("companyId")
+  with db_context(DBContext(company_id=UUID(company_id) if isinstance(company_id, str) else None, actor_type="system", actor_label="invoice-inbox-extract")):
+    async with AsyncSessionMaker() as session:
+      await run_deferred_extraction(session, job)
+      await session.commit()
