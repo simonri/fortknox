@@ -64,6 +64,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in vat_fakes.PURCHASING_FAKES.items():
     fake_if_stubbed(monkeypatch, supplier_invoices_service, name, fake)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
+  fake_if_stubbed(monkeypatch, onboarding_service, "is_sandbox_company", vat_fakes.is_sandbox_company)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "mask_personnummer", mask_personnummer)

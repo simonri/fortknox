@@ -57,3 +57,34 @@ async def insert_returning(session: AsyncSession, table: str, values: dict[str, 
     .one()
   )
   return pg_row(row)
+
+
+async def insert_rows(session: AsyncSession, table: str, rows: list[dict[str, Any]]) -> None:
+  """`.from(table).insert(rows)`: one INSERT of every row (all or nothing), each value cast like insert_returning's."""
+  if not rows:
+    return
+  types = await _column_types(session, table)
+  columns = list(dict.fromkeys(c for row in rows for c in row))
+  params: dict[str, Any] = {}
+  tuples: list[str] = []
+  for i, row in enumerate(rows):
+    cells: list[str] = []
+    for c in columns:
+      if c in row:
+        params[f"{c}_{i}"] = _as_text(row[c])
+        cells.append(f"CAST(CAST(:{c}_{i} AS text) AS {types[c]})")
+      else:
+        cells.append("DEFAULT")
+    tuples.append(f"({', '.join(cells)})")
+  await session.execute(text(f"INSERT INTO {table} ({', '.join(columns)}) VALUES {', '.join(tuples)}"), params)
+
+
+async def update_returning(session: AsyncSession, table: str, values: dict[str, Any], where: dict[str, Any], returning: str = "*") -> list[dict[str, Any]]:
+  """`.from(table).update(values).eq(...).select(returning)`: the updated rows as PostgREST's JSON. The `where` values
+  are cast to their columns' types the same way. A database error propagates."""
+  types = await _column_types(session, table)
+  params = {f"v_{c}": _as_text(v) for c, v in values.items()} | {f"w_{c}": _as_text(v) for c, v in where.items()}
+  assignments = ", ".join(f"{c} = CAST(CAST(:v_{c} AS text) AS {types[c]})" for c in values)
+  conditions = " AND ".join(f"{c} = CAST(CAST(:w_{c} AS text) AS {types[c]})" for c in where)
+  rows = (await session.execute(text(f"UPDATE {table} SET {assignments} WHERE {conditions} RETURNING {returning}"), params)).mappings().all()
+  return [pg_row(r) for r in rows]

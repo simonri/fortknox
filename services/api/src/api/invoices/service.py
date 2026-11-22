@@ -17,6 +17,7 @@ from api.invoices import email_recipients as _email_recipients
 from api.invoices import payment_accounts as _payment_accounts
 from api.invoices import payment_rows as _payment_rows
 from api.invoices import peppol_transport as _peppol_transport
+from api.invoices import recurring_placeholders as _recurring_placeholders
 from api.invoices import rounding as _rounding
 
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
@@ -89,8 +90,7 @@ DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
 # src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (ported early by invoicing.api.01)
 NON_IBAN_CURRENCIES = _payment_accounts.NON_IBAN_CURRENCIES
 
-# src/lib/invoices/recurring-placeholders.ts:PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE (stub: value copied verbatim)
-PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE = "Ange Periodstart för att kunna använda {periodstart}, {periodslut} och {nästa periodstart}."
+PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE = _recurring_placeholders.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,8 +119,7 @@ def to_single_line(text: str | None) -> str:
   return _display.to_single_line(text)
 
 
-def mentions_period_placeholder(texts: list[str | None]) -> bool:
-  raise PortStub("src/lib/invoices/recurring-placeholders.ts:mentionsPeriodPlaceholder")
+mentions_period_placeholder = _recurring_placeholders.mentions_period_placeholder
 
 
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:

@@ -257,15 +257,12 @@ SCHEDULE: dict[str, Any] = {
   "day_of_month": 15,
   "items": [{"description": "Service", "quantity": 1, "unit_price": 1000}],
 }
-PLACEHOLDER_STUB = "api.invoices.service.mentions_period_placeholder"
 
 
 class TestCreateRecurringScheduleSchemaSendHour:
-  @pytest.mark.needs_stub(PLACEHOLDER_STUB)
   def test_defaults_send_hour_to_8_when_omitted(self) -> None:
     assert data(CreateRecurringScheduleSchema, SCHEDULE)["send_hour"] == 8
 
-  @pytest.mark.needs_stub(PLACEHOLDER_STUB)
   def test_accepts_a_valid_send_hour(self) -> None:
     assert data(CreateRecurringScheduleSchema, {**SCHEDULE, "send_hour": 14})["send_hour"] == 14
 
@@ -275,11 +272,9 @@ class TestCreateRecurringScheduleSchemaSendHour:
 
 
 class TestCreateRecurringScheduleSchemaIntervalMonths:
-  @pytest.mark.needs_stub(PLACEHOLDER_STUB)
   def test_defaults_interval_months_to_1_when_omitted(self) -> None:
     assert data(CreateRecurringScheduleSchema, SCHEDULE)["interval_months"] == 1
 
-  @pytest.mark.needs_stub(PLACEHOLDER_STUB)
   def test_accepts_quarterly_half_yearly_and_yearly_intervals(self) -> None:
     for interval in [3, 6, 12]:
       assert data(CreateRecurringScheduleSchema, {**SCHEDULE, "interval_months": interval})["interval_months"] == interval

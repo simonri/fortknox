@@ -324,3 +324,9 @@ async def stage_peppol_delivery_as_actor(
 
 
 PEPPOL_FAKES = {"stage_peppol_delivery_as_actor": stage_peppol_delivery_as_actor}
+
+
+# src/lib/sandbox/guard.ts isSandboxCompany
+async def is_sandbox_company(session: AsyncSession, company_id: Any) -> bool:
+  value = (await session.execute(text("SELECT is_sandbox FROM company_settings WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
+  return value is True
