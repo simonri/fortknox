@@ -18,7 +18,7 @@ from api.models.user import User
 from api.salary import book_run
 from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 from api.tests.ledger.conftest import insert_period
-from api.tests.salary.conftest import anonymous, count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, row, salary_entry
+from api.tests.salary.conftest import anonymous, count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, journal_entry_ids, row, salary_entry
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,42 +40,8 @@ ROSTER = {
 }
 
 
-@pytest.fixture
-def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  events: list[dict[str, Any]] = []
-  original = event_bus.emit
-
-  async def emit(evt: Any, *args: Any, **kwargs: Any) -> Any:
-    events.append({"type": evt.type, "payload": evt.payload.to_wire()})
-    return await original(evt, *args, **kwargs)
-
-  monkeypatch.setattr(event_bus, "emit", emit)
-  return events
-
-
-@pytest.fixture
-def posting(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-  """createSalaryRunEntries mocked: records each call's run input and answers `result` (or raises `error`)."""
-  state: dict[str, Any] = {"calls": [], "result": None, "error": None}
-
-  async def fake(session: AsyncSession, company_id: Any, user_id: Any, run: dict[str, Any]) -> dict[str, Any]:
-    state["calls"].append(run)
-    if state["error"] is not None:
-      raise state["error"]
-    return state["result"]
-
-  monkeypatch.setattr(book_run, "create_salary_run_entries", fake)
-  return state
-
-
 async def paid_run(session: AsyncSession, user: User, company: UUID, **values: Any) -> UUID:
   return await insert_run(session, company, user.id, period_month=4, status="paid", voucher_series="A", **values)
-
-
-async def journal_entry_ids(session: AsyncSession, user: User, company: UUID, n: int) -> list[str]:
-  """n posted entries of another run, for the mocked posting to answer (the *_entry_id foreign keys need rows)."""
-  other_run = await insert_run(session, company, user.id, period_month=1)
-  return [str(await salary_entry(session, company, user.id, other_run, [("7210", 1, 0), ("1930", 0, 1)], voucher_number=100 + i)) for i in range(n)]
 
 
 class TestNollkorning:

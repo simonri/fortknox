@@ -15,10 +15,11 @@ import pytest
 import pytest_asyncio
 from api.common import fetch as fetch_module
 from api.common.route_context import request_user
+from api.events.bus import event_bus
 from api.models.user import User
 from api.payment_files import service as payment_files_service
 from api.reports import service as reports_service
-from api.salary import tax_tables
+from api.salary import book_run, tax_tables
 from api.salary.personnummer import encrypt_personnummer
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary import owner_fakes as salary_fakes
@@ -56,6 +57,44 @@ def _skatteverket_offline(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
   tax_tables.clear_tax_table_cache()
   yield
   tax_tables.clear_tax_table_cache()
+
+
+@pytest.fixture
+def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+  """Every event emitted through the bus (handlers still run)."""
+  events: list[dict[str, Any]] = []
+  original = event_bus.emit
+
+  async def emit(evt: Any, *args: Any, **kwargs: Any) -> Any:
+    events.append({"type": evt.type, "payload": evt.payload.to_wire()})
+    return await original(evt, *args, **kwargs)
+
+  monkeypatch.setattr(event_bus, "emit", emit)
+  return events
+
+
+@pytest.fixture
+def posting(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  """createSalaryRunEntries mocked at book_run's import site: records each call's run input, runs `hook(session, run)`
+  if set, and answers `result` (or raises `error`)."""
+  state: dict[str, Any] = {"calls": [], "result": None, "error": None, "hook": None}
+
+  async def fake(session: AsyncSession, company_id: Any, user_id: Any, run: dict[str, Any]) -> dict[str, Any]:
+    state["calls"].append(run)
+    if state["hook"] is not None:
+      await state["hook"](session, run)
+    if state["error"] is not None:
+      raise state["error"]
+    return state["result"]
+
+  monkeypatch.setattr(book_run, "create_salary_run_entries", fake)
+  return state
+
+
+async def journal_entry_ids(session: AsyncSession, user: User, company: UUID, n: int) -> list[str]:
+  """n posted entries of another run, for the mocked posting to answer (the *_entry_id foreign keys need rows)."""
+  other_run = await insert_run(session, company, user.id, period_month=1)
+  return [str(await salary_entry(session, company, user.id, other_run, [("7210", 1, 0), ("1930", 0, 1)], voucher_number=100 + i)) for i in range(n)]
 
 
 @pytest_asyncio.fixture
