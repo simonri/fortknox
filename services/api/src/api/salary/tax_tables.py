@@ -149,9 +149,11 @@ async def _fetch_api_rows(year: int, table_number: int, antal_dgr: Literal["30B"
   if not ok:
     raise RuntimeError(f"Skatteverket API returned {status}")
   all_results = list(data["results"])
-  if data["resultCount"] > 500:
+  # `data.resultCount > 500`: a missing or non-numeric count compares false in JS, so only the first page is read.
+  result_count = data.get("resultCount")
+  if isinstance(result_count, int | float) and not isinstance(result_count, bool) and result_count > 500:
     offset = 500
-    while offset < data["resultCount"]:
+    while offset < result_count:
       ok, status, page = await _get_json(f"{TAX_TABLE_API}?{params(offset)}")
       if not ok:
         raise RuntimeError(f"Skatteverket API returned {status} for page offset {offset}")
