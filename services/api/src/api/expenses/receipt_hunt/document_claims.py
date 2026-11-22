@@ -81,11 +81,7 @@ def shared_document_warning(claims: Iterable[Mapping[str, Any]], target: Mapping
   being staged, so it never warns about itself (a retry of the same link is the idempotency path's job)."""
   target_tx = target.get("transaction_id")
   target_je = target.get("journal_entry_id")
-  others = [
-    c
-    for c in claims
-    if not (target_tx and c.get("transaction_id") == target_tx) and not (target_je and c.get("journal_entry_id") == target_je)
-  ]
+  others = [c for c in claims if not (target_tx and c.get("transaction_id") == target_tx) and not (target_je and c.get("journal_entry_id") == target_je)]
   if not others:
     return None
 
@@ -99,7 +95,8 @@ def shared_document_warning(claims: Iterable[Mapping[str, Any]], target: Mapping
       return f"förslag {c['operation_id'][:8]}{suffix}"
     return f"banktransaktion {c['transaction_id'][:8]}"
 
+  places = "; ".join(where(c) for c in others)
   return (
-    f"Samma underlag är redan kopplat eller föreslaget: {'; '.join(where(c) for c in others)}. Ett underlag hör normalt till ett köp. "
-    "Godkänn båda bara om det är en faktura som betalats i flera delar, annars avvisa det som är fel."
+    f"Samma underlag är redan kopplat eller föreslaget: {places}. Ett underlag hör normalt till ett köp. Godkänn båda bara om det är en faktura som"
+    + " betalats i flera delar, annars avvisa det som är fel."
   )

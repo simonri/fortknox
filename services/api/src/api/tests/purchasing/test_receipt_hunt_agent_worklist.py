@@ -250,4 +250,3 @@ async def test_throws_when_the_rpc_reports_not_ok(session: AsyncSession, company
   await fixture(session, company, user)
   with pytest.raises(RuntimeError, match="forbidden"):
     await resolve_agent_worklist(session, company)
-

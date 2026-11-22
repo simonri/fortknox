@@ -1648,9 +1648,9 @@ src/lib/errors/__tests__/validation-details.test.ts,test,platform,4,40,done,serv
 src/lib/events/__tests__/bus.test.ts,test,events,7,111,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 7/7
 src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,events,3,45,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced)
 src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,15,272,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler); cases 15/15 (real event_log rows)
-src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,todo,
-src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,todo,
-src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,todo,
+src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,done,services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
+src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,done,services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
+src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,done,services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
 src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,done,"services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+3: upload refuses an existing path, storage-js default content type, settings values serialised as JSON.stringify)"
 src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,275,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,7,161,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
@@ -1916,10 +1916,10 @@ src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,t
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,todo,
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,todo,
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
-src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
-src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,todo,
-src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,19,449,todo,
-src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,todo,
+src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
+src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
+src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,19,449,done,services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
 src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,15,133,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,216,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,53,556,todo,
@@ -2101,10 +2101,10 @@ src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,todo,
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,todo,
 src/lib/rate-limits/__tests__/agent.test.ts,test,platform,7,62,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,platform,5,59,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
-src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,121,todo,
-src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,11,235,todo,
-src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,5,48,todo,
-src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,todo,
+src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,121,done,services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,11,235,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
+src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,5,48,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
 src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,todo,
 src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,4,134,todo,
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,todo,

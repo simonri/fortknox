@@ -216,9 +216,7 @@ class TestPushMileageToSalaryRun:
     row = (await trip_rows(session, company))[str(t1)]
     assert (row["status"], row["salary_run_id"]) == ("draft", None)
 
-  async def test_reverts_the_claim_when_the_line_item_insert_fails(
-    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
-  ) -> None:
+  async def test_reverts_the_claim_when_the_line_item_insert_fails(self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]) -> None:
     employee = await insert_employee(session, company, user)
     run = await insert_run(session, company, user.id, month=5)
     await insert_sre(session, run, employee, company)

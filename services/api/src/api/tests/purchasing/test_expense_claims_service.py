@@ -22,8 +22,8 @@ from api.expenses import claims_service
 from api.expenses.claims_service import Failure, create_payout_batch, delete_expense_claim, register_expense_claim
 from api.models.user import User
 from api.salary import service as salary_service
-from api.tests.banking.conftest import insert_document, insert_inbox_item, refuse
 from api.tests.banking.categorize_fakes import posted_entry
+from api.tests.banking.conftest import insert_document, insert_inbox_item, refuse
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.integrity.test_pg_utlagg_via_lon import insert_line, insert_run, insert_sre
 from api.tests.ledger.conftest import insert_period
@@ -182,7 +182,15 @@ class TestRegisterExpenseClaim:
         session,
         company,
         user.id,
-        {**CLAIM, "description": "Plaud Note Pro", "expense_date": "2026-08-21", "amount": 189.99, "vat_amount": 38, "currency": "EUR", "exchange_rate": 11.0625},
+        {
+          **CLAIM,
+          "description": "Plaud Note Pro",
+          "expense_date": "2026-08-21",
+          "amount": 189.99,
+          "vat_amount": 38,
+          "currency": "EUR",
+          "exchange_rate": 11.0625,
+        },
       )
     )
     lines = await entry_lines(session, claim["journal_entry_id"])
@@ -193,7 +201,10 @@ class TestRegisterExpenseClaim:
     self, session: AsyncSession, company: UUID, user: User, period: UUID, rates: list[Any]
   ) -> None:
     result = await register_expense_claim(
-      session, company, user.id, {**CLAIM, "description": "SaaS", "amount": 20, "vat_amount": 0, "currency": "USD", "expense_account": "6540", "claimant_name": "Joakim"}
+      session,
+      company,
+      user.id,
+      {**CLAIM, "description": "SaaS", "amount": 20, "vat_amount": 0, "currency": "USD", "expense_account": "6540", "claimant_name": "Joakim"},
     )
     assert result == Failure("RATE_UNAVAILABLE")
     assert await count(session, "journal_entries", company) == 0
@@ -202,7 +213,9 @@ class TestRegisterExpenseClaim:
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     with recorded(session, monkeypatch) as statements:
-      result = await register_expense_claim(session, company, user.id, {**CLAIM, "description": "x", "amount": 100, "vat_amount": 100, "claimant_name": "Joakim"})
+      result = await register_expense_claim(
+        session, company, user.id, {**CLAIM, "description": "x", "amount": 100, "vat_amount": 100, "claimant_name": "Joakim"}
+      )
     assert result == Failure("VAT_EXCEEDS_AMOUNT")
     assert statements == []
 
@@ -226,7 +239,15 @@ class TestRegisterExpenseClaim:
         session,
         company,
         user.id,
-        {**CLAIM, "description": "Kvitto", "amount": 100, "vat_amount": 0, "claimant_name": "Joakim", "document_id": str(document), "inbox_item_id": str(inbox_item)},
+        {
+          **CLAIM,
+          "description": "Kvitto",
+          "amount": 100,
+          "vat_amount": 0,
+          "claimant_name": "Joakim",
+          "document_id": str(document),
+          "inbox_item_id": str(inbox_item),
+        },
       )
     )
     anchored = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE id = :id"), {"id": document})).scalar_one()
@@ -248,7 +269,8 @@ class TestRegisterExpenseClaim:
     copy = (
       (
         await session.execute(
-          text("SELECT * FROM document_attachments WHERE company_id = :c AND journal_entry_id = CAST(:je AS uuid)"), {"c": company, "je": claim["journal_entry_id"]}
+          text("SELECT * FROM document_attachments WHERE company_id = :c AND journal_entry_id = CAST(:je AS uuid)"),
+          {"c": company, "je": claim["journal_entry_id"]},
         )
       )
       .mappings()
@@ -314,7 +336,9 @@ class TestRegisterExpenseClaim:
     assert isinstance(result, Failure) and result.code == "INVALID_LINES"
     assert journal.inputs == []
 
-  async def test_rejects_custom_lines_whose_liability_credit_does_not_match_the_gross(self, session: AsyncSession, company: UUID, user: User, period: UUID) -> None:
+  async def test_rejects_custom_lines_whose_liability_credit_does_not_match_the_gross(
+    self, session: AsyncSession, company: UUID, user: User, period: UUID
+  ) -> None:
     result = await register_expense_claim(
       session,
       company,
@@ -436,7 +460,9 @@ class TestCreatePayoutBatch:
     assert isinstance(result, Failure)
     assert (result.code, result.detail) == ("BATCH_INSERT_FAILED", "SOMETHING_NEW")
 
-  async def test_reports_a_database_error_period_lock_trigger_as_batch_insert_failed_with_the_message(self, session: AsyncSession, payout_rpc: PayoutRpc) -> None:
+  async def test_reports_a_database_error_period_lock_trigger_as_batch_insert_failed_with_the_message(
+    self, session: AsyncSession, payout_rpc: PayoutRpc
+  ) -> None:
     async def locked(session_: AsyncSession) -> Any:
       async with session_.begin_nested():
         await session_.execute(text("DO $$ BEGIN RAISE EXCEPTION 'Perioden är låst' USING ERRCODE = 'P0001'; END $$"))

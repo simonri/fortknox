@@ -4285,12 +4285,12 @@ src/lib/events/handlers/document-read-handler.ts,lib,api,31,events,events.api.01
 src/lib/events/handlers/event-log-handler.ts,lib,api,255,events,events.api.01,done,services/api/src/api/events/handlers/event_log.py
 src/lib/events/index.ts,lib,api,1,events,events.api.01,done,services/api/src/api/events/bus.py (event_bus)
 src/lib/events/types.ts,lib,api,409,events,events.api.01,done,"services/api/src/api/events/types.py (84 pydantic payload models, EVENT_PAYLOADS)"
-src/lib/expenses/__tests__/expense-claims-service.test.ts,test,api,733,purchasing,purchasing.api.04,todo,
-src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,api,69,purchasing,purchasing.api.04,todo,
-src/lib/expenses/__tests__/payer.test.ts,test,api,63,purchasing,purchasing.api.04,todo,
+src/lib/expenses/__tests__/expense-claims-service.test.ts,test,api,733,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
+src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,api,69,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
+src/lib/expenses/__tests__/payer.test.ts,test,api,63,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
 src/lib/expenses/expense-claim-actions.ts,lib,api,701,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's
 src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's
-src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,todo,
+src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,done,services/api/src/api/expenses/payout_candidates.py (ExpensePayoutDue from the agent owner stub); also web: apps/web/src/lib/expenses/expense-payout-candidates.ts (copied by banking.web.02); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py
 src/lib/expenses/payer.ts,lib,api,66,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/payer.py
 src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,
 src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+3: upload refuses an existing path, storage-js default content type, settings values serialised as JSON.stringify)"
@@ -4849,14 +4849,14 @@ src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.0
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.ts
 src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"
 src/lib/mail-search/service.ts,lib,api,175,channels,channels.api.04,todo,
-src/lib/mileage/__tests__/csv-export.test.ts,test,api,82,purchasing,purchasing.api.04,todo,
-src/lib/mileage/__tests__/distance.test.ts,test,api,148,purchasing,purchasing.api.04,todo,
-src/lib/mileage/__tests__/mileage-service.test.ts,test,api,449,purchasing,purchasing.api.04,todo,
-src/lib/mileage/__tests__/route-memory.test.ts,test,api,301,purchasing,purchasing.api.04,todo,
+src/lib/mileage/__tests__/csv-export.test.ts,test,api,82,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
+src/lib/mileage/__tests__/distance.test.ts,test,api,148,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
+src/lib/mileage/__tests__/mileage-service.test.ts,test,api,449,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+src/lib/mileage/__tests__/route-memory.test.ts,test,api,301,purchasing,purchasing.api.04,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
 src/lib/mileage/csv-export.ts,lib,api,76,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_csv.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (mileageTripsToCsv)
 src/lib/mileage/distance.ts,lib,api,196,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_distance.py (httpx fetch; User-Agent from Fortknox branding)
 src/lib/mileage/mileage-service.ts,lib,api,499,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_service.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (summarizeTrips); its test file stays purchasing.api.04's
-src/lib/mileage/route-memory.ts,lib,api,166,purchasing,purchasing.api.04,todo,
+src/lib/mileage/route-memory.ts,lib,api,166,purchasing,purchasing.api.04,done,"web only (its one reader is the mileage page's trip form): apps/web/src/lib/mileage/route-memory.ts, verbatim"
 src/lib/money.ts,lib,api,156,platform,platform.api.06,done,"services/api/src/api/money.py (truncate_to_whole_kronor, ORE_TOLERANCE, equal_ore, is_zero_ore, sum_ore added; parity tests/parity/platform/test_parity_utils.py); also web: apps/web/src/lib/money.ts (tenancy.web.01; roundOre also for integrations_core.web.03)"
 src/lib/navigation/__tests__/list-context.test.ts,test,api,133,web_shell,web_shell.api.01,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
 src/lib/navigation/list-context.ts,lib,api,97,web_shell,web_shell.api.01,done,apps/web/src/lib/navigation/list-context.ts
@@ -5222,10 +5222,10 @@ src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06
 src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
 src/lib/rate-limits/agent.ts,lib,api,56,platform,platform.api.06,done,services/api/src/api/rate_limit/agent.py; the RPC is the agent stub api.agent.service.check_and_increment_agent_quota
 src/lib/rate-limits/inbox.ts,lib,api,52,platform,platform.api.06,done,"services/api/src/api/rate_limit/inbox.py with the check_and_increment_inbox_quota RPC ported (api/rate_limit.py became the package api/rate_limit/). Trust rule: a caller with no user is trusted, the baseline's translation of auth.uid() IS NULL AND (service_role OR a non-authenticator connection) for the other RPCs (0003_reviewed_functions.sql, DECISIONS 2026-11-15); the anon-key caller it refused has no Fortknox counterpart, since only service code reaches the database"
-src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,api,121,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,api,235,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,api,48,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/__tests__/fx.test.ts,test,api,113,purchasing,purchasing.api.04,todo,
+src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,api,121,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,api,235,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
+src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,api,48,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+src/lib/receipt-hunt/__tests__/fx.test.ts,test,api,113,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
 src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,api,97,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/__tests__/hunt.test.ts,test,api,134,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/__tests__/ingest.test.ts,test,api,378,purchasing,purchasing.api.05,todo,
@@ -5233,8 +5233,8 @@ src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,api,172,purchasing
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,api,85,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,api,430,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/adjudicate.ts,lib,api,210,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
-src/lib/receipt-hunt/agent-worklist.ts,lib,api,412,purchasing,purchasing.api.04,todo,
-src/lib/receipt-hunt/document-claims.ts,lib,api,81,purchasing,purchasing.api.04,todo,
+src/lib/receipt-hunt/agent-worklist.ts,lib,api,412,purchasing,purchasing.api.04,done,services/api/src/api/expenses/receipt_hunt/agent_worklist.py (RESEND_INBOUND_DOMAIN read as FORTKNOX_MAIL_INBOUND_DOMAIN); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (nextStepKind)
+src/lib/receipt-hunt/document-claims.ts,lib,api,81,purchasing,purchasing.api.04,done,services/api/src/api/expenses/receipt_hunt/document_claims.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (sharedDocumentWarning)
 src/lib/receipt-hunt/fx.ts,lib,api,123,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/fx.py; its test file stays purchasing.api.04's
 src/lib/receipt-hunt/hunt.ts,lib,api,772,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/hunt.py; smoke cases services/api/src/api/tests/purchasing/test_receipt_hunt_lib_smoke.py; its test files stay purchasing.api.05's
 src/lib/receipt-hunt/ingest.ts,lib,api,336,purchasing,purchasing.api.05,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/ingest.py (channels' mail-search service is a stub); its test file stays purchasing.api.05's

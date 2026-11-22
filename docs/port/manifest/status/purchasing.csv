@@ -258,3 +258,30 @@ stubs,api.payment_files.service.validate_ocr_reference,done,ported: services/api
 stubs,web:apps/web/src/lib/bankgiro/luhn.ts,done,"ported: apps/web/src/lib/bankgiro/luhn.ts (the whole file, verbatim, with luhn.test.ts)"
 stubs,api.supplier_invoices.service.extract_invoice_fields,done,ported: services/api/src/api/supplier_invoices/extract_invoice_fields.py extract_invoice_fields (service delegates)
 chunks,purchasing.api.03,done,"all 25 file rows closed (242 cases); the 4 payment_files Luhn stubs, its web stub and the extract_invoice_fields stub closed"
+files,src/lib/expenses/expense-payout-candidates.ts,done,services/api/src/api/expenses/payout_candidates.py (ExpensePayoutDue from the agent owner stub); also web: apps/web/src/lib/expenses/expense-payout-candidates.ts (copied by banking.web.02); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py
+files,src/lib/mileage/route-memory.ts,done,"web only (its one reader is the mileage page's trip form): apps/web/src/lib/mileage/route-memory.ts, verbatim"
+files,src/lib/receipt-hunt/agent-worklist.ts,done,services/api/src/api/expenses/receipt_hunt/agent_worklist.py (RESEND_INBOUND_DOMAIN read as FORTKNOX_MAIL_INBOUND_DOMAIN); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (nextStepKind)
+files,src/lib/receipt-hunt/document-claims.ts,done,services/api/src/api/expenses/receipt_hunt/document_claims.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (sharedDocumentWarning)
+files,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
+tests,src/lib/expenses/__tests__/expense-claims-service.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
+files,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
+tests,src/lib/expenses/__tests__/expense-payout-candidates.test.ts,done,services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
+files,src/lib/expenses/__tests__/payer.test.ts,done,services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
+tests,src/lib/expenses/__tests__/payer.test.ts,done,services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
+files,src/lib/mileage/__tests__/csv-export.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
+tests,src/lib/mileage/__tests__/csv-export.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
+files,src/lib/mileage/__tests__/distance.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
+tests,src/lib/mileage/__tests__/distance.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
+files,src/lib/mileage/__tests__/mileage-service.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+tests,src/lib/mileage/__tests__/mileage-service.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+files,src/lib/mileage/__tests__/route-memory.test.ts,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
+tests,src/lib/mileage/__tests__/route-memory.test.ts,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
+files,src/lib/receipt-hunt/__tests__/adjudicate.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+tests,src/lib/receipt-hunt/__tests__/adjudicate.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+files,src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
+tests,src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
+files,src/lib/receipt-hunt/__tests__/document-claims.test.ts,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+tests,src/lib/receipt-hunt/__tests__/document-claims.test.ts,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+files,src/lib/receipt-hunt/__tests__/fx.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
+tests,src/lib/receipt-hunt/__tests__/fx.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
+chunks,purchasing.api.04,done,all 23 file rows closed (142 cases); ExpensePayoutDue owner stub added for agent

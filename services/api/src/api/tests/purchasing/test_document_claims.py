@@ -13,7 +13,10 @@ from api.tests.banking.conftest import insert_document, insert_transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-async def insert_operation(session: AsyncSession, company: UUID, user: User, op_id: UUID, operation_type: str, params: dict[str, Any], status: str = "pending") -> None:
+
+async def insert_operation(
+  session: AsyncSession, company: UUID, user: User, op_id: UUID, operation_type: str, params: dict[str, Any], status: str = "pending"
+) -> None:
   await session.execute(
     text("""
       INSERT INTO pending_operations (id, user_id, company_id, operation_type, status, title, params, preview_data)
