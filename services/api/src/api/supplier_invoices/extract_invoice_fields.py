@@ -1,14 +1,32 @@
-"""Port of src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts (purchasing.api.03): so far only
-emptyResult, ported early by purchasing.api.01 for the inbox sweep, and ExtractionSchema, ported early by
-purchasing.api.02 for PUT /extensions/ext/invoice-inbox/items/{id}/extracted-data. The extraction itself lands with
-purchasing.api.03.
+"""AI-driven invoice/receipt field extraction (port of src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts,
+purchasing.api.03; emptyResult was ported early by purchasing.api.01, ExtractionSchema and htmlToText by
+purchasing.api.02).
+
+The uploaded document goes to the configured AI backend through the job-shaped service in api.ai (Claude on
+OpenRouter, or any OpenAI-compatible endpoint on a sovereign self-host), which is asked for a structured
+InvoiceExtractionResult JSON. The answer is validated against ExtractionSchema; anything that does not parse falls
+back to the empty result so the inbox row still lands and the user can fill the fields in manually.
 """
 
+import hashlib
 import math
 import re
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import Any
 
-from api.common.zod import ZodIssue, ZodValidationError, received_type
+from api.ai import get_ai_service, read_ai_config
+from api.ai.json import extract_json_object as extract_json_object
+from api.ai.types import AiDocumentInput, AiMeter, ExtractFromDocumentRequest, ExtractionOk, ImageDocument, PdfDocument, TextDocument
+from api.common.invariants.org_number import org_number_key
+from api.common.js_error import error_message
+from api.common.js_json import json_parse
+from api.common.logger import create_logger
+from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_trim, received_type
+from api.documents.read.image import fit_image_for_model
+from api.supplier_invoices.extract_prompt import SYSTEM_PROMPT
+
+log = create_logger("invoice-inbox-extract")
 
 
 def empty_result() -> dict[str, Any]:
@@ -96,6 +114,8 @@ _LEGIBILITY = ("good", "partial", "unreadable")
 _PURCHASE_TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d\Z")
 _DIGITS = re.compile(r"^\d+\Z")
 _MISSING = object()
+_COST_ACCOUNT_SOURCE = r"^[4-7]\d{3}$"
+_COST_ACCOUNT = compile_js_regex(_COST_ACCOUNT_SOURCE)
 
 type _Path = list[str | int]
 
@@ -181,12 +201,55 @@ def _prominent_amounts(value: Any) -> list[Any]:
   return out
 
 
+def _parse_line_items(issues: _Issues, root: dict[str, Any], out: dict[str, Any], *, agent: bool) -> None:
+  line_items = _array(issues, ["lineItems"], _required(root, "lineItems"))
+  if line_items is None:
+    return
+  parsed_lines: list[dict[str, Any]] = []
+  for i, entry in enumerate(line_items):
+    at: _Path = ["lineItems", i]
+    line = _object(issues, at, entry)
+    if line is None:
+      continue
+    parsed_line = {
+      "description": _string(issues, [*at, "description"], _required(line, "description"), nullable=False),
+      "quantity": _number(issues, [*at, "quantity"], _required(line, "quantity"), nullable=False),
+      "unitPrice": _number(issues, [*at, "unitPrice"], _required(line, "unitPrice"), nullable=True),
+      "lineTotal": _number(issues, [*at, "lineTotal"], _required(line, "lineTotal"), nullable=False),
+      "vatRate": _number(issues, [*at, "vatRate"], _required(line, "vatRate"), nullable=True, minimum=0, maximum=100),
+    }
+    suggestion = _required(line, "accountSuggestion")
+    if agent:
+      parsed_line["accountSuggestion"] = _string(issues, [*at, "accountSuggestion"], suggestion, nullable=True)
+      if isinstance(suggestion, str) and not _COST_ACCOUNT.search(suggestion):
+        issues.issues.append(
+          ZodIssue("invalid_format", [*at, "accountSuggestion"], f"Invalid string: must match pattern /{_COST_ACCOUNT_SOURCE}/", {"format": "regex"})
+        )
+    else:
+      if not (suggestion is None or isinstance(suggestion, str)):
+        issues.issues.append(ZodIssue("invalid_union", [*at, "accountSuggestion"], "Invalid input"))
+      # Forced to null: BAS account assignment is never delegated to an unvalidated AI output.
+      parsed_line["accountSuggestion"] = None
+    parsed_lines.append(parsed_line)
+  out["lineItems"] = parsed_lines
+
+
 def _required(source: dict[str, Any], key: str) -> Any:
   return source.get(key, _MISSING)
 
 
 def parse_extraction_schema(raw: Any) -> dict[str, Any]:
   """ExtractionSchema.parse(raw): the parsed reading (without `confidence`), or ZodValidationError."""
+  return _parse(raw, agent=False)
+
+
+def parse_agent_extraction_schema(raw: Any) -> dict[str, Any]:
+  """AgentExtractionSchema.parse(raw): an agent-supplied reading. Unlike an AI extractor's, accountSuggestion is
+  kept: agents can reliably assign a BAS expense account, and the regex holds it to the class 4-7 cost range."""
+  return _parse(raw, agent=True)
+
+
+def _parse(raw: Any, *, agent: bool) -> dict[str, Any]:
   issues = _Issues()
   root = _object(issues, [], raw)
   if root is None:
@@ -229,28 +292,8 @@ def parse_extraction_schema(raw: Any) -> dict[str, Any]:
       parsed_invoice["creditedInvoiceNumber"] = credited if isinstance(credited, str) else None
     out["invoice"] = parsed_invoice
 
-  line_items = _array(issues, ["lineItems"], _required(root, "lineItems"))
-  if line_items is not None:
-    parsed_lines: list[dict[str, Any]] = []
-    for i, entry in enumerate(line_items):
-      at: _Path = ["lineItems", i]
-      line = _object(issues, at, entry)
-      if line is None:
-        continue
-      parsed_line = {
-        "description": _string(issues, [*at, "description"], _required(line, "description"), nullable=False),
-        "quantity": _number(issues, [*at, "quantity"], _required(line, "quantity"), nullable=False),
-        "unitPrice": _number(issues, [*at, "unitPrice"], _required(line, "unitPrice"), nullable=True),
-        "lineTotal": _number(issues, [*at, "lineTotal"], _required(line, "lineTotal"), nullable=False),
-        "vatRate": _number(issues, [*at, "vatRate"], _required(line, "vatRate"), nullable=True, minimum=0, maximum=100),
-      }
-      suggestion = _required(line, "accountSuggestion")
-      if not (suggestion is None or isinstance(suggestion, str)):
-        issues.issues.append(ZodIssue("invalid_union", [*at, "accountSuggestion"], "Invalid input"))
-      # Forced to null: BAS account assignment is never delegated to an unvalidated AI output.
-      parsed_line["accountSuggestion"] = None
-      parsed_lines.append(parsed_line)
-    out["lineItems"] = parsed_lines
+  if not agent:
+    _parse_line_items(issues, root, out, agent=False)
 
   totals = _object(issues, ["totals"], _required(root, "totals"))
   if totals is not None:
@@ -280,7 +323,319 @@ def parse_extraction_schema(raw: Any) -> dict[str, Any]:
     out["prominentAmounts"] = _prominent_amounts(root["prominentAmounts"])
   if "totalSource" in root:
     out["totalSource"] = _caught_enum(root["totalSource"], ("prominent",))
+  if agent:
+    # AgentExtractionSchema is ExtractionSchema.omit({lineItems}).extend({lineItems}): the key moves to the end.
+    _parse_line_items(issues, root, out, agent=True)
 
   if issues.issues:
     raise ZodValidationError(issues.issues)
   return out
+
+
+# ── promoteSingleProminentAmount / stripOwnCompanyAsSupplier ───────────────────────────────────────────────────────
+
+
+def _is_finite_number(value: Any) -> bool:
+  if isinstance(value, bool):
+    return False
+  if isinstance(value, Decimal):
+    return value.is_finite()
+  return isinstance(value, int | float) and math.isfinite(value)
+
+
+def promote_single_prominent_amount(data: dict[str, Any]) -> dict[str, Any]:
+  """Give a non-invoice document (bankintyg, avtal) one editable amount field: when it shows exactly one distinct
+  non-zero amount, that amount becomes totals.total, stamped totalSource 'prominent' so matching keeps treating it as
+  fallback-grade evidence and a user edit of the field clears the stamp. Several amounts are left alone: picking one
+  would invent a total the document does not have."""
+  if data.get("documentKind") not in ("other", "government_letter"):
+    return data
+  if data["totals"].get("total") is not None:
+    return data
+  amounts = [a.get("amount") for a in data.get("prominentAmounts") or []]
+  distinct = list(dict.fromkeys(a for a in amounts if _is_finite_number(a) and a != 0))
+  if len(distinct) != 1:
+    return data
+  return {**data, "totals": {**data["totals"], "total": distinct[0]}, "totalSource": "prominent"}
+
+
+_NON_DIGITS = re.compile(r"[^0-9]")
+
+
+def _digits_of(value: str | None) -> str:
+  """Digits only; the comparable core of a VAT number."""
+  return _NON_DIGITS.sub("", value or "")
+
+
+def _to_org10(value: str | None) -> str:
+  """The 10-digit key the supplier matcher compares through (org_number_key), or '' when the input is not an org
+  number: junk never matches anything."""
+  return org_number_key(value) or ""
+
+
+def _folded_name(value: str | None) -> str | None:
+  return None if value is None else js_trim(value).lower()
+
+
+def strip_own_company_as_supplier(data: dict[str, Any], own: dict[str, Any] | None = None) -> dict[str, Any]:
+  """Never present the receiving company as its own supplier. Bank agreements and bankintyg print the CUSTOMER's
+  company in a prominent Kund block while the issuer sits in a logo, and the model sometimes reads that block as the
+  supplier. When the extracted supplier's org number, VAT number (SE<orgnr>01) or exact name is the receiving
+  company's own, the whole supplier block is nulled. A name coincidence never outvotes a provably different org
+  number."""
+  if own is None:
+    return data
+  own_org10 = _to_org10(own.get("orgNumber"))
+  supplier = data["supplier"]
+  extracted_org10 = _to_org10(supplier.get("orgNumber"))
+  extracted_vat = _digits_of(supplier.get("vatNumber"))
+  org_hit = own_org10 != "" and extracted_org10 != "" and extracted_org10 == own_org10
+  vat_hit = own_org10 != "" and extracted_vat == f"{own_org10}01"
+  org_proven_different = own_org10 != "" and extracted_org10 != "" and extracted_org10 != own_org10
+  own_name = _folded_name(own.get("name")) or ""
+  name_hit = not org_proven_different and own_name != "" and _folded_name(supplier.get("name")) == own_name
+  if not org_hit and not vat_hit and not name_hit:
+    return data
+  return {
+    **data,
+    "supplier": {"name": None, "orgNumber": None, "vatNumber": None, "address": None, "bankgiro": None, "plusgiro": None, "iban": None, "bic": None},
+  }
+
+
+# ── extractInvoiceFields ─────────────────────────────────────────────────────────────────────────────────────────
+
+# HEIC/HEIF are not on the list: they are transcoded first when the decoder can, otherwise the extraction is skipped
+# and the user edits the fields by hand. text/html (mail-body invoices) goes to the model as plain text.
+SUPPORTED_MEDIA_TYPES = frozenset({"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif", "text/html"})
+
+# The model refuses images above 5 MB as sent (base64, 4/3 of the file): photos above 3.5 MB are downscaled.
+IMAGE_DOWNSCALE_THRESHOLD_BYTES = math.floor(3.5 * 1024 * 1024)
+
+EXTRACTION_INSTRUCTION = "Extract the fields per the schema. JSON only."
+
+
+def _nullable(kind: str) -> dict[str, Any]:
+  return {"type": [kind, "null"]}
+
+
+# Hand-maintained JSON-schema mirror of ExtractionSchema, used ONLY in strict JSON mode on an OpenAI-compatible
+# endpoint (AI_STRICT_JSON). Permissive on purpose (types and nullability only): the schema parse stays the validator.
+EXTRACTION_JSON_SCHEMA: dict[str, Any] = {
+  "type": "object",
+  "additionalProperties": False,
+  "properties": {
+    "documentKind": _nullable("string"),
+    "merchantCategory": _nullable("string"),
+    "legibility": _nullable("string"),
+    "purchaseTime": _nullable("string"),
+    "payment": {
+      "type": ["object", "null"],
+      "additionalProperties": False,
+      "properties": {"method": _nullable("string"), "cardLast4": _nullable("string")},
+      "required": ["method", "cardLast4"],
+    },
+    "supplier": {
+      "type": "object",
+      "additionalProperties": False,
+      "properties": {
+        "name": _nullable("string"),
+        "orgNumber": _nullable("string"),
+        "vatNumber": _nullable("string"),
+        "address": _nullable("string"),
+        "bankgiro": _nullable("string"),
+        "plusgiro": _nullable("string"),
+      },
+      "required": ["name", "orgNumber", "vatNumber", "address", "bankgiro", "plusgiro"],
+    },
+    "invoice": {
+      "type": "object",
+      "additionalProperties": False,
+      "properties": {
+        "invoiceNumber": _nullable("string"),
+        "invoiceDate": _nullable("string"),
+        "dueDate": _nullable("string"),
+        "paymentReference": _nullable("string"),
+        "currency": {"type": "string"},
+        "servicePeriodStart": _nullable("string"),
+        "servicePeriodEnd": _nullable("string"),
+        "creditedInvoiceNumber": _nullable("string"),
+      },
+      "required": [
+        "invoiceNumber",
+        "invoiceDate",
+        "dueDate",
+        "paymentReference",
+        "currency",
+        "servicePeriodStart",
+        "servicePeriodEnd",
+        "creditedInvoiceNumber",
+      ],
+    },
+    "lineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+          "description": {"type": "string"},
+          "quantity": {"type": "number"},
+          "unitPrice": _nullable("number"),
+          "lineTotal": {"type": "number"},
+          "vatRate": _nullable("number"),
+          "accountSuggestion": {"type": "null"},
+        },
+        "required": ["description", "quantity", "unitPrice", "lineTotal", "vatRate", "accountSuggestion"],
+      },
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": False,
+      "properties": {
+        "subtotal": _nullable("number"),
+        "vatAmount": _nullable("number"),
+        "total": _nullable("number"),
+        "roundingAmount": _nullable("number"),
+      },
+      "required": ["subtotal", "vatAmount", "total", "roundingAmount"],
+    },
+    "vatBreakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {"rate": {"type": "number"}, "base": {"type": "number"}, "amount": {"type": "number"}},
+        "required": ["rate", "base", "amount"],
+      },
+    },
+    "prominentAmounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {"amount": {"type": "number"}, "label": _nullable("string")},
+        "required": ["amount", "label"],
+      },
+    },
+  },
+  "required": [
+    "documentKind",
+    "merchantCategory",
+    "legibility",
+    "purchaseTime",
+    "payment",
+    "supplier",
+    "invoice",
+    "lineItems",
+    "totals",
+    "vatBreakdown",
+    "prominentAmounts",
+  ],
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _Input:
+  buffer: bytes
+  mime_type: str
+  file_name: str
+
+
+async def _normalize_image_for_extraction(upload: _Input) -> _Input:
+  """HEIC/HEIF transcoded to JPEG when the decoder can, and supported images above the threshold turned upright by
+  EXIF and fitted inside 2000 px as JPEG 80 (sharp in the TS, Pillow here). A no-op for PDFs and normal-sized images.
+  A failure keeps the original: an undecodable HEIC then meets the unsupported-type skip, an oversized photo is still
+  worth the attempt."""
+  is_heic = upload.mime_type in ("image/heic", "image/heif")
+  is_large_supported_image = (
+    upload.mime_type.startswith("image/") and upload.mime_type in SUPPORTED_MEDIA_TYPES and len(upload.buffer) > IMAGE_DOWNSCALE_THRESHOLD_BYTES
+  )
+  if not is_heic and not is_large_supported_image:
+    return upload
+  fitted = await fit_image_for_model(upload.buffer, upload.mime_type)
+  if fitted is None:
+    return upload
+  return replace(upload, buffer=fitted.data, mime_type=fitted.media_type)
+
+
+def _to_document_input(upload: _Input) -> AiDocumentInput:
+  """The upload as the service's document input; HTML becomes plain text."""
+  if upload.mime_type == "text/html":
+    plain = html_to_text(upload.buffer.decode("utf-8", errors="replace"))
+    return TextDocument(text=f"The document is an HTML email invoice, converted to plain text:\n\n{plain}")
+  if upload.mime_type == "application/pdf":
+    return PdfDocument(data=upload.buffer, file_name=upload.file_name)
+  return ImageDocument(data=upload.buffer, media_type=upload.mime_type)  # type: ignore[arg-type]
+
+
+async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None) -> dict[str, Any]:
+  """The invoice/receipt reading of one file: `{data, rawText, model}`, or `{data, rawText: None, skipped}` when no
+  model call was made (unsupported file type, AI not configured, no vision on this backend, PDF rasterizer missing),
+  so callers can tell "nothing to read" from "read and found nothing". Never raises on an extraction failure: the
+  empty result comes back instead.
+
+  `own_company` is {orgNumber, name, companyId}: the receiving company, whose identity is stripped from the supplier
+  block and to which the model call is metered."""
+  upload = await _normalize_image_for_extraction(_Input(bytes(buffer), mime_type, file_name))
+
+  if upload.mime_type not in SUPPORTED_MEDIA_TYPES:
+    return {"data": empty_result(), "rawText": None, "skipped": "unsupported_media"}
+
+  # Raw file names can be personal data ("faktura_Sven_Andersson.pdf"): the logs carry a short hash.
+  file_name_hash = hashlib.sha256(upload.file_name.encode("utf-8")).hexdigest()[:12]
+  service = get_ai_service()
+
+  raw_text: str | None = None
+  model: str | None = None
+  try:
+    base_max_tokens = read_ai_config().extraction_max_tokens
+    request = ExtractFromDocumentRequest(
+      document=_to_document_input(upload),
+      meter=AiMeter(feature="inbox_extract", company_id=(own_company or {}).get("companyId")),
+      system=SYSTEM_PROMPT,
+      instruction=EXTRACTION_INSTRUCTION,
+      json_schema=EXTRACTION_JSON_SCHEMA,
+      max_tokens=base_max_tokens,
+    )
+    result = await service.extract_from_document(request)
+    if not isinstance(result, ExtractionOk):
+      # Not a failure: the deployment cannot read this document at all.
+      log.warn("AI extraction skipped", {"file_name_hash": file_name_hash, "reason": result.skipped})
+      return {"data": empty_result(), "rawText": None, "skipped": result.skipped}
+    if result.truncated:
+      # The output hit max_tokens mid-JSON (line-item-heavy documents): one retry at double the cap. A retry that
+      # raises must not sink the first answer, whose text may still parse.
+      log.warn("ai_extraction_truncated", {"file_name_hash": file_name_hash, "max_tokens": base_max_tokens, "retrying": True})
+      try:
+        retry = await service.extract_from_document(replace(request, max_tokens=base_max_tokens * 2))
+        if isinstance(retry, ExtractionOk):
+          result = retry
+          if retry.truncated:
+            log.warn("ai_extraction_truncated", {"file_name_hash": file_name_hash, "max_tokens": base_max_tokens * 2, "retrying": False})
+      except Exception as retry_err:
+        log.warn("ai_extraction_retry_failed", {"file_name_hash": file_name_hash, "error": error_message(retry_err)})
+    raw_text = result.text
+    model = result.model
+
+    log.info(
+      "ai_extraction_usage",
+      {
+        "file_name_hash": file_name_hash,
+        "mime_type": upload.mime_type,
+        "model": model,
+        "input_tokens": result.usage.input_tokens,
+        "output_tokens": result.usage.output_tokens,
+        "cache_creation_input_tokens": result.usage.cache_creation_input_tokens,
+        "cache_read_input_tokens": result.usage.cache_read_input_tokens,
+        **({"pages_rasterized": result.pages_rasterized} if result.pages_rasterized else {}),
+      },
+    )
+
+    validated = parse_extraction_schema(json_parse(extract_json_object(raw_text)))
+    # accountSuggestion is already null: the schema parse forces it.
+    data = strip_own_company_as_supplier(promote_single_prominent_amount({**validated, "confidence": 1}), own_company)
+    return {"data": data, "rawText": raw_text, "model": model}
+  except Exception as err:
+    log.warn(
+      "AI extraction failed", {"file_name_hash": file_name_hash, "mimeType": upload.mime_type, "error": error_message(err), "hasRawText": raw_text is not None}
+    )
+    return {"data": empty_result(), "rawText": raw_text, "model": model}

@@ -127,11 +127,12 @@ async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> 
   return {"orgNumber": row.get("org_number"), "name": row.get("name"), "companyId": company_id}
 
 
-async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any]) -> dict[str, Any]:
+async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any] | None = None) -> dict[str, Any]:
   """extractInvoiceFields: the invoice/receipt reading of one file (`{data, rawText, model, skipped}`, an empty
-  result on failure rather than a raise). Stub (PLAN 4.10), needed by documents.api.01 (the document-extraction
-  handler)."""
-  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:extractInvoiceFields")
+  result on failure rather than a raise), api.supplier_invoices.extract_invoice_fields (purchasing.api.03)."""
+  from api.supplier_invoices.extract_invoice_fields import extract_invoice_fields as extract
+
+  return await extract(buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company)
 
 
 def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
