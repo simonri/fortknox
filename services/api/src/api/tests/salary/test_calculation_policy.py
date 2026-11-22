@@ -155,7 +155,13 @@ class TestCalendarLeaveDeduction:
 
 
 # August 2037: the 1st is a Saturday, the 10th a Monday. 16 of 21 workdays employed, 22 of 31 calendar days.
-ARGS: dict[str, Any] = {"monthlySalary": 42000, "employmentDegree": 100, "employmentStart": "2037-08-10", "periodStart": "2037-08-01", "periodEnd": "2037-08-31"}
+ARGS: dict[str, Any] = {
+  "monthlySalary": 42000,
+  "employmentDegree": 100,
+  "employmentStart": "2037-08-10",
+  "periodStart": "2037-08-01",
+  "periodEnd": "2037-08-31",
+}
 CALENDAR = parse_policy({"partial_month": "annual_calendar_days"})
 
 

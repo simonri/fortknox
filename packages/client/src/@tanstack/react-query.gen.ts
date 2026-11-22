@@ -66,6 +66,7 @@ import {
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  calculateRun,
   categorizeTransaction,
   changeEmail,
   checkOrgNumber,
@@ -496,6 +497,8 @@ import type {
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  CalculateRunData,
+  CalculateRunError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -11493,6 +11496,36 @@ export const previewRunOptions = (options: Options<PreviewRunData>) =>
     },
     queryKey: previewRunQueryKey(options),
   });
+
+/**
+ * Calculate a draft salary run
+ *
+ * Thin wrapper over api.salary.run_calculation (shared with the v1 calculate route): `{ data, warnings }` on
+ * success, the structured envelope on failure. The run stays a draft; the explicit /review verb freezes it.
+ */
+export const calculateRunMutation = (
+  options?: Partial<Options<CalculateRunData>>,
+): UseMutationOptions<
+  unknown,
+  CalculateRunError,
+  Options<CalculateRunData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CalculateRunError,
+    Options<CalculateRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await calculateRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Delete a draft salary run

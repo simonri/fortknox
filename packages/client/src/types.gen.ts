@@ -8460,6 +8460,34 @@ export type PreviewRunResponses = {
   200: unknown;
 };
 
+export type CalculateRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/calculate";
+};
+
+export type CalculateRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CalculateRunError = CalculateRunErrors[keyof CalculateRunErrors];
+
+export type CalculateRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteRunData = {
   body?: never;
   path: {

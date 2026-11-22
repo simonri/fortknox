@@ -1025,7 +1025,7 @@ src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary
 src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/approve)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_book_route.py
 src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/book)
-src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,"salary.api.01 in progress (the chunk's last row): own-module libs still to port early: run-calculation, calculation-engine, calculation-policy (closes the SalaryCalculationPolicySchema stub), tax-tables + tax-tables-fallback (7966 rows: generate from the TS literal, pin with a lookup-grid parity fixture; the Skatteverket open-data fetch through the platform HTTP client), absence-calculator, derive-absence-line-items, calendar-leave. Done: work-schedule, vacation-pay-rate, payroll-config, ytd, one-off-tax, benefit-payments, shift-premium-engine, deviation-period, vaxa-stod"
+src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/calculate over api.salary.run_calculation)
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,api,121,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_correct_route.py
 src/app/api/salary/runs/[id]/correct/route.ts,route,api,82,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/correct)
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,api,211,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_employees_routes.py
@@ -5473,7 +5473,7 @@ src/lib/reports/xlsx-export.ts,lib,api,300,reports,reports.api.09,todo,
 src/lib/rules/__tests__/model.test.ts,test,api,85,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
 src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py; also web: apps/web/src/lib/rules/model.ts (whole file, by bookkeeping.web.02, with model.test.ts run as vitest)"
 src/lib/rules/service.ts,lib,api,132,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
-src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,todo,
+src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,done,services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
 src/lib/salary/__tests__/absence.test.ts,test,api,442,salary,salary.api.02,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,api,764,salary,salary.api.02,todo,
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,api,53,salary,salary.api.02,todo,
@@ -5484,7 +5484,7 @@ src/lib/salary/__tests__/benefits.test.ts,test,api,179,salary,salary.api.02,todo
 src/lib/salary/__tests__/book-run.test.ts,test,api,652,salary,salary.api.03,todo,
 src/lib/salary/__tests__/calculated-line-items.test.ts,test,api,43,salary,salary.api.03,todo,
 src/lib/salary/__tests__/calculation-engine.test.ts,test,api,2070,salary,salary.api.03,todo,
-src/lib/salary/__tests__/calculation-policy.test.ts,test,api,216,salary,salary.api.03,todo,
+src/lib/salary/__tests__/calculation-policy.test.ts,test,api,216,salary,salary.api.03,done,services/api/src/api/tests/salary/test_calculation_policy.py (ported early by salary.api.01)
 src/lib/salary/__tests__/clearable-field.test.ts,test,api,32,salary,salary.api.03,todo,
 src/lib/salary/__tests__/correct-run.test.ts,test,api,453,salary,salary.api.03,todo,
 src/lib/salary/__tests__/create-run.test.ts,test,api,295,salary,salary.api.03,todo,
@@ -5522,7 +5522,7 @@ src/lib/salary/__tests__/rates-calendar.test.ts,test,api,57,salary,salary.api.06
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,todo,
 src/lib/salary/__tests__/recurring-lines.test.ts,test,api,73,salary,salary.api.06,todo,
 src/lib/salary/__tests__/register-locks.test.ts,test,api,228,salary,salary.api.06,todo,
-src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,api,64,salary,salary.api.07,todo,
+src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,api,64,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_calculate_route.py (ported early by salary.api.01)
 src/lib/salary/__tests__/run-employees.test.ts,test,api,556,salary,salary.api.07,todo,
 src/lib/salary/__tests__/run-underlag.test.ts,test,api,185,salary,salary.api.07,todo,
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,api,89,salary,salary.api.02,todo,
@@ -5531,18 +5531,18 @@ src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,api,163,salary,sa
 src/lib/salary/__tests__/semesterberedning.test.ts,test,api,440,salary,salary.api.08,todo,
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,417,salary,salary.api.08,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,api,57,salary,salary.api.08,todo,
-src/lib/salary/__tests__/tax-tables.test.ts,test,api,420,salary,salary.api.10,todo,
+src/lib/salary/__tests__/tax-tables.test.ts,test,api,420,salary,salary.api.10,done,services/api/src/api/tests/salary/test_tax_tables.py (ported early by salary.api.01)
 src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,todo,
 src/lib/salary/__tests__/vacation-category.test.ts,test,api,199,salary,salary.api.10,todo,
 src/lib/salary/__tests__/vacation-ledger.test.ts,test,api,492,salary,salary.api.10,todo,
 src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,api,67,salary,salary.api.10,todo,
 src/lib/salary/__tests__/vacation-year.test.ts,test,api,45,salary,salary.api.10,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,api,74,salary,salary.api.10,todo,
-src/lib/salary/__tests__/work-schedule-threading.test.ts,test,api,103,salary,salary.api.10,todo,
+src/lib/salary/__tests__/work-schedule-threading.test.ts,test,api,103,salary,salary.api.10,done,services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
 src/lib/salary/__tests__/work-schedule.test.ts,test,api,146,salary,salary.api.10,todo,
 src/lib/salary/__tests__/worked-days.test.ts,test,api,651,salary,salary.api.10,todo,
 src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,todo,
-src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,todo,
+src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/absence_calculator.py (parity: absence_calculator, vacation_pay)"
 src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py
 src/lib/salary/account-mapping.ts,lib,api,150,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/account_mapping.py
 src/lib/salary/agi/generate-declaration.ts,lib,api,801,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
@@ -5554,14 +5554,14 @@ src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,done,ported 
 src/lib/salary/benefits.ts,lib,api,202,salary,salary.api.02,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"
 src/lib/salary/book-run.ts,lib,api,584,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/book_run.py (claim_salary_run_booking as its conditional UPDATE; advance_and_book_salary_run tested in test_run_book_route.py TestAdvanceAndBook)
 src/lib/salary/calculated-line-items.ts,lib,api,88,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calculated_line_items.py
-src/lib/salary/calculation-engine.ts,lib,api,1166,salary,salary.api.03,todo,
-src/lib/salary/calculation-policy.ts,lib,api,146,salary,salary.api.03,todo,
-src/lib/salary/calendar-leave.ts,lib,api,112,salary,salary.api.03,todo,
+src/lib/salary/calculation-engine.ts,lib,api,1166,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/calculation_engine.py (parity: calculate_salary, monthly_base_salary, engine_helpers, vacation_accrual)"
+src/lib/salary/calculation-policy.ts,lib,api,146,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calculation_policy.py (closes the SalaryCalculationPolicySchema stub)
+src/lib/salary/calendar-leave.ts,lib,api,112,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/calendar_leave.py (parity: calendar_leave)
 src/lib/salary/clearable-field.ts,lib,api,24,salary,salary.api.03,todo,
 src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/correct_run.py
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,todo,
 src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
-src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,todo,
+src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/derive_absence_line_items.py (parity: derive_absence, sjukloneperioder)"
 src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
 src/lib/salary/employee-benefits.ts,lib,api,550,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py
 src/lib/salary/employee-commands.ts,lib,api,291,salary,salary.api.04,todo,
@@ -5623,7 +5623,7 @@ src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,todo,
 src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,todo,
 src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
 src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/register_locks.py
-src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,todo,
+src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_calculation.py
 src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
 src/lib/salary/run-status-recall.ts,lib,api,260,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs)
@@ -5631,8 +5631,8 @@ src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,done,ported e
 src/lib/salary/semesterberedning.ts,lib,api,651,salary,salary.api.08,todo,
 src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,todo,
-src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,todo,
-src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,todo,
+src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables_fallback.py, generated by docs/port/tools/gen_salary_tax_tables_fallback.py (parity: tax_tables_fallback, the whole table)"
+src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables.py (parity: tax_lookup_grid, tax_lookup_rates, tax_percentage)"
 src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,todo,
 src/lib/salary/update-run.ts,lib,api,233,salary,salary.api.10,todo,
 src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py

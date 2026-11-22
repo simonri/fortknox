@@ -158,6 +158,9 @@ import type {
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  CalculateRunData,
+  CalculateRunErrors,
+  CalculateRunResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -7862,6 +7865,25 @@ export const previewRun = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/preview",
+    ...options,
+  });
+
+/**
+ * Calculate a draft salary run
+ *
+ * Thin wrapper over api.salary.run_calculation (shared with the v1 calculate route): `{ data, warnings }` on
+ * success, the structured envelope on failure. The run stays a draft; the explicit /review verb freezes it.
+ */
+export const calculateRun = <ThrowOnError extends boolean = false>(
+  options: Options<CalculateRunData, ThrowOnError>,
+): RequestResult<CalculateRunResponses, CalculateRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CalculateRunResponses,
+    CalculateRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/calculate",
     ...options,
   });
 

@@ -13274,6 +13274,52 @@
         }
       }
     },
+    "/salary/runs/{run_id}/calculate": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Calculate a draft salary run",
+        "description": "Thin wrapper over api.salary.run_calculation (shared with the v1 calculate route): `{ data, warnings }` on\nsuccess, the structured envelope on failure. The run stays a draft; the explicit /review verb freezes it.",
+        "operationId": "calculate_run",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}": {
       "get": {
         "tags": [

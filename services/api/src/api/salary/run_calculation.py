@@ -308,7 +308,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       worked = await attempt(
         session,
         "SELECT hours, work_date, start_time, end_time FROM salary_worked_days WHERE company_id = :c "
-        + "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND work_date >= CAST(CAST(:s AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date) ORDER BY ctid",
+        + "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND work_date >= CAST(:s AS text)::date AND work_date <= CAST(:t AS text)::date ORDER BY ctid",
         {"c": company_id, "e": emp_id, "s": deviation.start, "t": deviation.end},
       )
       if worked.error is not None:
@@ -389,7 +389,8 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     benefits = await attempt(
       session,
       "SELECT id, benefit_type, description, monthly_value FROM employee_benefits WHERE employee_id = CAST(CAST(:e AS text) AS uuid) "
-      + "AND company_id = :c AND is_active = true AND valid_from <= CAST(CAST(:p AS text) AS date) AND (valid_to IS NULL OR valid_to >= CAST(CAST(:p AS text) AS date)) ORDER BY ctid",
+      + "AND company_id = :c AND is_active = true AND valid_from <= CAST(:p AS text)::date "
+      + "AND (valid_to IS NULL OR valid_to >= CAST(:p AS text)::date) ORDER BY ctid",
       {"e": emp_id, "c": company_id, "p": payment_date},
     )
     if benefits.error is not None:
@@ -432,7 +433,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     recurring = await attempt(
       session,
       "SELECT id, item_type, description, amount, account_number, valid_to FROM employee_recurring_lines "
-      + "WHERE employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c AND is_active = true AND valid_from <= CAST(CAST(:p AS text) AS date) ORDER BY ctid",
+      + "WHERE employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c AND is_active = true AND valid_from <= CAST(:p AS text)::date ORDER BY ctid",
       {"e": emp_id, "c": company_id, "p": payment_date},
     )
     if recurring.error is not None:

@@ -116,7 +116,7 @@ class TestCalculateRoute:
   ) -> None:
     run_id, eid, sre = await draft(session, company, user)
     await session.execute(text("UPDATE company_settings SET salary_net_rounding = true WHERE company_id = :c"), {"c": company})
-    await insert_row(session, "salary_absence_days", {"company_id": company, "employee_id": eid, "absence_date": _d("2026-07-07"), "absence_type": "vab", "hours": 8})
+    await vab_day(session, company, eid)
     res = await client.post(f"/salary/runs/{run_id}/calculate")
     assert res.status_code == 200
 
@@ -134,7 +134,7 @@ class TestCalculateRoute:
 
   async def test_recalculating_replaces_the_derived_rows(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, eid, sre = await draft(session, company, user)
-    await insert_row(session, "salary_absence_days", {"company_id": company, "employee_id": eid, "absence_date": _d("2026-07-07"), "absence_type": "vab", "hours": 8})
+    await vab_day(session, company, eid)
     assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
     assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
     assert [li["item_type"] for li in await line_items(session, sre)] == ["monthly_salary", "vab"]
@@ -169,13 +169,11 @@ class TestCalculateRoute:
     # Point the run at 2025, a year with config (copied) but no bundled tables.
     await session.execute(
       text(
-        "INSERT INTO salary_payroll_config SELECT gen_random_uuid(), 2025, avgifter_total, avgifter_alderspension, avgifter_sjukforsakring, "
-        "avgifter_foraldraforsakring, avgifter_efterlevandepension, avgifter_arbetsmarknad, avgifter_arbetsskada, avgifter_allman_loneavgift, "
-        "avgifter_reduced_65plus, avgifter_youth_rate, avgifter_youth_salary_cap, avgifter_vaxa_stod_rate, avgifter_vaxa_stod_cap, "
-        "avgifter_minimum_annual, egenavgifter_total, slp_rate, prisbasbelopp, inkomstbasbelopp, max_pgi, sgi_ceiling, statlig_skatt_brytpunkt, "
-        "traktamente_heldag, traktamente_halvdag, traktamente_natt, milersattning_egen_bil, milersattning_formansbil_fossil, "
-        "milersattning_formansbil_el, kostforman_heldag, kostforman_lunch, kostforman_frukost, friskvard_cap, bilforman_slr, sjuklon_rate, "
-        "karensavdrag_factor, max_karensavdrag_per_year, reduced_avgift_age, now() FROM salary_payroll_config WHERE config_year = 2026"
+        """
+          INSERT INTO salary_payroll_config
+          SELECT (jsonb_populate_record(NULL::salary_payroll_config, to_jsonb(c) || jsonb_build_object('id', gen_random_uuid(), 'config_year', 2025))).*
+          FROM salary_payroll_config c WHERE config_year = 2026
+        """
       )
     )
     await session.execute(text("UPDATE salary_runs SET payment_date = '2025-12-24', period_year = 2025, period_month = 12 WHERE id = :r"), {"r": run_id})
@@ -201,6 +199,12 @@ class TestCalculateRoute:
     data = res.json()["data"]
     assert (data["total_gross"], data["total_employer_cost"]) == (0, 0)
     assert res.json()["warnings"] == []
+
+
+async def vab_day(session: AsyncSession, company: UUID, eid: UUID) -> None:
+  await insert_row(
+    session, "salary_absence_days", {"company_id": company, "employee_id": eid, "absence_date": _d("2026-07-07"), "absence_type": "vab", "hours": 8}
+  )
 
 
 def _d(value: str) -> Any:

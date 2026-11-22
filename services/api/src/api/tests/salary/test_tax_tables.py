@@ -246,7 +246,8 @@ class TestFetchKommunTaxRates:
     assert [r["tableNumber"] for r in result if r["kommun"] == "Stockholm"] == [31]
 
   async def test_picks_the_lower_table_at_exactly_50_and_the_higher_from_51(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    serve(monkeypatch, lambda url: ok({"resultCount": 3, "results": [kommun("LÅGKÖPING", "32.49"), kommun("MITTKÖPING", "32.50"), kommun("HÖGKÖPING", "32.51")]}))
+    rows = [kommun("LÅGKÖPING", "32.49"), kommun("MITTKÖPING", "32.50"), kommun("HÖGKÖPING", "32.51")]
+    serve(monkeypatch, lambda url: ok({"resultCount": 3, "results": rows}))
     by_name = {r["kommun"]: r["tableNumber"] for r in await fetch_kommun_tax_rates(2026)}
     assert (by_name["Lågköping"], by_name["Mittköping"], by_name["Högköping"]) == (32, 32, 33)
 
