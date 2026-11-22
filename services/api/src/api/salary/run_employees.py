@@ -15,14 +15,9 @@ from api.money import from_double, round_ore_double, to_double
 from api.salary.account_mapping import get_line_item_account
 from api.salary.deviation_period import run_deviation_window
 from api.salary.rows import attempt, db_message, insert_returning, json_row, sqlstate, update_returning
+from api.salary.work_schedule import degree_adjusted_monthly_salary
 
 HOURS_WORKED_MAX = 744
-
-
-def degree_adjusted_monthly_salary(monthly_salary: Any, employment_degree: Any) -> float:
-  """work-schedule.ts degreeAdjustedMonthlySalary: roundOre(monthly x degree / 100), degree 100 when unset."""
-  degree = 100.0 if employment_degree is None else to_double(employment_degree)
-  return round_ore_double((to_double(monthly_salary) if monthly_salary else 0.0) * (degree / 100))
 
 
 def _internal(error: Any, **extra: Any) -> dict[str, Any]:

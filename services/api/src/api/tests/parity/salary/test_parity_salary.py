@@ -14,7 +14,18 @@ from typing import Any
 
 import pytest
 from api.money import from_double, to_double
-from api.salary import account_mapping, benefit_payments, benefits, ku10_generator, one_off_tax, personnummer, salary_entries, shift_premium_engine
+from api.salary import (
+  account_mapping,
+  benefit_payments,
+  benefits,
+  ku10_generator,
+  one_off_tax,
+  personnummer,
+  salary_entries,
+  shift_premium_engine,
+  vacation_pay_rate,
+  work_schedule,
+)
 from api.salary.agi import xml_generator as agi_xml_generator
 from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
@@ -264,3 +275,22 @@ def test_individuppgifter_snapshot(parity_fixture: Callable[[str], ParityFixture
     parity_fixture("salary/individuppgifter_snapshot.expected.json.gz"),
     args=_plain_args,
   )
+
+
+@pytest.mark.parametrize(
+  ("name", "fn"),
+  [
+    ("work_schedule_hourly_divisor", work_schedule.hourly_divisor),
+    ("work_schedule_daily_divisor", work_schedule.daily_divisor),
+    ("work_schedule_scheduled_hours_per_day", work_schedule.scheduled_hours_per_day),
+    ("work_schedule_default_day_hours", work_schedule.default_day_hours),
+    ("work_schedule_degree_adjusted_monthly_salary", work_schedule.degree_adjusted_monthly_salary),
+    ("vacation_pay_rate_resolve", vacation_pay_rate.resolve_vacation_pay_rate),
+    ("vacation_pay_rate_from_percent_input", vacation_pay_rate.vacation_pay_rate_from_percent_input),
+    ("vacation_pay_rate_to_percent", vacation_pay_rate.vacation_pay_rate_to_percent),
+  ],
+)
+def test_schedule_and_vacation_rate(
+  name: str, fn: Callable[..., Any], parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]
+) -> None:
+  assert_parity(lambda *args: _decimals(fn(*args)), parity_fixture(f"salary/{name}.expected.json.gz"), args=_plain_args)

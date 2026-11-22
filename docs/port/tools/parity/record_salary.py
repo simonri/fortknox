@@ -30,6 +30,8 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | agi_xml.expected.json.gz                      | parity:salary_declarations_oracle.ts#agiXmlAt (generateAGIXml) | api.salary.agi.xml_generator.generate_agi_xml         |
 | individuppgifter_snapshot.expected.json.gz    | parity:salary_declarations_oracle.ts#individuppgifterSnapshot | api.salary.agi.xml_generator.build_individuppgifter_snapshot |
+| work_schedule_*.expected.json.gz              | src/lib/salary/work-schedule.ts (each export)                | api.salary.work_schedule                                |
+| vacation_pay_rate_*.expected.json.gz          | src/lib/salary/vacation-pay-rate.ts (each export)            | api.salary.vacation_pay_rate                            |
 | pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
 
 The payment files are byte-exact: the generators run with the clock frozen (salary_payment_oracle.ts), the recorded
@@ -728,6 +730,68 @@ def record_booking(t: Path) -> None:
   record("parity:salary_declarations_oracle.ts", "agiXmlAt", agi_cases(agi_rng, 800), SALARY / "agi_xml.expected.json.gz", t)
   snapshots = [[[agi_employee(agi_rng, i) for i in range(agi_rng.randint(0, 4))]] for _ in range(200)]
   record("parity:salary_declarations_oracle.ts", "individuppgifterSnapshot", snapshots, SALARY / "individuppgifter_snapshot.expected.json.gz", t)
+  ws = "src/lib/salary/work-schedule.ts"
+  ws_rng = random.Random(f"{SEED}:work-schedule")
+  hours: list[object] = [None, UNDEFINED, 40, 0, -5, 37.5, 38.25, 20, 4, 30, 32, 16.5, 7.6, 1, 168, "40", "abc", {"$num": "NaN"}]
+  days: list[object] = [None, UNDEFINED, 5, 0, -1, 4, 3, 1, 2.5, 6, 7, "5"]
+  record(
+    ws,
+    "hourlyDivisor",
+    [[h] for h in hours if not isinstance(h, str)] + [[ws_rng.randint(1, 8000) / 100] for _ in range(300)],
+    SALARY / "work_schedule_hourly_divisor.expected.json.gz",
+    t,
+  )
+  record(
+    ws,
+    "dailyDivisor",
+    [[d] for d in days if not isinstance(d, str)] + [[ws_rng.randint(1, 700) / 100] for _ in range(200)],
+    SALARY / "work_schedule_daily_divisor.expected.json.gz",
+    t,
+  )
+  pairs = [[h, d] for h in hours for d in days] + [[ws_rng.randint(1, 8000) / 100, ws_rng.randint(1, 700) / 100] for _ in range(400)]
+  record(ws, "scheduledHoursPerDay", pairs, SALARY / "work_schedule_scheduled_hours_per_day.expected.json.gz", t)
+  record(ws, "defaultDayHours", pairs, SALARY / "work_schedule_default_day_hours.expected.json.gz", t)
+  salaries: list[object] = [None, 0, 30000, 30000.99, 51158, 33333.33, 12345.675]
+  degrees: list[object] = [None, UNDEFINED, 100, 50, 75, 10, 33.33, 0, 12.5]
+  record(
+    ws,
+    "degreeAdjustedMonthlySalary",
+    [[m, g] for m in salaries for g in degrees] + [[ws_rng.randint(0, 10_000_000) / 100, ws_rng.randint(1, 10_000) / 100] for _ in range(400)],
+    SALARY / "work_schedule_degree_adjusted_monthly_salary.expected.json.gz",
+    t,
+  )
+  vpr = "src/lib/salary/vacation-pay-rate.ts"
+  vac_days: list[object] = [25, 29, 30, 31, 0, 35]
+  rates: list[object] = [None, UNDEFINED, 0.12, 0.135, 0.144, 0.15, 0.3, 0.1, {"$num": "NaN"}, {"$num": "Infinity"}, "0.2"]
+  record(vpr, "resolveVacationPayRate", [[d, r] for d in vac_days for r in rates], SALARY / "vacation_pay_rate_resolve.expected.json.gz", t)
+  inputs: list[object] = [
+    "",
+    "  ",
+    "13,5",
+    "13.5",
+    "12",
+    " 14,4 ",
+    "abc",
+    "1e1",
+    "0x10",
+    "Infinity",
+    "13,5,1",
+    "1_0",
+    "-2",
+    "12.345",
+    "12.355",
+    None,
+    13.5,
+    UNDEFINED,
+  ]
+  record(vpr, "vacationPayRateFromPercentInput", [[v] for v in inputs], SALARY / "vacation_pay_rate_from_percent_input.expected.json.gz", t)
+  record(
+    vpr,
+    "vacationPayRateToPercent",
+    [[r] for r in rates] + [[ws_rng.randint(0, 3000) / 10000] for _ in range(200)],
+    SALARY / "vacation_pay_rate_to_percent.expected.json.gz",
+    t,
+  )
 
 
 if __name__ == "__main__":
