@@ -70,6 +70,22 @@ def make_request(
   return Request(scope, receive)
 
 
+def multipart_request(path: str, fields: dict[str, str | tuple[str, bytes, str]], *, query: dict[str, str] | None = None) -> Request:
+  """`new Request(url, { method: 'POST', body: formData })`: a field is a string, or (filename, bytes, type) for a
+  File."""
+  boundary = "----fortknoxtestboundary"
+  parts: list[bytes] = []
+  for name, value in fields.items():
+    if isinstance(value, tuple):
+      filename, data, content_type = value
+      head = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\nContent-Type: {content_type}\r\n\r\n'
+      parts.append(head.encode() + data + b"\r\n")
+    else:
+      parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+  raw = b"".join(parts) + f"--{boundary}--\r\n".encode()
+  return make_request("POST", path, raw=raw, query=query, content_type=f"multipart/form-data; boundary={boundary}")
+
+
 def route(method: str, path: str) -> Any:
   found = next((r for r in invoice_inbox_extension.api_routes or [] if r.method == method and r.path == path), None)
   assert found is not None, f"{method} {path} must be registered"

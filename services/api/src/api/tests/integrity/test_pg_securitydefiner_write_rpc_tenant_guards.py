@@ -86,7 +86,6 @@ class TestSecurityDefinerWriteRpcsTenantIsolationGuard:
     bare = await outcome(session, lambda: mark_entry_as_opening_balance(session, b.company_id, entry_a))
     assert sqlstate(bare) != "42501"
 
-  @pytest.mark.needs_stub("api.supplier_invoices.service.rotate_company_inbox")
   async def test_rotate_company_inbox_blocks_cross_company_passes_own_bypasses_for_no_claims(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     b = await seed_company(session)
