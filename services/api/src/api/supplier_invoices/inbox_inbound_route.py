@@ -8,15 +8,10 @@ a PDF underlag, a Gmail "forward as attachment" unwrapped), and one InboundMailR
 of it. The fan-out is capped at five inboxes; the rest are recorded as fan_out_capped, never downloaded.
 
 The TS wrote with a service-role client (the webhook has no user): here the handler uses the request's session with a
-system actor, and every statement names the company it acts for. mailparser is the stdlib `email` package
-(policy=default).
+system actor, and every statement names the company it acts for. mailparser's simpleParser is mail_parser.parse_eml.
 """
 
-import email
 from datetime import UTC, datetime
-from email import policy
-from email.message import EmailMessage
-from email.utils import parsedate_to_datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +28,7 @@ from api.supplier_invoices import custom_domains, resend_inbound
 from api.supplier_invoices import upload_and_extract as pipeline
 from api.supplier_invoices.email_body_underlag import is_signature_image, render_email_body_underlag
 from api.supplier_invoices.inbox_common import check_inbox_quota, extension_log, respond
+from api.supplier_invoices.mail_parser import parse_eml
 
 MAX_ATTACHMENTS_PER_EMAIL = 20
 # Every addressed inbox costs a full download-and-extract pass: cap the fan-out a sender-controlled list can cause.
@@ -53,60 +49,6 @@ async def _history(session: AsyncSession, failure: str, **event: Any) -> None:
     await append_processing_history_with_session(session, AppendEventInput(aggregate_type="System", actor=_SYSTEM_ACTOR, occurred_at=_now(), **event))
   except Exception as err:
     extension_log.error(failure, {"error": error_message(err)})
-
-
-def _leaf_parts(part: EmailMessage) -> list[EmailMessage]:
-  """Every non-multipart node in tree order; a message/rfc822 part is a leaf, as in mailparser."""
-  if part.get_content_maintype() == "multipart" and isinstance(part.get_payload(), list):
-    return [leaf for child in part.iter_parts() for leaf in _leaf_parts(child)]  # type: ignore[arg-type]
-  return [part]
-
-
-def _parse_eml(raw: bytes) -> dict[str, Any]:
-  """mailparser's simpleParser, as far as the webhook reads it: from/to text, subject, date, message id, the html and
-  text parts, and the attachments (non-body parts, inline images included) with their metadata and bytes."""
-  msg = email.message_from_bytes(raw, policy=policy.default)
-  assert isinstance(msg, EmailMessage)
-  html_part = msg.get_body(preferencelist=("html",))
-  text_part = msg.get_body(preferencelist=("plain",))
-  body_parts = [part for part in (html_part, text_part) if part is not None]
-  attachments = []
-  for part in _leaf_parts(msg):
-    if any(part is body for body in body_parts):
-      continue
-    if part.get_content_type() == "message/rfc822":
-      inner = part.get_payload()
-      content = inner[0].as_bytes() if isinstance(inner, list) and inner else b""
-    else:
-      payload = part.get_payload(decode=True)
-      content = payload if isinstance(payload, bytes) else b""
-    attachments.append(
-      {
-        "contentType": part.get_content_type(),
-        "contentDisposition": part.get_content_disposition(),
-        "contentId": part.get("Content-ID"),
-        "size": len(content) if content is not None else 0,
-        "filename": part.get_filename(),
-        "content": content,
-      }
-    )
-  date = None
-  if msg.get("Date"):
-    try:
-      date = parsedate_to_datetime(str(msg["Date"]))
-    except (TypeError, ValueError):
-      date = None
-  to = msg.get("To")
-  return {
-    "from": str(msg["From"]) if msg.get("From") else None,
-    "to": str(to) if to else None,
-    "subject": str(msg["Subject"]) if msg.get("Subject") else None,
-    "date": date,
-    "messageId": str(msg["Message-ID"]) if msg.get("Message-ID") else None,
-    "html": html_part.get_content() if html_part is not None else None,
-    "text": text_part.get_content() if text_part is not None else None,
-    "attachments": attachments,
-  }
 
 
 def _iso(value: datetime) -> str:
@@ -416,7 +358,7 @@ async def inbound(request: Request, _ctx: Any) -> Response:
         # Gmail "Forward as attachment" wraps the original mail as message/rfc822: its inner attachments are filed
         # as if they had arrived directly, with the inner mail's subject and sender.
         if download.content_type == "message/rfc822":
-          parsed = _parse_eml(download.buffer)
+          parsed = parse_eml(download.buffer)
           inner_attachments = parsed["attachments"]
           inner_from = parsed["from"] or from_
           inner_subject = parsed["subject"] or subject

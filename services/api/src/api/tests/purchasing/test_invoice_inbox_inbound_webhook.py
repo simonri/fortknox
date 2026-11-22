@@ -8,6 +8,7 @@ the TS queued for its dedupe reads are real rows. The mail-body PDF renders for 
 it with react-pdf.
 """
 
+import base64
 import json
 from email.message import EmailMessage
 from typing import Any
@@ -20,6 +21,7 @@ from api.rate_limit.inbox import InboxLimitResult
 from api.settings import settings
 from api.supplier_invoices import resend_inbound
 from api.supplier_invoices import upload_and_extract as pipeline
+from api.supplier_invoices.mail_parser import parse_eml
 from api.supplier_invoices.resend_inbound import ResendAttachmentDownload, ResendSignatureError
 from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.purchasing.inbox_harness import Quota, body_of, make_request, quota, route
@@ -331,26 +333,67 @@ class TestInbound:
   async def test_applies_the_same_rule_inside_a_gmail_forward_as_attachment_eml_whose_body_is_the_receipt(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend
   ) -> None:
-    inner = EmailMessage()
-    inner["From"] = "kvitto@butik.se"
-    inner["To"] = "jag@example.se"
-    inner["Subject"] = "Ditt kvitto"
-    inner["Message-ID"] = "<inner@butik.se>"
-    inner.set_content(RECEIPT_TEXT)
-    inner.add_attachment(b"\x89PNG" + b"0" * 100, maintype="image", subtype="png", filename="logo.png", disposition="inline", cid="<logo@butik>")
-    resend.email = {"html": None, "text": "Fwd", "attachments": [{**PDF, "id": "att_eml", "content_type": "message/rfc822", "filename": "fwd.eml"}]}
-    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", inner.as_bytes())
+    # The forwarded mail arrives as one message/rfc822 attachment; inside it the receipt is the HTML body and the only
+    # part is the sender's logo.
+    eml_attachment = {
+      "id": "att_eml",
+      "filename": "Ditt kvitto.eml",
+      "size": 4_000,
+      "content_type": "message/rfc822",
+      "content_id": None,
+      "content_disposition": "attachment",
+    }
+    resend.event = received_event(subject="Fwd: Ditt kvitto", attachments=[eml_attachment])
+    resend.email = {"html": None, "text": "", "attachments": [eml_attachment]}
+    receipt_html = (
+      "<div>Spotify Premium 119,00 kr<br>Moms 25% 23,80 kr<br>Totalt 119,00 kr<br>"
+      + "Ordernummer 4711-2026<br>Betalt med kort som slutar på 1234<br>"
+      + "Spotify AB, Regeringsgatan 19, 111 53 Stockholm, org.nr 556703-7485</div>"
+      + '<img src="cid:logo@spotify">'
+    )
+    logo = base64.b64encode(bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0])).decode("ascii")
+    eml_lines = [
+      "From: Spotify <no-reply@spotify.com>",
+      "To: anna@example.se",
+      "Subject: Ditt kvitto",
+      "Date: Thu, 18 Sep 2026 14:03:00 +0200",
+      "Message-ID: <inner-1@spotify.com>",
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/related; boundary="B1"',
+      "",
+      "--B1",
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      receipt_html,
+      "--B1",
+      'Content-Type: image/png; name="logo.png"',
+      "Content-Transfer-Encoding: base64",
+      "Content-ID: <logo@spotify>",
+      'Content-Disposition: inline; filename="logo.png"',
+      "",
+      logo,
+      "--B1--",
+      "",
+    ]
+    eml = "\r\n".join(eml_lines).encode("utf-8")
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "Ditt kvitto.eml", "message/rfc822", eml)
     data = body_of(await post(session))["data"]
     assert data["results"] == [{"attachment_id": "att_eml", "inbox_item_id": "item-1"}]
+    assert await items(session, company) == []
     upload = resend.uploads[0]
-    assert (upload["file"]["type"], upload["meta"]["from"], upload["meta"]["subject"], upload["meta"]["resendAttachmentId"]) == (
-      "application/pdf",
-      "kvitto@butik.se",
-      "Ditt kvitto",
-      "att_eml",
-    )
-    outcomes = (await mail_records(session, company))[0]["attachments"]
-    assert [(o["id"], o["outcome"]) for o in outcomes] == [("att_eml#0", "ignored"), ("att_eml", "filed")]
+    assert upload["file"]["type"] == "application/pdf"
+    # Named and attributed after the forwarded mail, not the forward.
+    assert upload["file"]["name"] == "mail-Ditt_kvitto.pdf"
+    # mailparser quotes the display name.
+    assert upload["meta"]["from"] == '"Spotify" <no-reply@spotify.com>'
+    assert upload["meta"]["subject"] == "Ditt kvitto"
+    assert upload["meta"]["resendAttachmentId"] == "att_eml"
+    record = (await mail_records(session, company))[0]
+    assert record["outcome"] == "attachments"
+    assert record["attachments"] == [
+      {"id": "att_eml#0", "outcome": "ignored", "reason": "signature_image", "mime": "image/png"},
+      {"id": "att_eml", "outcome": "filed", "inbox_item_id": "item-1"},
+    ]
 
   async def test_still_files_an_inline_image_that_is_large_enough_to_be_a_receipt_photo(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend
@@ -620,9 +663,7 @@ class TestForwardedEmlParts:
   """mailparser lists every non-body leaf as an attachment, nested inline images included."""
 
   async def test_lists_an_inline_image_nested_in_related_under_alternative(self) -> None:
-    from api.supplier_invoices.inbox_inbound_route import _parse_eml
-
-    parsed = _parse_eml(_nested_related_eml("Skickat från min iPhone", b"\x89PNG" + b"0" * 100))
+    parsed = parse_eml(_nested_related_eml("Skickat från min iPhone", b"\x89PNG" + b"0" * 100))
     assert [(a["contentType"], a["contentId"], a["size"]) for a in parsed["attachments"]] == [("image/png", "<logo@butik>", 104)]
     assert parsed["text"].strip() == "Skickat från min iPhone"
     assert "Skickat från min iPhone" in parsed["html"]
@@ -657,6 +698,51 @@ class TestForwardedEmlParts:
     data = body_of(await post(session))["data"]
     assert data["results"] == [{"attachment_id": "att_eml#0", "inbox_item_id": "item-1"}]
     assert (resend.uploads[0]["file"]["name"], resend.uploads[0]["file"]["buffer"]) == ("faktura.pdf", b"")
+
+  async def test_files_an_octet_stream_attachment_typed_by_its_name_and_keeps_a_trailing_text_part_in_the_body(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    # mailparser types an application/octet-stream attachment from its file name, and a text/plain part without an
+    # attachment disposition is body wherever it sits, so the signature after the file is no attachment.
+    raw = (
+      b"From: Spotify <no-reply@spotify.com>\r\nSubject: Faktura\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=XX\r\n\r\n"
+      + b"--XX\r\nContent-Type: text/plain\r\n\r\nHej, se bifogat.\r\n"
+      + b"--XX\r\nContent-Type: application/octet-stream; name=faktura.pdf\r\nContent-Disposition: attachment; filename=faktura.pdf\r\n"
+      + b"Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n"
+      + b"--XX\r\nContent-Type: text/plain\r\n\r\n-- signatur\r\n--XX--\r\n"
+    )
+    parsed = parse_eml(raw)
+    assert parsed["text"] == "Hej, se bifogat.\n-- signatur"
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", raw)
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml#0", "inbox_item_id": "item-1"}]
+    assert (resend.uploads[0]["file"]["type"], resend.uploads[0]["file"]["name"]) == ("application/pdf", "faktura.pdf")
+    assert resend.uploads[0]["meta"]["from"] == '"Spotify" <no-reply@spotify.com>'
+    assert await items(session, company) == []
+    outcomes = (await mail_records(session, company))[0]["attachments"]
+    assert outcomes == [{"id": "att_eml#0", "outcome": "filed", "inbox_item_id": "item-1"}]
+
+  async def test_embeds_the_text_mailparser_derives_from_an_html_only_forwarded_receipt(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    import pypdfium2 as pdfium
+
+    raw = (
+      b"From: Butik <kvitto@butik.se>\r\nSubject: Ditt kvitto\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"
+      + b"<h2>Kvitto</h2>\r\n<p>Summa 125,00 kr<br>Moms 25,00 kr</p>\r\n<p>"
+      + RECEIPT_TEXT.encode()
+      + b"</p>\r\n"
+    )
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", raw)
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml", "inbox_item_id": "item-1"}]
+    pdf = pdfium.PdfDocument(resend.uploads[0]["file"]["buffer"])
+    embedded = {pdf.get_attachment(i).get_name(): bytes(pdf.get_attachment(i).get_data()) for i in range(pdf.count_attachments())}
+    assert embedded["original.html"].startswith(b"<h2>Kvitto</h2>\n<p>Summa")
+    assert b"\r" not in embedded["original.html"]
+    assert embedded["original.txt"].decode().startswith("KVITTO\n\nSumma 125,00 kr\nMoms 25,00 kr\n\nTack för ditt köp")
 
 
 class TestSanitiseFilename:
