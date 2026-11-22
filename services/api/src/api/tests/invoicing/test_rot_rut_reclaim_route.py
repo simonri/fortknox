@@ -10,10 +10,9 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
-from api.tests.ledger.conftest import insert_entry, insert_period
 from api.tests.invoicing.conftest import insert_invoice
 from api.tests.invoicing.test_rot_rut_payout_request_routes import REQUEST_ID, insert_request, request_row
-from api.tests.ledger.conftest import anonymous
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +26,7 @@ async def posted_entry(session: AsyncSession, company: UUID, user: User, lines: 
   period = period or await insert_period(session, company, user.id, start=date(2020, 1, 1), end=date(2020, 12, 31))
   entry, _ = await insert_entry(session, company, user.id, period, lines, entry_date=date(2020, 6, 15), voucher_series="Z")
   return entry
+
 
 URL = f"/rot-rut/payout-requests/{REQUEST_ID}/reclaim"
 BODY = {"booking_date": "2020-08-21"}
@@ -111,7 +111,10 @@ class TestReclaim:
     entry = (await session.execute(text("SELECT * FROM journal_entries WHERE id = :id"), {"id": UUID(data["journal_entry_id"])})).mappings().one()
     assert (entry["entry_date"], entry["user_id"], entry["source_type"], entry["status"]) == (date(2020, 8, 21), user.id, "rot_rut_reclaim", "posted")
     lines = (
-      await session.execute(text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id ORDER BY account_number"), {"id": entry["id"]})
+      await session.execute(
+        text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id ORDER BY account_number"),
+        {"id": entry["id"]},
+      )
     ).all()
     assert [(acct, float(d), float(c)) for acct, d, c in lines] == [("1510", 2000, 0), ("1513", 0, 2000)]
     assert (await request_row(session))["reclaim_journal_entry_id"] == entry["id"]
