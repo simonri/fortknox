@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.js_error import error_message
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, ExtensionEventHandler
 from api.supplier_invoices import inbox_address_routes as addresses
+from api.supplier_invoices import inbox_inbound_route as inbound_route
 from api.supplier_invoices import inbox_item_routes as items
 from api.supplier_invoices import inbox_upload_routes as uploads
 from api.supplier_invoices.inbox_common import extension_log
@@ -84,6 +85,7 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="POST", path="/inbox/domain", handler=addresses.claim_domain),
     ApiRouteDefinition(method="POST", path="/inbox/domain/verify", handler=addresses.verify_domain),
     ApiRouteDefinition(method="DELETE", path="/inbox/domain", handler=addresses.remove_domain),
+    ApiRouteDefinition(method="POST", path="/inbound", handler=inbound_route.inbound, skip_auth=True),
     ApiRouteDefinition(method="GET", path="/inbound-history", handler=items.inbound_history),
     ApiRouteDefinition(method="DELETE", path="/items/:id", handler=items.delete_item),
     ApiRouteDefinition(method="POST", path="/items/:id/convert", handler=items.convert_item),
