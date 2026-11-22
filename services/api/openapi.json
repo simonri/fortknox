@@ -12278,6 +12278,229 @@
         ]
       }
     },
+    "/invoices/recurring": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List recurring invoice schedules",
+        "operationId": "list_recurring_schedules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Create a recurring invoice schedule",
+        "operationId": "create_recurring_schedule",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/recurring/{schedule_id}": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "One recurring invoice schedule",
+        "operationId": "get_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Edit a recurring invoice schedule",
+        "operationId": "update_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delete a recurring invoice schedule",
+        "operationId": "delete_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/recurring/{schedule_id}/run": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Generate an invoice from a recurring schedule now",
+        "description": "Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is\nclicking the button themselves; next_run_date is left alone so the cadence runs independently.",
+        "operationId": "run_recurring_schedule_now",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/reminders/action": {
       "get": {
         "tags": [
@@ -12382,6 +12605,167 @@
             }
           }
         }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/link-voucher": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Verifikat a ROT/RUT payout request could be linked to",
+        "description": "Posted, unreversed verifikat crediting 1513, dated on or after the beg\u00e4ran was created, not already settling\nanother beg\u00e4ran.",
+        "operationId": "list_link_voucher_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Link a ROT/RUT payout request to an existing verifikat",
+        "description": "Links the beg\u00e4ran (and any request_ids the same transfer paid) to a payout verifikat that already exists. Books\nnothing; dry_run checks without writing.",
+        "operationId": "link_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/reclaim": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a refused ROT/RUT share back onto the customer",
+        "description": "Books the share of a beg\u00e4ran that Skatteverket refused back onto the customer(s) and reopens their invoices:\nDebit 1510 / Credit 1513 per invoice. The amounts come from the recorded beslut; the body carries only the date.",
+        "operationId": "reclaim_refused_share",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/beslut/import": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Import Skatteverkets ROT/RUT beslutsfil",
+        "description": "Record godk\u00e4nt belopp from the beslutsfil on the matching payout requests. Matching is exact-only and each beslut\napplies all-or-nothing; unmatched beslut are reported per entry. Booking the payout stays with settle.",
+        "operationId": "import_beslut",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/invoices/self-billed": {

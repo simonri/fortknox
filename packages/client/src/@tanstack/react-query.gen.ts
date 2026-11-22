@@ -94,6 +94,7 @@ import {
   createLink,
   createLinks,
   createOrder,
+  createRecurringSchedule,
   createSelfBilledInvoice,
   createSignoff,
   createSupplier,
@@ -123,6 +124,7 @@ import {
   deleteLink,
   deleteLogo,
   deleteOrder,
+  deleteRecurringSchedule,
   deleteSupplier,
   deleteTransaction,
   deliverOrder,
@@ -174,6 +176,7 @@ import {
   getOrder,
   getPeppol,
   getPreferences,
+  getRecurringSchedule,
   getRegister,
   getReminderAction,
   getRule,
@@ -186,6 +189,7 @@ import {
   hostBrand,
   ignoreItem,
   ignoreTransaction,
+  importBeslut,
   importBookingTemplates,
   importExisting,
   inboxAvailable,
@@ -199,6 +203,7 @@ import {
   link,
   linkInvoiceToVoucher,
   linkJournalEntry,
+  linkVoucher,
   listAccounts,
   listAccruals,
   listApiKeys,
@@ -225,12 +230,14 @@ import {
   listInvoiceVoucherCandidates,
   listJournalEntries,
   listLinks,
+  listLinkVoucherCandidates,
   listMembers,
   listNoDocRequired,
   listPayeeDefaults,
   listPayoutRequests,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
+  listRecurringSchedules,
   listRules,
   listSalesOrders,
   listSignoffs,
@@ -292,6 +299,7 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  reclaimRefusedShare,
   recordate,
   references,
   refreshCompanyProfile,
@@ -325,6 +333,7 @@ import {
   revokeInvite,
   revokeTeamInvite,
   rotRutSignal,
+  runRecurringScheduleNow,
   searchCompanies,
   searchDocuments,
   selectCompany,
@@ -377,6 +386,7 @@ import {
   updateJournalEntryNotes,
   updateMe,
   updateOrder,
+  updateRecurringSchedule,
   updateSettings,
   updateSupplier,
   updateTeamMemberRole,
@@ -522,6 +532,7 @@ import type {
   CreateLinksData,
   CreateLinksError,
   CreateOrderData,
+  CreateRecurringScheduleData,
   CreateSelfBilledInvoiceData,
   CreateSignoffData,
   CreateSignoffError,
@@ -567,6 +578,8 @@ import type {
   DeleteLogoData,
   DeleteOrderData,
   DeleteOrderError,
+  DeleteRecurringScheduleData,
+  DeleteRecurringScheduleError,
   DeleteSupplierData,
   DeleteSupplierError,
   DeleteTransactionData,
@@ -652,6 +665,8 @@ import type {
   GetOrderError,
   GetPeppolData,
   GetPreferencesData,
+  GetRecurringScheduleData,
+  GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
   GetRuleData,
@@ -671,6 +686,7 @@ import type {
   IgnoreItemError,
   IgnoreTransactionData,
   IgnoreTransactionError,
+  ImportBeslutData,
   ImportBookingTemplatesData,
   ImportExistingData,
   InboxAvailableData,
@@ -690,6 +706,8 @@ import type {
   LinkInvoiceToVoucherError,
   LinkJournalEntryData,
   LinkJournalEntryError,
+  LinkVoucherData,
+  LinkVoucherError,
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
@@ -720,6 +738,8 @@ import type {
   ListJournalEntriesData,
   ListLinksData,
   ListLinksError,
+  ListLinkVoucherCandidatesData,
+  ListLinkVoucherCandidatesError,
   ListMembersData,
   ListNoDocRequiredData,
   ListPayeeDefaultsData,
@@ -727,6 +747,7 @@ import type {
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
+  ListRecurringSchedulesData,
   ListRulesData,
   ListSalesOrdersData,
   ListSignoffsData,
@@ -809,6 +830,8 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReclaimRefusedShareData,
+  ReclaimRefusedShareError,
   RecordateData,
   RecordateError,
   ReferencesData,
@@ -865,6 +888,8 @@ import type {
   RevokeTeamInviteData,
   RevokeTeamInviteError,
   RotRutSignalData,
+  RunRecurringScheduleNowData,
+  RunRecurringScheduleNowError,
   SearchCompaniesData,
   SearchDocumentsData,
   SelectCompanyData,
@@ -949,6 +974,8 @@ import type {
   UpdateMeResponse,
   UpdateOrderData,
   UpdateOrderError,
+  UpdateRecurringScheduleData,
+  UpdateRecurringScheduleError,
   UpdateSettingsData,
   UpdateSupplierData,
   UpdateSupplierError,
@@ -10850,6 +10877,173 @@ export const previewInvoiceEmailMutation = (
   return mutationOptions;
 };
 
+export const listRecurringSchedulesQueryKey = (
+  options?: Options<ListRecurringSchedulesData>,
+) => createQueryKey("listRecurringSchedules", options);
+
+/**
+ * List recurring invoice schedules
+ */
+export const listRecurringSchedulesOptions = (
+  options?: Options<ListRecurringSchedulesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRecurringSchedulesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRecurringSchedules({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRecurringSchedulesQueryKey(options),
+  });
+
+/**
+ * Create a recurring invoice schedule
+ */
+export const createRecurringScheduleMutation = (
+  options?: Partial<Options<CreateRecurringScheduleData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateRecurringScheduleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateRecurringScheduleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createRecurringSchedule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a recurring invoice schedule
+ */
+export const deleteRecurringScheduleMutation = (
+  options?: Partial<Options<DeleteRecurringScheduleData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteRecurringScheduleError,
+  Options<DeleteRecurringScheduleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteRecurringScheduleError,
+    Options<DeleteRecurringScheduleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteRecurringSchedule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getRecurringScheduleQueryKey = (
+  options: Options<GetRecurringScheduleData>,
+) => createQueryKey("getRecurringSchedule", options);
+
+/**
+ * One recurring invoice schedule
+ */
+export const getRecurringScheduleOptions = (
+  options: Options<GetRecurringScheduleData>,
+) =>
+  queryOptions<
+    unknown,
+    GetRecurringScheduleError,
+    unknown,
+    ReturnType<typeof getRecurringScheduleQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRecurringSchedule({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRecurringScheduleQueryKey(options),
+  });
+
+/**
+ * Edit a recurring invoice schedule
+ */
+export const updateRecurringScheduleMutation = (
+  options?: Partial<Options<UpdateRecurringScheduleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateRecurringScheduleError,
+  Options<UpdateRecurringScheduleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateRecurringScheduleError,
+    Options<UpdateRecurringScheduleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateRecurringSchedule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Generate an invoice from a recurring schedule now
+ *
+ * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
+ * clicking the button themselves; next_run_date is left alone so the cadence runs independently.
+ */
+export const runRecurringScheduleNowMutation = (
+  options?: Partial<Options<RunRecurringScheduleNowData>>,
+): UseMutationOptions<
+  unknown,
+  RunRecurringScheduleNowError,
+  Options<RunRecurringScheduleNowData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RunRecurringScheduleNowError,
+    Options<RunRecurringScheduleNowData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await runRecurringScheduleNow({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getReminderActionQueryKey = (
   options?: Options<GetReminderActionData>,
 ) => createQueryKey("getReminderAction", options);
@@ -10953,6 +11147,119 @@ export const patchPayoutRequestMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await patchPayoutRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listLinkVoucherCandidatesQueryKey = (
+  options: Options<ListLinkVoucherCandidatesData>,
+) => createQueryKey("listLinkVoucherCandidates", options);
+
+/**
+ * Verifikat a ROT/RUT payout request could be linked to
+ *
+ * Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
+ * another begäran.
+ */
+export const listLinkVoucherCandidatesOptions = (
+  options: Options<ListLinkVoucherCandidatesData>,
+) =>
+  queryOptions<
+    unknown,
+    ListLinkVoucherCandidatesError,
+    unknown,
+    ReturnType<typeof listLinkVoucherCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLinkVoucherCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLinkVoucherCandidatesQueryKey(options),
+  });
+
+/**
+ * Link a ROT/RUT payout request to an existing verifikat
+ *
+ * Links the begäran (and any request_ids the same transfer paid) to a payout verifikat that already exists. Books
+ * nothing; dry_run checks without writing.
+ */
+export const linkVoucherMutation = (
+  options?: Partial<Options<LinkVoucherData>>,
+): UseMutationOptions<unknown, LinkVoucherError, Options<LinkVoucherData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkVoucherError,
+    Options<LinkVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a refused ROT/RUT share back onto the customer
+ *
+ * Books the share of a begäran that Skatteverket refused back onto the customer(s) and reopens their invoices:
+ * Debit 1510 / Credit 1513 per invoice. The amounts come from the recorded beslut; the body carries only the date.
+ */
+export const reclaimRefusedShareMutation = (
+  options?: Partial<Options<ReclaimRefusedShareData>>,
+): UseMutationOptions<
+  unknown,
+  ReclaimRefusedShareError,
+  Options<ReclaimRefusedShareData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReclaimRefusedShareError,
+    Options<ReclaimRefusedShareData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reclaimRefusedShare({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import Skatteverkets ROT/RUT beslutsfil
+ *
+ * Record godkänt belopp from the beslutsfil on the matching payout requests. Matching is exact-only and each beslut
+ * applies all-or-nothing; unmatched beslut are reported per entry. Booking the payout stays with settle.
+ */
+export const importBeslutMutation = (
+  options?: Partial<Options<ImportBeslutData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ImportBeslutData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ImportBeslutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importBeslut({
         ...options,
         ...fnOptions,
         throwOnError: true,

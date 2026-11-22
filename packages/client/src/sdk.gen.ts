@@ -225,6 +225,8 @@ import type {
   CreateLinksResponses,
   CreateOrderData,
   CreateOrderResponses,
+  CreateRecurringScheduleData,
+  CreateRecurringScheduleResponses,
   CreateSelfBilledInvoiceData,
   CreateSelfBilledInvoiceResponses,
   CreateSignoffData,
@@ -299,6 +301,9 @@ import type {
   DeleteOrderData,
   DeleteOrderErrors,
   DeleteOrderResponses,
+  DeleteRecurringScheduleData,
+  DeleteRecurringScheduleErrors,
+  DeleteRecurringScheduleResponses,
   DeleteSupplierData,
   DeleteSupplierErrors,
   DeleteSupplierResponses,
@@ -433,6 +438,9 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetRecurringScheduleData,
+  GetRecurringScheduleErrors,
+  GetRecurringScheduleResponses,
   GetRegisterData,
   GetRegisterResponses,
   GetReminderActionData,
@@ -463,6 +471,8 @@ import type {
   IgnoreTransactionData,
   IgnoreTransactionErrors,
   IgnoreTransactionResponses,
+  ImportBeslutData,
+  ImportBeslutResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
   ImportExistingData,
@@ -495,6 +505,9 @@ import type {
   LinkJournalEntryErrors,
   LinkJournalEntryResponses,
   LinkResponses,
+  LinkVoucherData,
+  LinkVoucherErrors,
+  LinkVoucherResponses,
   ListAccountsData,
   ListAccountsResponses,
   ListAccrualsData,
@@ -551,6 +564,9 @@ import type {
   ListLinksData,
   ListLinksErrors,
   ListLinksResponses,
+  ListLinkVoucherCandidatesData,
+  ListLinkVoucherCandidatesErrors,
+  ListLinkVoucherCandidatesResponses,
   ListMembersData,
   ListMembersResponses,
   ListNoDocRequiredData,
@@ -564,6 +580,8 @@ import type {
   ListPeppolDeliveriesResponses,
   ListPeppolFailedInvoicesData,
   ListPeppolFailedInvoicesResponses,
+  ListRecurringSchedulesData,
+  ListRecurringSchedulesResponses,
   ListRulesData,
   ListRulesResponses,
   ListSalesOrdersData,
@@ -706,6 +724,9 @@ import type {
   RattelseLogData,
   RattelseLogErrors,
   RattelseLogResponses,
+  ReclaimRefusedShareData,
+  ReclaimRefusedShareErrors,
+  ReclaimRefusedShareResponses,
   RecordateData,
   RecordateErrors,
   RecordateResponses,
@@ -795,6 +816,9 @@ import type {
   RevokeTeamInviteResponses,
   RotRutSignalData,
   RotRutSignalResponses,
+  RunRecurringScheduleNowData,
+  RunRecurringScheduleNowErrors,
+  RunRecurringScheduleNowResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
   SearchDocumentsData,
@@ -930,6 +954,9 @@ import type {
   UpdateOrderData,
   UpdateOrderErrors,
   UpdateOrderResponses,
+  UpdateRecurringScheduleData,
+  UpdateRecurringScheduleErrors,
+  UpdateRecurringScheduleResponses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateSupplierData,
@@ -7462,6 +7489,121 @@ export const previewInvoiceEmail = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List recurring invoice schedules
+ */
+export const listRecurringSchedules = <ThrowOnError extends boolean = false>(
+  options?: Options<ListRecurringSchedulesData, ThrowOnError>,
+): RequestResult<ListRecurringSchedulesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListRecurringSchedulesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring",
+    ...options,
+  });
+
+/**
+ * Create a recurring invoice schedule
+ */
+export const createRecurringSchedule = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateRecurringScheduleData, ThrowOnError>,
+): RequestResult<CreateRecurringScheduleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateRecurringScheduleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring",
+    ...options,
+  });
+
+/**
+ * Delete a recurring invoice schedule
+ */
+export const deleteRecurringSchedule = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteRecurringScheduleData, ThrowOnError>,
+): RequestResult<
+  DeleteRecurringScheduleResponses,
+  DeleteRecurringScheduleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteRecurringScheduleResponses,
+    DeleteRecurringScheduleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring/{schedule_id}",
+    ...options,
+  });
+
+/**
+ * One recurring invoice schedule
+ */
+export const getRecurringSchedule = <ThrowOnError extends boolean = false>(
+  options: Options<GetRecurringScheduleData, ThrowOnError>,
+): RequestResult<
+  GetRecurringScheduleResponses,
+  GetRecurringScheduleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetRecurringScheduleResponses,
+    GetRecurringScheduleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring/{schedule_id}",
+    ...options,
+  });
+
+/**
+ * Edit a recurring invoice schedule
+ */
+export const updateRecurringSchedule = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateRecurringScheduleData, ThrowOnError>,
+): RequestResult<
+  UpdateRecurringScheduleResponses,
+  UpdateRecurringScheduleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateRecurringScheduleResponses,
+    UpdateRecurringScheduleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring/{schedule_id}",
+    ...options,
+  });
+
+/**
+ * Generate an invoice from a recurring schedule now
+ *
+ * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
+ * clicking the button themselves; next_run_date is left alone so the cadence runs independently.
+ */
+export const runRecurringScheduleNow = <ThrowOnError extends boolean = false>(
+  options: Options<RunRecurringScheduleNowData, ThrowOnError>,
+): RequestResult<
+  RunRecurringScheduleNowResponses,
+  RunRecurringScheduleNowErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RunRecurringScheduleNowResponses,
+    RunRecurringScheduleNowErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/recurring/{schedule_id}/run",
+    ...options,
+  });
+
+/**
  * The reminder behind a public action link
  */
 export const getReminderAction = <ThrowOnError extends boolean = false>(
@@ -7521,6 +7663,90 @@ export const patchPayoutRequest = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rot-rut/payout-requests/{request_id}",
+    ...options,
+  });
+
+/**
+ * Verifikat a ROT/RUT payout request could be linked to
+ *
+ * Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
+ * another begäran.
+ */
+export const listLinkVoucherCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<ListLinkVoucherCandidatesData, ThrowOnError>,
+): RequestResult<
+  ListLinkVoucherCandidatesResponses,
+  ListLinkVoucherCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListLinkVoucherCandidatesResponses,
+    ListLinkVoucherCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/link-voucher",
+    ...options,
+  });
+
+/**
+ * Link a ROT/RUT payout request to an existing verifikat
+ *
+ * Links the begäran (and any request_ids the same transfer paid) to a payout verifikat that already exists. Books
+ * nothing; dry_run checks without writing.
+ */
+export const linkVoucher = <ThrowOnError extends boolean = false>(
+  options: Options<LinkVoucherData, ThrowOnError>,
+): RequestResult<LinkVoucherResponses, LinkVoucherErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    LinkVoucherResponses,
+    LinkVoucherErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/link-voucher",
+    ...options,
+  });
+
+/**
+ * Book a refused ROT/RUT share back onto the customer
+ *
+ * Books the share of a begäran that Skatteverket refused back onto the customer(s) and reopens their invoices:
+ * Debit 1510 / Credit 1513 per invoice. The amounts come from the recorded beslut; the body carries only the date.
+ */
+export const reclaimRefusedShare = <ThrowOnError extends boolean = false>(
+  options: Options<ReclaimRefusedShareData, ThrowOnError>,
+): RequestResult<
+  ReclaimRefusedShareResponses,
+  ReclaimRefusedShareErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReclaimRefusedShareResponses,
+    ReclaimRefusedShareErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/reclaim",
+    ...options,
+  });
+
+/**
+ * Import Skatteverkets ROT/RUT beslutsfil
+ *
+ * Record godkänt belopp from the beslutsfil on the matching payout requests. Matching is exact-only and each beslut
+ * applies all-or-nothing; unmatched beslut are reported per entry. Booking the payout stays with settle.
+ */
+export const importBeslut = <ThrowOnError extends boolean = false>(
+  options?: Options<ImportBeslutData, ThrowOnError>,
+): RequestResult<ImportBeslutResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ImportBeslutResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/beslut/import",
     ...options,
   });
 

@@ -7833,6 +7833,150 @@ export type PreviewInvoiceEmailResponses = {
   200: unknown;
 };
 
+export type ListRecurringSchedulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/recurring";
+};
+
+export type ListRecurringSchedulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateRecurringScheduleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/recurring";
+};
+
+export type CreateRecurringScheduleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteRecurringScheduleData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/invoices/recurring/{schedule_id}";
+};
+
+export type DeleteRecurringScheduleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteRecurringScheduleError =
+  DeleteRecurringScheduleErrors[keyof DeleteRecurringScheduleErrors];
+
+export type DeleteRecurringScheduleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetRecurringScheduleData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/invoices/recurring/{schedule_id}";
+};
+
+export type GetRecurringScheduleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetRecurringScheduleError =
+  GetRecurringScheduleErrors[keyof GetRecurringScheduleErrors];
+
+export type GetRecurringScheduleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateRecurringScheduleData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/invoices/recurring/{schedule_id}";
+};
+
+export type UpdateRecurringScheduleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateRecurringScheduleError =
+  UpdateRecurringScheduleErrors[keyof UpdateRecurringScheduleErrors];
+
+export type UpdateRecurringScheduleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RunRecurringScheduleNowData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/invoices/recurring/{schedule_id}/run";
+};
+
+export type RunRecurringScheduleNowErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RunRecurringScheduleNowError =
+  RunRecurringScheduleNowErrors[keyof RunRecurringScheduleNowErrors];
+
+export type RunRecurringScheduleNowResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetReminderActionData = {
   body?: never;
   path?: never;
@@ -7898,6 +8042,106 @@ export type PatchPayoutRequestError =
   PatchPayoutRequestErrors[keyof PatchPayoutRequestErrors];
 
 export type PatchPayoutRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListLinkVoucherCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query?: never;
+  url: "/rot-rut/payout-requests/{request_id}/link-voucher";
+};
+
+export type ListLinkVoucherCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListLinkVoucherCandidatesError =
+  ListLinkVoucherCandidatesErrors[keyof ListLinkVoucherCandidatesErrors];
+
+export type ListLinkVoucherCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LinkVoucherData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query?: never;
+  url: "/rot-rut/payout-requests/{request_id}/link-voucher";
+};
+
+export type LinkVoucherErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LinkVoucherError = LinkVoucherErrors[keyof LinkVoucherErrors];
+
+export type LinkVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReclaimRefusedShareData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query?: never;
+  url: "/rot-rut/payout-requests/{request_id}/reclaim";
+};
+
+export type ReclaimRefusedShareErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReclaimRefusedShareError =
+  ReclaimRefusedShareErrors[keyof ReclaimRefusedShareErrors];
+
+export type ReclaimRefusedShareResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ImportBeslutData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rot-rut/beslut/import";
+};
+
+export type ImportBeslutResponses = {
   /**
    * Successful Response
    */
