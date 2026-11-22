@@ -327,7 +327,6 @@ class TestHouseworkTypeSchema:
 
 
 class TestSalaryCalculationPolicyAndEngangsskattShapes:
-  @pytest.mark.needs_stub("api.salary.service.SalaryCalculationPolicySchema")
   def test_update_settings_schema_stores_the_full_policy_object_with_defaults_filled(self) -> None:
     assert data(UpdateSettingsSchema, {"salary_calculation_policy": {"sick_rate": "annual_hourly"}})["salary_calculation_policy"] == {
       "partial_month": "workdays",
