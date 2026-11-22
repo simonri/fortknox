@@ -134,7 +134,9 @@ class TestRouteClassifiedDocument:
     [row] = await items_of(session, d)
     assert (row["extracted_data"], row["extraction_skipped"]) == (None, True)
 
-  async def test_leaves_a_receipt_alone_when_it_is_already_queued_booked_or_attached_to_a_voucher(self, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_leaves_a_receipt_alone_when_it_is_already_queued_booked_or_attached_to_a_voucher(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     queued = await doc(session, company, user, extracted={"lineItems": []})
     await item(session, company, user, queued)
     assert await classified(session, company, user, queued, "supplier_invoice") == "already_queued"
@@ -388,7 +390,9 @@ class TestRequeueHiddenRoutedItems:
     assert await requeue_hidden_routed_items(session) == 0
     assert (await item_row(session, routed))["routed_doc_type"] == "agreement.loan"
 
-  async def test_throws_on_a_failed_update_so_the_sweep_logs_it(self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_throws_on_a_failed_update_so_the_sweep_logs_it(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     monkeypatch.delenv("ARKIV_COMPANY_IDS")
     await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     async with refuse(session, "invoice_inbox_items", "UPDATE"):
@@ -422,11 +426,12 @@ class TestRoutingABillTheInboxSaw:
     assert in_underlag(await item_row(session, bill))
 
   async def test_is_left_in_the_queue_by_the_nightly_catch_up_too(self, session: AsyncSession, company: UUID, user: User) -> None:
-    bill = await item(session, company, user, await doc(session, company, user, doc_type="other", admission="admitted"), extracted_data={"documentKind": "receipt"})
+    bill = await item(
+      session, company, user, await doc(session, company, user, doc_type="other", admission="admitted"), extracted_data={"documentKind": "receipt"}
+    )
     deal = await item(
       session, company, user, await doc(session, company, user, doc_type="agreement.loan", admission="admitted"), extracted_data={"documentKind": "other"}
     )
     assert await route_stale_queue_items(session) == 1
     assert in_underlag(await item_row(session, bill))
     assert (await item_row(session, deal))["routed_doc_type"] == "agreement.loan"
-

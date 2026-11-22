@@ -20,10 +20,10 @@ from api.ai.config import read_ai_config
 from api.ai.json import extract_json_object
 from api.ai.meter import AiUsageRow, with_metering
 from api.ai.service import ChatCompletionsService
+from api.common.zod import ZodValidationError
 from api.documents.read.image import FittedImage
 from api.settings import settings
 from api.supplier_invoices import extract_invoice_fields as module
-from api.common.zod import ZodValidationError
 from api.supplier_invoices.extract_invoice_fields import (
   empty_result,
   extract_invoice_fields,
@@ -34,7 +34,6 @@ from api.supplier_invoices.extract_invoice_fields import (
 from api.supplier_invoices.service import fetch_own_company_identity
 from api.tests.platform.ai_fakes import FakeBackend, clean_ai_settings, text_completion
 from sqlalchemy.ext.asyncio import AsyncSession
-
 
 VALID_RESULT: dict[str, Any] = {
   "supplier": {
@@ -100,7 +99,9 @@ def user_content(backend: FakeBackend, index: int = 0) -> list[dict[str, Any]]:
   return backend.bodies[index]["messages"][1]["content"]
 
 
-async def extract(file_name: str = "f.pdf", mime_type: str = "application/pdf", buffer: bytes = b"%PDF", own_company: dict[str, Any] | None = None) -> dict[str, Any]:
+async def extract(
+  file_name: str = "f.pdf", mime_type: str = "application/pdf", buffer: bytes = b"%PDF", own_company: dict[str, Any] | None = None
+) -> dict[str, Any]:
   return await extract_invoice_fields(buffer=buffer, mime_type=mime_type, file_name=file_name, own_company=own_company)
 
 
@@ -175,7 +176,12 @@ class TestExtractInvoiceFields:
   async def test_never_promotes_on_invoices_or_receipts(self, backend: FakeBackend) -> None:
     backend.queue(
       answer(
-        {**VALID_RESULT, "documentKind": "receipt", "totals": {"subtotal": None, "vatAmount": None, "total": None}, "prominentAmounts": [{"amount": 999, "label": "Pris"}]}
+        {
+          **VALID_RESULT,
+          "documentKind": "receipt",
+          "totals": {"subtotal": None, "vatAmount": None, "total": None},
+          "prominentAmounts": [{"amount": 999, "label": "Pris"}],
+        }
       )
     )
     data = (await extract("kvitto.pdf"))["data"]
@@ -207,9 +213,7 @@ class TestExtractInvoiceFields:
     await extract("kvitto.jpg", "image/jpeg", b"JPEG")
     system_content = backend.bodies[0]["messages"][0]["content"]
     system = system_content if isinstance(system_content, str) else "\n".join(block["text"] for block in system_content)
-    assert (
-      '"invoiceDate": string | null,      // ISO date YYYY-MM-DD: the invoice date, or on a receipt the purchase date printed on it' in system
-    )
+    assert '"invoiceDate": string | null,      // ISO date YYYY-MM-DD: the invoice date, or on a receipt the purchase date printed on it' in system
     assert "- invoiceDate on receipts: the purchase date printed on the receipt" in system
     assert "The field is NOT invoice-only" in system
 

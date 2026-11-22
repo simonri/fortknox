@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatBankgiroNumber,
+  formatPlusgiroNumber,
+  generateOcrReference,
   luhnCheckDigit,
   luhnValidate,
   validateBankgiroNumber,
-  formatBankgiroNumber,
-  validatePlusgiroNumber,
-  formatPlusgiroNumber,
-  generateOcrReference,
   validateOcrReference,
+  validatePlusgiroNumber,
 } from "./luhn";
 
 // -- Luhn core --

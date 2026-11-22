@@ -803,30 +803,30 @@ src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,ba
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
 src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,purchasing,31,918,done,cases 31/31 services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,purchasing,13,256,done,cases 13/13 services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py
-src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,purchasing,37,558,todo,
-src/extensions/general/invoice-inbox/__tests__/duplicate-kind-hint.test.ts,test,purchasing,9,289,todo,
+src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,purchasing,37,558,done,cases 37/37 services/api/src/api/tests/purchasing/test_custom_domains.py
+src/extensions/general/invoice-inbox/__tests__/duplicate-kind-hint.test.ts,test,purchasing,9,289,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
 src/extensions/general/invoice-inbox/__tests__/email-body-underlag.test.ts,test,purchasing,18,225,todo,
-src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts,test,purchasing,48,897,todo,
-src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,purchasing,6,74,todo,
+src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts,test,purchasing,48,897,done,cases 48/48 services/api/src/api/tests/purchasing/test_extract_invoice_fields.py
+src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,purchasing,6,74,done,cases 6/6 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
 src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,test,purchasing,9,241,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,9,77,todo,
+src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,9,77,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
 src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,4,252,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
 src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
 src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,38,1427,done,cases 38/38 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
-src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,7,98,todo,
+src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,7,98,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
 src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,12,240,done,cases 12/12 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
 src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,todo,
+src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
 src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,test,purchasing,7,113,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,25,207,todo,
+src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,25,207,done,cases 25/25 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
 src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,test,purchasing,10,284,done,cases 10/10 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
 src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,test,purchasing,7,376,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
-src/extensions/general/invoice-inbox/__tests__/slice-pdf.test.ts,test,purchasing,7,98,todo,
+src/extensions/general/invoice-inbox/__tests__/slice-pdf.test.ts,test,purchasing,7,98,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
 src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,test,purchasing,24,449,done,cases 24/24 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
-src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,7,162,todo,
+src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,7,162,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
 src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,5,339,done,cases 5/5 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
 src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,18,452,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
-src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,33,404,todo,
+src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,33,404,done,cases 33/33 services/api/src/api/tests/purchasing/test_route_from_arkiv.py
 src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,123,todo,
 src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,19,386,todo,
 src/extensions/general/mail/__tests__/routes.test.ts,test,channels,19,302,todo,
@@ -1305,8 +1305,8 @@ src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,done,"cases 5
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,done,cases 5/5 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,4,31,done,cases 4/4 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,11,123,done,"cases 11/11 (test_bank_sync_persist_result.py; the failure and advice writes on real rows; the failure half's non-boolean 'missing acknowledgement' has no Python counterpart, its error half is kept)"
-src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,9,74,todo,
-src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,41,218,todo,
+src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,9,74,done,cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
+src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,41,218,done,cases 41/41 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
 src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,26,569,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,18,393,todo,

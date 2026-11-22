@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.audit.processing_history import AppendEventInput
 from api.models.user import User
-from api.supplier_invoices import inbox_sweep, route_from_arkiv, upload_and_extract
+from api.supplier_invoices import route_from_arkiv, upload_and_extract
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.inbox_provisioning import compose_inbox_address, get_active_inbox, rotate_company_inbox
 from api.supplier_invoices.inbox_sweep import PROCESSING_STUCK_MS, run_inbox_sweep
@@ -236,7 +236,9 @@ async def adopted(session: AsyncSession, company: UUID, user: User, **columns: A
   return str(document), item
 
 
-async def deliver_again(session: AsyncSession, company: UUID, user: User, document: str, source: str = "email", email_meta: dict[str, Any] | None = None) -> Any:
+async def deliver_again(
+  session: AsyncSession, company: UUID, user: User, document: str, source: str = "email", email_meta: dict[str, Any] | None = None
+) -> Any:
   return await upload_and_extract.process_archived_document(
     session, user.id, company, {"id": document, "mime_type": "application/pdf", "deduplicated": True}, FILE, source, email_meta
   )  # type: ignore[arg-type]
@@ -358,7 +360,9 @@ class TestDuplicateDeliveryKeepsTheSenderKindHint:
       "kind_hint_skipped": None,
     }
 
-  async def test_reports_the_unchanged_hint_when_the_update_fails(self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]) -> None:
+  async def test_reports_the_unchanged_hint_when_the_update_fails(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
     document, item = await adopted(session, company, user)
     async with refuse(session, "invoice_inbox_items", "UPDATE"):
       result = await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
