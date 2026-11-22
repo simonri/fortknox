@@ -25,9 +25,9 @@ from datetime import UTC, datetime
 from email import policy
 from email.headerregistry import AddressHeader
 from email.message import EmailMessage
-from email.utils import parsedate_to_datetime
 from typing import Any
 
+from api.common.pdf.number_text import js_date_parse_ms
 from api.supplier_invoices.mail_html_to_text import html_to_text
 from api.supplier_invoices.mail_tables import HE_ENCODE_MAP, HE_ENCODE_NON_ASCII, LIBMIME_EXTENSION_TYPES
 
@@ -53,7 +53,7 @@ _HE_BMP = re.compile("[\x01-\t\x0b\x0c\x0e-\x1f\x7f\x81\x8d\x8f\x90\x9d\xa0-\uff
 
 def detect_mime_type(filename: str) -> str:
   """libmime detectMimeType: the type of a file name's last extension, application/octet-stream when unknown."""
-  extension = re.sub(r"^\.", "", re.sub(r"\s", "", filename.lower())).split(".")[-1]
+  extension = re.sub(r"^\.", "", re.sub(f"[{_JS_WS}]", "", filename.lower())).split(".")[-1]
   return LIBMIME_EXTENSION_TYPES.get(extension, "application/octet-stream")
 
 
@@ -61,9 +61,9 @@ def he_encode(value: str, named: bool = True) -> str:
   """he.encode(str, { useNamedReferences: named })."""
   units = _utf16_units(value)
   if named:
-    units = _HE_ESCAPE.sub(lambda m: "&" + _HE_MAP[m.group(0)] + ";", units)
+    units = _HE_ESCAPE.sub(lambda m: "&" + _HE_MAP.get(m.group(0), "undefined") + ";", units)
     units = units.replace("&gt;\u20d2", "&nvgt;").replace("&lt;\u20d2", "&nvlt;")
-    units = _HE_NON_ASCII.sub(lambda m: "&" + _HE_MAP[m.group(0)] + ";", units)
+    units = _HE_NON_ASCII.sub(lambda m: "&" + _HE_MAP.get(m.group(0), "undefined") + ";", units)
   else:
     units = _HE_ESCAPE.sub(lambda m: f"&#x{ord(m.group(0)):X};", units)
 
@@ -223,12 +223,16 @@ def _attachment_content(part: EmailMessage, linesep: str) -> bytes:
   return payload if isinstance(payload, bytes) else b""
 
 
-def _date(header: Any) -> datetime:
-  """new Date(value), and the parse time when it is invalid, as mailparser does."""
-  try:
-    return parsedate_to_datetime(str(header))
-  except (TypeError, ValueError):
-    return datetime.now(UTC)
+def _raw_date(part: EmailMessage) -> str | None:
+  """The last Date header as written (unfolded): the stdlib's DateHeader string is its own reformatting."""
+  values = [value for name, value in part.raw_items() if name.lower() == "date"]
+  return _raw8(re.sub(r"\r?\n(?=[ \t])", "", str(values[-1]))).strip() if values else None
+
+
+def _date(value: str) -> datetime:
+  """new Date(value) (V8's parser, the server zone UTC), and the parse time when it is invalid, as mailparser does."""
+  ms = js_date_parse_ms(value)
+  return datetime.fromtimestamp(ms / 1000, UTC) if ms is not None else datetime.now(UTC)
 
 
 def _utc_string(value: datetime) -> str:
@@ -246,7 +250,7 @@ def _meta(part: EmailMessage) -> list[tuple[str, Any]]:
   """The header block mailparser shows above a forwarded message's content: the last value of each header."""
   entries: list[tuple[str, Any]] = []
   for key in _META_KEYS:
-    header = _last(part, key)
+    header = _raw_date(part) if key == "Date" else _last(part, key)
     if header is None:
       continue
     if key in _ADDRESS_KEYS:
@@ -394,7 +398,7 @@ def parse_eml(raw: bytes) -> dict[str, Any]:
       if not alternative and has_html:
         html.append(text_to_html(content))
 
-  date_header = _last(msg, "Date")
+  date_header = _raw_date(msg)
   to_headers = msg.get_all("To") or []
   from_header = _last(msg, "From")
   subject = _last(msg, "Subject")

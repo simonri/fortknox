@@ -12,7 +12,9 @@ astral characters as surrogate pairs and joined back at the end.
 import math
 import re
 from collections.abc import Callable
-from html.parser import HTMLParser
+from html import unescape
+from html.entities import html5
+from html.parser import HTMLParser, attrfind_tolerant, tagfind_tolerant  # type: ignore[attr-defined]
 
 from api.common.js_json import js_number, js_to_number
 
@@ -102,6 +104,24 @@ _FOREIGN = frozenset({"math", "svg"})
 _INTEGRATION = frozenset({"mi", "mo", "mn", "ms", "mtext", "annotation-xml", "foreignobject", "desc", "title"})
 
 
+_CHARREF = re.compile(r"&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)")
+
+
+def _attribute_charref(match: re.Match[str]) -> str:
+  ref = match.group(1)
+  if ref[0] == "#":
+    return unescape(match.group(0))
+  if ref.endswith(";") and ref in html5:
+    return html5[ref]
+  for end in range(len(ref), 1, -1):
+    if ref[:end] in html5:
+      following = ref[end : end + 1]
+      if following == "=" or (following.isascii() and following.isalnum()):
+        return "&" + ref
+      return html5[ref[:end]] + ref[end:]
+  return "&" + ref
+
+
 class _Node:
   __slots__ = ("attribs", "children", "data", "name", "parent", "type")
 
@@ -149,11 +169,34 @@ class _DomBuilder(HTMLParser):
         self.foreign.append(False)
     return element
 
+  def _html5_attrs(self) -> list[tuple[str, str | None]]:
+    """The tag's attributes as HTMLParser.parse_starttag reads them, values decoded in the HTML5 attribute mode
+    (htmlparser2): a legacy entity without ";" before "=" or an alphanumeric stays as written, so a URL's
+    "&copy=4" is not "\u00a9=4"."""
+    text = self.get_starttag_text() or ""
+    match = tagfind_tolerant.match(text, 1)
+    k = match.end() if match else len(text)
+    attrs: list[tuple[str, str | None]] = []
+    while k < len(text):
+      m = attrfind_tolerant.match(text, k)
+      if not m:
+        break
+      name, rest, value = m.group(1, 2, 3)
+      if not rest:
+        value = None
+      elif value[:1] == "'" == value[-1:] or value[:1] == '"' == value[-1:]:
+        value = value[1:-1]
+      if value:
+        value = _CHARREF.sub(_attribute_charref, value)
+      attrs.append((name.lower(), value))
+      k = m.end()
+    return attrs
+
   def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-    self._open(tag, attrs)
+    self._open(tag, self._html5_attrs())
 
   def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-    self._open(tag, attrs)
+    self._open(tag, self._html5_attrs())
     if self.foreign and self.foreign[-1] and self.stack and self.stack[-1].name == tag:
       self.stack.pop()
 

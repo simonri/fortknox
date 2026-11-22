@@ -3,7 +3,7 @@ docs/port/tools/parity/record_purchasing_api02.py): mailparser's simpleParser as
 forwarded eml (mail_parser.parse_eml), and html-to-text's htmlToText with its defaults (mail_html_to_text)."""
 
 import base64
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 
 from api.supplier_invoices.mail_html_to_text import html_to_text
@@ -18,7 +18,11 @@ def _as_recorded(eml_base64: str) -> dict[str, Any]:
     "to": parsed["to"],
     "subject": parsed["subject"],
     "messageId": parsed["messageId"],
-    "date": date.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z") if date is not None else None,
+    "date": None
+    if date is None
+    else "now"
+    if abs((date - datetime.now(UTC)).total_seconds()) < 60
+    else date.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     "html": parsed["html"],
     "text": parsed["text"],
     "attachments": [

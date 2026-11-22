@@ -3,7 +3,7 @@
  * message/rfc822 attachment with mailparser's simpleParser):
  *
  * - parseEml: simpleParser over the eml (base64), reduced to what the webhook reads: from.text, the To text as the
- *   route builds innerTo, subject, messageId, date, html when it is a string, text, and each attachment's metadata and
+ *   route builds innerTo, subject, messageId, date ("now" for the parse time), html when it is a string, text, and each attachment's metadata and
  *   content (base64).
  * - htmlToText: html-to-text's htmlToText with its defaults, as mailparser calls it.
  * Recorded by record_purchasing_api02.py; nothing here is Accounted code beyond what it imports.
@@ -30,7 +30,12 @@ export async function parseEml(emlBase64: string) {
       : (parsed.to?.text ?? null),
     subject: parsed.subject ?? null,
     messageId: parsed.messageId ?? null,
-    date: parsed.date ? parsed.date.toISOString() : null,
+    // An invalid Date header is the parse time: recorded as "now" so the fixture stays deterministic.
+    date: parsed.date
+      ? Math.abs(parsed.date.getTime() - Date.now()) < 60_000
+        ? "now"
+        : parsed.date.toISOString()
+      : null,
     html: typeof parsed.html === "string" ? parsed.html : null,
     text: parsed.text ?? null,
     attachments: (parsed.attachments || []).map((a) => ({

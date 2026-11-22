@@ -54,8 +54,29 @@ _INNER_ALT = (
 )
 
 
+_DATES = [
+  "Sun, 1 Mar 2026 23:59:59 -0800",
+  "Mon, 2 Feb 2026 08:00:00 -0000",
+  "2 Feb 2026 08:00:00 +0100",
+  "Mon, 2 Feb 26 08:00:00 GMT",
+  "Mon, 02 Feb 2026 08:00:00 EST",
+  "Mon, 02 Feb 2026 08:00 +0200 (CEST)",
+  "2026-02-02T08:00:00Z",
+  "2026-02-02",
+  "Mon,\r\n 2 Feb 2026 08:00:00 +0000",
+  "not a date",
+  "",
+]
+
+
 def eml_cases() -> list[bytes]:
   return [
+    *(f"From: a@b.se\r\nSubject: x\r\nDate: {date}\r\nContent-Type: text/plain\r\n\r\nhej\r\n".encode() for date in _DATES),
+    # A forwarded message's header block shows its Date as toUTCString.
+    _mixed(
+      b"Content-Type: text/plain\r\n\r\nouter",
+      b"Content-Type: message/rfc822\r\nContent-Disposition: inline\r\n\r\nFrom: q@x.se\r\nDate: 2 Feb 2026 08:00:00 -0000\r\n\r\ninner",
+    ),
     # Gmail forward-as-attachment content: text, an octet-stream pdf, then a trailing signature text part.
     b'From: Spotify <no-reply@spotify.com>\r\nTo: "A, B" <a@b.se>, c@d.se\r\nSubject: Ditt kvitto\r\nMIME-Version: 1.0\r\n'
     + b"Content-Type: multipart/mixed; boundary=XX\r\n\r\n--XX\r\nContent-Type: text/plain\r\n\r\nHej, se bifogat.\r\n--XX\r\n"
@@ -174,6 +195,12 @@ def html_cases() -> list[str]:
     "<ul><li>" + _LONG + "</li></ul><blockquote>" + _LONG + "</blockquote>",
     "<title>T</title><p>no body tag</p>",
     "",
+    # HTML5 attribute-mode entities: a legacy name before "=" or an alphanumeric stays as written.
+    '<a href="https://x.se/?a=1&timestamp=2&region=SE&param=3&copy=4&amp=5&lt;x">l\u00e4nk</a>',
+    '<img src="i.png?x&times=1" alt="a&reg=b &reg; &copy c">',
+    "<p>text &copy2026 &times; &timesx &notit; &not; &amp</p>",
+    "<a href='x?a&ampb'>q</a> <a href=y&gt>r</a> <a href=\"z&#65;&#x42;&#0;&#xD800;\">s</a>",
+    "<p>&#128512; &#x80; &#150; &#0; &#xFFFFFF; &NotANamed;</p>",
   ]
 
 
