@@ -440,16 +440,7 @@ class TestCreditTarget:
 
 
 class TestConvertNonVatRegistered:
-  """A supplier invoice as a caller that does not fold it sends it: 2000 excluding VAT at 25 %.
-
-  The first non-registered case fails in documents' convert today: it hands fold_seller_vat_into_cost (bookkeeping's
-  port, on doubles) the Decimal line totals, and round_ore_double cannot read them (docs/port/FOLLOWUPS.md). Strict
-  xfail, so the fix in the owner turns it red until the marker goes.
-  """
-
-  _FOLD_TAKES_DOUBLES = pytest.mark.xfail(
-    strict=True, raises=Exception, reason="documents.inbox_convert passes Decimals to fold_seller_vat_into_cost (FOLLOWUPS)"
-  )
+  """A supplier invoice as a caller that does not fold it sends it: 2000 excluding VAT at 25 %."""
 
   NET_AT_25: dict[str, Any] = {**VALID_CONVERT_BODY, "items": [{"description": "Båtplats", "amount": 2000, "account_number": "5010", "vat_rate": 0.25}]}
 
@@ -472,7 +463,6 @@ class TestConvertNonVatRegistered:
   def line(lines: list[dict[str, Any]], account: str) -> dict[str, Any] | None:
     return next((ln for ln in lines if ln["account_number"] == account), None)
 
-  @_FOLD_TAKES_DOUBLES
   async def test_books_the_seller_vat_as_cost_one_row_of_2500_at_0_a_2500_payable_no_2641(
     self, session: AsyncSession, company: UUID, user: User, registration: Registration
   ) -> None:

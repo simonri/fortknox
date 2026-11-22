@@ -187,6 +187,7 @@ def _render(model: dict[str, Any], generated_at: str, stamp: datetime) -> bytes:
     "email_body_underlag.html",
     {
       "title": model["subject"],
+      "message_id": model["messageId"],
       "generated_at": generated_at,
       "headers": [
         ("Från", model["from"]),

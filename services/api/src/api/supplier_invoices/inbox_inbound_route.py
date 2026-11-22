@@ -55,6 +55,13 @@ async def _history(session: AsyncSession, failure: str, **event: Any) -> None:
     extension_log.error(failure, {"error": error_message(err)})
 
 
+def _leaf_parts(part: EmailMessage) -> list[EmailMessage]:
+  """Every non-multipart node in tree order; a message/rfc822 part is a leaf, as in mailparser."""
+  if part.get_content_maintype() == "multipart" and isinstance(part.get_payload(), list):
+    return [leaf for child in part.iter_parts() for leaf in _leaf_parts(child)]  # type: ignore[arg-type]
+  return [part]
+
+
 def _parse_eml(raw: bytes) -> dict[str, Any]:
   """mailparser's simpleParser, as far as the webhook reads it: from/to text, subject, date, message id, the html and
   text parts, and the attachments (non-body parts, inline images included) with their metadata and bytes."""
@@ -62,10 +69,17 @@ def _parse_eml(raw: bytes) -> dict[str, Any]:
   assert isinstance(msg, EmailMessage)
   html_part = msg.get_body(preferencelist=("html",))
   text_part = msg.get_body(preferencelist=("plain",))
+  body_parts = [part for part in (html_part, text_part) if part is not None]
   attachments = []
-  for part in msg.iter_attachments():
-    payload = part.get_payload(decode=True)
-    content = payload if isinstance(payload, bytes) else None
+  for part in _leaf_parts(msg):
+    if any(part is body for body in body_parts):
+      continue
+    if part.get_content_type() == "message/rfc822":
+      inner = part.get_payload()
+      content = inner[0].as_bytes() if isinstance(inner, list) and inner else b""
+    else:
+      payload = part.get_payload(decode=True)
+      content = payload if isinstance(payload, bytes) else b""
     attachments.append(
       {
         "contentType": part.get_content_type(),
@@ -451,7 +465,7 @@ async def inbound(request: Request, _ctx: Any) -> Response:
             inner_type = pipeline.sanitise_mime(inner["contentType"])
             inner_name = pipeline.sanitise_filename(inner["filename"], f"attachment-{i}")
             inner_buffer = inner["content"]
-            if not inner_buffer:
+            if inner_buffer is None:
               continue
             inner_id = f"{att_id}#{i}"
             if inner_is_signature[i]:

@@ -67,7 +67,7 @@ _CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]")
 def sanitise_filename(raw: str | None, fallback: str) -> str:
   """Defense in depth for names from .eml inner attachments and rejection metadata: the basename, exotic characters
   folded to '_', at most 200 characters."""
-  base = os.path.basename(str(raw if raw is not None else "").strip())
+  base = os.path.basename(str(raw if raw is not None else "").strip().rstrip("/"))
   cleaned = _NOT_WORD.sub("_", base)[:200]
   return cleaned or fallback
 

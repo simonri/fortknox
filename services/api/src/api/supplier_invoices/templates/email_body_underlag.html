@@ -1,4 +1,9 @@
 {% extends "pdf/base.html" %}
+{% block head %}
+<meta name="description" content="E-postmeddelande sparat som underlag">
+{% if message_id %}<meta name="keywords" content="{{ message_id }}">{% endif %}
+<meta name="generator" content="Fortknox">
+{% endblock %}
 {% block style %}
 @page {
   size: A4;

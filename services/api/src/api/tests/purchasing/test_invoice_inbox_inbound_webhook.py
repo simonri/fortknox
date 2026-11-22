@@ -595,3 +595,99 @@ class TestInboundHistoryPayloads:
   async def test_keeps_the_mail_traceable_through_the_resend_email_id(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
     await post(session)
     assert (await mail_records(session, company))[0]["_correlation"] == EMAIL_ID
+
+
+def _nested_related_eml(text_body: str, image: bytes) -> bytes:
+  """mixed > alternative > (plain, related > (html, inline png with a Content-ID)), as Apple Mail and Gmail send it."""
+  inner = EmailMessage()
+  inner["From"] = "kvitto@butik.se"
+  inner["To"] = "jag@example.se"
+  inner["Subject"] = "Ditt kvitto"
+  inner["Message-ID"] = "<inner@butik.se>"
+  inner.set_content(text_body)
+  inner.add_alternative(f"<p>{text_body}</p><img src='cid:logo@butik'>", subtype="html")
+  html_part = inner.get_payload()[1]
+  assert isinstance(html_part, EmailMessage)
+  html_part.add_related(image, maintype="image", subtype="png", cid="<logo@butik>")
+  inner.make_mixed()
+  return inner.as_bytes()
+
+
+FWD_EML = {**PDF, "id": "att_eml", "content_type": "message/rfc822", "filename": "fwd.eml"}
+
+
+class TestForwardedEmlParts:
+  """mailparser lists every non-body leaf as an attachment, nested inline images included."""
+
+  async def test_lists_an_inline_image_nested_in_related_under_alternative(self) -> None:
+    from api.supplier_invoices.inbox_inbound_route import _parse_eml
+
+    parsed = _parse_eml(_nested_related_eml("Skickat från min iPhone", b"\x89PNG" + b"0" * 100))
+    assert [(a["contentType"], a["contentId"], a["size"]) for a in parsed["attachments"]] == [("image/png", "<logo@butik>", 104)]
+    assert parsed["text"].strip() == "Skickat från min iPhone"
+    assert "Skickat från min iPhone" in parsed["html"]
+
+  async def test_keeps_the_guard_for_a_forwarded_note_whose_only_part_is_a_nested_signature_image(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    raw = _nested_related_eml("Skickat från min iPhone", b"\x89PNG" + b"0" * 100)
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", raw)
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml", "error": "eml_no_inner_attachments"}]
+    assert resend.uploads == []
+    outcomes = (await mail_records(session, company))[0]["attachments"]
+    assert [(o["id"], o["outcome"]) for o in outcomes] == [("att_eml#0", "ignored"), ("att_eml", "rejected")]
+
+  async def test_files_a_nested_inline_receipt_photo_too_large_to_be_a_signature(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    raw = _nested_related_eml("Se bild", b"\x89PNG" + b"0" * 70_000)
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", raw)
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml#0", "inbox_item_id": "item-1"}]
+    assert resend.uploads[0]["file"]["type"] == "image/png"
+
+  async def test_does_not_skip_a_zero_byte_inner_attachment(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    inner = EmailMessage()
+    inner["Subject"] = "Faktura"
+    inner.set_content("Se bifogad faktura.")
+    inner.add_attachment(b"", maintype="application", subtype="pdf", filename="faktura.pdf")
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "fwd.eml", "message/rfc822", inner.as_bytes())
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml#0", "inbox_item_id": "item-1"}]
+    assert (resend.uploads[0]["file"]["name"], resend.uploads[0]["file"]["buffer"]) == ("faktura.pdf", b"")
+
+
+class TestSanitiseFilename:
+  async def test_takes_the_basename_as_node_does_trailing_separators_stripped(self) -> None:
+    assert pipeline.sanitise_filename("x.pdf/", "unknown") == "x.pdf"
+    assert pipeline.sanitise_filename("dir/a.pdf//", "unknown") == "a.pdf"
+    assert pipeline.sanitise_filename("/", "unknown") == "unknown"
+
+
+class TestEmailBodyUnderlagMetadata:
+  async def test_carries_the_document_metadata_with_the_message_id_as_keywords(self) -> None:
+    import pypdfium2 as pdfium
+    from api.supplier_invoices.email_body_underlag import render_email_body_underlag
+
+    doc = await render_email_body_underlag(
+      {
+        "from": "kvitto@butik.se",
+        "to": "jag@example.se",
+        "subject": "Ditt kvitto",
+        "receivedAt": "2026-01-02T10:00:00.000Z",
+        "messageId": "<abc123@butik.se>",
+        "html": None,
+        "text": RECEIPT_TEXT,
+      },
+      generated_at="2026-01-02",
+    )
+    assert doc is not None
+    meta = pdfium.PdfDocument(doc["buffer"]).get_metadata_dict()
+    assert (meta["Title"], meta["Subject"], meta["Keywords"], meta["Creator"]) == (
+      "Ditt kvitto",
+      "E-postmeddelande sparat som underlag",
+      "<abc123@butik.se>",
+      "Fortknox",
+    )

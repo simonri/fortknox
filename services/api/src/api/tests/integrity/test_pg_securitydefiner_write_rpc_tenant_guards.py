@@ -7,8 +7,7 @@ a signed-in caller (42501) and lets the trusted server path (no user: Accounted'
 migration paths) through. Accounted's `callAsUser` (claims + SET LOCAL ROLE authenticated) is as_user; `callBare`
 (no claims) is the session with no user.
 
-- needs_stub: mark_entry_as_opening_balance (import_export, api.sie.service) and rotate_company_inbox (purchasing,
-  api.supplier_invoices.service).
+- needs_stub: mark_entry_as_opening_balance (import_export, api.sie.service).
 - dropped: the reserve_voucher_range / release_voucher_range cases (two tenant-guard cases and the four
   'voucher-range RPCs: period-lock + sequence-integrity guards' cases). Both RPCs are dropped (db_objects disposition
   drop): old SIE import RPCs with no TS or SQL caller left; voucher numbering goes through the ported SIE writer.
