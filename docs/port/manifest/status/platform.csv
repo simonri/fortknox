@@ -409,7 +409,6 @@ db_objects,function:project_sie_operation,done,disposition=sql_integrity trigger
 db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:provider_migration_row_referenced,todo,"disposition=python_service helper of adopt_provider_migration_invoice_party, ported with commit_provider_migration_records (no TS caller)"
 db_objects,function:record_sie_job_failure,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
-db_objects,function:refresh_sales_order_completion,todo,also kept in SQL in 0003_reviewed_functions (called by sales_order_completion_from_invoice_items); the python_service port stays todo
 db_objects,function:release_bank_row_when_verifikat_deleted,done,disposition=sql_integrity trigger releases a bank row's categorisation when its verifikat is gone (derived state on every delete path); in 0003_reviewed_functions
 db_objects,function:release_invoice_completion_work,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:release_provider_migration_job,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port

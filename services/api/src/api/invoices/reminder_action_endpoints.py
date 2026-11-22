@@ -40,6 +40,9 @@ def _number(value: Any) -> Any:
 async def respond_to_reminder(request: Request, session: DBSession) -> Response:
   try:
     body = json_parse(await request.body())
+    if body is None:
+      # `const { token, action } = body` throws on a null body: the outer catch answers 500.
+      raise TypeError("Cannot destructure property 'token' of null")
     token = body.get("token") if isinstance(body, dict) else None
     action = body.get("action") if isinstance(body, dict) else None
 

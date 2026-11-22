@@ -37,6 +37,7 @@ from api.invoices.insert_row import insert_returning
 from api.invoices.numbering import ensure_invoice_number, generate_delivery_note_number, generate_quote_number
 from api.invoices.register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_invoice_with_customer_and_items, select_one
+from api.money import to_double
 from api.parties.rpc import RpcError
 
 _SALES_ORDER_ID = js_re(r"^[0-9a-f-]{36}$", "i")
@@ -318,7 +319,7 @@ async def _create_credit_note(ctx: RouteContext, input_: dict[str, Any]) -> Resp
   # A refused ROT/RUT share booked onto the customer (rot_rut_reclaim) moved kronor from 1513 to 1510 after issue;
   # reverse the reclaim voucher first.
   reclaimed = original.get("deduction_reclaimed_total")
-  if float(reclaimed or 0) > 0:
+  if to_double(reclaimed or 0) > 0:
     return error_response_from_code("INVOICE_CREDIT_ROT_RUT_RECLAIMED", ctx.log, request_id=ctx.request_id, details={"deduction_reclaimed_total": reclaimed})
 
   # Self-billed originals carry their number in external_invoice_number (#1820); refuse rather than mint 'KR-null'.

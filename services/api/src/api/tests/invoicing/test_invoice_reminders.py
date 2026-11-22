@@ -160,6 +160,11 @@ class TestReminderActionPost:
     again = await client.post(URL, json={"token": token, "action": "disputed"})
     assert (again.status_code, again.json()) == (400, {"error": "Denna länk har redan använts"})
 
+  async def test_answers_500_on_a_null_body(self, client: httpx.AsyncClient) -> None:
+    # `const { token, action } = body` throws on null: the outer catch answers, not the token check.
+    res = await client.post("/invoices/reminders/action", content=b"null", headers={"content-type": "application/json"})
+    assert (res.status_code, res.json()) == (500, {"error": "Ett fel uppstod"})
+
   async def test_answers_500_on_a_body_that_is_not_json(self, client: httpx.AsyncClient) -> None:
     res = await client.post(URL, content=b"{", headers={"content-type": "application/json"})
     assert (res.status_code, res.json()) == (500, {"error": "Ett fel uppstod"})

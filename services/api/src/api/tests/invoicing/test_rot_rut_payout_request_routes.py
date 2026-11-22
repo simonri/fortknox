@@ -84,6 +84,12 @@ class TestPatch:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "ROT_RUT_REQUEST_NOT_FOUND"
 
+  async def test_answers_a_non_uuid_id_with_the_uuid_cast_error(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # .maybeSingle() kept the 22P02 apart from not-found: errorResponse maps it to VALIDATION_ERROR.
+    res = await client.patch("/rot-rut/payout-requests/not-a-uuid", json={"status": "submitted"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+
   async def test_rejects_an_invalid_transition(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await insert_request(session, company, user, status="paid", decided_total=3000)
     res = await client.patch(URL, json={"status": "submitted"})

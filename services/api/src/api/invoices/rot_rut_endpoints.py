@@ -5,8 +5,6 @@ invoices router and mounted minus /api:
   GET   /rot-rut/payout-requests        request history (all statuses), newest first, with per-invoice items
   PATCH /rot-rut/payout-requests/{id}   advance the begäran lifecycle (submitted, Skatteverkets beslut)
 
-The routes over the later lib chunks (eligible, payout-file, settle, reclaim, link-voucher, beslut import) are not
-ported yet (docs/port/manifest/status/invoicing.csv).
 """
 
 from datetime import UTC, datetime
@@ -22,7 +20,6 @@ from starlette.responses import Response
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.common.api_schemas.invoices import RotRutRequestPatchSchema
 from api.common.errors import error_response, error_response_from_code
-from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
@@ -105,14 +102,10 @@ async def patch_payout_request(request: Request, ctx: RouteContext, request_id: 
 
   try:
     async with ctx.session.begin_nested():
-      payout_request = (
-        await select_one(
-          ctx.session,
-          "SELECT * FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid)",
-          {"c": str(ctx.company_id), "id": request_id},
-        )
-        if is_uuid(request_id)
-        else None
+      payout_request = await select_one(
+        ctx.session,
+        "SELECT * FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
+        {"c": str(ctx.company_id), "id": request_id},
       )
   except DBAPIError as e:
     ctx.log.error("failed to fetch rot/rut payout request", error=repr(e))
@@ -155,11 +148,16 @@ async def patch_payout_request(request: Request, ctx: RouteContext, request_id: 
           )
         )
         .mappings()
-        .one()
+        .one_or_none()
       )
   except DBAPIError as e:
     ctx.log.error("failed to update rot/rut payout request", error=repr(e))
     return error_response(e, ctx.log, request_id=ctx.request_id)
+  if updated is None:
+    # .single() over zero rows is PostgREST's PGRST116, which errorResponse answered.
+    no_row = {"code": "PGRST116", "message": "Cannot coerce the result to a single JSON object", "details": "The result contains 0 rows"}
+    ctx.log.error("failed to update rot/rut payout request", error=repr(no_row))
+    return error_response(no_row, ctx.log, request_id=ctx.request_id)
 
   # Status transitions record Skatteverkets beslut: the audit trail shows who recorded them.
   ctx.log.info(

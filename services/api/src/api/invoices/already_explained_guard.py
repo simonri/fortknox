@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.audit import processing_history
 from api.audit.processing_history import AppendEventInput
 from api.common.format import intl_decimal
-from api.money import js_math_round
+from api.money import js_math_round, to_double
 
 type Outcome = dict[str, Any]
 
@@ -123,7 +123,7 @@ async def record_explained_override(
         "transaction_id": transaction_id,
         "dismissed_journal_entry_ids": [v["journal_entry_id"] for v in explaining_set["vouchers"]],
         "dismissed_voucher_labels": [v["voucher_label"] for v in explaining_set["vouchers"]],
-        "total_ore": int(js_math_round(float(explaining_set["total"]) * 100)),
+        "total_ore": int(js_math_round(to_double(explaining_set["total"]) * 100)),
         "bank_account_number": explaining_set["bank_account_number"],
         "same_date": explaining_set["same_date"],
         "via": audit["via"],
@@ -170,7 +170,7 @@ async def guard_duplicate_payment_voucher(
         "companyId": company_id,
         "transactionId": transaction["id"],
         "transactionDate": transaction["date"],
-        "transactionAmount": float(transaction["amount"]),
+        "transactionAmount": to_double(transaction["amount"]),
         "transactionCurrency": transaction.get("currency"),
         "transactionAmountSek": transaction.get("amount_sek"),
         "transactionExchangeRate": transaction.get("exchange_rate"),
@@ -203,7 +203,7 @@ async def record_duplicate_candidate_override(
         "transaction_id": transaction_id,
         "dismissed_journal_entry_id": candidate["journal_entry_id"],
         "dismissed_voucher_label": candidate["voucher_label"],
-        "amount_ore": int(js_math_round(float(candidate["amount"]) * 100)),
+        "amount_ore": int(js_math_round(to_double(candidate["amount"]) * 100)),
         "entry_date": candidate["entry_date"],
         "amount_verified": candidate["amount_verified"],
         "unverified_reason": candidate["unverified_reason"],
