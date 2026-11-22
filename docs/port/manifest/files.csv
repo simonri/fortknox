@@ -1052,8 +1052,8 @@ src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,t
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,162,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/payslips/{employee_id}/pdf; WeasyPrint templates/salary/payslip.html)
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,api,432,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py
 src/app/api/salary/runs/[id]/payslips/send/route.ts,route,api,52,salary,salary.api.01,done,services/api/src/api/salary/document_endpoints.py (POST /salary/runs/{run_id}/payslips/send)
-src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
-src/app/api/salary/runs/[id]/preview/route.ts,route,api,126,salary,salary.api.01,todo,"salary.api.01 in progress: own-module libs still to port early: salary-entries, declared-avgifter, lonevaxling (posted-run-entries is done)"
+src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_preview_route.py
+src/app/api/salary/runs/[id]/preview/route.ts,route,api,126,salary,salary.api.01,done,services/api/src/api/salary/run_booking_endpoints.py (GET /salary/runs/{run_id}/preview)
 src/app/api/salary/runs/[id]/revert/route.ts,route,api,24,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/revert)
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,api,112,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
 src/app/api/salary/runs/[id]/review/route.ts,route,api,55,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/review)
@@ -5560,7 +5560,7 @@ src/lib/salary/calendar-leave.ts,lib,api,112,salary,salary.api.03,todo,
 src/lib/salary/clearable-field.ts,lib,api,24,salary,salary.api.03,todo,
 src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/correct_run.py
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,todo,
-src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,todo,
+src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,done,ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (pinned through tests/parity/salary/salary_run_entry_lines)
 src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,todo,
 src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
 src/lib/salary/employee-benefits.ts,lib,api,550,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py
@@ -5574,7 +5574,7 @@ src/lib/salary/jamkning-patch.ts,lib,api,49,salary,salary.api.04,todo,
 src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
 src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/ku10_generator.py (byte-exact parity: tests/parity/salary/ku10_xml)
 src/lib/salary/list-runs.ts,lib,api,110,salary,salary.api.04,todo,
-src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,todo,
+src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,todo,partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04
 src/lib/salary/manual-payslip-lines.ts,lib,api,232,salary,salary.api.05,todo,
 src/lib/salary/mark-paid.ts,lib,api,85,salary,salary.api.05,todo,
 src/lib/salary/medelantal.ts,lib,api,95,salary,salary.api.05,todo,
@@ -5627,7 +5627,7 @@ src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,todo,
 src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_employees.py (work-schedule.ts degreeAdjustedMonthlySalary with it)
 src/lib/salary/run-status-recall.ts,lib,api,260,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_underlag.py (reports' toSalaryJournalRow/salaryJournalTotals via the api.reports.service stubs)
-src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,todo,
+src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,todo,"partial (salary.api.01): the pure builder (salaryRunDataFromRows, salaryRunDescription, buildSalaryRunEntryLines, splitAvgifterLiability) in services/api/src/api/salary/salary_entries.py; createSalaryRunEntries lands with the book route"
 src/lib/salary/semesterberedning.ts,lib,api,651,salary,salary.api.08,todo,
 src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,todo,

@@ -718,6 +718,9 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewRunData,
+  PreviewRunErrors,
+  PreviewRunResponses,
   PromoteData,
   PromoteResponses,
   PromoteUndoData,
@@ -7796,6 +7799,25 @@ export const correctRun = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/correct",
+    ...options,
+  });
+
+/**
+ * Preview the journal entries booking the salary run would create
+ *
+ * A booked or corrected run answers its ACTUAL posted verifikat; any other run the booking's own line builder
+ * (build_salary_run_entry_lines) with a balanced/difference check per entry.
+ */
+export const previewRun = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewRunData, ThrowOnError>,
+): RequestResult<PreviewRunResponses, PreviewRunErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    PreviewRunResponses,
+    PreviewRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/preview",
     ...options,
   });
 

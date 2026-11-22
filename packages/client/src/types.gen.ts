@@ -8376,6 +8376,34 @@ export type CorrectRunResponses = {
   200: unknown;
 };
 
+export type PreviewRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/preview";
+};
+
+export type PreviewRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewRunError = PreviewRunErrors[keyof PreviewRunErrors];
+
+export type PreviewRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteRunData = {
   body?: never;
   path: {

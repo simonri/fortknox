@@ -116,8 +116,8 @@ files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,done,servi
 routes,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,done,GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
 files,src/app/api/salary/runs/[id]/payslips/send/route.ts,done,services/api/src/api/salary/document_endpoints.py (POST /salary/runs/{run_id}/payslips/send)
 routes,src/app/api/salary/runs/[id]/payslips/send/route.ts,done,POST /salary/runs/{run_id}/payslips/send
-files,src/app/api/salary/runs/[id]/preview/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: salary-entries, declared-avgifter, lonevaxling (posted-run-entries is done)"
-routes,src/app/api/salary/runs/[id]/preview/route.ts,todo,"salary.api.01 in progress: own-module libs still to port early: salary-entries, declared-avgifter, lonevaxling"
+files,src/app/api/salary/runs/[id]/preview/route.ts,done,services/api/src/api/salary/run_booking_endpoints.py (GET /salary/runs/{run_id}/preview)
+routes,src/app/api/salary/runs/[id]/preview/route.ts,done,GET /salary/runs/{run_id}/preview
 files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,services/api/src/api/salary/document_endpoints.py (GET /salary/runs/{run_id}/underlag/pdf; WeasyPrint templates/salary/run_underlag.html)
 routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,GET /salary/runs/{run_id}/underlag/pdf
 files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py
@@ -132,8 +132,8 @@ files,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.tes
 tests,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
 files,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py
 tests,src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
-files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
-tests,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
+files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_preview_route.py
+tests,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,done,cases 11/11 (test_run_preview_route.py; the builder is pinned by tests/parity/salary/salary_run_entry_lines)
 files,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_underlag_route.py
 tests,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"
 tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
@@ -197,3 +197,6 @@ files,src/lib/salary/vaxa-stod.ts,done,ported early by salary.api.01: services/a
 files,src/lib/salary/payslips/send.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/send.py
 files,src/lib/salary/payslips/email-template.ts,done,ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
 stubs,api.salary.service.build_payslip_link_email,done,ported: services/api/src/api/salary/payslips/email_template.py (salary.api.01; re-exported from api.salary.service)
+files,src/lib/salary/declared-avgifter.ts,done,ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (pinned through tests/parity/salary/salary_run_entry_lines)
+files,src/lib/salary/salary-entries.ts,todo,"partial (salary.api.01): the pure builder (salaryRunDataFromRows, salaryRunDescription, buildSalaryRunEntryLines, splitAvgifterLiability) in services/api/src/api/salary/salary_entries.py; createSalaryRunEntries lands with the book route"
+files,src/lib/salary/lonevaxling.ts,todo,"partial (salary.api.01): calculateLoneVaxlingPensionProvision in services/api/src/api/salary/lonevaxling.py; calculateLoneVaxling (the advisory calculator) stays with salary.api.04"

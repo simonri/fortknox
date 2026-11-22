@@ -291,6 +291,7 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  previewRun,
   promote,
   promoteUndo,
   pruneAccounts,
@@ -832,6 +833,8 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PreviewRunData,
+  PreviewRunError,
   PromoteData,
   PromoteUndoData,
   PruneAccountsData,
@@ -11402,6 +11405,34 @@ export const correctRunMutation = (
   };
   return mutationOptions;
 };
+
+export const previewRunQueryKey = (options: Options<PreviewRunData>) =>
+  createQueryKey("previewRun", options);
+
+/**
+ * Preview the journal entries booking the salary run would create
+ *
+ * A booked or corrected run answers its ACTUAL posted verifikat; any other run the booking's own line builder
+ * (build_salary_run_entry_lines) with a balanced/difference check per entry.
+ */
+export const previewRunOptions = (options: Options<PreviewRunData>) =>
+  queryOptions<
+    unknown,
+    PreviewRunError,
+    unknown,
+    ReturnType<typeof previewRunQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previewRun({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previewRunQueryKey(options),
+  });
 
 /**
  * Delete a draft salary run

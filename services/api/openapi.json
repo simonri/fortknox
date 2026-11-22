@@ -13136,6 +13136,52 @@
         }
       }
     },
+    "/salary/runs/{run_id}/preview": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Preview the journal entries booking the salary run would create",
+        "description": "A booked or corrected run answers its ACTUAL posted verifikat; any other run the booking's own line builder\n(build_salary_run_entry_lines) with a balanced/difference check per entry.",
+        "operationId": "preview_run",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}": {
       "get": {
         "tags": [

@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from api.money import from_double, to_double
-from api.salary import account_mapping, benefit_payments, benefits, ku10_generator, one_off_tax, personnummer, shift_premium_engine
+from api.salary import account_mapping, benefit_payments, benefits, ku10_generator, one_off_tax, personnummer, salary_entries, shift_premium_engine
 from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
 from api.tests.parity.conftest import ParityFixture
@@ -230,3 +230,15 @@ def test_resolve_taxable_benefits(parity_fixture: Callable[[str], ParityFixture]
     lambda lines: _resolution(benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"]} for li in lines])),
     fixture,
   )
+
+
+def test_salary_run_entry_lines(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/salary_run_entry_lines.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and case.result["pensionLines"]) > 100
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and any(li["account_number"] == "3740" for li in case.result["avgifterLines"])) > 50
+
+  def call(run: dict[str, Any], roster: list[dict[str, Any]], bank_account: str) -> Any:
+    data = salary_entries.salary_run_data_from_rows(run, roster)
+    return salary_entries.build_salary_run_entry_lines(data, salary_entries.salary_run_description(run), bank_account)
+
+  assert_parity(call, fixture, args=_plain_args)

@@ -404,7 +404,7 @@ src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6
 src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,6,165,done,cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,14,398,done,services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,done,services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
-src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,salary.api.01 in progress: ported with the preview route (salary-entries)
+src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,done,cases 11/11 (test_run_preview_route.py; the builder is pinned by tests/parity/salary/salary_run_entry_lines)
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,done,cases 8/8 (test_run_recall_routes.py)
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,done,"services/api/src/api/tests/salary/test_run_underlag_route.py cases 4/4 (+1: employee rows, sv order, totals, correction notice)"

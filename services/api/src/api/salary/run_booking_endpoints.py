@@ -1,15 +1,22 @@
 """The salary-run ledger routes: correct (port of src/app/api/salary/runs/[id]/correct/route.ts); book, preview and
 calculate register here as they land. They keep the dashboard's legacy `{ error }` messages and status codes."""
 
+from typing import Any
+
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.bookkeeping.service import bookkeeping_error_response
+from api.bookkeeping.settlement_account import resolve_primary_bank_account
 from api.common.error_messages import get_error_message
 from api.common.route_context import RouteContext, with_route_context
+from api.money import from_double, round_ore_double, to_double
 from api.salary.correct_run import correct_salary_run
 from api.salary.payment_endpoints import js_json
+from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.router import router
+from api.salary.rows import attempt, json_row, json_rows
+from api.salary.salary_entries import build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
 
 NOT_BOOKED_MESSAGE = "Kan bara korrigera bokförda lönekörningar"
 PERIOD_CONFLICT_MESSAGE = "Det finns redan en aktiv lönekörning för denna period. Ta bort den först."
@@ -50,3 +57,69 @@ async def correct_run(ctx: RouteContext, run_id: str) -> Response:
     },
     201,
   )
+
+
+@router.get("/salary/runs/{run_id}/preview", summary="Preview the journal entries booking the salary run would create", response_model=None)
+@with_route_context("salary.run.preview")
+async def preview_run(ctx: RouteContext, run_id: str) -> Response:
+  """A booked or corrected run answers its ACTUAL posted verifikat; any other run the booking's own line builder
+  (build_salary_run_entry_lines) with a balanced/difference check per entry."""
+  run_result = await attempt(
+    ctx.session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
+  )
+  run = json_row(run_result.rows[0]) if run_result.error is None and len(run_result.rows) == 1 else None
+  if run is None:
+    return JSONResponse({"error": "Lönekörning hittades inte"}, status_code=404)
+
+  if run["status"] in ("booked", "corrected"):
+    try:
+      posted = await load_posted_salary_run_entries(ctx.session, ctx.company_id, run)
+    except PostedSalaryEntriesReadError:
+      # A failed lookup must not masquerade as "booked run with no vouchers".
+      return JSONResponse({"error": "Kunde inte läsa lönekörningens bokförda verifikat"}, status_code=500)
+    return js_json({"data": {"booked": True, **posted}})
+
+  employees_result = await attempt(
+    ctx.session,
+    """
+      SELECT to_jsonb(sre) || jsonb_build_object(
+        'employee', (SELECT jsonb_build_object('employment_type', e.employment_type, 'default_dimensions', e.default_dimensions,
+                     'f_skatt_status', e.f_skatt_status) FROM employees e WHERE e.id = sre.employee_id),
+        'line_items', coalesce((SELECT jsonb_agg(to_jsonb(li) ORDER BY li.ctid) FROM salary_line_items li
+                                WHERE li.salary_run_employee_id = sre.id), '[]'::jsonb)
+      ) AS row
+      FROM salary_run_employees sre
+      WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c
+      ORDER BY sre.created_at, sre.ctid
+    """,
+    {"id": run_id, "c": ctx.company_id},
+  )
+  employees = [r["row"] for r in json_rows(employees_result)] if employees_result.error is None else []
+  if not employees:
+    return JSONResponse({"error": "Inga beräknade resultat: kör beräkning först"}, status_code=400)
+
+  desc = salary_run_description(run)
+  built = build_salary_run_entry_lines(
+    salary_run_data_from_rows(run, employees), desc, await resolve_primary_bank_account(ctx.session, ctx.company_id, ctx.log)
+  )
+
+  def to_entry(description: str, lines: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if all(to_double(li["debit_amount"]) == 0 and to_double(li["credit_amount"]) == 0 for li in lines):
+      return None
+    debit = 0.0
+    credit = 0.0
+    for li in lines:
+      debit += to_double(li["debit_amount"])
+      credit += to_double(li["credit_amount"])
+    total_debit = round_ore_double(debit)
+    total_credit = round_ore_double(credit)
+    difference = round_ore_double(total_debit - total_credit)
+    return {"description": description, "lines": lines, "balanced": difference == 0, "difference": from_double(difference)}
+
+  entries = {
+    "salaryEntry": to_entry(desc, built["salaryLines"]),
+    "avgifterEntry": to_entry(f"{desc}: Arbetsgivaravgifter", built["avgifterLines"]),
+    "vacationEntry": to_entry(f"{desc}: Semesteravsättning", built["vacationLines"]),
+    "pensionEntry": to_entry(f"{desc}: Pensionsavsättning", built["pensionLines"]),
+  }
+  return js_json({"data": {"balanced": all(e is None or e["balanced"] for e in entries.values()), **entries}})

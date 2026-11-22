@@ -26,6 +26,7 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | utbetalningsnummer.expected.json.gz           | src/lib/salary/payment/bg-lb-generator.ts#utbetalningsnummer | api.salary.payment.bg_lb_generator.utbetalningsnummer   |
 | effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
 | resolve_taxable_benefits.expected.json.gz     | src/lib/salary/benefit-payments.ts#resolveTaxableBenefits    | api.salary.benefit_payments.resolve_taxable_benefits    |
+| salary_run_entry_lines.expected.json.gz       | parity:salary_entries_oracle.ts#salaryRunEntryLines          | api.salary.salary_entries.build_salary_run_entry_lines  |
 | ku10_xml.expected.json.gz                     | parity:salary_declarations_oracle.ts#ku10Xml (generateKU10Xml) | api.salary.ku10_generator.generate_ku10_xml           |
 | pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
 
@@ -255,8 +256,22 @@ def premium_cases(rng: random.Random, n: int) -> list[list[object]]:
   }
   holiday = {**night, "id": "rule-holiday", "item_type": "ob_holiday", "start_time": "00:00", "end_time": "00:00", "premium_percent": 100, "priority": 1}
   out: list[list[object]] = [
-    [{"employeeId": "emp-1", "baseHourlyRate": 200, "workedDays": [{"work_date": "2026-07-01", "hours": 8, "start_time": "22:00:00", "end_time": "06:00:00"}], "rules": [night]}],
-    [{"employeeId": "emp-1", "baseHourlyRate": 200, "workedDays": [{"work_date": "2026-06-19", "hours": 8, "start_time": "08:00", "end_time": "16:00"}], "rules": [night, holiday]}],
+    [
+      {
+        "employeeId": "emp-1",
+        "baseHourlyRate": 200,
+        "workedDays": [{"work_date": "2026-07-01", "hours": 8, "start_time": "22:00:00", "end_time": "06:00:00"}],
+        "rules": [night],
+      }
+    ],
+    [
+      {
+        "employeeId": "emp-1",
+        "baseHourlyRate": 200,
+        "workedDays": [{"work_date": "2026-06-19", "hours": 8, "start_time": "08:00", "end_time": "16:00"}],
+        "rules": [night, holiday],
+      }
+    ],
     [{"employeeId": "emp-1", "baseHourlyRate": 0, "workedDays": [{"work_date": "2026-06-19", "hours": 8}], "rules": [night]}],
     [{"employeeId": "emp-1", "baseHourlyRate": 200, "workedDays": [], "rules": [night]}],
     [{"employeeId": "emp-1", "baseHourlyRate": 200, "workedDays": [{"work_date": "2026-06-19", "hours": 8}], "rules": []}],
@@ -274,7 +289,9 @@ def pnr_corpus(rng: random.Random, n: int) -> list[str]:
   while len(out) < n:
     pick = rng.random()
     if pick < 0.5:
-      out.append(f"{rng.choice(['19', '20'])}{digits(rng, 2)}{rng.randint(1, 12):02d}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02d}{rng.choice(['-', '', '+'])}{digits(rng, 4)}")
+      out.append(
+        f"{rng.choice(['19', '20'])}{digits(rng, 2)}{rng.randint(1, 12):02d}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02d}{rng.choice(['-', '', '+'])}{digits(rng, 4)}"
+      )
     elif pick < 0.7:
       out.append(f"{digits(rng, 2)}{rng.randint(1, 12):02d}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02d}{rng.choice(['-', '', '+', ' '])}{digits(rng, 4)}")
     elif pick < 0.85:
@@ -287,7 +304,9 @@ def pnr_corpus(rng: random.Random, n: int) -> list[str]:
 def birth_corpus(rng: random.Random, n: int) -> list[str]:
   out = []
   while len(out) < n:
-    out.append(f"{rng.choice(['19', '20'])}{digits(rng, 2)}{rng.randint(1, 12):02d}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02d}{rng.choice(['-', ''])}{digits(rng, 4)}")
+    out.append(
+      f"{rng.choice(['19', '20'])}{digits(rng, 2)}{rng.randint(1, 12):02d}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02d}{rng.choice(['-', ''])}{digits(rng, 4)}"
+    )
   return out
 
 
@@ -326,7 +345,12 @@ ACCOUNTS = [
 def employee(rng: random.Random, i: int, payee: bool) -> dict[str, object]:
   clearing, account = rng.choice(ACCOUNTS[:8]) if rng.random() < 0.93 else rng.choice(ACCOUNTS)
   net = rng.choice([20000, 31250.5, 0.1, 0.2, 1.005, 2.675, 0, -100, 15333.33, 99999.995, rng.randint(1, 10**7) / 100])
-  out: dict[str, object] = {"name": rng.choice(NAMES) if rng.random() < 0.6 else f"Anställd {i}", "clearingNumber": clearing, "bankAccountNumber": account, "netSalary": net}
+  out: dict[str, object] = {
+    "name": rng.choice(NAMES) if rng.random() < 0.6 else f"Anställd {i}",
+    "clearingNumber": clearing,
+    "bankAccountNumber": account,
+    "netSalary": net,
+  }
   if payee:
     out["payeeNumber"] = i + 1 if rng.random() < 0.95 else rng.choice([0, -1, 100000, 1.5, 99999, 7])
   return out
@@ -432,10 +456,123 @@ def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
       if pick < 0.45:
         lines.append({"itemType": rng.choice(kinds), "amount": rng.choice([6664, 2480, 0.1, 0.2, 1.005, 0, -50, rng.randint(1, 10**6) / 100])})
       elif pick < 0.8:
-        lines.append({"itemType": "net_deduction_benefit_payment", "amount": rng.choice([-6664, -2000, -9000, -0.1, -1.005, 100, 0, -rng.randint(1, 10**6) / 100])})
+        lines.append(
+          {"itemType": "net_deduction_benefit_payment", "amount": rng.choice([-6664, -2000, -9000, -0.1, -1.005, 100, 0, -rng.randint(1, 10**6) / 100])}
+        )
       else:
         lines.append({"itemType": rng.choice(["gross_deduction_pension", "monthly_salary", "net_deduction_other"]), "amount": money(rng)})
     out.append([lines])
+  return out
+
+
+ENTRY_ITEM_TYPES = [
+  "monthly_salary",
+  "hourly_salary",
+  "overtime_50",
+  "ob_night",
+  "bonus",
+  "sick_day2_14",
+  "vacation",
+  "semesterersattning",
+  "gross_deduction_pension",
+  "gross_deduction_other",
+  "benefit_car",
+  "benefit_meals",
+  "net_deduction_union",
+  "net_deduction_advance",
+  "net_deduction_benefit_payment",
+  "expense_reimbursement",
+  "traktamente_taxfree",
+  "mileage_taxfree",
+  "oresavrundning",
+  "correction",
+  "other",
+]
+NET_DEDUCTION_TYPES = {"net_deduction_union", "net_deduction_advance", "net_deduction_benefit_payment", "net_deduction_other"}
+GROSS_DEDUCTION_TYPES = {"gross_deduction_pension", "gross_deduction_other", "sick_day2_14"}
+DIMENSION_BAGS: list[object] = [None, None, {}, {"1": "100"}, {"1": "200"}, {"1": "100", "6": "P1"}, {"6": "P1"}, {"1": ""}, {"1": "bad code with spaces"}]
+
+
+def entry_amount(rng: random.Random) -> object:
+  return rng.choice([0, 0.5, 0.01, 1.005, 2.675, 30000.99, 51158, 16073.84, 12268, -100, -1.005]) if rng.random() < 0.3 else rng.randint(1, 8_000_000) / 100
+
+
+def roster_row(rng: random.Random, i: int) -> dict[str, object]:
+  gross = rng.choice([51158, 30000.99, 25000, 0, 42000.5, rng.randint(0, 9_000_000) / 100])
+  tax = rng.choice([12268, 0, 6000.25, rng.randint(0, 3_000_000) / 100])
+  rate = rng.choice([0.3142, 0.1021, 0.2081, 0.3142, 0, 0.2632])
+  lines = []
+  for _ in range(rng.randint(0, 6)):
+    item = rng.choice(ENTRY_ITEM_TYPES)
+    amount = entry_amount(rng)
+    if item in NET_DEDUCTION_TYPES or item in GROSS_DEDUCTION_TYPES:
+      amount = -abs(amount) if isinstance(amount, float | int) else amount
+    lines.append(
+      {
+        "item_type": item,
+        "amount": amount,
+        "account_number": rng.choice([None, None, None, "7210", "7385", "2794", "7331"]),
+        "is_net_deduction": item in NET_DEDUCTION_TYPES,
+        "is_gross_deduction": item in GROSS_DEDUCTION_TYPES,
+      }
+    )
+  row: dict[str, object] = {
+    "employee_id": f"emp-{i}",
+    "gross_salary": gross,
+    "tax_withheld": tax,
+    "net_salary": rng.choice([38890, 24000.74, 0, rng.randint(0, 6_000_000) / 100]),
+    "avgifter_amount": rng.choice([16073.84, 0, 9426.31, rng.randint(0, 3_000_000) / 100]),
+    "avgifter_basis": rng.choice([gross, gross, 0, 51158, 30000.99]),
+    "avgifter_rate": rate,
+    "avgifter_category": rng.choice(["standard", "reduced_65plus", "youth", None, "vaxa_stod", "exempt"]),
+    "vacation_accrual": rng.choice([0, 0, 4093.12, 0.004, rng.randint(0, 800_000) / 100]),
+    "vacation_accrual_avgifter": rng.choice([0, 0, 1286.06, rng.randint(0, 300_000) / 100]),
+    "employee": {
+      "employment_type": rng.choice(["employee", "employee", "company_owner", "board_member", None]),
+      "default_dimensions": rng.choice(DIMENSION_BAGS),
+      "f_skatt_status": rng.choice([None, None, None, "f_skatt", "a_skatt"]),
+    },
+    "line_items": lines,
+  }
+  if rng.random() < 0.4:
+    # A consistent row (the calculation's own output): the öre-exact cost of its underlag, so the 2731/3740 split
+    # takes the declared path rather than the divergent-data fallback.
+    row["avgifter_basis"] = gross
+    row["avgifter_amount"] = round(gross * rate, 2)
+  if rng.random() < 0.15:
+    row["tax_withheld_override"] = rng.choice([12000, 0, 5000.5])
+  if rng.random() < 0.1:
+    row["avgifter_amount_override"] = rng.choice([16000, 0, 9999.99])
+  if rng.random() < 0.05:
+    row["avgifter_basis"] = UNDEFINED
+  return row
+
+
+def entry_line_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  while len(out) < n:
+    params = rng.choice(
+      [
+        {"slpRate": 0.2426, "avgifterTotal": 0.3142},
+        {"slpRate": 0.2426, "avgifterTotal": 0.3142, "avgifterYouthSalaryCap": 25000},
+        {"avgifterTotal": 0.3142},
+        None,
+      ]
+    )
+    run = {
+      "id": "run-1",
+      "period_year": 2026,
+      "period_month": rng.randint(1, 12),
+      "payment_date": "2026-07-25",
+      "voucher_series": "A",
+      "total_gross": 0,
+      "total_tax": 0,
+      "total_net": 0,
+      "total_avgifter": 0,
+      "total_vacation_accrual": 0,
+      "calculation_params": params,
+    }
+    out.append([run, [roster_row(rng, i) for i in range(rng.randint(1, 5))], rng.choice(["1930", "1930", "1931", "1940"])])
   return out
 
 
@@ -504,7 +641,9 @@ def main() -> None:
     record("src/lib/salary/payment/effective-net.ts", "effectiveNetPayout", nets, SALARY / "effective_net_payout.expected.json.gz", t)
     tx_ids = [[m, i] for m in ("ACCOUNTED-5560000000-2026-04", "X" * 40, "", "A") for i in (0, 1, 9, 99, 9999, 10000)]
     record("src/lib/salary/payment/pain001-generator.ts", "pain001TransactionId", tx_ids, SALARY / "pain001_transaction_id.expected.json.gz", t)
-    record("src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t)
+    record(
+      "src/lib/salary/benefit-payments.ts", "resolveTaxableBenefits", benefit_line_cases(rng, 1_500), SALARY / "resolve_taxable_benefits.expected.json.gz", t
+    )
     record("parity:salary_declarations_oracle.ts", "ku10Xml", ku10_cases(rng, 400), SALARY / "ku10_xml.expected.json.gz", t)
     employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
     record(
@@ -514,6 +653,14 @@ def main() -> None:
       SALARY / "get_line_item_account.expected.json.gz",
       t,
     )
+    # Fixtures added after the first recording draw from their own seeded stream, so adding one never reshuffles
+    # the inputs (and so the bytes) of the fixtures above.
+    record_booking(t)
+
+
+def record_booking(t: Path) -> None:
+  rng = random.Random(f"{SEED}:booking")
+  record("parity:salary_entries_oracle.ts", "salaryRunEntryLines", entry_line_cases(rng, 1_000), SALARY / "salary_run_entry_lines.expected.json.gz", t)
 
 
 if __name__ == "__main__":
