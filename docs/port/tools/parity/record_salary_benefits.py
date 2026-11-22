@@ -49,7 +49,12 @@ def config(rng: random.Random) -> dict[str, object]:
 
 def car_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
-  fixed = [(350000, 3600, False, None, False), (500000, 360, True, "electric", False), (400000, 3600, True, "electric", False), (350000, 3600, False, None, True)]
+  fixed = [
+    (350000, 3600, False, None, False),
+    (500000, 360, True, "electric", False),
+    (400000, 3600, True, "electric", False),
+    (350000, 3600, False, None, True),
+  ]
   for price, tax, env, kind, high in fixed:
     params: dict[str, object] = {"nybilspris": price, "fordonsskatt": tax, "isEnvironmental": env, "highMileage": high}
     if kind:

@@ -145,7 +145,12 @@ class TestIndividuppgift:
 
   def test_wraps_betalningsmottagar_id_in_iugroup_and_idchoice(self) -> None:
     out = xml()
-    for tag in ("<gem:BetalningsmottagareIUGROUP>", "<gem:BetalningsmottagareIDChoice>", "</gem:BetalningsmottagareIDChoice>", "</gem:BetalningsmottagareIUGROUP>"):
+    for tag in (
+      "<gem:BetalningsmottagareIUGROUP>",
+      "<gem:BetalningsmottagareIDChoice>",
+      "</gem:BetalningsmottagareIDChoice>",
+      "</gem:BetalningsmottagareIUGROUP>",
+    ):
       assert tag in out
     assert re.search(r"<gem:BetalningsmottagareIUGROUP>\s*<gem:BetalningsmottagareIDChoice>\s*<gem:BetalningsmottagarId", out)
 

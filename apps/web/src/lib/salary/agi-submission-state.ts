@@ -137,7 +137,9 @@ export function resolveRunAgiSubmission(
   // neither has nothing to contradict ownership.
   if (submission.status === "signed" && submittedAt !== null) {
     const signeradTid = epoch(submission.signeradTid ?? submission.submittedAt);
-    return signeradTid === null || signeradTid === submittedAt ? submission : null;
+    return signeradTid === null || signeradTid === submittedAt
+      ? submission
+      : null;
   }
 
   // A filed run is terminal: any in-flight underlag for the period belongs to

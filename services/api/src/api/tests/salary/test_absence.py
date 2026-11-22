@@ -13,14 +13,7 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
-from api.salary.absence import (
-  ABSENCE_RANGE_MAX_DAYS,
-  delete_absence_range,
-  expand_date_range,
-  list_absence_days,
-  upsert_absence_day,
-  upsert_absence_range,
-)
+from api.salary.absence import ABSENCE_RANGE_MAX_DAYS, delete_absence_range, expand_date_range, list_absence_days, upsert_absence_day, upsert_absence_range
 from api.tests.salary.conftest import count, insert_employee, insert_run, refuse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -171,9 +164,7 @@ class TestUpsertAbsenceDay:
   async def test_replaces_the_date_type_row_via_an_atomic_upsert(self, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await insert_employee(session, company, user.id)
     await absence_day(session, company, eid, "2026-03-02")
-    result = await upsert_absence_day(
-      session, company_id=company, employee_id=str(eid), day={"absence_date": "2026-03-02", "absence_type": "sick", "hours": 4}
-    )
+    result = await upsert_absence_day(session, company_id=company, employee_id=str(eid), day={"absence_date": "2026-03-02", "absence_type": "sick", "hours": 4})
     assert result["ok"] is True
     assert result["data"]["absence_date"] == "2026-03-02"
     assert result["data"]["hours"] == 4
@@ -182,9 +173,7 @@ class TestUpsertAbsenceDay:
   async def test_refuses_a_single_day_a_calculated_run_has_already_read(self, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await insert_employee(session, company, user.id)
     run_id = await review_run_march(session, company, user)
-    result = await upsert_absence_day(
-      session, company_id=company, employee_id=str(eid), day={"absence_date": "2026-03-02", "absence_type": "sick", "hours": 8}
-    )
+    result = await upsert_absence_day(session, company_id=company, employee_id=str(eid), day={"absence_date": "2026-03-02", "absence_type": "sick", "hours": 8})
     assert (result["ok"], result["code"]) == (False, "SALARY_REGISTER_DATES_LOCKED_BY_RUN")
     assert (result["details"]["salary_run_id"], result["details"]["locked_dates"]) == (str(run_id), ["2026-03-02"])
     assert await absence_rows(session, eid) == 0

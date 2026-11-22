@@ -78,9 +78,7 @@ class TestLookup:
   async def test_looks_the_amount_up_in_the_fallback_when_skatteverket_is_down(self, client: httpx.AsyncClient, company: Any) -> None:
     res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "column": "1", "income": "30000"})
     assert res.status_code == 200
-    assert res.json() == {
-      "data": {"year": 2026, "tableNumber": 33, "column": 1, "income": 30000, "taxAmount": 5878, "source": "local_fallback"}
-    }
+    assert res.json() == {"data": {"year": 2026, "tableNumber": 33, "column": 1, "income": 30000, "taxAmount": 5878, "source": "local_fallback"}}
 
   async def test_names_the_api_as_the_source_when_it_answered(self, client: httpx.AsyncClient, company: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     async def from_api(table_number: int, column: int, income: float, year: int) -> dict[str, Any]:

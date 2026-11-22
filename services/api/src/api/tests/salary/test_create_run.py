@@ -119,7 +119,9 @@ class TestSeededBaseLines:
 
   async def test_seeds_the_degree_adjusted_monthly_pay_and_an_hourly_zero_line(self, session: AsyncSession, user: User, company: UUID) -> None:
     part_time = await monthly_employee(session, company, user, monthly_salary=40000, employment_degree=50)
-    owner = await insert_employee(session, company, user.id, personnummer="199001011002", salary_type="hourly", hourly_rate=200, employment_type="company_owner")
+    owner = await insert_employee(
+      session, company, user.id, personnummer="199001011002", salary_type="hourly", hourly_rate=200, employment_type="company_owner"
+    )
     await insert_employee(session, company, user.id, personnummer="199001011003", is_active=False)
     result = await create_salary_run_with_employees(session, company, user.id, period_year=2026, period_month=7, payment_date="2026-07-25")
     assert result.employee_count == 2

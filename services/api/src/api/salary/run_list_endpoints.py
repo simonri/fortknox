@@ -149,7 +149,7 @@ async def create_run_route(request: Request, ctx: RouteContext) -> Response:
       if existing_id:
         details |= {"existingId": existing_id, "existingStatus": getattr(exists, "existing_status", None)}
       return error_response_from_code("CONFLICT", ctx.log, request_id=ctx.request_id, details=details)
-    ctx.log.error("salary run create failed", error=str(err))
+    ctx.log.exception("salary run create failed", error=str(err))
     return error_response_from_code(
       "SALARY_RUN_CREATE_FAILED", ctx.log, request_id=ctx.request_id, details={"reason": get_error_message(err, context="salary")}
     )
@@ -167,9 +167,7 @@ async def create_run_route(request: Request, ctx: RouteContext) -> Response:
 
   await event_bus.emit(
     event(
-      SalaryRunCreated(
-        salary_run_id=run["id"], period_year=period_year, period_month=period_month, user_id=str(ctx.user.id), company_id=str(ctx.company_id)
-      )
+      SalaryRunCreated(salary_run_id=run["id"], period_year=period_year, period_month=period_month, user_id=str(ctx.user.id), company_id=str(ctx.company_id))
     ),
     session=ctx.session,
   )

@@ -152,7 +152,7 @@ purchasing.web.02,purchasing,web,3,8,3250,src/app/(dashboard)/supplier-invoices/
 purchasing.web.03,purchasing,web,3,4,3439,src/components/inbox/TransactionMatchPicker.tsx,src/components/supplier-invoices/NewSupplierInvoiceForm.tsx,todo,
 purchasing.web.04,purchasing,web,3,8,1981,src/components/supplier-invoices/PaymentFileDialog.tsx,src/extensions/general/invoice-inbox/lib/email-body-underlag.tsx,todo,
 salary.api.01,salary,api,3,36,3478,src/app/api/payslip/[token]/pdf/route.ts,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,done,"all 36 rows closed; the calculate route ported with run-calculation, calculation-engine, calculation-policy, tax-tables(+fallback), absence-calculator, derive-absence-line-items and calendar-leave early"
-salary.api.02,salary,api,3,14,3424,src/app/api/salary/runs/route.ts,src/lib/salary/benefits.ts,todo,
+salary.api.02,salary,api,3,14,3424,src/app/api/salary/runs/route.ts,src/lib/salary/benefits.ts,done,all 29 rows closed; create-run and next-run-period ported early with their tests; benefit parity fixtures recorded by docs/port/tools/parity/record_salary_benefits.py
 salary.api.03,salary,api,3,9,3096,src/lib/salary/book-run.ts,src/lib/salary/declared-avgifter.ts,todo,
 salary.api.04,salary,api,3,14,3478,src/lib/salary/derive-absence-line-items.ts,src/lib/salary/lonevaxling.ts,todo,
 salary.api.05,salary,api,3,18,3398,src/lib/salary/manual-payslip-lines.ts,src/lib/salary/payslip-zip-report.ts,todo,
