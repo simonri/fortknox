@@ -4676,18 +4676,18 @@ src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,api,1477,invoicing,i
 src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,api,641,bookkeeping,invoicing.api.14,todo,"blocked by open stub api.invoices.service.link_invoice_to_voucher (invoicing, not on master) and api.supplier_invoices.service.link_supplier_invoice_to_voucher (purchasing): every case calls the link_invoice_voucher / link_invoice_to_voucher / link_supplier_invoice_to_voucher RPCs (chunk invoicing.api.14, RULINGS 14)"
 src/lib/invoices/__tests__/voucher-matching.test.ts,test,api,868,invoicing,invoicing.api.14,todo,
 src/lib/invoices/already-explained-guard.ts,lib,api,302,invoicing,invoicing.api.02,todo,
-src/lib/invoices/amount-due.ts,lib,api,84,invoicing,invoicing.api.02,todo,
+src/lib/invoices/amount-due.ts,lib,api,84,invoicing,invoicing.api.02,done,services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01)
 src/lib/invoices/apply-invoice-payment.ts,lib,api,199,invoicing,invoicing.api.02,done,services/api/src/api/invoices/apply_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/apply-recurring-schedule-update.ts,lib,api,360,invoicing,invoicing.api.03,todo,
 src/lib/invoices/apply-supplier-payment.ts,lib,api,426,invoicing,invoicing.api.03,todo,
 src/lib/invoices/attach-settlement-voucher.ts,lib,api,398,invoicing,invoicing.api.03,todo,
 src/lib/invoices/backfill-invoice-payment-rows.ts,lib,api,210,invoicing,invoicing.api.03,todo,
-src/lib/invoices/bank-payment-qr.ts,lib,api,203,invoicing,invoicing.api.03,todo,
+src/lib/invoices/bank-payment-qr.ts,lib,api,203,invoicing,invoicing.api.03,done,services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01)
 src/lib/invoices/batch-allocation-preview.ts,lib,api,223,invoicing,invoicing.api.03,todo,
 src/lib/invoices/batch-cash-method-guard.ts,lib,api,118,invoicing,invoicing.api.03,todo,
 src/lib/invoices/book-invoice-deferred.ts,lib,api,188,invoicing,invoicing.api.03,todo,
 src/lib/invoices/book-service.ts,lib,api,432,invoicing,invoicing.api.03,todo,
-src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,todo,
+src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note-item.ts,lib,api,38,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
 src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,done,services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01)
@@ -4698,7 +4698,7 @@ src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04
 src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,todo,
 src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
 src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,todo,
-src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,todo,
+src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01)
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,todo,
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
@@ -4740,7 +4740,7 @@ src/lib/invoices/editor/voucher-preview.ts,lib,api,141,invoicing,invoicing.api.0
 src/lib/invoices/editor-payload.ts,lib,api,175,invoicing,invoicing.api.05,todo,
 src/lib/invoices/email-recipients.ts,lib,api,183,invoicing,invoicing.api.06,done,services/api/src/api/invoices/email_recipients.py (ported early by invoicing.api.01)
 src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
-src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,todo,
+src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
 src/lib/invoices/gron-teknik-claim.ts,lib,api,277,invoicing,invoicing.api.06,todo,
 src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-deliveries.ts,lib,api,264,invoicing,invoicing.api.06,todo,
@@ -4771,21 +4771,21 @@ src/lib/invoices/ocr-reference.ts,lib,api,40,invoicing,invoicing.api.07,done,"se
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
 src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-accounts.ts,lib,api,263,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_accounts.py (ported early by invoicing.api.01)
-src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,todo,
+src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,todo,
-src/lib/invoices/payment-qr.ts,lib,api,282,invoicing,invoicing.api.07,todo,
+src/lib/invoices/payment-qr.ts,lib,api,282,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_qr.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-rows.ts,lib,api,223,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_rows.py (ported early by invoicing.api.01; OCR via api.payment_files.service stub)
-src/lib/invoices/pdf/format.ts,lib,api,35,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf/geometry.ts,lib,api,82,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf/labels.ts,lib,api,210,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf/payment-area.ts,lib,api,292,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf/styles.ts,lib,api,697,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf/text-fit.ts,lib,api,199,invoicing,invoicing.api.08,todo,
-src/lib/invoices/pdf-filename.ts,lib,api,99,invoicing,invoicing.api.07,todo,
-src/lib/invoices/pdf-fonts.ts,lib,api,220,invoicing,invoicing.api.07,todo,
-src/lib/invoices/pdf-glyph-widths.ts,lib,api,41,invoicing,invoicing.api.07,todo,
-src/lib/invoices/pdf-render-helpers.ts,lib,api,255,invoicing,invoicing.api.07,todo,
-src/lib/invoices/pdf-template.tsx,lib,api,942,invoicing,invoicing.api.08,todo,
+src/lib/invoices/pdf/format.ts,lib,api,35,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf/geometry.ts,lib,api,82,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf/labels.ts,lib,api,210,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf/payment-area.ts,lib,api,292,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_payment_area.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf/styles.ts,lib,api,697,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (branding) and templates/invoice_pdf.html (the stylesheet) (ported early by invoicing.api.01)
+src/lib/invoices/pdf/text-fit.ts,lib,api,199,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf-filename.ts,lib,api,99,invoicing,invoicing.api.07,done,services/api/src/api/invoices/pdf_filename.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf-fonts.ts,lib,api,220,invoicing,invoicing.api.07,done,services/api/src/api/invoices/pdf_render_helpers.py prepare_invoice_font (ported early by invoicing.api.01)
+src/lib/invoices/pdf-glyph-widths.ts,lib,api,41,invoicing,invoicing.api.07,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
+src/lib/invoices/pdf-render-helpers.ts,lib,api,255,invoicing,invoicing.api.07,done,services/api/src/api/invoices/pdf_render_helpers.py (Pillow for sharp; ported early by invoicing.api.01)
+src/lib/invoices/pdf-template.tsx,lib,api,942,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_template.py + templates/invoice_pdf.html (WeasyPrint; text parity tests/parity/invoicing/test_parity_invoice_pdf.py) (ported early by invoicing.api.01)
 src/lib/invoices/peppol-access.ts,lib,api,183,invoicing,invoicing.api.08,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-bis-billing.ts,lib,api,744,invoicing,invoicing.api.08,done,services/api/src/api/invoices/peppol_bis_billing.py (ported early by invoicing.api.01; byte-exact UBL: tests/parity/invoicing peppol_bis_billing
 src/lib/invoices/peppol-delivery-sync.ts,lib,api,168,invoicing,invoicing.api.09,todo,
@@ -4810,7 +4810,7 @@ src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.
 src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,todo,
 src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,todo,
 src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,todo,
-src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,todo,
+src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-file.ts,lib,api,676,invoicing,invoicing.api.11,todo,
@@ -4829,7 +4829,7 @@ src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,todo,
 src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01)
 src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,todo,
-src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,todo,
+src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,todo,
 src/lib/invoices/supplier-settlement-side.ts,lib,api,88,invoicing,invoicing.api.12,todo,
@@ -4840,7 +4840,7 @@ src/lib/invoices/transports/__tests__/index.test.ts,test,api,51,invoicing,invoic
 src/lib/invoices/transports/connector.ts,lib,api,286,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/index.ts,lib,api,83,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,todo,
-src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,todo,
+src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,done,services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,todo,
 src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
 src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)

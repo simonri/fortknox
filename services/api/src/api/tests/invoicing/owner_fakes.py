@@ -43,7 +43,21 @@ def is_eu_goods_destination(code: str) -> bool:
   return parties_fakes._is_eu_vat_area_country(code) or code == "XI"
 
 
+_COUNTRY_NAMES = {code: (name, name_en) for code, name, name_en, *_ in [*parties_fakes.EU_COUNTRIES, *parties_fakes.NON_EU_COUNTRIES]}
+
+
+def get_country_name(code: str | None, locale: str = "sv") -> str:
+  if not code:
+    return ""
+  normalized = normalize_country_code(code)
+  names = _COUNTRY_NAMES.get(normalized) if normalized else None
+  if names is None:
+    return normalized if normalized is not None else code
+  return names[1] if locale == "en" else names[0]
+
+
 FAKES = {
+  "get_country_name": get_country_name,
   "normalize_country_code": normalize_country_code,
   "is_assigned_country_code": is_assigned_country_code,
   "country_permits_reverse_charge": country_permits_reverse_charge,
@@ -131,7 +145,25 @@ def validate_ocr_reference(ocr: str) -> bool:
   return luhn_validate(ocr)
 
 
+def format_bankgiro_number(value: str) -> str:
+  digits = re.sub(r"[-\s]", "", value)
+  if len(digits) == 7:
+    return digits[:3] + "-" + digits[3:]
+  if len(digits) == 8:
+    return digits[:4] + "-" + digits[4:]
+  return value
+
+
+def format_plusgiro_number(value: str) -> str:
+  digits = re.sub(r"[-\s]", "", value)
+  if len(digits) < 2 or len(digits) > 8:
+    return value
+  return digits[:-1] + "-" + digits[-1:]
+
+
 LUHN_FAKES = {
+  "format_bankgiro_number": format_bankgiro_number,
+  "format_plusgiro_number": format_plusgiro_number,
   "generate_ocr_reference": generate_ocr_reference,
   "validate_ocr_reference": validate_ocr_reference,
   "luhn_validate": luhn_validate,

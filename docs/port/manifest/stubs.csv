@@ -556,6 +556,9 @@ api.payment_files.service.validate_ocr_reference,purchasing,invoicing.api.01,src
 api.peppol.service.stage_peppol_delivery_as_actor,peppol,invoicing.api.01,function:stage_peppol_delivery_as_actor (with stage_peppol_delivery; lib/invoices/peppol-delivery.ts; POST /invoices/{id}/peppol),todo,
 api.supplier_invoices.service.is_valid_iban,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidIban (lib/invoices/peppol-bis-billing.ts),todo,
 api.supplier_invoices.service.is_valid_bic,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidBic (lib/invoices/peppol-bis-billing.ts),todo,
+api.payment_files.service.format_bankgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatBankgiroNumber (lib/invoices/bank-payment-qr.ts),todo,
+api.payment_files.service.format_plusgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatPlusgiroNumber (lib/invoices/bank-payment-qr.ts),todo,
+api.vat.service.get_country_name,vat,invoicing.api.01,src/lib/vat/country-codes.ts:getCountryName (lib/invoices/pdf-template.tsx),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
@@ -808,8 +811,8 @@ api.bookkeeping.service.fetch_entry_lines,bookkeeping,tenancy.api.01,src/lib/boo
 api.bookkeeping.service.detect_file_magic,bookkeeping,tenancy.api.01,src/lib/core/documents/document-service.ts:detectFileMagic,done,ported: services/api/src/api/bookkeeping/document_content.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.sync_system_packs,bookkeeping,tenancy.api.01,src/lib/packs/sync.ts:syncSystemPacks (with the PackSyncResult dataclass),done,ported: services/api/src/api/bookkeeping/packs.py with PackSyncResult (re-exported from api.bookkeeping.service)
 api.invoices.service.LOGO_UPLOAD_MAX_BYTES,invoicing,tenancy.api.01,"src/lib/invoices/branding-constants.ts:LOGO_UPLOAD_MAX_MB/LOGO_UPLOAD_MAX_BYTES/INVOICE_FONT_UPLOAD_MAX_MB/INVOICE_FONT_UPLOAD_MAX_BYTES (value stubs, pinned by tests/tenancy/test_owner_value_stubs.py)",todo,
-api.invoices.service.detect_invoice_font_file_format,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat,todo,
-api.invoices.service.get_invoice_font_content_type,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:getInvoiceFontContentType,todo,
+api.invoices.service.detect_invoice_font_file_format,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat,done,ported by invoicing.api.01 (font-files.ts)
+api.invoices.service.get_invoice_font_content_type,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:getInvoiceFontContentType,done,ported by invoicing.api.01 (font-files.ts)
 api.invoices.service.peppol_access_request_schema,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema,todo,
 api.invoices.service.request_peppol_access_for_company,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany (with the PeppolOperationContext and OperationOutcome dataclasses),todo,
 api.invoices.service.get_peppol_registration_status,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus,todo,

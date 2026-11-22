@@ -222,12 +222,28 @@ type InvoiceFontFileFormat = Literal["ttf", "woff"]
 
 
 def detect_invoice_font_file_format(content: bytes) -> InvoiceFontFileFormat | None:
-  """'ttf' or 'woff' by the file's signature, else None."""
-  raise PortStub("src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat")
+  """'ttf' or 'woff' by the file's signature, else None (src/lib/invoices/font-files.ts, ported early by
+  invoicing.api.01)."""
+  if len(content) < 4:
+    return None
+  if content[:4] == b"\x00\x01\x00\x00":
+    return "ttf"
+  signature = content[:4].decode("latin-1")
+  if signature == "true":
+    return "ttf"
+  if signature == "wOFF":
+    return "woff"
+  return None
 
 
 def get_invoice_font_content_type(file_format: InvoiceFontFileFormat) -> str:
-  raise PortStub("src/lib/invoices/font-files.ts:getInvoiceFontContentType")
+  return "font/ttf" if file_format == "ttf" else "font/woff"
+
+
+def to_invoice_font_data_url(content: bytes, file_format: InvoiceFontFileFormat) -> str:
+  import base64
+
+  return f"data:{get_invoice_font_content_type(file_format)};base64,{base64.b64encode(content).decode()}"
 
 
 @dataclass(frozen=True, slots=True)

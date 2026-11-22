@@ -101,6 +101,12 @@ def normalize_country_code(raw: str | None) -> str | None:
   raise PortStub("src/lib/vat/country-codes.ts:normalizeCountryCode")
 
 
+def get_country_name(code: str | None, locale: str = "sv") -> str:
+  """The country's name in `locale` ('' for no code; the normalised code, else the raw value, when unknown). Stub
+  (PLAN 4.10), needed by invoicing.api.01 (lib/invoices/pdf-template.tsx)."""
+  raise PortStub("src/lib/vat/country-codes.ts:getCountryName")
+
+
 def default_country_for_party(party_type: str, vat_number: str | None = None) -> str | None:
   raise PortStub("src/lib/vat/country-codes.ts:defaultCountryForParty")
 

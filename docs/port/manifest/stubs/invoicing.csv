@@ -13,3 +13,6 @@ api.payment_files.service.validate_ocr_reference,purchasing,invoicing.api.01,src
 api.peppol.service.stage_peppol_delivery_as_actor,peppol,invoicing.api.01,function:stage_peppol_delivery_as_actor (with stage_peppol_delivery; lib/invoices/peppol-delivery.ts; POST /invoices/{id}/peppol)
 api.supplier_invoices.service.is_valid_iban,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidIban (lib/invoices/peppol-bis-billing.ts)
 api.supplier_invoices.service.is_valid_bic,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidBic (lib/invoices/peppol-bis-billing.ts)
+api.payment_files.service.format_bankgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatBankgiroNumber (lib/invoices/bank-payment-qr.ts)
+api.payment_files.service.format_plusgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatPlusgiroNumber (lib/invoices/bank-payment-qr.ts)
+api.vat.service.get_country_name,vat,invoicing.api.01,src/lib/vat/country-codes.ts:getCountryName (lib/invoices/pdf-template.tsx)

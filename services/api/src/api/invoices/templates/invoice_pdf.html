@@ -1,0 +1,277 @@
+{#- The invoice PDF (port of src/lib/invoices/pdf-template.tsx with pdf/styles.ts). Every value comes from
+    api.invoices.pdf_template.invoice_pdf_view as `v`; this file only lays it out. -#}
+{% extends "pdf/base.html" %}
+{% set g = v.geometry %}
+{% set c = v.colors %}
+{% set b = v.branding %}
+{% block style %}
+{% if v.custom_font %}
+@font-face { font-family: "{{ v.custom_font.family }}"; src: url("{{ v.custom_font.src }}"); }
+{% endif %}
+@page {
+  size: A4;
+  margin: {{ g.padding_top }}pt {{ g.margin }}pt {{ g.padding_bottom }}pt {{ g.margin }}pt;
+  @top-center { content: element(runningHeader); vertical-align: top; padding-top: {{ g.margin }}pt; width: 100%; }
+  @bottom-center { content: element(footer); vertical-align: bottom; padding-bottom: {{ g.footer_bottom }}pt; width: 100%; }
+}
+@page :first { @top-center { content: none; } }
+html { font-family: {{ v.font_stack | safe }}; font-size: 9pt; line-height: {{ v.line_pitch }}; color: {{ c.ink }}; }
+.nowrap { white-space: nowrap; }
+body { margin: 0; }
+p, div { margin: 0; }
+.running-header { position: running(runningHeader); display: flex; padding-bottom: 5pt; border-bottom: 0.5pt solid {{ c.hairline }}; font-size: 7.5pt; color: {{ b.accent_color }}; }
+.running-header .text { flex: 1; padding-right: 12pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.running-header .page::after, .footer .page::after { content: "{{ v.page_word }} " counter(page) " {{ v.of_word }} " counter(pages); }
+.footer { position: running(footer); padding-top: 8pt; border-top: 0.5pt solid {{ c.hairline }}; }
+.footer .note { font-size: 7pt; color: {{ b.accent_color }}; margin-bottom: 2pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.footer .row { display: flex; align-items: flex-start; }
+.footer .statutory { flex: 1; padding-right: 12pt; font-size: 7pt; color: {{ b.accent_color }}; }
+.footer .page { width: 50pt; font-size: 7pt; color: {{ b.accent_color }}; text-align: right; }
+
+.band { margin-top: -{{ g.running_header }}pt; margin-bottom: 22pt; position: relative; page-break-inside: avoid; }
+.band-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.logo-slot { height: {{ g.logo_height }}pt; width: {{ g.logo_width }}pt; }
+.logo-slot img { width: {{ g.logo_width }}pt; height: {{ g.logo_height }}pt; object-fit: contain; object-position: left top; }
+.slot-name { font-size: 15pt; font-weight: bold; }
+.title-block { text-align: right; max-width: 270pt; }
+.title { font-size: 22pt; font-weight: bold; color: {{ b.primary_color }}; letter-spacing: 0.3pt; }
+.title-number { margin-top: 4pt; font-size: 9.5pt; color: {{ b.accent_color }}; }
+.header-text { margin-top: 4pt; max-width: {{ g.header_text_max }}pt; font-size: 8.5pt; color: {{ b.accent_color }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { display: flex; margin-top: 16pt; }
+.meta-col { flex: 1; padding-right: 16pt; }
+.meta-col.last { padding-right: 0; }
+.meta-item { margin-bottom: 6pt; }
+.meta-label { font-size: 7.5pt; color: {{ b.accent_color }}; margin-bottom: 1.5pt; }
+.meta-value, .meta-name { font-weight: bold; }
+.meta-reference { margin-top: 5pt; }
+.muted { color: {{ b.accent_color }}; }
+.meta-small { font-size: 8pt; }
+.stamp-frame { position: absolute; top: {{ g.stamp_top }}pt; right: 2pt; }
+.stamp { transform: rotate({{ v.watermark.stamp_rotation }}deg); border: 1.5pt solid; border-radius: 4pt; padding: 3pt 8pt; opacity: 0.9; font-size: 11.5pt; font-weight: bold; letter-spacing: 1pt; }
+.stamp.paid { border-color: {{ c.paid }}; color: {{ c.paid }}; }
+.stamp.void { border-color: {{ c.void }}; color: {{ c.void }}; }
+
+table.rows { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_color }}; text-transform: uppercase; letter-spacing: 0.6pt; text-align: left; padding: 0 0 5pt 0; border-bottom: 0.75pt solid {{ c.ink }}; }
+table.rows td { padding: 5pt 0; border-bottom: 0.5pt solid {{ c.hairline }}; vertical-align: top; }
+table.rows .num { text-align: right; }
+table.rows .desc { padding-right: 8pt; }
+table.rows tr.keep { page-break-inside: avoid; }
+.text-row { font-style: italic; white-space: pre-wrap; }
+.row-subline { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 1pt; }
+.note-box { margin-top: 12pt; padding: 10pt; background: {{ c.surface }}; border-radius: 3pt; }
+.note-box.keep, .note-box .keep { page-break-inside: avoid; }
+.note-text { font-size: 9pt; white-space: pre-wrap; }
+
+.totals-block { margin-top: 16pt; }
+.totals-block.keep, .keep-block { page-break-inside: avoid; }
+.after-deduction { margin-top: 14pt; }
+.totals { margin-left: auto; width: 250pt; }
+.total-row { display: flex; padding: 1.5pt 0; }
+.total-label { flex: 1; padding-right: 12pt; color: {{ b.accent_color }}; }
+.total-value { text-align: right; }
+.total-small { font-size: 8pt; color: {{ b.accent_color }}; }
+.grand-total { display: flex; margin-top: 5pt; padding-top: 6pt; border-top: 0.75pt solid {{ c.ink }}; font-size: 11pt; font-weight: bold; }
+.grand-total .label { flex: 1; padding-right: 12pt; }
+.sek-rows { margin-top: 4pt; }
+.notice-slot { margin-top: 14pt; padding: 8pt 10pt; border: 0.75pt solid {{ c.outline }}; border-radius: 3pt; page-break-inside: avoid; }
+.notice-text { font-size: 8.5pt; }
+.notice-text + .notice-text { margin-top: 3pt; }
+.deduction-box { margin-top: 14pt; padding: 10pt; border: 0.75pt solid {{ c.outline }}; border-radius: 3pt; }
+.deduction-title { font-size: 7.5pt; font-weight: bold; margin-bottom: 6pt; text-transform: uppercase; letter-spacing: 0.6pt; }
+.deduction-row { display: flex; margin-bottom: 2pt; font-size: 8.5pt; }
+.deduction-label { width: 140pt; color: {{ b.accent_color }}; }
+.deduction-value { flex: 1; }
+.deduction-line { font-size: 8.5pt; margin-top: 3pt; }
+.deduction-notice { font-size: 7.5pt; margin-top: 6pt; color: {{ b.accent_color }}; font-style: italic; }
+.fine-print { margin-top: 12pt; }
+.fine-print-text { font-size: 8pt; color: {{ b.accent_color }}; margin-bottom: 2pt; }
+
+.payment-area { margin-top: {{ g.payment_area_gap }}pt; display: flex; height: {{ g.payment_area_height }}pt; box-sizing: border-box; padding: 14pt; background: {{ c.surface }}; border-radius: 4pt; }
+.payment-spacer { height: {{ g.payment_area_height + g.payment_area_gap }}pt; }
+.area-left { width: 132pt; padding-right: 12pt; }
+.area-kicker { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8pt; margin-bottom: 9pt; }
+.area-label { font-size: 7.5pt; color: {{ b.accent_color }}; }
+.area-amount { font-size: 17pt; font-weight: bold; margin-top: 1pt; }
+.area-quiet { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 1pt; }
+.area-detail { margin-top: 10pt; }
+.area-detail-value { font-size: 9.5pt; font-weight: bold; margin-top: 1pt; }
+.area-middle { flex: 1; padding-top: 8pt; padding-right: 14pt; }
+.area-row { display: flex; padding: 2.5pt 0; border-bottom: 0.5pt solid {{ c.outline }}; font-size: 8.5pt; }
+.area-row-label { width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
+.area-row-value { flex: 1; text-align: right; color: {{ c.ink }}; text-decoration: none; }
+.area-row-value.strong { font-weight: bold; }
+.area-status-headline { font-size: 10pt; font-weight: bold; }
+.area-status-text { font-size: 8pt; color: {{ b.accent_color }}; margin-top: 4pt; }
+.area-slot { width: {{ g.qr }}pt; }
+.qr-box { width: {{ g.qr }}pt; height: {{ g.qr }}pt; display: block; }
+.qr-caption { margin-top: 3pt; font-size: 7pt; color: {{ b.accent_color }}; text-align: center; }
+.paid-marker { width: {{ g.qr }}pt; height: {{ g.qr }}pt; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.paid-marker-title { font-size: 11pt; font-weight: bold; color: {{ c.paid }}; }
+.paid-marker-date { font-size: 9pt; color: {{ c.paid }}; margin-top: 2pt; }
+.paid-marker-amount { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 5pt; }
+
+.draft-watermark { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+.draft-watermark span { display: block; transform: rotate({{ v.watermark.rotation }}deg); opacity: {{ v.watermark.opacity }}; padding: 24pt; font-size: {{ v.watermark.size }}pt; font-weight: bold; color: {{ v.watermark.color }}; letter-spacing: 6pt; }
+{% endblock %}
+{% block body %}
+<div class="running-header"><div class="text">{{ v.running_header }}</div><div class="page"></div></div>
+<div class="footer">
+  {% if v.footer_text %}<div class="note">{{ v.footer_text }}</div>{% endif %}
+  <div class="row"><div class="statutory">{% for part in v.statutory_line %}{% if not loop.first %} · {% endif %}<span class="nowrap">{{ part }}</span>{% endfor %}</div><div class="page"></div></div>
+</div>
+
+<div class="band">
+  <div class="band-top">
+    <div class="logo-slot">
+      {% if v.logo_url %}<img src="{{ v.logo_url }}" alt="">{% else %}<div class="slot-name">{{ v.company_name or "" }}</div>{% endif %}
+    </div>
+    <div class="title-block">
+      <div class="title">{{ v.title }}</div>
+      <div class="title-number">{{ v.number_line }}</div>
+    </div>
+  </div>
+  {% if v.header_text %}<div class="header-text">{{ v.header_text }}</div>{% endif %}
+  <div class="meta">
+    <div class="meta-col">
+      {% for label, value in v.meta_facts %}
+      <div class="meta-item"><div class="meta-label">{{ label }}</div><div class="meta-value">{{ value }}</div></div>
+      {% endfor %}
+      {% if v.credit_ref %}<div class="meta-small">{{ v.credit_ref }}</div>{% endif %}
+    </div>
+    <div class="meta-col">
+      <div class="meta-label">{{ v.from_heading }}</div>
+      <div class="meta-name">{{ v.company_name or "" }}</div>
+      {% for line in v.seller_lines %}<div>{{ line }}</div>{% endfor %}
+      {% if v.seller_email %}<div>{{ v.seller_email }}</div>{% endif %}
+      {% if v.our_reference %}<div class="meta-reference"><span class="muted">{{ v.our_reference[0] }}</span> {{ v.our_reference[1] }}</div>{% endif %}
+    </div>
+    <div class="meta-col last">
+      <div class="meta-label">{{ v.to_heading }}</div>
+      <div class="meta-name">{{ v.customer_name or "" }}</div>
+      {% for line in v.buyer_lines %}<div>{{ line }}</div>{% endfor %}
+      {% if v.customer_number %}<div>{{ v.customer_number }}</div>{% endif %}
+      {% if v.your_reference %}<div class="meta-reference"><span class="muted">{{ v.your_reference[0] }}</span> {{ v.your_reference[1] }}</div>{% endif %}
+      {% if v.invoice_marking %}<div><span class="muted">{{ v.invoice_marking[0] }}</span> {{ v.invoice_marking[1] }}</div>{% endif %}
+    </div>
+  </div>
+  {% if v.stamp %}<div class="stamp-frame"><div class="stamp {{ v.stamp.tone }}">{{ v.stamp.text }}</div></div>{% endif %}
+</div>
+
+<table class="rows">
+  <thead>
+    <tr>
+      <th class="desc" style="width: {{ 46 if not v.is_delivery_note else 78 }}%">{{ v.columns.description }}</th>
+      <th class="num" style="width: {{ 13 if not v.is_delivery_note else 22 }}%">{{ v.columns.qty }}</th>
+      {% if not v.is_delivery_note %}<th class="num" style="width: 15%">{{ v.columns.price }}</th>{% endif %}
+      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num" style="width: 9%">{{ v.columns.vat }}</th>{% endif %}
+      {% if not v.is_delivery_note %}<th class="num" style="width: 16%">{{ v.columns.total }}</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in v.rows %}
+    {% if row.text is not none %}
+    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="5">{{ row.text }}</td></tr>
+    {% else %}
+    <tr class="{{ 'keep' if row.keep }}">
+      <td class="desc">{{ row.description }}{% if row.discount %}<div class="row-subline">{{ row.discount }}</div>{% endif %}</td>
+      <td class="num">{{ row.qty }}</td>
+      {% if not v.is_delivery_note %}<td class="num">{{ row.price }}</td>{% endif %}
+      {% if not v.is_delivery_note and v.show_vat_column %}<td class="num">{{ row.vat }}</td>{% endif %}
+      {% if not v.is_delivery_note %}<td class="num">{{ row.total }}</td>{% endif %}
+    </tr>
+    {% endif %}
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if v.note %}
+<div class="note-box{{ ' keep' if v.note.keep }}">
+  {% for p in v.note.paragraphs %}<div class="note-text{{ ' keep' if p.keep }}">{{ p.text }}</div>{% endfor %}
+</div>
+{% endif %}
+
+{% macro deduction_box(d) %}
+<div class="deduction-box{{ ' keep-block' if not d.may_split }}">
+  <div class="deduction-title">{{ d.title }}</div>
+  {% for label, value in d.rows %}<div class="deduction-row"><div class="deduction-label">{{ label }}</div><div class="deduction-value">{{ value }}</div></div>{% endfor %}
+  {% if d.labor_notice %}<div class="deduction-notice">{{ d.labor_notice }}</div>{% endif %}
+  {% for line in d.lines %}<div class="deduction-line">{{ line }}</div>{% endfor %}
+  <div class="deduction-notice">{{ d.payout_notice }}</div>
+</div>
+{% endmacro %}
+
+<div class="totals-block{{ ' keep' if v.deduction_fits }}">
+  {% if not v.deduction_fits %}{{ deduction_box(v.deduction) }}{% endif %}
+  <div class="{{ 'after-deduction keep-block' if not v.deduction_fits else '' }}">
+    {% if v.totals is not none %}
+    <div class="totals">
+      {% for row in v.totals %}<div class="total-row"><div class="total-label">{{ row.label }}</div><div class="total-value">{{ row.value }}</div></div>{% endfor %}
+      <div class="grand-total"><div class="label">{{ v.grand_total[0] }}</div><div>{{ v.grand_total[1] }}</div></div>
+      {% if v.sek_rows %}
+      <div class="sek-rows">
+        {% for label, value in v.sek_rows %}<div class="total-row total-small"><div class="total-label">{{ label }}</div><div class="total-value">{{ value }}</div></div>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if v.deduction_fits and v.deduction %}{{ deduction_box(v.deduction) }}{% endif %}
+    {% if v.notices %}
+    <div class="notice-slot">{% for n in v.notices %}<div class="notice-text">{{ n }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if v.fine_print or v.has_payment_area %}
+    <div class="keep-block">
+      {% if v.fine_print %}<div class="fine-print">{% for t in v.fine_print %}<div class="fine-print-text">{{ t }}</div>{% endfor %}</div>{% endif %}
+      {% if v.payment_area %}
+      {% set a = v.payment_area %}
+      <div class="payment-area">
+        <div class="area-left">
+          <div class="area-kicker">{{ a.kicker }}</div>
+          <div class="area-label">{{ a.amount_label }}</div>
+          <div class="area-amount">{{ v.payment_area_amount }}</div>
+          <div class="area-quiet">{{ a.currency }}</div>
+          {% if a.amount_note %}<div class="area-quiet">{{ a.amount_note }}</div>{% endif %}
+          {% if a.detail %}<div class="area-detail"><div class="area-label">{{ a.detail[0] }}</div><div class="area-detail-value">{{ a.detail[1] }}</div></div>{% endif %}
+        </div>
+        <div class="area-middle">
+          {% if a.status %}
+          <div class="area-status-headline">{{ a.status[0] }}</div>
+          {% if a.status[1] %}<div class="area-status-text">{{ a.status[1] }}</div>{% endif %}
+          {% else %}
+          {% for row in a.rows %}
+          <div class="area-row">
+            <div class="area-row-label">{{ row.label }}</div>
+            {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
+                row prints its label and the link annotation, no value. -#}
+            {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ row.value }}</div>{% endif %}
+          </div>
+          {% endfor %}
+          {% endif %}
+        </div>
+        <div class="area-slot">
+          {% if a.slot and a.slot.kind == "qr" %}
+          {% if v.qr_svg_path %}
+          <svg class="qr-box" xmlns="http://www.w3.org/2000/svg" width="{{ g.qr }}pt" height="{{ g.qr }}pt" viewBox="0 0 {{ g.qr }} {{ g.qr }}"><rect x="0" y="0" width="{{ g.qr }}" height="{{ g.qr }}" fill="#ffffff"/><path d="{{ v.qr_svg_path }}" fill="#000000"/></svg>
+          {% elif a.slot.qr.image_data_url %}
+          <img class="qr-box" src="{{ a.slot.qr.image_data_url }}" alt="">
+          {% endif %}
+          <div class="qr-caption">{{ a.slot.qr.caption }}</div>
+          {% elif a.slot and a.slot.kind == "paid" %}
+          <div class="paid-marker">
+            <div class="paid-marker-title">{{ a.slot.title }}</div>
+            {% if a.slot.date %}<div class="paid-marker-date">{{ a.slot.date }}</div>{% endif %}
+            <div class="paid-marker-amount">{{ a.slot.amount }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% elif v.has_payment_area %}
+      <div class="payment-spacer"></div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if v.draft_watermark %}<div class="draft-watermark"><span>{{ v.draft_watermark }}</span></div>{% endif %}
+{% endblock %}

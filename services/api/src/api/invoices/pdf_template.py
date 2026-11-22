@@ -1,0 +1,483 @@
+"""src/lib/invoices/pdf-template.tsx and the stylesheet of pdf/styles.ts (ported early by invoicing.api.01): the
+invoice PDF, built from the same fixed zones (identity band, running header, rows, totals block, payment area,
+footer, overlays) as a Jinja2 HTML template that WeasyPrint renders (PLAN 4.6).
+
+`invoice_pdf_view` is the component body: every decision the TSX makes (titles, stamps, the notice slot, the VAT
+breakdown, the ROT/RUT and grön teknik underlag, the payment area) is made here on plain data, so the template only
+lays it out. The text it prints is Accounted's, checked against react-pdf's PDFs by the text-parity fixture
+(tests/parity/invoicing/invoice_pdf_text.expected.json.gz).
+
+Layout differences that come from the engine, not the document (DECISIONS.md, invoicing.api.01): react-pdf's
+`render` callbacks become CSS page margin boxes (the running header on pages 2+, the footer with "Sida x av y"), and
+the payment area is laid out at the end of the totals block, in the space the TSX reserved for it, instead of being
+drawn over that spacer from the bottom of the last page.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from api.common.format import format_org_number
+from api.common.zod import js_trim
+from api.invoices import pdf_parts as P
+from api.invoices.deduction_personnummer import masked_deduction_personnummer
+from api.invoices.display import is_text_like_line
+from api.invoices.payment_qr import InvoicePdfPaymentQr
+from api.invoices.pdf_payment_area import build_pdf_payment_area, document_has_payment_area, resolve_pdf_paid_state
+from api.invoices.rot_rut_rules import GRON_TEKNIK_WORK_TYPES, work_type_label
+from api.invoices.rounding import get_amount_to_pay
+from api.money import round_ore_double, to_double
+from api.vat import service as vat
+
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+TEMPLATE_NAME = "invoice_pdf.html"
+
+
+@dataclass(frozen=True, slots=True)
+class InvoicePdfProps:
+  """InvoicePDF's props. `invoice` may carry `deduction_personnummer_masked` (the preview's plaintext, masked)."""
+
+  invoice: Mapping[str, Any]
+  customer: Mapping[str, Any]
+  items: Sequence[Mapping[str, Any]]
+  company: Mapping[str, Any]
+  original_invoice_number: str | None = None
+  is_preview: bool | None = None
+  language: str | None = None
+  branding: P.InvoiceBranding | None = None
+  payment_qr: InvoicePdfPaymentQr | None = None
+  # The @font-face source (a data URL) of a company's uploaded font, registered under branding.font_family.
+  custom_font_src: str | None = None
+
+
+def build_pdf_vat_breakdown(items: Sequence[Mapping[str, Any]]) -> dict[float, dict[str, float]]:
+  """The Map<rate, {base, vat}> in first-seen order, summed in doubles."""
+  by_rate: dict[float, dict[str, float]] = {}
+  for item in items:
+    if is_text_like_line(item):
+      continue
+    rate = to_double(item.get("vat_rate") if item.get("vat_rate") is not None else 0)
+    group = by_rate.setdefault(rate, {"base": 0.0, "vat": 0.0})
+    group["base"] += to_double(item.get("line_total"))
+    group["vat"] += to_double(item.get("vat_amount") or 0)
+  return by_rate
+
+
+def _document_names(invoice: Mapping[str, Any], lang: str) -> tuple[str, str]:
+  labels = P.PDF_LABELS[lang]
+  if invoice.get("credited_invoice_id"):
+    return labels["titleCreditNote"], labels["nameCreditNote"]
+  doc_type = invoice.get("document_type") or "invoice"
+  if doc_type == "proforma":
+    return labels["titleProforma"], labels["nameProforma"]
+  if doc_type == "quote":
+    return labels["titleQuote"], labels["nameQuote"]
+  if doc_type == "delivery_note":
+    return labels["titleDeliveryNote"], labels["nameDeliveryNote"]
+  return labels["titleInvoice"], labels["nameInvoice"]
+
+
+def qr_path_in_points(vector: Any) -> str:
+  """The bank-app path scaled to the 96pt slot: every number times PAYMENT_QR_PT / size, to three decimals."""
+  import re
+
+  from api.common.js_json import js_number
+  from api.money import js_math_round
+
+  scale = P.PAYMENT_QR_PT / vector.size
+  return re.sub(r"-?\d+(?:\.\d+)?", lambda m: js_number(js_math_round(float(m.group()) * scale * 1000) / 1000), vector.path)
+
+
+def _num_text(value: Any) -> str:
+  """A JS number rendered as a React text child (String(n))."""
+  from api.common.js_json import js_number
+
+  if value is None:
+    return ""
+  if isinstance(value, str):
+    return value
+  return js_number(to_double(value))
+
+
+def _trim(value: Any) -> str:
+  return js_trim(value) if isinstance(value, str) else ""
+
+
+def _postal_line(postal: Any, city: Any) -> str | None:
+  if postal or city:
+    return js_trim(f"{postal or ''} {city or ''}")
+  return None
+
+
+def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
+  """Everything the template prints, decided as InvoicePDF decides it."""
+  invoice, customer, items, company = props.invoice, props.customer, list(props.items), props.company
+  lang = props.language or customer.get("language") or "sv"
+  labels = P.PDF_LABELS[lang]
+  branding = props.branding
+  resolved = P.resolve_branding(branding)
+  row_line_cap = P.keep_together_line_cap(resolved.font_family, P.TABLE_ROW_FONT_SIZE_PT, P.TABLE_ROW_CHROME_PT)
+  note_line_cap = P.keep_together_line_cap(resolved.font_family, P.NOTICE_FONT_SIZE_PT, P.NOTICE_BOX_CHROME_PT)
+  is_credit_note = bool(invoice.get("credited_invoice_id"))
+  title, name = _document_names(invoice, lang)
+  currency = invoice.get("currency")
+
+  deduction_total = to_double(invoice.get("deduction_total") or 0)
+  masked = None
+  if deduction_total > 0:
+    masked = invoice.get("deduction_personnummer_masked")
+    if masked is None:
+      masked = masked_deduction_personnummer(invoice)
+
+  billable = [item for item in items if not is_text_like_line(item)]
+  has_gron_teknik = any(item.get("deduction_type") == "gron_teknik" for item in items)
+
+  def line_incl_vat(item: Mapping[str, Any]) -> float:
+    return round_ore_double(to_double(item.get("line_total") or 0) + to_double(item.get("vat_amount") or 0))
+
+  def sum_incl_vat(rows: Sequence[Mapping[str, Any]]) -> float:
+    total = 0.0
+    for row in rows:
+      total += line_incl_vat(row)
+    return round_ore_double(total)
+
+  gron_eligible = sum_incl_vat([i for i in billable if i.get("deduction_type") == "gron_teknik"]) if has_gron_teknik else 0.0
+  gron_by_type: list[dict[str, Any]] = []
+  if has_gron_teknik:
+    for work in GRON_TEKNIK_WORK_TYPES:
+      matching = [i for i in billable if i.get("deduction_type") == "gron_teknik" and _trim(i.get("work_type")) == work["code"]]
+      if matching:
+        gron_by_type.append({"label": work["label"], "amount": sum_incl_vat(matching)})
+  gron_other = sum_incl_vat([i for i in billable if not i.get("deduction_type")]) if has_gron_teknik else 0.0
+
+  has_per_line_vat = any(item.get("vat_rate") is not None for item in billable)
+  unique_rates = {to_double(item["vat_rate"]) if item.get("vat_rate") is not None else None for item in billable} if has_per_line_vat else set()
+  show_vat_column = has_per_line_vat and len(unique_rates) > 1
+  vat_by_rate = build_pdf_vat_breakdown(billable) if has_per_line_vat else {}
+  doc_type = invoice.get("document_type") or "invoice"
+  is_delivery_note = doc_type == "delivery_note"
+  is_proforma = doc_type == "proforma"
+  is_quote = doc_type == "quote"
+
+  amount_to_pay = get_amount_to_pay(invoice, company)
+  paid_state = resolve_pdf_paid_state(invoice, doc_type, is_credit_note, amount_to_pay.to_pay)
+  payment_area = build_pdf_payment_area(
+    invoice=invoice,
+    company=company,
+    lang=lang,
+    doc_type=doc_type,
+    is_credit_note=is_credit_note,
+    amount_to_pay=amount_to_pay.to_pay,
+    paid_state=paid_state,
+    original_invoice_number=props.original_invoice_number,
+    payment_qr=props.payment_qr,
+  )
+  has_payment_area = document_has_payment_area(doc_type, is_credit_note)
+  status = invoice.get("status")
+  is_draft_marked = status != "cancelled" and not props.is_preview and (status == "draft" or not invoice.get("invoice_number"))
+
+  stamp: dict[str, str] | None = None
+  if status == "cancelled":
+    stamp = {"text": labels["stampCancelled"], "tone": "void"}
+  elif props.is_preview or is_draft_marked or is_credit_note or doc_type != "invoice":
+    stamp = None
+  elif paid_state is not None and paid_state.kind == "paid":
+    stamp = {"text": f"{labels['stampPaid']} {paid_state.paid_date}" if paid_state.paid_date else labels["stampPaid"], "tone": "paid"}
+  elif status == "credited":
+    stamp = {"text": labels["stampCredited"], "tone": "void"}
+
+  header_text = _trim(branding.header_text) if branding else ""
+  footer_text = _trim(branding.footer_text) if branding else ""
+  show_logo = company.get("invoice_show_logo")
+  logo_url = company.get("logo_url") if (show_logo is None or show_logo) else None
+  number_line = f"{labels['numberPrefix']} {invoice['invoice_number']}" if invoice.get("invoice_number") else labels["titlePreview"]
+
+  seller_country_code = company.get("country") or "SE"
+  seller_country = vat.get_country_name(seller_country_code, lang) if customer.get("country") and customer.get("country") != seller_country_code else None
+
+  vat_registered_false = company.get("vat_registered") is False
+  invoice_vat_zero = invoice.get("vat_amount") is not None and to_double(invoice.get("vat_amount")) == 0
+  if vat_registered_false and invoice_vat_zero:
+    vat_notice: str | None = labels["notVatRegisteredNotice"]
+  elif invoice.get("reverse_charge_text"):
+    vat_notice = P.localize_vat_notice(invoice["reverse_charge_text"], lang)
+  elif invoice.get("vat_treatment") == "exempt":
+    vat_notice = labels["exemptNotice"]
+  else:
+    vat_notice = None
+  notices = [n for n in (vat_notice, labels["proformaNotice"] if is_proforma else labels["quoteNotice"] if is_quote else None) if n]
+
+  fine_print: list[str] = []
+  if not (is_quote or is_delivery_note or is_credit_note):
+    fine_print = [t for t in (company.get("invoice_late_fee_text"), company.get("invoice_credit_terms_text")) if isinstance(t, str) and _trim(t)]
+
+  has_deduction_box = not is_delivery_note and not is_credit_note and deduction_total > 0
+  deduction_fits = not has_deduction_box or P.fits_on_one_page(
+    "\n".join(str(i.get("description")) for i in items if i.get("deduction_type")), P.FULL_WIDTH_BOX_PT, P.MAX_KEEP_TOGETHER_LINES
+  )
+
+  statutory_parts = [
+    company.get("company_name"),
+    company.get("address_line1"),
+    company.get("address_line2"),
+    _postal_line(company.get("postal_code"), company.get("city")),
+    f"{P.bare_label(labels['orgNoLong'])} {format_org_number(company['org_number'])}" if company.get("org_number") else None,
+    f"{P.bare_label(labels['vatRegNo'])} {company['vat_number']}" if company.get("vat_registered") is not False and company.get("vat_number") else None,
+    labels["fSkatt"] if company.get("f_skatt") else None,
+  ]
+  # Each part stays whole: no-break spaces, as the TSX wrote them (react-pdf broke only at spaces; the template also
+  # keeps each part on one line, since a browser engine breaks after a hyphen too).
+  statutory_line = [str(part).replace(" ", "\u00a0") for part in statutory_parts if part]
+
+  deduction: dict[str, Any] | None = None
+  if has_deduction_box:
+    rows: list[tuple[str, str]] = []
+    if masked:
+      rows.append((P.bare_label(labels["deductionPersonnummer"]), masked))
+    housing = next((i.get("housing_designation") for i in items if i.get("housing_designation")), None)
+    apartment = next((i.get("apartment_number") for i in items if i.get("apartment_number")), None)
+    brf = next((i.get("brf_org_number") for i in items if i.get("brf_org_number")), None)
+    if housing:
+      rows.append((P.bare_label(labels["deductionHousingDesignation"]), housing))
+    if apartment:
+      rows.append((P.bare_label(labels["deductionApartmentNumber"]), apartment))
+    if brf:
+      rows.append((P.bare_label(labels["deductionBrfOrgNumber"]), brf))
+    if has_gron_teknik:
+      if len(gron_by_type) > 1:
+        for idx, work in enumerate(gron_by_type):
+          rows.append(
+            (
+              P.bare_label(labels["gronTeknikEligibleCost"]) if idx == 0 else "",
+              f"{work['label']}: {P.format_pdf_currency(work['amount'], currency, lang)} {labels['inclVatSuffix']}",
+            )
+          )
+      else:
+        rows.append((P.bare_label(labels["gronTeknikEligibleCost"]), f"{P.format_pdf_currency(gron_eligible, currency, lang)} {labels['inclVatSuffix']}"))
+      rows.append((P.bare_label(labels["gronTeknikOtherCost"]), f"{P.format_pdf_currency(gron_other, currency, lang)} {labels['inclVatSuffix']}"))
+    lines: list[str] = []
+    for i in items:
+      if not i.get("deduction_type"):
+        continue
+      is_gron = i.get("deduction_type") == "gron_teknik"
+      kind = labels["gronTeknikKind"] if is_gron else "ROT" if i.get("deduction_type") == "rot" else "RUT"
+      work_text = (work_type_label(i.get("work_type")) or i.get("work_type")) if is_gron else i.get("work_type")
+      work = f", {work_text}" if work_text else ""
+      amount = P.format_pdf_currency(i.get("deduction_amount") if i.get("deduction_amount") is not None else 0, currency, lang)
+      lines.append(f"{kind}{work}: {i.get('description')}, {amount}")
+    deduction = {
+      "title": labels["deductionInfoHeading"],
+      "rows": rows,
+      "labor_notice": None if has_gron_teknik else P.DEDUCTION_LABOR_ONLY_NOTICE,
+      "lines": lines,
+      "payout_notice": f"{P.GRON_TEKNIK_BASE_NOTICE} {labels['deductionPayoutNotice']}" if has_gron_teknik else labels["deductionPayoutNotice"],
+      "may_split": not deduction_fits,
+    }
+
+  table_rows: list[dict[str, Any]] = []
+  for item in items:
+    if is_text_like_line(item):
+      table_rows.append({"text": item.get("description") or " ", "keep": P.fits_on_one_page(item.get("description"), P.FULL_WIDTH_BOX_PT, row_line_cap)})
+      continue
+    discount = to_double(item.get("discount_percent") or 0)
+    budget = f"{item.get('description') or ''}\n{labels['discountLine'](item.get('discount_percent'))}" if discount > 0 else item.get("description")
+    table_rows.append(
+      {
+        "text": None,
+        "description": item.get("description") or "",
+        "discount": labels["discountLine"](item.get("discount_percent")) if not is_delivery_note and discount > 0 else None,
+        "qty": f"{_num_text(item.get('quantity'))} {P.unit_label(item.get('unit'), lang)}",
+        "price": P.format_pdf_amount(item.get("unit_price"), lang),
+        "vat": f"{_num_text(item.get('vat_rate') if item.get('vat_rate') is not None else 0)}%",
+        "total": P.format_pdf_amount(item.get("line_total"), lang),
+        "keep": P.fits_on_one_page(budget, P.DESCRIPTION_COLUMN_PT, row_line_cap),
+      }
+    )
+
+  note = invoice.get("notes")
+  note_view = None
+  if note:
+    note_view = {
+      "keep": P.fits_on_one_page(note, P.FULL_WIDTH_BOX_PT, note_line_cap),
+      "paragraphs": [{"text": p, "keep": P.fits_on_one_page(p, P.FULL_WIDTH_BOX_PT, note_line_cap)} for p in P.split_paragraphs(note)],
+    }
+
+  totals: list[dict[str, Any]] | None = None
+  sek_rows: list[tuple[str, str]] = []
+  grand_total: tuple[str, str] | None = None
+  if not is_delivery_note:
+    totals = [{"label": P.bare_label(labels["subtotal"]), "value": P.format_pdf_amount(invoice.get("subtotal"), lang)}]
+    if len(vat_by_rate) > 1:
+      for rate, group in sorted(vat_by_rate.items(), key=lambda kv: -kv[0]):
+        totals.append({"label": P.bare_label(labels["net"](rate)), "value": P.format_pdf_amount(group["base"], lang)})
+        if group["vat"] != 0:
+          totals.append({"label": P.bare_label(labels["vatRow"](rate)), "value": P.format_pdf_amount(group["vat"], lang)})
+    elif not (vat_registered_false and invoice_vat_zero):
+      if invoice.get("vat_rate") is not None:
+        rate_value: Any = invoice.get("vat_rate")
+      else:
+        rate_value = next(iter(vat_by_rate)) if len(vat_by_rate) == 1 else 0
+      totals.append({"label": P.bare_label(labels["vatRow"](rate_value)), "value": P.format_pdf_amount(invoice.get("vat_amount"), lang)})
+    if amount_to_pay.rounding["applies"]:
+      totals.append({"label": P.bare_label(labels["rounding"]), "value": P.format_pdf_amount(amount_to_pay.rounding["rounding_delta"], lang)})
+    if amount_to_pay.deduction_applies:
+      totals.append({"label": P.bare_label(labels["totalInclVat"]), "value": P.format_pdf_amount(amount_to_pay.rounding["displayed"], lang)})
+      totals.append(
+        {
+          "label": P.bare_label(labels["deductionRowGronTeknik"] if has_gron_teknik else labels["deductionRow"]),
+          "value": P.format_pdf_amount(-abs(deduction_total), lang),
+        }
+      )
+    grand_label = labels["toCredit"] if is_credit_note else labels["totalQuote"] if is_quote else labels["toPay"]
+    grand_total = (P.bare_label(grand_label), P.format_pdf_currency(amount_to_pay.to_pay, currency, lang))
+    total_sek = invoice.get("total_sek")
+    if currency != "SEK" and total_sek:
+      vat_sek = invoice.get("vat_amount_sek")
+      if vat_sek is not None and to_double(vat_sek) != 0:
+        rate = invoice.get("exchange_rate")
+        sek_rows.append((P.bare_label(labels["vatInSek"](rate if rate is not None else "")), P.format_pdf_currency(vat_sek, "SEK", lang)))
+      sek_rows.append((P.bare_label(labels["totalInSek"]), P.format_pdf_currency(total_sek, "SEK", lang)))
+
+  meta_facts: list[tuple[str, str]] = []
+  if is_quote:
+    meta_facts.append((P.bare_label(labels["quoteDate"]), P.format_pdf_date(invoice.get("invoice_date") or "")))
+    meta_facts.append((P.bare_label(labels["validUntil"]), P.format_pdf_date(invoice.get("valid_until") or invoice.get("due_date") or "")))
+  else:
+    meta_facts.append(
+      (P.bare_label(labels["documentDate"] if is_delivery_note else labels["invoiceDate"]), P.format_pdf_date(invoice.get("invoice_date") or ""))
+    )
+    if not is_credit_note and not is_delivery_note:
+      meta_facts.append((P.bare_label(labels["dueDate"]), P.format_pdf_date(invoice.get("due_date") or "")))
+  if invoice.get("delivery_date") and invoice.get("delivery_date") != invoice.get("invoice_date"):
+    meta_facts.append((P.bare_label(labels["deliveryDate"]), P.format_pdf_date(invoice["delivery_date"])))
+
+  seller_lines = [company.get("address_line1"), company.get("address_line2"), _postal_line(company.get("postal_code"), company.get("city")), seller_country]
+  buyer_lines = [
+    customer.get("address_line1"),
+    customer.get("address_line2"),
+    _postal_line(customer.get("postal_code"), customer.get("city")),
+    vat.get_country_name(customer["country"], lang) if customer.get("country") and customer.get("country") != "SE" else None,
+  ]
+  if customer.get("customer_type") != "individual" and customer.get("org_number"):
+    buyer_lines.append(f"{P.bare_label(labels['orgNo'])} {customer['org_number']}")
+  if customer.get("customer_type") != "individual" and customer.get("vat_number"):
+    buyer_lines.append(f"{P.bare_label(labels['vat'])} {customer['vat_number']}")
+
+  qr_svg_path = None
+  if payment_area is not None and payment_area.slot is not None and payment_area.slot.kind == "qr" and payment_area.slot.qr is not None:
+    if payment_area.slot.qr.vector is not None:
+      qr_svg_path = qr_path_in_points(payment_area.slot.qr.vector)
+
+  running_header = " · ".join(
+    part for part in (company.get("company_name"), " ".join(p for p in (name, invoice.get("invoice_number")) if p), customer.get("name")) if part
+  )
+
+  return {
+    "lang": lang,
+    "title": title,
+    "number_line": number_line,
+    "branding": resolved,
+    "font_stack": _font_stack(resolved.font_family),
+    "line_pitch": _LINE_PITCH.get(resolved.font_family, 1.2),
+    "custom_font": {"family": resolved.font_family, "src": props.custom_font_src} if props.custom_font_src else None,
+    "header_text": header_text or None,
+    "footer_text": footer_text or None,
+    "logo_url": logo_url,
+    "company_name": company.get("company_name"),
+    "meta_facts": meta_facts,
+    "credit_ref": labels["creditNoteRef"](props.original_invoice_number) if is_credit_note and props.original_invoice_number else None,
+    "from_heading": labels["fromHeading"],
+    "to_heading": labels["toHeading"],
+    "seller_lines": [line for line in seller_lines if line],
+    "seller_email": company.get("email"),
+    "our_reference": (labels["ourReference"], invoice["our_reference"]) if invoice.get("our_reference") else None,
+    "customer_name": customer.get("name"),
+    "buyer_lines": [line for line in buyer_lines if line],
+    "customer_number": f"{P.bare_label(labels['custNo'])} {customer['customer_number']}" if customer.get("customer_number") else None,
+    "your_reference": (labels["yourReference"], invoice["your_reference"]) if invoice.get("your_reference") else None,
+    "invoice_marking": (labels["invoiceMarking"], _trim(invoice["invoice_marking"])) if invoice.get("invoice_marking") else None,
+    "stamp": stamp,
+    "is_delivery_note": is_delivery_note,
+    "show_vat_column": show_vat_column,
+    "columns": {
+      "description": labels["colDescription"],
+      "qty": labels["colQty"],
+      "price": labels["colUnitPrice"],
+      "vat": labels["colVat"],
+      "total": labels["colTotal"],
+    },
+    "rows": table_rows,
+    "note": note_view,
+    "deduction": deduction,
+    "deduction_fits": deduction_fits,
+    "totals": totals,
+    "grand_total": grand_total,
+    "sek_rows": sek_rows,
+    "notices": notices,
+    "fine_print": fine_print,
+    "has_payment_area": has_payment_area,
+    "payment_area": payment_area,
+    "payment_area_amount": P.format_pdf_amount(payment_area.amount, lang) if payment_area else None,
+    "qr_svg_path": qr_svg_path,
+    "statutory_line": statutory_line,
+    "running_header": running_header,
+    "page_word": "Sida" if lang == "sv" else "Page",
+    "of_word": "av" if lang == "sv" else "of",
+    "draft_watermark": labels["draftWatermark"] if is_draft_marked else None,
+    "geometry": {
+      "margin": P.PAGE_MARGIN_PT,
+      "padding_top": P.PAGE_PADDING_TOP_PT,
+      "padding_bottom": P.PAGE_PADDING_BOTTOM_PT,
+      "running_header": P.RUNNING_HEADER_HEIGHT_PT,
+      "footer_bottom": P.FOOTER_BOTTOM_PT,
+      "payment_area_height": P.PAYMENT_AREA_HEIGHT_PT,
+      "payment_area_gap": P.PAYMENT_AREA_GAP_PT,
+      "qr": P.PAYMENT_QR_PT,
+      "logo_height": P.LOGO_SLOT_HEIGHT_PT,
+      "logo_width": P.LOGO_SLOT_WIDTH_PT,
+      "header_text_max": P.HEADER_TEXT_MAX_WIDTH_PT,
+      "stamp_top": P.STAMP_TOP_PT,
+    },
+    "colors": {"ink": P.INK, "hairline": P.HAIRLINE, "outline": P.OUTLINE, "surface": P.SURFACE, "paid": P.STAMP_PAID_COLOR, "void": P.STAMP_VOID_COLOR},
+    "watermark": {
+      "size": P.DRAFT_WATERMARK_FONT_SIZE_PT,
+      "opacity": P.DRAFT_WATERMARK_OPACITY,
+      "color": P.DRAFT_WATERMARK_COLOR,
+      "rotation": P.DRAFT_WATERMARK_ROTATION_DEG,
+      "stamp_rotation": P.STATUS_STAMP_ROTATION_DEG,
+    },
+  }
+
+
+# react-pdf's standard PDF fonts are not embedded files; WeasyPrint draws them with their metric-compatible system
+# twins (Nimbus / Liberation), and the bundled families come from api/common/pdf/fonts.
+_FONT_STACKS = {
+  "Helvetica": '"Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif',
+  "Times-Roman": '"Times", "Nimbus Roman", "Liberation Serif", "Times New Roman", serif',
+  "Courier": '"Courier", "Nimbus Mono PS", "Liberation Mono", "Courier New", monospace',
+  "Source Sans 3": '"Source Sans 3", sans-serif',
+  "Source Serif 4": '"Source Serif 4", serif',
+}
+
+
+# react-pdf sets a line at the font's own pitch (ascent - descent + lineGap per pt), not CSS's `normal`: the pitches
+# pdf/text-fit.ts lists for the built-in fonts, Helvetica's measured from react-pdf's own output.
+_LINE_PITCH = {"Helvetica": 1.13, "Times-Roman": 1.12, "Courier": 1.13, "Source Sans 3": 1.326, "Source Serif 4": 1.371}
+
+
+def _font_stack(family: str) -> str:
+  return _FONT_STACKS.get(family, f'"{family}", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif')
+
+
+def render_invoice_pdf_html(props: InvoicePdfProps) -> str:
+  from api.common.pdf.render import render_html
+
+  return render_html(TEMPLATE_NAME, {"v": invoice_pdf_view(props)}, [TEMPLATES_DIR])
+
+
+def render_invoice_pdf_document(props: InvoicePdfProps) -> bytes:
+  """renderToBuffer(InvoicePDF(props)): the PDF bytes. Synchronous and CPU-bound; callers run it off the loop."""
+  from api.common.pdf.render import html_to_pdf
+
+  return html_to_pdf(render_invoice_pdf_html(props))
