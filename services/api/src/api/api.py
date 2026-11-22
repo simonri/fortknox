@@ -25,9 +25,9 @@ from api.invoices import pdf_endpoints as invoice_pdf_endpoints  # noqa: F401 - 
 from api.invoices import peppol_endpoints as invoice_peppol_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import preview_endpoints as invoice_preview_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import reminder_action_endpoints as invoice_reminder_action_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import rot_rut_endpoints as invoice_rot_rut_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import self_billed_endpoints as invoice_self_billed_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices.endpoints import router as invoices_router
-from api.invoices.rot_rut_endpoints import router as rot_rut_router
 from api.mcp.endpoints import router as mcp_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
@@ -88,5 +88,4 @@ router.include_router(suppliers_router)
 router.include_router(articles_router)
 router.include_router(invoices_router)
 router.include_router(sales_orders_router)
-router.include_router(rot_rut_router)
 router.include_router(parties_router)

@@ -1,5 +1,6 @@
 # ruff: noqa: TRY400 (failures are logged at error with the error attached, as the TS log.error did)
-"""ROT/RUT begäran routes (ports of src/app/api/rot-rut/payout-requests/**, invoicing.api.02), mounted minus /api:
+"""ROT/RUT begäran routes (ports of src/app/api/rot-rut/payout-requests/**, invoicing.api.02), registered on the
+invoices router and mounted minus /api:
 
   GET   /rot-rut/payout-requests        request history (all statuses), newest first, with per-invoice items
   PATCH /rot-rut/payout-requests/{id}   advance the begäran lifecycle (submitted, Skatteverkets beslut)
@@ -11,7 +12,7 @@ ported yet (docs/port/manifest/status/invoicing.csv).
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -25,10 +26,9 @@ from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
+from api.invoices.endpoints import router
 from api.invoices.rot_rut_rules import is_deduction_type
 from api.invoices.rows import select_one
-
-router = APIRouter(tags=["rot-rut"])
 
 # Forward-only lifecycle: reactivating a cancelled/rejected begäran is impossible from the API (and double-guarded by
 # the enforce_rot_rut_request_reactivation trigger); a retry after avslag is a NEW file.
