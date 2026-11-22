@@ -234,7 +234,7 @@ api.dimensions.service.dimensions_bag_key,ledger,bookkeeping.api.02,src/lib/book
 api.dimensions.service.merge_dimension_bags,ledger,bookkeeping.api.02,src/lib/bookkeeping/dimension-resolver.ts:mergeDimensionBags (port/ledger has it as api.dimensions.resolver.merge_dimension_bags),done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
 api.accounts.service.resolve_sek_amount,ledger,bookkeeping.api.02,src/lib/bookkeeping/currency-utils.ts:resolveSekAmount (port/ledger has it in api.currency.currency_utils),done,ported: services/api/src/api/currency/currency_utils.py (re-exported by api.accounts.service)
 api.invoices.service.get_vat_treatment_for_rate,invoicing,bookkeeping.api.02,src/lib/invoices/vat-rules.ts:getVatTreatmentForRate,done,ported: services/api/src/api/invoices/vat_rules.py (service re-export)
-api.invoices.service.to_single_line,invoicing,bookkeeping.api.02,src/lib/invoices/display.ts:toSingleLine,todo,
+api.invoices.service.to_single_line,invoicing,bookkeeping.api.02,src/lib/invoices/display.ts:toSingleLine,done,ported: services/api/src/api/invoices/display.py (service re-export)
 api.documents.service.relink_documents_to_correction,documents,bookkeeping.api.02,"function:relink_documents_to_correction (RPC, db_objects documents python_service)",done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
 api.vat.service.is_account_vat_treatment,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (costAccountReportsRcBasis' configured-treatment branch),todo,
 api.vat.service.resolve_vat_treatment_ruta,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (costAccountReportsRcBasis' configured-treatment branch),todo,
@@ -553,6 +553,9 @@ api.salary.service.extract_last4,salary,invoicing.api.01,src/lib/salary/personnu
 api.salary.service.encrypt_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer (lib/invoices/build-invoice-write.ts),todo,
 api.payment_files.service.generate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:generateOcrReference (lib/invoices/ocr-keys.ts; POST /invoices/{id}/mark-paid duplicate guard),todo,
 api.payment_files.service.validate_ocr_reference,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:validateOcrReference (lib/invoices/ocr-keys.ts distinctiveReferenceKeys),todo,
+api.peppol.service.stage_peppol_delivery_as_actor,peppol,invoicing.api.01,function:stage_peppol_delivery_as_actor (with stage_peppol_delivery; lib/invoices/peppol-delivery.ts; POST /invoices/{id}/peppol),todo,
+api.supplier_invoices.service.is_valid_iban,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidIban (lib/invoices/peppol-bis-billing.ts),todo,
+api.supplier_invoices.service.is_valid_bic,purchasing,invoicing.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:isValidBic (lib/invoices/peppol-bis-billing.ts),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,

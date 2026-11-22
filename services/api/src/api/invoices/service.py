@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.invoices import display as _display
 from api.invoices import email_recipients as _email_recipients
 from api.invoices import payment_accounts as _payment_accounts
 from api.invoices import payment_rows as _payment_rows
@@ -113,9 +114,9 @@ async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: A
 
 
 def to_single_line(text: str | None) -> str:
-  """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed.
-  Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
-  raise PortStub("src/lib/invoices/display.ts:toSingleLine")
+  """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed
+  (ported early by invoicing.api.01)."""
+  return _display.to_single_line(text)
 
 
 def mentions_period_placeholder(texts: list[str | None]) -> bool:

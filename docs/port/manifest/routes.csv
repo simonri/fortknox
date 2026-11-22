@@ -282,7 +282,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,yes,310,todo,
 /api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,todo,
 /api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,yes,44,done,GET /invoices/{invoice_id}/peppol/deliveries
-/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,yes,96,todo,
+/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,yes,96,done,GET /invoices/{invoice_id}/peppol; POST /invoices/{invoice_id}/peppol (stage_peppol_delivery_as_actor is peppol's stub)
 /api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,yes,96,todo,
 /api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,done,POST /invoices/{invoice_id}/quote-status
 /api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,yes,265,done,POST /invoices/{invoice_id}/refresh-exchange-rate

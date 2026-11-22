@@ -279,7 +279,7 @@ src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,34,1236,done,cases 34/34 (test_mark_paid_route.py)
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,618,todo,
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,todo,
-src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,todo,
+src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,done,cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,done,cases 4/4 (test_peppol_deliveries_route.py)
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,todo,
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
@@ -1769,7 +1769,7 @@ src/lib/invoices/__tests__/customer-share.test.ts,test,invoicing,14,110,todo,
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,invoicing,2,70,todo,
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,invoicing,9,72,done,cases 9/9 (test_invoicing_libs.py)
-src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,42,todo,
+src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,42,done,cases 6/6 (test_peppol_document_libs.py)
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,todo,
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,189,done,cases 18/18 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,7,220,todo,
@@ -1843,7 +1843,7 @@ src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,done,cases
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,todo,
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,todo,
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,done,cases 1/1 (test_peppol_libs.py)
-src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,todo,
+src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,done,cases 3/3 (test_peppol_document_libs.py)
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,done,cases 3/3 (test_pg_invoice_numbering.py)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,15,426,todo,
 src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,todo,

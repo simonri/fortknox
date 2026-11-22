@@ -21,6 +21,19 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
   raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails")
 
 
+def is_valid_iban(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidIban: the IBAN normalized (normalizeIban) has the
+  `^[A-Z]{2}\\d{2}[A-Z0-9]{11,30}$` shape and passes the ISO 7064 mod-97 check. Stub (PLAN 4.10), needed by
+  invoicing.api.01 (lib/invoices/peppol-bis-billing.ts)."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:isValidIban")
+
+
+def is_valid_bic(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidBic: whitespace removed and upper-cased, the value
+  matches `^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$`. Stub (PLAN 4.10), needed by invoicing.api.01."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:isValidBic")
+
+
 async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
   """src/lib/supplier-invoices/credit-target.ts resolveInboxCreditTarget: the invoice an inbox credit note credits.
   Stub (PLAN 4.10), needed by documents.api.01."""

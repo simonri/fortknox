@@ -129,6 +129,7 @@ import {
   dissolve,
   documentCounts,
   documentText,
+  downloadPeppolXml,
   duplicatePaymentCheck,
   emailHook,
   enableBankingCallback,
@@ -318,6 +319,7 @@ import {
   setQuoteStatus,
   setUiState,
   signup,
+  stagePeppolDocument,
   strikeLines,
   suggest,
   suggestCategories,
@@ -558,6 +560,8 @@ import type {
   DocumentCountsData,
   DocumentTextData,
   DocumentTextError,
+  DownloadPeppolXmlData,
+  DownloadPeppolXmlError,
   DuplicatePaymentCheckData,
   DuplicatePaymentCheckError,
   EmailHookData,
@@ -829,6 +833,8 @@ import type {
   SetQuoteStatusError,
   SetUiStateData,
   SignupData,
+  StagePeppolDocumentData,
+  StagePeppolDocumentError,
   StrikeLinesData,
   StrikeLinesError,
   SuggestCategoriesData,
@@ -10432,6 +10438,67 @@ export const markInvoicePaidMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await markInvoicePaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const downloadPeppolXmlQueryKey = (
+  options: Options<DownloadPeppolXmlData>,
+) => createQueryKey("downloadPeppolXml", options);
+
+/**
+ * Download an invoice as Peppol BIS Billing 3 XML
+ *
+ * The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers
+ * VALIDATION_ERROR with every issue and no partial XML.
+ */
+export const downloadPeppolXmlOptions = (
+  options: Options<DownloadPeppolXmlData>,
+) =>
+  queryOptions<
+    unknown,
+    DownloadPeppolXmlError,
+    unknown,
+    ReturnType<typeof downloadPeppolXmlQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadPeppolXml({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadPeppolXmlQueryKey(options),
+  });
+
+/**
+ * Stage an invoice's Peppol BIS Billing 3 document
+ *
+ * Stage the exact XML as a delivery (201). Nothing goes to the network here: `network_submitted` is false and
+ * `transport` says whether an access point is switched on.
+ */
+export const stagePeppolDocumentMutation = (
+  options?: Partial<Options<StagePeppolDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  StagePeppolDocumentError,
+  Options<StagePeppolDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StagePeppolDocumentError,
+    Options<StagePeppolDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await stagePeppolDocument({
         ...options,
         ...fnOptions,
         throwOnError: true,

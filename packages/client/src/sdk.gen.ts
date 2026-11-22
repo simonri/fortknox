@@ -319,6 +319,9 @@ import type {
   DocumentTextData,
   DocumentTextErrors,
   DocumentTextResponses,
+  DownloadPeppolXmlData,
+  DownloadPeppolXmlErrors,
+  DownloadPeppolXmlResponses,
   DuplicatePaymentCheckData,
   DuplicatePaymentCheckErrors,
   DuplicatePaymentCheckResponses,
@@ -775,6 +778,9 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  StagePeppolDocumentData,
+  StagePeppolDocumentErrors,
+  StagePeppolDocumentResponses,
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
@@ -7154,6 +7160,52 @@ export const markInvoicePaid = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/mark-paid",
+    ...options,
+  });
+
+/**
+ * Download an invoice as Peppol BIS Billing 3 XML
+ *
+ * The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers
+ * VALIDATION_ERROR with every issue and no partial XML.
+ */
+export const downloadPeppolXml = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadPeppolXmlData, ThrowOnError>,
+): RequestResult<
+  DownloadPeppolXmlResponses,
+  DownloadPeppolXmlErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadPeppolXmlResponses,
+    DownloadPeppolXmlErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/peppol",
+    ...options,
+  });
+
+/**
+ * Stage an invoice's Peppol BIS Billing 3 document
+ *
+ * Stage the exact XML as a delivery (201). Nothing goes to the network here: `network_submitted` is false and
+ * `transport` says whether an access point is switched on.
+ */
+export const stagePeppolDocument = <ThrowOnError extends boolean = false>(
+  options: Options<StagePeppolDocumentData, ThrowOnError>,
+): RequestResult<
+  StagePeppolDocumentResponses,
+  StagePeppolDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StagePeppolDocumentResponses,
+    StagePeppolDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/peppol",
     ...options,
   });
 

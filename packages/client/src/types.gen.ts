@@ -7561,6 +7561,64 @@ export type MarkInvoicePaidResponses = {
   200: unknown;
 };
 
+export type DownloadPeppolXmlData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/peppol";
+};
+
+export type DownloadPeppolXmlErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DownloadPeppolXmlError =
+  DownloadPeppolXmlErrors[keyof DownloadPeppolXmlErrors];
+
+export type DownloadPeppolXmlResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StagePeppolDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/peppol";
+};
+
+export type StagePeppolDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StagePeppolDocumentError =
+  StagePeppolDocumentErrors[keyof StagePeppolDocumentErrors];
+
+export type StagePeppolDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListPeppolDeliveriesData = {
   body?: never;
   path: {

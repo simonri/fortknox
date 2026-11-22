@@ -4,8 +4,11 @@ the quote number preview format (src/lib/invoices/quote-status.ts), and the refr
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from api.invoices.endpoints import refresh_fx_to_sek
+from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
+from api.tests.invoicing.conftest import install as install_owner_fakes
 
 
 def _int(n: Any) -> int:
@@ -23,6 +26,16 @@ def test_is_quote_expired(parity_fixture, assert_parity) -> None:
 
 def test_effective_quote_status(parity_fixture, assert_parity) -> None:
   assert_parity(effective_quote_status, parity_fixture("invoicing/effective_quote_status.expected.json.gz"))
+
+
+def test_peppol_bis_billing(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """Byte-exact UBL (PLAN 4.6) over 660 seeded invoices (record_invoicing_peppol.py), or the same issue list. The luhn
+  and IBAN/BIC validators are purchasing stubs, run as their TS behavior while they are."""
+  install_owner_fakes(monkeypatch)
+  assert_parity(
+    lambda case: generate_peppol_bis_billing_invoice(case["invoice"], case["customer"], case["items"], case["company"]),
+    parity_fixture("invoicing/peppol_bis_billing.expected.json.gz"),
+  )
 
 
 def test_refresh_fx_to_sek(parity_fixture, assert_parity) -> None:

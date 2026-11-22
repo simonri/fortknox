@@ -22,7 +22,9 @@ from api.agent import service as agent_service
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
+from api.peppol import service as peppol_service
 from api.salary import service as salary_service
+from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing import owner_fakes as vat_fakes
 from api.tests.ledger.owner_fakes import guard_sandbox, session_failure_response
@@ -50,6 +52,10 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
   for name, fake in vat_fakes.LUHN_FAKES.items():
     fake_if_stubbed(monkeypatch, payment_files_service, name, fake)
+  for name, fake in vat_fakes.PEPPOL_FAKES.items():
+    fake_if_stubbed(monkeypatch, peppol_service, name, fake)
+  for name, fake in vat_fakes.PURCHASING_FAKES.items():
+    fake_if_stubbed(monkeypatch, supplier_invoices_service, name, fake)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)

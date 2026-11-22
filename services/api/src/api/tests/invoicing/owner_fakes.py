@@ -5,8 +5,14 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
+from api.bookkeeping.rows import pg_row
+from api.cash_accounts.ledger_slots import normalize_iban
+from api.parties.rpc import RpcError
+from api.tests.banking.payments_fakes import validate_plusgiro_number
 from api.tests.parties import owner_fakes as parties_fakes
-from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate
+from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 ASSIGNED_COUNTRY_CODES = frozenset(
   (
@@ -125,4 +131,130 @@ def validate_ocr_reference(ocr: str) -> bool:
   return luhn_validate(ocr)
 
 
-LUHN_FAKES = {"generate_ocr_reference": generate_ocr_reference, "validate_ocr_reference": validate_ocr_reference}
+LUHN_FAKES = {
+  "generate_ocr_reference": generate_ocr_reference,
+  "validate_ocr_reference": validate_ocr_reference,
+  "luhn_validate": luhn_validate,
+  "validate_bankgiro_number": validate_bankgiro_number,
+  "validate_plusgiro_number": validate_plusgiro_number,
+}
+
+
+# ── purchasing's src/lib/supplier-invoices/payment-details-backfill.ts (api.supplier_invoices.service stubs) ─────────
+
+
+def is_valid_iban(raw: str | None) -> bool:
+  iban = normalize_iban(raw)
+  if not iban or not re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", iban):
+    return False
+  remainder = 0
+  for ch in iban[4:] + iban[:4]:
+    for digit in str(ord(ch) - 55) if ch >= "A" else ch:
+      remainder = (remainder * 10 + int(digit)) % 97
+  return remainder == 1
+
+
+def is_valid_bic(raw: str | None) -> bool:
+  bic = re.sub(r"\s+", "", raw or "").upper()
+  return re.fullmatch(r"[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?", bic) is not None
+
+
+PURCHASING_FAKES = {"is_valid_iban": is_valid_iban, "is_valid_bic": is_valid_bic}
+
+
+# ── peppol's stage_peppol_delivery_as_actor RPC (api.peppol.service stub), its SQL body run as statements ─────────────
+
+
+async def stage_peppol_delivery_as_actor(
+  session: AsyncSession,
+  *,
+  actor_id: Any,
+  company_id: Any,
+  invoice_id: str,
+  recipient_scheme: str,
+  recipient_identifier: str,
+  customization_id: str,
+  profile_id: str,
+  filename: str,
+  xml_payload: str,
+  xml_sha256: str,
+) -> dict[str, Any]:
+  params = {"a": str(actor_id) if actor_id else None, "c": str(company_id), "i": invoice_id}
+  member = await session.scalar(
+    text("SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = CAST(:a AS uuid) AND role <> 'viewer'"), params
+  )
+  if actor_id is None or member is None:
+    raise RpcError("not authorized to stage Peppol delivery", "42501")
+  invoice_date = await session.scalar(
+    text("""
+      SELECT invoice_date FROM invoices WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid)
+        AND invoice_number IS NOT NULL AND status <> 'cancelled'
+    """),
+    params,
+  )
+  if invoice_date is None:
+    raise RpcError("invoice not found or not eligible for Peppol staging", "P0002")
+  retention = await session.scalar(
+    text("""
+      SELECT retention_expires_at FROM fiscal_periods WHERE company_id = CAST(:c AS uuid) AND :d BETWEEN period_start AND period_end
+      ORDER BY period_end DESC LIMIT 1
+    """),
+    {**params, "d": invoice_date},
+  )
+  if retention is None:
+    raise RpcError("Peppol delivery requires a fiscal period retention basis", "P0002")
+  values = {
+    **params,
+    "rs": recipient_scheme,
+    "ri": recipient_identifier,
+    "cu": customization_id,
+    "pr": profile_id,
+    "f": filename,
+    "x": xml_payload,
+    "h": xml_sha256.lower(),
+    "r": retention,
+  }
+  row = (
+    (
+      await session.execute(
+        text("""
+          INSERT INTO peppol_deliveries (company_id, user_id, invoice_id, recipient_scheme, recipient_identifier, customization_id, profile_id,
+                                         filename, xml_payload, xml_sha256, retention_expires_at)
+          VALUES (CAST(:c AS uuid), CAST(:a AS uuid), CAST(:i AS uuid), :rs, :ri, :cu, :pr, :f, :x, :h, :r)
+          ON CONFLICT (company_id, invoice_id, xml_sha256) WHERE status NOT IN ('failed', 'no_route') DO NOTHING
+          RETURNING *
+        """),
+        values,
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if row is None:
+    existing = (
+      (
+        await session.execute(
+          text("""
+            SELECT * FROM peppol_deliveries WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid) AND xml_sha256 = :h
+              AND status NOT IN ('failed', 'no_route')
+          """),
+          values,
+        )
+      )
+      .mappings()
+      .one()
+    )
+    return pg_row(existing)
+  await session.execute(
+    text("""
+      INSERT INTO peppol_delivery_events (company_id, delivery_id, source, provider_event_code, normalized_status, raw_payload, event_sha256,
+                                          verification_method, occurred_at)
+      VALUES (CAST(:c AS uuid), :d, 'local', 'staged', 'staged',
+              jsonb_build_object('invoice_id', CAST(:i AS uuid), 'idempotency_key', CAST(:k AS uuid), 'xml_sha256', CAST(:h AS text)), :h, 'local', :t)
+    """),
+    {**values, "d": row["id"], "k": row["idempotency_key"], "t": row["created_at"]},
+  )
+  return pg_row(row)
+
+
+PEPPOL_FAKES = {"stage_peppol_delivery_as_actor": stage_peppol_delivery_as_actor}
