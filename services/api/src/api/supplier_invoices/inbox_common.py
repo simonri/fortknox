@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -26,6 +27,8 @@ from api.rate_limit import inbox as inbox_rate_limit
 from api.rate_limit.inbox import InboxLimitResult
 
 extension_log = create_logger("invoice-inbox")
+# The structured-error envelopes log through structlog; the handlers' own lines go to extension_log as the TS's did.
+error_log = structlog.get_logger("invoice-inbox")
 
 
 def respond(body: Any, status: int = 200, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -73,7 +76,7 @@ def failure_response(outcome: Any, request_id: str | None) -> Response:
     )
   elif not hasattr(outcome, "message_sv"):
     outcome = types.SimpleNamespace(error=outcome.error, code=outcome.code, details=outcome.details, message_sv=None)
-  return operations.session_failure_response(outcome, extension_log, request_id or "")
+  return operations.session_failure_response(outcome, error_log, request_id or "")
 
 
 # ── JS error texts ────────────────────────────────────────────────────────────────────────────────────────────────
