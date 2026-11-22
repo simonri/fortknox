@@ -27,6 +27,7 @@ from api.bookkeeping.rows import pg_row
 from api.common.js_json import utf16_sort_key
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
+from api.companies.branding_config import get_branding
 from api.expenses.receipt_hunt import hunt
 from api.expenses.receipt_hunt.portal_directory import lookup_portal
 from api.expenses.receipt_hunt.select import FETCH_DATE_WINDOW_DAYS, can_have_email_receipt
@@ -128,7 +129,8 @@ def _next_step(descriptor: str | None, portal: PortalHint | None) -> str:
       url = portal["url"] if portal is not None else ""
       return js_trim(f"Logga in på {vendor} och ladda ner fakturan: {url}")
     case "kivra":
-      return "Kvittot ligger troligen i Kivra: öppna det, tryck Dela och välj Accounted."
+      # The TS named Accounted; the share target is this app, so the sentence names the configured branding.
+      return f"Kvittot ligger troligen i Kivra: öppna det, tryck Dela och välj {get_branding().app_name}."
     case "paper":
       return "Papperskvitto: fota det med mobilen och skicka det till kvittoadressen."
     case "mail":

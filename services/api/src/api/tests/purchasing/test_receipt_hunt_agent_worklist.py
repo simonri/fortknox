@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.bookkeeping import service as bookkeeping_service
+from api.companies.branding_config import get_branding
 from api.expenses.receipt_hunt import hunt
 from api.expenses.receipt_hunt.agent_worklist import resolve_agent_worklist
 from api.models.user import User
@@ -225,6 +226,8 @@ async def test_gives_every_item_one_next_step_naming_where_the_receipt_is(sessio
     return next(i for i in items if i["transaction_id"] == id_)["next_step"]
 
   assert "Kivra" in step("tx-kivra")
+  # The share target is this app: the TS's "välj Accounted" names the configured branding.
+  assert step("tx-kivra").endswith(f"välj {get_branding().app_name}.")
   assert "lönespecifikationen" in step("tx-tax")
   assert "https://admin.google.com" in step("tx-1")
   assert "kvittoadressen" in step("tx-plain")
