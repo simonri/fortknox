@@ -243,7 +243,7 @@ routes,src/app/api/salary/tax-tables/kommuner/route.ts,done,GET /salary/tax-tabl
 files,src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_tax_table_routes.py
 tests,src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,done,cases 4/4 (test_tax_table_routes.py)
 files,src/app/api/salary/tax-tables/lookup/route.ts,done,services/api/src/api/salary/tax_table_endpoints.py (GET /salary/tax-tables/lookup)
-routes,src/app/api/salary/tax-tables/lookup/route.ts,done,GET /salary/tax-tables/lookup (no TS test; 5 cases in test_tax_table_routes.py)
+routes,src/app/api/salary/tax-tables/lookup/route.ts,done,GET /salary/tax-tables/lookup (no TS test; 8 cases in test_tax_table_routes.py)
 files,src/app/api/salary/tax-tables/status/route.ts,done,services/api/src/api/salary/tax_table_endpoints.py (GET /salary/tax-tables/status)
 routes,src/app/api/salary/tax-tables/status/route.ts,done,GET /salary/tax-tables/status (no TS test; 4 cases in test_tax_table_routes.py)
 events,salary_run.created,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)

@@ -10,7 +10,9 @@ from typing import Any
 
 import httpx
 import pytest
+from api.common.error_messages import get_error_message
 from api.salary import tax_table_endpoints, tax_tables
+from api.salary.tax_tables import TaxTableUnavailableError
 from api.tests.salary.conftest import anonymous
 from fastapi import FastAPI
 
@@ -92,6 +94,23 @@ class TestLookup:
     res = await client.get("/salary/tax-tables/lookup", params={"year": "1999", "table": "33", "income": "30000"})
     assert res.status_code == 503
     assert "Kunde inte hämta skattetabell 33 kolumn 1 för 1999" in res.json()["error"]
+
+  async def test_a_non_numeric_column_matches_no_rate(self, client: httpx.AsyncClient, company: Any) -> None:
+    # parseInt('abc') is NaN: the fallback rows carry an undefined amount and no rate matches the column.
+    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "column": "abc", "income": "30000"})
+    assert res.status_code == 503
+    message = "No tax table rates found for table 33, column NaN. Ensure fetchTaxTableRates succeeded before calling lookupTaxAmount."
+    assert res.json() == {"error": get_error_message(TaxTableUnavailableError(message, {}))}
+
+  async def test_a_non_numeric_year_is_reported_as_nan(self, client: httpx.AsyncClient, company: Any) -> None:
+    res = await client.get("/salary/tax-tables/lookup", params={"year": "abc", "table": "33", "income": "30000"})
+    assert res.status_code == 503
+    assert "för NaN" in res.json()["error"]
+
+  async def test_a_non_numeric_income_withholds_nothing(self, client: httpx.AsyncClient, company: Any) -> None:
+    res = await client.get("/salary/tax-tables/lookup", params={"year": "2026", "table": "33", "income": "abc"})
+    assert res.status_code == 200
+    assert res.json()["data"] == {"year": 2026, "tableNumber": 33, "column": 1, "income": None, "taxAmount": 0, "source": "local_fallback"}
 
 
 class TestStatus:
