@@ -5226,12 +5226,12 @@ src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,api,121,purchasing,purcha
 src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,api,235,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
 src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,api,48,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
 src/lib/receipt-hunt/__tests__/fx.test.ts,test,api,113,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
-src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,api,97,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/__tests__/hunt.test.ts,test,api,134,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/__tests__/ingest.test.ts,test,api,378,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,api,172,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,api,85,purchasing,purchasing.api.05,todo,
-src/lib/receipt-hunt/__tests__/select.test.ts,test,api,430,purchasing,purchasing.api.05,todo,
+src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,api,97,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
+src/lib/receipt-hunt/__tests__/hunt.test.ts,test,api,134,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 4/4 (agent's scoreUnderlagCandidates and getRiskLevel faked with their TS behavior in purchasing_fakes while stubbed)
+src/lib/receipt-hunt/__tests__/ingest.test.ts,test,api,378,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
+src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,api,172,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
+src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,api,85,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
+src/lib/receipt-hunt/__tests__/select.test.ts,test,api,430,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
 src/lib/receipt-hunt/adjudicate.ts,lib,api,210,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/receipt_hunt/adjudicate.py; its test file stays purchasing.api.04's
 src/lib/receipt-hunt/agent-worklist.ts,lib,api,412,purchasing,purchasing.api.04,done,services/api/src/api/expenses/receipt_hunt/agent_worklist.py (RESEND_INBOUND_DOMAIN read as FORTKNOX_MAIL_INBOUND_DOMAIN); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (nextStepKind)
 src/lib/receipt-hunt/document-claims.ts,lib,api,81,purchasing,purchasing.api.04,done,services/api/src/api/expenses/receipt_hunt/document_claims.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py (sharedDocumentWarning)
@@ -5712,8 +5712,8 @@ src/lib/supabase/middleware.ts,lib,api,1260,auth,auth.api.03,done,"services/api/
 src/lib/supabase/proxy-timing.ts,lib,api,115,auth,auth.api.03,done,services/api/src/api/auth/proxy_timing.py
 src/lib/supabase/server.ts,lib,api,70,auth,auth.api.03,replaced,"the Supabase cookie-session and service-role clients: an AsyncSession per request (api.postgres DBSession) with the verified bearer user, and no RLS to bypass (PLAN 4.1 step 4)"
 src/lib/supabase/service-client.ts,lib,api,63,auth,auth.api.03,replaced,createServiceRoleClient's refresh-ticker guard: a supabase-js client concern; the API uses SQLAlchemy sessions (api.postgres)
-src/lib/supplier-invoices/__tests__/create.test.ts,test,api,146,purchasing,purchasing.api.05,todo,
-src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,api,61,purchasing,purchasing.api.05,todo,
+src/lib/supplier-invoices/__tests__/create.test.ts,test,api,146,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
+src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,api,61,purchasing,purchasing.api.05,done,services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
 src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,api,194,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/credit.test.ts,test,api,332,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/display-figures.test.ts,test,api,63,purchasing,purchasing.api.06,todo,
@@ -5723,7 +5723,7 @@ src/lib/supplier-invoices/__tests__/item-account.test.ts,test,api,343,purchasing
 src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,api,216,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,api,73,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,api,86,purchasing,purchasing.api.06,todo,
-src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,api,76,purchasing,purchasing.api.05,todo,
+src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,api,76,purchasing,purchasing.api.05,done,"apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4 (a web render test, already mirrored there by parties.web.03)"
 src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,api,129,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,api,37,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/__tests__/stages.test.ts,test,api,44,purchasing,purchasing.api.06,todo,

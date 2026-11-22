@@ -285,3 +285,22 @@ tests,src/lib/receipt-hunt/__tests__/document-claims.test.ts,done,services/api/s
 files,src/lib/receipt-hunt/__tests__/fx.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
 tests,src/lib/receipt-hunt/__tests__/fx.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
 chunks,purchasing.api.04,done,all 23 file rows closed (142 cases); ExpensePayoutDue owner stub added for agent
+files,src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
+tests,src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
+files,src/lib/receipt-hunt/__tests__/hunt.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 4/4 (agent's scoreUnderlagCandidates and getRiskLevel faked with their TS behavior in purchasing_fakes while stubbed)
+tests,src/lib/receipt-hunt/__tests__/hunt.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 4/4
+files,src/lib/receipt-hunt/__tests__/ingest.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
+tests,src/lib/receipt-hunt/__tests__/ingest.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
+files,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
+tests,src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
+files,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
+tests,src/lib/receipt-hunt/__tests__/portal-directory.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
+files,src/lib/receipt-hunt/__tests__/select.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37 (scoreUnderlagCandidates TS-behavior fake in purchasing_fakes while the agent stub stands)
+tests,src/lib/receipt-hunt/__tests__/select.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
+files,src/lib/supplier-invoices/__tests__/create.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
+tests,src/lib/supplier-invoices/__tests__/create.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
+files,src/lib/supplier-invoices/__tests__/credit-note.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
+tests,src/lib/supplier-invoices/__tests__/credit-note.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
+files,src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,done,"apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4 (a web render test, already mirrored there by parties.web.03)"
+tests,src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,done,apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4
+chunks,purchasing.api.05,done,all 17 file rows closed (8 lib rows ported early by purchasing.api.01/.02; 99 cases); no new stubs
