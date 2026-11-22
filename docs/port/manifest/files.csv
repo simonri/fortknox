@@ -4509,7 +4509,7 @@ src/lib/invariants/uuid.ts,lib,api,12,platform,platform.api.06,done,services/api
 src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,done,services/api/src/api/common/invariants/zod.py (OrgNumberSchema added)
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,api,310,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/amount-due.test.ts,test,api,96,invoicing,invoicing.api.02,todo,
-src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,api,328,invoicing,invoicing.api.02,todo,
+src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,api,328,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,api,504,invoicing,invoicing.api.03,todo,
 src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,api,452,invoicing,invoicing.api.03,todo,
 src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,api,388,invoicing,invoicing.api.03,todo,
@@ -4518,8 +4518,8 @@ src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,api,278,invoicing,invoic
 src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,api,234,invoicing,invoicing.api.03,todo,
 src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,api,111,invoicing,invoicing.api.03,todo,
 src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,api,167,invoicing,invoicing.api.03,todo,
-src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,api,70,invoicing,invoicing.api.03,todo,
-src/lib/invoices/__tests__/build-credit-note.test.ts,test,api,82,invoicing,invoicing.api.03,todo,
+src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,api,70,invoicing,invoicing.api.03,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
+src/lib/invoices/__tests__/build-credit-note.test.ts,test,api,82,invoicing,invoicing.api.03,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,api,248,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,api,159,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,api,221,invoicing,invoicing.api.04,todo,
@@ -4532,22 +4532,22 @@ src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invo
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,108,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,61,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/customer-share.test.ts,test,api,110,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,api,70,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,72,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/display.test.ts,test,api,42,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,api,582,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,856,invoicing,invoicing.api.05,todo,
-src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,api,151,invoicing,invoicing.api.05,todo,
+src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,api,151,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,api,128,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/editor-payload.test.ts,test,api,505,invoicing,invoicing.api.05,todo,
-src/lib/invoices/__tests__/email-recipients.test.ts,test,api,159,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/email-recipients.test.ts,test,api,159,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,api,119,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-created-synthesized.json,test,api,1,invoicing,invoicing.api.02,todo,
@@ -4588,8 +4588,8 @@ src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,api,
 src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,api,740,ledger,invoicing.api.13,todo,
 src/lib/invoices/__tests__/match-payment-plan.test.ts,test,api,145,invoicing,invoicing.api.07,todo,
 src/lib/invoices/__tests__/matchable-statuses.test.ts,test,api,141,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,76,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,60,invoicing,invoicing.api.07,todo,
+src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,76,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
+src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,60,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/paid-at.test.ts,test,api,27,invoicing,invoicing.api.07,todo,
 src/lib/invoices/__tests__/paid-events.test.ts,test,api,127,invoicing,invoicing.api.07,todo,
 src/lib/invoices/__tests__/payment-accounts.test.ts,test,api,352,invoicing,invoicing.api.07,todo,
@@ -4657,7 +4657,7 @@ src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,api,383,invoic
 src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,api,578,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/rot-rut-service.test.ts,test,api,350,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,api,671,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/rounding.test.ts,test,api,128,invoicing,invoicing.api.12,todo,
+src/lib/invoices/__tests__/rounding.test.ts,test,api,128,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/seller-vat-number.test.ts,test,api,43,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,625,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,api,424,invoicing,invoicing.api.12,todo,
