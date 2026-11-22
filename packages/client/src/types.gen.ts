@@ -7532,6 +7532,49 @@ export type UpdateInvoiceResponses = {
   200: unknown;
 };
 
+export type BookInvoiceRouteData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/book";
+};
+
+export type BookInvoiceRouteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookInvoiceRouteError =
+  BookInvoiceRouteErrors[keyof BookInvoiceRouteErrors];
+
+export type BookInvoiceRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkBookInvoicesRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/bulk-book";
+};
+
+export type BulkBookInvoicesRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkInvoicePaidData = {
   body?: never;
   path: {

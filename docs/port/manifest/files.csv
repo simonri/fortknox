@@ -726,8 +726,8 @@ src/app/api/import/suppliers/execute/route.ts,route,api,190,import_export,import
 src/app/api/import/suppliers/parse/route.ts,route,api,106,import_export,import_export.api.02,todo,
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,347,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_invoice_id_route.py
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_invoice_id_route.py
-src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,"todo: needs bookInvoice (book-service.ts api.03) and bookInvoiceDeferred (book-invoice-deferred.ts api.03) over markInvoiceSentAndBook / finishIssuedInvoice (issue-and-book-invoice.ts api.06, which archives the PDF) and renderInvoicePdfBuffer (render-invoice-pdf.ts api.11) over InvoicePDF (pdf-template.tsx api.08 with lib/invoices/pdf/{styles,labels,payment-area,text-fit,format,geometry}.ts), prepareInvoicePdfRender (pdf-render-helpers.ts api.07) and resolveInvoicePaymentQr (payment-qr.ts api.07, bank-payment-qr.ts), with text-parity fixtures (PLAN 4.6); all invoicing-owned"
+src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_book_route.py
+src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,done,services/api/src/api/invoices/book_endpoints.py (POST /invoices/{invoice_id}/book)
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_route.py
 src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_to_order_route.py
@@ -763,8 +763,8 @@ src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test
 src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,done,services/api/src/api/invoices/pdf_endpoints.py (POST /invoices/{invoice_id}/send-payment-confirmation)
 src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates)
 src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
-src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,"todo: needs bulkBookInvoices (book-service.ts api.03), the same closure as [id]/book"
+src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_bulk_book_route.py
+src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,done,services/api/src/api/invoices/book_endpoints.py (POST /invoices/bulk-book)
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,76,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_next_number_route.py
 src/app/api/invoices/next-number/route.ts,route,api,55,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/next-number)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_failed_route.py
@@ -4685,8 +4685,8 @@ src/lib/invoices/backfill-invoice-payment-rows.ts,lib,api,210,invoicing,invoicin
 src/lib/invoices/bank-payment-qr.ts,lib,api,203,invoicing,invoicing.api.03,done,services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01)
 src/lib/invoices/batch-allocation-preview.ts,lib,api,223,invoicing,invoicing.api.03,todo,
 src/lib/invoices/batch-cash-method-guard.ts,lib,api,118,invoicing,invoicing.api.03,todo,
-src/lib/invoices/book-invoice-deferred.ts,lib,api,188,invoicing,invoicing.api.03,todo,
-src/lib/invoices/book-service.ts,lib,api,432,invoicing,invoicing.api.03,todo,
+src/lib/invoices/book-invoice-deferred.ts,lib,api,188,invoicing,invoicing.api.03,done,services/api/src/api/invoices/book_service.py book_invoice_deferred (ported early by invoicing.api.01)
+src/lib/invoices/book-service.ts,lib,api,432,invoicing,invoicing.api.03,done,services/api/src/api/invoices/book_service.py (ported early by invoicing.api.01)
 src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note-item.ts,lib,api,38,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
@@ -4757,7 +4757,7 @@ src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,t
 src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,todo,
 src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
 src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,todo,
-src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,todo,
+src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,todo,
 src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,todo,
 src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)

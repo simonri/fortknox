@@ -54,9 +54,11 @@ import {
   bokslutChecklistSet,
   bokslutReadiness,
   bookedCoverage,
+  bookInvoiceRoute,
   bookResidual,
   bookTransaction,
   bulkBook,
+  bulkBookInvoicesRoute,
   bulkBookTemplates,
   bulkMissingNoDocumentRequired,
   byraKpi,
@@ -446,11 +448,14 @@ import type {
   BokslutReadinessData,
   BokslutReadinessError,
   BookedCoverageData,
+  BookInvoiceRouteData,
+  BookInvoiceRouteError,
   BookResidualData,
   BookResidualError,
   BookTransactionData,
   BookTransactionError,
   BulkBookData,
+  BulkBookInvoicesRouteData,
   BulkBookTemplatesData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
@@ -10419,6 +10424,64 @@ export const updateInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a sent invoice's revenue verifikat
+ *
+ * {data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).
+ */
+export const bookInvoiceRouteMutation = (
+  options?: Partial<Options<BookInvoiceRouteData>>,
+): UseMutationOptions<
+  unknown,
+  BookInvoiceRouteError,
+  Options<BookInvoiceRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookInvoiceRouteError,
+    Options<BookInvoiceRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookInvoiceRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book many customer invoices
+ *
+ * {data: {results: [{id, status: booked|failed, journal_entry_id?, error_code?, error?}], summary}}.
+ */
+export const bulkBookInvoicesRouteMutation = (
+  options?: Partial<Options<BulkBookInvoicesRouteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BulkBookInvoicesRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBookInvoicesRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBookInvoicesRoute({
         ...options,
         ...fnOptions,
         throwOnError: true,

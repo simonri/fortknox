@@ -559,6 +559,7 @@ api.supplier_invoices.service.is_valid_bic,purchasing,invoicing.api.01,src/lib/s
 api.payment_files.service.format_bankgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatBankgiroNumber (lib/invoices/bank-payment-qr.ts),todo,
 api.payment_files.service.format_plusgiro_number,purchasing,invoicing.api.01,src/lib/bankgiro/luhn.ts:formatPlusgiroNumber (lib/invoices/bank-payment-qr.ts),todo,
 api.vat.service.get_country_name,vat,invoicing.api.01,src/lib/vat/country-codes.ts:getCountryName (lib/invoices/pdf-template.tsx),todo,
+api.public_v1.service.check_period_lock,public_api,invoicing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/invoices/book-service.ts lockFailure),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,

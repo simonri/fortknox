@@ -254,3 +254,15 @@ files,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,done,services
 files,src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_send_payment_confirmation_route.py
 routes,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,done,POST /invoices/{invoice_id}/send-payment-confirmation
 tests,src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,done,cases 12/12 (test_send_payment_confirmation_route.py)
+files,src/app/api/invoices/[id]/book/route.ts,done,services/api/src/api/invoices/book_endpoints.py (POST /invoices/{invoice_id}/book)
+files,src/app/api/invoices/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_book_route.py
+routes,src/app/api/invoices/[id]/book/route.ts,done,POST /invoices/{invoice_id}/book
+tests,src/app/api/invoices/[id]/book/__tests__/route.test.ts,done,cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
+files,src/app/api/invoices/bulk-book/route.ts,done,services/api/src/api/invoices/book_endpoints.py (POST /invoices/bulk-book)
+files,src/app/api/invoices/bulk-book/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_bulk_book_route.py
+routes,src/app/api/invoices/bulk-book/route.ts,done,POST /invoices/bulk-book
+tests,src/app/api/invoices/bulk-book/__tests__/route.test.ts,done,cases 14/14 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
+files,src/lib/invoices/book-service.ts,done,services/api/src/api/invoices/book_service.py (ported early by invoicing.api.01)
+files,src/lib/invoices/book-invoice-deferred.ts,done,services/api/src/api/invoices/book_service.py book_invoice_deferred (ported early by invoicing.api.01)
+files,src/lib/invoices/issue-and-book-invoice.ts,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
+db_objects,function:record_manual_invoice_delivery,done,services/api/src/api/invoices/issue_and_book.py record_manual_invoice_delivery

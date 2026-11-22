@@ -161,6 +161,40 @@ def format_plusgiro_number(value: str) -> str:
   return digits[:-1] + "-" + digits[-1:]
 
 
+# ── public_api's src/lib/api/v1/check-period-lock.ts (api.public_v1.service stub) ─────────────────────────────────
+
+
+async def check_period_lock(session: AsyncSession, company_id: Any, date: str) -> dict[str, Any]:
+  lock_through = (
+    await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
+  ).scalar_one_or_none()
+  if lock_through and date <= str(lock_through):
+    return {"locked": True, "reason": "company_lock_date_covers"}
+  period = (
+    (
+      await session.execute(
+        text("""
+          SELECT id, is_closed, locked_at FROM fiscal_periods
+          WHERE company_id = CAST(:c AS uuid) AND period_start <= CAST(CAST(:d AS text) AS date) AND period_end >= CAST(CAST(:d AS text) AS date)
+        """),
+        {"c": str(company_id), "d": date},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if period is None:
+    return {"locked": False, "reason": "no_fiscal_period"}
+  if period["is_closed"]:
+    return {"locked": True, "reason": "period_is_closed", "fiscal_period_id": str(period["id"])}
+  if period["locked_at"]:
+    return {"locked": True, "reason": "period_locked_at_set", "fiscal_period_id": str(period["id"])}
+  return {"locked": False, "fiscal_period_id": str(period["id"])}
+
+
+PUBLIC_V1_FAKES = {"check_period_lock": check_period_lock}
+
+
 LUHN_FAKES = {
   "format_bankgiro_number": format_bankgiro_number,
   "format_plusgiro_number": format_plusgiro_number,

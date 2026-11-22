@@ -270,7 +270,7 @@ src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,6,146,
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,3,89,todo,
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,14,347,done,cases 14/14 (test_invoice_id_route.py TestPatch; the narrowed VAT rates are patched as the TS mocked them)
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)
-src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,245,todo,
+src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,245,done,cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,16,475,done,cases 16/16 (test_convert_route.py)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,486,done,cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
@@ -288,7 +288,7 @@ src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,d
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,invoicing,39,1181,todo,
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,invoicing,12,296,done,cases 12/12 (test_send_payment_confirmation_route.py)
 src/app/api/invoices/__tests__/route.test.ts,test,invoicing,30,1013,todo,
-src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,14,349,todo,
+src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,14,349,done,cases 14/14 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,5,76,done,cases 5/5 (test_next_number_route.py)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)

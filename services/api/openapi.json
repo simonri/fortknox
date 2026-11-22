@@ -11792,6 +11792,77 @@
         }
       }
     },
+    "/invoices/{invoice_id}/book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a sent invoice's revenue verifikat",
+        "description": "{data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).",
+        "operationId": "book_invoice_route",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/bulk-book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book many customer invoices",
+        "description": "{data: {results: [{id, status: booked|failed, journal_entry_id?, error_code?, error?}], summary}}.",
+        "operationId": "bulk_book_invoices_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/{invoice_id}/mark-paid": {
       "post": {
         "tags": [

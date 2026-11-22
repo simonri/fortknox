@@ -127,6 +127,9 @@ import type {
   BokslutReadinessResponses,
   BookedCoverageData,
   BookedCoverageResponses,
+  BookInvoiceRouteData,
+  BookInvoiceRouteErrors,
+  BookInvoiceRouteResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -134,6 +137,8 @@ import type {
   BookTransactionErrors,
   BookTransactionResponses,
   BulkBookData,
+  BulkBookInvoicesRouteData,
+  BulkBookInvoicesRouteResponses,
   BulkBookResponses,
   BulkBookTemplatesData,
   BulkBookTemplatesResponses,
@@ -7148,6 +7153,46 @@ export const updateInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
+ * Book a sent invoice's revenue verifikat
+ *
+ * {data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).
+ */
+export const bookInvoiceRoute = <ThrowOnError extends boolean = false>(
+  options: Options<BookInvoiceRouteData, ThrowOnError>,
+): RequestResult<
+  BookInvoiceRouteResponses,
+  BookInvoiceRouteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookInvoiceRouteResponses,
+    BookInvoiceRouteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/book",
+    ...options,
+  });
+
+/**
+ * Book many customer invoices
+ *
+ * {data: {results: [{id, status: booked|failed, journal_entry_id?, error_code?, error?}], summary}}.
+ */
+export const bulkBookInvoicesRoute = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookInvoicesRouteData, ThrowOnError>,
+): RequestResult<BulkBookInvoicesRouteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BulkBookInvoicesRouteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/bulk-book",
     ...options,
   });
 

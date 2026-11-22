@@ -24,6 +24,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
 from api.peppol import service as peppol_service
+from api.public_v1 import service as public_v1_service
 from api.salary import service as salary_service
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period
@@ -56,6 +57,8 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
   for name, fake in vat_fakes.LUHN_FAKES.items():
     fake_if_stubbed(monkeypatch, payment_files_service, name, fake)
+  for name, fake in vat_fakes.PUBLIC_V1_FAKES.items():
+    fake_if_stubbed(monkeypatch, public_v1_service, name, fake)
   for name, fake in vat_fakes.PEPPOL_FAKES.items():
     fake_if_stubbed(monkeypatch, peppol_service, name, fake)
   for name, fake in vat_fakes.PURCHASING_FAKES.items():
