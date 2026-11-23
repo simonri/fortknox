@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, type RouteComponent } from "@tanstack/react-router";
 import {
   cleanup,
   fireEvent,
@@ -67,7 +67,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 async function renderPage(
-  Page: (() => ReactNode) & { preload?: () => Promise<void> },
+  Page: RouteComponent & { preload?: () => Promise<void> | undefined },
 ) {
   await Page.preload?.();
   return render(
@@ -137,9 +137,7 @@ describe("/salary", () => {
     await renderPage(Page);
     expect(await screen.findByText("2026-09")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: /2026-10/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /2026-10/ })).toBeTruthy();
   });
 
   it("opens the run that already exists when the create answers 409", async () => {
@@ -164,7 +162,9 @@ describe("/salary", () => {
     if (!Page) throw new Error("no component");
     await renderPage(Page);
     fireEvent.click(await screen.findByRole("button", { name: /2026-10/ }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/salary/runs/run-9"));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/salary/runs/run-9"),
+    );
   });
 });
 
@@ -218,7 +218,9 @@ describe("/payslip/$token", () => {
     // Override 6 500 replaces the 7 000 withheld, so the net grows by the 500.
     expect(text.replace(/\s/g, "")).toContain("−6500kr");
     expect(text.replace(/\s/g, "")).toContain("23500kr");
-    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", { cache: "no-store" });
+    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", {
+      cache: "no-store",
+    });
     const link = screen.getByRole("link", { name: /Ladda ner PDF/ });
     expect(link.getAttribute("href")).toMatch(/\/payslip\/tok\/pdf$/);
   });

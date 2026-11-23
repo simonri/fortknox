@@ -68,9 +68,7 @@ class TestPublicPayslipPage:
     await session.execute(text("UPDATE salary_payslip_links SET revoked_at = now() WHERE salary_run_id = :r"), {"r": run_id})
     assert await page(public, raw) == {"status": "revoked"}
 
-  async def test_a_live_link_without_its_payslip_row_is_unavailable(
-    self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
-  ) -> None:
+  async def test_a_live_link_without_its_payslip_row_is_unavailable(self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     raw, run_id, _ = await live_link(session, user, company, status="draft")
     await session.execute(text("DELETE FROM salary_run_employees WHERE salary_run_id = :r"), {"r": run_id})
     assert await page(public, raw) == {"status": "unavailable"}
@@ -78,7 +76,8 @@ class TestPublicPayslipPage:
   async def test_a_live_link_returns_the_payslip_summary_and_counts_the_access(
     self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
-    raw, _, _ = await live_link(session, user, company, gross_salary=30000, tax_withheld=7000.5, tax_withheld_override=6500, override_reason="Jämkning", net_salary=23000
+    raw, _, _ = await live_link(
+      session, user, company, gross_salary=30000, tax_withheld=7000.5, tax_withheld_override=6500, override_reason="Jämkning", net_salary=23000
     )
     assert await page(public, raw) == {
       "status": "ok",
