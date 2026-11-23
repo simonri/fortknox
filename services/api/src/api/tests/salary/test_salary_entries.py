@@ -8,11 +8,10 @@ the call order, and to refuse a voucher where the TS's failDraft / failCommit di
 required dimension rules and the stale / duplicate / reversed vouchers a retry meets are rows; the read error of the
 resume lookup is a table the statement cannot reach.
 
-Two cases book through the builder instead of the engine, with the same scenario and expected values: the negative
-avgifter month and the opposite-signed buckets carry a salary voucher that does not balance (the TS's makeEmployee
-keeps tax 7 000 and net 23 000 next to a negative gross), which the mocked engine let through and the real one refuses.
-For the same reason two cases balance their salary voucher before posting (the net carries the overtime; the gross is
-the one reduced by the bruttolöneavdrag) and assert the TS's values on the lines they are about.
+The negative avgifter month asserts on build_salary_run_entry_lines instead of a booking, with the same scenario and
+expected values: its salary voucher (the TS's makeEmployee keeps tax 7 000 and net 23 000 next to a negative gross)
+does not balance, which the mocked engine let through and the real one refuses. For the same reason the base-remainder
+case lets the net carry the overtime before posting and asserts the TS's values on the debit legs it is about.
 """
 
 from collections.abc import Callable
@@ -588,9 +587,6 @@ class TestDimensionsPropagation:
     run = booking.run(
       [make_employee(employee_id="a", default_dimensions={"1": "KS01"}, line_items=[item("gross_deduction_pension", -2000, "7218", gross=True)])]
     )
-    # The TS's gross 30 000 / tax 7 000 / net 23 000 next to a -2 000 bruttolöneavdrag left the salary voucher 2 000
-    # off; the gross is the reduced 28 000 here so the real engine posts it. The pension voucher is unchanged.
-    run["employees"][0].update(gross_salary=28000, net_salary=21000)
 
     result = await booking.book(run)
     pension = booking.entry("Pensionsavsättning")
