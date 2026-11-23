@@ -272,6 +272,15 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
+  # The rest of the Qvalia Access Point adapter's environment (api.invoices.transports.qvalia.read_qvalia_config_from_env),
+  # Accounted's unprefixed names: base URL (https only), sending account (defaults to the partner number), auth scheme
+  # ('apikey' or the bare key), the webhook shared secret and its header, and the HMAC webhook signing secret.
+  QVALIA_BASE_URL: str = ""
+  QVALIA_ACCOUNT_REG_NO: str = ""
+  QVALIA_AUTH_SCHEME: str = ""
+  QVALIA_WEBHOOK_SECRET: str = ""
+  QVALIA_WEBHOOK_HEADER: str = ""
+  QVALIA_WEBHOOK_SIGNING_SECRET: str = ""
   # The registered Peppol Access Point adapter the product may send through (Accounted's PEPPOL_TRANSPORT_PROVIDER,
   # api.invoices.peppol_transport): unset lets only a registered connector transport through.
   PEPPOL_TRANSPORT_PROVIDER: str = ""

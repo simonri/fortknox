@@ -4625,7 +4625,7 @@ src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,api,38,invoicing,invo
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,api,190,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,api,867,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,api,243,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,815,invoicing,invoicing.api.08,todo,
+src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,815,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,497,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,api,43,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,api,87,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
@@ -4839,7 +4839,7 @@ src/lib/invoices/transports/__tests__/connector.test.ts,test,api,264,invoicing,i
 src/lib/invoices/transports/__tests__/index.test.ts,test,api,51,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/connector.ts,lib,api,286,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/index.ts,lib,api,83,invoicing,invoicing.api.13,todo,
-src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,todo,
+src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,done,services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08)
 src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,done,services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,todo,
 src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)

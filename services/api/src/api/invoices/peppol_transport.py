@@ -146,6 +146,16 @@ type PeppolInboundDocumentType = Literal["Invoice", "CreditNote"]
 
 
 @dataclass(frozen=True, slots=True)
+class PeppolInboundListOptions:
+  document_type: PeppolInboundDocumentType
+  # Page size, clamped by the adapter to 1..100 (25 when unset).
+  limit: int | None = None
+  # True re-syncs everything, including documents already handed over; otherwise only unread documents, which the
+  # access point then marks read.
+  include_read: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class PeppolInboundMessage:
   provider: str
   provider_document_id: str

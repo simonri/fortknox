@@ -385,33 +385,13 @@ def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
 
 # ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
 
-# src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it). Pinned, with
-# QvaliaApiError, by tests/parity/events/test_parity_events.py.
-QVALIA_PROVIDER = "qvalia"
-
-
-class QvaliaApiError(Exception):
-  """src/lib/invoices/transports/qvalia.ts:QvaliaApiError (stub class: invoicing replaces it with the real port, a
-  PeppolTransportError). `kind` 'auth' is a refused webhook authentication."""
-
-  def __init__(self, kind: str, message: str, *, http_status: int | None = None, detail: str | None = None) -> None:
-    super().__init__(message)
-    self.kind = kind
-    self.http_status = http_status
-    self.detail = detail
-
-
-def read_qvalia_config_from_env(env: Mapping[str, str | None] | None = None) -> Any:
-  """The Qvalia adapter's config (api key, partner and account numbers, base URL, `webhook_secret`,
-  `webhook_signing_secret`), or None when it is not configured. Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv")
-
-
-def create_qvalia_transport(config: Any) -> Any:
-  """The Qvalia PeppolTransport: `verify_webhook(headers=, raw_body=)` returns the verified events (each with
-  `provider_submission_id`, `event_code`, `normalized_status`) or raises QvaliaApiError('auth', ...) on refused
-  authentication; `retrieve_evidence(submission_id)` returns the provider's evidence items. Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/transports/qvalia.ts:createQvaliaTransport")
+# src/lib/invoices/transports/qvalia.ts (ported early by invoicing.api.08 as api.invoices.transports.qvalia): the values
+# events.api.01's webhook route reads from here. QVALIA_PROVIDER and QvaliaApiError are pinned by
+# tests/parity/events/test_parity_events.py.
+from api.invoices.transports.qvalia import QVALIA_PROVIDER as QVALIA_PROVIDER
+from api.invoices.transports.qvalia import QvaliaApiError as QvaliaApiError
+from api.invoices.transports.qvalia import create_qvalia_transport as create_qvalia_transport
+from api.invoices.transports.qvalia import read_qvalia_config_from_env as read_qvalia_config_from_env
 
 
 async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UUID, event: Any, idempotency_key: str) -> None:

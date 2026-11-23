@@ -644,3 +644,10 @@ stubs,api.invoices.service.MATCHABLE_INVOICE_STATUSES,done,ported: services/api/
 stubs,api.invoices.service.MATCHABLE_SUPPLIER_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
 stubs,api.invoices.service.NON_ISSUED_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
 chunks,invoicing.api.07,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"
+files,src/lib/invoices/transports/qvalia.ts,done,services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08)
+files,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
+tests,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,"cases 49/49 (test_peppol_qvalia_transport.py; 2 registerConfiguredPeppolTransports cases needs_stub(api.invoices.transports.register_configured_peppol_transports), invoicing.api.13)"
+stubs,api.invoices.service.QVALIA_PROVIDER,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
+stubs,api.invoices.service.QvaliaApiError,done,ported: services/api/src/api/invoices/transports/qvalia.py (a PeppolTransportError; service re-export)
+stubs,api.invoices.service.read_qvalia_config_from_env,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
+stubs,api.invoices.service.create_qvalia_transport,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export); needs_stub markers removed in events/test_qvalia_webhook_route.py (9 cases now run)

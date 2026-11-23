@@ -420,10 +420,10 @@ api.public_v1.service.run_v1,public_api,events.api.01,src/lib/api/v1/with-api-v1
 api.public_v1.service.v1_error_response,public_api,events.api.01,src/lib/api/v1/errors.ts:v1ErrorResponse,todo,
 api.public_v1.service.v1_error_response_from_code,public_api,events.api.01,src/lib/api/v1/errors.ts:v1ErrorResponseFromCode,todo,
 api.public_v1.service.ok,public_api,events.api.01,src/lib/api/v1/response.ts:ok,todo,
-api.invoices.service.QVALIA_PROVIDER,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (value copied verbatim; pinned by tests/parity/events/test_parity_events.py),todo,
-api.invoices.service.QvaliaApiError,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QvaliaApiError (class stub; pinned by tests/parity/events/test_parity_events.py),todo,
-api.invoices.service.read_qvalia_config_from_env,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv,todo,
-api.invoices.service.create_qvalia_transport,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:createQvaliaTransport,todo,
+api.invoices.service.QVALIA_PROVIDER,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (value copied verbatim; pinned by tests/parity/events/test_parity_events.py),done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
+api.invoices.service.QvaliaApiError,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QvaliaApiError (class stub; pinned by tests/parity/events/test_parity_events.py),done,ported: services/api/src/api/invoices/transports/qvalia.py (a PeppolTransportError; service re-export)
+api.invoices.service.read_qvalia_config_from_env,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
+api.invoices.service.create_qvalia_transport,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:createQvaliaTransport,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export); needs_stub markers removed in events/test_qvalia_webhook_route.py (9 cases now run)
 api.invoices.service.persist_verified_peppol_event,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent,todo,
 api.invoices.service.persist_peppol_evidence,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence,todo,
 api.public_v1.service.generate_open_api_spec,public_api,events.api.01,src/lib/api/v1/registry.ts:generateOpenApiSpec,todo,
@@ -566,6 +566,7 @@ api.supplier_invoices.service.attach_supplier_invoice_settlement_voucher,purchas
 api.supplier_invoices.service.supplier_invoice_settlement_side,purchasing,invoicing.api.04,function:supplier_invoice_settlement_side (lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide),todo,
 api.sie.service.apply_invoice_delivery_provider_status,import_export,invoicing.api.06,"function:apply_invoice_delivery_provider_status (RPC, db_objects import_export/python_service; invoice-deliveries.pg provider-outcome cases, needs_stub)",todo,
 api.sie.service.apply_invoice_delivery_provider_event,import_export,invoicing.api.06,"function:apply_invoice_delivery_provider_event (RPC, db_objects import_export/python_service; the email delivery webhook; invoice-deliveries.pg provider-outcome cases, needs_stub)",todo,
+api.invoices.transports.register_configured_peppol_transports,invoicing,invoicing.api.08,src/lib/invoices/transports/index.ts:registerConfiguredPeppolTransports (peppol-qvalia-transport.test.ts registers through it; invoicing.api.13 ports it with connector.ts),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
