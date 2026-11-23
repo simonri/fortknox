@@ -1823,21 +1823,21 @@ src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,don
 src/lib/invoices/__tests__/payment-qr.test.ts,test,invoicing,33,339,done,cases 33/33 (test_payment_qr.py)
 src/lib/invoices/__tests__/payment-rows.test.ts,test,invoicing,16,198,done,cases 16/16 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/pdf-filename.test.ts,test,invoicing,10,94,done,cases 10/10 (test_api07_early_lib_tests.py)
-src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,invoicing,11,173,todo,
+src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,invoicing,11,173,done,cases 11/11 (test_pdf_payment_area.py)
 src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,invoicing,22,429,done,cases 22/22 (test_pdf_render_helpers.py)
-src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,todo,
-src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,todo,
-src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,todo,
-src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,invoicing,9,238,todo,
-src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,todo,
-src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,invoicing,1,30,todo,
-src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,invoicing,2,134,todo,
-src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,6,100,todo,
-src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,invoicing,3,60,todo,
-src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,invoicing,13,238,todo,
-src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,9,296,todo,
-src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,todo,
-src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,15,324,todo,
+src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,done,cases 6/6 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,done,cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)
+src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,done,cases 7/7 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,invoicing,9,238,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
+src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2)"
+src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,invoicing,1,30,done,cases 1/1 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,invoicing,2,134,done,cases 2/2 (test_pdf_template_logo.py; placement from pypdfium2's image object)
+src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,6,100,done,cases 6/6 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,invoicing,3,60,done,cases 3/3 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,invoicing,13,238,done,cases 13/13 (test_pdf_template_paid.py)
+src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,invoicing,9,296,done,"cases 9/9 (test_pdf_template_payment_qr.py; the payment link's short value is checked on the view row, the PDF prints the link annotation without it as react-pdf did, FOLLOWUPS)"
+src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,invoicing,9,159,done,cases 9/9 (test_pdf_template_text.py)
+src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,15,324,done,cases 15/15 (test_pdf_template_zones.py)
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,replaced,helper (0 cases); see the files row
 src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,done,cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,done,cases 31/31 (test_peppol_bis_billing.py; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)

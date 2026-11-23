@@ -192,7 +192,7 @@ class TestPaymentQrGeometry:
     rows = [placed for placed in texts if placed.left < code_left and not placed.text.startswith("Skanna")]
     assert len(rows) > 3
     for placed in rows:
-      assert placed.right <= code_left, f"{placed.text[:40]!r} runs into the QR column"
+      assert placed.ink_right <= code_left, f"{placed.text[:40]!r} runs into the QR column"
 
   def test_renders_a_real_pdf_with_the_bank_app_code_drawn_as_a_vector_path(self) -> None:
     payment_qr = qr_for(sent_invoice(), qr_company(), make_customer())

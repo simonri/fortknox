@@ -49,18 +49,26 @@ class _Leaves(HTMLParser):
     super().__init__(convert_charrefs=True)
     self.leaves: list[str] = []
     self._skip = 0
+    self._glue = False
 
   def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
     if tag in ("style", "script", "head", "title"):
       self._skip += 1
+    # A break opportunity (<wbr>) inside a word is not a new leaf: react-pdf's word was one string.
+    self._glue = tag == "wbr"
 
   def handle_endtag(self, tag: str) -> None:
     if tag in ("style", "script", "head", "title"):
       self._skip -= 1
 
   def handle_data(self, data: str) -> None:
-    if not self._skip and data.strip():
+    if self._skip or not data.strip():
+      return
+    if self._glue and self.leaves:
+      self.leaves[-1] += data
+    else:
       self.leaves.append(data)
+    self._glue = False
 
 
 def text_leaves(source: InvoicePdfProps | str) -> list[str]:
@@ -100,7 +108,10 @@ def element_leaves(element: Any) -> list[str]:
     for child in el:
       visit(child)
       if child.tail and child.tail.strip():
-        out.append(child.tail)
+        if local_name(child) == "wbr" and out:
+          out[-1] += child.tail
+        else:
+          out.append(child.tail)
 
   visit(element)
   return out
@@ -185,14 +196,17 @@ class Placed:
   top: float
   bottom: float
   left: float
+  # The box's right edge (react-pdf's left + box.width), and the furthest the ink reaches (box or glyphs).
   right: float
   width: float
+  ink_right: float
   lines: list[Line] = field(default_factory=list)
 
 
 def _text_boxes(box: Any) -> Iterator[Any]:
+  """The glyph runs under `box`; a <wbr> break opportunity is a zero-width run of its own and prints nothing."""
   for node in walk(box):
-    if type(node).__name__ == "TextBox":
+    if type(node).__name__ == "TextBox" and node.text != "\u200b":
       yield node
 
 
@@ -200,6 +214,8 @@ def _placed(index: int, block: Any) -> Placed:
   content_x = block.content_box_x()
   lines: list[Line] = []
   for line in block.children:
+    if type(line).__name__ != "LineBox":
+      continue
     runs = list(_text_boxes(line))
     text = "".join(run.text for run in runs)
     right = max((run.position_x + run.width for run in runs), default=content_x)
@@ -216,7 +232,8 @@ def _placed(index: int, block: Any) -> Placed:
     top=top,
     bottom=top + height,
     left=left,
-    right=max(left + width, ink_right),
+    right=left + block.border_width() * PX_TO_PT,
+    ink_right=max(left + block.border_width() * PX_TO_PT, ink_right),
     width=width,
     lines=lines,
   )

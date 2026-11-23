@@ -13,10 +13,13 @@ the payment area is laid out at the end of the totals block, in the space the TS
 drawn over that spacer from the bottom of the last page.
 """
 
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from markupsafe import Markup, escape
 
 from api.common.format import format_org_number
 from api.common.zod import js_trim
@@ -108,6 +111,27 @@ def _postal_line(postal: Any, city: Any) -> str | None:
   if postal or city:
     return js_trim(f"{postal or ''} {city or ''}")
   return None
+
+
+_BREAKABLE_SPACE = re.compile(r"([ \t\n\r\f\v]+)")
+
+
+def _with_break_opportunities(wrap: Callable[[str], list[str]]) -> Callable[[Any], Markup]:
+  """react-pdf's `hyphenationCallback`: a word that fits its budget stays whole (never hyphenated), a wider one gets
+  a break opportunity (<wbr>) between the parts `wrap` cuts it into. No-break spaces keep a word whole."""
+
+  def apply(value: Any) -> Markup:
+    text = "" if value is None else str(value)
+    out: list[Markup] = []
+    for piece in _BREAKABLE_SPACE.split(text):
+      out.append(escape(piece) if not piece or _BREAKABLE_SPACE.fullmatch(piece) else Markup("<wbr>").join(escape(part) for part in wrap(piece)))
+    return Markup("").join(out)
+
+  return apply
+
+
+break_description_words = _with_break_opportunities(P.wrap_description_words)
+break_full_width_words = _with_break_opportunities(P.wrap_full_width_words)
 
 
 def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
@@ -375,6 +399,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
 
   return {
     "lang": lang,
+    "wd": break_description_words,
+    "wf": break_full_width_words,
     "title": title,
     "number_line": number_line,
     "branding": resolved,

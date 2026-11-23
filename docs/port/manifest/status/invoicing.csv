@@ -651,3 +651,32 @@ stubs,api.invoices.service.QVALIA_PROVIDER,done,ported: services/api/src/api/inv
 stubs,api.invoices.service.QvaliaApiError,done,ported: services/api/src/api/invoices/transports/qvalia.py (a PeppolTransportError; service re-export)
 stubs,api.invoices.service.read_qvalia_config_from_env,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
 stubs,api.invoices.service.create_qvalia_transport,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export); needs_stub markers removed in events/test_qvalia_webhook_route.py (9 cases now run)
+files,src/lib/invoices/__tests__/pdf-payment-area.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_payment_area.py
+tests,src/lib/invoices/__tests__/pdf-payment-area.test.ts,done,cases 11/11 (test_pdf_payment_area.py)
+files,src/lib/invoices/__tests__/pdf-template-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-amounts.test.ts,done,cases 6/6 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-branding.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-branding.test.ts,done,"cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)"
+files,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,cases 7/7 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_gron_teknik.py
+tests,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
+files,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_layout.py
+tests,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2)"
+files,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,cases 1/1 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-logo.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_logo.py
+tests,src/lib/invoices/__tests__/pdf-template-logo.test.ts,done,cases 2/2 (test_pdf_template_logo.py; placement from pypdfium2's image object)
+files,src/lib/invoices/__tests__/pdf-template-notices.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-notices.test.ts,done,cases 6/6 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-ocr.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-ocr.test.ts,done,cases 3/3 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_paid.py
+tests,src/lib/invoices/__tests__/pdf-template-paid.test.ts,done,cases 13/13 (test_pdf_template_paid.py)
+files,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_payment_qr.py
+tests,src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,done,"cases 9/9 (test_pdf_template_payment_qr.py; the payment link's short value is checked on the view row, the PDF prints the link annotation without it as react-pdf did, FOLLOWUPS)"
+files,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+tests,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,cases 9/9 (test_pdf_template_text.py)
+files,src/lib/invoices/__tests__/pdf-template-zones.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_zones.py
+tests,src/lib/invoices/__tests__/pdf-template-zones.test.ts,done,cases 15/15 (test_pdf_template_zones.py)
+chunks,invoicing.api.08,done,"all rows closed; Qvalia transport ported early (transports/qvalia.ts); template fixes from the layout tests: full-page draft watermark, <wbr> break opportunities"

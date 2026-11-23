@@ -111,48 +111,51 @@ table.rows tr.keep { page-break-inside: avoid; }
 .paid-marker-date { font-size: 9pt; color: {{ c.paid }}; margin-top: 2pt; }
 .paid-marker-amount { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 5pt; }
 
-.draft-watermark { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
-.draft-watermark span { display: block; transform: rotate({{ v.watermark.rotation }}deg); opacity: {{ v.watermark.opacity }}; padding: 24pt; font-size: {{ v.watermark.size }}pt; font-weight: bold; color: {{ v.watermark.color }}; letter-spacing: 6pt; }
+{#- Over the whole page box, as react-pdf's absolute overlay: a fixed box is placed against the page area, so the
+    offsets reach out over the page margins. -#}
+.draft-watermark { position: fixed; top: -{{ g.padding_top }}pt; left: -{{ g.margin }}pt; right: -{{ g.margin }}pt; bottom: -{{ g.padding_bottom }}pt; display: flex; align-items: center; justify-content: center; }
+.draft-watermark .word { transform: rotate({{ v.watermark.rotation }}deg); opacity: {{ v.watermark.opacity }}; padding: 24pt; }
+.draft-watermark .text { font-size: {{ v.watermark.size }}pt; font-weight: bold; color: {{ v.watermark.color }}; letter-spacing: 6pt; }
 {% endblock %}
 {% block body %}
-<div class="running-header"><div class="text">{{ v.running_header }}</div><div class="page"></div></div>
+<div class="running-header"><div class="text">{{ v.wd(v.running_header) }}</div><div class="page"></div></div>
 <div class="footer">
-  {% if v.footer_text %}<div class="note">{{ v.footer_text }}</div>{% endif %}
+  {% if v.footer_text %}<div class="note">{{ v.wd(v.footer_text) }}</div>{% endif %}
   <div class="row"><div class="statutory">{% for part in v.statutory_line %}{% if not loop.first %} · {% endif %}<span class="nowrap">{{ part }}</span>{% endfor %}</div><div class="page"></div></div>
 </div>
 
 <div class="band">
   <div class="band-top">
     <div class="logo-slot">
-      {% if v.logo_url %}<img src="{{ v.logo_url }}" alt="">{% else %}<div class="slot-name">{{ v.company_name or "" }}</div>{% endif %}
+      {% if v.logo_url %}<img src="{{ v.logo_url }}" alt="">{% else %}<div class="slot-name">{{ v.wd(v.company_name or "") }}</div>{% endif %}
     </div>
     <div class="title-block">
       <div class="title">{{ v.title }}</div>
       <div class="title-number">{{ v.number_line }}</div>
     </div>
   </div>
-  {% if v.header_text %}<div class="header-text">{{ v.header_text }}</div>{% endif %}
+  {% if v.header_text %}<div class="header-text">{{ v.wd(v.header_text) }}</div>{% endif %}
   <div class="meta">
     <div class="meta-col">
       {% for label, value in v.meta_facts %}
-      <div class="meta-item"><div class="meta-label">{{ label }}</div><div class="meta-value">{{ value }}</div></div>
+      <div class="meta-item"><div class="meta-label">{{ label }}</div><div class="meta-value">{{ v.wd(value) }}</div></div>
       {% endfor %}
-      {% if v.credit_ref %}<div class="meta-small">{{ v.credit_ref }}</div>{% endif %}
+      {% if v.credit_ref %}<div class="meta-small">{{ v.wd(v.credit_ref) }}</div>{% endif %}
     </div>
     <div class="meta-col">
       <div class="meta-label">{{ v.from_heading }}</div>
-      <div class="meta-name">{{ v.company_name or "" }}</div>
-      {% for line in v.seller_lines %}<div>{{ line }}</div>{% endfor %}
-      {% if v.seller_email %}<div>{{ v.seller_email }}</div>{% endif %}
-      {% if v.our_reference %}<div class="meta-reference"><span class="muted">{{ v.our_reference[0] }}</span> {{ v.our_reference[1] }}</div>{% endif %}
+      <div class="meta-name">{{ v.wd(v.company_name or "") }}</div>
+      {% for line in v.seller_lines %}<div>{{ v.wd(line) }}</div>{% endfor %}
+      {% if v.seller_email %}<div>{{ v.wd(v.seller_email) }}</div>{% endif %}
+      {% if v.our_reference %}<div class="meta-reference"><span class="muted">{{ v.our_reference[0] }}</span> {{ v.wd(v.our_reference[1]) }}</div>{% endif %}
     </div>
     <div class="meta-col last">
       <div class="meta-label">{{ v.to_heading }}</div>
-      <div class="meta-name">{{ v.customer_name or "" }}</div>
-      {% for line in v.buyer_lines %}<div>{{ line }}</div>{% endfor %}
-      {% if v.customer_number %}<div>{{ v.customer_number }}</div>{% endif %}
-      {% if v.your_reference %}<div class="meta-reference"><span class="muted">{{ v.your_reference[0] }}</span> {{ v.your_reference[1] }}</div>{% endif %}
-      {% if v.invoice_marking %}<div><span class="muted">{{ v.invoice_marking[0] }}</span> {{ v.invoice_marking[1] }}</div>{% endif %}
+      <div class="meta-name">{{ v.wd(v.customer_name or "") }}</div>
+      {% for line in v.buyer_lines %}<div>{{ v.wd(line) }}</div>{% endfor %}
+      {% if v.customer_number %}<div>{{ v.wd(v.customer_number) }}</div>{% endif %}
+      {% if v.your_reference %}<div class="meta-reference"><span class="muted">{{ v.your_reference[0] }}</span> {{ v.wd(v.your_reference[1]) }}</div>{% endif %}
+      {% if v.invoice_marking %}<div><span class="muted">{{ v.invoice_marking[0] }}</span> {{ v.wd(v.invoice_marking[1]) }}</div>{% endif %}
     </div>
   </div>
   {% if v.stamp %}<div class="stamp-frame"><div class="stamp {{ v.stamp.tone }}">{{ v.stamp.text }}</div></div>{% endif %}
@@ -171,10 +174,10 @@ table.rows tr.keep { page-break-inside: avoid; }
   <tbody>
     {% for row in v.rows %}
     {% if row.text is not none %}
-    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="5">{{ row.text }}</td></tr>
+    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="5">{{ v.wf(row.text) }}</td></tr>
     {% else %}
     <tr class="{{ 'keep' if row.keep }}">
-      <td class="desc">{{ row.description }}{% if row.discount %}<div class="row-subline">{{ row.discount }}</div>{% endif %}</td>
+      <td class="desc">{{ v.wd(row.description) }}{% if row.discount %}<div class="row-subline">{{ v.wd(row.discount) }}</div>{% endif %}</td>
       <td class="num">{{ row.qty }}</td>
       {% if not v.is_delivery_note %}<td class="num">{{ row.price }}</td>{% endif %}
       {% if not v.is_delivery_note and v.show_vat_column %}<td class="num">{{ row.vat }}</td>{% endif %}
@@ -187,17 +190,17 @@ table.rows tr.keep { page-break-inside: avoid; }
 
 {% if v.note %}
 <div class="note-box{{ ' keep' if v.note.keep }}">
-  {% for p in v.note.paragraphs %}<div class="note-text{{ ' keep' if p.keep }}">{{ p.text }}</div>{% endfor %}
+  {% for p in v.note.paragraphs %}<div class="note-text{{ ' keep' if p.keep }}">{{ v.wf(p.text) }}</div>{% endfor %}
 </div>
 {% endif %}
 
 {% macro deduction_box(d) %}
 <div class="deduction-box{{ ' keep-block' if not d.may_split }}">
   <div class="deduction-title">{{ d.title }}</div>
-  {% for label, value in d.rows %}<div class="deduction-row"><div class="deduction-label">{{ label }}</div><div class="deduction-value">{{ value }}</div></div>{% endfor %}
-  {% if d.labor_notice %}<div class="deduction-notice">{{ d.labor_notice }}</div>{% endif %}
-  {% for line in d.lines %}<div class="deduction-line">{{ line }}</div>{% endfor %}
-  <div class="deduction-notice">{{ d.payout_notice }}</div>
+  {% for label, value in d.rows %}<div class="deduction-row"><div class="deduction-label">{{ label }}</div><div class="deduction-value">{{ v.wd(value) }}</div></div>{% endfor %}
+  {% if d.labor_notice %}<div class="deduction-notice">{{ v.wd(d.labor_notice) }}</div>{% endif %}
+  {% for line in d.lines %}<div class="deduction-line">{{ v.wf(line) }}</div>{% endfor %}
+  <div class="deduction-notice">{{ v.wd(d.payout_notice) }}</div>
 </div>
 {% endmacro %}
 
@@ -217,11 +220,11 @@ table.rows tr.keep { page-break-inside: avoid; }
     {% endif %}
     {% if v.deduction_fits and v.deduction %}{{ deduction_box(v.deduction) }}{% endif %}
     {% if v.notices %}
-    <div class="notice-slot">{% for n in v.notices %}<div class="notice-text">{{ n }}</div>{% endfor %}</div>
+    <div class="notice-slot">{% for n in v.notices %}<div class="notice-text">{{ v.wf(n) }}</div>{% endfor %}</div>
     {% endif %}
     {% if v.fine_print or v.has_payment_area %}
     <div class="keep-block">
-      {% if v.fine_print %}<div class="fine-print">{% for t in v.fine_print %}<div class="fine-print-text">{{ t }}</div>{% endfor %}</div>{% endif %}
+      {% if v.fine_print %}<div class="fine-print">{% for t in v.fine_print %}<div class="fine-print-text">{{ v.wf(t) }}</div>{% endfor %}</div>{% endif %}
       {% if v.payment_area %}
       {% set a = v.payment_area %}
       <div class="payment-area">
@@ -235,15 +238,15 @@ table.rows tr.keep { page-break-inside: avoid; }
         </div>
         <div class="area-middle">
           {% if a.status %}
-          <div class="area-status-headline">{{ a.status[0] }}</div>
-          {% if a.status[1] %}<div class="area-status-text">{{ a.status[1] }}</div>{% endif %}
+          <div class="area-status-headline">{{ v.wd(a.status[0]) }}</div>
+          {% if a.status[1] %}<div class="area-status-text">{{ v.wd(a.status[1]) }}</div>{% endif %}
           {% else %}
           {% for row in a.rows %}
           <div class="area-row">
-            <div class="area-row-label">{{ row.label }}</div>
+            <div class="area-row-label">{{ v.wd(row.label) }}</div>
             {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
                 row prints its label and the link annotation, no value. -#}
-            {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ row.value }}</div>{% endif %}
+            {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
           </div>
           {% endfor %}
           {% endif %}
@@ -255,7 +258,7 @@ table.rows tr.keep { page-break-inside: avoid; }
           {% elif a.slot.qr.image_data_url %}
           <img class="qr-box" src="{{ a.slot.qr.image_data_url }}" alt="">
           {% endif %}
-          <div class="qr-caption">{{ a.slot.qr.caption }}</div>
+          <div class="qr-caption">{{ v.wd(a.slot.qr.caption) }}</div>
           {% elif a.slot and a.slot.kind == "paid" %}
           <div class="paid-marker">
             <div class="paid-marker-title">{{ a.slot.title }}</div>
@@ -273,5 +276,5 @@ table.rows tr.keep { page-break-inside: avoid; }
   </div>
 </div>
 
-{% if v.draft_watermark %}<div class="draft-watermark"><span>{{ v.draft_watermark }}</span></div>{% endif %}
+{% if v.draft_watermark %}<div class="draft-watermark"><div class="word"><div class="text">{{ v.draft_watermark }}</div></div></div>{% endif %}
 {% endblock %}

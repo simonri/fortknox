@@ -4598,21 +4598,21 @@ src/lib/invoices/__tests__/payment-history-gap.test.ts,test,api,148,invoicing,in
 src/lib/invoices/__tests__/payment-qr.test.ts,test,api,339,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_payment_qr.py
 src/lib/invoices/__tests__/payment-rows.test.ts,test,api,198,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
 src/lib/invoices/__tests__/pdf-filename.test.ts,test,api,94,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
-src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,api,173,invoicing,invoicing.api.08,todo,
+src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,api,173,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_payment_area.py
 src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,api,429,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_pdf_render_helpers.py
-src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,api,68,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,api,82,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,api,133,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,api,238,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,api,1049,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,api,30,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,api,134,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,api,100,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,api,60,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,api,238,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,api,296,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,api,159,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,api,324,invoicing,invoicing.api.08,todo,
+src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,api,68,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,api,82,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,api,133,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,api,238,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_gron_teknik.py
+src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,api,1049,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_layout.py
+src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,api,30,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,api,134,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_logo.py
+src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,api,100,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-ocr.test.ts,test,api,60,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-paid.test.ts,test,api,238,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_paid.py
+src/lib/invoices/__tests__/pdf-template-payment-qr.test.ts,test,api,296,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_payment_qr.py
+src/lib/invoices/__tests__/pdf-template-quote.test.ts,test,api,159,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
+src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,api,324,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_pdf_template_zones.py
 src/lib/invoices/__tests__/pdf-tree.ts,test,api,79,invoicing,invoicing.api.02,replaced,test helper for the react-pdf element-tree template tests; the Python template is pinned by tests/parity/invoicing/test_parity_invoice_pdf.py and RenderSpy (tests/invoicing/conftest.py)
 src/lib/invoices/__tests__/peppol-access.test.ts,test,api,118,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,682,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py (ported early by invoicing.api.01)
