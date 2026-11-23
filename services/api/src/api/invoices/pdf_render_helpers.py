@@ -201,7 +201,7 @@ def _font_parses(content: bytes) -> bool:
   from fontTools.ttLib import TTFont
 
   try:
-    font = TTFont(io.BytesIO(content), lazy=False)
+    font = TTFont(io.BytesIO(content))
     font["head"]
     font["cmap"]
   except Exception:
