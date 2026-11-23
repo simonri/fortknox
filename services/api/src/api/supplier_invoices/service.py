@@ -33,8 +33,11 @@ async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> in
 
 async def backfill_supplier_payment_details(session: AsyncSession, company_id: UUID, supplier_id: str, details: dict[str, Any]) -> Any:
   """src/lib/supplier-invoices/payment-details-backfill.ts backfillSupplierPaymentDetails: give a supplier the
-  bankgiro, plusgiro or IBAN a scan read when it lacks them. Stub (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails")
+  bankgiro, plusgiro, IBAN or BIC a scan read when it lacks them; the columns written (api.supplier_invoices.
+  payment_details_backfill, purchasing.api.06)."""
+  from api.supplier_invoices.payment_details_backfill import backfill_supplier_payment_details as backfill
+
+  return await backfill(session, company_id, supplier_id, details)
 
 
 async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
@@ -137,16 +140,18 @@ async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: st
 
 def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
   """src/lib/supplier-invoices/rounding-item.ts isSupplierInvoiceRoundingItem: the zero-VAT 3740 öresavrundning row
-  the SEK editor creates (currency 'SEK', account 3740, vat_rate 0, |amount| <= 0.5). Stub (PLAN 4.10) for
-  bookkeeping.api.07's early port of the supplier-invoice payment lines."""
-  raise PortStub("src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem")
+  the SEK editor creates (api.supplier_invoices.rounding_item, purchasing.api.06)."""
+  from api.supplier_invoices.rounding_item import is_supplier_invoice_rounding_item as is_rounding_item
+
+  return is_rounding_item(item, amount, currency)
 
 
 def supplier_invoice_display_figures(invoice: Any) -> dict[str, Any]:
-  """src/lib/supplier-invoices/display-figures.ts supplierInvoiceDisplayFigures: {exactTotal, rounding, toPay} of
-  {total, currency, ore_rounding?}: getDisplayTotal with the company fallback `{ore_rounding: False}`, toPay its
-  `displayed`. Stub (PLAN 4.10) for bookkeeping.api.07's early port of supplier-payment-lines.ts."""
-  raise PortStub("src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures")
+  """src/lib/supplier-invoices/display-figures.ts supplierInvoiceDisplayFigures: {exactTotal, rounding, toPay}
+  (api.supplier_invoices.display_figures, purchasing.api.06)."""
+  from api.supplier_invoices.display_figures import supplier_invoice_display_figures as figures
+
+  return dict(figures(invoice))
 
 
 async def link_supplier_invoice_to_voucher(

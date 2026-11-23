@@ -2342,20 +2342,20 @@ src/lib/supabase/__tests__/server.test.ts,test,auth,1,47,dropped,"cases 0/1; ass
 src/lib/supabase/__tests__/service-client.test.ts,test,auth,6,84,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
 src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,5,146,done,services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
 src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,3,61,done,services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
-src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,todo,
-src/lib/supplier-invoices/__tests__/credit.test.ts,test,purchasing,16,332,todo,
-src/lib/supplier-invoices/__tests__/display-figures.test.ts,test,purchasing,9,63,todo,
-src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,6,48,todo,
-src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,26,434,todo,
-src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,15,343,todo,
-src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,25,216,todo,
-src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,73,todo,
-src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,10,86,todo,
+src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,done,services/api/src/api/tests/purchasing/test_supplier_credit_target.py; cases 15/15
+src/lib/supplier-invoices/__tests__/credit.test.ts,test,purchasing,16,332,done,services/api/src/api/tests/purchasing/test_supplier_credit_service.py; cases 16/16
+src/lib/supplier-invoices/__tests__/display-figures.test.ts,test,purchasing,9,63,done,services/api/src/api/tests/purchasing/test_supplier_invoice_rounding.py; cases 9/9
+src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,6,48,done,apps/web/src/lib/supplier-invoices/editor-amounts.test.ts (vitest); cases 6/6
+src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,26,434,done,apps/web/src/lib/supplier-invoices/form-payload.test.ts (vitest); cases 26/26
+src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,15,343,done,services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_lib.py; cases 15/15
+src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,25,216,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 25/25
+src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,73,done,services/api/src/api/tests/purchasing/test_supplier_payment_details_backfill.py; cases 6/6
+src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,10,86,done,apps/web/src/lib/supplier-invoices/planted-rows.test.ts (vitest); cases 10/10
 src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,4,76,done,apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4
-src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,129,todo,
-src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,todo,
-src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,todo,
-src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,todo,
+src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,129,done,"cases 3/3: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts, verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half SupplierInvoiceReviewContent.test.tsx"
+src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,done,services/api/src/api/tests/purchasing/test_supplier_invoice_rounding.py; cases 5/5
+src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 5/5
+src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,done,apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 7/7
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
 src/lib/support/__tests__/conversations.test.ts,test,workspace,17,132,todo,
