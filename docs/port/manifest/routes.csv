@@ -301,7 +301,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,replaced,"Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
 /api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,done,GET/POST /invoices/recurring
 /api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,done,GET/POST /invoices/reminders/action
-/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,todo,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); open until reminder-processor.ts is ported"
+/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,done,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,done,GET /invoices; POST /invoices (emits invoice.created)
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,yes,133,done,POST /invoices/self-billed (emits invoice.created)
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,

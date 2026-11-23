@@ -347,8 +347,8 @@ files,src/app/api/invoices/reminders/action/route.ts,done,services/api/src/api/i
 routes,src/app/api/invoices/reminders/action/route.ts,done,GET/POST /invoices/reminders/action
 files,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 tests,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
-files,src/app/api/invoices/reminders/cron/route.ts,todo,"services/api/src/api/invoices/jobs.py actor invoices.reminders holds the route's gate (unscheduled as in Accounted; REMINDERS_SENDING_ENABLED off); its core processOverdueReminders (reminder-processor.ts, invoicing.api.11, over late-payment-interest.ts api.07, reminder-fee-entries and brand-sender) is not ported yet"
-routes,src/app/api/invoices/reminders/cron/route.ts,todo,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); open until reminder-processor.ts is ported"
+files,src/app/api/invoices/reminders/cron/route.ts,done,services/api/src/api/invoices/jobs.py actor invoices.reminders over api.invoices.reminder_processor.process_overdue_reminders (invoicing.api.11); unscheduled and gated by REMINDERS_SENDING_ENABLED (off) as in Accounted
+routes,src/app/api/invoices/reminders/cron/route.ts,done,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
 files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
 files,src/lib/invoices/reminders-enabled.ts,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
@@ -728,3 +728,34 @@ stubs,api.invoices.service.request_peppol_access_for_company,done,ported: servic
 stubs,api.invoices.service.get_peppol_registration_status,done,ported: services/api/src/api/invoices/peppol_settings_service.py get_peppol_registration_status (service delegate)
 stubs,api.invoices.service.register_peppol_participant,done,ported: services/api/src/api/invoices/peppol_settings_service.py register_peppol_participant (service delegate)
 chunks,invoicing.api.10,done,16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route ported with it (its test 38/39, the connector case waits for invoicing.api.13)
+files,src/lib/invoices/reminder-processor.ts,done,services/api/src/api/invoices/reminder_processor.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11); deleted upstream in d1fdf1559 (FOLLOWUPS)
+files,src/lib/invoices/rot-rut-match-transaction.ts,done,services/api/src/api/invoices/rot_rut_match_transaction.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11) (HEAD's bank-row rebooking gate is the re-pin's delta)
+files,src/lib/invoices/rot-rut-overview.ts,done,services/api/src/api/invoices/rot_rut_overview.py
+files,src/lib/invoices/rot-rut-payout-candidates.ts,done,services/api/src/api/invoices/rot_rut_payout_candidates.py
+files,src/lib/invoices/rot-rut-payout-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_matching.py
+files,src/lib/invoices/rot-rut-payout-set-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_set_matching.py
+files,src/lib/invoices/rot-rut-reclaim-reversal.ts,done,services/api/src/api/invoices/rot_rut_reclaim_reversal.py (with the revert_rot_rut_reclaim_invoice RPC)
+files,src/lib/invoices/__tests__/reminder-processor.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
+tests,src/lib/invoices/__tests__/reminder-processor.test.ts,done,cases 21/21 (test_reminder_processor.py; the five query-chain filter cases run over real invoice rows)
+files,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
+tests,src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,done,cases 4/4 (test_reminder_processor.py TestFeeChargedOnlyWhenBooked; the untagged fee booked for real)
+files,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
+tests,src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,done,cases 2/2 (test_reminder_processor.py TestPaymentAccountGateBeforeWrites)
+files,src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_match_transaction.py
+tests,src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,done,cases 7/7 (test_rot_rut_match_transaction.py)
+files,src/lib/invoices/__tests__/rot-rut-overview.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
+tests,src/lib/invoices/__tests__/rot-rut-overview.test.ts,done,cases 3/3 (test_rot_rut_payout_matching.py TestReadyTileOf)
+files,src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
+tests,src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,done,cases 15/15 (test_rot_rut_payout_matching.py)
+files,src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
+tests,src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,done,cases 12/12 (test_rot_rut_payout_matching.py)
+files,src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_reversal.py
+tests,src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,done,cases 3/3 (test_rot_rut_reclaim_reversal.py; the RPC's queued answers run for real)
+db_objects,function:revert_rot_rut_reclaim_invoice,done,disposition=python_service: services/api/src/api/invoices/rot_rut_reclaim_reversal.py revert_rot_rut_reclaim_invoice
+stubs,api.invoices.service.sync_rot_rut_reclaim_after_reversal,done,ported: services/api/src/api/invoices/rot_rut_reclaim_reversal.py (service delegate)
+stubs,api.invoices.service.load_open_rot_rut_payout_requests,done,ported: services/api/src/api/invoices/rot_rut_payout_candidates.py (service delegate)
+stubs,api.invoices.service.find_rot_rut_payout_match,done,ported: services/api/src/api/invoices/rot_rut_payout_matching.py (service delegate); needs_stub marker removed in banking/test_ingest_pipeline.py
+stubs,api.invoices.service.match_transaction_to_rot_rut_payout,done,ported: services/api/src/api/invoices/rot_rut_match_transaction.py (service delegate); banking's route test runs it over the TS's seams
+stubs,api.invoices.service.find_rot_rut_payout_set_match,done,ported: services/api/src/api/invoices/rot_rut_payout_set_matching.py (service delegate); needs_stub marker removed in banking/test_ingest_pipeline.py
+stubs,api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,done,"ported: services/api/src/api/invoices/rot_rut_payout_matching.py, re-exported from service"
+stubs,api.invoices.service.process_overdue_reminders,done,ported: services/api/src/api/invoices/reminder_processor.py (service delegate)

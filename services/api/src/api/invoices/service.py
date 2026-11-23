@@ -417,9 +417,9 @@ from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES as MATCHA
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES as MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.invoices.matchable_statuses import NON_ISSUED_INVOICE_STATUSES as NON_ISSUED_INVOICE_STATUSES
 
-# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
-# pinned by tests/parity/banking/test_parity_banking_owner_values.py).
-OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid", "partially_paid")
+# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (ported by invoicing.api.11; re-exported for
+# the transactions page reads, pinned by tests/parity/banking/test_parity_banking_owner_values.py).
+from api.invoices.rot_rut_payout_matching import OPEN_ROT_RUT_PAYOUT_STATUSES as OPEN_ROT_RUT_PAYOUT_STATUSES
 
 
 def escape_like_pattern(value: str) -> str:
@@ -445,8 +445,11 @@ def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
 
 async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id: Any, entry_id: Any) -> None:
   """src/lib/invoices/rot-rut-reclaim-reversal.ts syncRotRutReclaimAfterReversal: after a rot_rut_reclaim voucher is
-  reversed, close the invoices it reopened and make the begäran reclaimable again."""
-  raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")
+  reversed, close the invoices it reopened and make the begäran reclaimable again. Ported by invoicing.api.11
+  (api.invoices.rot_rut_reclaim_reversal)."""
+  from api.invoices.rot_rut_reclaim_reversal import sync_rot_rut_reclaim_after_reversal as impl
+
+  await impl(session, company_id, entry_id)
 
 
 def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
@@ -562,21 +565,30 @@ async def get_best_invoice_match(session: AsyncSession, company_id: Any, transac
 async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
   """src/lib/invoices/rot-rut-payout-candidates.ts loadOpenRotRutPayoutRequests: the company's open, unsettled ROT/RUT
   payout requests {id, name, deduction_type, status, requested_total, decided_total, settlement_journal_entry_id};
-  [] on a read error. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests")
+  [] on a read error. Ported by invoicing.api.11 (api.invoices.rot_rut_payout_candidates)."""
+  from api.invoices.rot_rut_payout_candidates import load_open_rot_rut_payout_requests as impl
+
+  return await impl(session, company_id)
 
 
 def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
   """src/lib/invoices/rot-rut-payout-matching.ts findRotRutPayoutMatch: the one open begäran whose expected payout
-  equals a SEK income row ({request, ...}), or None. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")
+  equals a SEK income row ({request, confidence, matchMethod}), or None. Ported by invoicing.api.11
+  (api.invoices.rot_rut_payout_matching)."""
+  from api.invoices.rot_rut_payout_matching import find_rot_rut_payout_match as impl
+
+  return impl(transaction, open_requests)
 
 
-def find_rot_rut_payout_set_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+def find_rot_rut_payout_set_match(
+  transaction: Mapping[str, Any], open_requests: list[dict[str, Any]], options: Mapping[str, Any] | None = None
+) -> dict[str, Any] | None:
   """src/lib/invoices/rot-rut-payout-set-matching.ts findRotRutPayoutSetMatch: the exact covering set of open begäran
   whose expected payouts add up to a SEK income row Skatteverket paid as one transfer ({requests, confidence,
-  matchMethod, ...}), or None. Stub (PLAN 4.10) for banking.api.08 (ingest)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch")
+  matchMethod, total}), or None. Ported by invoicing.api.11 (api.invoices.rot_rut_payout_set_matching)."""
+  from api.invoices.rot_rut_payout_set_matching import find_rot_rut_payout_set_match as impl
+
+  return impl(transaction, open_requests, options)
 
 
 async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
@@ -595,9 +607,11 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   `params.requestIds` (one, or a Skatteverket bundle) from an income SEK bank row `params.transactionId`, linking the
   row to the one voucher (Debit the row's 19xx, Credit 1513 per begäran). {ok: true, journalEntryId, amount,
   fullyPaid, requests, request?} | {ok: false, kind: 'code', code, details?} | {ok: false, kind: 'error', error,
-  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Stub (PLAN 4.10) for banking.api.02's
-  POST /transactions/{id}/match-rot-rut-payout."""
-  raise PortStub("src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout")
+  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Ported by invoicing.api.11
+  (api.invoices.rot_rut_match_transaction)."""
+  from api.invoices.rot_rut_match_transaction import match_transaction_to_rot_rut_payout as impl
+
+  return await impl(session, user_id, company_id, params, log)
 
 
 def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_currency: Any, opts: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -684,9 +698,11 @@ async def process_overdue_reminders() -> dict[str, Any]:
   """src/lib/invoices/reminder-processor.ts processOverdueReminders: send the due reminder level of every overdue
   invoice of every company with reminders on, book the påminnelseavgift and record the reminder row; the run summary
   {processed, sent, failed, results: [{invoiceId, invoiceNumber, customerEmail, reminderLevel, success, error?}]}.
-  Stub (PLAN 4.10, owned by invoicing.api.11) for invoicing.api.02's reminder job, which only reaches it once
+  Ported by invoicing.api.11 (api.invoices.reminder_processor); the reminder job reaches it only once
   REMINDERS_SENDING_ENABLED is turned on."""
-  raise PortStub("src/lib/invoices/reminder-processor.ts:processOverdueReminders")
+  from api.invoices.reminder_processor import process_overdue_reminders as impl
+
+  return dict(await impl())
 
 
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:

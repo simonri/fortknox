@@ -784,7 +784,7 @@ src/app/api/invoices/recurring/route.ts,route,api,182,invoicing,invoicing.api.02
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,api,163,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 src/app/api/invoices/reminders/action/route.ts,route,api,223,invoicing,invoicing.api.02,done,services/api/src/api/invoices/reminder_action_endpoints.py (GET/POST /invoices/reminders/action; public: the action token is the credential)
 src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
-src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,todo,"services/api/src/api/invoices/jobs.py actor invoices.reminders holds the route's gate (unscheduled as in Accounted; REMINDERS_SENDING_ENABLED off); its core processOverdueReminders (reminder-processor.ts, invoicing.api.11, over late-payment-interest.ts api.07, reminder-fee-entries and brand-sender) is not ported yet"
+src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,done,services/api/src/api/invoices/jobs.py actor invoices.reminders over api.invoices.reminder_processor.process_overdue_reminders (invoicing.api.11); unscheduled and gated by REMINDERS_SENDING_ENABLED (off) as in Accounted
 src/app/api/invoices/route.ts,route,api,533,invoicing,invoicing.api.02,done,services/api/src/api/invoices/collection_endpoints.py (GET /invoices; POST /invoices incl. the credit-note branch)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,api,332,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_self_billed_route.py
 src/app/api/invoices/self-billed/route.ts,route,api,133,invoicing,invoicing.api.02,done,services/api/src/api/invoices/self_billed_endpoints.py (POST /invoices/self-billed)
@@ -4634,9 +4634,9 @@ src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,api,68,invoicing,
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,api,78,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_recurring_libs.py
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,api,1294,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py
 src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,api,69,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,api,173,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,api,146,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/reminder-processor.test.ts,test,api,320,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,api,173,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
+src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,api,146,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
+src/lib/invoices/__tests__/reminder-processor.test.ts,test,api,320,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
 src/lib/invoices/__tests__/reminders-enabled.test.ts,test,api,26,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,api,63,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,api,253,invoicing,invoicing.api.11,todo,
@@ -4646,12 +4646,12 @@ src/lib/invoices/__tests__/rot-rut-file.test.ts,test,api,890,invoicing,invoicing
 src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,api,295,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,api,107,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,api,171,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
-src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,api,178,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,api,32,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,api,140,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,api,134,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,api,178,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_match_transaction.py
+src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,api,32,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
+src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,api,140,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
+src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,api,134,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
 src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,api,196,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,api,65,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,api,65,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_reversal.py
 src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,api,390,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,api,383,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,api,578,invoicing,invoicing.api.12,todo,
@@ -4808,7 +4808,7 @@ src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.1
 src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_run_date.py (ported early by invoicing.api.02)
 src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02)
 src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02)
-src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,todo,
+src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminder_processor.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11); deleted upstream in d1fdf1559 (FOLLOWUPS)
 src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
@@ -4816,13 +4816,13 @@ src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11
 src/lib/invoices/rot-rut-file.ts,lib,api,676,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_file.py (ported early by invoicing.api.02); parity tests/parity/invoicing/rot_rut_file.expected.json.gz
 src/lib/invoices/rot-rut-link-voucher.ts,lib,api,171,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_link_voucher.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-list-status.ts,lib,api,144,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02)
-src/lib/invoices/rot-rut-match-transaction.ts,lib,api,173,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-overview.ts,lib,api,35,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-payout-candidates.ts,lib,api,31,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-payout-matching.ts,lib,api,138,invoicing,invoicing.api.11,todo,
-src/lib/invoices/rot-rut-payout-set-matching.ts,lib,api,187,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-match-transaction.ts,lib,api,173,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_match_transaction.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11) (HEAD's bank-row rebooking gate is the re-pin's delta)
+src/lib/invoices/rot-rut-overview.ts,lib,api,35,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_overview.py
+src/lib/invoices/rot-rut-payout-candidates.ts,lib,api,31,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_payout_candidates.py
+src/lib/invoices/rot-rut-payout-matching.ts,lib,api,138,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_payout_matching.py
+src/lib/invoices/rot-rut-payout-set-matching.ts,lib,api,187,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_payout_set_matching.py
 src/lib/invoices/rot-rut-receivable.ts,lib,api,180,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_receivable.py (ported early by invoicing.api.02)
-src/lib/invoices/rot-rut-reclaim-reversal.ts,lib,api,105,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-reclaim-reversal.ts,lib,api,105,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_reclaim_reversal.py (with the revert_rot_rut_reclaim_invoice RPC)
 src/lib/invoices/rot-rut-reclaim.ts,lib,api,473,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_reclaim.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
 src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_service.py (ported early by invoicing.api.02)
