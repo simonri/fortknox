@@ -82,6 +82,16 @@ class TestTransactionCandidates:
 
     assert [r["id"] for r in rows] == [str(by_description), str(by_merchant)]
 
+  async def test_search_reads_an_asterisk_as_a_wildcard_like_postgrest(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    spanning = await insert_transaction(session, s.company_id, s.user_id, description="Acme Sverige AB", tx_date=date(2026, 3, 2))
+    literal = await insert_transaction(session, s.company_id, s.user_id, description="acme*ab", tx_date=date(2026, 3, 1))
+    await insert_transaction(session, s.company_id, s.user_id, description="AB Acme")
+
+    rows = body_of(await get(session, s, {"search": "acme*ab"}))["data"]
+
+    assert [r["id"] for r in rows] == [str(spanning), str(literal)]
+
   async def test_caps_the_suggestions_at_300_and_a_search_at_100(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await session.execute(

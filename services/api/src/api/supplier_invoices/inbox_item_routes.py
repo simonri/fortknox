@@ -477,7 +477,8 @@ async def transaction_candidates(request: Request, ctx: ExtensionContext | None)
   """The TransactionMatchPicker dialog's transactions select (purchasing.web.03), which Accounted ran through
   supabase-js: the company's uncategorised rows (journal_entry_id IS NULL), newest first, 300 of them; with `search`
   (the picker sends it from 2 characters, PostgREST's filter characters already stripped) those whose description or
-  merchant_name contains it (ILIKE, as `.or('description.ilike.%s%,merchant_name.ilike.%s%')`), 100 of them."""
+  merchant_name contains it (ILIKE, as `.or('description.ilike.%s%,merchant_name.ilike.%s%')`, where PostgREST reads
+  `*` as `%`), 100 of them."""
   if ctx is None:
     return unauthorized()
   search = request.query_params.get("search") or ""
@@ -485,7 +486,7 @@ async def transaction_candidates(request: Request, ctx: ExtensionContext | None)
   where = "company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL"
   if search:
     where += " AND (description ILIKE :pattern OR merchant_name ILIKE :pattern)"
-    params["pattern"] = f"%{search}%"
+    params["pattern"] = f"%{search.replace('*', '%')}%"
   limit = 100 if search else 300
   fetched = await repository.fetch(ctx.session, f"SELECT {_CANDIDATE_COLUMNS} FROM transactions WHERE {where} ORDER BY date DESC LIMIT {limit}", params)
   if fetched.error is not None:

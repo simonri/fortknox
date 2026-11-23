@@ -3,8 +3,7 @@
 // Port of Accounted's src/app/(dashboard)/supplier-invoices/page.tsx (purchasing.web.02); its loading.tsx is the
 // route's pendingComponent (SupplierInvoicesLoading, verbatim). Fortknox: Accounted's /api fetches go through apiFetch
 // (the API path minus /api), next/navigation's router is useAppRouter and its useSearchParams the raw-query twin,
-// next/link is HrefLink, next/dynamic is lib/dynamic, next-intl is use-intl. NewSupplierInvoiceDialog is
-// purchasing.web.03's: until it lands the ?new=1 modal is its stub.
+// next/link is HrefLink, next/dynamic is lib/dynamic, next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
