@@ -239,7 +239,9 @@ async def find_invoice_match_candidates(session: AsyncSession, company_id: Any, 
   full_candidate_ids = [str(inv["id"]) for inv in payable_invoices if inv.get("status") in ("sent", "overdue")]
   paid_ids: set[str] = set()
   if full_candidate_ids:
-    rows = await session.execute(_PAID_SQL, {"c": str(company_id), "ids": full_candidate_ids})
+    # A refused read raises, as fetchAllRows threw; the savepoint keeps the caller's transaction usable.
+    async with session.begin_nested():
+      rows = (await session.execute(_PAID_SQL, {"c": str(company_id), "ids": full_candidate_ids})).all()
     paid_ids = {str(row.invoice_id) for row in rows}
   filtered_invoices = [inv for inv in payable_invoices if str(inv["id"]) not in paid_ids]
   if not filtered_invoices:
