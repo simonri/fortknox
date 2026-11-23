@@ -86,7 +86,7 @@ async def _attach_settlement_voucher(
 async def _link_transaction_to_settlement(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> bool:
   """Link the bank row to the settlement voucher with an optimistic lock on the pointer the route read (null for a free
   row, or the stale id of a reversed entry). False when the link did not land; the voucher stands either way."""
-  from api.transactions import service as transactions_service
+  from api.transactions import inbox_underlag
 
   previous = params.get("previousJournalEntryId")
   lock = "journal_entry_id IS NULL" if previous is None else "journal_entry_id = CAST(:prev AS uuid)"
@@ -122,7 +122,7 @@ async def _link_transaction_to_settlement(session: AsyncSession, user_id: Any, c
     return False
 
   # An utbetalningsbesked pinned on the bank row becomes the voucher's underlag (BFL 5 kap 6 §).
-  await transactions_service.propagate_underlag_for_booked_transaction(session, company_id, str(params["transactionId"]), params["journalEntryId"])
+  await inbox_underlag.propagate_underlag_for_booked_transaction(session, company_id, str(params["transactionId"]), params["journalEntryId"])
 
   await log_match_event(
     session,
