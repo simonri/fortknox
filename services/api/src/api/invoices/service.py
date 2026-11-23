@@ -12,8 +12,10 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.invoices import customer_share as _customer_share
 from api.invoices import display as _display
 from api.invoices import email_recipients as _email_recipients
+from api.invoices import match_log as _match_log
 from api.invoices import payment_accounts as _payment_accounts
 from api.invoices import payment_rows as _payment_rows
 from api.invoices import peppol_transport as _peppol_transport
@@ -108,9 +110,9 @@ def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices:
 
 
 async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:
-  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises. Stub (PLAN 4.10) for
-  bookkeeping.api.06's supplier-invoice retro-match handler."""
-  raise PortStub("src/lib/invoices/match-log.ts:logMatchEvent")
+  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises (ported early by
+  invoicing.api.02)."""
+  await _match_log.log_match_event(session, user_id, transaction_id, action, opts)
 
 
 def to_single_line(text: str | None) -> str:
@@ -433,14 +435,15 @@ def escape_like_pattern(value: str) -> str:
 
 def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerShare: the invoice total less the ROT/RUT deduction not yet
-  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction."""
-  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerShare")
+  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction (ported early by
+  invoicing.api.02)."""
+  return _customer_share.invoice_customer_share(invoice)
 
 
 def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerOutstanding: the customer's share of the invoice (total less
-  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded."""
-  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding")
+  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded (ported early by invoicing.api.02)."""
+  return _customer_share.invoice_customer_outstanding(invoice, paid)
 
 
 async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id: Any, entry_id: Any) -> None:

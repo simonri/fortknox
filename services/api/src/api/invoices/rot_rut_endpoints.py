@@ -2,8 +2,11 @@
 """ROT/RUT begäran routes (ports of src/app/api/rot-rut/payout-requests/**, invoicing.api.02), registered on the
 invoices router and mounted minus /api:
 
-  GET   /rot-rut/payout-requests        request history (all statuses), newest first, with per-invoice items
-  PATCH /rot-rut/payout-requests/{id}   advance the begäran lifecycle (submitted, Skatteverkets beslut)
+  GET   /rot-rut/eligible                         invoices for the begäran dialog: eligible, blocked, other kinds
+  POST  /rot-rut/payout-file                      generate the HUS begäran XML, record the request, archive the file
+  GET   /rot-rut/payout-requests                  request history (all statuses), newest first, with per-invoice items
+  PATCH /rot-rut/payout-requests/{id}             advance the begäran lifecycle (submitted, Skatteverkets beslut)
+  POST  /rot-rut/payout-requests/{id}/settle      book Skatteverkets utbetalning (Debit 19xx / Credit 1513)
 
 """
 
@@ -17,8 +20,16 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
+from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_message, pg_row
-from api.common.api_schemas.invoices import RotRutBeslutFileSchema, RotRutLinkVoucherSchema, RotRutReclaimSchema, RotRutRequestPatchSchema
+from api.common.api_schemas.invoices import (
+  RotRutBeslutFileSchema,
+  RotRutLinkVoucherSchema,
+  RotRutPayoutFileSchema,
+  RotRutReclaimSchema,
+  RotRutRequestPatchSchema,
+  RotRutSettleSchema,
+)
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
@@ -29,6 +40,8 @@ from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
 from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
 from api.invoices.rot_rut_reclaim import reclaim_rot_rut_refusal
 from api.invoices.rot_rut_rules import is_deduction_type
+from api.invoices.rot_rut_service import create_rot_rut_payout_request, list_gron_teknik_candidates, list_rot_rut_candidates
+from api.invoices.rot_rut_settle import settle_rot_rut_payout_request
 from api.invoices.rows import select_one
 
 # Forward-only lifecycle: reactivating a cancelled/rejected begäran is impossible from the API (and double-guarded by
@@ -45,6 +58,97 @@ _ALLOWED_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 def _json(data: Any) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data))
+
+
+@router.get("/rot-rut/eligible", summary="Invoices for a ROT/RUT payout request", response_model=None)
+@with_route_context("rot_rut.eligible")
+async def list_eligible_invoices(request: Request, ctx: RouteContext) -> Response:
+  """`?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
+  `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
+  file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
+  for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet)."""
+  type_param = request.query_params.get("type")
+  type_ = "rut" if type_param == "rut" else "gron_teknik" if type_param == "gron_teknik" else "rot"
+
+  result = (
+    await list_gron_teknik_candidates(ctx.session, ctx.company_id)
+    if type_ == "gron_teknik"
+    else await list_rot_rut_candidates(ctx.session, ctx.company_id, type_)
+  )
+  if not result["ok"]:
+    ctx.log.error("failed to list rot/rut candidates", error=repr(result["dbError"]))
+    return error_response(result["dbError"], ctx.log, request_id=ctx.request_id)
+
+  return _json({"data": {"type": type_, "eligible": result["eligible"], "blocked": result["blocked"], "other_type_counts": result["other_type_counts"]}})
+
+
+@router.post("/rot-rut/payout-file", summary="Generate a ROT/RUT payout request file", response_model=None)
+@with_route_context("rot_rut.payout_file", require_write=True)
+async def create_payout_file(request: Request, ctx: RouteContext) -> Response:
+  """The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
+  gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
+  The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
+  räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
+  requires): it only exists to be uploaded by hand on skatteverket.se."""
+  try:
+    input_ = zod_output(await validate_body(request, RotRutPayoutFileSchema))
+  except ValidationFailed as failed:
+    return failed.response
+
+  result = await create_rot_rut_payout_request(
+    ctx.session,
+    ctx.company_id,
+    ctx.user.id,
+    {"type": input_["deduction_type"], "invoiceIds": input_["invoice_ids"], "name": input_.get("name")},
+  )
+  if not result["ok"]:
+    details: dict[str, Any] = {}
+    if result.get("blockers"):
+      details["blockers"] = result["blockers"]
+    if result.get("missingInvoiceIds"):
+      details["missing_invoice_ids"] = result["missingInvoiceIds"]
+    return error_response_from_code(result["code"], ctx.log, request_id=ctx.request_id, details=details)
+
+  file = result["file"]
+  # Archive the XML as räkenskapsinformation (7-year retention). Best-effort: the user gets the file either way and can
+  # re-generate; a failed archive must not orphan the begäran.
+  file_document_id: str | None = None
+  try:
+    async with ctx.session.begin_nested():
+      doc = await document_service.upload_document(
+        ctx.session, ctx.user.id, ctx.company_id, {"name": file["file_name"], "buffer": file["xml"].encode("utf-8")}, {"upload_source": "system"}
+      )
+    file_document_id = str(doc["id"])
+    try:
+      async with ctx.session.begin_nested():
+        await ctx.session.execute(
+          text("UPDATE rot_rut_payout_requests SET file_document_id = CAST(:d AS uuid) WHERE id = CAST(:id AS uuid)"),
+          {"d": file_document_id, "id": result["request"]["id"]},
+        )
+    except DBAPIError as e:
+      # The Supabase update's error was never read: the response still names the archived document.
+      ctx.log.warning("failed to record the rot/rut payout file document", message=pg_error_message(e))
+  except Exception as doc_error:
+    ctx.log.error("failed to archive rot/rut payout file document", error=repr(doc_error))
+
+  ctx.log.info(
+    "rot/rut payout file generated",
+    requestId=result["request"]["id"],
+    type=input_["deduction_type"],
+    arenden=len(file["arenden"]),
+    requestedTotal=file["requested_total"],
+  )
+  return _json(
+    {
+      "data": {
+        "request": {**result["request"], "file_document_id": file_document_id},
+        "xml": file["xml"],
+        "file_name": file["file_name"],
+        "arenden": file["arenden"],
+        "warnings": file["warnings"],
+      }
+    }
+  )
 
 
 @router.get("/rot-rut/payout-requests", summary="ROT/RUT payout request history", response_model=None)
@@ -195,6 +299,48 @@ async def patch_payout_request(request: Request, ctx: RouteContext, request_id: 
           ctx.log.warning("failed to mirror decided_amount onto item", itemId=str(item.id), message=pg_error_message(e))
 
   return _json({"data": pg_row(updated)})
+
+
+@router.post("/rot-rut/payout-requests/{request_id}/settle", summary="Book Skatteverket's ROT/RUT payout", response_model=None)
+@with_route_context("rot_rut.requests.settle", require_write=True)
+async def settle_payout_request(request: Request, ctx: RouteContext, request_id: str) -> Response:
+  """Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+  decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
+  partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
+  journal entry is the accounting record, so an engine failure blocks the operation."""
+  try:
+    input_ = zod_output(await validate_body(request, RotRutSettleSchema))
+  except ValidationFailed as failed:
+    return failed.response
+
+  outcome = await settle_rot_rut_payout_request(
+    ctx.session,
+    ctx.user.id,
+    ctx.company_id,
+    {"requestId": request_id, "paymentDate": input_["payment_date"], "amount": input_.get("amount"), "bankAccount": input_.get("bank_account")},
+  )
+  if not outcome["ok"]:
+    if outcome["kind"] == "code":
+      details = jsonable_encoder(outcome["details"]) if "details" in outcome else UNDEFINED
+      return error_response_from_code(outcome["code"], ctx.log, request_id=ctx.request_id, details=details)
+    if outcome["stage"] == "fetch":
+      ctx.log.error("failed to fetch rot/rut payout request", error=repr(outcome["error"]))
+    elif outcome["stage"] == "book":
+      ctx.log.error("failed to book rot/rut payout entry", error=repr(outcome["error"]))
+    # At stage 'update' the voucher is posted: name it so nobody books the payout twice while repairing the request.
+    if outcome.get("journalEntryId"):
+      return error_response(outcome["error"], ctx.log, request_id=ctx.request_id, details={"journal_entry_id": outcome["journalEntryId"]})
+    return error_response(outcome["error"], ctx.log, request_id=ctx.request_id)
+
+  ctx.log.info(
+    "rot/rut payout settled",
+    userId=str(ctx.user.id),
+    payoutRequestId=request_id,
+    journalEntryId=outcome["journalEntryId"],
+    amount=outcome["amount"],
+    fullyPaid=outcome["fullyPaid"],
+  )
+  return _json({"data": {"request": outcome["request"], "journal_entry_id": outcome["journalEntryId"]}})
 
 
 @router.get("/rot-rut/payout-requests/{request_id}/link-voucher", summary="Verifikat a ROT/RUT payout request could be linked to", response_model=None)

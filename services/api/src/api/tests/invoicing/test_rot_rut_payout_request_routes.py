@@ -1,7 +1,8 @@
-"""Ports of the payout-request cases of src/app/api/rot-rut/__tests__/routes.test.ts (6 of 34: GET
-/rot-rut/payout-requests and PATCH /rot-rut/payout-requests/{id}) and gron-teknik-routes.test.ts (1 of 6: the
-type=gron_teknik filter), over real begäran rows. The full-approval mirror onto the items (untested in Accounted) gets
-a case of its own. The other cases wait on the eligible, payout-file and settle routes.
+"""Ports of the payout-request cases of src/app/api/rot-rut/__tests__/routes.test.ts (6 of 26: GET
+/rot-rut/payout-requests and PATCH /rot-rut/payout-requests/{id}) and gron-teknik-routes.test.ts (1 of 7: the
+type=gron_teknik filter), over real begäran rows. The full-approval mirror onto the items (untested in Accounted) and
+the non-uuid id get cases of their own. The eligible, payout-file and settle cases are in
+test_rot_rut_payout_file_and_settle_routes.py.
 """
 
 from typing import Any
