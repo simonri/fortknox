@@ -6,7 +6,8 @@ are rows (the vouchers are posted salary_payment entries of the run, conftest.sa
 mock is company_settings.company_name. The findCall scope assertions become rows of another run and another company
 that must stay out; "skips the account-name lookup" is a chart the statement cannot reach; the failed voucher lookup is
 a journal_entries the statement cannot reach. A posted line's null amount (the TS's 7510 credit) cannot be stored, the
-columns are NOT NULL, so that line reads 0 from the database as it reads 0 on the page.
+columns are NOT NULL, so the case wraps the posted-voucher loader and nulls that amount on the way in, keeping the
+`?? 0` branch exercised.
 """
 
 from datetime import UTC, datetime
@@ -15,7 +16,8 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
-from api.salary.posted_run_entries import PostedSalaryEntriesReadError
+from api.salary import run_underlag
+from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.run_underlag import build_salary_run_underlag, salary_run_underlag_file_name
 from api.tests.salary.conftest import insert_employee, insert_run, insert_run_employee, rename_table, salary_entry
 from api.tests.tenancy.conftest import make_company
@@ -87,8 +89,16 @@ class TestBuildSalaryRunUnderlag:
     assert result == {"ok": False, "code": "SALARY_RUN_UNDERLAG_NOT_BOOKED"}
 
   async def test_carries_the_per_employee_lonejournal_figures_totals_and_the_posted_verifikat_with_account_names(
-    self, session: AsyncSession, user: User, company: UUID
+    self, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    async def null_7510_credit(*args: Any) -> dict[str, Any]:
+      posted = await load_posted_salary_run_entries(*args)
+      for line in posted["avgifterEntry"]["lines"]:
+        if line["account_number"] == "7510":
+          line["credit_amount"] = None
+      return posted
+
+    monkeypatch.setattr(run_underlag, "load_posted_salary_run_entries", null_7510_credit)
     run_id = await run_row(session, company, user)
     await sre(session, company, user, run_id, ("Örjan", "Berg"), "199001011234", 40000, 12000, 12568, 4800)
     await sre(session, company, user, run_id, ("Anna", "Ek"), "198502021234", 30000, 9000, 9426, 3600)
@@ -136,7 +146,7 @@ class TestBuildSalaryRunUnderlag:
     }
     assert data["entries"][0]["totalDebit"] == 70000
     assert data["entries"][0]["totalCredit"] == 70000
-    # A zero amount is a zero on the page; an account without a chart row of this company has no name.
+    # A null amount is a zero on the page; an account without a chart row of this company has no name.
     assert data["entries"][1]["lines"][0]["credit_amount"] == 0
     assert data["entries"][1]["lines"][0]["account_name"] is None
 
