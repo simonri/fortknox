@@ -4672,9 +4672,9 @@ src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,api,149,invoicing,i
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,api,64,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,api,270,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/test_vat_rules.py
 src/lib/invoices/__tests__/vat-rules.test.ts,test,api,559,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/test_vat_rules.py
-src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,api,1477,invoicing,invoicing.api.14,todo,
-src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,api,641,bookkeeping,invoicing.api.14,todo,"blocked by open stub api.invoices.service.link_invoice_to_voucher (invoicing, not on master) and api.supplier_invoices.service.link_supplier_invoice_to_voucher (purchasing): every case calls the link_invoice_voucher / link_invoice_to_voucher / link_supplier_invoice_to_voucher RPCs (chunk invoicing.api.14, RULINGS 14)"
-src/lib/invoices/__tests__/voucher-matching.test.ts,test,api,868,invoicing,invoicing.api.14,todo,
+src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,api,1477,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_voucher_matching_fx.py
+src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,api,641,bookkeeping,invoicing.api.14,done,"services/api/src/api/tests/invoicing/test_pg_voucher_matching.py; cases 14/14 (13 run against invoicing's link_invoice_to_voucher port, the C2 race on a scratch database; the link_supplier_invoice_to_voucher payment-date case needs_stub on purchasing); closed by invoicing.api.14 (DECISIONS)"
+src/lib/invoices/__tests__/voucher-matching.test.ts,test,api,868,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_voucher_matching.py
 src/lib/invoices/already-explained-guard.ts,lib,api,302,invoicing,invoicing.api.02,done,services/api/src/api/invoices/already_explained_guard.py
 src/lib/invoices/amount-due.ts,lib,api,84,invoicing,invoicing.api.02,done,services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01)
 src/lib/invoices/apply-invoice-payment.ts,lib,api,199,invoicing,invoicing.api.02,done,services/api/src/api/invoices/apply_invoice_payment.py (ported early by invoicing.api.01)
@@ -5643,14 +5643,14 @@ src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,todo,
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,todo,
 src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,
 src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,todo,
-src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/fixtures.ts,test,api,97,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/lines.test.ts,test,api,165,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/progress.test.ts,test,api,201,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/register-delivery.test.ts,test,api,330,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/result.test.ts,test,api,83,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/transitions.test.ts,test,api,173,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/__tests__/write.test.ts,test,api,512,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,done,"services/api/src/api/tests/invoicing/test_sales_order_libs.py, services/api/src/api/tests/invoicing/test_sales_order_services.py"
+src/lib/sales-orders/__tests__/fixtures.ts,test,api,97,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/sales_order_fixtures.py (DB rows: test_sales_order_routes.py helpers)
+src/lib/sales-orders/__tests__/lines.test.ts,test,api,165,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+src/lib/sales-orders/__tests__/progress.test.ts,test,api,201,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+src/lib/sales-orders/__tests__/register-delivery.test.ts,test,api,330,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
+src/lib/sales-orders/__tests__/result.test.ts,test,api,83,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+src/lib/sales-orders/__tests__/transitions.test.ts,test,api,173,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
+src/lib/sales-orders/__tests__/write.test.ts,test,api,512,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
 src/lib/sales-orders/convert-to-sales-order.ts,lib,api,167,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/convert.py (ported early by invoicing.api.01)
 src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02)
 src/lib/sales-orders/ensure-order-number.ts,lib,api,24,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)

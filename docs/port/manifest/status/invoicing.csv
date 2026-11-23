@@ -833,3 +833,24 @@ tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,cases 3
 stubs,api.invoices.service.sync_draft_vat_headers_for_customer,done,ported: services/api/src/api/invoices/sync_draft_vat_headers.py (invoicing.api.13); parties' fake is now a spy over the real sync
 stubs,api.invoices.transports.register_configured_peppol_transports,done,ported: services/api/src/api/invoices/transports/__init__.py (invoicing.api.13); test_peppol_qvalia_transport.py's needs_stub removed
 chunks,invoicing.api.13,done,"22/22 file rows closed (9 source, 4 of them ported early; 13 tests; cases 202/202, 11 needs_stub on purchasing); ported at the pin b0b481b9d (DECISIONS invoicing.api.13)"
+files,src/lib/invoices/__tests__/voucher-matching-fx.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_matching_fx.py
+tests,src/lib/invoices/__tests__/voucher-matching-fx.test.ts,done,"cases 38/39 (test_voucher_matching_fx.py; the filtering mock's recorded filters are the statements and parameters sent to Postgres). Dropped: 'unused queued mock helper stays importable', a guard on the TS mock factory with no Python counterpart"
+files,src/lib/invoices/__tests__/voucher-matching.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_matching.py
+tests,src/lib/invoices/__tests__/voucher-matching.test.ts,done,"cases 28/29 (test_voucher_matching.py; the link tests run the real RPC; the 0.90-hint case uses 995 since the real amount band never returns the queued 400). Dropped: 'maps an empty RPC response to LINK_VOUCHER_DB_ERROR', unreachable: the RPC port always returns a dict"
+files,src/lib/sales-orders/__tests__/fixtures.ts,done,services/api/src/api/tests/invoicing/sales_order_fixtures.py (DB rows: test_sales_order_routes.py helpers)
+tests,src/lib/sales-orders/__tests__/fixtures.ts,done,cases 0/0 (fixtures)
+files,src/lib/sales-orders/__tests__/lines.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+tests,src/lib/sales-orders/__tests__/lines.test.ts,done,cases 9/9 (test_sales_order_libs.py TestNormalizeSalesOrderLines)
+files,src/lib/sales-orders/__tests__/progress.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+tests,src/lib/sales-orders/__tests__/progress.test.ts,done,cases 22/22 (test_sales_order_libs.py)
+files,src/lib/sales-orders/__tests__/result.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_libs.py
+tests,src/lib/sales-orders/__tests__/result.test.ts,done,"cases 8/8 (test_sales_order_libs.py TestCodeFromPgError, TestFail)"
+files,src/lib/sales-orders/__tests__/transitions.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
+tests,src/lib/sales-orders/__tests__/transitions.test.ts,done,cases 11/11 (test_sales_order_services.py TestTransitionSalesOrder; the lost race is a competing status write)
+files,src/lib/sales-orders/__tests__/register-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
+tests,src/lib/sales-orders/__tests__/register-delivery.test.ts,done,cases 13/13 (test_sales_order_services.py TestRegisterSalesOrderDelivery; the null update result is a line deleted after the read)
+files,src/lib/sales-orders/__tests__/write.test.ts,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
+tests,src/lib/sales-orders/__tests__/write.test.ts,done,"cases 23/23 (test_sales_order_services.py TestUpdateSalesOrder, TestCreateSalesOrder, TestHasOpenInvoices)"
+files,src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,done,"services/api/src/api/tests/invoicing/test_sales_order_libs.py, services/api/src/api/tests/invoicing/test_sales_order_services.py"
+tests,src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,done,"cases 35/35 (pickLines 14 and deliveryDateFor 4 in test_sales_order_libs.py; createInvoiceFromSalesOrder 17 in test_sales_order_services.py, the mocked builder a spy over the real one)"
+chunks,invoicing.api.14,done,"23/23 file rows closed (12 source, all ported early by api.01/api.02; 11 tests; cases 201/203 ported, 200 run and 1 needs_stub on purchasing, 2 dropped as unreachable); ported at the pin b0b481b9d (DECISIONS invoicing.api.14)"

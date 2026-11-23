@@ -1850,7 +1850,7 @@ src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,done,c
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,190,done,cases 7/7 (test_peppol_inbound_ubl.py)
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,44,867,done,"cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
-src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,done,"cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)"
+src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,done,cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,done,cases 29/29 (test_peppol_registration.py; it.each as parametrize)
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,done,cases 5/5 (test_peppol_libs.py)
@@ -1897,9 +1897,9 @@ src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,149,don
 src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,done,cases 6/6 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,18,270,done,cases 18/18 (test_vat_rules.py)
 src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,60,559,done,cases 60/60 (test_vat_rules.py)
-src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,invoicing,39,1477,todo,
-src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,bookkeeping,14,641,todo,"blocked by open stub api.invoices.service.link_invoice_to_voucher (invoicing, not on master) and api.supplier_invoices.service.link_supplier_invoice_to_voucher (purchasing): every case calls the link_invoice_voucher / link_invoice_to_voucher / link_supplier_invoice_to_voucher RPCs (chunk invoicing.api.14, RULINGS 14)"
-src/lib/invoices/__tests__/voucher-matching.test.ts,test,invoicing,29,868,todo,
+src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,invoicing,39,1477,done,"cases 38/39 (test_voucher_matching_fx.py; the filtering mock's recorded filters are the statements and parameters sent to Postgres). Dropped: 'unused queued mock helper stays importable', a guard on the TS mock factory with no Python counterpart"
+src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,bookkeeping,14,641,done,"services/api/src/api/tests/invoicing/test_pg_voucher_matching.py; cases 14/14 (13 run against invoicing's link_invoice_to_voucher port, the C2 race on a scratch database; the link_supplier_invoice_to_voucher payment-date case needs_stub on purchasing); closed by invoicing.api.14 (DECISIONS)"
+src/lib/invoices/__tests__/voucher-matching.test.ts,test,invoicing,29,868,done,"cases 28/29 (test_voucher_matching.py; the link tests run the real RPC; the 0.90-hint case uses 995 since the real amount band never returns the queued 400). Dropped: 'maps an empty RPC response to LINK_VOUCHER_DB_ERROR', unreachable: the RPC port always returns a dict"
 src/lib/invoices/editor/__tests__/channel.test.ts,test,invoicing,16,116,done,cases 16/16 (channel.test.ts)
 src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,invoicing,10,82,done,cases 10/10 (customer-reference.test.ts)
 src/lib/invoices/editor/__tests__/details.test.ts,test,invoicing,16,170,done,cases 16/16 (details.test.ts)
@@ -1913,7 +1913,7 @@ src/lib/invoices/editor/__tests__/status-line.test.ts,test,invoicing,13,116,done
 src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,10,100,done,cases 10/10 (summary-vat.test.ts)
 src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,done,cases 9/9 (top-bar-meta.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,done,cases 9/9 (test_editor_voucher_preview.py)
-src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py; plus port-only cases, among them the URLSearchParams query serialization)
+src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py)
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,done,"cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
@@ -2308,14 +2308,14 @@ src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,48,todo,
 src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,2,60,todo,
 src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,salary,2,93,todo,
 src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,2,98,todo,
-src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,invoicing,35,632,todo,
-src/lib/sales-orders/__tests__/fixtures.ts,test,invoicing,0,97,todo,
-src/lib/sales-orders/__tests__/lines.test.ts,test,invoicing,9,165,todo,
-src/lib/sales-orders/__tests__/progress.test.ts,test,invoicing,22,201,todo,
-src/lib/sales-orders/__tests__/register-delivery.test.ts,test,invoicing,13,330,todo,
-src/lib/sales-orders/__tests__/result.test.ts,test,invoicing,8,83,todo,
-src/lib/sales-orders/__tests__/transitions.test.ts,test,invoicing,11,173,todo,
-src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,23,512,todo,
+src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,invoicing,35,632,done,"cases 35/35 (pickLines 14 and deliveryDateFor 4 in test_sales_order_libs.py; createInvoiceFromSalesOrder 17 in test_sales_order_services.py, the mocked builder a spy over the real one)"
+src/lib/sales-orders/__tests__/fixtures.ts,test,invoicing,0,97,done,cases 0/0 (fixtures)
+src/lib/sales-orders/__tests__/lines.test.ts,test,invoicing,9,165,done,cases 9/9 (test_sales_order_libs.py TestNormalizeSalesOrderLines)
+src/lib/sales-orders/__tests__/progress.test.ts,test,invoicing,22,201,done,cases 22/22 (test_sales_order_libs.py)
+src/lib/sales-orders/__tests__/register-delivery.test.ts,test,invoicing,13,330,done,cases 13/13 (test_sales_order_services.py TestRegisterSalesOrderDelivery; the null update result is a line deleted after the read)
+src/lib/sales-orders/__tests__/result.test.ts,test,invoicing,8,83,done,"cases 8/8 (test_sales_order_libs.py TestCodeFromPgError, TestFail)"
+src/lib/sales-orders/__tests__/transitions.test.ts,test,invoicing,11,173,done,cases 11/11 (test_sales_order_services.py TestTransitionSalesOrder; the lost race is a competing status write)
+src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,23,512,done,"cases 23/23 (test_sales_order_services.py TestUpdateSalesOrder, TestCreateSalesOrder, TestHasOpenInvoices)"
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,onboarding,4,36,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,onboarding,6,59,todo,
 src/lib/security/__tests__/csp.test.ts,test,platform,14,215,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
