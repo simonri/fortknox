@@ -10,8 +10,7 @@ resume lookup is a table the statement cannot reach.
 
 The negative avgifter month asserts on build_salary_run_entry_lines instead of a booking, with the same scenario and
 expected values: its salary voucher (the TS's makeEmployee keeps tax 7 000 and net 23 000 next to a negative gross)
-does not balance, which the mocked engine let through and the real one refuses. For the same reason the base-remainder
-case lets the net carry the overtime before posting and asserts the TS's values on the debit legs it is about.
+does not balance, which the mocked engine let through and the real one refuses.
 """
 
 from collections.abc import Callable
