@@ -22,7 +22,7 @@
  *
  * Port of src/lib/salary/manual-payslip-lines.ts. Its consumers are the
  * payslip page and AddPayslipLineDialog; the catalogue is pinned against the
- * server's line types by api/tests/salary/test_manual_payslip_lines_contract.py.
+ * server's line types by api/tests/salary/test_web_salary_contract.py.
  */
 import { roundOre } from "@/lib/money";
 

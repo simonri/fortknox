@@ -2,7 +2,7 @@
  * Port of src/lib/salary/__tests__/manual-payslip-lines.test.ts (18 cases).
  * The three assertions against server-owned sets (SalaryLineItemTypeSchema,
  * TAX_FREE_REIMBURSEMENT_TYPES, isCalculatedLineType) live in
- * services/api/src/api/tests/salary/test_manual_payslip_lines_contract.py,
+ * services/api/src/api/tests/salary/test_web_salary_contract.py,
  * which reads this catalogue's keys and checks them against the Python ports.
  */
 import { describe, expect, it } from "vitest";
