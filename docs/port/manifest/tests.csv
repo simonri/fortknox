@@ -2240,7 +2240,7 @@ src/lib/salary/__tests__/clearable-field.test.ts,test,salary,5,32,done,cases 5/5
 src/lib/salary/__tests__/correct-run.test.ts,test,salary,13,453,done,cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')
 src/lib/salary/__tests__/create-run.test.ts,test,salary,10,295,done,cases 10/10 (test_create_run.py; plus 1 base-line case)
 src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,339,todo,
-src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,5,68,todo,
+src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,5,68,done,cases 5/5 (test_day_value_sek.py)
 src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,13,203,done,cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
 src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,46,896,done,cases 46/46 (test_derive_absence_line_items.py)
 src/lib/salary/__tests__/deviation-period.test.ts,test,salary,18,260,done,cases 18/18 (test_deviation_period.py)
@@ -2279,9 +2279,9 @@ src/lib/salary/__tests__/run-underlag.test.ts,test,salary,7,185,done,cases 7/7 (
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
 src/lib/salary/__tests__/salary-entries.test.ts,test,salary,46,1350,done,"cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
-src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,13,440,todo,
-src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,417,todo,
-src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,todo,
+src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,13,440,done,"cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync mocked as in the TS, trial balance and period lock faked while their stubs stand)"
+src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,417,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py)"
+src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
 src/lib/salary/__tests__/tax-tables.test.ts,test,salary,31,420,done,cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,todo,
 src/lib/salary/__tests__/vacation-category.test.ts,test,salary,16,199,todo,

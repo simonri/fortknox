@@ -296,7 +296,7 @@ files,src/lib/salary/employee-soft-delete.ts,done,services/api/src/api/salary/em
 files,src/lib/salary/jamkning-patch.ts,done,"web only: apps/web/src/lib/salary/jamkning-patch.ts (its one consumer is the employee edit page, salary.web.01)"
 files,src/lib/salary/list-runs.ts,done,services/api/src/api/salary/list_runs.py
 files,src/lib/salary/lonevaxling.ts,done,services/api/src/api/salary/lonevaxling.py (calculateLoneVaxlingPensionProvision by salary.api.01; calculateLoneVaxling by salary.api.04)
-files,src/lib/salary/semesterberedning.ts,todo,partial (salary.api.04): dayValueSek in services/api/src/api/salary/semesterberedning.py (for employment-degree.test.ts); the rest stays with salary.api.08
+files,src/lib/salary/semesterberedning.ts,done,"services/api/src/api/salary/semesterberedning.py (dayValueSek ported early by salary.api.04; preview/commit year close and bookedVacationBalances here)"
 files,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,services/api/src/api/tests/salary/test_derive_absence_line_items.py
 tests,src/lib/salary/__tests__/derive-absence-line-items.test.ts,done,cases 46/46 (test_derive_absence_line_items.py)
 files,src/lib/salary/__tests__/deviation-period.test.ts,done,services/api/src/api/tests/salary/test_deviation_period.py
@@ -398,3 +398,13 @@ tests,src/lib/salary/__tests__/run-employees.test.ts,done,"cases 29/29 (test_run
 tests,src/lib/salary/__tests__/run-underlag.test.ts,done,"cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)"
 tests,src/lib/salary/__tests__/salary-entries.test.ts,done,"cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
 chunks,salary.api.07,done,"all 9 rows closed: 5 libs ported early by salary.api.01, run-calculation-missing-rates by salary.api.01, 3 test files here (82/82 cases); parity: salary_run_entry_lines already pins the builder"
+files,src/lib/salary/tax-column.ts,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); the web copy for EmployeeTaxCard comes with salary.web"
+files,src/lib/salary/__tests__/day-value-sek.test.ts,done,services/api/src/api/tests/salary/test_day_value_sek.py
+files,src/lib/salary/__tests__/semesterberedning.test.ts,done,services/api/src/api/tests/salary/test_semesterberedning.py
+files,src/lib/salary/__tests__/shift-premium-engine.test.ts,done,services/api/src/api/tests/salary/test_shift_premium_engine.py
+files,src/lib/salary/__tests__/tax-column.test.ts,done,services/api/src/api/tests/salary/test_tax_column.py
+tests,src/lib/salary/__tests__/day-value-sek.test.ts,done,cases 5/5 (test_day_value_sek.py)
+tests,src/lib/salary/__tests__/semesterberedning.test.ts,done,"cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync mocked as in the TS, trial balance and period lock faked while their stubs stand)"
+tests,src/lib/salary/__tests__/shift-premium-engine.test.ts,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py)"
+tests,src/lib/salary/__tests__/tax-column.test.ts,done,cases 10/10 (test_tax_column.py)
+chunks,salary.api.08,done,"all 7 rows closed: shift-premium-engine ported early by salary.api.01, semesterberedning (dayValueSek early by salary.api.04) and tax-column here; 4 test files, 45/45 cases; parity: derive_tax_column, get_tax_column_option"

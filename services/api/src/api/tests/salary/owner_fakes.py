@@ -1,11 +1,13 @@
-"""TS-behavior fakes for purchasing's stubs the salary payment-file code reaches (src/lib/bankgiro/*), used only while
-the stub still raises PortStub (fake_if_stubbed), so the cases run the real port once purchasing lands.
+"""TS-behavior fakes for purchasing's stubs the salary payment-file code reaches (src/lib/bankgiro/*), reports'
+salary journal rows and tax's holiday calendar, used only while the stub still raises PortStub (fake_if_stubbed), so
+the cases run the real port once the owner lands.
 
 Each fake is the TS function it stands in for, translated line for line. luhnCheckDigit, luhnValidate and
 validateBankgiroNumber are tenancy's fakes (api.tests.tenancy.owner_fakes).
 """
 
 import re
+from datetime import date, timedelta
 from typing import Any
 
 from api.money import js_round2, to_double
@@ -113,3 +115,53 @@ def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
   keys = ("grossSalary", "taxWithheld", "netSalary", "avgifterAmount", "vacationAccrual", "vacationAccrualAvgifter", "totalEmployerCost")
   return {k: total(k) for k in keys}
+
+
+# src/lib/tax/swedish-holidays.ts (tax): calculateEasterSunday, getSwedishHolidays and isSwedishHolidayISO, on
+# calendar dates (the TS's local-time Date arithmetic only ever moves whole days).
+def _easter_sunday(year: int) -> date:
+  a = year % 19
+  b = year // 100
+  c = year % 100
+  d = b // 4
+  e = b % 4
+  f = (b + 8) // 25
+  g = (b - f + 1) // 3
+  h = (19 * a + b - d - g + 15) % 30
+  i = c // 4
+  k = c % 4
+  l_ = (32 + 2 * e + 2 * i - h - k) % 7
+  m = (a + 11 * h + 22 * l_) // 451
+  return date(year, (h + l_ - 7 * m + 114) // 31, ((h + l_ - 7 * m + 114) % 31) + 1)
+
+
+def _swedish_holidays(year: int) -> list[str]:
+  easter = _easter_sunday(year)
+  midsommarafton = next(date(year, 6, day) for day in range(19, 26) if date(year, 6, day).isoweekday() == 5)
+  alla_helgons = next(d for d in (date(year, 10, 31) + timedelta(days=o) for o in range(7)) if d.isoweekday() == 6)
+  days = [
+    date(year, 1, 1),
+    date(year, 1, 6),
+    date(year, 5, 1),
+    date(year, 6, 6),
+    date(year, 12, 24),
+    date(year, 12, 25),
+    date(year, 12, 26),
+    date(year, 12, 31),
+    easter - timedelta(days=2),
+    easter - timedelta(days=1),
+    easter,
+    easter + timedelta(days=1),
+    easter + timedelta(days=39),
+    easter + timedelta(days=49),
+    midsommarafton,
+    midsommarafton + timedelta(days=1),
+    alla_helgons,
+  ]
+  return [d.isoformat() for d in days]
+
+
+def is_swedish_holiday_iso(iso_date: str) -> bool:
+  if not iso_date[0:4].isdigit():
+    return False
+  return iso_date in _swedish_holidays(int(iso_date[0:4]))
