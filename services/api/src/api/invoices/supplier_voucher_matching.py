@@ -2,7 +2,7 @@
 """src/lib/invoices/supplier-voucher-matching.ts (invoicing.api.13): link an existing posted verifikat to a supplier
 invoice as its payment row. findMatchingVouchersForSupplierInvoice and the linkSupplierInvoiceToVoucher wrapper are
 ported early by invoicing.api.04 (bulk-reconcile-supplier-vouchers needs them); validateVoucherForSupplierInvoiceLink
-and the file's tests stay with invoicing.api.13.
+(the pre-stage validator) by invoicing.api.13.
 
 Used when the GL already contains the verifikat that paid the invoice (an SIE-imported payment voucher, a manual bank
 transfer voucher). No journal entry is created: only a supplier_invoice_payments row pointing at the existing entry,
@@ -14,6 +14,7 @@ the customer side (api.invoices.voucher_matching) does.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Literal, TypedDict
 
@@ -327,6 +328,211 @@ type SupplierVoucherLinkErrorCode = Literal[
   "LINK_SI_VOUCHER_INVOICE_FULLY_PAID",
   "LINK_SI_VOUCHER_DB_ERROR",
 ]
+
+
+@dataclass(slots=True)
+class ValidateSupplierVoucherResult:
+  """`ok` True carries what the voucher settles (`ap_debit_amount`, on either side: see SupplierVoucherCandidate),
+  the side it was read from, the settlement line's currency, the voucher and the payment math; False carries `code`
+  and `details`."""
+
+  ok: bool
+  code: SupplierVoucherLinkErrorCode | None = None
+  details: dict[str, Any] | None = None
+  ap_debit_amount: float = 0.0
+  settlement_side: SupplierSettlementSideName | None = None
+  ap_line_currency: str | None = None
+  voucher: Mapping[str, Any] | None = None
+  remaining_after: float = 0.0
+  is_fully_paid: bool = False
+  payment_amount: float = 0.0
+
+
+async def validate_voucher_for_supplier_invoice_link(
+  session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], journal_entry_id: str
+) -> ValidateSupplierVoucherResult:
+  """Whether a journal entry can be linked as payment for a supplier invoice, with the RPC's guards in the RPC's order,
+  so a staged link (MCP) is judged before approval the way the commit will judge it. The RPC stays the authority: the
+  posted kontantmetod cut-off (LINK_SI_VOUCHER_CUTOFF_ALREADY_POSTED) is not mirrored here and surfaces at commit."""
+  remaining_amount = compute_remaining(invoice)
+  if remaining_amount <= AMOUNT_TOLERANCE:
+    return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_INVOICE_FULLY_PAID")
+
+  try:
+    async with session.begin_nested():
+      voucher = (
+        (
+          await session.execute(
+            text("""
+              SELECT id::text AS id, voucher_series, voucher_number, entry_date, description, status, source_type, fiscal_period_id::text AS fiscal_period_id,
+                     company_id::text AS company_id
+                FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
+            """),
+            {"id": journal_entry_id, "c": str(company_id)},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError:
+    voucher = None
+  if voucher is None:
+    return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_VOUCHER_NOT_FOUND")
+  if voucher["status"] != "posted":
+    return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_NOT_POSTED", details={"status": voucher["status"]})
+
+  settlement = await resolve_supplier_settlement_side(session, company_id, invoice["id"])
+  on_bank_credit = settlement.side == "bank_credit"
+  no_side_code: SupplierVoucherLinkErrorCode = "LINK_SI_VOUCHER_NO_BANK_CREDIT" if on_bank_credit else "LINK_SI_VOUCHER_NO_AP_DEBIT"
+
+  if (voucher["source_type"] or "") in EXCLUDED_SOURCE_TYPES:
+    return ValidateSupplierVoucherResult(ok=False, code=no_side_code, details={"source_type": voucher["source_type"]})
+
+  # amount_in_currency is the ONLY column quoted in a foreign invoice's currency: without it every FX line would be
+  # unconvertible and this guard would reject vouchers it should accept.
+  try:
+    async with session.begin_nested():
+      lines = (
+        (
+          await session.execute(
+            text(
+              "SELECT account_number, debit_amount, credit_amount, currency, amount_in_currency FROM journal_entry_lines"
+              + " WHERE journal_entry_id = CAST(:id AS uuid)"
+            ),
+            {"id": journal_entry_id},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError:
+    lines = []
+  if not lines:
+    return ValidateSupplierVoucherResult(ok=False, code=no_side_code)
+
+  # The label guard below still compares the RAW invoice currency, so a NULL row is rejected exactly as before.
+  invoice_currency = document_currency(invoice.get("currency"))
+  ap_debit_total = 0.0
+  line_currency: str | None = None
+  # A settlement-side line with no amount in the invoice's currency fails CLOSED, unless the whole matched side is
+  # genuinely SEK-booked (the RPC's SEK-booked settlement gate). Counted per LINE, as the RPC does.
+  unconvertible: tuple[str | None] | None = None
+  readable_count = 0
+  sek_side_total = 0.0
+  foreign_label_count = 0
+  for line in lines:
+    if not (line["account_number"] or "").startswith(settlement.account_prefix):
+      continue
+    raw_side = _num(line["credit_amount"] if settlement.entry_side == "credit" else line["debit_amount"])
+    if invoice_currency != "SEK" and raw_side > 0:
+      if line["currency"] == invoice_currency and line["amount_in_currency"] is not None:
+        readable_count += 1
+      elif (line["currency"] or "SEK") == "SEK":
+        sek_side_total += raw_side
+      else:
+        foreign_label_count += 1
+    side_amount = ledger_line_side_amount_in(line, invoice_currency, settlement.entry_side)
+    if side_amount is None:
+      if raw_side > 0 and unconvertible is None:
+        unconvertible = (line["currency"],)
+      continue
+    if side_amount <= 0:
+      continue
+    ap_debit_total += float(side_amount)
+    if not line_currency:
+      line_currency = line["currency"]
+  ap_debit_total = round2(ap_debit_total)
+
+  if unconvertible is not None:
+    # SEK-booked settlement fallback, mirroring the RPC gate: zero readable lines, every unreadable line SEK-booked, a
+    # sane exchange_rate, and the voucher's SEK total within 10% of remaining * rate. The RPC settles the FULL
+    # remaining; the validation outcome only has to agree.
+    exchange_rate = to_double(invoice["exchange_rate"]) if invoice.get("exchange_rate") is not None else 0.0
+    fallback_eligible = readable_count == 0 and foreign_label_count == 0 and sek_side_total > 0 and 0 < exchange_rate < 100000
+    if not fallback_eligible:
+      return ValidateSupplierVoucherResult(
+        ok=False, code="LINK_SI_VOUCHER_CURRENCY_MISMATCH", details={"invoice_currency": invoice.get("currency"), "line_currency": unconvertible[0]}
+      )
+    sek_total = round2(sek_side_total)
+    booked_sek = round2(remaining_amount * exchange_rate)
+    if abs(sek_total - booked_sek) > booked_sek * 0.1:
+      return ValidateSupplierVoucherResult(
+        ok=False,
+        code="LINK_SI_VOUCHER_CURRENCY_MISMATCH",
+        details={
+          "invoice_currency": invoice.get("currency"),
+          "line_currency": unconvertible[0],
+          "reason": "fx_deviation_too_large",
+          "expected_sek": booked_sek,
+          "voucher_sek": sek_total,
+        },
+      )
+    # Full-remaining settlement, exactly as the RPC computes it (line_currency is None here, no readable line).
+    ap_debit_total = round2(remaining_amount)
+  sek_fallback = unconvertible is not None
+
+  if ap_debit_total <= 0:
+    return ValidateSupplierVoucherResult(ok=False, code=no_side_code)
+
+  # Label guard: a counterparty discriminator, not a unit check (see _score_candidate).
+  effective = line_currency if line_currency is not None else invoice.get("currency")
+  if effective != invoice.get("currency"):
+    return ValidateSupplierVoucherResult(
+      ok=False, code="LINK_SI_VOUCHER_CURRENCY_MISMATCH", details={"invoice_currency": invoice.get("currency"), "line_currency": effective}
+    )
+
+  if on_bank_credit:
+    # Capacity of the 19xx credit, as in the RPC: rows for OTHER invoices have used part of it; this invoice's own row
+    # is the already-linked guard's.
+    invoice_id = str(invoice["id"])
+    rows = [r for r in await _voucher_payment_rows(session, company_id, [journal_entry_id]) if r["supplier_invoice_id"] != invoice_id]
+    if sek_fallback and rows:
+      return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_FULLY_ALLOCATED", details={"linked_rows": len(rows)})
+    if any(("SEK" if r["currency"] is None else r["currency"]) != invoice_currency for r in rows):
+      return ValidateSupplierVoucherResult(
+        ok=False, code="LINK_SI_VOUCHER_CURRENCY_MISMATCH", details={"invoice_currency": invoice.get("currency"), "reason": "voucher_settles_other_currency"}
+      )
+    used = round2(sum((_num(r["amount"]) for r in rows), 0.0))
+    if ap_debit_total - used <= AMOUNT_TOLERANCE:
+      return ValidateSupplierVoucherResult(
+        ok=False, code="LINK_SI_VOUCHER_FULLY_ALLOCATED", details={"bank_credit": ap_debit_total, "already_linked": used}
+      )
+    ap_debit_total = round2(ap_debit_total - used)
+
+  if ap_debit_total > remaining_amount + AMOUNT_TOLERANCE:
+    amount_key = "bank_credit" if on_bank_credit else "ap_debit"
+    return ValidateSupplierVoucherResult(
+      ok=False, code="LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING", details={amount_key: ap_debit_total, "remaining": round2(remaining_amount)}
+    )
+
+  try:
+    async with session.begin_nested():
+      existing = (
+        await session.execute(
+          text("""
+            SELECT id FROM supplier_invoice_payments
+             WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:si AS uuid) AND journal_entry_id = CAST(:je AS uuid) LIMIT 1
+          """),
+          {"c": str(company_id), "si": str(invoice["id"]), "je": journal_entry_id},
+        )
+      ).first()
+  except DBAPIError:
+    existing = None
+  if existing is not None:
+    return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_ALREADY_LINKED")
+
+  payment_amount = min(ap_debit_total, round2(remaining_amount))
+  remaining_after = max(0, round2(remaining_amount - payment_amount))
+  return ValidateSupplierVoucherResult(
+    ok=True,
+    ap_debit_amount=ap_debit_total,
+    settlement_side=settlement.side,
+    ap_line_currency=line_currency,
+    voucher=dict(voucher),
+    remaining_after=remaining_after,
+    is_fully_paid=remaining_after <= AMOUNT_TOLERANCE,
+    payment_amount=payment_amount,
+  )
 
 
 async def link_supplier_invoice_to_voucher(
