@@ -1,6 +1,7 @@
 """invoicing.api.01 against Node (fixtures from docs/port/tools/parity/record_invoicing.py): the quote status helpers and
 the quote number preview format (src/lib/invoices/quote-status.ts), and the refresh-exchange-rate route's SEK twin;
-invoicing.api.02's self-billed sale draft (record_invoicing_self_billed.py)."""
+invoicing.api.02's self-billed sale draft (record_invoicing_self_billed.py) and the ROT/RUT begäran: the HUS file, the
+grön teknik claim and the customer share (record_invoicing_rot_rut_file.py)."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -10,6 +11,9 @@ from typing import Any
 
 import pytest
 from api.invoices import self_billed_sale
+from api.invoices.customer_share import invoice_customer_outstanding
+from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
+from api.invoices.rot_rut_file import build_rot_rut_file
 from api.invoices.endpoints import refresh_fx_to_sek
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
@@ -124,3 +128,46 @@ def test_self_billed_sale_draft(parity_fixture, assert_parity, monkeypatch: pyte
     return {"result": _wire(result), "rateAskedFor": state["asked_for"]}
 
   assert_parity(run, parity_fixture("invoicing/self_billed_sale_draft.expected.json.gz"))
+
+
+def test_rot_rut_file(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """buildRotRutFile over 1,500 seeded files of ROT and RUT invoices (öre deductions, fractional and out-of-range
+  hours, schablon services, fastighet and BRF properties, foreign currencies, mixed payment years, every blocker): the
+  exact XML, the ärenden amounts, the blockers and the warnings. The buyer's personnummer is plaintext or does not
+  decrypt; decryptPersonnummer is a salary stub, run as its TS behavior while it is."""
+  install_owner_fakes(monkeypatch)
+  assert_parity(
+    lambda params: _wire(build_rot_rut_file(type_=params["type"], name=params["name"], invoices=params["invoices"], today=params["today"])),
+    parity_fixture("invoicing/rot_rut_file.expected.json.gz"),
+    args=lambda a: [_doubles(a[0])],
+  )
+
+
+def test_gron_teknik_claim(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """evaluateGronTeknikClaim over 1,500 seeded invoices: per installation type the hours, kostnad, the begärt belopp
+  capped by the booked deduction and the type's rate, betalt belopp, övrig kostnad and the warnings, or the blocker."""
+  install_owner_fakes(monkeypatch)
+  assert_parity(
+    lambda invoice, options: _wire(evaluate_gron_teknik_claim(invoice, options.get("today"))),
+    parity_fixture("invoicing/gron_teknik_claim.expected.json.gz"),
+    args=lambda a: [_doubles(a[0]), a[1]],
+  )
+
+
+def test_invoice_customer_outstanding(parity_fixture, assert_parity) -> None:
+  """invoiceCustomerOutstanding (over invoiceCustomerShare) over 3,000 seeded totals, deductions, reclaims and paid
+  amounts, credit notes and sub-öre values included."""
+  assert_parity(invoice_customer_outstanding, parity_fixture("invoicing/invoice_customer_outstanding.expected.json.gz"), args=lambda a: [_doubles(a[0]), _double(a[1])])
+
+
+def _double(value: Any) -> Any:
+  # The recorded JSON numbers as the doubles PostgREST handed the TS.
+  return float(value) if isinstance(value, Decimal | int) and not isinstance(value, bool) else value
+
+
+def _doubles(value: Any) -> Any:
+  if isinstance(value, dict):
+    return {k: _doubles(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_doubles(v) for v in value]
+  return _double(value)
