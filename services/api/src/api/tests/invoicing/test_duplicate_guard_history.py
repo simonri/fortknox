@@ -218,3 +218,19 @@ async def test_never_throws_the_payment_is_already_posted_and_immutable(
   assert [entry["event"] for entry in logs if entry["log_level"] == "error"] == ["audit_log insert failed for duplicate-guard bypass"] * 2
   # The request transaction survives both failures.
   assert await audit_rows(session, company) == []
+
+
+async def test_labels_the_invoice_by_an_empty_number_and_by_its_id_only_when_the_number_is_missing(
+  session: AsyncSession, company: UUID, user: User, detector: Detector
+) -> None:
+  args = call_args(company, user)
+  await record_supplier_invoice_duplicate_guard_bypass(session, **{**args, "invoice": {**args["invoice"], "supplier_invoice_number": ""}})
+  await record_supplier_invoice_duplicate_guard_bypass(session, **{**args, "invoice": {**args["invoice"], "supplier_invoice_number": None}})
+
+  descriptions = sorted(row["description"] for row in await audit_rows(session, company))
+  assert descriptions == sorted(
+    [
+      "Duplicate-payment guard bypassed with force on supplier invoice : 0 candidate transaction(s) at booking time",
+      f"Duplicate-payment guard bypassed with force on supplier invoice {SI}: 0 candidate transaction(s) at booking time",
+    ]
+  )

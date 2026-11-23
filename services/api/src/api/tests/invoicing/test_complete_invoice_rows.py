@@ -27,6 +27,7 @@ from api.invoices.complete_invoice_rows import (
   CompleteInvoiceRowsTrail,
   complete_invoice_rows,
   complete_invoice_rows_rpc,
+  complete_invoice_rows_with_history_rpc,
   finish_invoice_completion,
 )
 from api.parties.rpc import RpcError
@@ -220,6 +221,37 @@ class TestCompleteInvoiceRows:
     assert event["actor"] == {"type": "user", "id": user}
     assert {k: result[k] for k in ("status", "rows", "headerUpdated")} == {"status": "written", "rows": 2, "headerUpdated": False}
     assert (await stored_header(session, world.invoice_id))["subtotal"] == 1250
+
+  async def test_keeps_a_missing_service_actor_id_as_json_null(self, session: AsyncSession, world: World) -> None:
+    await complete_invoice_rows(session, company_id=world.company_id, invoice_id=world.invoice_id, rows=ROWS, trail=world.trail(actor={"type": "user"}))
+
+    [event] = await events(session, world.invoice_id)
+    assert event["actor"] == {"type": "user", "id": None}
+
+  async def test_fails_a_service_actor_id_that_is_not_a_uuid_like_the_plpgsql_cast(self, session: AsyncSession, world: World) -> None:
+    result = await complete_invoice_rows(
+      session, company_id=world.company_id, invoice_id=world.invoice_id, rows=ROWS, trail=world.trail(actor={"type": "user", "id": "user-7"})
+    )
+
+    assert result == {"status": "failed", "reason": 'invalid input syntax for type uuid: "user-7"'}
+    assert await events(session, world.invoice_id) == []
+    assert await stored_rows(session, world.invoice_id) == []
+
+  async def test_casts_a_missing_correlation_id_to_null_which_the_not_null_column_refuses(self, session: AsyncSession, world: World) -> None:
+    event = {
+      "event_id": str(uuid4()),
+      "company_id": str(world.company_id),
+      "aggregate_id": str(world.invoice_id),
+      "event_type": INVOICE_ROWS_COMPLETED_EVENT,
+      "payload": {"source": "complete-invoice-lines", "provider": "fortnox", "consent_id": world.consent_id},
+      "actor": {"type": "cron", "id": "complete-invoice-lines"},
+    }
+    with pytest.raises(RpcError) as raised:
+      await complete_invoice_rows_with_history_rpc(session, world.company_id, world.invoice_id, ROWS, None, event)
+
+    assert raised.value.code == "23502"
+    assert await events(session, world.invoice_id) == []
+    assert await stored_rows(session, world.invoice_id) == []
 
   async def test_records_nothing_when_another_writer_filled_the_invoice_first(self, session: AsyncSession, world: World) -> None:
     await session.execute(

@@ -24,6 +24,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, TypedDict
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,6 +80,11 @@ class CompleteInvoiceRowsTrail:
 
 def _jsonb(value: Any) -> str | None:
   return None if value is None else json.dumps(value, default=str)
+
+
+def _json_text(value: Any) -> str:
+  """jsonb `->>`/`#>>`: a string as itself, any other JSON value as its JSON text."""
+  return value if isinstance(value, str) else str(value) if isinstance(value, UUID) else json.dumps(value)
 
 
 async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> Any:
@@ -262,7 +268,10 @@ async def _complete_with_history(
   if caller is not None:
     event_actor: dict[str, Any] = {"type": "user", "id": str(caller)}
   elif actor.get("type") == "user":
-    event_actor = {"type": "user", "id": str(actor.get("id"))}
+    actor_id = actor.get("id")
+    # `(p_event#>>'{actor,id}')::uuid`: a missing id stays JSON null, a non-uuid raises 22P02 as the plpgsql did.
+    cast_id = await _one(session, "SELECT CAST(CAST(:id AS text) AS uuid)", {"id": None if actor_id is None else _json_text(actor_id)})
+    event_actor = {"type": "user", "id": None if cast_id is None else str(cast_id)}
   elif actor.get("type") == "cron":
     event_actor = {"type": "cron", "id": "complete-invoice-lines"}
   else:
@@ -279,7 +288,7 @@ async def _complete_with_history(
     text("""
       INSERT INTO processing_history (event_id, company_id, correlation_id, aggregate_type, aggregate_id, event_type,
         payload, payload_schema_version, actor, occurred_at)
-      VALUES (CAST(:e AS uuid), CAST(:c AS uuid), CAST(:corr AS uuid), 'Invoice', CAST(:i AS uuid), 'InvoiceRowsCompleted',
+      VALUES (CAST(:e AS uuid), CAST(:c AS uuid), CAST(CAST(:corr AS text) AS uuid), 'Invoice', CAST(:i AS uuid), 'InvoiceRowsCompleted',
         jsonb_build_object('source', CAST(:source AS text), 'provider', CAST(:provider AS text), 'consent_id', CAST(:consent AS uuid),
           'rows', CAST(:r AS jsonb) -> 'rows', 'header_updated', CAST(:r AS jsonb) -> 'header_updated',
           'header_before', CAST(:before AS jsonb), 'header_after', CAST(:after AS jsonb)),
@@ -288,7 +297,7 @@ async def _complete_with_history(
     {
       "e": event_id,
       "c": str(company_id),
-      "corr": str(event.get("correlation_id")),
+      "corr": None if event.get("correlation_id") is None else _json_text(event["correlation_id"]),
       "i": str(invoice_id),
       "source": source,
       "provider": provider_name,

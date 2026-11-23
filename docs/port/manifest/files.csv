@@ -4526,7 +4526,7 @@ src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,api,221
 src/lib/invoices/__tests__/build-invoice-write.test.ts,test,api,786,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py; cases 32/32
 src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,api,254,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_bulk_reconcile_supplier_vouchers.py; cases 11/11
 src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,api,125,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_clear_settled.py; cases 5/5
-src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,api,203,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRows; cases 6/6
+src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,api,203,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRows; cases 6/6; plus 3 Fortknox cases for the plpgsql actor-id and correlation_id casts
 src/lib/invoices/__tests__/contrast-check.test.ts,test,api,85,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 15/15
 src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts (makeInvoice inlined); cases 2/2
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,108,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-invoice.test.ts (makeInvoice inlined); cases 3/3
@@ -4540,7 +4540,7 @@ src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,72,invoi
 src/lib/invoices/__tests__/display.test.ts,test,api,42,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.test.ts; cases 4/4
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_duplicate_guard_history.py; cases 7/7
+src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_duplicate_guard_history.py; cases 7/7; plus 1 Fortknox case for the `??` label fallback
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,api,582,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,856,invoicing,invoicing.api.05,todo,

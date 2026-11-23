@@ -103,7 +103,7 @@ async def record_supplier_invoice_duplicate_guard_bypass(
     for candidate in candidates
   ]
 
-  label = invoice.get("supplier_invoice_number") or invoice_id
+  label = invoice_id if invoice.get("supplier_invoice_number") is None else invoice["supplier_invoice_number"]
   description = (
     f"Duplicate-payment guard bypassed with force on supplier invoice {label}: detector could not be re-run"
     if detector_failed
