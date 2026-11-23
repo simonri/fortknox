@@ -435,3 +435,10 @@ class TestRoutingABillTheInboxSaw:
     assert await route_stale_queue_items(session) == 1
     assert in_underlag(await item_row(session, bill))
     assert (await item_row(session, deal))["routed_doc_type"] == "agreement.loan"
+
+
+class TestPersonsAnswerReadsAnEmptyReadingAsPresent:
+  def test_relabels_an_empty_reading(self) -> None:
+    # Python-only: TS's `!!reading` is true for {} (the finding's Node value), Python's bool({}) is not.
+    answer = route_from_arkiv.persons_answer("credit_note", {"kind_hint": "supplier_invoice", "extracted_data": {}}, None)
+    assert answer == {"extracted_data": {"documentKind": "credit_note"}}

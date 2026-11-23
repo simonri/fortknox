@@ -19,13 +19,14 @@ from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
-import idna
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
 from api.common.js_error import error_message
 from api.common.js_json import js_stringify, to_js_value
+from api.common.whatwg_url import domain_to_ascii
+from api.common.zod import js_trim
 from api.documents import repository
 from api.settings import settings
 from api.supplier_invoices import resend_inbound
@@ -60,18 +61,10 @@ _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\Z")
 _HAS_LETTER = re.compile(r"[a-z]")
 
 
-def _domain_to_ascii(value: str) -> str:
-  """node:url domainToASCII: the punycoded hostname, '' when the input is not a valid domain."""
-  try:
-    return idna.encode(value, uts46=True, transitional=False).decode("ascii")
-  except (idna.IDNAError, UnicodeError):
-    return ""
-
-
 def normalize_inbound_domain(raw: str) -> str | None:
   """What users paste ("Faktura.Hansbolag.SE.", a full URL, an email address) as a lowercased, punycoded hostname,
   or None when no valid hostname can be extracted."""
-  value = str(raw if raw is not None else "").strip().lower()
+  value = js_trim(str(raw if raw is not None else "")).lower()
   value = _SCHEME.sub("", value, count=1)
   value = value.split("/")[0].split("?")[0]
   at = value.rfind("@")
@@ -80,7 +73,8 @@ def normalize_inbound_domain(raw: str) -> str | None:
   value = _EDGE_DOTS.sub("", value)
   if not value:
     return None
-  ascii_ = _domain_to_ascii(value)
+  # node:url domainToASCII: the punycoded hostname, '' when the input is not a valid domain.
+  ascii_ = domain_to_ascii(value)
   if not ascii_:
     return None
   return ascii_ if _is_valid_hostname(ascii_) else None

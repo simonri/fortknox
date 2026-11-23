@@ -129,6 +129,17 @@ class TestNormalizeInboundDomain:
   def test_rejects_ip_addresses(self) -> None:
     assert normalize_inbound_domain("192.168.0.1") is None
 
+  def test_maps_the_domain_as_node_domain_to_ascii_does(self) -> None:
+    # Python-only (expected values from Node): domainToASCII applies no strict hyphen rule and percent-decodes.
+    assert normalize_inbound_domain("ab--cd.se") == "ab--cd.se"
+    assert normalize_inbound_domain("xn--abc.se") == "xn--abc.se"
+    assert normalize_inbound_domain("ex%61mple.se") == "example.se"
+
+  def test_trims_as_js_trim_does(self) -> None:
+    # Python-only: String.prototype.trim keeps U+001C, which makes the domain invalid (Node answers null).
+    assert normalize_inbound_domain("\x1chansbolag.se") is None
+    assert normalize_inbound_domain("\ufeffhansbolag.se") == "hansbolag.se"
+
 
 class TestValidateClaimableDomain:
   def test_blocks_public_mailbox_providers(self) -> None:

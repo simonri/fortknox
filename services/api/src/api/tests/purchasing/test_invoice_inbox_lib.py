@@ -30,6 +30,8 @@ from api.supplier_invoices.upload_and_extract import (
   UPLOAD_ALLOWED_MIME_TYPES,
   ensure_html_document,
   max_pages_for_auto_extract,
+  sanitise_filename,
+  sanitise_mime,
   slice_pdf_for_extraction,
 )
 from api.tests.platform.ai_fakes import clean_ai_settings
@@ -184,6 +186,24 @@ class TestEnsureHtmlDocument:
 
   def test_produces_bytes_that_pass_the_document_service_magic_check(self) -> None:
     assert validate_document_magic_bytes(ensure_html_document("<td>999 kr</td>"), "text/html") is None
+
+  def test_writes_a_lone_surrogate_as_the_replacement_character(self) -> None:
+    # Python-only: TextEncoder writes U+FFFD (EF BF BD) for an unpaired half; a valid pair stays one character.
+    out = ensure_html_document("\ud800<div>x</div>")
+    assert b"\xef\xbf\xbd<div>x</div>" in out
+    assert "\U0001f600".encode() in ensure_html_document("<p>\U0001f600</p>")
+
+
+class TestSanitisers:
+  def test_sanitise_filename_works_in_utf16_units_and_trims_as_js(self) -> None:
+    # Python-only (expected values from Node): no u flag, so an astral character is two units, "__".
+    assert sanitise_filename("\U0001f600.pdf", "x") == "__.pdf"
+    assert sanitise_filename("\x1cx.pdf", "x") == "_x.pdf"
+    assert sanitise_filename("a" * 199 + "\U0001f600", "x") == "a" * 199 + "_"
+
+  def test_sanitise_mime_trims_as_js(self) -> None:
+    assert sanitise_mime("\ufeffimage/png") == "image/png"
+    assert sanitise_mime("\x1capplication/pdf") == "application/octet-stream"
 
 
 class TestHtmlToText:

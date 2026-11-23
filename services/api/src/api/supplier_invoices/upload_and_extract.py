@@ -29,10 +29,10 @@ from api.ai import config as ai_config
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_row
-from api.common.js_error import error_message
+from api.common.js_error import error_message, js_slice
 from api.common.js_json import js_stringify, to_js_value
 from api.common.logger import create_logger
-from api.common.zod import compile_js_regex
+from api.common.zod import compile_js_regex, js_trim
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
@@ -68,13 +68,14 @@ _CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]")
 def sanitise_filename(raw: str | None, fallback: str) -> str:
   """Defense in depth for names from .eml inner attachments and rejection metadata: the basename, exotic characters
   folded to '_', at most 200 characters."""
-  base = os.path.basename(str(raw if raw is not None else "").strip().rstrip("/"))
-  cleaned = _NOT_WORD.sub("_", base)[:200]
+  base = os.path.basename(js_trim(str(raw if raw is not None else "")).rstrip("/"))
+  # The JS regex has no u flag: it replaces UTF-16 code units, so a character outside the BMP becomes "__".
+  cleaned = js_slice("".join(ch if not _NOT_WORD.match(ch) else "_" * (2 if ord(ch) > 0xFFFF else 1) for ch in base), 200)
   return cleaned or fallback
 
 
 def sanitise_mime(raw: str | None) -> str:
-  value = str(raw if raw is not None else "").strip()[:120]
+  value = js_slice(js_trim(str(raw if raw is not None else "")), 120)
   return value if _MIME.match(value) else "application/octet-stream"
 
 
@@ -130,17 +131,18 @@ async def is_sandbox_company(session: AsyncSession, company_id: str) -> bool:
 def ensure_html_document(html: str) -> bytes:
   """Wrap a mail-body fragment in a minimal document shell unless it already is one: the archive holds self-contained
   files, and the magic-byte check wants a doctype or root element."""
-  head = _LEADING_WS.sub("", html)[:256].lower()
+  head = js_slice(_LEADING_WS.sub("", html), 256).lower()
   full_document = head.startswith(("<!doctype html", "<html", "<?xml"))
   full = html if full_document else f'<!doctype html>\n<html>\n<head><meta charset="utf-8"></head>\n<body>\n{html}\n</body>\n</html>\n'
-  return full.encode("utf-8")
+  # TextEncoder: a lone surrogate (a JS string's unpaired half, e.g. from a mail's JSON) is written as U+FFFD.
+  return full.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace").encode("utf-8")
 
 
 def _sanitise_caption(raw: str | None) -> str | None:
   """Chat captions are attacker-adjacent free text: control characters stripped, at most 500 characters."""
   if not raw:
     return None
-  cleaned = _CONTROL.sub("", raw).strip()[:500]
+  cleaned = js_slice(js_trim(_CONTROL.sub("", raw)), 500)
   return cleaned or None
 
 

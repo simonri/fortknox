@@ -87,7 +87,7 @@ def persons_answer(doc_type: str, item: dict[str, Any], document_reading: dict[s
   already says it. A key left out is the TS's undefined (supabase-js drops it from the update)."""
   hint = _kind_hint_for(doc_type)
   reading = item.get("extracted_data") if item.get("extracted_data") is not None else document_reading
-  relabel = bool(reading) and reading.get("documentKind") != doc_type and resolve_inbox_kind({"kind_hint": hint, "extracted_data": reading}) != doc_type  # type: ignore[union-attr]
+  relabel = reading is not None and reading.get("documentKind") != doc_type and resolve_inbox_kind({"kind_hint": hint, "extracted_data": reading}) != doc_type  # type: ignore[union-attr]
   if item.get("kind_hint") == hint and not relabel:
     return None
   answer: dict[str, Any] = {}
@@ -183,7 +183,7 @@ async def route_classified_document(
     extracted = doc["extracted_data"]
     # A credit note is a supplier document (the hint) that credits an invoice: the reading carries what Arkiv says it
     # is, so the inbox offers Kreditera instead of a new payable (#2980).
-    reading = {**extracted, "documentKind": "credit_note"} if doc_type == "credit_note" and extracted else extracted
+    reading = {**extracted, "documentKind": "credit_note"} if doc_type == "credit_note" and extracted is not None else extracted
     inserted = await insert_rows(
       session,
       "invoice_inbox_items",
