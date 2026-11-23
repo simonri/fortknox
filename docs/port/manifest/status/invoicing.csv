@@ -11,7 +11,7 @@ files,src/app/api/invoices/[id]/quote-status/route.ts,done,services/api/src/api/
 files,src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
 files,src/app/api/invoices/[id]/finalize/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
 files,src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_finalize_route.py
-files,src/lib/invoices/quote-status.ts,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
+files,src/lib/invoices/quote-status.ts,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01; also web: apps/web/src/lib/invoices/quote-status.ts, copied by invoicing.api.06 for invoice-list-tabs.ts)
 files,src/lib/invoices/peppol-failed-invoices.ts,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
 files,src/lib/invoices/deduction-personnummer.ts,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 files,src/lib/invoices/delivery-recipient-statuses.ts,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
@@ -556,3 +556,47 @@ stubs,api.invoices.service.detect_explaining_voucher_set_for_transaction,done,po
 stubs,api.invoices.service.detect_explaining_voucher_sets,done,ported: services/api/src/api/invoices/duplicate_payment_detection.py (service delegates)
 stubs,web:apps/web/src/lib/invoices/editor/preview-request.ts,done,ported: apps/web/src/lib/invoices/editor/preview-request.ts (the real module replaces the stub)
 chunks,invoicing.api.05,done,
+files,src/lib/invoices/invoice-list-row-tone.ts,done,apps/web/src/lib/invoices/invoice-list-row-tone.ts (web: only the invoice list page imports it)
+files,src/lib/invoices/invoice-list-sort.ts,done,apps/web/src/lib/invoices/invoice-list-sort.ts (web: only the invoice list page imports it)
+files,src/lib/invoices/invoice-list-tabs.ts,done,apps/web/src/lib/invoices/invoice-list-tabs.ts (web: only the invoice list page imports it; reads the web copy of quote-status.ts)
+files,src/lib/invoices/invoice-matching.ts,done,services/api/src/api/invoices/invoice_matching.py (service.get_best_invoice_match delegates)
+files,src/lib/invoices/invoice-pdf-source.ts,done,apps/web/src/lib/invoices/invoice-pdf-source.ts (web: only the invoice detail page imports it; URLs without /api)
+files,src/lib/invoices/invoice-search.ts,done,apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it)
+files,src/lib/invoices/invoice-type-toggles.ts,done,"apps/web/src/lib/invoices/invoice-type-toggles.ts (web: the invoice list, InvoiceEditor and InvoiceTypesSettings import it)"
+files,src/lib/invoices/invoice-vat-override.ts,done,services/api/src/api/invoices/service.py INVOICE_VAT_TREATMENT_OVERRIDES / InvoiceVatTreatmentOverride / InvoiceVatOverride
+files,src/lib/invoices/__tests__/gron-teknik-claim.test.ts,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
+tests,src/lib/invoices/__tests__/gron-teknik-claim.test.ts,done,cases 17/17 (test_api06_lib_tests.py)
+files,src/lib/invoices/__tests__/invoice-deliveries.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_deliveries_lib.py
+tests,src/lib/invoices/__tests__/invoice-deliveries.test.ts,done,cases 11/11 (test_invoice_deliveries_lib.py)
+files,src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,done,apps/web/src/lib/invoices/invoice-list-row-tone.test.ts
+tests,src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,done,cases 6/6 (invoice-list-row-tone.test.ts)
+files,src/lib/invoices/__tests__/invoice-list-sort.test.ts,done,apps/web/src/lib/invoices/invoice-list-sort.test.ts
+tests,src/lib/invoices/__tests__/invoice-list-sort.test.ts,done,cases 8/8 (invoice-list-sort.test.ts)
+files,src/lib/invoices/__tests__/invoice-list-tabs.test.ts,done,apps/web/src/lib/invoices/invoice-list-tabs.test.ts
+tests,src/lib/invoices/__tests__/invoice-list-tabs.test.ts,done,cases 15/15 (invoice-list-tabs.test.ts)
+files,src/lib/invoices/__tests__/invoice-matching.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_matching.py
+tests,src/lib/invoices/__tests__/invoice-matching.test.ts,done,cases 53/53 (test_invoice_matching.py)
+files,src/lib/invoices/__tests__/invoice-payee.test.ts,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py
+tests,src/lib/invoices/__tests__/invoice-payee.test.ts,done,cases 10/10 (test_api06_db_lib_tests.py)
+files,src/lib/invoices/__tests__/invoice-payment-row.test.ts,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py
+tests,src/lib/invoices/__tests__/invoice-payment-row.test.ts,done,cases 10/10 (test_api06_db_lib_tests.py)
+files,src/lib/invoices/__tests__/invoice-pdf-source.test.ts,done,apps/web/src/lib/invoices/invoice-pdf-source.test.ts (expected URLs without /api)
+tests,src/lib/invoices/__tests__/invoice-pdf-source.test.ts,done,cases 19/19 (api))
+files,src/lib/invoices/__tests__/invoice-register-coverage.test.ts,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py (the writer scan reads the Python writers)
+tests,src/lib/invoices/__tests__/invoice-register-coverage.test.ts,done,cases 9/9 (test_api06_db_lib_tests.py (the writer scan reads the Python writers))
+files,src/lib/invoices/__tests__/invoice-search.test.ts,done,apps/web/src/lib/invoices/invoice-search.test.ts
+tests,src/lib/invoices/__tests__/invoice-search.test.ts,done,cases 9/9 (invoice-search.test.ts)
+files,src/lib/invoices/__tests__/invoice-type-toggles.test.ts,done,apps/web/src/lib/invoices/invoice-type-toggles.test.ts
+tests,src/lib/invoices/__tests__/invoice-type-toggles.test.ts,done,cases 6/6 (invoice-type-toggles.test.ts)
+files,src/lib/invoices/__tests__/is-editable-draft.test.ts,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
+tests,src/lib/invoices/__tests__/is-editable-draft.test.ts,done,cases 7/7 (test_api06_lib_tests.py)
+files,src/lib/invoices/__tests__/issuance-custom-lines.test.ts,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
+tests,src/lib/invoices/__tests__/issuance-custom-lines.test.ts,done,cases 10/10 (test_api06_lib_tests.py)
+files,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
+tests,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,done,cases 13/13 (test_issue_lib_tests.py)
+files,src/lib/invoices/__tests__/issue-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
+tests,src/lib/invoices/__tests__/issue-credit-note.test.ts,done,cases 6/6 (test_issue_lib_tests.py)
+stubs,api.invoices.service.get_best_invoice_match,done,ported: services/api/src/api/invoices/invoice_matching.py (service delegates)
+stubs,api.invoices.service.INVOICE_VAT_TREATMENT_OVERRIDES,done,"ported: services/api/src/api/invoices/service.py (invoice-vat-override.ts, invoicing.api.06; the value stays spelled once there)"
+stubs,web:apps/web/src/lib/invoices/invoice-search.ts parseAmountTerm,done,ported: apps/web/src/lib/invoices/invoice-search.ts (the real module replaces the stub; voucher-search.test.ts drops its stand-in)
+stubs,web:apps/web/src/lib/invoices/invoice-type-toggles.ts,done,ported: apps/web/src/lib/invoices/invoice-type-toggles.ts (the real module replaces the stub)

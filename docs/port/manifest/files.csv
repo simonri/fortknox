@@ -4559,29 +4559,29 @@ src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-d3581a0b.js
 src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,test,api,488,invoicing,invoicing.api.13,todo,
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,api,222,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,api,348,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,api,260,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,api,260,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,api,21,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,api,1217,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,api,333,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,api,333,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_invoice_deliveries_lib.py
 src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,api,29,invoicing,invoicing.api.02,todo,reads src/app/(dashboard)/invoices/page.tsx: ported with that page in invoicing.web.02
-src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,api,43,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,api,168,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,api,160,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-matching.test.ts,test,api,857,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,api,43,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-row-tone.test.ts
+src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,api,168,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-sort.test.ts
+src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,api,160,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-tabs.test.ts
+src/lib/invoices/__tests__/invoice-matching.test.ts,test,api,857,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_invoice_matching.py
 src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,api,133,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,api,84,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-src/lib/invoices/__tests__/invoice-payee.test.ts,test,api,174,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,api,209,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,api,281,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-payee.test.ts,test,api,174,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py
+src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,api,209,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py
+src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,api,281,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-pdf-source.test.ts (expected URLs without /api)
 src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,test,api,59,invoicing,invoicing.api.02,replaced,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py TestInvoiceQrModeSchema: the columns and CHECKs asked of the migrated database (the migration is the baseline)
-src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,api,161,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-search.test.ts,test,api,73,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,api,49,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,api,161,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_db_lib_tests.py (the writer scan reads the Python writers)
+src/lib/invoices/__tests__/invoice-search.test.ts,test,api,73,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-search.test.ts
+src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,api,49,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-type-toggles.test.ts
 src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,api,70,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-src/lib/invoices/__tests__/is-editable-draft.test.ts,test,api,48,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,api,91,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,api,331,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/issue-credit-note.test.ts,test,api,219,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/is-editable-draft.test.ts,test,api,48,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
+src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,api,91,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
+src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,api,331,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
+src/lib/invoices/__tests__/issue-credit-note.test.ts,test,api,219,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,api,153,invoicing,invoicing.api.07,todo,
 src/lib/invoices/__tests__/line-amounts.test.ts,test,api,173,invoicing,invoicing.api.07,todo,
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,api,731,invoicing,invoicing.api.07,todo,
@@ -4744,17 +4744,17 @@ src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,done,servic
 src/lib/invoices/gron-teknik-claim.ts,lib,api,277,invoicing,invoicing.api.06,done,services/api/src/api/invoices/gron_teknik_claim.py (ported early by invoicing.api.02); parity tests/parity/invoicing/gron_teknik_claim.expected.json.gz
 src/lib/invoices/invoice-customer.ts,lib,api,19,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-deliveries.ts,lib,api,264,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_deliveries.py reserveInvoiceDelivery/sendTrackedInvoiceEmail (ported early by invoicing.api.02) and issue_and_book.py recordManualInvoiceDelivery (invoicing.api.01)
-src/lib/invoices/invoice-list-row-tone.ts,lib,api,34,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-list-tabs.ts,lib,api,125,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-matching.ts,lib,api,549,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-list-row-tone.ts,lib,api,34,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-row-tone.ts (web: only the invoice list page imports it)
+src/lib/invoices/invoice-list-sort.ts,lib,api,116,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-sort.ts (web: only the invoice list page imports it)
+src/lib/invoices/invoice-list-tabs.ts,lib,api,125,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-list-tabs.ts (web: only the invoice list page imports it; reads the web copy of quote-status.ts)
+src/lib/invoices/invoice-matching.ts,lib,api,549,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_matching.py (service.get_best_invoice_match delegates)
 src/lib/invoices/invoice-payee.ts,lib,api,178,invoicing,invoicing.api.06,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
 src/lib/invoices/invoice-payment-row.ts,lib,api,154,invoicing,invoicing.api.06,done,services/api/src/api/invoices/invoice_payment_row.py (ported early by invoicing.api.01)
-src/lib/invoices/invoice-pdf-source.ts,lib,api,212,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-pdf-source.ts,lib,api,212,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-pdf-source.ts (web: only the invoice detail page imports it; URLs without /api)
 src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.api.06,done,services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02)
-src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,todo,
-src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,todo,
+src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it)
+src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,done,"apps/web/src/lib/invoices/invoice-type-toggles.ts (web: the invoice list, InvoiceEditor and InvoiceTypesSettings import it)"
+src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py INVOICE_VAT_TREATMENT_OVERRIDES / InvoiceVatTreatmentOverride / InvoiceVatOverride
 src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
 src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01)
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
@@ -4803,7 +4803,7 @@ src/lib/invoices/peppol-settings-service.ts,lib,api,348,invoicing,invoicing.api.
 src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,done,services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
 src/lib/invoices/posting-account.ts,lib,api,17,invoicing,invoicing.api.10,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 src/lib/invoices/preview-draft.ts,lib,api,547,invoicing,invoicing.api.10,done,services/api/src/api/invoices/preview_draft.py (ported early by invoicing.api.01)
-src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01)
+src/lib/invoices/quote-status.ts,lib,api,30,invoicing,invoicing.api.10,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01; also web: apps/web/src/lib/invoices/quote-status.ts
 src/lib/invoices/recurring-placeholders.ts,lib,api,145,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_placeholders.py (ported early by invoicing.api.02)
 src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_run_date.py (ported early by invoicing.api.02)
 src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02)

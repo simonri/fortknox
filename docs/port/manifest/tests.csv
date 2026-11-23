@@ -1784,29 +1784,29 @@ src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,invoicing,7,119,do
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,invoicing,11,267,done,cases 11/11 (test_duplicate_payment_detection.py)
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,222,done,cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database)
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,348,done,cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1)
-src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,17,260,todo,
+src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,17,260,done,cases 17/17 (test_api06_lib_tests.py)
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,27,1217,todo,
-src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,11,333,todo,
+src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,11,333,done,cases 11/11 (test_invoice_deliveries_lib.py)
 src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,invoicing,3,29,todo,
-src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,6,43,todo,
-src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,8,168,todo,
-src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,15,160,todo,
-src/lib/invoices/__tests__/invoice-matching.test.ts,test,invoicing,53,857,todo,
+src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,6,43,done,cases 6/6 (invoice-list-row-tone.test.ts)
+src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,8,168,done,cases 8/8 (invoice-list-sort.test.ts)
+src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,15,160,done,cases 15/15 (invoice-list-tabs.test.ts)
+src/lib/invoices/__tests__/invoice-matching.test.ts,test,invoicing,53,857,done,cases 53/53 (test_invoice_matching.py)
 src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,invoicing,5,133,done,cases 5/5 (test_pg_invoice_numbering.py; 42501 under as_user)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,invoicing,4,84,done,cases 4/4 (test_pg_invoice_schema.py)
-src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,10,174,todo,
-src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,209,todo,
-src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,invoicing,19,281,todo,
+src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,10,174,done,cases 10/10 (test_api06_db_lib_tests.py)
+src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,209,done,cases 10/10 (test_api06_db_lib_tests.py)
+src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,invoicing,19,281,done,cases 19/19 (api))
 src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,test,invoicing,6,59,replaced,cases 6/6 (schema introspection; the no-writes and PostgREST-reload cases assert the schema they left behind)
-src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,todo,
-src/lib/invoices/__tests__/invoice-search.test.ts,test,invoicing,9,73,todo,
-src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,invoicing,6,49,todo,
+src/lib/invoices/__tests__/invoice-register-coverage.test.ts,test,invoicing,9,161,done,cases 9/9 (test_api06_db_lib_tests.py (the writer scan reads the Python writers))
+src/lib/invoices/__tests__/invoice-search.test.ts,test,invoicing,9,73,done,cases 9/9 (invoice-search.test.ts)
+src/lib/invoices/__tests__/invoice-type-toggles.test.ts,test,invoicing,6,49,done,cases 6/6 (invoice-type-toggles.test.ts)
 src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,pg_test,invoicing,4,70,done,cases 4/4 (test_pg_invoice_schema.py)
-src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,todo,
-src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,todo,
-src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,13,331,todo,
-src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,6,219,todo,
+src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,done,cases 7/7 (test_api06_lib_tests.py)
+src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,done,cases 10/10 (test_api06_lib_tests.py)
+src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,13,331,done,cases 13/13 (test_issue_lib_tests.py)
+src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,6,219,done,cases 6/6 (test_issue_lib_tests.py)
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,18,153,todo,
 src/lib/invoices/__tests__/line-amounts.test.ts,test,invoicing,8,173,todo,
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,36,731,todo,
