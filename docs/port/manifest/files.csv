@@ -5488,7 +5488,7 @@ src/lib/salary/__tests__/calculation-policy.test.ts,test,api,216,salary,salary.a
 src/lib/salary/__tests__/clearable-field.test.ts,test,api,32,salary,salary.api.03,done,apps/web/src/lib/salary/clearable-field.test.ts
 src/lib/salary/__tests__/correct-run.test.ts,test,api,453,salary,salary.api.03,done,services/api/src/api/tests/salary/test_correct_run.py
 src/lib/salary/__tests__/create-run.test.ts,test,api,295,salary,salary.api.03,done,services/api/src/api/tests/salary/test_create_run.py (ported early by salary.api.02)
-src/lib/salary/__tests__/cutover-parity.test.ts,test,api,339,salary,salary.api.10,todo,
+src/lib/salary/__tests__/cutover-parity.test.ts,test,api,339,salary,salary.api.10,done,services/api/src/api/tests/salary/test_cutover_parity.py
 src/lib/salary/__tests__/day-value-sek.test.ts,test,api,68,salary,salary.api.08,done,services/api/src/api/tests/salary/test_day_value_sek.py
 src/lib/salary/__tests__/declared-avgifter.test.ts,test,api,203,salary,salary.api.03,done,services/api/src/api/tests/salary/test_declared_avgifter.py
 src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,api,896,salary,salary.api.04,done,services/api/src/api/tests/salary/test_derive_absence_line_items.py
@@ -5532,16 +5532,16 @@ src/lib/salary/__tests__/semesterberedning.test.ts,test,api,440,salary,salary.ap
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,417,salary,salary.api.08,done,services/api/src/api/tests/salary/test_shift_premium_engine.py
 src/lib/salary/__tests__/tax-column.test.ts,test,api,57,salary,salary.api.08,done,services/api/src/api/tests/salary/test_tax_column.py
 src/lib/salary/__tests__/tax-tables.test.ts,test,api,420,salary,salary.api.10,done,services/api/src/api/tests/salary/test_tax_tables.py (ported early by salary.api.01)
-src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,todo,
-src/lib/salary/__tests__/vacation-category.test.ts,test,api,199,salary,salary.api.10,todo,
-src/lib/salary/__tests__/vacation-ledger.test.ts,test,api,492,salary,salary.api.10,todo,
-src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,api,67,salary,salary.api.10,todo,
-src/lib/salary/__tests__/vacation-year.test.ts,test,api,45,salary,salary.api.10,todo,
-src/lib/salary/__tests__/vaxa-stod.test.ts,test,api,74,salary,salary.api.10,todo,
+src/lib/salary/__tests__/traktamente.test.ts,test,api,163,salary,salary.api.10,done,services/api/src/api/tests/salary/test_traktamente.py
+src/lib/salary/__tests__/vacation-category.test.ts,test,api,199,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_category.py
+src/lib/salary/__tests__/vacation-ledger.test.ts,test,api,492,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_ledger.py
+src/lib/salary/__tests__/vacation-pay-rate.test.ts,test,api,67,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_pay_rate.py
+src/lib/salary/__tests__/vacation-year.test.ts,test,api,45,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vacation_year.py
+src/lib/salary/__tests__/vaxa-stod.test.ts,test,api,74,salary,salary.api.10,done,services/api/src/api/tests/salary/test_vaxa_stod.py
 src/lib/salary/__tests__/work-schedule-threading.test.ts,test,api,103,salary,salary.api.10,done,services/api/src/api/tests/salary/test_absence_calculator.py (ported early by salary.api.01)
-src/lib/salary/__tests__/work-schedule.test.ts,test,api,146,salary,salary.api.10,todo,
-src/lib/salary/__tests__/worked-days.test.ts,test,api,651,salary,salary.api.10,todo,
-src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,todo,
+src/lib/salary/__tests__/work-schedule.test.ts,test,api,146,salary,salary.api.10,done,services/api/src/api/tests/salary/test_work_schedule.py
+src/lib/salary/__tests__/worked-days.test.ts,test,api,651,salary,salary.api.10,done,services/api/src/api/tests/salary/test_worked_days.py
+src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,done,services/api/src/api/tests/salary/test_ytd.py
 src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/absence_calculator.py (parity: absence_calculator, vacation_pay)"
 src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py
 src/lib/salary/account-mapping.ts,lib,api,150,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/account_mapping.py
@@ -5633,15 +5633,15 @@ src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,por
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); the web copy for EmployeeTaxCard comes with salary.web"
 src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables_fallback.py, generated by docs/port/tools/gen_salary_tax_tables_fallback.py (parity: tax_tables_fallback, the whole table)"
 src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables.py (parity: tax_lookup_grid, tax_lookup_rates, tax_percentage)"
-src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,todo,
-src/lib/salary/update-run.ts,lib,api,233,salary,salary.api.10,todo,
+src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,done,"services/api/src/api/salary/traktamente.py (parity: traktamente, mileage_allowance)"
+src/lib/salary/update-run.ts,lib,api,233,salary,salary.api.10,done,"services/api/src/api/salary/update_run.py (no TS test; services/api/src/api/tests/salary/test_update_run.py, 23 cases)"
 src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py
 src/lib/salary/vacation-ledger.ts,lib,api,424,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
 src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*)
 src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it)
-src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
+src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,done,"services/api/src/api/salary/worked_days.py (commands ported early by salary.api.01; ApiWorkedDays*Schema by salary.api.10, parity: api_worked_days_schemas)"
 src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/fixtures.ts,test,api,97,invoicing,invoicing.api.14,todo,

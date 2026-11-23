@@ -1,16 +1,18 @@
 """Shared worked-days (arbetade timmar) commands over salary_worked_days (port of src/lib/salary/worked-days.ts, the
-commands ported early by salary.api.01; the v1 request schemas ApiWorkedDays*Schema stay with salary.api.10).
+commands ported early by salary.api.01, the v1 request schemas ApiWorkedDays*Schema by salary.api.10).
 
 One row per (employee, work_date). Every write first checks the register lock, dry runs included. Results are
 `{"ok": True, "data": ...}` or `{"ok": False, "code", "details"?}`.
 """
 
 from datetime import date
-from typing import Any
+from typing import Annotated, Any
 
+from pydantic import Field
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.zod import OMIT, RefineCtx, ZNumber, ZodModel, ZString, gt, lte, max_len, min_len, regex, zod_refine
 from api.salary.register_locks import assert_register_dates_unlocked, assert_register_range_unlocked
 from api.salary.rows import attempt, db_message, insert_returning, json_rows, sqlstate, upsert_many_returning
 
@@ -28,6 +30,56 @@ def worked_days_range_span(from_: str, to: str) -> int | None:
   if start > end:
     return None
   return (end - start).days + 1
+
+
+# API request contract. The v1 route and the MCP operations (lib/operations/salary-employee-setup.ts) validate with
+# these, so the two doors accept exactly the same days. The dashboard forms keep their own Swedish-worded schemas in
+# api.common.api_schemas.salary (UpsertWorkedDaySchema, BatchUpsertWorkedDaysSchema, WorkedHoursRangeQuerySchema).
+
+type _ApiIsoDate = Annotated[ZString, regex(r"^\d{4}-\d{2}-\d{2}$", "Expected YYYY-MM-DD date format")]
+type _ApiTimeString = Annotated[ZString, regex(r"^\d{2}:\d{2}(:\d{2})?$", "Expected HH:MM or HH:MM:SS time format")]
+
+
+class ApiWorkedDaysRangeSchema(ZodModel):
+  """An inclusive date range: the list, and the range delete."""
+
+  from_: _ApiIsoDate = Field(alias="from", description="YYYY-MM-DD. First day of the range (inclusive). Required.")
+  to: _ApiIsoDate = Field(description="YYYY-MM-DD. Last day of the range (inclusive), not before from. Required.")
+
+  @zod_refine
+  def _refine(self) -> "ApiWorkedDaysRangeSchema":
+    ctx = RefineCtx()
+    if not self.from_ <= self.to:
+      ctx.add("from must be <= to", ["from"])
+    ctx.done()
+    return self
+
+
+class ApiWorkedDaySchema(ZodModel):
+  """One day of an API upsert: UpsertWorkedDaySchema's validators minus salary_run_employee_id (the run link is set by
+  the dashboard, never by an API caller). hours is required: there is no "assume a full day" default on the API."""
+
+  work_date: _ApiIsoDate
+  hours: Annotated[ZNumber, gt(0), lte(24)]
+  # Optional shift window feeding the shift-premium engine (without it, a default 08:00-17:00 day shift). Both or
+  # neither.
+  start_time: _ApiTimeString = OMIT
+  end_time: _ApiTimeString = OMIT
+  notes: Annotated[ZString, max_len(2000)] = OMIT
+
+  @zod_refine
+  def _refine(self) -> "ApiWorkedDaySchema":
+    ctx = RefineCtx()
+    if not ((self.start_time is None and self.end_time is None) or (self.start_time is not None and self.end_time is not None)):
+      ctx.add("Provide both start_time and end_time, or neither.", ["start_time"])
+    ctx.done()
+    return self
+
+
+class ApiWorkedDaysUpsertSchema(ZodModel):
+  """The API upsert body: 1..92 explicit days."""
+
+  days: Annotated[list[ApiWorkedDaySchema], min_len(1), max_len(WORKED_DAYS_RANGE_MAX_DAYS)]
 
 
 def _db_details(error: DBAPIError) -> dict[str, Any]:
