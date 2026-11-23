@@ -470,6 +470,29 @@ async def match_transaction(request: Request, ctx: ExtensionContext | None) -> R
   return respond({"data": outcome["data"]})
 
 
+_CANDIDATE_COLUMNS = "id, date, description, merchant_name, amount, currency, amount_sek, exchange_rate"
+
+
+async def transaction_candidates(request: Request, ctx: ExtensionContext | None) -> Response:
+  """The TransactionMatchPicker dialog's transactions select (purchasing.web.03), which Accounted ran through
+  supabase-js: the company's uncategorised rows (journal_entry_id IS NULL), newest first, 300 of them; with `search`
+  (the picker sends it from 2 characters, PostgREST's filter characters already stripped) those whose description or
+  merchant_name contains it (ILIKE, as `.or('description.ilike.%s%,merchant_name.ilike.%s%')`), 100 of them."""
+  if ctx is None:
+    return unauthorized()
+  search = request.query_params.get("search") or ""
+  params: dict[str, Any] = {"c": ctx.company_id}
+  where = "company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL"
+  if search:
+    where += " AND (description ILIKE :pattern OR merchant_name ILIKE :pattern)"
+    params["pattern"] = f"%{search}%"
+  limit = 100 if search else 300
+  fetched = await repository.fetch(ctx.session, f"SELECT {_CANDIDATE_COLUMNS} FROM transactions WHERE {where} ORDER BY date DESC LIMIT {limit}", params)
+  if fetched.error is not None:
+    return respond({"error": _message(fetched.error)}, 500)
+  return respond({"data": [pg_row(r) for r in fetched.rows]})
+
+
 async def unmatch_transaction(request: Request, ctx: ExtensionContext | None) -> Response:
   """Clear matched_transaction_id (user mistake / re-match). Rules in api.documents.inbox_item_actions."""
   if ctx is None:
