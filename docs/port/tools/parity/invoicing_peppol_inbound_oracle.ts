@@ -9,7 +9,13 @@
 import { parseUblJsonDocument } from "@/lib/invoices/peppol-inbound-ubl";
 import { peppolDocumentToExtraction } from "@/lib/invoices/peppol-inbox-delivery";
 
-export function readAndExtract(message: unknown): { document: unknown; extraction: unknown } {
+export function readAndExtract(message: unknown): {
+  document: unknown;
+  extraction: unknown;
+} {
   const document = parseUblJsonDocument(message);
-  return { document, extraction: document ? peppolDocumentToExtraction(document) : null };
+  return {
+    document,
+    extraction: document ? peppolDocumentToExtraction(document) : null,
+  };
 }
