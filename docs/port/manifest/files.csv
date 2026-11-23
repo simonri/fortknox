@@ -4520,27 +4520,27 @@ src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,api,111,invoicin
 src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,api,167,invoicing,invoicing.api.03,done,services/api/src/api/tests/invoicing/test_book_invoice_deferred.py
 src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,api,70,invoicing,invoicing.api.03,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/build-credit-note.test.ts,test,api,82,invoicing,invoicing.api.03,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,api,248,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,api,159,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,api,221,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/build-invoice-write.test.ts,test,api,786,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,api,254,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,api,125,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,api,203,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/contrast-check.test.ts,test,api,85,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,108,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,api,248,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestExchangeRate; cases 7/7
+src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,api,159,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestGronTeknik; cases 8/8
+src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,api,221,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestPerInvoiceVatTreatment*; cases 12/12
+src/lib/invoices/__tests__/build-invoice-write.test.ts,test,api,786,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py; cases 32/32
+src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,api,254,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_bulk_reconcile_supplier_vouchers.py; cases 11/11
+src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,api,125,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_clear_settled.py; cases 5/5
+src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,api,203,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRows; cases 6/6
+src/lib/invoices/__tests__/contrast-check.test.ts,test,api,85,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 15/15
+src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts (makeInvoice inlined); cases 2/2
+src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,108,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-invoice.test.ts (makeInvoice inlined); cases 3/3
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,61,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
-src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py TestGetCreditNoteSendMode; cases 2/2
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/customer-share.test.ts,test,api,110,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/customer-share.test.ts,test,api,110,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 14/14
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,api,70,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_invoice_source_shapes.py
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,72,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/display.test.ts,test,api,42,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.test.ts; cases 4/4
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_duplicate_guard_history.py; cases 7/7
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,api,582,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,856,invoicing,invoicing.api.05,todo,
@@ -4691,13 +4691,13 @@ src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,don
 src/lib/invoices/build-credit-note-item.ts,lib,api,38,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
 src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,done,services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01)
-src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,todo,
-src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,todo,
+src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py; the matcher and link (supplier-voucher-matching.ts) are invoicing.api.13's stubs in api.invoices.supplier_voucher_matching
+src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py clear_settled_batch_allocation_suggestions (service delegates)
 src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
-src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04,todo,
-src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,todo,
+src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04,done,services/api/src/api/invoices/complete_invoice_rows.py with the RPCs complete_invoice_rows / complete_invoice_rows_with_history / finish_invoice_completion / lock_invoice_completion_work
+src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,done,services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio)
 src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
-src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,todo,
+src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-invoice.ts (verbatim; browser only: the invoice page and the editors import it)
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01)
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,done,services/api/src/api/invoices/customer_share.py (ported early by invoicing.api.02; service re-export); parity tests/parity/invoicing/invoice_customer_outstanding.expected.json.gz
@@ -4705,9 +4705,9 @@ src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04
 src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
 src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,done,services/api/src/api/invoices/display.py (ported early by invoicing.api.01)
-src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,todo,
+src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.ts (verbatim; browser only: the invoice page imports it)
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)
-src/lib/invoices/duplicate-guard-history.ts,lib,api,197,invoicing,invoicing.api.04,todo,
+src/lib/invoices/duplicate-guard-history.ts,lib,api,197,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_history.py
 src/lib/invoices/duplicate-payment-candidates.ts,lib,api,594,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_candidates.py (ported early by invoicing.api.01; customer and supplier sides)
 src/lib/invoices/duplicate-payment-detection.ts,lib,api,823,invoicing,invoicing.api.05,todo,
 src/lib/invoices/duplicate-payment-guard.ts,lib,api,141,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_guard.py (ported early by invoicing.api.01)
@@ -4737,7 +4737,7 @@ src/lib/invoices/editor/status-line.ts,lib,api,97,invoicing,invoicing.api.05,tod
 src/lib/invoices/editor/summary-vat.ts,lib,api,68,invoicing,invoicing.api.05,todo,
 src/lib/invoices/editor/top-bar-meta.ts,lib,api,59,invoicing,invoicing.api.05,todo,
 src/lib/invoices/editor/voucher-preview.ts,lib,api,141,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor-payload.ts,lib,api,175,invoicing,invoicing.api.05,todo,
+src/lib/invoices/editor-payload.ts,lib,api,175,invoicing,invoicing.api.05,done,ported early by invoicing.api.04: apps/web/src/lib/invoices/editor-payload.ts (verbatim; browser only); its test file stays with invoicing.api.05
 src/lib/invoices/email-recipients.ts,lib,api,183,invoicing,invoicing.api.06,done,services/api/src/api/invoices/email_recipients.py (ported early by invoicing.api.01)
 src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
 src/lib/invoices/font-files.ts,lib,api,32,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py detect_invoice_font_file_format / to_invoice_font_data_url (ported early by invoicing.api.01)
@@ -6212,7 +6212,7 @@ tests/pg/company-migration-reset.pg.test.ts,pg_test,api,1208,import_export,impor
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,api,103,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed), and the is_company_admin gate half runs now that auth landed (needs_stub marker removed)"
 tests/pg/company-skills.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
 tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_skills.py (the scenario of tests/pg/company-skills.pg.test.ts)
-tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,todo,
+tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,done,ported early by invoicing.api.04: services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRowsRpc + test_serializes_two_writers_on_one_invoice; cases 10/10 (no-JWT and grants sub-cases adapted: DECISIONS)
 tests/pg/connector-keys.pg.test.ts,pg_test,api,142,mcp,mcp.tests.01,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,api,145,mcp,mcp.tests.01,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py

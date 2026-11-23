@@ -1752,27 +1752,27 @@ src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,6,111,
 src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,7,167,done,cases 7/7 (test_book_invoice_deferred.py)
 src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,invoicing,2,70,done,cases 2/2 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/build-credit-note.test.ts,test,invoicing,5,82,done,cases 5/5 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,7,248,todo,
-src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicing,8,159,todo,
-src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,12,221,todo,
-src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,32,786,todo,
-src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,11,254,todo,
-src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,invoicing,5,125,todo,
-src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,invoicing,6,203,todo,
-src/lib/invoices/__tests__/contrast-check.test.ts,test,invoicing,15,85,todo,
-src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,invoicing,2,62,todo,
-src/lib/invoices/__tests__/copy-invoice.test.ts,test,invoicing,3,108,todo,
+src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,7,248,done,cases 7/7 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicing,8,159,done,cases 8/8 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,12,221,done,cases 12/12 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,32,786,done,cases 32/32 (test_build_invoice_write.py)
+src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,11,254,done,cases 11/11 (test_bulk_reconcile_supplier_vouchers.py)
+src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,invoicing,5,125,done,cases 5/5 (test_clear_settled.py)
+src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,invoicing,6,203,done,cases 6/6 (test_complete_invoice_rows.py)
+src/lib/invoices/__tests__/contrast-check.test.ts,test,invoicing,15,85,done,cases 15/15 (test_api04_pure_libs.py)
+src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,invoicing,2,62,done,cases 2/2 (apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts)
+src/lib/invoices/__tests__/copy-invoice.test.ts,test,invoicing,3,108,done,cases 3/3 (apps/web/src/lib/invoices/copy-invoice.test.ts)
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,2,61,done,cases 2/2 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
-src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,todo,
+src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,done,cases 2/2 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,done,cases 6/6 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/customer-share.test.ts,test,invoicing,14,110,todo,
+src/lib/invoices/__tests__/customer-share.test.ts,test,invoicing,14,110,done,cases 14/14 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,invoicing,2,70,done,cases 2/2 (test_invoice_source_shapes.py over the Python SQL literals; the ports read SELECT i.* so the threshold is 1 not 6)
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,invoicing,9,72,done,cases 9/9 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,42,done,cases 6/6 (test_peppol_document_libs.py)
-src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,todo,
+src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,done,cases 4/4 (apps/web/src/lib/invoices/draft-download-decision.test.ts)
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,189,done,cases 18/18 (test_payment_guard_libs.py)
-src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,7,220,todo,
+src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,7,220,done,cases 7/7 (test_duplicate_guard_history.py)
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,invoicing,27,582,todo,
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,invoicing,5,267,todo,
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,invoicing,34,856,todo,
@@ -2557,7 +2557,7 @@ tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services
 tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,11,1208,todo,
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed), and the is_company_admin gate half runs now that auth landed (needs_stub marker removed)"
 tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
-tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,todo,
+tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
 tests/pg/connector-keys.pg.test.ts,pg_test,mcp,7,142,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,mcp,8,145,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"

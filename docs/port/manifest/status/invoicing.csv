@@ -454,3 +454,46 @@ stubs,api.invoices.service.plan_supplier_bank_match,done,ported: services/api/sr
 stubs,api.invoices.service.find_cash_method_unbooked_allocations,done,ported: services/api/src/api/invoices/batch_cash_method_guard.py (service delegates)
 stubs,api.invoices.service.build_batch_allocation_preview,done,ported: services/api/src/api/invoices/batch_allocation_preview.py (service delegates); needs_stub markers removed in reconciliation and bookkeeping preview tests
 chunks,invoicing.api.03,done,
+files,src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py; the matcher and link (supplier-voucher-matching.ts) are invoicing.api.13's stubs in api.invoices.supplier_voucher_matching
+files,src/lib/invoices/clear-settled-batch-allocations.ts,done,services/api/src/api/invoices/clear_settled.py clear_settled_batch_allocation_suggestions (service delegates)
+files,src/lib/invoices/complete-invoice-rows.ts,done,services/api/src/api/invoices/complete_invoice_rows.py with the RPCs complete_invoice_rows / complete_invoice_rows_with_history / finish_invoice_completion / lock_invoice_completion_work
+files,src/lib/invoices/contrast-check.ts,done,services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio)
+files,src/lib/invoices/copy-invoice.ts,done,apps/web/src/lib/invoices/copy-invoice.ts (verbatim; browser only: the invoice page and the editors import it)
+files,src/lib/invoices/draft-download-decision.ts,done,apps/web/src/lib/invoices/draft-download-decision.ts (verbatim; browser only: the invoice page imports it)
+files,src/lib/invoices/duplicate-guard-history.ts,done,services/api/src/api/invoices/duplicate_guard_history.py
+files,src/lib/invoices/editor-payload.ts,done,ported early by invoicing.api.04: apps/web/src/lib/invoices/editor-payload.ts (verbatim; browser only); its test file stays with invoicing.api.05
+files,src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestExchangeRate; cases 7/7
+files,src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestGronTeknik; cases 8/8
+files,src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py TestPerInvoiceVatTreatment*; cases 12/12
+files,src/lib/invoices/__tests__/build-invoice-write.test.ts,done,services/api/src/api/tests/invoicing/test_build_invoice_write.py; cases 32/32
+files,src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,done,services/api/src/api/tests/invoicing/test_bulk_reconcile_supplier_vouchers.py; cases 11/11
+files,src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,done,services/api/src/api/tests/invoicing/test_clear_settled.py; cases 5/5
+files,src/lib/invoices/__tests__/complete-invoice-rows.test.ts,done,services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRows; cases 6/6
+files,src/lib/invoices/__tests__/contrast-check.test.ts,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 15/15
+files,src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,done,apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts (makeInvoice inlined); cases 2/2
+files,src/lib/invoices/__tests__/copy-invoice.test.ts,done,apps/web/src/lib/invoices/copy-invoice.test.ts (makeInvoice inlined); cases 3/3
+files,src/lib/invoices/__tests__/credit-note-send-mode.test.ts,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py TestGetCreditNoteSendMode; cases 2/2
+files,src/lib/invoices/__tests__/customer-share.test.ts,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 14/14
+files,src/lib/invoices/__tests__/draft-download-decision.test.ts,done,apps/web/src/lib/invoices/draft-download-decision.test.ts; cases 4/4
+files,src/lib/invoices/__tests__/duplicate-guard-history.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_guard_history.py; cases 7/7
+files,tests/pg/complete-invoice-rows-rpc.pg.test.ts,done,ported early by invoicing.api.04: services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRowsRpc + test_serializes_two_writers_on_one_invoice; cases 10/10 (no-JWT and grants sub-cases adapted: DECISIONS)
+tests,src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,done,cases 7/7 (test_build_invoice_write.py)
+tests,src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,done,cases 8/8 (test_build_invoice_write.py)
+tests,src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,done,cases 12/12 (test_build_invoice_write.py)
+tests,src/lib/invoices/__tests__/build-invoice-write.test.ts,done,cases 32/32 (test_build_invoice_write.py)
+tests,src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,done,cases 11/11 (test_bulk_reconcile_supplier_vouchers.py)
+tests,src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,done,cases 5/5 (test_clear_settled.py)
+tests,src/lib/invoices/__tests__/complete-invoice-rows.test.ts,done,cases 6/6 (test_complete_invoice_rows.py)
+tests,src/lib/invoices/__tests__/contrast-check.test.ts,done,cases 15/15 (test_api04_pure_libs.py)
+tests,src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,done,cases 2/2 (apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts)
+tests,src/lib/invoices/__tests__/copy-invoice.test.ts,done,cases 3/3 (apps/web/src/lib/invoices/copy-invoice.test.ts)
+tests,src/lib/invoices/__tests__/credit-note-send-mode.test.ts,done,cases 2/2 (test_api04_pure_libs.py)
+tests,src/lib/invoices/__tests__/customer-share.test.ts,done,cases 14/14 (test_api04_pure_libs.py)
+tests,src/lib/invoices/__tests__/draft-download-decision.test.ts,done,cases 4/4 (apps/web/src/lib/invoices/draft-download-decision.test.ts)
+tests,src/lib/invoices/__tests__/duplicate-guard-history.test.ts,done,cases 7/7 (test_duplicate_guard_history.py)
+tests,tests/pg/complete-invoice-rows-rpc.pg.test.ts,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
+db_objects,function:complete_invoice_rows_with_history,done,services/api/src/api/invoices/complete_invoice_rows.py complete_invoice_rows_with_history_rpc (ported by invoicing.api.04)
+db_objects,function:finish_invoice_completion,done,services/api/src/api/invoices/complete_invoice_rows.py finish_invoice_completion (ported by invoicing.api.04)
+stubs,api.invoices.service.get_contrast_ratio,done,ported: services/api/src/api/invoices/contrast_check.py (service re-export)
+stubs,api.invoices.service.clear_settled_batch_allocation_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service delegates)
+chunks,invoicing.api.04,done,
