@@ -1,11 +1,11 @@
 /** Port of Accounted's src/lib/invoices/editor/__tests__/preview-request.test.ts. */
 import { describe, expect, it } from "vitest";
-import bodies from "./preview-request.bodies.json";
 import {
   buildEditorPreviewRequest,
   readPdfPreviewMeta,
   withQuoteValidity,
 } from "@/lib/invoices/editor/preview-request";
+import bodies from "./preview-request.bodies.json";
 
 const CUSTOMER_ID = "11111111-1111-4111-8111-111111111111";
 

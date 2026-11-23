@@ -16,6 +16,8 @@ from api.invoices.apply_supplier_payment import plan_supplier_bank_match
 from api.invoices.backfill_invoice_payment_rows import plan_invoice_payment_backfill, settlement_sek_from_lines
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.invoices.customer_share import invoice_customer_outstanding
+from api.invoices.editor_payment_summary import build_editor_payment_summary, describe_editor_payment_summary, payment_reason, payment_terms_texts
+from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
 from api.invoices.endpoints import refresh_fx_to_sek
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
@@ -24,6 +26,7 @@ from api.invoices.rot_rut_file import build_rot_rut_file
 from api.money import from_double
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
+from api.tests.parity.conftest import UNDEFINED
 
 
 def _int(n: Any) -> int:
@@ -302,3 +305,69 @@ def test_plan_invoice_payment_backfill(parity_fixture, assert_parity) -> None:
 
 def test_settlement_sek_from_lines(parity_fixture, assert_parity) -> None:
   assert_parity(settlement_sek_from_lines, parity_fixture("invoicing/settlement_sek_from_lines.expected.json.gz"), args=lambda a: [_doubles(a[0])])
+
+
+# ── invoicing.api.05 (record_invoicing_editor.py) ────────────────────────────────────────────────────────────────
+
+
+def _js_args(value: Any) -> Any:
+  """The recorded JS values as the port takes them: numbers as doubles, an undefined key left out."""
+  if isinstance(value, dict):
+    return {k: _js_args(v) for k, v in value.items() if v is not UNDEFINED}
+  if isinstance(value, list):
+    return [_js_args(v) for v in value]
+  if isinstance(value, Decimal):
+    return float(value)
+  return value
+
+
+def test_editor_draft_send_lines(parity_fixture, assert_parity) -> None:
+  """proposeDraftSendLines over 1,500 seeded editor forms: cleared, absent and string numbers, text rows, sub-öre
+  quantities, prices and discounts, rates falling back to the customer's, every treatment, momsregistrerad or not,
+  ROT / RUT / grön teknik rows, foreign currencies: the proposed FormLine rows, or the same throw."""
+  assert_parity(propose_draft_send_lines, parity_fixture("invoicing/editor_draft_send_lines.expected.json.gz"), args=lambda a: [_js_args(a[0])])
+
+
+def test_editor_credit_note_send_lines(parity_fixture, assert_parity) -> None:
+  """proposeCreditNoteSendLines over 800 seeded originals: SEK and foreign with and without SEK twins or a rate,
+  unnumbered and imported originals, deductions, dimension bags."""
+  assert_parity(
+    propose_credit_note_send_lines,
+    parity_fixture("invoicing/editor_credit_note_send_lines.expected.json.gz"),
+    args=lambda a: [_js_args(a[0]), _js_args(a[1])],
+  )
+
+
+_EDITOR_REASON_CONTEXTS = [
+  {"lang": "sv", "showOcr": True},
+  {"lang": "sv", "showOcr": False},
+  {"lang": "en", "showOcr": True},
+  {"lang": "en", "showOcr": False},
+]
+
+
+def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """buildEditorPaymentSummary over 1,500 seeded editors (invoicing_editor_oracle.ts#paymentSummary): the projected
+  summary, the line describeEditorPaymentSummary makes of it, paymentReason under every {lang, showOcr} and
+  paymentTermsTexts. purchasing's luhn helpers are owner stubs, run as their TS behavior while they are."""
+  install_owner_fakes(monkeypatch)
+
+  def run(input_: dict[str, Any]) -> dict[str, Any]:
+    summary = build_editor_payment_summary(input_)
+    qr = summary.qr
+    return {
+      "summary": {
+        "bankName": summary.bank_name,
+        "methods": [{"key": row.key, "label": row.label, "value": row.value, "emphasis": row.emphasis} for row in summary.methods],
+        "reference": summary.reference,
+        "paymentLink": summary.payment_link,
+        "qr": {"kind": qr.kind, "mode": qr.mode, "caption": qr.caption, "payload": qr.payload, "amount": qr.amount, "reason": qr.reason},
+        "payeeMissing": summary.payee_missing,
+        "storedAccountUsable": summary.stored_account_usable,
+      },
+      "parts": describe_editor_payment_summary(summary),
+      "reasons": [payment_reason(summary, ctx) for ctx in _EDITOR_REASON_CONTEXTS],
+      "terms": payment_terms_texts(input_["settings"]),
+    }
+
+  assert_parity(run, parity_fixture("invoicing/editor_payment_summary.expected.json.gz"), args=lambda a: [_js_args(a[0])])
