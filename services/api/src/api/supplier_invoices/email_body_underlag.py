@@ -20,8 +20,11 @@ from zoneinfo import ZoneInfo
 
 import anyio
 
+from api.common.js_error import js_slice
+from api.common.js_regex import js_re
 from api.common.pdf.number_text import js_date_parse_ms
 from api.common.pdf.render import PDF_DIR, render_html
+from api.common.zod import js_trim
 from api.supplier_invoices.extract_invoice_fields import html_to_text
 from api.supplier_invoices.upload_and_extract import sanitise_filename
 
@@ -38,16 +41,21 @@ MAX_RENDERED_BODY_CHARS = 200_000
 
 HEADER_VALUE_MAX = 500
 _STOCKHOLM = ZoneInfo("Europe/Stockholm")
-_WS = re.compile(r"\s+")
+_WS = js_re(r"\s+")
+_TRAILING_WS = js_re(r"\s+$")
+
+
+def _js_length(s: str) -> int:
+  return len(s.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def is_signature_image(att: dict[str, Any]) -> bool:
   """A small inline image: never underlag on its own. A missing disposition with a content id is inline in practice;
   an unknown size may be a photo and stays a document."""
-  content_type = str(att.get("content_type") or "").lower().strip()
+  content_type = js_trim(str(att.get("content_type") or "").lower())
   if not content_type.startswith("image/"):
     return False
-  disposition = str(att.get("content_disposition") or "").lower().strip()
+  disposition = js_trim(str(att.get("content_disposition") or "").lower())
   inline = disposition.startswith("inline") or (disposition == "" and bool(att.get("content_id")))
   if not inline:
     return False
@@ -58,21 +66,21 @@ def is_signature_image(att: dict[str, Any]) -> bool:
 def email_body_to_text(html: str | None, text: str | None) -> str:
   """The readable text of a mail body: the sender's own text part when it is a complete rendering, else the
   flattened HTML part."""
-  from_html = html_to_text(html, MAX_RENDERED_BODY_CHARS) if html and html.strip() else ""
-  from_text = re.sub(r"[ \t]+\n", "\n", re.sub(r"\r\n?", "\n", text or "")).strip()[:MAX_RENDERED_BODY_CHARS]
+  from_html = html_to_text(html, MAX_RENDERED_BODY_CHARS) if html and js_trim(html) else ""
+  from_text = js_slice(js_trim(re.sub(r"[ \t]+\n", "\n", re.sub(r"\r\n?", "\n", text or ""))), MAX_RENDERED_BODY_CHARS)
   if not from_html:
     return from_text
   if not from_text:
     return from_html
 
   def compact(s: str) -> int:
-    return len(_WS.sub("", s))
+    return _js_length(_WS.sub("", s))
 
   return from_text if compact(from_text) * 2 >= compact(from_html) else from_html
 
 
 def is_substantive_body(text: str) -> bool:
-  return len(_WS.sub("", text)) >= SUBSTANTIVE_BODY_MIN_CHARS
+  return _js_length(_WS.sub("", text)) >= SUBSTANTIVE_BODY_MIN_CHARS
 
 
 # ── Text made safe for a standard PDF font (WinAnsi) ─────────────────────────────────────────────────────────────
@@ -127,13 +135,13 @@ def _format_received_at(iso: str | None) -> str:
     return ""
   ms = js_date_parse_ms(iso)
   if ms is None:
-    return iso[:HEADER_VALUE_MAX]
+    return js_slice(iso, HEADER_VALUE_MAX)
   local = datetime.fromtimestamp(ms / 1000, UTC).astimezone(_STOCKHOLM)
   return local.strftime("%Y-%m-%d %H:%M")
 
 
 def _header_value(value: str | None) -> str:
-  return pdf_safe_text(_WS.sub(" ", value or "").strip())[:HEADER_VALUE_MAX]
+  return js_slice(pdf_safe_text(js_trim(_WS.sub(" ", value or ""))), HEADER_VALUE_MAX)
 
 
 def build_email_body_underlag_model(input_: dict[str, Any], *, require_substantive: bool = False) -> dict[str, Any] | None:
@@ -147,17 +155,17 @@ def build_email_body_underlag_model(input_: dict[str, Any], *, require_substanti
     return None
 
   safe = pdf_safe_text(body)
-  truncated = len((html or "").strip()) > MAX_RENDERED_BODY_CHARS or len((text or "").strip()) > MAX_RENDERED_BODY_CHARS
+  truncated = _js_length(js_trim(html or "")) > MAX_RENDERED_BODY_CHARS or _js_length(js_trim(text or "")) > MAX_RENDERED_BODY_CHARS
   collapsed: list[str] = []
-  for line in (ln.rstrip() for ln in safe.split("\n")):
+  for line in (_TRAILING_WS.sub("", ln) for ln in safe.split("\n")):
     if line == "" and collapsed and collapsed[-1] == "":
       continue
     collapsed.append(line)
 
   originals: list[dict[str, Any]] = []
-  if html and html.strip():
+  if html and js_trim(html):
     originals.append({"name": "original.html", "mimeType": "text/html", "bytes": html.encode("utf-8")})
-  if text and text.strip():
+  if text and js_trim(text):
     originals.append({"name": "original.txt", "mimeType": "text/plain", "bytes": text.encode("utf-8")})
 
   to = input_.get("to")
@@ -216,9 +224,11 @@ def _render(model: dict[str, Any], generated_at: str, stamp: datetime) -> bytes:
 
 def _link_originals_as_source(_document: Any, pdf: Any) -> None:
   """pdf-lib's attach(..., afRelationship: Source): each embedded file's Filespec gets /AFRelationship /Source and is
-  listed in the catalog's /AF array. WeasyPrint writes both only for its PDF/A variants, so the finisher does it."""
+  listed in the catalog's /AF array. WeasyPrint writes both only for its PDF/A variants, so the finisher does it.
+  It also sets the Document's producer, which WeasyPrint would otherwise name itself."""
   import pydyf
 
+  pdf.info["Producer"] = pydyf.String("Fortknox")
   filespecs = [obj for obj in pdf.objects if isinstance(obj, dict) and obj.get("Type") == "/Filespec" and "EF" in obj]
   for filespec in filespecs:
     filespec["AFRelationship"] = "/Source"
@@ -231,7 +241,7 @@ async def render_email_body_underlag(input_: dict[str, Any], *, require_substant
   model = build_email_body_underlag_model(input_, require_substantive=require_substantive)
   if model is None:
     return None
-  generated = generated_at or datetime.now(UTC).date().isoformat()
+  generated = generated_at if generated_at is not None else datetime.now(UTC).date().isoformat()
   received_ms = js_date_parse_ms(input_["receivedAt"]) if input_.get("receivedAt") else None
   stamp = datetime.fromtimestamp(received_ms / 1000, UTC) if received_ms is not None else datetime.now(UTC)
   buffer = await anyio.to_thread.run_sync(lambda: _render(model, generated, stamp))

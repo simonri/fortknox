@@ -192,7 +192,10 @@ class TestRenderEmailBodyUnderlag:
     assert len(pdf) == 1
     metadata = pdf.get_metadata_dict()
     assert metadata["Title"] == "Fwd: Ditt kvitto"
+    assert metadata["Subject"] == "E-postmeddelande sparat som underlag"
     assert metadata["Keywords"] == "<msg-1@example.se>"
+    assert metadata["Creator"] == "Fortknox"
+    assert metadata["Producer"] == "Fortknox"
 
     # The received parts sit in the catalog's EmbeddedFiles name tree, byte for byte: the archive holds the form
     # the mail arrived in.
@@ -229,7 +232,16 @@ class TestRenderEmailBodyUnderlag:
       assert text.count_chars() > 0
       assert max(text.get_charbox(i)[2] for i in range(text.count_chars())) <= width
 
+  async def test_keeps_an_explicit_empty_generated_at(self) -> None:
+    out = await render_email_body_underlag(RENDER_INPUT, generated_at="")
+    assert out is not None
+    footer = pdfium.PdfDocument(out["buffer"])[0].get_textpage().get_text_range()
+    assert re.search(r"Skapad\s+· Sida 1 av 1", footer)
+    assert not re.search(r"Skapad \d", footer)
+
   async def test_returns_none_when_there_is_nothing_to_render(self) -> None:
     assert await render_email_body_underlag({**RENDER_INPUT, "html": None, "text": None}) is None
+    # U+FEFF is whitespace to String.prototype.trim: a BOM-only body is no body.
+    assert await render_email_body_underlag({**RENDER_INPUT, "html": None, "text": "\ufeff"}) is None
     note = {**RENDER_INPUT, "html": None, "text": "Skickat från min iPhone"}
     assert await render_email_body_underlag(note, require_substantive=True) is None
