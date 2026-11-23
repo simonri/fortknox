@@ -31,7 +31,7 @@ from api.common.js_json import js_stringify, to_js_value
 from api.common.port_stub import PortStub
 from api.invoices.peppol_inbound import PEPPOL_INBOUND_AWAITING_OWNER, PEPPOL_INBOUND_AWAITING_XML, PeppolInboundDelivery, PeppolInboundDeliveryResult
 from api.invoices.peppol_inbound_ubl import PeppolInboundDocument, PeppolInboundLine
-from api.money import js_math_round, round_ore, to_double
+from api.money import from_double, js_math_round, round_ore, to_double
 from api.suppliers import match as supplier_match
 
 
@@ -47,8 +47,9 @@ def _format_giro(digits: str | None) -> str | None:
   return f"{digits[:-1]}-{digits[-1:]}"
 
 
-def _math_round(value: Decimal) -> int:
-  return int(js_math_round(to_double(value)))
+def _math_round(value: Decimal) -> Decimal:
+  """Math.round of the double, its sign kept (Math.round(-0.4) is -0)."""
+  return from_double(js_math_round(to_double(value)))
 
 
 def _line_to_extracted(line: PeppolInboundLine, sign: int) -> dict[str, Any]:

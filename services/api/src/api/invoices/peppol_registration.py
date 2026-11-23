@@ -146,11 +146,15 @@ def _now_ms() -> float:
 
 
 def is_stale_peppol_pending(row: Mapping[str, Any], now: float | None = None) -> bool:
-  """A pending registration row untouched for more than PEPPOL_PENDING_STALE_MS; `now` in epoch milliseconds."""
+  """A pending registration row untouched for more than PEPPOL_PENDING_STALE_MS; `now` in epoch milliseconds. The row's
+  updated_at is PostgREST's text (Date.parse), or the column's datetime for a row read straight from the table."""
   if row.get("status") != "pending":
     return False
   updated_at = row.get("updated_at")
-  parsed = js_date_parse(updated_at) if isinstance(updated_at, str) else None
+  if isinstance(updated_at, datetime):
+    parsed: float | None = updated_at.timestamp() * 1000
+  else:
+    parsed = js_date_parse(updated_at) if isinstance(updated_at, str) else None
   return parsed is not None and (_now_ms() if now is None else now) - parsed > PEPPOL_PENDING_STALE_MS
 
 
