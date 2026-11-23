@@ -56,7 +56,16 @@ async def seed_invoice(session: AsyncSession, t: Seeded, total: float, registrat
                                      is_credit_note, registration_journal_entry_id)
       VALUES (:id, :u, :c, :s, :a, :n, '2026-04-01', '2026-05-01', '2026-04-01', 'registered', 'SEK', :t, 0, :t, 0, :t, 'standard_25', false, false, :reg)
     """),
-    {"id": invoice_id, "u": t.user_id, "c": t.company_id, "s": supplier_id, "a": arrival, "n": f"LF-{arrival}", "t": Decimal(str(total)), "reg": registration_entry_id},
+    {
+      "id": invoice_id,
+      "u": t.user_id,
+      "c": t.company_id,
+      "s": supplier_id,
+      "a": arrival,
+      "n": f"LF-{arrival}",
+      "t": Decimal(str(total)),
+      "reg": registration_entry_id,
+    },
   )
   return invoice_id
 
@@ -72,7 +81,14 @@ def ap_lines(amount: float) -> list[tuple[str, Any, Any]]:
 
 async def seed_voucher(session: AsyncSession, t: Seeded, lines: list[tuple[str, Any, Any]], source_type: str = "manual") -> UUID:
   entry, _ = await insert_entry(
-    session, t.company_id, t.user_id, t.fiscal_period_id, lines, entry_date=date(2026, 4, 28), description="Betalning Paritet Leverantör AB", source_type=source_type
+    session,
+    t.company_id,
+    t.user_id,
+    t.fiscal_period_id,
+    lines,
+    entry_date=date(2026, 4, 28),
+    description="Betalning Paritet Leverantör AB",
+    source_type=source_type,
   )
   return entry
 

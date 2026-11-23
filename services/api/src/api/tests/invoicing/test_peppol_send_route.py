@@ -24,11 +24,13 @@ from api.dimensions.errors import MandatoryDimensionMissingError
 from api.invoices import issue_and_book, peppol_send_service, peppol_transport
 from api.invoices.peppol_delivery import DELIVERY_SUMMARY_COLUMNS
 from api.invoices.peppol_transport import PeppolParticipant, PeppolRecipientLookup, PeppolSubmission, PeppolSubmissionReceipt, PeppolTransportError
+from api.invoices.transports.connector import ConnectorTransportDeps, create_connector_peppol_transport
 from api.models.user import User
 from api.parties.rpc import RpcError
 from api.peppol import service as peppol_service
 from api.settings import settings
 from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.invoicing import connector_fakes
 from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice, invoice_row, upsert_settings
 from api.tests.invoicing.peppol_rows import insert_delivery
 from api.tests.ledger.conftest import anonymous
@@ -502,9 +504,36 @@ class TestPeppolSend:
     assert issuance.mark_sent == 0
     assert refusals(logs) == []
 
-  @pytest.mark.skip(reason="transports/connector.ts is invoicing.api.13's (createConnectorPeppolTransport); the case lands with it")
-  async def test_records_a_send_through_the_connector_under_the_connector_label_whatever_account_number_the_environment_holds(self) -> None:
-    pass
+  async def test_records_a_send_through_the_connector_under_the_connector_label_whatever_account_number_the_environment_holds(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, lifecycle: Lifecycle, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Hosted in connector mode: no Qvalia keys, so the connector is the only transport. A leftover account number must
+    # not become the row's label: the status polls carry 'connector' and the lifecycle RPC would refuse them.
+    connector_fakes.install(monkeypatch)
+    monkeypatch.setattr(settings, "QVALIA_ACCOUNT_REG_NO", "SE5595386219")
+    answers = [
+      {"reachable": True, "participant": {"scheme": "0007", "identifier": "5566778899"}, "capabilities": [], "checkedAt": "2026-09-29T10:00:01.000Z"},
+      {"provider": "qvalia", "providerSubmissionId": "int-1", "idempotencyKey": "k", "tenantReference": "company-1", "acceptedAt": "2026-09-29T10:00:02.000Z"},
+    ]
+
+    async def fetch(_url: str, _init: Any) -> httpx.Response:
+      return httpx.Response(200, json=answers.pop(0))
+
+    peppol_transport.register_peppol_transport(
+      create_connector_peppol_transport(
+        {"baseUrl": "https://connect.example.test/api/connect/peppol", "key": "gnubok_ck_test"}, ConnectorTransportDeps(fetch=fetch)
+      )
+    )
+    await ready(session, company, user)
+
+    response = await send(client)
+
+    assert response.status_code == 201
+    delivery = response.json()["data"]["delivery"]
+    assert (delivery["provider"], delivery["provider_submission_id"], delivery["status"]) == ("connector", "int-1", "submission_accepted")
+    assert lifecycle.statuses == ["recipient_verified", "submitting", "submission_accepted"]
+    for event in lifecycle.calls:
+      assert (event["provider"], event["provider_tenant_id"]) == ("connector", "connector")
 
   async def test_issues_and_books_a_draft_before_the_network_gets_it_then_finishes_it_once_accepted(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, transport: FakeTransport, issuance: Issuance

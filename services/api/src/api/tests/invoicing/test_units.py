@@ -3,15 +3,7 @@
 
 from api.invoices.pdf_parts import unit_label
 from api.invoices.peppol_bis_billing import UNIT_CODES
-from api.invoices.units import (
-  UNIT_MAX_LENGTH,
-  UNIT_NAMES,
-  UNIT_SUGGESTIONS,
-  is_unit_suggestion,
-  normalize_custom_unit,
-  unit_name,
-  unit_picker_options,
-)
+from api.invoices.units import UNIT_MAX_LENGTH, UNIT_NAMES, UNIT_SUGGESTIONS, is_unit_suggestion, normalize_custom_unit, unit_name, unit_picker_options
 
 # Units whose code is the same word in English, so unit_label passes them through on an English invoice.
 INTERNATIONAL_UNITS = {"km", "kg", "m", "l", "m3"}

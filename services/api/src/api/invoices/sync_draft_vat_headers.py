@@ -111,7 +111,7 @@ async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id:
             """),
             {**update, "id": draft["id"], "c": str(company_id)},
           )
-      except Exception:  # noqa: S112 (the TS counted only the writes that answered without an error)
+      except Exception:
         continue
       updated += 1
     return updated

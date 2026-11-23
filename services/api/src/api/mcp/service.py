@@ -57,6 +57,44 @@ def safe_parse_connector_error(value: Any) -> dict[str, Any]:
   raise PortStub("packages/connect-contract/src/index.ts:connectorErrorSchema")
 
 
+def peppol_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts peppolConnectorMode: `{baseUrl, key}` of the hosted Accounted Connect
+  Peppol service (`<connect url>/api/connect/peppol`) when this instance has a connector key and no Qvalia partner keys
+  of its own (hasOwnPeppolCredentials), else None. Stub for invoicing.api.13's transports registration."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:peppolConnectorMode")
+
+
+type PeppolOperation = Literal["lookup", "submit", "status", "evidence", "register", "unregister", "inboundList", "inboundXml"]
+
+
+class PeppolOperationDef(TypedDict):
+  method: Literal["POST", "PUT", "DELETE"]
+  path: str
+  company: bool
+
+
+PEPPOL_OPERATIONS: dict[PeppolOperation, PeppolOperationDef] = {
+  "lookup": {"method": "POST", "path": "/lookup", "company": False},
+  "submit": {"method": "POST", "path": "/submit", "company": True},
+  "status": {"method": "POST", "path": "/status", "company": True},
+  "evidence": {"method": "POST", "path": "/evidence", "company": True},
+  "register": {"method": "PUT", "path": "/recipient", "company": True},
+  "unregister": {"method": "DELETE", "path": "/recipient", "company": True},
+  "inboundList": {"method": "POST", "path": "/inbound/list", "company": False},
+  "inboundXml": {"method": "POST", "path": "/inbound/xml", "company": False},
+}
+"""packages/connect-contract/src/index.ts PEPPOL_OPERATIONS without its zod schemas: method, path under
+`/api/connect/peppol` and whether the company header is required, per operation. Owner value (RULINGS 1) for
+invoicing.api.13's connector transport; the response schemas are safe_parse_peppol_operation_response."""
+
+
+def safe_parse_peppol_operation_response(operation: PeppolOperation, value: Any) -> dict[str, Any]:
+  """packages/connect-contract/src/index.ts `PEPPOL_OPERATIONS[operation].response.safeParse(value)`: `{"success":
+  True, "data": ...}` with the parsed (unknown keys stripped) camelCase JSON, or `{"success": False, "issues": [{"path":
+  [...], "message": str}]}`. Stub for invoicing.api.13's connector transport."""
+  raise PortStub("packages/connect-contract/src/index.ts:PEPPOL_OPERATIONS")
+
+
 def get_authorization_header() -> str:
   """src/lib/connect/upstreams/enable-banking-jwt.ts getAuthorizationHeader: `Bearer <RS256 JWT>` for the Enable
   Banking API, minted from the app id and private key and cached until shortly before it expires."""

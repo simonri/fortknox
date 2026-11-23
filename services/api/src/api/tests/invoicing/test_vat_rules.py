@@ -261,7 +261,7 @@ class TestExplainVatTreatment:
     assert warnings[0]["code"] == "EU_BUSINESS_VAT_NUMBER_NOT_VALIDATED"
     assert warnings[0]["message_sv"] == (
       "Omvänd skattskyldighet tillämpas inte: momsnumret är inte validerat. Fakturan får svensk moms tills momsnumret har kontrollerats mot VIES "
-      "(ML 6 kap. 34 §)."
+      + "(ML 6 kap. 34 §)."
     )
     assert "Reverse charge is not applied: the VAT number is not validated" in warnings[0]["message_en"]
     remediation = warnings[0]["remediation"]
@@ -311,9 +311,7 @@ class TestExplainVatTreatment:
         for country in ["DE", "SE", None, "Deutschland"]:
           for vat_number in ["DE123456789", None]:
             found = codes(
-              explain_vat_treatment(
-                {"customer_type": customer_type, "vat_number_validated": validated, "country": country, "vat_number": vat_number}, [25]
-              )
+              explain_vat_treatment({"customer_type": customer_type, "vat_number_validated": validated, "country": country, "vat_number": vat_number}, [25])
             )
             treatment = get_vat_rules(customer_type, validated, country).treatment
             says_blocked = any(code in blocked for code in found)
@@ -431,7 +429,9 @@ def resolve(customer: dict[str, Any], treatment: str | None, country: str | None
   return resolve_invoice_vat_rules(customer, {"vat_treatment": treatment, "delivery_country": country})
 
 
-@pytest.mark.parametrize("customer", [SWEDISH_BUSINESS, GERMAN_BUSINESS, NORWEGIAN_BUSINESS, CONSUMER], ids=["swedish_business", "eu_business", "non_eu", "individual"])
+@pytest.mark.parametrize(
+  "customer", [SWEDISH_BUSINESS, GERMAN_BUSINESS, NORWEGIAN_BUSINESS, CONSUMER], ids=["swedish_business", "eu_business", "non_eu", "individual"]
+)
 def test_without_a_statement_the_customer_decides_exactly_as_before(customer: dict[str, Any]) -> None:
   for override in [None, {"vat_treatment": None, "delivery_country": None}]:
     expected = ResolvedInvoiceVatRules(

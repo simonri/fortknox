@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 import pytest
 from api.common.js_json import js_stringify
+from api.invoices import peppol_transport
 from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID, PEPPOL_BIS_BILLING_PROFILE_ID
 from api.invoices.peppol_delivery import sha256_hex
 from api.invoices.peppol_transport import (
@@ -44,6 +45,7 @@ from api.invoices.transports.qvalia import (
   read_qvalia_config_from_env,
   read_qvalia_outgoing_status,
 )
+from api.mcp import service as connect
 
 FIXTURES = Path(__file__).parent / "fixtures" / "qvalia"
 
@@ -196,8 +198,13 @@ class TestReadQvaliaConfigFromEnv:
     assert (parsed.account_reg_no, parsed.auth_scheme, parsed.webhook_header) == ("SE2", "apikey", "x-custom")
 
 
-@pytest.mark.needs_stub("api.invoices.transports.register_configured_peppol_transports")
 class TestRegisterConfiguredPeppolTransports:
+  @pytest.fixture(autouse=True)
+  def _fresh_registry(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The registry is process state: each case starts empty, as the TS's fresh module graph did. No connector mode.
+    monkeypatch.setattr(peppol_transport, "_transports", {})
+    monkeypatch.setattr(connect, "peppol_connector_mode", lambda: None)
+
   def test_registers_nothing_when_qvalia_is_not_configured(self) -> None:
     assert register_configured_peppol_transports({}) == []
 

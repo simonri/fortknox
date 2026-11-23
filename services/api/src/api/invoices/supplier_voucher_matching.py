@@ -494,9 +494,7 @@ async def validate_voucher_for_supplier_invoice_link(
       )
     used = round2(sum((_num(r["amount"]) for r in rows), 0.0))
     if ap_debit_total - used <= AMOUNT_TOLERANCE:
-      return ValidateSupplierVoucherResult(
-        ok=False, code="LINK_SI_VOUCHER_FULLY_ALLOCATED", details={"bank_credit": ap_debit_total, "already_linked": used}
-      )
+      return ValidateSupplierVoucherResult(ok=False, code="LINK_SI_VOUCHER_FULLY_ALLOCATED", details={"bank_credit": ap_debit_total, "already_linked": used})
     ap_debit_total = round2(ap_debit_total - used)
 
   if ap_debit_total > remaining_amount + AMOUNT_TOLERANCE:

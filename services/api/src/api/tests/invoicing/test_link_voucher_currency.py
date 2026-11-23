@@ -112,7 +112,13 @@ async def seed_entry(session: AsyncSession, t: Seeded, lines: list[tuple[str, fl
 
 
 async def seed_voucher(
-  session: AsyncSession, t: Seeded, debit_account: str, credit_account: str, sek_amount: float, line_currency: str = "SEK", amount_in_currency: float | None = None
+  session: AsyncSession,
+  t: Seeded,
+  debit_account: str,
+  credit_account: str,
+  sek_amount: float,
+  line_currency: str = "SEK",
+  amount_in_currency: float | None = None,
 ) -> UUID:
   return await seed_entry(
     session, t, [(debit_account, sek_amount, 0, line_currency, amount_in_currency), (credit_account, 0, sek_amount, line_currency, amount_in_currency)]
@@ -274,9 +280,7 @@ class TestLinkSupplierInvoiceToVoucher:
     result = await link_supplier_invoice(session, t, invoice, voucher)
 
     assert (result["ok"], result["code"]) == (False, "LINK_SI_VOUCHER_CURRENCY_MISMATCH")
-    row = (
-      (await session.execute(text("SELECT status, paid_amount, remaining_amount FROM supplier_invoices WHERE id = :i"), {"i": invoice})).mappings().one()
-    )
+    row = (await session.execute(text("SELECT status, paid_amount, remaining_amount FROM supplier_invoices WHERE id = :i"), {"i": invoice})).mappings().one()
     assert (row["status"], row["paid_amount"], row["remaining_amount"]) == ("approved", 0, 1000)
 
   async def test_still_rejects_a_244x_debit_that_genuinely_exceeds_the_remainder(self, session: AsyncSession) -> None:

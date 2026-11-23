@@ -12,7 +12,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.invoices import clear_settled as _clear_settled
 from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share

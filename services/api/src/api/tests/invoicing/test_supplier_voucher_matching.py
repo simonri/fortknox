@@ -429,7 +429,15 @@ def bank_side(side: Side) -> Side:
 @pytest.mark.usefixtures("bank_side")
 class TestValidateBankCreditSide:
   async def validate(
-    self, session: AsyncSession, company: UUID, user: User, lines: list[tuple[str, Any, Any]], *, remaining: float = 1250, total: float | None = None, **kwargs: Any
+    self,
+    session: AsyncSession,
+    company: UUID,
+    user: User,
+    lines: list[tuple[str, Any, Any]],
+    *,
+    remaining: float = 1250,
+    total: float | None = None,
+    **kwargs: Any,
   ) -> tuple[Any, dict[str, Any], UUID]:
     period = await insert_period(session, company, user.id)
     total = remaining if total is None else total
@@ -548,4 +556,3 @@ class TestFindBankCreditSide:
     resolved = SupplierSettlementSide(side="bank_credit", account_prefix="19", entry_side="credit")
     await find_matching_vouchers_for_supplier_invoice(session, company, invoice, settlement_side=resolved)
     assert bank_side.calls == []
-

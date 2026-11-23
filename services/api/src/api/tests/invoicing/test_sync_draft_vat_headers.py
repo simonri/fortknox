@@ -13,8 +13,6 @@ from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoic
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
-
 VALIDATED_FR: dict[str, Any] = {"customer_type": "eu_business", "vat_number_validated": True, "country": "FR"}
 UNVALIDATED_FR: dict[str, Any] = {**VALIDATED_FR, "vat_number_validated": False}
 
@@ -83,8 +81,12 @@ class TestSyncDraftVatHeadersForCustomer:
     await add_item(session, draft, line_type="text")
     # Only open drafts of this customer: never a credit note, a self-billed row, an issued invoice or another customer.
     credit = await insert_invoice(session, company, user.id, customer_id=customer, credited_invoice_id=draft, vat_treatment="standard_25", moms_ruta="05")
-    self_billed = await insert_invoice(session, company, user.id, customer_id=customer, is_self_billed=True, external_invoice_number="SB-1", vat_treatment="standard_25", moms_ruta="05")
-    issued = await insert_invoice(session, company, user.id, customer_id=customer, status="sent", invoice_number="F-1", vat_treatment="standard_25", moms_ruta="05")
+    self_billed = await insert_invoice(
+      session, company, user.id, customer_id=customer, is_self_billed=True, external_invoice_number="SB-1", vat_treatment="standard_25", moms_ruta="05"
+    )
+    issued = await insert_invoice(
+      session, company, user.id, customer_id=customer, status="sent", invoice_number="F-1", vat_treatment="standard_25", moms_ruta="05"
+    )
     other = await insert_invoice(session, company, user.id, vat_treatment="standard_25", moms_ruta="05")
 
     assert await sync_draft_vat_headers_for_customer(session, company, customer) == 1
