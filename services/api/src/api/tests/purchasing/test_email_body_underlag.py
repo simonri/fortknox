@@ -4,6 +4,8 @@ pdf-lib's reads of the rendered PDF become pypdfium2: page count, the info dicti
 EmbeddedFiles name tree (WeasyPrint writes the originals there as file attachments).
 """
 
+import re
+import zlib
 from typing import Any
 
 import pypdfium2 as pdfium
@@ -160,6 +162,17 @@ class TestBuildEmailBodyUnderlagModel:
     assert email_body_underlag_filename(None) == "mail-meddelande.pdf"
 
 
+def pdf_object_text(buffer: bytes) -> bytes:
+  """The PDF's uncompressed bytes plus every Flate stream inflated: WeasyPrint packs dictionaries into object streams."""
+  parts = [buffer]
+  for match in re.finditer(rb"stream\r?\n", buffer):
+    try:
+      parts.append(zlib.decompressobj().decompress(buffer[match.end() :]))
+    except zlib.error:
+      continue
+  return b"\n".join(parts)
+
+
 RENDER_INPUT: dict[str, Any] = {
   **MODEL_INPUT,
   "text": forwarded_text("Spotify Premium 119,00 kr\nMoms 25% 23,80 kr\nTotalt 119,00 kr\nOrdernummer: 4711-2026"),
@@ -188,12 +201,33 @@ class TestRenderEmailBodyUnderlag:
     assert files["original.html"] == RECEIPT_HTML
     assert files["original.txt"] == RENDER_INPUT["text"]
 
+  async def test_links_the_embedded_originals_as_source_files(self) -> None:
+    out = await render_email_body_underlag(RENDER_INPUT, generated_at="2026-09-20")
+    assert out is not None
+    objects = pdf_object_text(out["buffer"])
+    filespecs = re.findall(rb"<</Type /Filespec[^\n]*", objects)
+    assert len(filespecs) == 2
+    assert all(b"/AFRelationship /Source" in filespec for filespec in filespecs)
+    catalog = re.search(rb"<</Type /Catalog[^\n]*", objects)
+    assert catalog is not None
+    af = re.search(rb"/AF \[(\d+) 0 R (\d+) 0 R\]", catalog.group(0))
+    names = re.search(rb"<</Names \[\(original\.html\) (\d+) 0 R \(original\.txt\) (\d+) 0 R\]>>", objects)
+    assert af is not None and names is not None
+    assert af.groups() == names.groups()
+
   async def test_renders_long_bodies_and_unbroken_tokens_without_failing(self) -> None:
     long_token = "https://example.se/receipt/" + "a" * 600
     body = "\n".join(f"Rad {i + 1}: artikel {i + 1} 12,50 kr" for i in range(400))
     out = await render_email_body_underlag({**RENDER_INPUT, "html": None, "text": f"{long_token}\n{body}"}, generated_at="2026-09-20")
     assert out is not None
-    assert len(pdfium.PdfDocument(out["buffer"])) > 1
+    pdf = pdfium.PdfDocument(out["buffer"])
+    assert len(pdf) > 1
+    # The unbroken token wraps: no glyph runs past the page edge, where the archived rendering would lose it.
+    for page in pdf:
+      width = page.get_width()
+      text = page.get_textpage()
+      assert text.count_chars() > 0
+      assert max(text.get_charbox(i)[2] for i in range(text.count_chars())) <= width
 
   async def test_returns_none_when_there_is_nothing_to_render(self) -> None:
     assert await render_email_body_underlag({**RENDER_INPUT, "html": None, "text": None}) is None

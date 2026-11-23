@@ -208,11 +208,22 @@ def _render(model: dict[str, Any], generated_at: str, stamp: datetime) -> bytes:
       description=f"Mottaget e-postmeddelande i ursprunglig form (Message-ID: {model['messageId'] or 'saknas'})",
       created=stamp,
       modified=stamp,
-      relationship="Source",
     )
     for original in model["originals"]
   ]
-  return HTML(string=html, base_url=PDF_DIR.as_uri() + "/").write_pdf(attachments=attachments)
+  return HTML(string=html, base_url=PDF_DIR.as_uri() + "/").write_pdf(attachments=attachments, finisher=_link_originals_as_source)
+
+
+def _link_originals_as_source(_document: Any, pdf: Any) -> None:
+  """pdf-lib's attach(..., afRelationship: Source): each embedded file's Filespec gets /AFRelationship /Source and is
+  listed in the catalog's /AF array. WeasyPrint writes both only for its PDF/A variants, so the finisher does it."""
+  import pydyf
+
+  filespecs = [obj for obj in pdf.objects if isinstance(obj, dict) and obj.get("Type") == "/Filespec" and "EF" in obj]
+  for filespec in filespecs:
+    filespec["AFRelationship"] = "/Source"
+  if filespecs:
+    pdf.catalog["AF"] = pydyf.Array(filespec.reference for filespec in filespecs)
 
 
 async def render_email_body_underlag(input_: dict[str, Any], *, require_substantive: bool = False, generated_at: str | None = None) -> dict[str, Any] | None:

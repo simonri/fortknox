@@ -16,8 +16,8 @@ html { font-size: 9.5pt; color: #1a1a1a; }
 .header { border-bottom: 1pt solid #d4d4d4; padding-bottom: 10pt; margin-bottom: 14pt; }
 .row { display: flex; margin-bottom: 2pt; }
 .label { width: 72pt; font-size: 7.5pt; font-weight: 700; color: #666; text-transform: uppercase; padding-top: 1pt; }
-.value { flex: 1; font-size: 9pt; }
-.line { line-height: 1.1; white-space: pre-wrap; margin: 0; }
+.value { flex: 1; font-size: 9pt; overflow-wrap: anywhere; }
+.line { line-height: 1.1; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .blank { height: 5pt; }
 {% endblock %}
 {% block body %}
