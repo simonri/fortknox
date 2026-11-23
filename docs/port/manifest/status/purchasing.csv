@@ -19,7 +19,7 @@ files,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,done,services
 files,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
 files,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 4/4)
 files,src/lib/supplier-invoices/lifecycle-stages.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
-files,src/lib/supplier-invoices/stages.ts,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage)"
+files,src/lib/supplier-invoices/stages.ts,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage); also web: apps/web/src/lib/supplier-invoices/stages.ts (purchasing.web.02, verbatim)"
 routes,src/app/api/supplier-invoices/payment-batches/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 routes,src/app/api/supplier-invoices/payment-batches/preview/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 routes,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
@@ -151,7 +151,7 @@ routes,src/app/api/supplier-invoices/[id]/uncredit/route.ts,done,services/api/sr
 routes,src/app/api/supplier-invoices/route.ts,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
 files,src/lib/supplier-invoices/create.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/create.py
 files,src/lib/supplier-invoices/manage.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/manage.py
-files,src/lib/supplier-invoices/lifecycle.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle.py
+files,src/lib/supplier-invoices/lifecycle.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle.py; also web: apps/web/src/lib/supplier-invoices/lifecycle.ts (purchasing.web.02, verbatim)
 files,src/lib/supplier-invoices/credit.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/credit.py
 files,src/lib/supplier-invoices/credit-note.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/credit_note.py
 files,src/lib/supplier-invoices/book-service.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/book_service.py
@@ -354,3 +354,20 @@ pages,src/app/(dashboard)/expenses/new/page.tsx,done,apps/web/src/routes/_app/ex
 pages,src/app/(dashboard)/mileage/page.tsx,done,apps/web/src/routes/_app/mileage.tsx
 pages,src/app/(dashboard)/purchases/page.tsx,done,apps/web/src/routes/_app/purchases.tsx
 chunks,purchasing.web.01,done,all 7 file rows and 4 page rows closed; Accounted has no tests for these pages (0/0); 14 new vitest cases (-purchasing-web01-routes.test.ts redirects and route wiring, -purchasing-web01-pages.test.tsx page mounts); no new stubs
+files,src/app/(dashboard)/supplier-invoices/[id]/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/$id.tsx (pendingComponent SupplierInvoiceDetailLoading from purchasing.web.01; not keyed by id, as Next kept it mounted across pager steps; lifecycle useSWR is a useQuery; LinkVoucherPicker is invoicing's stub)"
+files,src/app/(dashboard)/supplier-invoices/loading.tsx,done,apps/web/src/routes/_app/supplier-invoices/index.tsx pendingComponent (SupplierInvoicesLoading, verbatim)
+files,src/app/(dashboard)/supplier-invoices/new/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web02-routes.test.ts)"
+files,src/app/(dashboard)/supplier-invoices/page.tsx,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx; the ?new=1 modal is purchasing.web.03's NewSupplierInvoiceDialog, still its stub until web.03 lands"
+files,src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx; the betalfil download reads apiUrl (bearer-token API on another origin)
+files,src/components/expenses/ExpenseClaimantFields.tsx,done,apps/web/src/components/expenses/ExpenseClaimantFields.tsx (replaces integrations_core's stub; /salary/employees is salary's: until it lands the picker lists no employees)
+files,src/components/expenses/PayerChoiceSelect.tsx,done,apps/web/src/components/expenses/PayerChoiceSelect.tsx (replaces integrations_core's stub)
+files,src/components/supplier-invoices/StagePipeline.tsx,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/StagePipeline.tsx (the detail page's StageSteps strip)
+files,src/components/supplier-invoices/PaymentFileDialog.tsx,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/PaymentFileDialog.tsx (the list and detail pages' betalfil dialog; download via apiUrl)
+pages,src/app/(dashboard)/supplier-invoices/[id]/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx
+pages,src/app/(dashboard)/supplier-invoices/new/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
+pages,src/app/(dashboard)/supplier-invoices/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/index.tsx
+pages,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
+stubs,web:apps/web/src/components/expenses/PayerChoiceSelect.tsx,done,ported: apps/web/src/components/expenses/PayerChoiceSelect.tsx (purchasing.web.02)
+stubs,web:apps/web/src/components/expenses/ExpenseClaimantFields.tsx,done,ported: apps/web/src/components/expenses/ExpenseClaimantFields.tsx (purchasing.web.02)
+chunks,purchasing.web.02,done,"all 8 file rows and 4 page rows closed, plus StagePipeline and PaymentFileDialog ported early from purchasing.web.04; Accounted has no tests for these pages or components (0/0); 25 new vitest cases (-purchasing-web02-routes.test.ts, -purchasing-web02-pages.test.tsx, components/expenses/expenses-web02.test.tsx); new stub: invoicing's LinkVoucherPicker"

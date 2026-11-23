@@ -69,6 +69,10 @@ import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/setti
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppSupplierInvoicesIndexRouteImport } from './routes/_app/supplier-invoices/index'
+import { Route as AppSupplierInvoicesIdRouteImport } from './routes/_app/supplier-invoices/$id'
+import { Route as AppSupplierInvoicesNewRouteImport } from './routes/_app/supplier-invoices/new'
+import { Route as AppSupplierInvoicesPaymentFilesRouteImport } from './routes/_app/supplier-invoices/payment-files'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
@@ -378,6 +382,28 @@ const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSupplierInvoicesIndexRoute =
+  AppSupplierInvoicesIndexRouteImport.update({
+    id: '/supplier-invoices/',
+    path: '/supplier-invoices/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSupplierInvoicesIdRoute = AppSupplierInvoicesIdRouteImport.update({
+  id: '/supplier-invoices/$id',
+  path: '/supplier-invoices/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupplierInvoicesNewRoute = AppSupplierInvoicesNewRouteImport.update({
+  id: '/supplier-invoices/new',
+  path: '/supplier-invoices/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupplierInvoicesPaymentFilesRoute =
+  AppSupplierInvoicesPaymentFilesRouteImport.update({
+    id: '/supplier-invoices/payment-files',
+    path: '/supplier-invoices/payment-files',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
   id: '/suppliers/',
   path: '/suppliers/',
@@ -474,6 +500,9 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
@@ -487,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/parties/': typeof AppPartiesIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
@@ -542,6 +572,9 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
@@ -555,6 +588,7 @@ export interface FileRoutesByTo {
   '/parties': typeof AppPartiesIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/supplier-invoices': typeof AppSupplierInvoicesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
@@ -613,6 +647,9 @@ export interface FileRoutesById {
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/_app/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
@@ -626,6 +663,7 @@ export interface FileRoutesById {
   '/_app/parties/': typeof AppPartiesIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
@@ -684,6 +722,9 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/supplier-invoices/$id'
+    | '/supplier-invoices/new'
+    | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles/'
@@ -697,6 +738,7 @@ export interface FileRouteTypes {
     | '/parties/'
     | '/rules/'
     | '/settings/'
+    | '/supplier-invoices/'
     | '/suppliers/'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
@@ -752,6 +794,9 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/supplier-invoices/$id'
+    | '/supplier-invoices/new'
+    | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles'
@@ -765,6 +810,7 @@ export interface FileRouteTypes {
     | '/parties'
     | '/rules'
     | '/settings'
+    | '/supplier-invoices'
     | '/suppliers'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
@@ -822,6 +868,9 @@ export interface FileRouteTypes {
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/supplier-invoices/$id'
+    | '/_app/supplier-invoices/new'
+    | '/_app/supplier-invoices/payment-files'
     | '/_app/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/_app/articles/'
@@ -835,6 +884,7 @@ export interface FileRouteTypes {
     | '/_app/parties/'
     | '/_app/rules/'
     | '/_app/settings/'
+    | '/_app/supplier-invoices/'
     | '/_app/suppliers/'
     | '/_app/bookkeeping/year-end/arsredovisning'
     | '/_app/bookkeeping/year-end/periodisering'
@@ -1282,6 +1332,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/supplier-invoices/': {
+      id: '/_app/supplier-invoices/'
+      path: '/supplier-invoices'
+      fullPath: '/supplier-invoices/'
+      preLoaderRoute: typeof AppSupplierInvoicesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/$id': {
+      id: '/_app/supplier-invoices/$id'
+      path: '/supplier-invoices/$id'
+      fullPath: '/supplier-invoices/$id'
+      preLoaderRoute: typeof AppSupplierInvoicesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/new': {
+      id: '/_app/supplier-invoices/new'
+      path: '/supplier-invoices/new'
+      fullPath: '/supplier-invoices/new'
+      preLoaderRoute: typeof AppSupplierInvoicesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/payment-files': {
+      id: '/_app/supplier-invoices/payment-files'
+      path: '/supplier-invoices/payment-files'
+      fullPath: '/supplier-invoices/payment-files'
+      preLoaderRoute: typeof AppSupplierInvoicesPaymentFilesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers/': {
       id: '/_app/suppliers/'
       path: '/suppliers'
@@ -1408,6 +1486,9 @@ interface AppRouteChildren {
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
   AppExpensesNewRoute: typeof AppExpensesNewRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
+  AppSupplierInvoicesIdRoute: typeof AppSupplierInvoicesIdRoute
+  AppSupplierInvoicesNewRoute: typeof AppSupplierInvoicesNewRoute
+  AppSupplierInvoicesPaymentFilesRoute: typeof AppSupplierInvoicesPaymentFilesRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
@@ -1419,6 +1500,7 @@ interface AppRouteChildren {
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
+  AppSupplierInvoicesIndexRoute: typeof AppSupplierInvoicesIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
@@ -1446,6 +1528,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
   AppExpensesNewRoute: AppExpensesNewRoute,
   AppRulesIdRoute: AppRulesIdRoute,
+  AppSupplierInvoicesIdRoute: AppSupplierInvoicesIdRoute,
+  AppSupplierInvoicesNewRoute: AppSupplierInvoicesNewRoute,
+  AppSupplierInvoicesPaymentFilesRoute: AppSupplierInvoicesPaymentFilesRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
@@ -1457,6 +1542,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppPartiesIndexRoute: AppPartiesIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
+  AppSupplierInvoicesIndexRoute: AppSupplierInvoicesIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,

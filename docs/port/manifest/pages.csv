@@ -107,10 +107,10 @@ url,file,module,lines,status,notes
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,16,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,11,todo,
 /skills,src/app/(dashboard)/skills/page.tsx,agent,12,todo,
-/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1595,todo,
-/supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,todo,
-/supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,946,todo,
-/supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,438,todo,
+/supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1595,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx
+/supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
+/supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,946,done,apps/web/src/routes/_app/supplier-invoices/index.tsx
+/supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,438,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,455,done,apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,287,done,apps/web/src/routes/_app/suppliers/index.tsx
 /transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,done,apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)

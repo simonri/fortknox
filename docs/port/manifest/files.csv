@@ -171,12 +171,12 @@ src/app/(dashboard)/skills/[id]/page.tsx,page,web,16,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/granskning/page.tsx,page,web,11,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/page.tsx,page,web,12,agent,agent.web.01,todo,
 src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,layout,web,6,purchasing,purchasing.web.01,done,apps/web/src/components/supplier-invoices/SupplierInvoiceDetailLoading.tsx (verbatim); purchasing.web.02 sets it as the /supplier-invoices/$id route's pendingComponent with the page
-src/app/(dashboard)/supplier-invoices/[id]/page.tsx,page,web,1595,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/supplier-invoices/loading.tsx,layout,web,38,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/supplier-invoices/new/page.tsx,page,web,25,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/supplier-invoices/page.tsx,page,web,946,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,layout,web,5,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,page,web,438,purchasing,purchasing.web.02,todo,
+src/app/(dashboard)/supplier-invoices/[id]/page.tsx,page,web,1595,purchasing,purchasing.web.02,done,"apps/web/src/routes/_app/supplier-invoices/$id.tsx (pendingComponent SupplierInvoiceDetailLoading from purchasing.web.01; not keyed by id, as Next kept it mounted across pager steps; lifecycle useSWR is a useQuery; LinkVoucherPicker is invoicing's stub)"
+src/app/(dashboard)/supplier-invoices/loading.tsx,layout,web,38,purchasing,purchasing.web.02,done,apps/web/src/routes/_app/supplier-invoices/index.tsx pendingComponent (SupplierInvoicesLoading
+src/app/(dashboard)/supplier-invoices/new/page.tsx,page,web,25,purchasing,purchasing.web.02,done,"apps/web/src/routes/_app/supplier-invoices/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web02-routes.test.ts)"
+src/app/(dashboard)/supplier-invoices/page.tsx,page,web,946,purchasing,purchasing.web.02,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx; the ?new=1 modal is purchasing.web.03's NewSupplierInvoiceDialog, still its stub until web.03 lands"
+src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,layout,web,5,purchasing,purchasing.web.02,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,page,web,438,purchasing,purchasing.web.02,done,apps/web/src/routes/_app/supplier-invoices/payment-files.tsx; the betalfil download reads apiUrl (bearer-token API on another origin)
 src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
 src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
@@ -1866,8 +1866,8 @@ src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.
 src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.ts
 src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,done,apps/web/src/components/dimensions/types.ts (copied verbatim); ported early by ledger.api.08 (reference-data fetchers read DimensionDto)
 src/components/docs/DocsLayout.tsx,component,web,110,public_api,public_api.web.01,todo,
-src/components/expenses/ExpenseClaimantFields.tsx,component,web,121,purchasing,purchasing.web.02,todo,
-src/components/expenses/PayerChoiceSelect.tsx,component,web,82,purchasing,purchasing.web.02,todo,
+src/components/expenses/ExpenseClaimantFields.tsx,component,web,121,purchasing,purchasing.web.02,done,apps/web/src/components/expenses/ExpenseClaimantFields.tsx (replaces integrations_core's stub; /salary/employees is salary's: until it lands the picker lists no employees)
+src/components/expenses/PayerChoiceSelect.tsx,component,web,82,purchasing,purchasing.web.02,done,apps/web/src/components/expenses/PayerChoiceSelect.tsx (replaces integrations_core's stub)
 src/components/extensions/CategoryBadge.tsx,component,web,21,integrations_core,integrations_core.web.01,done,apps/web/src/components/extensions/CategoryBadge.tsx
 src/components/extensions/ExtensionCard.tsx,component,web,44,integrations_core,integrations_core.web.01,done,"apps/web/src/components/extensions/ExtensionCard.tsx (server component -> client, useTranslations)"
 src/components/extensions/ExtensionSandboxLockState.tsx,component,web,80,integrations_core,integrations_core.web.01,done,apps/web/src/components/extensions/ExtensionSandboxLockState.tsx (sign-out through the auth stub lib/auth/sign-out.ts)
@@ -2290,8 +2290,8 @@ src/components/skills/skills.module.css,component,web,820,agent,agent.web.05,tod
 src/components/skills/track.ts,component,web,28,agent,agent.web.05,todo,
 src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx,component,web,88,purchasing,purchasing.web.03,todo,
 src/components/supplier-invoices/NewSupplierInvoiceForm.tsx,component,web,2673,purchasing,purchasing.web.03,todo,
-src/components/supplier-invoices/PaymentFileDialog.tsx,component,web,364,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/StagePipeline.tsx,component,web,102,purchasing,purchasing.web.04,todo,
+src/components/supplier-invoices/PaymentFileDialog.tsx,component,web,364,purchasing,purchasing.web.04,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/PaymentFileDialog.tsx (the list and detail pages' betalfil dialog; download via apiUrl)
+src/components/supplier-invoices/StagePipeline.tsx,component,web,102,purchasing,purchasing.web.04,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/StagePipeline.tsx (the detail page's StageSteps strip)
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,web,68,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/supplier-invoice-cells.tsx,component,web,178,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/supplier-invoice-defaults.ts,component,web,47,purchasing,purchasing.web.04,todo,
@@ -5738,12 +5738,12 @@ src/lib/supplier-invoices/editor-amounts.ts,lib,api,40,purchasing,purchasing.api
 src/lib/supplier-invoices/form-payload.ts,lib,api,189,purchasing,purchasing.api.06,done,web only (its readers are the editor components): apps/web/src/lib/supplier-invoices/form-payload.ts
 src/lib/supplier-invoices/item-account.ts,lib,api,387,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/item_account.py
 src/lib/supplier-invoices/lifecycle-stages.ts,lib,api,158,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
-src/lib/supplier-invoices/lifecycle.ts,lib,api,196,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle.py
+src/lib/supplier-invoices/lifecycle.ts,lib,api,196,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle.py; also web: apps/web/src/lib/supplier-invoices/lifecycle.ts (purchasing.web.02
 src/lib/supplier-invoices/manage.ts,lib,api,479,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/manage.py
 src/lib/supplier-invoices/payment-details-backfill.ts,lib,api,108,purchasing,purchasing.api.06,done,services/api/src/api/supplier_invoices/payment_details_backfill.py (re-exported by supplier_invoices.service); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api06.py
 src/lib/supplier-invoices/planted-rows.ts,lib,api,55,purchasing,purchasing.api.06,done,web only (its one reader is NewSupplierInvoiceForm): apps/web/src/lib/supplier-invoices/planted-rows.ts
 src/lib/supplier-invoices/rounding-item.ts,lib,api,39,purchasing,purchasing.api.06,done,services/api/src/api/supplier_invoices/rounding_item.py; also web: apps/web/src/lib/supplier-invoices/rounding-item.ts (copied by parties.web.03); parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api06.py
-src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage)"
+src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage); also web: apps/web/src/lib/supplier-invoices/stages.ts (purchasing.web.02, verbatim)"
 src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,purchasing.api.06,done,web only (its one reader is the supplier-invoice list page): apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.ts
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
 src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,services/api/src/api/suppliers/match.py
