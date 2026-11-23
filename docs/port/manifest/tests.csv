@@ -1850,7 +1850,7 @@ src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,done,c
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,190,done,cases 7/7 (test_peppol_inbound_ubl.py)
 src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,44,867,done,"cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
 src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
-src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,done,"cases 47/49 (test_peppol_qvalia_transport.py; every case has a counterpart; 2 registerConfiguredPeppolTransports cases needs_stub(api.invoices.transports.register_configured_peppol_transports), invoicing.api.13)"
+src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,done,"cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)"
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,done,cases 29/29 (test_peppol_registration.py; it.each as parametrize)
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,done,cases 5/5 (test_peppol_libs.py)

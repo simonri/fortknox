@@ -10,7 +10,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from api.common.shared_types import CURRENCIES
-from api.companies.company_helpers import format_iban_groups
 
 INVOICE_PAYMENT_ACCOUNT_CURRENCIES: tuple[str, ...] = tuple(CURRENCIES)
 
@@ -119,6 +118,9 @@ def summarize_invoice_payment_account(account: Mapping[str, Any] | None) -> str:
   if account.get("swish"):
     parts.append(f"Swish {account['swish']}")
   if account.get("iban"):
+    # Lazy: company_helpers pulls in bookkeeping, which reaches invoices.service -> payment_rows -> this module.
+    from api.companies.company_helpers import format_iban_groups
+
     parts.append(f"IBAN {format_iban_groups(account['iban'])}")
   if not account.get("iban") and account.get("bank_code") and account.get("foreign_account_number"):
     parts.append(f"{account['bank_code']} {account['foreign_account_number']}")
