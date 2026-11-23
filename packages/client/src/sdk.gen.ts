@@ -832,6 +832,9 @@ import type {
   SendPaymentConfirmationData,
   SendPaymentConfirmationErrors,
   SendPaymentConfirmationResponses,
+  SendPeppolData,
+  SendPeppolErrors,
+  SendPeppolResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -7471,6 +7474,27 @@ export const listPeppolDeliveries = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/peppol/deliveries",
+    ...options,
+  });
+
+/**
+ * Send an invoice over Peppol
+ *
+ * The gates, the lifecycle events and the issuance of a draft live in api.invoices.peppol_send_service, shared
+ * with the v1 operation invoices.send-peppol and gnubok_send_invoice_peppol. The response shapes are the ones the
+ * invoice page has always read. Accounted's maxDuration of 90 s (the connector waits up to 25 s for the lookup and
+ * 50 s for the submit) has no Fortknox counterpart: the API has no platform timeout to outlast.
+ */
+export const sendPeppol = <ThrowOnError extends boolean = false>(
+  options: Options<SendPeppolData, ThrowOnError>,
+): RequestResult<SendPeppolResponses, SendPeppolErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SendPeppolResponses,
+    SendPeppolErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/peppol/send",
     ...options,
   });
 

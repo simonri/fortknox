@@ -7819,6 +7819,34 @@ export type ListPeppolDeliveriesResponses = {
   200: unknown;
 };
 
+export type SendPeppolData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/peppol/send";
+};
+
+export type SendPeppolErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SendPeppolError = SendPeppolErrors[keyof SendPeppolErrors];
+
+export type SendPeppolResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type PreviewInvoiceEmailData = {
   body?: never;
   path?: never;

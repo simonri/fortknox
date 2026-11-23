@@ -12253,6 +12253,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/peppol/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Send an invoice over Peppol",
+        "description": "The gates, the lifecycle events and the issuance of a draft live in api.invoices.peppol_send_service, shared\nwith the v1 operation invoices.send-peppol and gnubok_send_invoice_peppol. The response shapes are the ones the\ninvoice page has always read. Accounted's maxDuration of 90 s (the connector waits up to 25 s for the lookup and\n50 s for the submit) has no Fortknox counterpart: the API has no platform timeout to outlast.",
+        "operationId": "send_peppol",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/preview-email": {
       "post": {
         "tags": [

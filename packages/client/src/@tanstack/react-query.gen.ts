@@ -340,6 +340,7 @@ import {
   searchDocuments,
   selectCompany,
   sendPaymentConfirmation,
+  sendPeppol,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -900,6 +901,8 @@ import type {
   SelectCompanyData,
   SendPaymentConfirmationData,
   SendPaymentConfirmationError,
+  SendPeppolData,
+  SendPeppolError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -10851,6 +10854,34 @@ export const listPeppolDeliveriesOptions = (
     },
     queryKey: listPeppolDeliveriesQueryKey(options),
   });
+
+/**
+ * Send an invoice over Peppol
+ *
+ * The gates, the lifecycle events and the issuance of a draft live in api.invoices.peppol_send_service, shared
+ * with the v1 operation invoices.send-peppol and gnubok_send_invoice_peppol. The response shapes are the ones the
+ * invoice page has always read. Accounted's maxDuration of 90 s (the connector waits up to 25 s for the lookup and
+ * 50 s for the submit) has no Fortknox counterpart: the API has no platform timeout to outlast.
+ */
+export const sendPeppolMutation = (
+  options?: Partial<Options<SendPeppolData>>,
+): UseMutationOptions<unknown, SendPeppolError, Options<SendPeppolData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendPeppolError,
+    Options<SendPeppolData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendPeppol({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Preview the email an invoice draft would be sent with
