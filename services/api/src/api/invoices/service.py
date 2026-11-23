@@ -325,26 +325,35 @@ class OperationOutcome:
 
 
 def peppol_access_request_schema() -> Any:
-  """PeppolAccessRequestSchema: the POST /settings/peppol/access body schema."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema")
+  """PeppolAccessRequestSchema: the POST /settings/peppol/access body schema (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return peppol_settings_service.PeppolAccessRequestSchema
 
 
 async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any, *, requester_email: str | None) -> OperationOutcome:
-  """The company asks for Peppol access: writes the request row (service role) and tells the operators by mail.
-  Success data: {access, created}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany")
+  """The company asks for Peppol access: writes the request row and tells the operators by mail. Success data:
+  {access, created} (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.request_peppol_access_for_company(ctx, body, requester_email=requester_email)
 
 
 async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
   """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
-  registration (the full row or None)}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus")
+  registration (the full row or None)} (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.get_peppol_registration_status(ctx)
 
 
 async def register_peppol_participant(ctx: PeppolOperationContext) -> OperationOutcome:
   """Publish the company's Peppol identifier for receiving. Success data: {registration}; a transport verdict fails
-  with code PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED and details {reason, code}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:registerPeppolParticipant")
+  with code PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED and details {reason, code} (ported by
+  invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.register_peppol_participant(ctx)
 
 
 def is_stale_peppol_pending(row: Mapping[str, Any]) -> bool:
