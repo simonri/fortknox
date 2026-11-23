@@ -1955,7 +1955,7 @@ src/components/import/SuppliersEditStep.tsx,component,web,296,import_export,impo
 src/components/import/TheaterCanvas.tsx,component,web,385,import_export,import_export.web.04,todo,
 src/components/import/UnderlagImportWizard.tsx,component,web,770,import_export,import_export.web.05,todo,
 src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,todo,
-src/components/inbox/TransactionMatchPicker.tsx,component,web,514,purchasing,purchasing.web.03,todo,
+src/components/inbox/TransactionMatchPicker.tsx,component,web,514,purchasing,purchasing.web.03,done,"apps/web/src/components/inbox/TransactionMatchPicker.tsx (replaces integrations_core's stub); the supabase-js transactions select is GET /extensions/ext/invoice-inbox/transaction-candidates (api.supplier_invoices.inbox_item_routes.transaction_candidates, test_invoice_inbox_transaction_candidates.py); scoring through the web copy of lib/documents/core-receipt-matcher.ts"
 src/components/invoices/ArticleCombobox.tsx,component,web,283,invoicing,invoicing.web.03,todo,
 src/components/invoices/AutoGrowTextarea.tsx,component,web,51,invoicing,invoicing.web.03,todo,
 src/components/invoices/BankDetailsSetupForm.tsx,component,web,339,invoicing,invoicing.web.03,todo,
@@ -2075,7 +2075,7 @@ src/components/providers/NonceProvider.tsx,component,web,27,import_export,import
 src/components/providers/PaletteProvider.tsx,component,web,114,import_export,import_export.web.05,todo,
 src/components/providers/ReferenceDataSeed.tsx,component,web,25,import_export,import_export.web.05,todo,
 src/components/providers/SWRProvider.tsx,component,web,29,import_export,import_export.web.05,todo,
-src/components/purchases/PurchasesFlow.tsx,component,web,164,purchasing,purchasing.web.03,todo,
+src/components/purchases/PurchasesFlow.tsx,component,web,164,purchasing,purchasing.web.03,done,apps/web/src/components/purchases/PurchasesFlow.tsx (no importer in Accounted; useSWR is useQuery)
 src/components/reconciliation/AccountOverview.tsx,component,web,924,reconciliation,reconciliation.web.01,done,apps/web/src/components/reconciliation/AccountOverview.tsx (apiFetch; next/dynamic dialogs as React.lazy + Suspense; SkattekontoBookDialog/SkattekontoMatchDialog are tax's markPortStub stubs; PATCH /transactions/{id}/cash-account and the bokfor-batch extension route are route stubs)
 src/components/reconciliation/ManualMatchMode.tsx,component,web,397,reconciliation,reconciliation.web.01,done,apps/web/src/components/reconciliation/ManualMatchMode.tsx
 src/components/reconciliation/MatchVerifikationPicker.tsx,component,web,330,reconciliation,reconciliation.web.01,done,"apps/web/src/components/reconciliation/MatchVerifikationPicker.tsx (its importer, banking's MatchVoucherDialog, lands with banking's web side; search reaches invoicing's parseAmountTerm web stub)"
@@ -2288,16 +2288,16 @@ src/components/skills/knowledge-labels.ts,component,web,42,agent,agent.web.05,to
 src/components/skills/run.ts,component,web,139,agent,agent.web.05,todo,
 src/components/skills/skills.module.css,component,web,820,agent,agent.web.05,todo,
 src/components/skills/track.ts,component,web,28,agent,agent.web.05,todo,
-src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx,component,web,88,purchasing,purchasing.web.03,todo,
-src/components/supplier-invoices/NewSupplierInvoiceForm.tsx,component,web,2673,purchasing,purchasing.web.03,todo,
+src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx,component,web,88,purchasing,purchasing.web.03,done,apps/web/src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx (replaces integrations_core's stub; the supplier-invoice list's ?new=1 modal and the inbox's register dialog)
+src/components/supplier-invoices/NewSupplierInvoiceForm.tsx,component,web,2673,purchasing,purchasing.web.03,done,"apps/web/src/components/supplier-invoices/NewSupplierInvoiceForm.tsx (fetch via apiFetch, keepalive kept on the unmount cleanup; lib/vat/supplier-invoice-line-checks.ts web copy)"
 src/components/supplier-invoices/PaymentFileDialog.tsx,component,web,364,purchasing,purchasing.web.04,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/PaymentFileDialog.tsx (the list and detail pages' betalfil dialog; download via apiUrl)
 src/components/supplier-invoices/StagePipeline.tsx,component,web,102,purchasing,purchasing.web.04,done,ported early by purchasing.web.02: apps/web/src/components/supplier-invoices/StagePipeline.tsx (the detail page's StageSteps strip)
-src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,web,68,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/supplier-invoice-cells.tsx,component,web,178,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/supplier-invoice-defaults.ts,component,web,47,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/use-inbox-prefill.ts,component,web,240,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/use-supplier-invoice-data.ts,component,web,60,purchasing,purchasing.web.04,todo,
-src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,585,purchasing,purchasing.web.04,todo,
+src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,web,68,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/supplier-invoice-defaults.test.ts (vitest); cases 7/7
+src/components/supplier-invoices/supplier-invoice-cells.tsx,component,web,178,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/supplier-invoice-cells.tsx
+src/components/supplier-invoices/supplier-invoice-defaults.ts,component,web,47,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/supplier-invoice-defaults.ts (verbatim)
+src/components/supplier-invoices/use-inbox-prefill.ts,component,web,240,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/use-inbox-prefill.ts
+src/components/supplier-invoices/use-supplier-invoice-data.ts,component,web,60,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/use-supplier-invoice-data.ts
+src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,585,purchasing,purchasing.web.04,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.ts (the create URL posted without form-payload's /api prefix)
 src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,done,ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,539,parties,parties.web.03,done,"apps/web/src/components/suppliers/SupplierInvoiceReviewContent.tsx (mounted by purchasing's supplier-invoice editor when it lands); also web: apps/web/src/lib/supplier-invoices/editor-amounts.ts, rounding-item.ts, display-figures.ts (purchasing's, whole), apps/web/src/lib/invoices/rounding.ts (invoicing's getDisplayTotal), apps/web/src/lib/bookkeeping/slp-lines.ts, line-side.ts, supplier-invoice-description.ts, accruals/account-suggestions.ts (whole), booking-mode.ts (invoiceBookingMoment part) and resolveReverseChargeRate in vat-entries.ts (bookkeeping's); no test row of its own; the render halves of purchasing's review-booking-moment.test.ts (4/4 cases) and rounding-booking.test.ts (cases 2 and 3) mirrored in SupplierInvoiceReviewContent.test.tsx (12 vitest tests), purchasing's rows left to purchasing"
 src/components/support/SupportDialogHost.tsx,component,web,31,workspace,workspace.web.01,todo,

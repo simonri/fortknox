@@ -720,8 +720,8 @@ export default function NewSupplierInvoiceForm({
           const debit: string | undefined = match?.template?.debit_account;
           const credit: string | undefined = match?.template?.credit_account;
           if (!match || (match.confidence ?? 0) < 0.5) return;
-          // biome-ignore lint/complexity/useOptionalChain: kept as Accounted wrote it
           if (
+            // biome-ignore lint/complexity/useOptionalChain: kept as Accounted wrote it
             !debit ||
             !/^[4-8]/.test(debit) ||
             !credit ||
