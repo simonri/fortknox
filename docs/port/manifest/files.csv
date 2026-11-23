@@ -4638,21 +4638,21 @@ src/lib/invoices/__tests__/reminder-processor-fee-booking.test.ts,test,api,173,i
 src/lib/invoices/__tests__/reminder-processor-payment-gate.test.ts,test,api,146,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
 src/lib/invoices/__tests__/reminder-processor.test.ts,test,api,320,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_reminder_processor.py
 src/lib/invoices/__tests__/reminders-enabled.test.ts,test,api,26,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
-src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,api,63,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,api,253,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,api,302,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,api,271,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-file.test.ts,test,api,890,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,api,295,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,api,107,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,api,63,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
+src/lib/invoices/__tests__/render-invoice-pdf.test.ts,test,api,253,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
+src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,api,302,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_replace_invoice_items.py
+src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,api,271,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_beslut_import.py
+src/lib/invoices/__tests__/rot-rut-file.test.ts,test,api,890,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_file.py
+src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,api,295,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_gron_teknik_listing.py
+src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,api,107,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_link_voucher.py
 src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,api,171,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
 src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,api,178,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_match_transaction.py
 src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,api,32,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
 src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,api,140,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
 src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,api,134,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_matching.py
-src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,api,196,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,api,196,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_receivable.py
 src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,api,65,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_reversal.py
-src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,api,390,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,api,390,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
 src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,api,383,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,api,578,invoicing,invoicing.api.12,todo,
 src/lib/invoices/__tests__/rot-rut-service.test.ts,test,api,350,invoicing,invoicing.api.12,todo,

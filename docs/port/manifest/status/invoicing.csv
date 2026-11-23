@@ -759,3 +759,22 @@ stubs,api.invoices.service.match_transaction_to_rot_rut_payout,done,ported: serv
 stubs,api.invoices.service.find_rot_rut_payout_set_match,done,ported: services/api/src/api/invoices/rot_rut_payout_set_matching.py (service delegate); needs_stub marker removed in banking/test_ingest_pipeline.py
 stubs,api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,done,"ported: services/api/src/api/invoices/rot_rut_payout_matching.py, re-exported from service"
 stubs,api.invoices.service.process_overdue_reminders,done,ported: services/api/src/api/invoices/reminder_processor.py (service delegate)
+files,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
+tests,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,done,"cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint; the ported render sites, the TS's send, v1 and pending-operations sites land with their chunks)"
+files,src/lib/invoices/__tests__/render-invoice-pdf.test.ts,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
+tests,src/lib/invoices/__tests__/render-invoice-pdf.test.ts,done,"cases 12/12 (test_render_invoice_pdf.py; the real prepare_invoice_pdf_render recorded, the template's props via render_spy)"
+files,src/lib/invoices/__tests__/replace-invoice-items.test.ts,done,services/api/src/api/tests/invoicing/test_replace_invoice_items.py
+tests,src/lib/invoices/__tests__/replace-invoice-items.test.ts,done,"cases 11/12 (test_replace_invoice_items.py; not ported: the null-snapshot-without-error case, which a SELECT cannot produce)"
+files,src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_beslut_import.py
+tests,src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,done,cases 11/11 (test_rot_rut_beslut_import.py; apply_rot_rut_beslut runs for real)
+files,src/lib/invoices/__tests__/rot-rut-file.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_file.py
+tests,src/lib/invoices/__tests__/rot-rut-file.test.ts,done,cases 52/52 (test_rot_rut_file.py; the last case parametrized over its two invoices)
+files,src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_gron_teknik_listing.py
+tests,src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,done,"cases 14/14 (test_rot_rut_gron_teknik_listing.py; the listings over real rows, the paging over 1 001 SQL-built invoices)"
+files,src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_link_voucher.py
+tests,src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,done,cases 5/5 (test_rot_rut_link_voucher.py; the RPC's answers reached through real state)
+files,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_receivable.py
+tests,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,cases 13/13 (test_rot_rut_receivable.py)
+files,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
+tests,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,"cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it)"
+chunks,invoicing.api.11,done,"36/36 file rows closed (16 source, 20 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"

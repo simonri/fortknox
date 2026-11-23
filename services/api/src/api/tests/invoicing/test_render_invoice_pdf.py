@@ -177,11 +177,13 @@ class TestBuildInvoicePaymentQrImage:
 
 class TestCountPdfPages:
   def test_counts_the_page_objects_not_the_page_tree_root(self) -> None:
-    pdf = (
-      b"%PDF-1.3\n1 0 obj\n<<\n/Type /Pages\n/Count 3\n>>\nendobj\n"
-      b"2 0 obj\n<<\n/Type /Page\n/Parent 1 0 R\n>>\nendobj\n"
-      b"3 0 obj\n<<\n/Type/Page\n/Parent 1 0 R\n>>\nendobj\n"
-      b"4 0 obj\n<<\n/Type /Page\n/Parent 1 0 R\n>>\nendobj\n"
+    pdf = b"".join(
+      [
+        b"%PDF-1.3\n1 0 obj\n<<\n/Type /Pages\n/Count 3\n>>\nendobj\n",
+        b"2 0 obj\n<<\n/Type /Page\n/Parent 1 0 R\n>>\nendobj\n",
+        b"3 0 obj\n<<\n/Type/Page\n/Parent 1 0 R\n>>\nendobj\n",
+        b"4 0 obj\n<<\n/Type /Page\n/Parent 1 0 R\n>>\nendobj\n",
+      ]
     )
     assert count_pdf_pages(pdf) == 3
     assert count_pdf_pages(b"not a pdf") == 0
