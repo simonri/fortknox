@@ -716,15 +716,15 @@ files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,services/ap
 files,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py
 files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py
 files,src/app/api/invoices/[id]/peppol/send/route.ts,done,services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
-files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10)
+files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,todo,"todo: services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10), 38/39; the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
 routes,src/app/api/invoices/[id]/peppol/send/route.ts,done,POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,"cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)"
 tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,cases 7/7 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,cases 11/11 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,"cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
-tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,"cases 38/39 (test_peppol_send_route.py; real rows, the lifecycle RPC echoed as peppol's stub; the connector-label case is skipped until invoicing.api.13 ports transports/connector.ts)"
+tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,todo,"cases 38/39 (test_peppol_send_route.py; real rows, the lifecycle RPC echoed as peppol's stub; plus 1 port-only savepoint case); todo: the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
 stubs,api.invoices.service.peppol_access_request_schema,done,ported: services/api/src/api/invoices/peppol_settings_service.py PeppolAccessRequestSchema (service delegate)
 stubs,api.invoices.service.request_peppol_access_for_company,done,ported: services/api/src/api/invoices/peppol_settings_service.py request_peppol_access_for_company (service delegate)
 stubs,api.invoices.service.get_peppol_registration_status,done,ported: services/api/src/api/invoices/peppol_settings_service.py get_peppol_registration_status (service delegate)
 stubs,api.invoices.service.register_peppol_participant,done,ported: services/api/src/api/invoices/peppol_settings_service.py register_peppol_participant (service delegate)
-chunks,invoicing.api.10,done,16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route and its test ported with it
+chunks,invoicing.api.10,done,16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route ported with it (its test 38/39, the connector case waits for invoicing.api.13)

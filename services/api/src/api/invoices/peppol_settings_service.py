@@ -51,7 +51,7 @@ async def _read_participant_settings(ctx: PeppolOperationContext) -> dict[str, A
 
 
 def _eligibility(value: peppol_registration.PeppolParticipantEligibility) -> dict[str, Any]:
-  return {"ok": True} if value.ok else {"ok": False, "code": value.code}
+  return {"ok": value.ok, "code": value.code}
 
 
 # ── Registration status ────────────────────────────────────────────────────────────────────────────────────────────

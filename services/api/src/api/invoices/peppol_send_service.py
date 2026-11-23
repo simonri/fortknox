@@ -205,6 +205,13 @@ def _send_event(
   )
 
 
+async def _record_event(session: AsyncSession, company_id: Any, event: PeppolVerifiedEvent) -> dict[str, Any]:
+  """persist_verified_peppol_event in a savepoint: Accounted's lifecycle writes were separate requests, so a refused
+  one failed alone and the issuance before it stayed. In one transaction it must not abort the rest."""
+  async with session.begin_nested():
+    return await persist_verified_peppol_event(session, company_id, event)
+
+
 def _resolve_transport() -> tuple[dict[str, Any], PeppolTransport | None]:
   availability = get_peppol_transport_availability()
   transport = get_peppol_transport(availability["provider"]) if availability["available"] else None
@@ -436,7 +443,7 @@ async def _submit_staged_document(
       )
       return {"invoice_status": "sent", "journal_entry_id": issued.journal_entry_id}
 
-    delivery = await persist_verified_peppol_event(
+    delivery = await _record_event(
       session,
       company_id,
       _send_event(
@@ -452,7 +459,7 @@ async def _submit_staged_document(
         payload={"capabilities": len(lookup.capabilities)},
       ),
     )
-    delivery = await persist_verified_peppol_event(
+    delivery = await _record_event(
       session,
       company_id,
       _send_event(
@@ -499,7 +506,7 @@ async def _submit_staged_document(
       provider_reason = err.detail[:500] if is_peppol_transport_error(err) and getattr(err, "detail", None) else None
       adapter_message = (err.message if isinstance(err, PeppolTransportError) else str(err))[:500]
       log.error("Peppol submission failed", error=repr(err), invoiceId=invoice_id, retryable=retryable, verdict=verdict, transportCode=transport_code)
-      await persist_verified_peppol_event(
+      await _record_event(
         session,
         company_id,
         _send_event(
@@ -535,7 +542,7 @@ async def _submit_staged_document(
       after_issue = peppol_after_issue_messages(code, details)
       return _failure(code, message_sv=after_issue["messageSv"] if after_issue else None, details=details)
 
-    delivery = await persist_verified_peppol_event(
+    delivery = await _record_event(
       session,
       company_id,
       _send_event(

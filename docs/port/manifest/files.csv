@@ -748,7 +748,7 @@ src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,297,invoicing,
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_deliveries_route.py
 src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,done,services/api/src/api/invoices/peppol_endpoints.py (GET /invoices/{invoice_id}/peppol/deliveries)
 src/app/api/invoices/[id]/peppol/route.ts,route,api,96,invoicing,invoicing.api.01,done,services/api/src/api/invoices/peppol_endpoints.py (GET and POST /invoices/{invoice_id}/peppol)
-src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10)
+src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invoicing,invoicing.api.01,todo,"todo: services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10), 38/39; the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
 src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,done,services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
 src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)

@@ -96,7 +96,7 @@ class TestRegistrationStatus:
     await insert_registration(session, company, user.id)
     data = (await svc.get_peppol_registration_status(ctx(session, company, user))).data
     assert data["receiving_supported"] is True
-    assert data["participant"] == {"ok": True}
+    assert data["participant"] == {"ok": True, "code": None}
     assert (data["registration"]["status"], data["registration"]["participant_identifier"]) == ("registered", "5595386219")
 
 

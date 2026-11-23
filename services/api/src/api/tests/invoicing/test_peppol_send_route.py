@@ -112,9 +112,13 @@ class Lifecycle:
 
   def __init__(self) -> None:
     self.calls: list[dict[str, Any]] = []
+    # A status whose event the database refuses (a statement error inside the RPC).
+    self.refuse: str | None = None
 
   async def __call__(self, session: AsyncSession, **event: Any) -> dict[str, Any]:
     self.calls.append(event)
+    if event["normalized_status"] == self.refuse:
+      await session.execute(text("SELECT 1 / 0"))
     row = (
       (
         await session.execute(
@@ -521,6 +525,21 @@ class TestPeppolSend:
     assert issuance.order == ["mark_sent", "submit", "finish"]
     [finished] = issuance.finished
     assert (finished["journal_entry_id"], finished["record_delivery"]) == (str(invoice["journal_entry_id"]), True)
+
+  async def test_a_refused_lifecycle_write_after_acceptance_leaves_the_issued_and_booked_invoice_in_place(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, transport: FakeTransport, lifecycle: Lifecycle
+  ) -> None:
+    # Port-only: Accounted's lifecycle writes were separate requests, so a refused submit_accepted event answered
+    # INTERNAL_ERROR with the draft already issued and booked. In one transaction the refusal must not take the
+    # issuance (and its F-number) with it while the access point holds the document.
+    lifecycle.refuse = "submission_accepted"
+    await ready(session, company, user, status="draft")
+    response = await send(client)
+    assert response.status_code == 500
+    assert len(transport.submissions) == 1
+    invoice = await invoice_row(session, INVOICE_ID)
+    assert (invoice["status"], invoice["invoice_number"]) == ("sent", "F-2026-42")
+    assert invoice["journal_entry_id"] is not None
 
   async def test_a_refused_verifikat_transmits_nothing_the_engine_error_comes_back_and_the_draft_stays(
     self,
