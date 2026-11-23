@@ -6,7 +6,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, cast, get_args
+from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,9 +30,18 @@ MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_REC
 # src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (stub: JS source copied verbatim)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
-# src/lib/invoices/invoice-vat-override.ts:INVOICE_VAT_TREATMENT_OVERRIDES (stub: value copied verbatim)
+# src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
+# dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
 type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]
 INVOICE_VAT_TREATMENT_OVERRIDES: tuple[InvoiceVatTreatmentOverride, ...] = get_args(InvoiceVatTreatmentOverride.__value__)
+
+
+class InvoiceVatOverride(TypedDict):
+  """What an invoice says about its own supply. Both None: the customer decides. `delivery_country` is the ISO 3166-1
+  alpha-2 country the goods are transported to."""
+
+  vat_treatment: InvoiceVatTreatmentOverride | None
+  delivery_country: str | None
 
 # src/lib/invoices/rot-rut-rules.ts (stubs: values copied verbatim)
 type DeductionType = Literal["rot", "rut", "gron_teknik"]
@@ -557,9 +566,11 @@ async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, c
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
   """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
-  ({invoice, confidence, ...}) when its confidence reaches `min_confidence`, else None. Stub (PLAN 4.10) for
-  banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch")
+  ({invoice, confidence, matchReason}) when its confidence reaches `min_confidence`, else None. Ported by
+  invoicing.api.06 (api.invoices.invoice_matching)."""
+  from api.invoices.invoice_matching import get_best_invoice_match as impl
+
+  return cast(dict[str, Any] | None, await impl(session, company_id, transaction, min_confidence))
 
 
 async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
