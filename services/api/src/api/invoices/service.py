@@ -708,8 +708,10 @@ async def process_overdue_reminders() -> dict[str, Any]:
 
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
-  of drafts updated and never raises."""
-  raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")
+  of drafts updated and never raises. Ported by invoicing.api.13 (api.invoices.sync_draft_vat_headers)."""
+  from api.invoices.sync_draft_vat_headers import sync_draft_vat_headers_for_customer as impl
+
+  return await impl(session, company_id, customer_id)
 
 
 # ── Ported (invoicing.api.01). The modules import the engine and other services that import this one, so the
