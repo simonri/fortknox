@@ -2732,7 +2732,7 @@ tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,done
 tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestNotPayableAccount); cases 2/9 (dropped 7: the repair_supplier_invoice_counter_items cases (function dropped, db_objects disposition drop: a Fortknox database never stored 244x rows to repair))"
 tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_overdue_cron.py; cases 13/13 (against api.supplier_invoices.jobs.update_overdue_supplier_invoices; the 20260607120000 backfill's two data UPDATEs run verbatim (its old function body is not replayed))
 tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestVatRateFraction); cases 3/3
-tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,todo,
+tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,done,services/api/src/api/tests/purchasing/test_pg_supplier_payment_batches.py; cases 21/21
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,todo,
