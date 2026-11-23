@@ -6,7 +6,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Any, Literal, cast, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -539,16 +539,20 @@ async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[
   whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
   transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
-  unverified_reason}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check, match-invoice)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher")
+  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
+
+  return cast(dict[str, Any] | None, await impl(session, args))
 
 
 async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:
   """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetForTransaction: the set of posted
   unlinked vouchers whose bank legs add up exactly to the row (an id, or the row {id, date, amount, currency,
   amount_sek, exchange_rate, cash_account_id, journal_entry_id}), as an ExplainingVoucherSet {vouchers, total,
-  bank_account_number, same_date}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction")
+  bank_account_number, same_date}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_explaining_voucher_set_for_transaction as impl
+
+  return cast(dict[str, Any] | None, await impl(session, company_id, transaction))
 
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
@@ -670,10 +674,13 @@ async def clear_settled_batch_allocation_suggestions(session: AsyncSession, comp
 async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
   """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSets: per bank transaction id, the one set
   (up to EXPLAINING_SET_MAX_VOUCHERS) of unlinked posted verifikat whose bank legs sum exactly to it, as
-  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_number, voucher_series, entry_date, description, amount}],
-  same_date}`. `args`: {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Stub (PLAN 4.10)
-  for reconciliation.api.01 (items.ts covering-set proposals, #2293)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")
+  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_label, voucher_series, voucher_number, entry_date,
+  description, source_type, amount, bank_account_number}], total, bank_account_number, same_date}`. `args`:
+  {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Ported by invoicing.api.05
+  (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_explaining_voucher_sets as impl
+
+  return cast(dict[str, dict[str, Any]], await impl(session, args))
 
 
 async def process_overdue_reminders() -> dict[str, Any]:
