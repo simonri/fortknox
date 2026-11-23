@@ -41,6 +41,8 @@ dependencies = [
   # fontTools parses stored custom fonts before registering them (pdf_render_helpers); locked through weasyprint.
   "fonttools>=4.68.0",
   "jinja2>=3.1.6",
+  # Markup/escape join the PDF template's <wbr> break opportunities (invoices.pdf_template); locked through jinja2.
+  "markupsafe>=3.0.4",
   "aiosmtplib>=3.0",
   "pillow>=13.0.0",
   "pillow-heif>=1.8.1",

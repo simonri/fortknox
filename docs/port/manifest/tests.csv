@@ -620,7 +620,7 @@ src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,12,324,do
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,14,443,done,"services/api/src/api/tests/events/test_retry_route.py; cases 8/14; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); every case has a counterpart"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,133,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,events,15,254,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 6/15 against a transport double; 9 needs_stub(api.invoices.service.create_qvalia_transport): the Qvalia transport's own verification (shared-secret 401 and record, 7 signed-delivery cases); every case has a counterpart"
+src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,events,15,254,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 15/15 (6 against a transport double, 9 against the real Qvalia transport: shared-secret 401 and record, 7 signed-delivery cases; stub closed by invoicing.api.08)"
 src/app/api/webshop-orders/__tests__/book.test.ts,test,webshops,22,413,todo,
 src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,webshops,49,1177,todo,
 src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,16,346,todo,

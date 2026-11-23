@@ -866,7 +866,8 @@ class TestWordWrapping:
     # react-pdf took a hyphenationCallback (wrapDescriptionWords / wrapFullWidthWords) on these texts. The port prints
     # them without hyphenation (`hyphens: manual`, CSS's default) and gives a token too wide for its budget the same
     # break opportunities (<wbr> between the parts the callback returns), so an ordinary word is never split and a
-    # long token never overflows. The footer's statutory parts are each kept on one line (no-break spaces, nowrap).
+    # long token never overflows. The footer's statutory parts are each one word (no-break spaces), cut only when wider
+    # than the line.
     token = "Konsulttjänsteavtalsförlängningsdokumentationssammanställning"
     p = props(sent_invoice(notes=f"Tack för förtroendet {token}"), [make_item(description=f"Konsulttimmar {token}")])
     root = dom(p)
@@ -883,6 +884,15 @@ class TestWordWrapping:
         assert t.box.style["hyphens"] == "manual", needle
     # An ordinary word gets no break opportunity.
     assert [el for el in dom(props(sent_invoice(notes="Tack för förtroendet"), [make_item()])).iter() if el.tag == "wbr"] == []
+    # A statutory part wider than the footer line gets break opportunities and stays inside its box.
+    address = "Långgatan " + "Industriområdetsförvaltningsvägen " * 5 + "12 A"
+    wide = pdf_props(sent_invoice(), customer, [make_item()], {**company, "address_line1": address})
+    [statutory] = by_class(dom(wide), "statutory")
+    assert [child.tail.split(" · ")[0] for child in statutory if child.tag == "wbr"] == wrap_full_width_words(address.replace(" ", " "))[1:]
+    wide_pages = lay_out(wide)
+    expect_every_line_inside_its_box(wide_pages, "Industriområdetsförvaltningsvägen")
+    [footer_line] = [t for t in placed_texts(wide_pages) if "statutory" in classes(t.box)]
+    assert footer_line.right <= page_width_pt(wide_pages[0]) - footer_line.left + 0.5
 
 
 class TestUnits:

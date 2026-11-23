@@ -250,9 +250,9 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     f"{P.bare_label(labels['vatRegNo'])} {company['vat_number']}" if company.get("vat_registered") is not False and company.get("vat_number") else None,
     labels["fSkatt"] if company.get("f_skatt") else None,
   ]
-  # Each part stays whole: no-break spaces, as the TSX wrote them (react-pdf broke only at spaces; the template also
-  # keeps each part on one line, since a browser engine breaks after a hyphen too).
-  statutory_line = [str(part).replace(" ", "\u00a0") for part in statutory_parts if part]
+  # Each part stays whole: a line that has to wrap breaks between the parts (no-break spaces, as the TSX wrote them);
+  # the template passes the line through break_full_width_words, so only a part wider than the line is cut.
+  statutory_line = " · ".join(str(part).replace(" ", "\u00a0") for part in statutory_parts if part)
 
   deduction: dict[str, Any] | None = None
   if has_deduction_box:
