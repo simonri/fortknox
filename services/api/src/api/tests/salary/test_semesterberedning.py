@@ -3,8 +3,8 @@ expiry, proration, cutover pools) and the SEK reconcile + commit flow.
 
 The TS queued Supabase answers; here the roster, ledger, opening-balance and fiscal-period rows are real, and the
 adjustment is posted by the real bookkeeping engine. As in the TS, the ledger sync is mocked (it would recompute
-taken_days from booked runs, of which there are none), and reports' trial balance and public_api's period-lock
-verdict are faked while their stubs stand. The TS mocked decryptPersonnummer; here the personnummer is stored
+taken_days from booked runs, of which there are none), and so are reports' trial balance and public_api's
+period-lock verdict (the expected drifts and the locked case depend on those doubles). The TS mocked decryptPersonnummer; here the personnummer is stored
 encrypted, and an empty one is the TS's absent personnummer (the standard rate).
 """
 
@@ -20,7 +20,6 @@ from api.reports import service as reports
 from api.salary import semesterberedning
 from api.salary.semesterberedning import commit_vacation_year_close, preview_vacation_year_close
 from api.tests.ledger.conftest import insert_account, insert_period
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.salary.conftest import count, insert_employee, insert_row, refuse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,8 +54,8 @@ def world(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     return state["lock"]
 
   monkeypatch.setattr(semesterberedning, "sync_vacation_ledger_for_employees", sync)
-  fake_if_stubbed(monkeypatch, reports, "generate_trial_balance", trial_balance)
-  fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", period_lock)
+  monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
+  monkeypatch.setattr(public_v1, "check_period_lock", period_lock)
   return state
 
 

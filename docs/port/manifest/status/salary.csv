@@ -404,7 +404,7 @@ files,src/lib/salary/__tests__/semesterberedning.test.ts,done,services/api/src/a
 files,src/lib/salary/__tests__/shift-premium-engine.test.ts,done,services/api/src/api/tests/salary/test_shift_premium_engine.py
 files,src/lib/salary/__tests__/tax-column.test.ts,done,services/api/src/api/tests/salary/test_tax_column.py
 tests,src/lib/salary/__tests__/day-value-sek.test.ts,done,cases 5/5 (test_day_value_sek.py)
-tests,src/lib/salary/__tests__/semesterberedning.test.ts,done,"cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync mocked as in the TS, trial balance and period lock faked while their stubs stand)"
+tests,src/lib/salary/__tests__/semesterberedning.test.ts,done,"cases 13/13 (test_semesterberedning.py; real roster/ledger/period rows and a real engine posting; ledger sync, trial balance and period lock mocked as in the TS)"
 tests,src/lib/salary/__tests__/shift-premium-engine.test.ts,done,"cases 17/17 (test_shift_premium_engine.py; tax holiday stub faked with the TS calendar, tests/salary/owner_fakes.py)"
 tests,src/lib/salary/__tests__/tax-column.test.ts,done,cases 10/10 (test_tax_column.py)
 chunks,salary.api.08,done,"all 7 rows closed: shift-premium-engine ported early by salary.api.01, semesterberedning (dayValueSek early by salary.api.04) and tax-column here; 4 test files, 45/45 cases; parity: derive_tax_column, get_tax_column_option"
