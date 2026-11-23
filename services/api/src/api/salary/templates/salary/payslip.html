@@ -64,7 +64,7 @@ tr.alt td { background: #f8f8f8; }
   <div class="info-column">
     <div class="info-label">Period</div>
     <div class="info-value">{{ period_label }}</div>
-    {% if data.deviationPeriodLabel %}
+    {% if data.get("deviationPeriodLabel") %}
     <div class="info-label">Avvikelseperiod</div>
     <div class="info-value">{{ data.deviationPeriodLabel }}</div>
     {% endif %}
@@ -74,7 +74,7 @@ tr.alt td { background: #f8f8f8; }
   <div class="info-column">
     <div class="info-label">Skattetabell</div>
     <div class="info-value">{{ data.taxReference }}</div>
-    {% if data.bankAccount %}
+    {% if data.get("bankAccount") %}
     <div class="info-label">Bankkonto</div>
     <div class="info-value">{{ data.bankAccount }}</div>
     {% endif %}

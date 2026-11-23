@@ -2268,11 +2268,11 @@ src/lib/salary/__tests__/payroll-config.test.ts,test,salary,4,62,done,"cases 4/4
 src/lib/salary/__tests__/payslip-calendar.test.ts,test,salary,11,131,done,cases 11/11 (vitest; the engine-window agreement also against api.salary.deviation_period in test_web_salary_contract.py)
 src/lib/salary/__tests__/payslip-lines.test.ts,test,salary,32,602,done,"cases 32/32 (test_payslip_lines.py; real rows; the table-order asserts are asserted on what is stored, 'before reading anything' with a run id that does not exist)"
 src/lib/salary/__tests__/payslip-zip-report.test.ts,test,salary,12,112,done,cases 12/12 (vitest)
-src/lib/salary/__tests__/personnummer.test.ts,test,salary,43,408,todo,
-src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,4,57,todo,
-src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,todo,
-src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,5,73,todo,
-src/lib/salary/__tests__/register-locks.test.ts,test,salary,17,228,todo,
+src/lib/salary/__tests__/personnummer.test.ts,test,salary,43,408,done,cases 43/43 (test_personnummer.py; the IDENTITET sweep imports the generator's exported pattern instead of reading its source)
+src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,4,57,done,"cases 4/4 (test_rates_calendar.py; the tripwire runs on the real clock: red from 2026-12-15 without 2027 PRISBASBELOPP_HALVES, 2026-12-20 without 2027 fallback tables)"
+src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,done,"cases 14/14 (test_recalculate_draft_run.py; the it.each over five statuses as a parametrize, 18 collected; parity test_parity_salary_api06.py)"
+src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,5,73,done,cases 5/5 (test_recurring_lines.py)
+src/lib/salary/__tests__/register-locks.test.ts,test,salary,17,228,done,"cases 17/17 (test_register_locks.py; real rows; the query's filters asserted by rows that must not lock, a failed read a temp view raising 'boom')"
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,salary,2,64,done,cases 2/2 (test_run_calculate_route.py TestRunCalculationWithoutThePaymentYearsRates)
 src/lib/salary/__tests__/run-employees.test.ts,test,salary,29,556,todo,
 src/lib/salary/__tests__/run-underlag.test.ts,test,salary,7,185,todo,
@@ -2301,13 +2301,13 @@ src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,22,455,d
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,salary,4,29,done,cases 4/4 (test_effective_net.py)
 src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,227,done,cases 5/5 (test_payable_account_contract.py; the it.each over the 221 shapes is one parametrized case per shape)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
-src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,26,429,todo,
-src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,todo,
-src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,salary,8,139,todo,
-src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,48,todo,
-src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,2,60,todo,
-src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,salary,2,93,todo,
-src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,2,98,todo,
+src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,26,429,done,cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)
+src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,done,cases 11/11 (test_payslip_links.py; real salary_payslip_links rows)
+src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,salary,8,139,done,cases 8/8 (test_payslip_section_snapshot.py; real salary_runs rows)
+src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,salary,1,48,done,cases 1/1 (test_salary_pdf_templates.py; WeasyPrint render read back with pypdfium2)
+src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,salary,2,60,done,cases 2/2 (test_salary_pdf_templates.py; the template now reads the optional deviationPeriodLabel/bankAccount as optional)
+src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,salary,2,93,done,cases 2/2 (test_salary_pdf_templates.py)
+src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,salary,2,98,done,cases 2/2 (test_salary_pdf_templates.py)
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,invoicing,35,632,todo,
 src/lib/sales-orders/__tests__/fixtures.ts,test,invoicing,0,97,todo,
 src/lib/sales-orders/__tests__/lines.test.ts,test,invoicing,9,165,todo,

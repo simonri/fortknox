@@ -5517,11 +5517,11 @@ src/lib/salary/__tests__/payroll-config.test.ts,test,api,62,salary,salary.api.05
 src/lib/salary/__tests__/payslip-calendar.test.ts,test,api,131,salary,salary.api.05,done,apps/web/src/lib/salary/payslip-calendar.test.ts (vitest) + services/api/src/api/tests/salary/test_web_salary_contract.py
 src/lib/salary/__tests__/payslip-lines.test.ts,test,api,602,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payslip_lines.py
 src/lib/salary/__tests__/payslip-zip-report.test.ts,test,api,112,salary,salary.api.05,done,apps/web/src/lib/salary/payslip-zip-report.test.ts (vitest)
-src/lib/salary/__tests__/personnummer.test.ts,test,api,408,salary,salary.api.06,todo,
-src/lib/salary/__tests__/rates-calendar.test.ts,test,api,57,salary,salary.api.06,todo,
-src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,todo,
-src/lib/salary/__tests__/recurring-lines.test.ts,test,api,73,salary,salary.api.06,todo,
-src/lib/salary/__tests__/register-locks.test.ts,test,api,228,salary,salary.api.06,todo,
+src/lib/salary/__tests__/personnummer.test.ts,test,api,408,salary,salary.api.06,done,services/api/src/api/tests/salary/test_personnummer.py
+src/lib/salary/__tests__/rates-calendar.test.ts,test,api,57,salary,salary.api.06,done,services/api/src/api/tests/salary/test_rates_calendar.py
+src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salary.api.06,done,services/api/src/api/tests/salary/test_recalculate_draft_run.py
+src/lib/salary/__tests__/recurring-lines.test.ts,test,api,73,salary,salary.api.06,done,services/api/src/api/tests/salary/test_recurring_lines.py
+src/lib/salary/__tests__/register-locks.test.ts,test,api,228,salary,salary.api.06,done,services/api/src/api/tests/salary/test_register_locks.py
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,api,64,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_calculate_route.py (ported early by salary.api.01)
 src/lib/salary/__tests__/run-employees.test.ts,test,api,556,salary,salary.api.07,todo,
 src/lib/salary/__tests__/run-underlag.test.ts,test,api,185,salary,salary.api.07,todo,
@@ -5601,26 +5601,26 @@ src/lib/salary/payroll-config.ts,lib,api,124,salary,salary.api.05,done,ported ea
 src/lib/salary/payslip-calendar.ts,lib,api,74,salary,salary.api.05,done,web only: apps/web/src/lib/salary/payslip-calendar.ts; also web: apps/web/src/lib/salary/deviation-period.ts (the pure monthWindow/runDeviationWindow of deviation-period.ts)
 src/lib/salary/payslip-lines.ts,lib,api,375,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payslip_lines.py
 src/lib/salary/payslip-zip-report.ts,lib,api,91,salary,salary.api.05,done,web only: apps/web/src/lib/salary/payslip-zip-report.ts (its consumer is the salary run page)
-src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,api,429,salary,salary.api.06,todo,
-src/lib/salary/payslips/__tests__/links.test.ts,test,api,190,salary,salary.api.06,todo,
-src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,api,139,salary,salary.api.06,todo,
+src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,api,429,salary,salary.api.06,done,services/api/src/api/tests/salary/test_build_payslip_data.py
+src/lib/salary/payslips/__tests__/links.test.ts,test,api,190,salary,salary.api.06,done,services/api/src/api/tests/salary/test_payslip_links.py
+src/lib/salary/payslips/__tests__/section-snapshot.test.ts,test,api,139,salary,salary.api.06,done,services/api/src/api/tests/salary/test_payslip_section_snapshot.py
 src/lib/salary/payslips/build-payslip-data.ts,lib,api,290,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/build_payslip_data.py
 src/lib/salary/payslips/email-template.ts,lib,api,52,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/email_template.py (re-exported from api.salary.service)
 src/lib/salary/payslips/links.ts,lib,api,138,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/links.py
 src/lib/salary/payslips/section-snapshot.ts,lib,api,136,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/section_snapshot.py
 src/lib/salary/payslips/send.ts,lib,api,295,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/payslips/send.py
-src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,api,48,salary,salary.api.06,todo,
-src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,api,60,salary,salary.api.06,todo,
-src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,api,93,salary,salary.api.06,todo,
-src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,salary.api.06,todo,
+src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,api,48,salary,salary.api.06,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
+src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,api,60,salary,salary.api.06,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
+src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,api,93,salary,salary.api.06,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
+src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,salary.api.06,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
 src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
 src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py
 src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
 src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/posted-run-entries.ts,lib,api,112,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py
-src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,todo,
-src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,todo,
+src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,done,services/api/src/api/salary/rates_calendar.py
+src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,done,services/api/src/api/salary/recalculate_draft_run.py (the support script itself is salary.script.01)
 src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
 src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/register_locks.py
 src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/run_calculation.py
