@@ -8,6 +8,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 
+async def attach_supplier_invoice_settlement_voucher(
+  session: AsyncSession,
+  *,
+  supplier_invoice_id: str,
+  journal_entry_id: str,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  notes: str | None,
+  dry_run: bool,
+) -> dict[str, Any] | None:
+  """The `attach_supplier_invoice_settlement_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id,
+  p_company_id, p_notes, p_dry_run)` RPC (db_objects: purchasing, python_service; migration 20260921084700): record the
+  verifikat that paid an ALREADY settled supplier invoice as its single supplier_invoice_payments row. Returns the
+  jsonb `{ok: true, dry_run, payment_id, supplier_invoice_id, journal_entry_id, payment_date, amount,
+  voucher_capacity_after}` or a refusal `{ok: false, code: 'ATTACH_SI_SETTLEMENT_*', details?}`; a database error
+  raises. Stub (PLAN 4.10), needed by invoicing.api.03 (lib/invoices/attach-settlement-voucher.ts)."""
+  raise PortStub("function:attach_supplier_invoice_settlement_voucher")
+
+
 async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> int:
   """The `get_next_arrival_number(p_company_id)` RPC (db_objects: purchasing, python_service; called by
   src/lib/supplier-invoices/create.ts and credit.ts): the next ankomstnummer for the company. A caller with a user in

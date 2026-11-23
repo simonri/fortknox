@@ -1,7 +1,8 @@
 """invoicing.api.01 against Node (fixtures from docs/port/tools/parity/record_invoicing.py): the quote status helpers and
 the quote number preview format (src/lib/invoices/quote-status.ts), and the refresh-exchange-rate route's SEK twin;
 invoicing.api.02's self-billed sale draft (record_invoicing_self_billed.py) and the ROT/RUT begäran: the HUS file, the
-grön teknik claim and the customer share (record_invoicing_rot_rut_file.py)."""
+grön teknik claim and the customer share (record_invoicing_rot_rut_file.py); invoicing.api.03's supplier bank match
+plan, batch allocation preview and payment-row backfill planner (record_invoicing_api03.py)."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -11,6 +12,9 @@ from typing import Any
 
 import pytest
 from api.invoices import self_billed_sale
+from api.invoices.apply_supplier_payment import plan_supplier_bank_match
+from api.invoices.backfill_invoice_payment_rows import plan_invoice_payment_backfill, settlement_sek_from_lines
+from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.invoices.customer_share import invoice_customer_outstanding
 from api.invoices.endpoints import refresh_fx_to_sek
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
@@ -173,3 +177,28 @@ def _doubles(value: Any) -> Any:
   if isinstance(value, list):
     return [_doubles(v) for v in value]
   return _double(value)
+
+
+# ── invoicing.api.03 (record_invoicing_api03.py) ─────────────────────────────────────────────────────────────────
+
+
+def test_plan_supplier_bank_match(parity_fixture, assert_parity) -> None:
+  """planSupplierBankMatch over 4,000 seeded bank rows and supplier invoices: the fee split, the overshoot guard, the
+  öre band, the SEK and kursdifferens resolution and the kontantmetoden refusals, as the plan or the refusal."""
+  assert_parity(plan_supplier_bank_match, parity_fixture("invoicing/plan_supplier_bank_match.expected.json.gz"), args=lambda a: [_doubles(a[0])])
+
+
+def test_build_batch_allocation_preview(parity_fixture, assert_parity) -> None:
+  """buildBatchAllocationPreview over 2,000 seeded batches: the lines in id order, the 3740 and 7960/3960 legs, the fx
+  flag and the header, or the throw for an empty, mixed or unbalanced batch."""
+  assert_parity(build_batch_allocation_preview, parity_fixture("invoicing/batch_allocation_preview.expected.json.gz"), args=lambda a: [_doubles(a[0])])
+
+
+def test_plan_invoice_payment_backfill(parity_fixture, assert_parity) -> None:
+  """planInvoicePaymentBackfill over 2,000 seeded invoices, vouchers and existing rows: every skip reason and the
+  planned row. The amounts go in as the Decimals the database rows carry; exchange_rate passes through to the row."""
+  assert_parity(plan_invoice_payment_backfill, parity_fixture("invoicing/invoice_payment_backfill.expected.json.gz"))
+
+
+def test_settlement_sek_from_lines(parity_fixture, assert_parity) -> None:
+  assert_parity(settlement_sek_from_lines, parity_fixture("invoicing/settlement_sek_from_lines.expected.json.gz"), args=lambda a: [_doubles(a[0])])

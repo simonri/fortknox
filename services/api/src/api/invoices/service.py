@@ -456,8 +456,11 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
   (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
-  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
-  raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
+  invoicing.api.03 (api.invoices.batch_allocation_preview)."""
+  from api.invoices.batch_allocation_preview import build_batch_allocation_preview as impl
+
+  return impl(input_)
 
 
 # ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (ported early by invoicing.api.01),
@@ -614,9 +617,10 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
   {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
   'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
-  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice and its
-  preview)."""
-  raise PortStub("src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch")
+  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Ported by invoicing.api.03 (api.invoices.apply_supplier_payment)."""
+  from api.invoices.apply_supplier_payment import plan_supplier_bank_match as impl
+
+  return impl(args)
 
 
 async def guard_already_explained(
@@ -647,9 +651,11 @@ async def record_explained_override(
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
   """src/lib/invoices/batch-cash-method-guard.ts findCashMethodUnbookedAllocations: under kontantmetoden, the
   allocations whose invoice has no booking yet (clearing it off 1510/2440 would never book its revenue/cost and moms):
-  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Stub (PLAN 4.10) for
-  banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations")
+  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Ported by
+  invoicing.api.03 (api.invoices.batch_cash_method_guard)."""
+  from api.invoices.batch_cash_method_guard import find_cash_method_unbooked_allocations as impl
+
+  return await impl(session, company_id, allocations)
 
 
 async def clear_settled_batch_allocation_suggestions(session: AsyncSession, company_id: Any, allocations: list[Mapping[str, Any]], transaction_id: str) -> None:

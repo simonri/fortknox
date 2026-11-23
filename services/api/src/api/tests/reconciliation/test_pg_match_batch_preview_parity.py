@@ -8,7 +8,7 @@ kept a hardcoded 1930 after the RPC changed. Both run on the same rows here, and
 konto, debet and kredit.
 
 Each bank-leg case is split in two: the posting and the resolver run now (match_batch_allocate, resolve_settlement_
-account); the preview equality waits on invoicing's build_batch_allocation_preview (needs_stub, PLAN 4.10), the same
+account); the preview equality runs invoicing's build_batch_allocation_preview (ported by invoicing.api.03), the same
 scenario run end to end. The salary cases run resolve_primary_bank_account against the schema; banking's
 primary_ineligible_reason is installed from its TS (fake_if_stubbed) and set_cash_account_primary (banking,
 python_service) is its two UPDATEs. Accounted's asServiceRole + p_user_id is a backend session passing user_id.
@@ -33,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("bank_booking", "primary_rule")]
 
-needs_preview = pytest.mark.needs_stub("api.invoices.service.build_batch_allocation_preview")
 
 type Kind = Literal["supplier_invoice", "customer_invoice"]
 
@@ -224,7 +223,6 @@ class TestBankLegRpcAndStagedPreviewAgree:
     assert bank_account == "1931"
     assert await post(session, world, "supplier_invoice", tx_id) == ["1931 D0 K25", "2440 D25 K0"]
 
-  @needs_preview
   async def test_supplier_batch_on_a_1931_row_preview_equals_the_posting(self, session: AsyncSession, world: World) -> None:
     tx_id = await insert_transaction(session, world, -25, world.bank_id)
     bank_account, preview_lines = await preview(session, world, "supplier_invoice", tx_id)
@@ -237,7 +235,6 @@ class TestBankLegRpcAndStagedPreviewAgree:
     tx_id = await insert_transaction(session, world, 25, world.bank_id)
     assert await post(session, world, "customer_invoice", tx_id) == ["1510 D0 K25", "1931 D25 K0"]
 
-  @needs_preview
   async def test_customer_batch_on_a_1931_row_preview_equals_the_posting(self, session: AsyncSession, world: World) -> None:
     tx_id = await insert_transaction(session, world, 25, world.bank_id)
     _, preview_lines = await preview(session, world, "customer_invoice", tx_id)
@@ -251,7 +248,6 @@ class TestBankLegRpcAndStagedPreviewAgree:
     assert bank_account == "1931"
     assert await post(session, world, "supplier_invoice", tx_id) == ["1931 D0 K25", "2440 D25 K0"]
 
-  @needs_preview
   async def test_a_row_with_no_cash_account_preview_equals_the_posting(self, session: AsyncSession, world: World) -> None:
     tx_id = await insert_transaction(session, world, -25, None)
     bank_account, preview_lines = await preview(session, world, "supplier_invoice", tx_id)
@@ -268,7 +264,6 @@ class TestBankLegRpcAndStagedPreviewAgree:
     assert bank_account == "1930"
     assert await post(session, world, "supplier_invoice", tx_id) == ["1930 D0 K25", "2440 D25 K0"]
 
-  @needs_preview
   async def test_a_row_with_no_cash_account_and_two_enabled_sek_accounts_preview_equals_the_posting(self, session: AsyncSession, world: World) -> None:
     await session.execute(
       text("INSERT INTO cash_accounts (company_id, ledger_account, currency, source, enabled) VALUES (:c, '1932', 'SEK', 'manual', true)"),

@@ -429,3 +429,28 @@ stubs,api.invoices.service.log_match_event,done,ported: services/api/src/api/inv
 files,src/lib/invoices/rot-rut-list-status.ts,done,services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02)
 files,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
 tests,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,cases 17/17 (test_rot_rut_list_status.py)
+files,src/lib/invoices/apply-supplier-payment.ts,done,services/api/src/api/invoices/apply_supplier_payment.py (service.plan_supplier_bank_match delegates)
+files,src/lib/invoices/attach-settlement-voucher.ts,done,services/api/src/api/invoices/attach_settlement_voucher.py over the attach_supplier_invoice_settlement_voucher RPC (purchasing python_service; PortStub api.supplier_invoices.service.attach_supplier_invoice_settlement_voucher)
+files,src/lib/invoices/backfill-invoice-payment-rows.ts,done,services/api/src/api/invoices/backfill_invoice_payment_rows.py (the pure planner; the #2019 script is not in the manifest)
+files,src/lib/invoices/batch-allocation-preview.ts,done,services/api/src/api/invoices/batch_allocation_preview.py (service.build_batch_allocation_preview delegates)
+files,src/lib/invoices/batch-cash-method-guard.ts,done,services/api/src/api/invoices/batch_cash_method_guard.py (service.find_cash_method_unbooked_allocations delegates)
+files,src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,done,services/api/src/api/tests/invoicing/test_apply_recurring_schedule_update.py
+files,src/lib/invoices/__tests__/apply-supplier-payment.test.ts,done,services/api/src/api/tests/invoicing/test_apply_supplier_payment.py; parity plan_supplier_bank_match.expected.json.gz
+files,src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,done,services/api/src/api/tests/invoicing/test_attach_settlement_voucher.py
+files,src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,done,services/api/src/api/tests/invoicing/test_backfill_invoice_payment_rows.py; parity invoice_payment_backfill + settlement_sek_from_lines
+files,src/lib/invoices/__tests__/bank-payment-qr.test.ts,done,services/api/src/api/tests/invoicing/test_bank_payment_qr.py
+files,src/lib/invoices/__tests__/batch-allocation-preview.test.ts,done,services/api/src/api/tests/invoicing/test_batch_allocation_preview.py; parity batch_allocation_preview.expected.json.gz
+files,src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,done,services/api/src/api/tests/invoicing/test_batch_cash_method_guard.py
+files,src/lib/invoices/__tests__/book-invoice-deferred.test.ts,done,services/api/src/api/tests/invoicing/test_book_invoice_deferred.py
+tests,src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,done,cases 13/13 (test_apply_recurring_schedule_update.py)
+tests,src/lib/invoices/__tests__/apply-supplier-payment.test.ts,done,cases 40/40 (test_apply_supplier_payment.py)
+tests,src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,done,cases 15/15 (test_attach_settlement_voucher.py; the RPC is a purchasing PortStub answered from a queue as the TS mocked it)
+tests,src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,done,cases 10/10 (test_backfill_invoice_payment_rows.py)
+tests,src/lib/invoices/__tests__/bank-payment-qr.test.ts,done,cases 31/31 (test_bank_payment_qr.py; the node-qrcode grid via the parity fixture bank_payment_qr_symbol)
+tests,src/lib/invoices/__tests__/batch-allocation-preview.test.ts,done,cases 11/11 (test_batch_allocation_preview.py)
+tests,src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,done,cases 6/6 (test_batch_cash_method_guard.py)
+tests,src/lib/invoices/__tests__/book-invoice-deferred.test.ts,done,cases 7/7 (test_book_invoice_deferred.py)
+stubs,api.invoices.service.plan_supplier_bank_match,done,ported: services/api/src/api/invoices/apply_supplier_payment.py (service delegates)
+stubs,api.invoices.service.find_cash_method_unbooked_allocations,done,ported: services/api/src/api/invoices/batch_cash_method_guard.py (service delegates)
+stubs,api.invoices.service.build_batch_allocation_preview,done,ported: services/api/src/api/invoices/batch_allocation_preview.py (service delegates); needs_stub markers removed in reconciliation and bookkeeping preview tests
+chunks,invoicing.api.03,done,

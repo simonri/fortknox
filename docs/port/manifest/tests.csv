@@ -1742,14 +1742,14 @@ src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/s
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,21,310,done,cases 21/21 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
 src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,12,96,done,cases 12/12 (test_amount_due.py)
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,27,328,done,cases 27/27 (test_payment_guard_libs.py)
-src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,13,504,todo,
-src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,invoicing,40,452,todo,
-src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,invoicing,15,388,todo,
-src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,invoicing,10,210,todo,
-src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,invoicing,31,278,todo,
-src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,invoicing,11,234,todo,
-src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,6,111,todo,
-src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,7,167,todo,
+src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,13,504,done,cases 13/13 (test_apply_recurring_schedule_update.py)
+src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,invoicing,40,452,done,cases 40/40 (test_apply_supplier_payment.py)
+src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,invoicing,15,388,done,cases 15/15 (test_attach_settlement_voucher.py; the RPC is a purchasing PortStub answered from a queue as the TS mocked it)
+src/lib/invoices/__tests__/backfill-invoice-payment-rows.test.ts,test,invoicing,10,210,done,cases 10/10 (test_backfill_invoice_payment_rows.py)
+src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,invoicing,31,278,done,cases 31/31 (test_bank_payment_qr.py; the node-qrcode grid via the parity fixture bank_payment_qr_symbol)
+src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,invoicing,11,234,done,cases 11/11 (test_batch_allocation_preview.py)
+src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,6,111,done,cases 6/6 (test_batch_cash_method_guard.py)
+src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,7,167,done,cases 7/7 (test_book_invoice_deferred.py)
 src/lib/invoices/__tests__/build-credit-note-item.test.ts,test,invoicing,2,70,done,cases 2/2 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/build-credit-note.test.ts,test,invoicing,5,82,done,cases 5/5 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/build-invoice-write-fx.test.ts,test,invoicing,7,248,todo,
