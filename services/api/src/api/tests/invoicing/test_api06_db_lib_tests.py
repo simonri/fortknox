@@ -1,4 +1,3 @@
-# ruff: noqa: E501 (the cases keep the TS's literal rows on one line)
 """Ports of three src/lib/invoices/__tests__ files whose subjects were ported early by invoicing.api.01/02:
 invoice-payee.test.ts (10), invoice-payment-row.test.ts (10) and invoice-register-coverage.test.ts (9). The subjects
 are api.invoices.payee, api.invoices.invoice_payment_row and api.invoices.register_coverage.

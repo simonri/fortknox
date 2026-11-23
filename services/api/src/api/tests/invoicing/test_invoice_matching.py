@@ -1,4 +1,3 @@
-# ruff: noqa: E501 (the cases keep the TS's literal rows on one line)
 """Port of src/lib/invoices/__tests__/invoice-matching.test.ts (53 cases): the transaction -> customer invoice matcher
 (api.invoices.invoice_matching).
 

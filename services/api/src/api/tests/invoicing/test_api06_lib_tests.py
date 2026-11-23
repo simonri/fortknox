@@ -1,4 +1,3 @@
-# ruff: noqa: E501 (the cases keep the TS's literal rows on one line)
 """Ports of three src/lib/invoices/__tests__ files whose subjects were ported early: is-editable-draft.test.ts (7),
 issuance-custom-lines.test.ts (10) and gron-teknik-claim.test.ts (17). The subjects are
 api.invoices.drafts.is_editable_invoice_draft, api.invoices.service.parse_custom_issuance_lines and

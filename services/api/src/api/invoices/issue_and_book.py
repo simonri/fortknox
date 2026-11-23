@@ -118,10 +118,11 @@ async def record_manual_invoice_delivery(
           await session.execute(
             text("""
               INSERT INTO invoice_deliveries (company_id, user_id, invoice_id, channel, status, sent_at)
-              VALUES (CAST(:c AS uuid), CAST(:u AS uuid), CAST(:i AS uuid), 'manual', 'marked_sent', COALESCE(CAST(:s AS timestamptz), now()))
+              VALUES (CAST(:c AS uuid), CAST(:u AS uuid), CAST(:i AS uuid), 'manual', 'marked_sent', COALESCE(CAST(CAST(:s AS text) AS timestamptz), now()))
               RETURNING *
             """),
-            {"c": str(company_id), "u": str(user_id), "i": str(invoice_id), "s": sent_at},
+            # p_sent_at is the TS's ISO string; a datetime is sent as its ISO text.
+            {"c": str(company_id), "u": str(user_id), "i": str(invoice_id), "s": sent_at.isoformat() if hasattr(sent_at, "isoformat") else sent_at},
           )
         )
         .mappings()
