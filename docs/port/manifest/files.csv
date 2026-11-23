@@ -4645,7 +4645,7 @@ src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,api,271,invoicing,
 src/lib/invoices/__tests__/rot-rut-file.test.ts,test,api,890,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,api,295,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,api,107,invoicing,invoicing.api.11,todo,
-src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,api,171,invoicing,invoicing.api.11,todo,
+src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,api,171,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
 src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,api,178,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,api,32,invoicing,invoicing.api.11,todo,
 src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,api,140,invoicing,invoicing.api.11,todo,
@@ -4815,7 +4815,7 @@ src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_beslut_import.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-file.ts,lib,api,676,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_file.py (ported early by invoicing.api.02); parity tests/parity/invoicing/rot_rut_file.expected.json.gz
 src/lib/invoices/rot-rut-link-voucher.ts,lib,api,171,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_link_voucher.py (ported early by invoicing.api.02)
-src/lib/invoices/rot-rut-list-status.ts,lib,api,144,invoicing,invoicing.api.11,todo,
+src/lib/invoices/rot-rut-list-status.ts,lib,api,144,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-match-transaction.ts,lib,api,173,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-overview.ts,lib,api,35,invoicing,invoicing.api.11,todo,
 src/lib/invoices/rot-rut-payout-candidates.ts,lib,api,31,invoicing,invoicing.api.11,todo,

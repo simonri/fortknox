@@ -1870,7 +1870,7 @@ src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,invoicing,11,271,t
 src/lib/invoices/__tests__/rot-rut-file.test.ts,test,invoicing,52,890,todo,
 src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,invoicing,14,295,todo,
 src/lib/invoices/__tests__/rot-rut-link-voucher.test.ts,test,invoicing,5,107,todo,
-src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,invoicing,17,171,todo,
+src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,invoicing,17,171,done,cases 17/17 (test_rot_rut_list_status.py)
 src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,invoicing,7,178,todo,
 src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,invoicing,3,32,todo,
 src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,invoicing,15,140,todo,

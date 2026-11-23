@@ -426,3 +426,6 @@ files,src/lib/invoices/match-log.ts,done,services/api/src/api/invoices/match_log
 stubs,api.invoices.service.invoice_customer_share,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
 stubs,api.invoices.service.invoice_customer_outstanding,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
 stubs,api.invoices.service.log_match_event,done,ported: services/api/src/api/invoices/match_log.py (service re-export)
+files,src/lib/invoices/rot-rut-list-status.ts,done,services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02)
+files,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
+tests,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,cases 17/17 (test_rot_rut_list_status.py)
