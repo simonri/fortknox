@@ -13,8 +13,9 @@ Dates are ISO 'YYYY-MM-DD' strings and are compared as strings, as the TS did.
 """
 
 import math
+import re
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, TypedDict
 
@@ -27,12 +28,28 @@ class EmployeePeriodInput(TypedDict):
   employment_degree: float | int | Decimal
 
 
+_ISO_DATE = re.compile(r"([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+
+
+def _parse_js_iso_date(iso: str) -> date | None:
+  """The date V8's `new Date(`${iso}T00:00:00Z`)` yields: only 'YYYY-MM-DD' with month 01-12 and day 01-31 parses,
+  and a day past the month's end rolls forward ('2025-02-30' is 2025-03-02). Anything else is NaN (None)."""
+  if not isinstance(iso, str):
+    return None
+  m = _ISO_DATE.fullmatch(iso)
+  if m is None:
+    return None
+  try:
+    return date(int(m[1]), int(m[2]), 1) + timedelta(days=int(m[3]) - 1)
+  except (ValueError, OverflowError):
+    return None
+
+
 def _inclusive_days(start_iso: str, end_iso: str) -> int:
   """Inclusive day count between two ISO dates. 2025-01-01..2025-12-31 = 365. An unparseable date counts 0."""
-  try:
-    start = date.fromisoformat(start_iso)
-    end = date.fromisoformat(end_iso)
-  except (TypeError, ValueError):
+  start = _parse_js_iso_date(start_iso)
+  end = _parse_js_iso_date(end_iso)
+  if start is None or end is None:
     return 0
   if end < start:
     return 0

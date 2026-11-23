@@ -2295,11 +2295,11 @@ src/lib/salary/__tests__/worked-days.test.ts,test,salary,35,651,todo,
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,todo,
 src/lib/salary/payment/__tests__/bank-account.test.ts,test,salary,45,318,done,cases 45/45 (test_bank_account.py)
 src/lib/salary/payment/__tests__/bank-list.test.ts,test,salary,10,177,done,"cases 10/10 (test_bank_list.py; real rows and generators, nothing archived/stamped read back from the database)"
-src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,salary,19,215,done,cases 19/19 (test_bg_lb_generator.py)
+src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,salary,19,215,done,cases 19/19 (test_bg_lb_generator.py; +1 pinning the Ogiltigt datum guard that build-payment-file.test.ts asserted)
 src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts,test,salary,11,144,done,cases 11/11 (test_bg_lb_tax_payment.py)
-src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,22,455,done,cases 22/22 (test_build_payment_file.py; real rows; the query-order asserts become the stored archive row and stamp; COMPANY_NOT_FOUND via a shadowing temp table; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026')
+src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,salary,22,455,done,cases 22/22 (test_build_payment_file.py; real rows; the query-order asserts become the stored archive row and stamp; COMPANY_NOT_FOUND via a shadowing temp table; the generator throw is a specification number past 99999 since a DATE column cannot hold '24/4 2026'; its 'Ogiltigt datum' message is pinned in test_bg_lb_generator.py)
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,salary,4,29,done,cases 4/4 (test_effective_net.py)
-src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,227,done,"cases 4/4 (test_payable_account_contract.py; the shape table is one parametrized case per shape, 221 shapes)"
+src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,227,done,cases 5/5 (test_payable_account_contract.py; the it.each over the 221 shapes is one parametrized case per shape)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
 src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,26,429,todo,
 src/lib/salary/payslips/__tests__/links.test.ts,test,salary,11,190,todo,

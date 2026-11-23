@@ -11,7 +11,8 @@
 
 The grid covers calendar and brutna räkenskapsår (leap years included), reversed periods, hires and terminations on
 and around the period bounds, degrees from 0 to above 100 with fractions, averages landing exactly on a half (JS
-Math.round rounds it up), and overrides that are set, zero, negative, fractional and absent. Seeded, so a re-record
+Math.round rounds it up), overrides that are set, zero, negative, fractional and absent, and date strings where V8
+and date.fromisoformat disagree (a day past the month's end rolls forward in V8; '20250101' is NaN). Seeded, so a re-record
 reproduces the files.
 """
 
@@ -37,6 +38,33 @@ PERIODS = [
   ("2025-01-01", "2026-06-30"),
   ("2025-01-01", "2024-12-31"),
   ("2025-03-15", "2025-03-15"),
+]
+
+MALFORMED_PERIODS = [
+  ("2025-02-29", "2025-12-31"),
+  ("2025-01-01", "2025-02-30"),
+  ("2025-01-01", "2025-04-31"),
+  ("2024-02-30", "2024-12-31"),
+  ("2025-01-01", "2025-02-31"),
+  ("2025-02-00", "2025-12-31"),
+  ("2025-00-10", "2025-12-31"),
+  ("2025-01-01", "2025-13-01"),
+  ("2025-01-01", "2025-02-32"),
+  ("20250101", "2025-12-31"),
+  ("2025-01-01", "20251231"),
+  ("2025-1-01", "2025-12-31"),
+  ("2025-01-01T00:00:00", "2025-12-31"),
+  ("", "2025-12-31"),
+]
+
+MALFORMED_EMPLOYMENTS = [
+  ("2025-02-30", None),
+  ("2025-04-31", "2025-09-31"),
+  ("2025-06-01", "2025-11-31"),
+  ("2025-02-00", None),
+  ("20250301", None),
+  ("2025-03-01", "20250901"),
+  ("2025-13-01", "2025-12-15"),
 ]
 
 
@@ -69,6 +97,11 @@ def compute_cases(rng: random.Random, n: int) -> list[list[object]]:
     # 1.5 FTE exactly: three half-time employees all year.
     [[{"employment_start": "2020-01-01", "employment_end": None, "employment_degree": 50}] * 3, "2025-01-01", "2025-12-31"],
   ]
+  # Date strings V8 parses differently from date.fromisoformat: an overflowing day rolls forward, other shapes are NaN.
+  for start_iso, end_iso in MALFORMED_PERIODS:
+    out.append([[{"employment_start": "2020-01-01", "employment_end": None, "employment_degree": 100}], start_iso, end_iso])
+  for hire, leave in MALFORMED_EMPLOYMENTS:
+    out.append([[{"employment_start": hire, "employment_end": leave, "employment_degree": 100}], "2025-01-01", "2025-12-31"])
   while len(out) < n:
     start_iso, end_iso = rng.choice(PERIODS)
     start, end = date.fromisoformat(start_iso), date.fromisoformat(end_iso)

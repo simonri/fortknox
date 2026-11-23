@@ -1,5 +1,6 @@
-"""Port of src/lib/salary/payment/__tests__/bg-lb-generator.test.ts (19 cases): the Bankgirot LB salary file, record
-by record at the positions the Bankgirot manual numbers. Every number is invented."""
+"""Port of src/lib/salary/payment/__tests__/bg-lb-generator.test.ts (19 cases, plus the "Ogiltigt datum" guard
+build-payment-file.test.ts asserted): the Bankgirot LB salary file, record by record at the positions the Bankgirot
+manual numbers. Every number is invented."""
 
 import re
 from typing import Any
@@ -138,6 +139,10 @@ class TestGenerateBgLb:
   def test_rejects_invalid_bankgiro_number(self) -> None:
     with pytest.raises(ValueError, match="Ogiltigt bankgironummer"):
       generate([], company={**COMPANY, "senderBankgiro": "invalid"})
+
+  def test_rejects_a_payment_date_that_is_not_iso_with_the_swedish_message(self) -> None:
+    with pytest.raises(ValueError, match=r"^Ogiltigt datum: 24/4 2026$"):
+      generate([ANNA], options={**OPTIONS, "paymentDate": "24/4 2026"})
 
   def test_rejects_5_digit_clearing_not_starting_with_8_by_name(self) -> None:
     bad = {**ANNA, "name": "X", "clearingNumber": "90001"}
