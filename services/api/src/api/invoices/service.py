@@ -424,16 +424,14 @@ async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, id
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
 
 
-# src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
-# pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
-NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
+# src/lib/invoices/matchable-statuses.ts (ported by invoicing.api.07; service re-exports for the banking and bookkeeping
+# readers): a draft or cancelled invoice is no underlag, and the statuses a bank transaction can still be matched against.
+from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES as MATCHABLE_INVOICE_STATUSES
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES as MATCHABLE_SUPPLIER_INVOICE_STATUSES
+from api.invoices.matchable_statuses import NON_ISSUED_INVOICE_STATUSES as NON_ISSUED_INVOICE_STATUSES
 
-# src/lib/invoices/matchable-statuses.ts:MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES and
-# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stubs: values copied verbatim, RULINGS
-# ruling 1; pinned by tests/parity/banking/test_parity_banking_owner_values.py): the statuses a bank transaction can still be
-# matched against, as the transactions page filters its reads.
-MATCHABLE_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
-MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
+# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
+# pinned by tests/parity/banking/test_parity_banking_owner_values.py).
 OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid", "partially_paid")
 
 

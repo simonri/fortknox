@@ -1,0 +1,429 @@
+"""Ports of four src/lib/invoices/__tests__ files of invoicing.api.07: late-payment-interest.test.ts (18 cases),
+matchable-statuses.test.ts (17), match-payment-plan.test.ts (9) and payment-history-gap.test.ts (10).
+
+The TS mocked fetchExchangeRate (here riksbanken.fetch_exchange_rate, monkeypatched the same way) and the Supabase
+read of fetchInvoicePaymentVouchers (here real journal_entries rows; the failed lookup is a refused statement).
+Amounts the TS compared as numbers are compared as the Decimal of that number.
+"""
+
+from datetime import date
+from decimal import Decimal
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from api.currency import riksbanken
+from api.invoices.backfill_invoice_payment_rows import PAYMENT_VOUCHER_SOURCE_TYPES
+from api.invoices.late_payment_interest import calculate_late_payment_interest, get_annual_interest_rate, get_referensranta_at
+from api.invoices.match_payment_plan import plan_transaction_invoice_match
+from api.invoices.matchable_statuses import (
+  MATCHABLE_INVOICE_STATUSES,
+  MATCHABLE_SUPPLIER_INVOICE_STATUSES,
+  get_invoice_match_target_state,
+  get_supplier_invoice_match_target_state,
+  is_matchable_invoice,
+  is_matchable_supplier_invoice,
+)
+from api.invoices.payment_history_gap import PaymentVoucherRef, classify_payment_history_gap, fetch_invoice_payment_vouchers
+from api.tests.fixtures.pg import Line, insert_posted_journal_entry, seed_company
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
+
+# ── late-payment-interest.test.ts ─────────────────────────────────────────────────────────────────────────────────
+
+
+class TestGetReferensrantaAt:
+  def test_returns_0_for_early_2022(self) -> None:
+    assert get_referensranta_at("2022-01-15") == 0
+
+  def test_returns_0_005_for_late_2022(self) -> None:
+    assert get_referensranta_at("2022-12-31") == Decimal("0.005")
+
+  def test_returns_the_boundary_value_exactly_on_switch_date(self) -> None:
+    assert get_referensranta_at("2024-07-01") == Decimal("0.0425")
+
+  def test_returns_the_most_recent_rate_for_dates_in_2026(self) -> None:
+    assert get_referensranta_at("2026-05-15") == Decimal("0.025")
+
+  def test_falls_back_to_earliest_entry_for_pre_2022_dates(self) -> None:
+    assert get_referensranta_at("2021-01-01") == 0
+
+
+class TestGetAnnualInterestRate:
+  def test_adds_8_percentage_points_to_referensranta_by_default(self) -> None:
+    # 2026 referensränta 0.025 + 0.08: the double 0.10500000000000001, toBeCloseTo(0.105, 4).
+    rate = get_annual_interest_rate("2026-05-01")
+    assert rate == Decimal("0.10500000000000001")
+    assert abs(rate - Decimal("0.105")) < Decimal("0.00005")
+
+  def test_uses_the_override_rate_when_supplied(self) -> None:
+    assert get_annual_interest_rate("2026-05-01", Decimal("0.115")) == Decimal("0.115")
+
+  def test_respects_override_of_0_interest_free_reminder(self) -> None:
+    assert get_annual_interest_rate("2026-05-01", 0) == 0
+
+  def test_ignores_undefined_override_but_respects_0(self) -> None:
+    # JS undefined and null are both None here.
+    assert abs(get_annual_interest_rate("2026-05-01", None) - Decimal("0.105")) < Decimal("0.00005")
+
+
+class TestCalculateLatePaymentInterest:
+  def test_returns_0_when_invoice_is_not_yet_overdue(self) -> None:
+    result = calculate_late_payment_interest(10_000, "2026-06-01", "2026-05-15")
+    assert result.amount == 0
+    assert result.days == 0
+    assert result.from_date == "2026-06-01"
+
+  def test_returns_0_when_as_of_date_equals_due_date(self) -> None:
+    result = calculate_late_payment_interest(10_000, "2026-05-15", "2026-05-15")
+    assert result.amount == 0
+    assert result.days == 0
+
+  def test_computes_rantelagen_6_default_for_30_days_on_10_000_kr(self) -> None:
+    # 10 000 × 0.105 × 30 / 365 ≈ 86.30
+    result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15")
+    assert result.days == 30
+    assert abs(result.rate - Decimal("0.105")) < Decimal("0.00005")
+    assert result.amount == Decimal("86.3")
+
+  def test_computes_with_explicit_override_5_percent(self) -> None:
+    # 10 000 × 0.05 × 30 / 365 ≈ 41.0959
+    result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15", Decimal("0.05"))
+    assert result.amount == Decimal("41.1")
+    assert result.rate == Decimal("0.05")
+
+  def test_computes_with_explicit_override_11_5_percent(self) -> None:
+    # 10 000 × 0.115 × 30 / 365 ≈ 94.5205
+    result = calculate_late_payment_interest(10_000, "2026-04-15", "2026-05-15", Decimal("0.115"))
+    assert result.amount == Decimal("94.52")
+    assert result.rate == Decimal("0.115")
+
+  def test_uses_the_rate_at_the_due_date_even_when_as_of_date_is_in_a_later_rate_period(self) -> None:
+    # Due 2025-12-15 (0.0325 + 0.08 = 0.1125), checked in 2026 (0.105): the due-date rate applies.
+    result = calculate_late_payment_interest(10_000, "2025-12-15", "2026-02-15")
+    assert abs(result.rate - Decimal("0.1125")) < Decimal("0.00005")
+
+  def test_throws_on_a_negative_overdue_amount(self) -> None:
+    with pytest.raises(ValueError, match="overdueAmount must be non-negative"):
+      calculate_late_payment_interest(-500, "2026-04-15", "2026-05-15")
+
+  def test_returns_0_amount_when_overdue_amount_is_0_even_if_days_gt_0(self) -> None:
+    result = calculate_late_payment_interest(0, "2026-04-15", "2026-05-15")
+    assert result.amount == 0
+    assert result.days == 0
+
+  def test_rounds_to_2_decimals_no_to_fixed_drift(self) -> None:
+    # 12 345 × 0.115 × 17 / 365 = 66.1150... → 66.12
+    result = calculate_late_payment_interest(12_345, "2026-04-15", "2026-05-02", Decimal("0.115"))
+    assert result.amount == Decimal("66.12")
+
+
+# ── matchable-statuses.test.ts ────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestMatchableStatusLists:
+  def test_mirrors_the_customer_invoice_route_guard(self) -> None:
+    assert list(MATCHABLE_INVOICE_STATUSES) == ["sent", "overdue", "partially_paid"]
+
+  def test_mirrors_the_supplier_invoice_route_guard(self) -> None:
+    assert list(MATCHABLE_SUPPLIER_INVOICE_STATUSES) == ["registered", "approved", "overdue", "partially_paid"]
+
+  def test_never_treats_a_settled_state_as_matchable(self) -> None:
+    for settled in ("paid", "credited", "cancelled", "draft"):
+      assert settled not in MATCHABLE_INVOICE_STATUSES
+      assert settled not in MATCHABLE_SUPPLIER_INVOICE_STATUSES
+
+
+class TestInvoiceMatchTargetStates:
+  def test_keeps_customer_partial_payments_matchable(self) -> None:
+    assert get_invoice_match_target_state({"status": "partially_paid", "remaining_amount": 20}) == "matchable"
+
+  def test_distinguishes_a_settled_customer_invoice_from_another_non_open_state(self) -> None:
+    assert get_invoice_match_target_state({"status": "paid", "remaining_amount": 0}) == "settled"
+    assert get_invoice_match_target_state({"status": "sent", "remaining_amount": 0}) == "settled"
+    assert get_invoice_match_target_state({"status": "cancelled", "remaining_amount": 500}) == "not_open"
+    assert get_invoice_match_target_state({"status": "credited", "remaining_amount": 0}) == "not_open"
+
+  def test_keeps_supplier_partial_payments_matchable(self) -> None:
+    assert get_supplier_invoice_match_target_state({"status": "partially_paid", "remaining_amount": 49}) == "matchable"
+
+  def test_distinguishes_a_settled_supplier_invoice_from_another_non_open_state(self) -> None:
+    assert get_supplier_invoice_match_target_state({"status": "paid", "remaining_amount": 0}) == "settled"
+    assert get_supplier_invoice_match_target_state({"status": "registered", "remaining_amount": 0}) == "settled"
+    for status in ("credited", "disputed", "reversed"):
+      assert get_supplier_invoice_match_target_state({"status": status, "remaining_amount": 500}) == "not_open"
+
+  def test_fails_closed_when_a_candidate_is_missing_or_malformed(self) -> None:
+    assert get_invoice_match_target_state(None) == "not_open"
+    assert get_invoice_match_target_state({}) == "not_open"
+    assert get_supplier_invoice_match_target_state({"status": "approved", "remaining_amount": None}) == "settled"
+
+
+class TestIsMatchableInvoice:
+  def test_accepts_an_open_invoice_with_an_outstanding_balance(self) -> None:
+    assert is_matchable_invoice({"status": "sent", "remaining_amount": 1250}) is True
+    assert is_matchable_invoice({"status": "partially_paid", "remaining_amount": 20}) is True
+    assert is_matchable_invoice({"status": "overdue", "remaining_amount": 1}) is True
+
+  def test_rejects_a_fully_paid_invoice(self) -> None:
+    # An invoice settled by another transaction keeps 'paid' / remaining 0.
+    assert is_matchable_invoice({"status": "paid", "remaining_amount": 0}) is False
+
+  def test_rejects_an_open_status_whose_balance_is_already_zero(self) -> None:
+    assert is_matchable_invoice({"status": "sent", "remaining_amount": 0}) is False
+
+  def test_rejects_non_payable_statuses(self) -> None:
+    assert is_matchable_invoice({"status": "draft", "remaining_amount": 500}) is False
+    assert is_matchable_invoice({"status": "cancelled", "remaining_amount": 500}) is False
+
+  def test_rejects_a_missing_or_malformed_candidate_rather_than_assuming_matchable(self) -> None:
+    assert is_matchable_invoice(None) is False
+    assert is_matchable_invoice({}) is False
+    assert is_matchable_invoice({"status": "sent"}) is False
+    assert is_matchable_invoice({"status": "sent", "remaining_amount": None}) is False
+
+
+class TestIsMatchableSupplierInvoice:
+  def test_accepts_the_open_supplier_states(self) -> None:
+    for status, remaining in (("registered", 549), ("approved", 549), ("overdue", 549), ("partially_paid", 49)):
+      assert is_matchable_supplier_invoice({"status": status, "remaining_amount": remaining}) is True
+
+  def test_rejects_paid_and_credited_targets_matching_match_si_already_paid(self) -> None:
+    assert is_matchable_supplier_invoice({"status": "paid", "remaining_amount": 0}) is False
+    assert is_matchable_supplier_invoice({"status": "credited", "remaining_amount": 0}) is False
+
+  def test_rejects_a_zero_balance_even_on_an_open_status(self) -> None:
+    assert is_matchable_supplier_invoice({"status": "registered", "remaining_amount": 0}) is False
+
+  def test_rejects_a_missing_candidate(self) -> None:
+    assert is_matchable_supplier_invoice(None) is False
+    assert is_matchable_supplier_invoice({}) is False
+
+
+# ── match-payment-plan.test.ts ───────────────────────────────────────────────────────────────────────────────────
+
+
+class RateMock:
+  """vi.fn() for fetchExchangeRate: records (currency, day, session) and answers `result`."""
+
+  def __init__(self, result: Any = None) -> None:
+    self.calls: list[tuple[Any, ...]] = []
+    self.result = result
+
+  async def __call__(self, currency: str, day: str | None = None, session: Any = None) -> Any:
+    self.calls.append((currency, day, session))
+    return self.result
+
+
+SESSION: Any = object()
+
+
+def sek_tx(amount: Any) -> dict[str, Any]:
+  return {"amount": amount, "amount_sek": None, "currency": "SEK", "exchange_rate": None, "date": "2026-09-30"}
+
+
+@pytest.fixture
+def rates(monkeypatch: pytest.MonkeyPatch) -> RateMock:
+  mock = RateMock()
+  monkeypatch.setattr(riksbanken, "fetch_exchange_rate", mock)
+  return mock
+
+
+@pytest.mark.asyncio
+class TestPlanTransactionInvoiceMatchPureSek:
+  async def test_settles_an_exact_payment_in_full(self, rates: RateMock) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(1000), {"currency": "SEK", "total": 1000, "paid_amount": 0, "remaining_amount": 1000})
+    assert r["ok"] is True
+    assert r["fx"] == {"required": False}
+    assert r["paidAmount"] == 1000
+    assert r["plan"]["newStatus"] == "paid"
+    assert r["plan"]["newRemaining"] == 0
+    assert r["plan"]["oreSettled"] is False
+    assert rates.calls == []
+
+  async def test_records_a_partial_payment_as_partially_paid(self, rates: RateMock) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(400), {"currency": "SEK", "total": 1000, "paid_amount": 0, "remaining_amount": 1000})
+    assert r["ok"] is True
+    assert (r["plan"]["newStatus"], r["plan"]["newPaidAmount"], r["plan"]["newRemaining"]) == ("partially_paid", 400, 600)
+
+  async def test_absorbs_a_sub_krona_overshoot_as_oresavrundning_and_settles_in_full(self, rates: RateMock) -> None:
+    invoice = {"currency": "SEK", "total": Decimal("812.40"), "paid_amount": 0, "remaining_amount": Decimal("812.40")}
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(813), invoice)
+    assert r["ok"] is True
+    assert (r["plan"]["newStatus"], r["plan"]["newPaidAmount"], r["plan"]["oreSettled"]) == ("paid", Decimal("812.40"), True)
+
+  async def test_rejects_an_overshoot_of_1_kr_or_more_with_the_amounts(self, rates: RateMock) -> None:
+    invoice = {"currency": "SEK", "total": Decimal("812.40"), "paid_amount": 0, "remaining_amount": Decimal("812.40")}
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(814), invoice)
+    assert r == {
+      "ok": False,
+      "code": "MATCH_AMOUNT_EXCEEDS_REMAINING",
+      "currency": "SEK",
+      "absorbsOre": True,
+      "details": {"transaction_amount": 814, "remaining_amount": Decimal("812.40"), "excess": Decimal("1.60")},
+    }
+
+  async def test_rejects_an_exact_1_00_overshoot_the_band_is_strictly_under_1_kr(self, rates: RateMock) -> None:
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(1001), {"currency": "SEK", "total": 1000, "paid_amount": 0, "remaining_amount": 1000})
+    assert r["ok"] is False
+
+  async def test_measures_the_overshoot_against_the_remaining_amount_after_earlier_partial_payments(self, rates: RateMock) -> None:
+    invoice = {"currency": "SEK", "total": 1000, "paid_amount": 600, "remaining_amount": 400}
+    over = await plan_transaction_invoice_match(SESSION, sek_tx(Decimal("401.5")), invoice)
+    assert over["ok"] is False
+    assert (over["details"]["remaining_amount"], over["details"]["excess"]) == (400, Decimal("1.5"))
+
+    settles = await plan_transaction_invoice_match(SESSION, sek_tx(400), invoice)
+    assert settles["ok"] is True
+    assert (settles["plan"]["newStatus"], settles["plan"]["newPaidAmount"]) == ("paid", 1000)
+
+
+@pytest.mark.asyncio
+class TestPlanTransactionInvoiceMatchCrossCurrency:
+  async def test_converts_the_sek_payment_at_the_payment_day_rate_and_keeps_the_strict_guard(self, rates: RateMock) -> None:
+    rates.result = {"currency": "EUR", "rate": Decimal(11), "date": "2026-09-30"}
+    ok = await plan_transaction_invoice_match(SESSION, sek_tx(1100), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
+    assert ok["ok"] is True
+    assert ok["fx"] == {"required": True, "rate": 11, "paidInInvoiceCurrency": 100}
+    assert ok["paidAmount"] == 100
+    assert rates.calls[0] == ("EUR", "2026-09-30", SESSION)
+
+    # 1105 SEK = 100.4545 EUR: a sub-unit overshoot, still refused cross-currency.
+    over = await plan_transaction_invoice_match(SESSION, sek_tx(1105), {"currency": "EUR", "total": 100, "paid_amount": 0, "remaining_amount": 100})
+    assert over["ok"] is False
+    assert (over["code"], over["currency"], over["absorbsOre"]) == ("MATCH_AMOUNT_EXCEEDS_REMAINING", "EUR", False)
+    assert over["details"]["transaction_amount"] == Decimal("100.4545")
+
+  async def test_reports_an_unavailable_rate_instead_of_guessing_one(self, rates: RateMock) -> None:
+    rates.result = None
+    r = await plan_transaction_invoice_match(SESSION, sek_tx(1100), {"currency": "EUR", "total": 100, "remaining_amount": 100})
+    assert r == {"ok": False, "code": "MATCH_INVOICE_FX_RATE_UNAVAILABLE"}
+
+  async def test_refuses_a_foreign_currency_transaction_with_neither_amount_sek_nor_a_rate(self, rates: RateMock) -> None:
+    r = await plan_transaction_invoice_match(
+      SESSION,
+      {"amount": 100, "amount_sek": None, "currency": "EUR", "exchange_rate": None, "date": "2026-09-30"},
+      {"currency": "EUR", "total": 100, "remaining_amount": 100},
+    )
+    assert r == {"ok": False, "code": "MATCH_INVOICE_TX_FX_RATE_MISSING"}
+    assert rates.calls == []
+
+
+# ── payment-history-gap.test.ts ──────────────────────────────────────────────────────────────────────────────────
+
+VOUCHER: PaymentVoucherRef = {"id": "je-1", "entry_date": "2025-03-12", "voucher_series": "A", "voucher_number": 217}
+
+
+class TestClassifyPaymentHistoryGap:
+  def test_is_none_for_an_unsettled_invoice_whatever_the_rows_say(self) -> None:
+    for status in ("draft", "sent", "overdue", "cancelled", "credited"):
+      assert classify_payment_history_gap(status=status, payment_rows=0, payment_vouchers=[]) == {"kind": "none"}
+      assert classify_payment_history_gap(status=status, payment_rows=None, payment_vouchers=None) == {"kind": "none"}
+
+  def test_is_none_when_payment_rows_exist_the_list_is_the_truth(self) -> None:
+    assert classify_payment_history_gap(status="paid", paid_at="2025-03-12T12:00:00Z", payment_rows=1, payment_vouchers=[VOUCHER]) == {"kind": "none"}
+    # Rows exist, so the voucher lookup's outcome is irrelevant.
+    assert classify_payment_history_gap(status="partially_paid", payment_rows=2, payment_vouchers=None) == {"kind": "none"}
+
+  def test_reports_a_migrated_invoice_paid_before_accounted_had_it(self) -> None:
+    assert classify_payment_history_gap(status="paid", paid_at="2025-03-12T12:00:00Z", payment_rows=0, payment_vouchers=[]) == {
+      "kind": "settled_before_accounted",
+      "paid_at": "2025-03-12T12:00:00Z",
+      "full": True,
+    }
+
+  def test_keeps_the_partial_flag_for_a_migrated_partly_paid_invoice_and_tolerates_a_missing_date(self) -> None:
+    assert classify_payment_history_gap(status="partially_paid", payment_rows=0, payment_vouchers=[]) == {
+      "kind": "settled_before_accounted",
+      "paid_at": None,
+      "full": False,
+    }
+    assert classify_payment_history_gap(status="paid", paid_at=None, payment_rows=0, payment_vouchers=[]) == {
+      "kind": "settled_before_accounted",
+      "paid_at": None,
+      "full": True,
+    }
+
+  def test_shows_the_vouchers_when_settled_here_but_the_row_is_missing(self) -> None:
+    second: PaymentVoucherRef = {**VOUCHER, "id": "je-2", "entry_date": "2025-04-01", "voucher_number": 260}
+    assert classify_payment_history_gap(status="paid", paid_at="2025-04-01T12:00:00Z", payment_rows=0, payment_vouchers=[VOUCHER, second]) == {
+      "kind": "vouchers_without_rows",
+      "vouchers": [VOUCHER, second],
+    }
+
+  def test_never_asserts_a_provenance_when_a_lookup_failed(self) -> None:
+    assert classify_payment_history_gap(status="paid", payment_rows=None, payment_vouchers=[]) == {"kind": "unreadable"}
+    assert classify_payment_history_gap(status="paid", payment_rows=0, payment_vouchers=None) == {"kind": "unreadable"}
+
+
+class TimeoutError_(Exception):
+  sqlstate = "57014"
+
+
+@pytest.mark.asyncio
+class TestFetchInvoicePaymentVouchers:
+  async def _voucher(
+    self, session: AsyncSession, seeded: Any, number: int, entry_date: date, source_id: UUID, source_type: str = "invoice_paid", series: str = "A"
+  ) -> UUID:
+    return await insert_posted_journal_entry(
+      session,
+      seeded,
+      voucher_number=number,
+      voucher_series=series,
+      entry_date=entry_date,
+      source_type=source_type,
+      source_id=source_id,
+      lines=(Line("1930", debit_amount=1250), Line("1510", credit_amount=1250)),
+    )
+
+  async def test_looks_up_posted_payment_vouchers_keyed_on_the_invoice_oldest_first(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    invoice_id = uuid4()
+    later = await self._voucher(session, seeded, 2, date(2026, 6, 20), invoice_id, "invoice_cash_payment")
+    earlier = await self._voucher(session, seeded, 1, date(2026, 6, 10), invoice_id)
+    # Not keyed on the invoice, not a payment voucher, or another company's: none of them is read.
+    await self._voucher(session, seeded, 3, date(2026, 6, 1), uuid4())
+    await self._voucher(session, seeded, 4, date(2026, 6, 1), invoice_id, "invoice_created")
+    other = await seed_company(session)
+    await self._voucher(session, other, 1, date(2026, 6, 1), invoice_id)
+
+    assert set(PAYMENT_VOUCHER_SOURCE_TYPES) == {"invoice_paid", "invoice_cash_payment"}
+    assert await fetch_invoice_payment_vouchers(session, invoice_id, company_id=seeded.company_id) == [
+      {"id": str(earlier), "entry_date": "2026-06-10", "voucher_series": "A", "voucher_number": 1},
+      {"id": str(later), "entry_date": "2026-06-20", "voucher_series": "A", "voucher_number": 2},
+    ]
+
+  async def test_returns_an_empty_list_when_nothing_is_keyed_on_the_invoice(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    assert await fetch_invoice_payment_vouchers(session, uuid4(), company_id=seeded.company_id) == []
+
+  async def test_returns_null_not_an_empty_list_when_the_lookup_fails_and_logs_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    seeded = await seed_company(session)
+    real_execute = session.execute
+
+    async def failing(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if "FROM journal_entries" in str(statement):
+        raise DBAPIError("SELECT ...", None, TimeoutError_("canceling statement due to statement timeout"))
+      return await real_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", failing)
+    with capture_logs() as logs:
+      assert await fetch_invoice_payment_vouchers(session, "inv-1", company_id=seeded.company_id) is None
+    # The failure must not be invisible: id and code, no invoice content.
+    warnings = [entry for entry in logs if entry["log_level"] == "warning"]
+    assert warnings == [
+      {
+        "event": "payment voucher lookup failed",
+        "log_level": "warning",
+        "invoiceId": "inv-1",
+        "code": "57014",
+        "message": "canceling statement due to statement timeout",
+      }
+    ]
+
+  async def test_does_not_log_when_the_lookup_merely_finds_nothing(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    with capture_logs() as logs:
+      await fetch_invoice_payment_vouchers(session, uuid4(), company_id=seeded.company_id)
+    assert [entry for entry in logs if entry["log_level"] == "warning"] == []
