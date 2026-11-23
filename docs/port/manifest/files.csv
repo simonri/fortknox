@@ -4541,15 +4541,15 @@ src/lib/invoices/__tests__/display.test.ts,test,api,42,invoicing,invoicing.api.0
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.test.ts; cases 4/4
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,api,220,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_duplicate_guard_history.py; cases 7/7
-src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,api,582,invoicing,invoicing.api.05,todo,
-src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
-src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,856,invoicing,invoicing.api.05,todo,
+src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,api,582,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py; cases 27/27 (the recorded builder calls read as the SQL and bound values the sweeps sent)
+src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,api,267,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py (TestSweepAgainstTheDatabase); cases 4/5 (the PostgREST grammar self-test (a malformed or= is PGRST100) has no counterpart: no PostgREST)
+src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,856,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_detection.py; cases 34/34
 src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,api,151,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,api,128,invoicing,invoicing.api.05,todo,
-src/lib/invoices/__tests__/editor-payload.test.ts,test,api,505,invoicing,invoicing.api.05,todo,
+src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,api,128,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py (TestSweepQueryOnTheWire); cases 3/3 (the query string on the wire read as the SQL statement)
+src/lib/invoices/__tests__/editor-payload.test.ts,test,api,505,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor-payload.test.ts; cases 17/17
 src/lib/invoices/__tests__/email-recipients.test.ts,test,api,159,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,api,119,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
+src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,api,267,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_detection.py (TestDetectExplainingVoucherSets); cases 11/11
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-created-synthesized.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-created-synthesized.json (content verbatim
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json (content verbatim
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-783b9b55.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-783b9b55.json (content verbatim
@@ -4709,34 +4709,34 @@ src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.0
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)
 src/lib/invoices/duplicate-guard-history.ts,lib,api,197,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_history.py
 src/lib/invoices/duplicate-payment-candidates.ts,lib,api,594,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_candidates.py (ported early by invoicing.api.01; customer and supplier sides)
-src/lib/invoices/duplicate-payment-detection.ts,lib,api,823,invoicing,invoicing.api.05,todo,
+src/lib/invoices/duplicate-payment-detection.ts,lib,api,823,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it)
 src/lib/invoices/duplicate-payment-guard.ts,lib,api,141,invoicing,invoicing.api.05,done,services/api/src/api/invoices/duplicate_payment_guard.py (ported early by invoicing.api.01)
-src/lib/invoices/editor/__tests__/channel.test.ts,test,api,116,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,api,82,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/details.test.ts,test,api,170,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/new-editor-params.test.ts,test,api,79,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/payment-summary.test.ts,test,api,286,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/preview-request.test.ts,test,api,149,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/primary-action.test.ts,test,api,152,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/rows.test.ts,test,api,114,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/send-sequence.test.ts,test,api,200,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/status-line.test.ts,test,api,116,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,api,100,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,api,76,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,api,141,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/channel.ts,lib,api,105,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/customer-reference.ts,lib,api,47,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/details.ts,lib,api,185,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/new-editor-params.ts,lib,api,87,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/payment-summary.ts,lib,api,268,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/preview-request.ts,lib,api,83,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/primary-action.ts,lib,api,144,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/rows.ts,lib,api,134,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/send-sequence.ts,lib,api,194,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/status-line.ts,lib,api,97,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/summary-vat.ts,lib,api,68,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/top-bar-meta.ts,lib,api,59,invoicing,invoicing.api.05,todo,
-src/lib/invoices/editor/voucher-preview.ts,lib,api,141,invoicing,invoicing.api.05,todo,
+src/lib/invoices/editor/__tests__/channel.test.ts,test,api,116,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/channel.test.ts; cases 16/16
+src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,api,82,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/customer-reference.test.ts; cases 10/10
+src/lib/invoices/editor/__tests__/details.test.ts,test,api,170,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/details.test.ts; cases 16/16
+src/lib/invoices/editor/__tests__/new-editor-params.test.ts,test,api,79,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/new-editor-params.test.ts; cases 10/10
+src/lib/invoices/editor/__tests__/payment-summary.test.ts,test,api,286,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_editor_payment_summary.py; cases 18/18
+src/lib/invoices/editor/__tests__/preview-request.test.ts,test,api,149,invoicing,invoicing.api.05,done,"apps/web/src/lib/invoices/editor/preview-request.test.ts; cases 9/9 (the two schema cases pin the bodies as editor/preview-request.bodies.json, which test_editor_preview_request_bodies.py parses with the API InvoicePreviewSchema)"
+src/lib/invoices/editor/__tests__/primary-action.test.ts,test,api,152,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/primary-action.test.ts; cases 16/16
+src/lib/invoices/editor/__tests__/rows.test.ts,test,api,114,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/rows.test.ts; cases 13/13
+src/lib/invoices/editor/__tests__/send-sequence.test.ts,test,api,200,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/send-sequence.test.ts; cases 13/13
+src/lib/invoices/editor/__tests__/status-line.test.ts,test,api,116,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/status-line.test.ts; cases 13/13
+src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,api,100,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/summary-vat.test.ts; cases 10/10
+src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,api,76,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/top-bar-meta.test.ts; cases 9/9
+src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,api,141,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 9/9
+src/lib/invoices/editor/channel.ts,lib,api,105,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/channel.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/customer-reference.ts,lib,api,47,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/customer-reference.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/details.ts,lib,api,185,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/details.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/new-editor-params.ts,lib,api,87,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/new-editor-params.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/payment-summary.ts,lib,api,268,invoicing,invoicing.api.05,done,"services/api/src/api/invoices/editor_payment_summary.py (Python, over the PDF's payment rows and QR resolver; parity invoicing/editor_payment_summary.expected.json.gz). The browser copy is left to the web chunk that renders PaymentSummary (EXECUTOR web-copy rule)"
+src/lib/invoices/editor/preview-request.ts,lib,api,83,invoicing,invoicing.api.05,done,"apps/web/src/lib/invoices/editor/preview-request.ts (verbatim, replacing the tenancy.web.01 stub; browser only)"
+src/lib/invoices/editor/primary-action.ts,lib,api,144,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/primary-action.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/rows.ts,lib,api,134,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/rows.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/send-sequence.ts,lib,api,194,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/send-sequence.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/status-line.ts,lib,api,97,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/status-line.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/summary-vat.ts,lib,api,68,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/summary-vat.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/top-bar-meta.ts,lib,api,59,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/top-bar-meta.ts (verbatim; browser only: the invoice editor components import it)
+src/lib/invoices/editor/voucher-preview.ts,lib,api,141,invoicing,invoicing.api.05,done,"services/api/src/api/invoices/editor_voucher_preview.py (Python, over propose_send_lines and build_credit_note; parity invoicing/editor_draft_send_lines and editor_credit_note_send_lines). The browser copy is left to the web chunk that renders the send confirm and the credit page (EXECUTOR web-copy rule)"
 src/lib/invoices/editor-payload.ts,lib,api,175,invoicing,invoicing.api.05,done,ported early by invoicing.api.04: apps/web/src/lib/invoices/editor-payload.ts (verbatim; browser only); its test file stays with invoicing.api.05
 src/lib/invoices/email-recipients.ts,lib,api,183,invoicing,invoicing.api.06,done,services/api/src/api/invoices/email_recipients.py (ported early by invoicing.api.01)
 src/lib/invoices/ensure-invoice-number.ts,lib,api,52,invoicing,invoicing.api.06,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
@@ -4760,7 +4760,7 @@ src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01)
 src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,todo,
-src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)
+src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/line-amounts.ts (invoicing.api.05; editor/rows.ts imports hasLineDiscount)
 src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,556,invoicing,invoicing.api.07,todo,
 src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,todo,
 src/lib/invoices/match-log.ts,lib,api,44,invoicing,invoicing.api.07,done,services/api/src/api/invoices/match_log.py (ported early by invoicing.api.02; service re-export)

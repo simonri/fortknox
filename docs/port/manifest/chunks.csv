@@ -124,7 +124,7 @@ invoicing.api.01,invoicing,api,3,24,3406,src/app/api/invoices/[id]/book/route.ts
 invoicing.api.02,invoicing,api,3,24,3305,src/app/api/invoices/recurring/[id]/route.ts,src/lib/invoices/apply-invoice-payment.ts,todo,
 invoicing.api.03,invoicing,api,3,12,2703,src/lib/invoices/apply-recurring-schedule-update.ts,src/lib/invoices/build-credit-note.ts,done,
 invoicing.api.04,invoicing,api,3,18,3096,src/lib/invoices/build-invoice-write.ts,src/lib/invoices/duplicate-guard-history.ts,done,
-invoicing.api.05,invoicing,api,3,17,3345,src/lib/invoices/duplicate-payment-candidates.ts,src/lib/invoices/editor/voucher-preview.ts,todo,
+invoicing.api.05,invoicing,api,3,17,3345,src/lib/invoices/duplicate-payment-candidates.ts,src/lib/invoices/editor/voucher-preview.ts,done,
 invoicing.api.06,invoicing,api,3,21,3364,src/lib/invoices/email-recipients.ts,src/lib/invoices/issue-credit-note.ts,todo,
 invoicing.api.07,invoicing,api,3,19,2780,src/lib/invoices/late-payment-interest.ts,src/lib/invoices/pdf-render-helpers.ts,todo,
 invoicing.api.08,invoicing,api,3,9,3384,src/lib/invoices/pdf-template.tsx,src/lib/invoices/peppol-bis-billing.ts,todo,

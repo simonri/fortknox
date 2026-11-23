@@ -106,7 +106,7 @@ files,src/lib/sales-orders/progress.ts,done,services/api/src/api/sales_orders/pr
 files,src/lib/sales-orders/result.ts,done,services/api/src/api/sales_orders/result.py (ported early by invoicing.api.01)
 files,src/lib/sales-orders/respond.ts,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
 files,src/lib/sales-orders/ensure-order-number.ts,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
-files,src/lib/invoices/line-amounts.ts,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)
+files,src/lib/invoices/line-amounts.ts,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/line-amounts.ts (invoicing.api.05; editor/rows.ts imports hasLineDiscount)
 files,src/lib/invoices/vat-rules.ts,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
 db_objects,function:generate_sales_order_number,done,services/api/src/api/sales_orders/numbering.py generate_sales_order_number
 db_objects,function:sales_order_invoiced_quantities,done,services/api/src/api/sales_orders/load.py sales_order_invoiced_quantities
@@ -499,3 +499,60 @@ stubs,api.invoices.service.clear_settled_batch_allocation_suggestions,done,porte
 chunks,invoicing.api.04,done,
 files,src/lib/invoices/supplier-settlement-side.ts,done,ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
 files,src/lib/invoices/supplier-voucher-matching.ts,todo,findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04 (services/api/src/api/invoices/supplier_voucher_matching.py; Fortknox cases in test_supplier_voucher_matching_early.py); validateVoucherForSupplierInvoiceLink and the tests remain for invoicing.api.13
+files,src/lib/invoices/duplicate-payment-detection.ts,done,services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it)
+files,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py; cases 27/27 (the recorded builder calls read as the SQL and bound values the sweeps sent)
+tests,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent)
+files,src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py (TestSweepAgainstTheDatabase); cases 4/5 (the PostgREST grammar self-test (a malformed or= is PGRST100) has no counterpart: no PostgREST)
+tests,src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,done,cases 4/5 (test_duplicate_payment_candidates.py; the PostgREST grammar self-test (a malformed or= is PGRST100) has no counterpart: no PostgREST)
+files,src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_detection.py; cases 34/34
+tests,src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,done,cases 34/34 (test_duplicate_payment_detection.py)
+files,src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py (TestSweepQueryOnTheWire); cases 3/3 (the query string on the wire read as the SQL statement)
+tests,src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,done,cases 3/3 (test_duplicate_payment_candidates.py; the query string on the wire read as the SQL statement)
+files,src/lib/invoices/__tests__/editor-payload.test.ts,done,apps/web/src/lib/invoices/editor-payload.test.ts; cases 17/17
+tests,src/lib/invoices/__tests__/editor-payload.test.ts,done,cases 17/17 (editor-payload.test.ts)
+files,src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_detection.py (TestDetectExplainingVoucherSets); cases 11/11
+tests,src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,done,cases 11/11 (test_duplicate_payment_detection.py)
+files,src/lib/invoices/editor/__tests__/channel.test.ts,done,apps/web/src/lib/invoices/editor/channel.test.ts; cases 16/16
+tests,src/lib/invoices/editor/__tests__/channel.test.ts,done,cases 16/16 (channel.test.ts)
+files,src/lib/invoices/editor/__tests__/customer-reference.test.ts,done,apps/web/src/lib/invoices/editor/customer-reference.test.ts; cases 10/10
+tests,src/lib/invoices/editor/__tests__/customer-reference.test.ts,done,cases 10/10 (customer-reference.test.ts)
+files,src/lib/invoices/editor/__tests__/details.test.ts,done,apps/web/src/lib/invoices/editor/details.test.ts; cases 16/16
+tests,src/lib/invoices/editor/__tests__/details.test.ts,done,cases 16/16 (details.test.ts)
+files,src/lib/invoices/editor/__tests__/new-editor-params.test.ts,done,apps/web/src/lib/invoices/editor/new-editor-params.test.ts; cases 10/10
+tests,src/lib/invoices/editor/__tests__/new-editor-params.test.ts,done,cases 10/10 (new-editor-params.test.ts)
+files,src/lib/invoices/editor/__tests__/primary-action.test.ts,done,apps/web/src/lib/invoices/editor/primary-action.test.ts; cases 16/16
+tests,src/lib/invoices/editor/__tests__/primary-action.test.ts,done,cases 16/16 (primary-action.test.ts)
+files,src/lib/invoices/editor/__tests__/rows.test.ts,done,apps/web/src/lib/invoices/editor/rows.test.ts; cases 13/13
+tests,src/lib/invoices/editor/__tests__/rows.test.ts,done,cases 13/13 (rows.test.ts)
+files,src/lib/invoices/editor/__tests__/send-sequence.test.ts,done,apps/web/src/lib/invoices/editor/send-sequence.test.ts; cases 13/13
+tests,src/lib/invoices/editor/__tests__/send-sequence.test.ts,done,cases 13/13 (send-sequence.test.ts)
+files,src/lib/invoices/editor/__tests__/status-line.test.ts,done,apps/web/src/lib/invoices/editor/status-line.test.ts; cases 13/13
+tests,src/lib/invoices/editor/__tests__/status-line.test.ts,done,cases 13/13 (status-line.test.ts)
+files,src/lib/invoices/editor/__tests__/summary-vat.test.ts,done,apps/web/src/lib/invoices/editor/summary-vat.test.ts; cases 10/10
+tests,src/lib/invoices/editor/__tests__/summary-vat.test.ts,done,cases 10/10 (summary-vat.test.ts)
+files,src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,done,apps/web/src/lib/invoices/editor/top-bar-meta.test.ts; cases 9/9
+tests,src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,done,cases 9/9 (top-bar-meta.test.ts)
+files,src/lib/invoices/editor/__tests__/preview-request.test.ts,done,"apps/web/src/lib/invoices/editor/preview-request.test.ts; cases 9/9 (the two schema cases pin the bodies as editor/preview-request.bodies.json, which test_editor_preview_request_bodies.py parses with the API InvoicePreviewSchema)"
+tests,src/lib/invoices/editor/__tests__/preview-request.test.ts,done,"cases 9/9 (preview-request.test.ts; the two schema cases pin the bodies as editor/preview-request.bodies.json, which test_editor_preview_request_bodies.py parses with the API InvoicePreviewSchema)"
+files,src/lib/invoices/editor/__tests__/payment-summary.test.ts,done,services/api/src/api/tests/invoicing/test_editor_payment_summary.py; cases 18/18
+tests,src/lib/invoices/editor/__tests__/payment-summary.test.ts,done,cases 18/18 (test_editor_payment_summary.py)
+files,src/lib/invoices/editor/__tests__/voucher-preview.test.ts,done,services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 9/9
+tests,src/lib/invoices/editor/__tests__/voucher-preview.test.ts,done,cases 9/9 (test_editor_voucher_preview.py)
+files,src/lib/invoices/editor/channel.ts,done,apps/web/src/lib/invoices/editor/channel.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/customer-reference.ts,done,apps/web/src/lib/invoices/editor/customer-reference.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/details.ts,done,apps/web/src/lib/invoices/editor/details.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/new-editor-params.ts,done,apps/web/src/lib/invoices/editor/new-editor-params.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/primary-action.ts,done,apps/web/src/lib/invoices/editor/primary-action.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/rows.ts,done,apps/web/src/lib/invoices/editor/rows.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/send-sequence.ts,done,apps/web/src/lib/invoices/editor/send-sequence.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/status-line.ts,done,apps/web/src/lib/invoices/editor/status-line.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/summary-vat.ts,done,apps/web/src/lib/invoices/editor/summary-vat.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/top-bar-meta.ts,done,apps/web/src/lib/invoices/editor/top-bar-meta.ts (verbatim; browser only: the invoice editor components import it)
+files,src/lib/invoices/editor/preview-request.ts,done,"apps/web/src/lib/invoices/editor/preview-request.ts (verbatim, replacing the tenancy.web.01 stub; browser only)"
+files,src/lib/invoices/editor/payment-summary.ts,done,"services/api/src/api/invoices/editor_payment_summary.py (Python, over the PDF's payment rows and QR resolver; parity invoicing/editor_payment_summary.expected.json.gz). The browser copy is left to the web chunk that renders PaymentSummary (EXECUTOR web-copy rule)"
+files,src/lib/invoices/editor/voucher-preview.ts,done,"services/api/src/api/invoices/editor_voucher_preview.py (Python, over propose_send_lines and build_credit_note; parity invoicing/editor_draft_send_lines and editor_credit_note_send_lines). The browser copy is left to the web chunk that renders the send confirm and the credit page (EXECUTOR web-copy rule)"
+stubs,api.invoices.service.detect_duplicate_payment_voucher,done,ported: services/api/src/api/invoices/duplicate_payment_detection.py (service delegates)
+stubs,api.invoices.service.detect_explaining_voucher_set_for_transaction,done,ported: services/api/src/api/invoices/duplicate_payment_detection.py (service delegates)
+stubs,api.invoices.service.detect_explaining_voucher_sets,done,ported: services/api/src/api/invoices/duplicate_payment_detection.py (service delegates)
+stubs,web:apps/web/src/lib/invoices/editor/preview-request.ts,done,ported: apps/web/src/lib/invoices/editor/preview-request.ts (the real module replaces the stub)
+chunks,invoicing.api.05,done,
