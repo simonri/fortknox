@@ -26,6 +26,7 @@ from api.invoices import peppol_registration as _peppol_registration
 from api.invoices import peppol_transport as _peppol_transport
 from api.invoices import recurring_placeholders as _recurring_placeholders
 from api.invoices import rounding as _rounding
+from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
 
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
 MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
@@ -119,9 +120,9 @@ class DeductionLineIssue:
 
 def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> dict[str, Any] | None:
   """src/lib/invoices/supplier-invoice-matching.ts findSupplierInvoiceMatch: the best supplier invoice for an expense
-  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None. Stub (PLAN 4.10) for
-  bookkeeping.api.06's supplier-invoice retro-match handler."""
-  raise PortStub("src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch")
+  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None (invoicing.api.12)."""
+  match = _supplier_invoice_matching.find_supplier_invoice_match(transaction, unpaid_invoices)
+  return dict(match) if match is not None else None
 
 
 async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:

@@ -127,7 +127,6 @@ async def test_recognises_a_bundled_rot_rut_payout_sum_of_several_begaran_withou
   assert not world.called("evaluate_mapping_rules")
 
 
-@pytest.mark.needs_stub("api.invoices.service.find_supplier_invoice_match")
 async def test_demotes_a_high_confidence_supplier_invoice_match_to_potential_supplier_invoice_id(world: IngestWorld) -> None:
   si = await insert_supplier_invoice(
     world.session, world.company, world.user.id, total=29890, invoice_date=date(2026, 6, 5), due_date=date(2026, 7, 5), payment_reference=None,

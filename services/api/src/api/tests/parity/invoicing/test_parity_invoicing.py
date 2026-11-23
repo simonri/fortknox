@@ -3,7 +3,7 @@ the quote number preview format (src/lib/invoices/quote-status.ts), and the refr
 invoicing.api.02's self-billed sale draft (record_invoicing_self_billed.py) and the ROT/RUT begäran: the HUS file, the
 grön teknik claim and the customer share (record_invoicing_rot_rut_file.py); invoicing.api.03's supplier bank match
 plan, batch allocation preview and payment-row backfill planner (record_invoicing_api03.py); invoicing.api.07's
-dröjsmålsränta (record_invoicing_api07.py)."""
+dröjsmålsränta (record_invoicing_api07.py); invoicing.api.12's supplier invoice matcher (record_invoicing_api12.py)."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -25,6 +25,7 @@ from api.invoices.late_payment_interest import calculate_late_payment_interest
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
 from api.invoices.rot_rut_file import build_rot_rut_file
+from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.money import from_double
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
@@ -384,3 +385,18 @@ def test_late_payment_interest(parity_fixture, assert_parity) -> None:
     return {"rate": result.rate, "amount": result.amount, "fromDate": result.from_date, "days": result.days}
 
   assert_parity(run, parity_fixture("invoicing/late_payment_interest.expected.json.gz"))
+
+
+def test_supplier_invoice_match(parity_fixture, assert_parity) -> None:
+  """findSupplierInvoiceMatch over 5,000 seeded bank rows and supplier invoice pools (the doubles arrive as Decimal, as
+  a numeric column would); the oracle reduces the matched invoice to its id."""
+
+  def run(transaction: dict[str, Any], invoices: list[dict[str, Any]]) -> dict[str, Any] | None:
+    match = find_supplier_invoice_match(transaction, invoices)
+    if match is None:
+      return None
+    result = {"id": match["supplierInvoice"]["id"], "confidence": from_double(match["confidence"]), "matchMethod": match["matchMethod"]}
+    # An unset `ambiguous` is undefined in the TS: the key is left out.
+    return {**result, "ambiguous": match["ambiguous"]} if "ambiguous" in match else result
+
+  assert_parity(run, parity_fixture("invoicing/supplier_invoice_match.expected.json.gz"))
