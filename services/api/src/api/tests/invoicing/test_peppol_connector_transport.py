@@ -171,6 +171,12 @@ class TestConnectorPeppolTransport:
     assert await transport.fetch_inbound_document_xml("doc-1", "Invoice") == "<Invoice/>"
     assert await transport.fetch_inbound_document_xml("doc-1", "Invoice") is None
 
+  async def test_unregister_query_is_serialized_as_url_search_params(self) -> None:
+    """Port-only: `new URLSearchParams({scheme, identifier}).toString()` keeps `*`, sends `~` as %7E and space as `+`."""
+    fetch = Fetch(httpx.Response(204))
+    await build(fetch).unregister_recipient(PeppolParticipant(scheme="0007", identifier="a*b~c d/é"))
+    assert fetch.calls[0][0] == "https://app.gnubok.se/api/connect/peppol/recipient?scheme=0007&identifier=a*b%7Ec+d%2F%C3%A9"
+
   async def test_passes_the_listing_cursor_through_when_set_and_leaves_it_out_otherwise(self) -> None:
     fetch = Fetch(default=lambda: json_response([]))
     transport = build(fetch)

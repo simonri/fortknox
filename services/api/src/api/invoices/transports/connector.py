@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
-from urllib.parse import urlencode
+from urllib.parse import quote_plus
 
 from api.common import fetch as fetch_module
 from api.common.abort import AbortController
@@ -123,6 +123,11 @@ def _assert_transport_security(base_url: str) -> None:
 
 
 # ── wire shapes: the contract's camelCase JSON, undefined members left out as JSON.stringify leaves them ──
+
+
+def _form_encode(value: str) -> str:
+  """URLSearchParams serialization: `*-._` and alphanumerics kept, space as `+`, `~` and the rest percent-encoded."""
+  return quote_plus(value, safe="*").replace("~", "%7E")
 
 
 def _without_none(value: dict[str, Any]) -> dict[str, Any]:
@@ -334,7 +339,7 @@ class ConnectorPeppolTransport:
 
   async def unregister_recipient(self, participant: PeppolParticipant) -> None:
     op = connect.PEPPOL_OPERATIONS["unregister"]
-    query = urlencode({"scheme": participant.scheme, "identifier": participant.identifier})
+    query = "&".join(f"{_form_encode(k)}={_form_encode(v)}" for k, v in (("scheme", participant.scheme), ("identifier", participant.identifier)))
     company_ref = await self._deps.company_for_participant(participant) if self._deps.company_for_participant else None
     await self._call("unregister", op["method"], f"{op['path']}?{query}", None, company_ref=company_ref)
 

@@ -1913,7 +1913,7 @@ src/lib/invoices/editor/__tests__/status-line.test.ts,test,invoicing,13,116,done
 src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,10,100,done,cases 10/10 (summary-vat.test.ts)
 src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,done,cases 9/9 (top-bar-meta.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,done,cases 9/9 (test_editor_voucher_preview.py)
-src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py)
+src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py; plus port-only cases, among them the URLSearchParams query serialization)
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,done,"cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
