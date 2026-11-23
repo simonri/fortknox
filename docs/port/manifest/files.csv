@@ -125,14 +125,14 @@ src/app/(dashboard)/reports/page.tsx,page,web,111,reports,reports.web.01,todo,
 src/app/(dashboard)/request-context.ts,lib,api,132,web_shell,web_shell.api.01,replaced,"server-only React cache of the Next dashboard layout: auth is the API's per-request auth dependency (api.auth.dependencies), the active company api.companies.active_company.get_active_company_id, settings GET /settings and /company/current read through @fortknox/client + TanStack Query (one fetch per key per page); the team-memberships and sandbox agent-profile reads go with the layout (web_shell.web.01, FOLLOWUPS)"
 src/app/(dashboard)/rules/[id]/page.tsx,page,web,8,bookkeeping,bookkeeping.web.02,done,apps/web/src/routes/_app/rules/$id.tsx
 src/app/(dashboard)/rules/page.tsx,page,web,21,bookkeeping,bookkeeping.web.02,done,apps/web/src/routes/_app/rules/index.tsx (getTranslations is useTranslations in the route component)
-src/app/(dashboard)/salary/employees/[id]/page.tsx,page,web,811,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/employees/loading.tsx,layout,web,5,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/employees/page.tsx,page,web,166,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/loading.tsx,layout,web,31,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/page.tsx,page,web,267,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,page,web,498,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/runs/[id]/loading.tsx,layout,web,14,salary,salary.web.01,todo,
-src/app/(dashboard)/salary/runs/[id]/page.tsx,page,web,1074,salary,salary.web.01,todo,
+src/app/(dashboard)/salary/employees/[id]/page.tsx,page,web,811,salary,salary.web.01,done,apps/web/src/routes/_app/salary/employees/$id.tsx
+src/app/(dashboard)/salary/employees/loading.tsx,layout,web,5,salary,salary.web.01,done,apps/web/src/routes/_app/salary/employees/index.tsx pendingComponent: ListPageSkeleton
+src/app/(dashboard)/salary/employees/page.tsx,page,web,166,salary,salary.web.01,done,apps/web/src/routes/_app/salary/employees/index.tsx
+src/app/(dashboard)/salary/loading.tsx,layout,web,31,salary,salary.web.01,done,apps/web/src/routes/_app/salary/index.tsx SalaryLoading (the route's pendingComponent)
+src/app/(dashboard)/salary/page.tsx,page,web,267,salary,salary.web.01,done,apps/web/src/routes/_app/salary/index.tsx
+src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,page,web,498,salary,salary.web.01,done,apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx
+src/app/(dashboard)/salary/runs/[id]/loading.tsx,layout,web,14,salary,salary.web.01,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx SalaryRunLoading (the route's pendingComponent)
+src/app/(dashboard)/salary/runs/[id]/page.tsx,page,web,1074,salary,salary.web.01,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx
 src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,page,web,79,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/sales-orders/[id]/page.tsx,page,web,512,invoicing,invoicing.web.03,todo,
 src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.web.03,todo,
@@ -1658,8 +1658,8 @@ src/app/layout.tsx,layout,web,243,web_shell,web_shell.web.01,done,"apps/web/src/
 src/app/llms-full.txt/route.ts,route,api,59,public_api,public_api.api.11,todo,
 src/app/llms.txt/route.ts,route,api,82,public_api,public_api.api.11,todo,
 src/app/manifest.ts,lib,api,41,web_shell,web_shell.api.01,done,services/api/src/api/web_shell/service.py build_manifest + endpoints.py GET /manifest.webmanifest (host-aware; linked from apps/web/src/routes/__root.tsx)
-src/app/payslip/[token]/loading.tsx,layout,web,20,salary,salary.web.01,todo,
-src/app/payslip/[token]/page.tsx,page,web,149,salary,salary.web.01,todo,
+src/app/payslip/[token]/loading.tsx,layout,web,20,salary,salary.web.01,done,apps/web/src/routes/payslip/$token.tsx PayslipLoading (pendingComponent and the in-flight read)
+src/app/payslip/[token]/page.tsx,page,web,149,salary,salary.web.01,done,"apps/web/src/routes/payslip/$token.tsx (the server component's service-client reads are GET /payslip/{token} in services/api/src/api/salary/document_endpoints.py, tests/salary/test_public_payslip_page_route.py)"
 src/app/sandbox/agenter/[id]/item.tsx,component,web,10,onboarding,onboarding.web.01,todo,
 src/app/sandbox/agenter/[id]/page.tsx,page,web,28,onboarding,onboarding.web.01,todo,
 src/app/sandbox/agenter/fixtures.tsx,component,web,267,onboarding,onboarding.web.01,todo,
@@ -2126,27 +2126,27 @@ src/components/reports/views/index.tsx,component,web,3898,reports,reports.web.05
 src/components/rules/RuleDetail.tsx,component,web,269,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/rules/RuleDetail.tsx (SWR is a TanStack query on /rules/{id}; apiFetch; the RuleMatch shape copied to apps/web/src/lib/rules/service.ts)
 src/components/rules/RulesList.tsx,component,web,216,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/rules/RulesList.tsx (SWR is a TanStack query on /rules with SWR's revalidate defaults; apiFetch)
 src/components/rules/rule-text.ts,component,web,39,bookkeeping,bookkeeping.web.08,done,"ported early by bookkeeping.web.02: apps/web/src/components/rules/rule-text.ts; accountLabel reads ledger's getAccountName stub (apps/web/src/lib/bookkeeping/client-account-names.ts), so a non-empty rule list lands on the page boundary until ledger.api.07 (RULINGS 14)"
-src/components/salary/AGIPanel.tsx,component,web,1418,salary,salary.web.02,todo,
-src/components/salary/AddPayslipLineDialog.tsx,component,web,249,salary,salary.web.02,todo,
-src/components/salary/EmployeeBenefitsPanel.tsx,component,web,308,salary,salary.web.02,todo,
-src/components/salary/EmployeeRecurringLinesPanel.tsx,component,web,297,salary,salary.web.02,todo,
-src/components/salary/EmployeeTaxCard.tsx,component,web,413,salary,salary.web.02,todo,
-src/components/salary/MunicipalityCombobox.tsx,component,web,204,salary,salary.web.02,todo,
-src/components/salary/NewEmployeeDialog.tsx,component,web,536,salary,salary.web.02,todo,
-src/components/salary/OpeningBalancesPanel.tsx,component,web,485,salary,salary.web.03,todo,
-src/components/salary/PaymentBankList.tsx,component,web,124,salary,salary.web.03,todo,
-src/components/salary/PaymentFilePanel.tsx,component,web,267,salary,salary.web.03,todo,
-src/components/salary/SalaryCalendar.tsx,component,web,1079,salary,salary.web.03,todo,
-src/components/salary/SalaryOverridePanel.tsx,component,web,241,salary,salary.web.03,todo,
-src/components/salary/TaxPaymentPanel.tsx,component,web,256,salary,salary.web.03,todo,
-src/components/salary/TaxTableStatus.tsx,component,web,96,salary,salary.web.03,todo,
-src/components/salary/run/RunCalculationDetails.tsx,component,web,58,salary,salary.web.03,todo,
-src/components/salary/run/RunEmployeesTable.tsx,component,web,314,salary,salary.web.03,todo,
-src/components/salary/run/RunHeader.tsx,component,web,410,salary,salary.web.03,todo,
-src/components/salary/run/RunJournalPreview.tsx,component,web,139,salary,salary.web.03,todo,
-src/components/salary/run/RunKpiCards.tsx,component,web,64,salary,salary.web.04,todo,
-src/components/salary/run/RunProgressBar.tsx,component,web,188,salary,salary.web.04,todo,
-src/components/salary/run/types.ts,component,web,29,salary,salary.web.04,todo,
+src/components/salary/AGIPanel.tsx,component,web,1418,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/AGIPanel.tsx
+src/components/salary/AddPayslipLineDialog.tsx,component,web,249,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/AddPayslipLineDialog.tsx
+src/components/salary/EmployeeBenefitsPanel.tsx,component,web,308,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/EmployeeBenefitsPanel.tsx
+src/components/salary/EmployeeRecurringLinesPanel.tsx,component,web,297,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/EmployeeRecurringLinesPanel.tsx
+src/components/salary/EmployeeTaxCard.tsx,component,web,413,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/EmployeeTaxCard.tsx
+src/components/salary/MunicipalityCombobox.tsx,component,web,204,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/MunicipalityCombobox.tsx
+src/components/salary/NewEmployeeDialog.tsx,component,web,536,salary,salary.web.02,done,ported early by salary.web.01: apps/web/src/components/salary/NewEmployeeDialog.tsx
+src/components/salary/OpeningBalancesPanel.tsx,component,web,485,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/OpeningBalancesPanel.tsx
+src/components/salary/PaymentBankList.tsx,component,web,124,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentBankList.tsx
+src/components/salary/PaymentFilePanel.tsx,component,web,267,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/PaymentFilePanel.tsx
+src/components/salary/SalaryCalendar.tsx,component,web,1079,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/SalaryCalendar.tsx
+src/components/salary/SalaryOverridePanel.tsx,component,web,241,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/SalaryOverridePanel.tsx
+src/components/salary/TaxPaymentPanel.tsx,component,web,256,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxPaymentPanel.tsx
+src/components/salary/TaxTableStatus.tsx,component,web,96,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxTableStatus.tsx; replaces tenancy's stub
+src/components/salary/run/RunCalculationDetails.tsx,component,web,58,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunCalculationDetails.tsx
+src/components/salary/run/RunEmployeesTable.tsx,component,web,314,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunEmployeesTable.tsx
+src/components/salary/run/RunHeader.tsx,component,web,410,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunHeader.tsx
+src/components/salary/run/RunJournalPreview.tsx,component,web,139,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunJournalPreview.tsx
+src/components/salary/run/RunKpiCards.tsx,component,web,64,salary,salary.web.04,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunKpiCards.tsx
+src/components/salary/run/RunProgressBar.tsx,component,web,188,salary,salary.web.04,done,ported early by salary.web.01: apps/web/src/components/salary/run/RunProgressBar.tsx
+src/components/salary/run/types.ts,component,web,29,salary,salary.web.04,done,ported early by salary.web.01: apps/web/src/components/salary/run/types.ts
 src/components/sales-orders/CreateInvoiceDialog.tsx,component,web,239,invoicing,invoicing.web.07,todo,
 src/components/sales-orders/RegisterDeliveryDialog.tsx,component,web,184,invoicing,invoicing.web.07,todo,
 src/components/sales-orders/SalesOrderForm.tsx,component,web,721,invoicing,invoicing.web.07,todo,
@@ -5547,7 +5547,7 @@ src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,done,ported early by 
 src/lib/salary/account-mapping.ts,lib,api,150,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/account_mapping.py
 src/lib/salary/agi/generate-declaration.ts,lib,api,801,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py
 src/lib/salary/agi/kontrollera-schemas.ts,lib,api,119,salary,salary.api.02,done,services/api/src/api/salary/agi/kontrollera_schemas.py
-src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*)
+src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*); also web: apps/web/src/lib/salary/agi/reporting-period.ts (salary.web.01)
 src/lib/salary/agi/xml-generator.ts,lib,api,681,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot)"
 src/lib/salary/agi-submission-state.ts,lib,api,188,salary,salary.api.02,done,services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (replaces the web_shell stub)
 src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/benefit_payments.py (parity: tests/parity/salary/resolve_taxable_benefits)
@@ -5562,7 +5562,7 @@ src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,done,ported early
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,done,ported early by salary.api.02: services/api/src/api/salary/create_run.py
 src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,done,"ported early by salary.api.01: services/api/src/api/salary/declared_avgifter.py (parity: tests/parity/salary/declared_avgifter_* for every export, and through salary_run_entry_lines)"
 src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/derive_absence_line_items.py (parity: derive_absence, sjukloneperioder)"
-src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
+src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,done,"ported early by salary.api.01: services/api/src/api/salary/deviation_period.py; also web: apps/web/src/lib/salary/deviation-period.ts (monthWindow, runDeviationWindow, hasCustomDeviationWindow)"
 src/lib/salary/employee-benefits.ts,lib,api,550,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py
 src/lib/salary/employee-commands.ts,lib,api,291,salary,salary.api.04,done,services/api/src/api/salary/employee_commands.py (no TS test file; 15 cases in test_employee_commands.py)
 src/lib/salary/employee-recurring-lines.ts,lib,api,439,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py
@@ -5578,7 +5578,7 @@ src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,done,services/api
 src/lib/salary/manual-payslip-lines.ts,lib,api,232,salary,salary.api.05,done,"web only: apps/web/src/lib/salary/manual-payslip-lines.ts (its consumers are the payslip page and AddPayslipLineDialog, salary.web); the catalogue is pinned against the server's line types by tests/salary/test_web_salary_contract.py"
 src/lib/salary/mark-paid.ts,lib,api,85,salary,salary.api.05,done,services/api/src/api/salary/mark_paid.py (re-exported from api.salary.service for the v1 verb and the MCP tool)
 src/lib/salary/medelantal.ts,lib,api,95,salary,salary.api.05,done,services/api/src/api/salary/medelantal.py (re-exported from api.salary.service for bokslut/iXBRL; parity: tests/parity/salary/{compute
-src/lib/salary/next-run-period.ts,lib,api,57,salary,salary.api.05,done,ported early by salary.api.02: services/api/src/api/salary/next_run_period.py
+src/lib/salary/next-run-period.ts,lib,api,57,salary,salary.api.05,done,ported early by salary.api.02: services/api/src/api/salary/next_run_period.py; also web: apps/web/src/lib/salary/next-run-period.ts (salary.web.01)
 src/lib/salary/one-off-tax.ts,lib,api,84,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/one_off_tax.py
 src/lib/salary/opening-balances.ts,lib,api,340,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/opening_balances.py
 src/lib/salary/payment/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,done,services/api/src/api/tests/salary/test_bank_account.py
@@ -5589,8 +5589,8 @@ src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,api,455,salary,
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,api,29,salary,salary.api.05,done,services/api/src/api/tests/salary/test_effective_net.py
 src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,api,227,salary,salary.api.05,done,services/api/src/api/tests/salary/test_payable_account_contract.py
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,api,30,salary,salary.api.05,done,apps/web/src/lib/salary/payment-format.test.ts (vitest)
-src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum)
-src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_list.py
+src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,done,"ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts)"
+src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,done,"ported early by salary.api.01: services/api/src/api/salary/payment/bank_list.py; also web: apps/web/src/lib/salary/payment/bank-list.ts (salary.web.01, the SalaryBankList type PaymentBankList reads)"
 src/lib/salary/payment/bg-lb-generator.ts,lib,api,394,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bg_lb_generator.py (parity: tests/parity/salary/bg_lb*.expected.json.gz)
 src/lib/salary/payment/build-payment-file.ts,lib,api,594,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/build_payment_file.py
 src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/effective_net.py (parity: effective_net_payout)
@@ -5616,7 +5616,7 @@ src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,sa
 src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
 src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/payslip.html (WeasyPrint) + payslips/payslip_pdf.py
 src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/run_underlag.html (WeasyPrint) + run_underlag.run_underlag_pdf_context
-src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
+src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,"ported early by salary.api.01: services/api/src/api/salary/personnummer.py; also web: apps/web/src/lib/salary/personnummer-format.ts (salary.web.01, tax-column's extractBirthDate)"
 src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/posted-run-entries.ts,lib,api,112,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/posted_run_entries.py
 src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,done,services/api/src/api/salary/rates_calendar.py
@@ -5630,17 +5630,17 @@ src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,done,ported earl
 src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,done,ported early by salary.api.01: services/api/src/api/salary/salary_entries.py (the builder pinned by tests/parity/salary/salary_run_entry_lines; createSalaryRunEntries posts through api.bookkeeping.journal_entry_batch)
 src/lib/salary/semesterberedning.ts,lib,api,651,salary,salary.api.08,done,services/api/src/api/salary/semesterberedning.py (dayValueSek ported early by salary.api.04; preview/commit year close and bookedVacationBalances here)
 src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
-src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); the web copy for EmployeeTaxCard comes with salary.web"
+src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,done,"services/api/src/api/salary/tax_column.py (parity: derive_tax_column, get_tax_column_option); also web: apps/web/src/lib/salary/tax-column.ts (salary.web.01, EmployeeTaxCard)"
 src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables_fallback.py, generated by docs/port/tools/gen_salary_tax_tables_fallback.py (parity: tax_tables_fallback, the whole table)"
 src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/tax_tables.py (parity: tax_lookup_grid, tax_lookup_rates, tax_percentage)"
 src/lib/salary/traktamente.ts,lib,api,161,salary,salary.api.10,done,"services/api/src/api/salary/traktamente.py (parity: traktamente, mileage_allowance)"
 src/lib/salary/update-run.ts,lib,api,233,salary,salary.api.10,done,"services/api/src/api/salary/update_run.py (no TS test; services/api/src/api/tests/salary/test_update_run.py, 23 cases)"
 src/lib/salary/vacation-category.ts,lib,api,198,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py
 src/lib/salary/vacation-ledger.ts,lib,api,424,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_ledger.py
-src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*)
+src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_pay_rate.py (parity: tests/parity/salary/vacation_pay_rate_*); also web: apps/web/src/lib/salary/vacation-pay-rate.ts (salary.web.01)
 src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vacation_year.py
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/vaxa_stod.py
-src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it)
+src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,done,"ported early by salary.api.01: services/api/src/api/salary/work_schedule.py (parity: tests/parity/salary/work_schedule_*; run_employees imports degree_adjusted_monthly_salary from it); also web: apps/web/src/lib/salary/work-schedule.ts (salary.web.01, SalaryCalendar)"
 src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,done,"services/api/src/api/salary/worked_days.py (commands ported early by salary.api.01; ApiWorkedDays*Schema by salary.api.10, parity: api_worked_days_schemas)"
 src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,todo,
