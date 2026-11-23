@@ -188,10 +188,25 @@ async def _download_custom_font_data_url(company_id: str, storage_path: str) -> 
     return None
   file_format = detect_invoice_font_file_format(content)
   if not file_format:
-    # The bytes are there but are no TTF/WOFF: the TS's Font.load failure, which it remembered for the process.
+    return None
+  if not _font_parses(content):
+    # The signature is a font's but the file is not: the TS's Font.load failure, which it remembered for the process.
     _invalid_custom_font_paths.add(storage_path)
     return None
   return to_invoice_font_data_url(content, file_format)
+
+
+def _font_parses(content: bytes) -> bool:
+  """Whether the font loads (react-pdf's Font.load parsed it with fontkit; fontTools is WeasyPrint's font library)."""
+  from fontTools.ttLib import TTFont
+
+  try:
+    font = TTFont(io.BytesIO(content), lazy=False)
+    font["head"]
+    font["cmap"]
+  except Exception:
+    return False
+  return True
 
 
 async def prepare_invoice_font(company: Mapping[str, Any], branding: P.InvoiceBranding) -> tuple[P.InvoiceBranding, str | None]:

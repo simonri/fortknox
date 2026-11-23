@@ -2,7 +2,8 @@
 the quote number preview format (src/lib/invoices/quote-status.ts), and the refresh-exchange-rate route's SEK twin;
 invoicing.api.02's self-billed sale draft (record_invoicing_self_billed.py) and the ROT/RUT begäran: the HUS file, the
 grön teknik claim and the customer share (record_invoicing_rot_rut_file.py); invoicing.api.03's supplier bank match
-plan, batch allocation preview and payment-row backfill planner (record_invoicing_api03.py)."""
+plan, batch allocation preview and payment-row backfill planner (record_invoicing_api03.py); invoicing.api.07's
+dröjsmålsränta (record_invoicing_api07.py)."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -20,6 +21,7 @@ from api.invoices.editor_payment_summary import build_editor_payment_summary, de
 from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
 from api.invoices.endpoints import refresh_fx_to_sek
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
+from api.invoices.late_payment_interest import calculate_late_payment_interest
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
 from api.invoices.rot_rut_file import build_rot_rut_file
@@ -371,3 +373,14 @@ def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pyte
     }
 
   assert_parity(run, parity_fixture("invoicing/editor_payment_summary.expected.json.gz"), args=lambda a: [_js_args(a[0])])
+
+
+def test_late_payment_interest(parity_fixture, assert_parity) -> None:
+  """calculateLatePaymentInterest over 3,004 seeded amounts, due and as-of dates and overrides (the doubles of a JSON
+  number arrive as Decimal, as a numeric column would); a negative amount is the throw."""
+
+  def run(case: dict[str, Any]) -> dict[str, Any]:
+    result = calculate_late_payment_interest(case["overdueAmount"], case["dueDate"], case["asOfDate"], case.get("overrideRate"))
+    return {"rate": result.rate, "amount": result.amount, "fromDate": result.from_date, "days": result.days}
+
+  assert_parity(run, parity_fixture("invoicing/late_payment_interest.expected.json.gz"))
