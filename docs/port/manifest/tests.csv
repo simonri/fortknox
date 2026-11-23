@@ -2508,7 +2508,7 @@ tests/pg/articles.pg.test.ts,pg_test,parties,9,190,done,"cases 8/9; services/api
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,todo,
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
-tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,675,todo,
+tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,675,done,"services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,25,464,done,"cases 25/25 (services/api/src/api/tests/banking/test_pg_bank_account_selection.py, 44 rows; the uncounted 'refuses %s' each is ported too; the anon row of 'denies %s writes' is not: no anonymous caller, DECISIONS banking.tests.01; the coordination cases on a scratch database)"
 tests/pg/bank-booking-context.pg.test.ts,pg_test,banking,18,279,done,"cases 18/18 (services/api/src/api/tests/banking/test_pg_bank_booking_context.py, 39 rows; the anon row of 'denies %s company locking and posting' is not ported, DECISIONS banking.tests.01; races on a scratch database)"
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,banking,20,254,done,"cases 20/20 (services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py, 36 rows; 'denies read and write access to %s' asserts no SQL function is left (the service-only grant); the 'disconnect' row of 'rejects a changed %s' is needs_stub(api.mcp.service.disconnect_bank_connection); DECISIONS banking.tests.01)"
@@ -2589,8 +2589,8 @@ tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,todo,
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,todo,
-tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,todo,
-tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,todo,
+tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,done,"services/api/src/api/tests/purchasing/test_pg_expense_claims.py; cases 9/9 (RLS reads on company_scope; the RLS write cases through the /expense-claims routes (viewer 403, company from the session; PLAN 4.1 step 4))"
+tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,done,services/api/src/api/tests/purchasing/test_pg_expense_payout_batch_rpc.py; cases 9/9 (against api.expenses.payout_batch_rpc; the retry and the concurrent pair on a scratch database with committing sessions)
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,201,done,"services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_tax_adjustments.py; cases 8/8 (read isolation via company_scope; the viewer and non-active-company INSERT policy cases go through PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner: 403 for a viewer, PERIOD_NOT_FOUND for another membership's period, save_tax_adjustments never reached)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
@@ -2610,9 +2610,9 @@ tests/pg/invoice-completion-progress.pg.test.ts,pg_test,invoicing,1,15,todo,
 tests/pg/invoice-completion-recovery.pg.test.ts,pg_test,invoicing,1,15,todo,
 tests/pg/invoice-delivery-summaries-service.pg.test.ts,pg_test,invoicing,8,306,todo,
 tests/pg/invoice-email-reply-to.pg.test.ts,pg_test,invoicing,2,35,todo,
-tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,todo,
-tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,todo,
-tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,todo,
+tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestKindHint); cases 3/3
+tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestStagedUploadStatus); cases 3/3
+tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestSharedVoucher); cases 4/4
 tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,150,todo,
 tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,invoicing,3,66,todo,
 tests/pg/invoices-journal-entry-id-backfill.pg.test.ts,pg_test,invoicing,11,332,todo,
@@ -2625,7 +2625,7 @@ tests/pg/kontantmetod-cutoff-unique.pg.test.ts,pg_test,platform,9,355,done,"serv
 tests/pg/kpi-report-aggregates-rpc.pg.test.ts,pg_test,reports,9,431,todo,
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,reports,10,341,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,reports,9,511,todo,
-tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,purchasing,27,769,todo,
+tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,purchasing,27,769,done,"services/api/src/api/tests/purchasing/test_pg_link_supplier_invoice_voucher_kontantmetod.py; cases 27/27 (against api.supplier_invoices.voucher_settlement_rpc (link, settlement side and attach, ported here); the concurrent pair on a scratch database; the grants half of the SECURITY INVOKER case as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1041,done,services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
@@ -2726,12 +2726,12 @@ tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,to
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,todo,
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
-tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,todo,
+tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,todo,
-tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,todo,
-tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,todo,
-tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,todo,
-tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,todo,
+tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_bank_entered.py; cases 10/10 (the kept clear_supplier_invoice_bank_entered trigger; the two RLS cases on company_scope)
+tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestNotPayableAccount); cases 2/9 (dropped 7: the repair_supplier_invoice_counter_items cases (function dropped, db_objects disposition drop: a Fortknox database never stored 244x rows to repair))"
+tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_overdue_cron.py; cases 13/13 (against api.supplier_invoices.jobs.update_overdue_supplier_invoices; the 20260607120000 backfill's two data UPDATEs run verbatim (its old function body is not replayed))
+tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestVatRateFraction); cases 3/3
 tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,todo,
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,

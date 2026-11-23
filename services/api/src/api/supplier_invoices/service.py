@@ -163,14 +163,35 @@ async def link_supplier_invoice_to_voucher(
   notes: str | None = None,
 ) -> dict[str, Any]:
   """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
-  p_notes)` RPC (db_objects: purchasing, python_service; SECURITY DEFINER): settle the supplier invoice against a
-  posted voucher's 244x debit and write the supplier_invoice_payments row. Returns {ok: True, invoice_status,
-  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
-  fx_voucher_number} or {ok: False, code ('LINK_SI_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
-  within the 10 % band, the residual booked as its own verifikat (underpayment 2440/3960, overpayment 7960/2440). The
-  tenant guard (20260615120000): a signed-in non-member gets LINK_SI_VOUCHER_INVOICE_NOT_FOUND; for a signed-in caller
-  the session's user, not `user_id`, is the payment row's user."""
-  raise PortStub("function:link_supplier_invoice_to_voucher")
+  p_notes)` RPC: settle the supplier invoice against a posted voucher's settlement side and write the
+  supplier_invoice_payments row (api.supplier_invoices.voucher_settlement_rpc, purchasing.tests.01)."""
+  from api.supplier_invoices.voucher_settlement_rpc import link_supplier_invoice_to_voucher as link
+
+  return await link(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes)
+
+
+async def supplier_invoice_settlement_side(session: AsyncSession, supplier_invoice_id: UUID | str, company_id: UUID | str) -> dict[str, str] | None:
+  """The `supplier_invoice_settlement_side(p_supplier_invoice_id, p_company_id)` RPC: `{settlement_side,
+  account_prefix, entry_side}`, None for an invoice the company does not have (purchasing.tests.01)."""
+  from api.supplier_invoices.voucher_settlement_rpc import supplier_invoice_settlement_side as settlement_side
+
+  return await settlement_side(session, supplier_invoice_id, company_id)
+
+
+async def attach_supplier_invoice_settlement_voucher(
+  session: AsyncSession,
+  supplier_invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+  dry_run: bool | None = False,
+) -> dict[str, Any]:
+  """The `attach_supplier_invoice_settlement_voucher(...)` RPC: attach the verifikat that paid an already settled
+  invoice as its missing supplier_invoice_payments row (purchasing.tests.01)."""
+  from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
+
+  return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)
 
 
 async def complete_bokio_supplier_invoice(
