@@ -4582,24 +4582,24 @@ src/lib/invoices/__tests__/is-editable-draft.test.ts,test,api,48,invoicing,invoi
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,api,91,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
 src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,api,331,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
 src/lib/invoices/__tests__/issue-credit-note.test.ts,test,api,219,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_issue_lib_tests.py
-src/lib/invoices/__tests__/late-payment-interest.test.ts,test,api,153,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/line-amounts.test.ts,test,api,173,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,api,731,invoicing,invoicing.api.07,todo,
+src/lib/invoices/__tests__/late-payment-interest.test.ts,test,api,153,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest
+src/lib/invoices/__tests__/line-amounts.test.ts,test,api,173,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,api,731,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_link_migrated_registration_vouchers.py
 src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,api,740,ledger,invoicing.api.13,todo,
-src/lib/invoices/__tests__/match-payment-plan.test.ts,test,api,145,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/matchable-statuses.test.ts,test,api,141,invoicing,invoicing.api.07,todo,
+src/lib/invoices/__tests__/match-payment-plan.test.ts,test,api,145,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_libs.py
+src/lib/invoices/__tests__/matchable-statuses.test.ts,test,api,141,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_libs.py
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,76,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,60,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/paid-at.test.ts,test,api,27,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/paid-events.test.ts,test,api,127,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/payment-accounts.test.ts,test,api,352,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/payment-confirmation.test.ts,test,api,32,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/payment-history-gap.test.ts,test,api,148,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/payment-qr.test.ts,test,api,339,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/payment-rows.test.ts,test,api,198,invoicing,invoicing.api.07,todo,
-src/lib/invoices/__tests__/pdf-filename.test.ts,test,api,94,invoicing,invoicing.api.07,todo,
+src/lib/invoices/__tests__/paid-at.test.ts,test,api,27,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/paid-events.test.ts,test,api,127,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/payment-accounts.test.ts,test,api,352,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/payment-confirmation.test.ts,test,api,32,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/payment-history-gap.test.ts,test,api,148,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_libs.py
+src/lib/invoices/__tests__/payment-qr.test.ts,test,api,339,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_payment_qr.py
+src/lib/invoices/__tests__/payment-rows.test.ts,test,api,198,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+src/lib/invoices/__tests__/pdf-filename.test.ts,test,api,94,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
 src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,api,173,invoicing,invoicing.api.08,todo,
-src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,api,429,invoicing,invoicing.api.07,todo,
+src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,api,429,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_pdf_render_helpers.py
 src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,api,68,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,api,82,invoicing,invoicing.api.08,todo,
 src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,api,133,invoicing,invoicing.api.08,todo,
@@ -4759,20 +4759,20 @@ src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done
 src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01)
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01)
-src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,todo,
+src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,done,services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest)
 src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/line-amounts.ts (invoicing.api.05; editor/rows.ts imports hasLineDiscount)
-src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,556,invoicing,invoicing.api.07,todo,
+src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,556,invoicing,invoicing.api.07,done,services/api/src/api/invoices/link_migrated_registration_vouchers.py
 src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,todo,
 src/lib/invoices/match-log.ts,lib,api,44,invoicing,invoicing.api.07,done,services/api/src/api/invoices/match_log.py (ported early by invoicing.api.02; service re-export)
-src/lib/invoices/match-payment-plan.ts,lib,api,133,invoicing,invoicing.api.07,todo,
-src/lib/invoices/matchable-statuses.ts,lib,api,88,invoicing,invoicing.api.07,todo,
+src/lib/invoices/match-payment-plan.ts,lib,api,133,invoicing,invoicing.api.07,done,services/api/src/api/invoices/match_payment_plan.py
+src/lib/invoices/matchable-statuses.ts,lib,api,88,invoicing,invoicing.api.07,done,services/api/src/api/invoices/matchable_statuses.py (service re-exports MATCHABLE_*/NON_ISSUED_* for banking and bookkeeping)
 src/lib/invoices/ocr-keys.ts,lib,api,93,invoicing,invoicing.api.07,done,services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs)
 src/lib/invoices/ocr-reference.ts,lib,api,40,invoicing,invoicing.api.07,done,"services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01)"
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
 src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-accounts.ts,lib,api,263,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_accounts.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01)
-src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,todo,
+src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS)
 src/lib/invoices/payment-qr.ts,lib,api,282,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_qr.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-rows.ts,lib,api,223,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_rows.py (ported early by invoicing.api.01; OCR via api.payment_files.service stub)
 src/lib/invoices/pdf/format.ts,lib,api,35,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)

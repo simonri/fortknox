@@ -1807,24 +1807,24 @@ src/lib/invoices/__tests__/is-editable-draft.test.ts,test,invoicing,7,48,done,ca
 src/lib/invoices/__tests__/issuance-custom-lines.test.ts,test,invoicing,10,91,done,cases 10/10 (test_api06_lib_tests.py)
 src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,test,invoicing,13,331,done,cases 13/13 (test_issue_lib_tests.py)
 src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,6,219,done,cases 6/6 (test_issue_lib_tests.py)
-src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,18,153,todo,
-src/lib/invoices/__tests__/line-amounts.test.ts,test,invoicing,8,173,todo,
-src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,36,731,todo,
+src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,18,153,done,cases 18/18 (late_payment_interest)
+src/lib/invoices/__tests__/line-amounts.test.ts,test,invoicing,8,173,done,cases 8/8 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,36,731,done,cases 36/36 (test_link_migrated_registration_vouchers.py)
 src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,ledger,15,740,todo,
-src/lib/invoices/__tests__/match-payment-plan.test.ts,test,invoicing,9,145,todo,
-src/lib/invoices/__tests__/matchable-statuses.test.ts,test,invoicing,17,141,todo,
+src/lib/invoices/__tests__/match-payment-plan.test.ts,test,invoicing,9,145,done,cases 9/9 (test_api07_libs.py)
+src/lib/invoices/__tests__/matchable-statuses.test.ts,test,invoicing,17,141,done,cases 17/17 (test_api07_libs.py)
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,11,76,done,cases 11/11 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,6,60,done,cases 6/6 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/paid-at.test.ts,test,invoicing,2,27,todo,
-src/lib/invoices/__tests__/paid-events.test.ts,test,invoicing,6,127,todo,
-src/lib/invoices/__tests__/payment-accounts.test.ts,test,invoicing,21,352,todo,
-src/lib/invoices/__tests__/payment-confirmation.test.ts,test,invoicing,5,32,todo,
-src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,todo,
-src/lib/invoices/__tests__/payment-qr.test.ts,test,invoicing,33,339,todo,
-src/lib/invoices/__tests__/payment-rows.test.ts,test,invoicing,16,198,todo,
-src/lib/invoices/__tests__/pdf-filename.test.ts,test,invoicing,10,94,todo,
+src/lib/invoices/__tests__/paid-at.test.ts,test,invoicing,2,27,done,cases 2/2 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/paid-events.test.ts,test,invoicing,6,127,done,cases 6/6 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/payment-accounts.test.ts,test,invoicing,21,352,done,cases 21/21 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/payment-confirmation.test.ts,test,invoicing,5,32,done,cases 5/5 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,done,cases 10/10 (test_api07_libs.py)
+src/lib/invoices/__tests__/payment-qr.test.ts,test,invoicing,33,339,done,cases 33/33 (test_payment_qr.py)
+src/lib/invoices/__tests__/payment-rows.test.ts,test,invoicing,16,198,done,cases 16/16 (test_api07_early_lib_tests.py)
+src/lib/invoices/__tests__/pdf-filename.test.ts,test,invoicing,10,94,done,cases 10/10 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/pdf-payment-area.test.ts,test,invoicing,11,173,todo,
-src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,invoicing,22,429,todo,
+src/lib/invoices/__tests__/pdf-render-helpers.test.ts,test,invoicing,22,429,done,cases 22/22 (test_pdf_render_helpers.py)
 src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,todo,
 src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,todo,
 src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,todo,

@@ -607,3 +607,40 @@ db_objects,function:redact_expired_invoice_delivery_pii,done,"services/api/src/a
 crons,SELECT public.redact_expired_invoice_delivery_pii(),replaced,"actor invoices.redact_expired_delivery_pii, CronTrigger 15 3 * * * UTC (services/api/src/api/invoices/jobs.py)"
 stubs,api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
 chunks,invoicing.api.06,done,"all 43 file rows closed; the deliveries pg suite's provider-outcome cases are needs_stub on import_export (RULINGS 14)"
+files,src/lib/invoices/late-payment-interest.ts,done,services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest)
+files,src/lib/invoices/link-migrated-registration-vouchers.ts,done,services/api/src/api/invoices/link_migrated_registration_vouchers.py
+files,src/lib/invoices/match-payment-plan.ts,done,services/api/src/api/invoices/match_payment_plan.py
+files,src/lib/invoices/matchable-statuses.ts,done,services/api/src/api/invoices/matchable_statuses.py (service re-exports MATCHABLE_*/NON_ISSUED_* for banking and bookkeeping)
+files,src/lib/invoices/payment-history-gap.ts,done,services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS)
+files,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest
+tests,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,cases 18/18 (late_payment_interest)
+files,src/lib/invoices/__tests__/line-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/line-amounts.test.ts,done,cases 8/8 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,done,services/api/src/api/tests/invoicing/test_link_migrated_registration_vouchers.py
+tests,src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,done,cases 36/36 (test_link_migrated_registration_vouchers.py)
+files,src/lib/invoices/__tests__/match-payment-plan.test.ts,done,services/api/src/api/tests/invoicing/test_api07_libs.py
+tests,src/lib/invoices/__tests__/match-payment-plan.test.ts,done,cases 9/9 (test_api07_libs.py)
+files,src/lib/invoices/__tests__/matchable-statuses.test.ts,done,services/api/src/api/tests/invoicing/test_api07_libs.py
+tests,src/lib/invoices/__tests__/matchable-statuses.test.ts,done,cases 17/17 (test_api07_libs.py)
+files,src/lib/invoices/__tests__/paid-at.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/paid-at.test.ts,done,cases 2/2 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/paid-events.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/paid-events.test.ts,done,cases 6/6 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/payment-accounts.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/payment-accounts.test.ts,done,cases 21/21 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/payment-confirmation.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/payment-confirmation.test.ts,done,cases 5/5 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/payment-history-gap.test.ts,done,services/api/src/api/tests/invoicing/test_api07_libs.py
+tests,src/lib/invoices/__tests__/payment-history-gap.test.ts,done,cases 10/10 (test_api07_libs.py)
+files,src/lib/invoices/__tests__/payment-qr.test.ts,done,services/api/src/api/tests/invoicing/test_payment_qr.py
+tests,src/lib/invoices/__tests__/payment-qr.test.ts,done,cases 33/33 (test_payment_qr.py)
+files,src/lib/invoices/__tests__/payment-rows.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/payment-rows.test.ts,done,cases 16/16 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/pdf-filename.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
+tests,src/lib/invoices/__tests__/pdf-filename.test.ts,done,cases 10/10 (test_api07_early_lib_tests.py)
+files,src/lib/invoices/__tests__/pdf-render-helpers.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_render_helpers.py
+tests,src/lib/invoices/__tests__/pdf-render-helpers.test.ts,done,cases 22/22 (test_pdf_render_helpers.py)
+stubs,api.invoices.service.MATCHABLE_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
+stubs,api.invoices.service.MATCHABLE_SUPPLIER_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
+stubs,api.invoices.service.NON_ISSUED_INVOICE_STATUSES,done,ported: services/api/src/api/invoices/matchable_statuses.py (service re-export)
+chunks,invoicing.api.07,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"

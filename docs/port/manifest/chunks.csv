@@ -126,7 +126,7 @@ invoicing.api.03,invoicing,api,3,12,2703,src/lib/invoices/apply-recurring-schedu
 invoicing.api.04,invoicing,api,3,18,3096,src/lib/invoices/build-invoice-write.ts,src/lib/invoices/duplicate-guard-history.ts,done,
 invoicing.api.05,invoicing,api,3,17,3345,src/lib/invoices/duplicate-payment-candidates.ts,src/lib/invoices/editor/voucher-preview.ts,done,
 invoicing.api.06,invoicing,api,3,21,3364,src/lib/invoices/email-recipients.ts,src/lib/invoices/issue-credit-note.ts,done,all 43 file rows closed; the deliveries pg suite's provider-outcome cases are needs_stub on import_export (RULINGS 14)
-invoicing.api.07,invoicing,api,3,19,2780,src/lib/invoices/late-payment-interest.ts,src/lib/invoices/pdf-render-helpers.ts,todo,
+invoicing.api.07,invoicing,api,3,19,2780,src/lib/invoices/late-payment-interest.ts,src/lib/invoices/pdf-render-helpers.ts,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"
 invoicing.api.08,invoicing,api,3,9,3384,src/lib/invoices/pdf-template.tsx,src/lib/invoices/peppol-bis-billing.ts,todo,
 invoicing.api.09,invoicing,api,3,10,3351,src/lib/invoices/peppol-delivery-sync.ts,src/lib/invoices/peppol-registration.ts,todo,
 invoicing.api.10,invoicing,api,3,10,3334,src/lib/invoices/peppol-send-service.ts,src/lib/invoices/recurring-schedule-service.ts,todo,
