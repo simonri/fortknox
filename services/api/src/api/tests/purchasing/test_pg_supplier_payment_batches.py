@@ -40,6 +40,7 @@ from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, r
 from api.tests.fixtures.scratch import scratch_database
 from api.transactions.payments.batch_operations import PaymentBatchOperationContext, cancel_payment_batch
 from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -418,7 +419,8 @@ class TestCreateRpc:
     batch_id = uuid4()
 
     # No user in the context: the guard is bypassed and user_id supplies the actor. The item violates payee_fields_match.
-    async with refused(session, "payee_fields_match"):
+    # No savepoint of the test's own: only the RPC's keeps the header out and the transaction usable for the counts.
+    with pytest.raises(DBAPIError, match="payee_fields_match"):
       await call_rpc(session, w.company_id, batch_id, items_payload(w.invoice_id, payee_bankgiro=None), user_id=w.user_id)
 
     assert await count_batches(session, batch_id) == 0
