@@ -9,8 +9,9 @@ Fixture (under invoicing/): late_payment_interest.expected.json.gz
 
 The dröjsmålsränta cases cover every referensränta period and its switch dates (the rate is read at the due date),
 dates before the table, overrides (0, fractions, none), whole and öre amounts up to 10^7 whose interest lands on and
-next to half an öre, due dates after, on and long before the as-of date, leap days and unparsable dates; a negative
-amount is recorded as the throw.
+next to half an öre, due dates after, on and long before the as-of date, leap days, unparsable dates, out-of-range
+days that V8 rolls into the next month (02-30, 02-31, 04-31) and ISO week dates that V8 rejects; a negative amount is
+recorded as the throw.
 """
 
 import json
@@ -64,6 +65,13 @@ def main() -> None:
     [{"overdueAmount": 10_000, "dueDate": "2025-12-15", "asOfDate": "2026-02-15"}],
     [{"overdueAmount": 10_000, "dueDate": "2024-02-29", "asOfDate": "2025-03-01"}],
   ]
+  # Days V8 rolls over into the next month, and ISO week dates it refuses, on either side of the comparison.
+  odd_days = ["2024-02-30", "2024-02-31", "2023-02-29", "2023-02-30", "2024-04-31", "2025-06-31", "2025-09-31", "2025-11-31", "2024-W01-1", "2024-W01", "2025-W52-7", "2024W011", "2024-001"]
+  near = ["2024-02-28", "2024-02-29", "2024-03-01", "2024-04-30", "2024-05-01", "2025-06-30", "2025-07-01", "2024-01-10", "2025-12-31", "2026-01-01"]
+  for odd in odd_days:
+    for other in near:
+      cases.append([{"overdueAmount": 1000, "dueDate": odd, "asOfDate": other}])
+      cases.append([{"overdueAmount": 1000, "dueDate": other, "asOfDate": odd}])
   record("src/lib/invoices/late-payment-interest.ts", "calculateLatePaymentInterest", cases, "late_payment_interest")
 
 

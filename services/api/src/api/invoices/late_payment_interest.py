@@ -15,9 +15,9 @@ the Decimal of that double (0.025 + 0.08 is 0.10500000000000001, as in the TS).
 
 import math
 from dataclasses import dataclass
-from datetime import date
 from decimal import Decimal
 
+from api.common.pdf.number_text import js_date_parse_ms
 from api.money import Number, from_double, js_round2, to_double
 
 REFERENSRANTA_HISTORY: tuple[tuple[str, float], ...] = (
@@ -76,21 +76,10 @@ class LatePaymentInterestResult:
   """Overdue days, 0 when not overdue."""
 
 
-def _parse_utc_day_ms(day: str) -> float | None:
-  """`Date.parse(`${day}T00:00:00Z`)` for a YYYY-MM-DD day; None where it would be NaN."""
-  try:
-    parsed = date.fromisoformat(day)
-  except (TypeError, ValueError):
-    return None
-  if len(day) != 10:
-    return None
-  return float((parsed - date(1970, 1, 1)).days * 86_400_000)
-
-
 def _days_between(from_day: str, to_day: str) -> int:
   """Whole days from `from_day` to `to_day` at UTC midnight; 0 when `to_day <= from_day` or either is unreadable."""
-  from_ms = _parse_utc_day_ms(from_day)
-  to_ms = _parse_utc_day_ms(to_day)
+  from_ms = js_date_parse_ms(f"{from_day}T00:00:00Z")
+  to_ms = js_date_parse_ms(f"{to_day}T00:00:00Z")
   if from_ms is None or to_ms is None:
     return 0
   diff = math.floor((to_ms - from_ms) / 86_400_000)
