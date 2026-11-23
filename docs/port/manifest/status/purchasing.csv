@@ -342,3 +342,15 @@ stubs,api.supplier_invoices.service.is_supplier_invoice_rounding_item,done,porte
 stubs,api.supplier_invoices.service.supplier_invoice_display_figures,done,ported: services/api/src/api/supplier_invoices/display_figures.py (delegated from supplier_invoices.service; over invoicing's get_display_total stub)
 stubs,web:apps/web/src/lib/expenses/payer.ts,done,ported: apps/web/src/lib/expenses/payer.ts (the whole file)
 chunks,purchasing.api.06,done,all 27 file rows closed (7 lib rows ported early by purchasing.api.01/.02; 148/148 cases); no new stubs
+files,src/app/(dashboard)/expenses/loading.tsx,done,apps/web/src/routes/_app/expenses/index.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/expenses/new/page.tsx,done,"apps/web/src/routes/_app/expenses/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web01-routes.test.ts)"
+files,src/app/(dashboard)/expenses/page.tsx,done,"apps/web/src/routes/_app/expenses/index.tsx; fetch('/api/...') via apiFetch; /salary/employees is salary's route, until it lands the claimant picker lists only the owner (the original's failed-read path)"
+files,src/app/(dashboard)/mileage/loading.tsx,done,apps/web/src/routes/_app/mileage.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/mileage/page.tsx,done,apps/web/src/routes/_app/mileage.tsx; the CSV export link fetches through openApiFile (bearer-token API on another origin)
+files,src/app/(dashboard)/purchases/page.tsx,done,apps/web/src/routes/_app/purchases.tsx (beforeLoad redirect to /supplier-invoices)
+files,src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,done,apps/web/src/components/supplier-invoices/SupplierInvoiceDetailLoading.tsx (verbatim); purchasing.web.02 sets it as the /supplier-invoices/$id route's pendingComponent with the page
+pages,src/app/(dashboard)/expenses/page.tsx,done,apps/web/src/routes/_app/expenses/index.tsx
+pages,src/app/(dashboard)/expenses/new/page.tsx,done,apps/web/src/routes/_app/expenses/new.tsx
+pages,src/app/(dashboard)/mileage/page.tsx,done,apps/web/src/routes/_app/mileage.tsx
+pages,src/app/(dashboard)/purchases/page.tsx,done,apps/web/src/routes/_app/purchases.tsx
+chunks,purchasing.web.01,done,all 7 file rows and 4 page rows closed; Accounted has no tests for these pages (0/0); 14 new vitest cases (-purchasing-web01-routes.test.ts redirects and route wiring, -purchasing-web01-pages.test.tsx page mounts); no new stubs

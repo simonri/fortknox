@@ -75,9 +75,9 @@ src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,107,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,90,workspace,workspace.web.01,todo,
 src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
-src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
-src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,todo,
-src/app/(dashboard)/expenses/page.tsx,page,web,1972,purchasing,purchasing.web.01,todo,
+src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/expenses/index.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,done,"apps/web/src/routes/_app/expenses/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web01-routes.test.ts)"
+src/app/(dashboard)/expenses/page.tsx,page,web,1972,purchasing,purchasing.web.01,done,"apps/web/src/routes/_app/expenses/index.tsx; fetch('/api/...') via apiFetch; /salary/employees is salary's route, until it lands the claimant picker lists only the owner (the original's failed-read path)"
 src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,126,integrations_core,integrations_core.web.01,done,"apps/web/src/routes/_app/extensions/$sector/$extension.tsx (registry, workspace keys and request app name from GET /extensions/catalog; notFound() thrown at render)"
 src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,60,integrations_core,integrations_core.web.01,done,apps/web/src/routes/_app/extensions/$sector/index.tsx (sector from GET /extensions/catalog)
 src/app/(dashboard)/extensions/page.tsx,page,web,54,integrations_core,integrations_core.web.01,done,apps/web/src/routes/_app/extensions/index.tsx (SECTORS from GET /extensions/catalog)
@@ -101,8 +101,8 @@ src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,todo,
 src/app/(dashboard)/kpi/page.tsx,page,web,269,reports,reports.web.01,todo,
 src/app/(dashboard)/layout.tsx,layout,web,659,web_shell,web_shell.web.01,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
 src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
-src/app/(dashboard)/mileage/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
-src/app/(dashboard)/mileage/page.tsx,page,web,817,purchasing,purchasing.web.01,todo,
+src/app/(dashboard)/mileage/loading.tsx,layout,web,5,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/mileage.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/mileage/page.tsx,page,web,817,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/mileage.tsx; the CSV export link fetches through openApiFile (bearer-token API on another origin)
 src/app/(dashboard)/onboarding/books/page.tsx,page,web,80,onboarding,onboarding.web.01,todo,
 src/app/(dashboard)/orders/loading.tsx,layout,web,5,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/orders/page.tsx,page,web,694,invoicing,invoicing.web.02,todo,
@@ -111,7 +111,7 @@ src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done
 src/app/(dashboard)/parties/page.tsx,page,web,394,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes; the refresh runs through lib/parties/refresh.ts with the same post helper)
 src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,todo,
 src/app/(dashboard)/pending/page.tsx,page,web,1334,agent,agent.web.01,todo,
-src/app/(dashboard)/purchases/page.tsx,page,web,10,purchasing,purchasing.web.01,todo,
+src/app/(dashboard)/purchases/page.tsx,page,web,10,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/purchases.tsx (beforeLoad redirect to /supplier-invoices)
 src/app/(dashboard)/quotes/loading.tsx,layout,web,1,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/quotes/page.tsx,page,web,17,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/reconciliation/loading.tsx,layout,web,5,reconciliation,reconciliation.web.01,done,apps/web/src/routes/_app/reconciliation.tsx (pendingComponent: ListPageSkeleton)
@@ -170,7 +170,7 @@ src/app/(dashboard)/skattekonto/page.tsx,page,web,1219,tax,tax.web.01,todo,
 src/app/(dashboard)/skills/[id]/page.tsx,page,web,16,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/granskning/page.tsx,page,web,11,agent,agent.web.01,todo,
 src/app/(dashboard)/skills/page.tsx,page,web,12,agent,agent.web.01,todo,
-src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,layout,web,6,purchasing,purchasing.web.01,todo,
+src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,layout,web,6,purchasing,purchasing.web.01,done,apps/web/src/components/supplier-invoices/SupplierInvoiceDetailLoading.tsx (verbatim); purchasing.web.02 sets it as the /supplier-invoices/$id route's pendingComponent with the page
 src/app/(dashboard)/supplier-invoices/[id]/page.tsx,page,web,1595,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/loading.tsx,layout,web,38,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/new/page.tsx,page,web,25,purchasing,purchasing.web.02,todo,

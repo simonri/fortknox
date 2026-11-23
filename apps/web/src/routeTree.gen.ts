@@ -17,6 +17,8 @@ import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppMileageRouteImport } from './routes/_app/mileage'
+import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
@@ -42,6 +44,8 @@ import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/i
 import { Route as AppCustomersIdRouteImport } from './routes/_app/customers/$id'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
+import { Route as AppExpensesIndexRouteImport } from './routes/_app/expenses/index'
+import { Route as AppExpensesNewRouteImport } from './routes/_app/expenses/new'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
@@ -111,6 +115,16 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMileageRoute = AppMileageRouteImport.update({
+  id: '/mileage',
+  path: '/mileage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPurchasesRoute = AppPurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReconciliationRoute = AppReconciliationRouteImport.update({
@@ -237,6 +251,16 @@ const AppDimensionsIndexRoute = AppDimensionsIndexRouteImport.update({
 const AppDimensionsTaggingRoute = AppDimensionsTaggingRouteImport.update({
   id: '/dimensions/tagging',
   path: '/dimensions/tagging',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExpensesIndexRoute = AppExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExpensesNewRoute = AppExpensesNewRouteImport.update({
+  id: '/expenses/new',
+  path: '/expenses/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
@@ -409,6 +433,8 @@ export interface FileRoutesByFullPath {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/mileage': typeof AppMileageRoute
+  '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/transactions': typeof AppTransactionsRoute
@@ -428,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/expenses/new': typeof AppExpensesNewRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -455,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/clients/': typeof AppClientsIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
+  '/expenses/': typeof AppExpensesIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
   '/parties/': typeof AppPartiesIndexRoute
   '/rules/': typeof AppRulesIndexRoute
@@ -473,6 +501,8 @@ export interface FileRoutesByTo {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/mileage': typeof AppMileageRoute
+  '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
@@ -492,6 +522,7 @@ export interface FileRoutesByTo {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/expenses/new': typeof AppExpensesNewRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -519,6 +550,7 @@ export interface FileRoutesByTo {
   '/clients': typeof AppClientsIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
+  '/expenses': typeof AppExpensesIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
   '/parties': typeof AppPartiesIndexRoute
   '/rules': typeof AppRulesIndexRoute
@@ -539,6 +571,8 @@ export interface FileRoutesById {
   '/select-company': typeof SelectCompanyRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/mileage': typeof AppMileageRoute
+  '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/transactions': typeof AppTransactionsRoute
@@ -559,6 +593,7 @@ export interface FileRoutesById {
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/_app/expenses/new': typeof AppExpensesNewRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
@@ -586,6 +621,7 @@ export interface FileRoutesById {
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
+  '/_app/expenses/': typeof AppExpensesIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
   '/_app/parties/': typeof AppPartiesIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
@@ -607,6 +643,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/mileage'
+    | '/purchases'
     | '/reconciliation'
     | '/settings'
     | '/transactions'
@@ -626,6 +664,7 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/expenses/new'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -653,6 +692,7 @@ export interface FileRouteTypes {
     | '/clients/'
     | '/customers/'
     | '/dimensions/'
+    | '/expenses/'
     | '/extensions/'
     | '/parties/'
     | '/rules/'
@@ -671,6 +711,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/mileage'
+    | '/purchases'
     | '/reconciliation'
     | '/transactions'
     | '/account/set-password'
@@ -690,6 +732,7 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/expenses/new'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -717,6 +760,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/customers'
     | '/dimensions'
+    | '/expenses'
     | '/extensions'
     | '/parties'
     | '/rules'
@@ -736,6 +780,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/_app/accounts'
     | '/_app/chart-of-accounts'
+    | '/_app/mileage'
+    | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
     | '/_app/transactions'
@@ -756,6 +802,7 @@ export interface FileRouteTypes {
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
+    | '/_app/expenses/new'
     | '/_app/rules/$id'
     | '/_app/settings/account'
     | '/_app/settings/api'
@@ -783,6 +830,7 @@ export interface FileRouteTypes {
     | '/_app/clients/'
     | '/_app/customers/'
     | '/_app/dimensions/'
+    | '/_app/expenses/'
     | '/_app/extensions/'
     | '/_app/parties/'
     | '/_app/rules/'
@@ -868,6 +916,20 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mileage': {
+      id: '/_app/mileage'
+      path: '/mileage'
+      fullPath: '/mileage'
+      preLoaderRoute: typeof AppMileageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchases': {
+      id: '/_app/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof AppPurchasesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reconciliation': {
@@ -1043,6 +1105,20 @@ declare module '@tanstack/react-router' {
       path: '/dimensions/tagging'
       fullPath: '/dimensions/tagging'
       preLoaderRoute: typeof AppDimensionsTaggingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/expenses/': {
+      id: '/_app/expenses/'
+      path: '/expenses'
+      fullPath: '/expenses/'
+      preLoaderRoute: typeof AppExpensesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/expenses/new': {
+      id: '/_app/expenses/new'
+      path: '/expenses/new'
+      fullPath: '/expenses/new'
+      preLoaderRoute: typeof AppExpensesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/extensions/': {
@@ -1316,6 +1392,8 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppMileageRoute: typeof AppMileageRoute
+  AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -1328,6 +1406,7 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
+  AppExpensesNewRoute: typeof AppExpensesNewRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
@@ -1336,6 +1415,7 @@ interface AppRouteChildren {
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
+  AppExpensesIndexRoute: typeof AppExpensesIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
@@ -1350,6 +1430,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppMileageRoute: AppMileageRoute,
+  AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppTransactionsRoute: AppTransactionsRoute,
@@ -1362,6 +1444,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
+  AppExpensesNewRoute: AppExpensesNewRoute,
   AppRulesIdRoute: AppRulesIdRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
@@ -1370,6 +1453,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDimensionsIndexRoute: AppDimensionsIndexRoute,
+  AppExpensesIndexRoute: AppExpensesIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppPartiesIndexRoute: AppPartiesIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,

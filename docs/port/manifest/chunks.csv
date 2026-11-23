@@ -147,7 +147,7 @@ purchasing.api.03,purchasing,api,3,12,3193,src/extensions/general/invoice-inbox/
 purchasing.api.04,purchasing,api,3,12,3466,src/lib/expenses/expense-claim-actions.ts,src/lib/receipt-hunt/fx.ts,done,all 23 file rows closed (142 cases); ExpensePayoutDue owner stub added for agent
 purchasing.api.05,purchasing,api,3,8,3314,src/lib/receipt-hunt/hunt.ts,src/lib/supplier-invoices/credit-note.ts,done,all 17 file rows closed (8 lib rows ported early by purchasing.api.01/.02; 99 cases); no new stubs
 purchasing.api.06,purchasing,api,3,14,2809,src/lib/supplier-invoices/credit-target.ts,src/lib/supplier-invoices/supplier-invoice-list-sort.ts,done,all 27 file rows closed (7 lib rows ported early by purchasing.api.01/.02; 148/148 cases); no new stubs
-purchasing.web.01,purchasing,web,3,7,2836,src/app/(dashboard)/expenses/loading.tsx,src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,todo,
+purchasing.web.01,purchasing,web,3,7,2836,src/app/(dashboard)/expenses/loading.tsx,src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,done,all 7 file rows and 4 page rows closed; Accounted has no tests for these pages (0/0); 14 new vitest cases (-purchasing-web01-routes.test.ts redirects and route wiring
 purchasing.web.02,purchasing,web,3,8,3250,src/app/(dashboard)/supplier-invoices/[id]/page.tsx,src/components/expenses/PayerChoiceSelect.tsx,todo,
 purchasing.web.03,purchasing,web,3,4,3439,src/components/inbox/TransactionMatchPicker.tsx,src/components/supplier-invoices/NewSupplierInvoiceForm.tsx,todo,
 purchasing.web.04,purchasing,web,3,8,1981,src/components/supplier-invoices/PaymentFileDialog.tsx,src/extensions/general/invoice-inbox/lib/email-body-underlag.tsx,todo,

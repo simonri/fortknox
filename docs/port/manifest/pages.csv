@@ -40,8 +40,8 @@ url,file,module,lines,status,notes
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,30,done,apps/web/src/routes/_app/dimensions/index.tsx
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,18,done,apps/web/src/routes/_app/dimensions/tagging.tsx
 /e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,90,todo,
-/expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,todo,
-/expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,1972,todo,
+/expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,done,apps/web/src/routes/_app/expenses/new.tsx
+/expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,1972,done,apps/web/src/routes/_app/expenses/index.tsx
 /extensions/[sector]/[extension],src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,integrations_core,126,done,apps/web/src/routes/_app/extensions/$sector/$extension.tsx
 /extensions/[sector],src/app/(dashboard)/extensions/[sector]/page.tsx,integrations_core,60,done,apps/web/src/routes/_app/extensions/$sector/index.tsx
 /extensions,src/app/(dashboard)/extensions/page.tsx,integrations_core,54,done,apps/web/src/routes/_app/extensions/index.tsx
@@ -55,13 +55,13 @@ url,file,module,lines,status,notes
 /invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,358,todo,
 /invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,702,todo,
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,269,todo,
-/mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,817,todo,
+/mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,817,done,apps/web/src/routes/_app/mileage.tsx
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,80,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,694,todo,
 /,src/app/(dashboard)/page.tsx,workspace,214,todo,
 /parties,src/app/(dashboard)/parties/page.tsx,parties,394,done,apps/web/src/routes/_app/parties/index.tsx
 /pending,src/app/(dashboard)/pending/page.tsx,agent,1334,todo,
-/purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,todo,
+/purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,done,apps/web/src/routes/_app/purchases.tsx
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,todo,
 /reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,27,done,apps/web/src/routes/_app/reconciliation.tsx (ReconciliationWorkspace over GET /reconciliation/accounts and the account routes)
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,48,todo,
