@@ -1,4 +1,4 @@
-"""Supplier invoice services. Stubs for the parts other modules need before purchasing is ported (PLAN 4.10)."""
+"""Supplier invoice services other modules call."""
 
 from typing import Any
 from uuid import UUID
@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
+from api.supplier_invoices.bokio_completion_rpc import complete_bokio_supplier_invoice as complete_bokio_supplier_invoice
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
 from api.supplier_invoices.rpc_common import RpcRaise, guard_jwt_member, session_user_id
 
@@ -192,26 +192,3 @@ async def attach_supplier_invoice_settlement_voucher(
   from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
 
   return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)
-
-
-async def complete_bokio_supplier_invoice(
-  session: AsyncSession,
-  company_id: UUID | None,
-  consent_id: UUID,
-  invoice_id: UUID | None,
-  run_id: UUID,
-  source: Any,
-  expected: dict[str, Any] | None,
-  plan: dict[str, Any],
-  dry_run: bool = True,
-) -> dict[str, Any]:
-  """The `complete_bokio_supplier_invoice(p_company_id, p_consent_id, p_invoice_id, p_run_id, p_source, p_expected,
-  p_plan, p_dry_run)` RPC (db_objects: purchasing, python_service; SECURITY DEFINER, migration
-  20260922172815_bokio_supplier_completion): complete a migrated Bokio supplier invoice's header, rows and paid date
-  from the Bokio source under the company's completion lease (api.parties.bokio_completion), writing the
-  migration_source_records provenance, a SupplierInvoiceCompleted processing_history row and a receipt in
-  bokio_supplier_completion_entries. Returns `{changed, rows, outcome, ...}`; a repeat returns the saved receipt.
-  Import mode (`plan = {"origin": "import"}`; `invoice_id` None and `source` a batch of `{invoice_id, source}`) only
-  records provenance. Refusals raise BOKIO_* (P0001), or 42501 for a non-member. Stub (PLAN 4.10), needed by
-  parties.tests.01 (tests/pg/bokio-supplier-completion)."""
-  raise PortStub("function:complete_bokio_supplier_invoice")
