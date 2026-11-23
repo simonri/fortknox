@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the cases keep the TS's literal rows on one line)
 """Port of src/lib/invoices/__tests__/invoice-matching.test.ts (53 cases): the transaction -> customer invoice matcher
 (api.invoices.invoice_matching).
 
@@ -30,6 +31,7 @@ from api.tests.banking.session_sharing_world import failing_reads
 from api.tests.invoicing.conftest import insert_customer, insert_invoice
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
 
 def make_transaction(**overrides: Any) -> dict[str, Any]:
   """tests/helpers.ts makeTransaction, the fields the matcher reads."""
@@ -386,7 +388,13 @@ class TestUnconvertedFxExclusions:
 
   async def test_still_matches_a_eur_invoice_with_a_stored_sek_conversion(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(
-      customer="Different", total=Decimal(1000), remaining_amount=Decimal(1000), status="sent", currency="EUR", total_sek=Decimal(12500), exchange_rate=Decimal("12.5")
+      customer="Different",
+      total=Decimal(1000),
+      remaining_amount=Decimal(1000),
+      status="sent",
+      currency="EUR",
+      total_sek=Decimal(12500),
+      exchange_rate=Decimal("12.5"),
     )
     result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
     assert len(result["matches"]) == 1
@@ -395,7 +403,14 @@ class TestUnconvertedFxExclusions:
 
   async def test_excludes_a_eur_invoice_with_no_sek_conversion_and_reports_it(self, session: AsyncSession, company: UUID, world: World) -> None:
     invoice_id = await world.invoice(
-      invoice_number="F-2024099", customer="Different", total=Decimal(1000), remaining_amount=Decimal(1000), status="sent", currency="EUR", total_sek=None, exchange_rate=None
+      invoice_number="F-2024099",
+      customer="Different",
+      total=Decimal(1000),
+      remaining_amount=Decimal(1000),
+      status="sent",
+      currency="EUR",
+      total_sek=None,
+      exchange_rate=None,
     )
     result = await find_invoice_match_candidates(session, company, _unrelated(amount=12500, currency="SEK"))
     assert result["matches"] == []
@@ -458,7 +473,13 @@ class TestCurrencyNormalization:
 
   async def test_falls_back_to_the_stored_exchange_rate_when_total_sek_was_never_written(self, session: AsyncSession, company: UUID, world: World) -> None:
     await world.invoice(
-      customer="Different", total=Decimal(1000), remaining_amount=Decimal(1000), status="sent", currency="EUR", total_sek=Decimal(0), exchange_rate=Decimal("11.5")
+      customer="Different",
+      total=Decimal(1000),
+      remaining_amount=Decimal(1000),
+      status="sent",
+      currency="EUR",
+      total_sek=Decimal(0),
+      exchange_rate=Decimal("11.5"),
     )
     result = await find_invoice_match_candidates(session, company, _unrelated(amount=11500, currency="SEK"))
     assert len(result["matches"]) == 1

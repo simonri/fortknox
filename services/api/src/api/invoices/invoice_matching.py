@@ -171,8 +171,7 @@ def _is_unconverted_foreign_invoice(invoice: Mapping[str, Any], transaction: Map
   return (
     normalize_currency_code(transaction.get("currency")) == "SEK"
     and invoice_currency != "SEK"
-    and invoice_amount_sek(_remaining_or_total(invoice), invoice_currency, invoice.get("total"), invoice.get("total_sek"), invoice.get("exchange_rate"))
-    is None
+    and invoice_amount_sek(_remaining_or_total(invoice), invoice_currency, invoice.get("total"), invoice.get("total_sek"), invoice.get("exchange_rate")) is None
   )
 
 

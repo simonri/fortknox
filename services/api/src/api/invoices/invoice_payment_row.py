@@ -19,7 +19,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_code, pg_error_message
-from api.money import round_ore, to_double
+from api.money import from_double, round_ore, to_double
 
 log = structlog.get_logger("invoice-payment-row")
 
@@ -33,6 +33,9 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
   invoice = params["invoice"]
   amount = _applied_payment_amount(invoice, params["newPaidAmount"])
   exchange_rate = params["exchangeRate"] if "exchangeRate" in params else invoice.get("exchange_rate")
+  if isinstance(exchange_rate, float):
+    # The JSON number PostgREST wrote (10.45), not the double's binary expansion.
+    exchange_rate = from_double(exchange_rate)
   try:
     async with session.begin_nested():
       row_id = (

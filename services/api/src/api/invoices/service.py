@@ -43,6 +43,7 @@ class InvoiceVatOverride(TypedDict):
   vat_treatment: InvoiceVatTreatmentOverride | None
   delivery_country: str | None
 
+
 # src/lib/invoices/rot-rut-rules.ts (stubs: values copied verbatim)
 type DeductionType = Literal["rot", "rut", "gron_teknik"]
 DEDUCTION_TYPES: tuple[DeductionType, ...] = get_args(DeductionType.__value__)
