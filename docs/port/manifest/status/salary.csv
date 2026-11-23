@@ -432,3 +432,9 @@ tests,src/lib/salary/__tests__/work-schedule.test.ts,done,cases 15/15 (test_work
 tests,src/lib/salary/__tests__/worked-days.test.ts,done,"cases 35/35 (test_worked_days.py; real rows and the database's own refusals)"
 tests,src/lib/salary/__tests__/ytd.test.ts,done,"cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)"
 chunks,salary.api.10,done,"all 23 rows closed: tax-tables, vacation-category, vacation-ledger, vacation-pay-rate, vacation-year, vaxa-stod, work-schedule, ytd ported early by salary.api.01; traktamente, update-run and the worked-days v1 schemas here; 12 test files (2 ported early), 149/149 cases here (1 needs_stub); parity: traktamente, mileage_allowance, api_worked_days_schemas"
+files,scripts/import-tax-tables.ts,done,"services/api/src/api/cli/salary.py (api.cli salary import-tax-tables; input committed as docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt, reproduces api/salary/tax_tables_fallback.py row for row)"
+files,scripts/salary/recalculate-draft-run.ts,done,"services/api/src/api/cli/salary.py (api.cli salary recalculate-draft-run over api.salary.recalculate_draft_run and run_calculation; --env replaces .env.local)"
+files,scripts/__tests__/import-tax-tables.test.ts,done,services/api/src/api/tests/salary/test_salary_scripts.py (TestParseLine)
+tests,scripts/__tests__/import-tax-tables.test.ts,done,"cases 5/5 (test_salary_scripts.py TestParseLine; 32 more cases pin the import against the committed TXT and drive recalculate-draft-run on the migrated database)"
+files,scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,done,"copied verbatim to docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt (import-tax-tables input)"
+chunks,salary.script.01,done,"all 3 file rows closed (2 scripts as api.cli salary commands, the parseLine test 5/5); the SKV 434 TXT committed as the import's input"

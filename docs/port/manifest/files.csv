@@ -5995,7 +5995,7 @@ scripts/__tests__/docker-next-runtime.test.ts,test,api,241,tooling,bookkeeping.s
 scripts/__tests__/docker-publish-cache.test.ts,test,api,44,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/generate-crontabs.test.ts,test,api,264,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-skill-bodies.test.ts,test,api,101,tooling,agent.script.01,replaced,
-scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,replaced,
+scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,done,services/api/src/api/tests/salary/test_salary_scripts.py (TestParseLine)
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/skills-admin.test.ts,test,api,78,tooling,agent.script.01,replaced,
 scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
@@ -6034,7 +6034,7 @@ scripts/checks/table-without-grant.mjs,script,script,541,tooling,,replaced,
 scripts/checks/typecheck-baseline.json,script,script,84,tooling,,replaced,
 scripts/checks/ui-uniformity.mjs,script,script,320,tooling,,replaced,
 scripts/create-extension.ts,script,script,346,tooling,,replaced,
-scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,replaced,
+scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,done,copied verbatim to docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt (import-tax-tables input)
 scripts/export-docs-to-website.mts,script,script,144,public_api,public_api.script.01,todo,
 scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,todo,
 scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
@@ -6043,7 +6043,7 @@ scripts/generate-extension-registry.ts,script,script,295,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,267,agent,agent.script.01,todo,
 scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking heal-twin-cash-accounts --env <file> ...`, same flags and checks) over api.cash_accounts.heal_twins; tests api/tests/banking/test_banking_scripts.py (the --inspect-history case needs_stub reports' report_historical_cash_twin_repairs)"
-scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,todo,
+scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,done,"services/api/src/api/cli/salary.py (api.cli salary import-tax-tables; input committed as docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt, reproduces api/salary/tax_tables_fallback.py row for row)"
 scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
 scripts/issue-connector-key.ts,script,script,147,mcp,mcp.script.01,todo,
 scripts/lib/atom-discovery.ts,script,script,434,tooling,,replaced,
@@ -6080,7 +6080,7 @@ scripts/repair-result-appropriation.ts,script,script,276,closing,closing.script.
 scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking repair-stranded-categorized-transactions`, same flags) over api.transactions.stranded_repair; tests api/tests/banking/test_banking_scripts.py"
 scripts/repair-substring-reference-auto-links.sql,script,script,61,tooling,,replaced,
 scripts/repair-svea-mirror-card-accounts.sql,script,script,123,banking,banking.script.01,dropped,"one-shot repair of Svea mirror card accounts stored enabled by pre-#2577 code; Fortknox starts fresh (PLAN 1 Data) and the ported callback, pickers and selection save keep them off (DECISIONS 2026-11-19)"
-scripts/salary/recalculate-draft-run.ts,script,script,323,salary,salary.script.01,todo,
+scripts/salary/recalculate-draft-run.ts,script,script,323,salary,salary.script.01,done,services/api/src/api/cli/salary.py (api.cli salary recalculate-draft-run over api.salary.recalculate_draft_run and run_calculation; --env replaces .env.local)
 scripts/scb/discover.ts,script,script,44,company_lookup,company_lookup.script.01,todo,
 scripts/seed-agent-atom-registry.ts,script,script,99,agent,agent.script.01,todo,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,api,223,tooling,tooling.tests,replaced,

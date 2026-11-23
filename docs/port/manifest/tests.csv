@@ -2463,7 +2463,7 @@ scripts/__tests__/docker-next-runtime.test.ts,test,tooling,9,241,replaced,
 scripts/__tests__/docker-publish-cache.test.ts,test,tooling,2,44,replaced,
 scripts/__tests__/generate-crontabs.test.ts,test,tooling,17,264,replaced,
 scripts/__tests__/generate-skill-bodies.test.ts,test,tooling,7,101,replaced,
-scripts/__tests__/import-tax-tables.test.ts,test,tooling,5,40,replaced,
+scripts/__tests__/import-tax-tables.test.ts,test,tooling,5,40,done,cases 5/5 (test_salary_scripts.py TestParseLine; 32 more cases pin the import against the committed TXT and drive recalculate-draft-run on the migrated database)
 scripts/__tests__/log-percentiles.test.ts,test,tooling,10,123,replaced,
 scripts/__tests__/skills-admin.test.ts,test,tooling,6,78,replaced,
 scripts/__tests__/year-end-undo-gate.test.ts,test,tooling,10,135,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
