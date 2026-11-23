@@ -9,6 +9,9 @@ service) raises, so the worker records the failure, where the route answered INV
 The recurring invoice job replaces GET/POST /api/invoices/recurring/cron: hourly at the top of the hour (UTC), as
 vercel.json ran it. Each schedule is worked in its own sessions, one per write the route made over PostgREST, so a
 claim commits before the spawn and a failed spawn can release it.
+
+The delivery PII redaction job replaces Accounted's pg_cron job `SELECT public.redact_expired_invoice_delivery_pii()`
+(daily 03:15 UTC; invoicing.api.06).
 """
 
 from collections.abc import AsyncIterator
@@ -26,6 +29,7 @@ from api.common.cron_context import CronContext, CronFailure, CronItemContext, w
 from api.common.db import DBContext, set_session_context
 from api.invoices import recurring_schedule_service, reminders_enabled
 from api.invoices import service as invoices_service
+from api.invoices.delivery_evidence import redact_expired_invoice_delivery_pii
 from api.invoices.insert_row import update_returning
 from api.invoices.recurring_placeholders import advance_period_start
 from api.invoices.recurring_run_date import get_stockholm_date_hour
@@ -273,3 +277,22 @@ async def run_recurring_invoices(ctx: CronContext) -> RecurringRunSummary:
 @actor(actor_name="invoices.recurring", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 * * * *"))
 async def invoices_recurring() -> None:
   await run_recurring_invoices()
+
+
+# ── pg_cron: redact_expired_invoice_delivery_pii ─────────────────────────────────────────────────────────────────
+
+
+@with_cron_context("cron.invoice_delivery_pii_redaction")
+async def run_invoice_delivery_pii_redaction(ctx: CronContext) -> int:
+  """The pg_cron job `SELECT public.redact_expired_invoice_delivery_pii()` (daily 03:15 UTC): one statement over every
+  company's expired deliveries, as the definer function ran it."""
+  async with AsyncSessionMaker() as session:
+    redacted = await redact_expired_invoice_delivery_pii(session)
+    await session.commit()
+  ctx.log.info("invoice delivery pii redaction summary", redacted=redacted)
+  return redacted
+
+
+@actor(actor_name="invoices.redact_expired_delivery_pii", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("15 3 * * *"))
+async def invoices_redact_expired_delivery_pii() -> None:
+  await run_invoice_delivery_pii_redaction()

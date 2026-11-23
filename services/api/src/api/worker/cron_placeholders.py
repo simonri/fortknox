@@ -84,13 +84,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/arkiv/lint/cron", "10 5 * * *", "arkiv", "arkiv.lint"),
   _route("/api/community/sync/cron", "23 * * * *", "agent", "agent.community_sync"),
   CronPlaceholder(
-    "SELECT public.redact_expired_invoice_delivery_pii()",
-    "15 3 * * *",
-    "invoicing",
-    "invoices.redact_expired_delivery_pii",
-    "supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii",
-  ),
-  CronPlaceholder(
     "SELECT public.update_overdue_supplier_invoices()",
     "0 6 * * *",
     "purchasing",

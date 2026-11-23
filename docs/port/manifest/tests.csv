@@ -1786,7 +1786,7 @@ src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,348,done,cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1)
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,17,260,done,cases 17/17 (test_api06_lib_tests.py)
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
-src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,27,1217,todo,"cases 0/27: see the files row (provider-outcome RPCs are import_export's, the evidence export and PII redaction RPCs are still to port)"
+src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,27,1217,done,cases 27/27 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status)
 src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,11,333,done,cases 11/11 (test_invoice_deliveries_lib.py)
 src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,invoicing,3,29,todo,
 src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,6,43,done,cases 6/6 (invoice-list-row-tone.test.ts)

@@ -1,6 +1,7 @@
 """SIE services. Stubs for the parts other modules need before import_export ports src/lib/import (PLAN 4.10)."""
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -192,3 +193,32 @@ def allocate_ledgers(
   """src/lib/onboarding-books/ledger.ts allocateLedgers: uid -> the ledger the onboarding preview proposes for each
   ticked bank account, on the server's slot rule. Stub (PLAN 4.10), needed by banking.api.06."""
   raise PortStub("src/lib/onboarding-books/ledger.ts:allocateLedgers")
+
+
+async def apply_invoice_delivery_provider_status(
+  session: AsyncSession, provider: str, provider_message_id: str, status: str, occurred_at: datetime | None, detail: str | None
+) -> UUID | None:
+  """The `apply_invoice_delivery_provider_status(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail)`
+  RPC (db_objects: import_export, python_service; 20260724160000): record a provider outcome (delivered, delayed,
+  bounced, complained, ...) on the sent email delivery with that provider message id, never downgrading an observed
+  failure on a late or repeated report (invoice_delivery_provider_status_rank). None when no tracked delivery matches;
+  an unsupported status is refused ('unsupported invoice delivery provider status'). Server path only. Stub (PLAN
+  4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
+  raise PortStub("function:apply_invoice_delivery_provider_status")
+
+
+async def apply_invoice_delivery_provider_event(
+  session: AsyncSession,
+  provider: str,
+  provider_message_id: str,
+  status: str,
+  occurred_at: datetime | None,
+  detail: str | None,
+  recipient_addresses: list[str] | None,
+) -> UUID | None:
+  """The `apply_invoice_delivery_provider_event(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail,
+  p_recipient_addresses)` RPC (db_objects: import_export, python_service; 20260803224000), called by the email
+  provider webhook: apply_invoice_delivery_provider_status, then the same outcome on each matching To/CC position
+  (`to:<n>`/`cc:<n>` in provider_recipient_statuses, lower(btrim()) address match), never downgrading one; BCC and
+  unknown addresses are ignored. Stub (PLAN 4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
+  raise PortStub("function:apply_invoice_delivery_provider_event")

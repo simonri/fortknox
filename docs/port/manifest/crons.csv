@@ -42,5 +42,5 @@ path,schedule,module,source,status,notes
 /api/arkiv/derive/cron,40 4 * * *,arkiv,vercel,todo,
 /api/arkiv/lint/cron,10 5 * * *,arkiv,vercel,todo,
 /api/community/sync/cron,23 * * * *,agent,vercel,todo,
-SELECT public.redact_expired_invoice_delivery_pii(),15 3 * * *,invoicing,pg_cron,todo,
+SELECT public.redact_expired_invoice_delivery_pii(),15 3 * * *,invoicing,pg_cron,replaced,"actor invoices.redact_expired_delivery_pii, CronTrigger 15 3 * * * UTC (services/api/src/api/invoices/jobs.py)"
 SELECT public.update_overdue_supplier_invoices(),0 6 * * *,purchasing,pg_cron,todo,

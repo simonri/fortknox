@@ -468,7 +468,7 @@ api.worker.cron_placeholders.documents_jobs,documents,events.api.01,src/app/api/
 api.worker.cron_placeholders.arkiv_derive,arkiv,events.api.01,src/app/api/arkiv/derive/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/lint/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii,todo,
+api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
 api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
@@ -564,6 +564,8 @@ api.invoices.service.process_overdue_reminders,invoicing,invoicing.api.02,src/li
 api.onboarding.service.is_sandbox_company,onboarding,invoicing.api.02,"src/lib/sandbox/guard.ts:isSandboxCompany (the recurring run route and the invoices.recurring actor, and execute_recurring_schedule's email chokepoint)",todo,
 api.supplier_invoices.service.attach_supplier_invoice_settlement_voucher,purchasing,invoicing.api.03,function:attach_supplier_invoice_settlement_voucher (lib/invoices/attach-settlement-voucher.ts attachSupplierInvoiceSettlementVoucher),todo,
 api.supplier_invoices.service.supplier_invoice_settlement_side,purchasing,invoicing.api.04,function:supplier_invoice_settlement_side (lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide),todo,
+api.sie.service.apply_invoice_delivery_provider_status,import_export,invoicing.api.06,"function:apply_invoice_delivery_provider_status (RPC, db_objects import_export/python_service; invoice-deliveries.pg provider-outcome cases, needs_stub)",todo,
+api.sie.service.apply_invoice_delivery_provider_event,import_export,invoicing.api.06,"function:apply_invoice_delivery_provider_event (RPC, db_objects import_export/python_service; the email delivery webhook; invoice-deliveries.pg provider-outcome cases, needs_stub)",todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
