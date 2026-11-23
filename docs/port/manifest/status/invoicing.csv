@@ -118,7 +118,7 @@ files,src/app/api/invoices/[id]/__tests__/patch.test.ts,done,services/api/src/ap
 routes,src/app/api/invoices/[id]/route.ts,done,PATCH /invoices/{invoice_id}; DELETE /invoices/{invoice_id} (emits invoice.draft_deleted)
 tests,src/app/api/invoices/[id]/__tests__/route.test.ts,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)
 tests,src/app/api/invoices/[id]/__tests__/patch.test.ts,done,cases 14/14 (test_invoice_id_route.py TestPatch; the narrowed VAT rates are patched as the TS mocked them)
-files,src/lib/invoices/build-invoice-write.ts,done,services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01)
+files,src/lib/invoices/build-invoice-write.ts,done,"services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01); parity fixture invoicing/build_invoice_write.expected.json.gz (record_invoicing_build_invoice_write.py, invoicing.api.04)"
 files,src/lib/invoices/posting-account.ts,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 files,src/lib/invoices/invoice-payee.ts,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
 files,src/lib/invoices/is-editable-draft.ts,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)

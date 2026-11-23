@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.invoices import self_billed_sale
+from api.invoices import build_invoice_write, self_billed_sale
 from api.invoices.apply_supplier_payment import plan_supplier_bank_match
 from api.invoices.backfill_invoice_payment_rows import plan_invoice_payment_backfill, settlement_sek_from_lines
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
@@ -22,6 +22,7 @@ from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
 from api.invoices.rot_rut_file import build_rot_rut_file
 from api.money import from_double
+from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
 
 
@@ -132,6 +133,105 @@ def test_self_billed_sale_draft(parity_fixture, assert_parity, monkeypatch: pyte
     return {"result": _wire(result), "rateAskedFor": state["asked_for"]}
 
   assert_parity(run, parity_fixture("invoicing/self_billed_sale_draft.expected.json.gz"))
+
+
+class _BuildWriteSession:
+  """What build_invoice_write_data reads, from the case's world: the company_settings row, the active class 1-3
+  accounts and the company's articles."""
+
+  def __init__(self, world: dict[str, Any]) -> None:
+    self.world = world
+
+  @asynccontextmanager
+  async def _nested(self) -> AsyncIterator[None]:
+    yield
+
+  def begin_nested(self) -> Any:
+    return self._nested()
+
+  async def execute(self, statement: Any, params: dict[str, Any]) -> Any:
+    sql = str(statement)
+    settings = self.world["settings"]
+
+    class _Result:
+      def __init__(self, scalar: Any = None, rows: list[Any] | None = None) -> None:
+        self._scalar, self._rows = scalar, rows or []
+
+      def scalar_one_or_none(self) -> Any:
+        return self._scalar
+
+      def scalars(self) -> list[Any]:
+        return self._rows
+
+    if "FROM company_settings" in sql:
+      column = "vat_registered" if "SELECT vat_registered" in sql else "accounting_method"
+      return _Result(scalar=None if settings is None else settings.get(column))
+    if "FROM chart_of_accounts" in sql:
+      return _Result(rows=[a for a in params["a"] if a in self.world["accounts"]])
+    if "FROM articles" in sql:
+      return _Result(rows=[a for a in params["ids"] if a in self.world["articles"]])
+    raise AssertionError(f"unexpected read: {sql}")
+
+
+def _floats(value: Any) -> Any:
+  # The recorded inputs are JS numbers: doubles, as the validated request body hands them over.
+  if isinstance(value, Decimal):
+    return float(value)
+  if isinstance(value, dict):
+    return {k: _floats(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_floats(v) for v in value]
+  return value
+
+
+def test_build_invoice_write(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """buildInvoiceWriteData over 4,000 seeded writes (record_invoicing_build_invoice_write.py): every document type,
+  customer type and VAT override, momsregistrerad or not, mixed and refused rates, sub-öre lines and discounts, text
+  rows, account and article overrides, periodisering, ROT / RUT / grön teknik with every personnummer source, SEK and
+  foreign currencies through convertToSEK: the invoice row, the item rows and the warnings, or the same refusal. A
+  freshly encrypted personnummer is compared as its plaintext. The vat and salary helpers are owner stubs, run as their
+  TS behavior while they are."""
+  install_owner_fakes(monkeypatch)
+  state: dict[str, Any] = {}
+
+  async def fetch_exchange_rate(_currency: str, day: str, _session: Any) -> Any:
+    state["asked_for"] = f"{day}T00:00:00.000Z"
+    return state["rate"]
+
+  monkeypatch.setattr(build_invoice_write.riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
+
+  def run(world: Any, rate: Any, params: dict[str, Any]) -> dict[str, Any]:
+    state.update(rate=rate, asked_for=None)
+    params = _floats(params)
+    existing = params.get("existingPersonnummer")
+    loop = asyncio.new_event_loop()
+    try:
+      built = loop.run_until_complete(
+        build_invoice_write.build_invoice_write_data(
+          _BuildWriteSession(world),  # type: ignore[arg-type]
+          company_id="company",
+          customer=params["customer"],
+          document_type=params["documentType"],
+          input_=params["input"],
+          existing_personnummer=existing,
+          existing_vat_override=params.get("existingVatOverride"),
+        )
+      )
+    finally:
+      loop.close()
+    if not built.ok:
+      result: dict[str, Any] = {"ok": False, "code": built.code}
+      if built.details is not None:
+        result["details"] = built.details
+    else:
+      fields = dict(built.invoice_fields)
+      encrypted = fields["deduction_personnummer_encrypted"]
+      if encrypted and encrypted != (existing or {}).get("encrypted"):
+        fields["deduction_personnummer_encrypted"] = f"ENC({salary_service.decrypt_personnummer(encrypted)})"
+      result = {"ok": True, "invoiceFields": fields, "items": built.items, "warnings": built.warnings}
+    return {"result": _wire(result), "rateAskedFor": state["asked_for"]}
+
+  assert_parity(run, parity_fixture("invoicing/build_invoice_write.expected.json.gz"))
 
 
 def test_rot_rut_file(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
