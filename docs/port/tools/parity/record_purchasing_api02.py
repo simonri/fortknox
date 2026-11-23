@@ -150,6 +150,37 @@ def eml_cases() -> list[bytes]:
     b"From: a@b.se\nSubject: lf only\nContent-Type: multipart/mixed; boundary=QQ\n\n--QQ\nContent-Type: text/plain\n\nlf body\nrad 2\n--QQ\n"
     + b"Content-Type: message/rfc822\n\nFrom: x@y.se\nSubject: inner\n\ninner\n--QQ--\n",
     H + b"Content-Type: text/html\r\n\r\n<div>emoji \xf0\x9f\x98\x80 <b>fet</b></div><ol><li>ett</li><li>tv\xc3\xa5</li></ol>\r\n",
+    # iso-8859-1 and latin1 are windows-1252 to iconv-lite, in the body and in encoded-words.
+    b"From: =?iso-8859-1?Q?=80uro?= <e@x.se>\r\nSubject: =?iso-8859-1?Q?=80_=E5?=\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\nx \x80\x96 \xe5\r\n",
+    b"From: =?latin1?Q?=80?= <e@x.se>\r\nSubject: =?LATIN1?B?gOU=?=\r\nContent-Type: text/plain; charset=latin1\r\n\r\n\x80 \x9f\r\n",
+    b"From: a@b.se\r\nSubject: x\r\nContent-Type: text/plain; charset=ISO_8859-1\r\n\r\n\x80\x85 \xff\r\n",
+    # Comments as display names, and a malformed address.
+    b"From: asa@x.se (Asa X)\r\nSubject: x\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
+    b"From: e@x.se (Kund, AB)\r\nTo: k@x.se (Kalle)\r\nSubject: x\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
+    b'From: "Name" <bad@>\r\nSubject: x\r\nContent-Type: text/plain\r\n\r\nhej\r\n',
+    b"From: Kalle Anka <k@x.se> (kommentar)\r\nTo: (bara kommentar) k@x.se, <>\r\nSubject: x\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
+    b"From: bare name only\r\nSubject: x\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
+    # A delivery report keeps its delivery-status part's text.
+    _mixed(
+      b"Content-Type: text/plain\r\n\r\nbounce",
+      b"Content-Type: message/delivery-status\r\n\r\nReporting-MTA: dns; x\r\n\r\nFinal-Recipient: rfc822; a@b",
+      kind=b"report; report-type=delivery-status",
+    ),
+    # Only base64 and quoted-printable are decoded: uuencode passes through.
+    _mixed(
+      b"Content-Type: text/plain\r\n\r\nbody",
+      b"Content-Type: application/octet-stream; name=a.bin\r\nContent-Disposition: attachment; filename=a.bin\r\n"
+      + b"Content-Transfer-Encoding: x-uuencode\r\n\r\nbegin 644 a.bin\r\n#86)C\r\n`\r\nend",
+    ),
+    # A Content-Type the stdlib cannot parse is kept as written.
+    _mixed(
+      b"Content-Type: text/plain\r\n\r\nbody",
+      b"Content-Type: pdf\r\nContent-Disposition: attachment; filename=a.pdf\r\n\r\n%PDF",
+      b"Content-Type: Application/PDF; name=b.pdf\r\nContent-Disposition: attachment; filename=b.pdf\r\n\r\n%PDF",
+    ),
+    # A Message-Id with two ids is kept whole.
+    b"From: a@b.se\r\nSubject: x\r\nMessage-Id: <a@x> <b@y>\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
+    b"From: a@b.se\r\nSubject: x\r\nMessage-Id: plain@id\r\nMessage-ID: <last@id>\r\nContent-Type: text/plain\r\n\r\nhej\r\n",
     _mixed(b"Content-Type: text/html\r\n\r\n<p>first html</p>", b"Content-Type: text/html\r\n\r\n<p>second html</p>"),
     # A body-only forwarded receipt with a signature logo next to it.
     _mixed(

@@ -46,8 +46,28 @@ const regexSource = regexLine
   .replace(/^var regexEncodeNonAscii = \//, "")
   .replace(/\/g;$/, "");
 
+const charsets = require(resolve(dirname(libmimePath), "charsets.js"));
+const iconv = require(createRequire(libmimePath).resolve("iconv-lite"));
+const canonical = (name) => `${name}`.toLowerCase().replace(/[^0-9a-z]/g, "");
+const labels = new Set(
+  Object.values(charsets).filter((v) => typeof v === "string" && v),
+);
+for (let n = 1; n <= 16; n++) labels.add(`iso-8859-${n}`);
+for (let n = 1250; n <= 1258; n++) labels.add(`windows-${n}`);
+for (const name of ["koi8-r", "koi8-u", "macintosh", "ibm866", "windows-874"])
+  labels.add(name);
+const allBytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+const sbcs = {};
+for (const label of [...labels].sort()) {
+  const name = libmime.normalizeCharset(label);
+  if (!iconv.encodingExists(name)) continue;
+  const codec = iconv.getCodec(name);
+  if (!codec.decodeBuf) continue; // only single-byte codecs carry a decode table
+  sbcs[canonical(name)] = iconv.decode(allBytes, name);
+}
+
 const py = (s) => JSON.stringify(s);
-const versions = ["libmime", "he"]
+const versions = ["libmime", "he", "iconv-lite"]
   .map((name) => `${name} ${require(`${name}/package.json`).version}`)
   .join(", ");
 const lines = [
@@ -69,6 +89,22 @@ const lines = [
   "",
   "# The JS regex source, over UTF-16 code units (astral entries are surrogate pairs).",
   `HE_ENCODE_NON_ASCII = ${py(regexSource)}  # noqa: E501`,
+  "",
+  "# libmime's charsets.js: the table normalizeCharset looks a lowercased label up in.",
+  "LIBMIME_CHARSETS: dict[str, str] = {",
+  ...Object.entries(charsets)
+    .filter(([, v]) => typeof v === "string" && v)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `  ${py(k)}: ${py(v)},`),
+  "}",
+  "",
+  "# iconv-lite's single-byte codecs, keyed by iconv-lite's canonical name (lowercase, alphanumerics only), for every",
+  "# charset normalizeCharset can answer: the 256 characters bytes 0x00-0xff decode to.",
+  "ICONV_SBCS: dict[str, str] = {",
+  ...Object.entries(sbcs)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `  ${py(k)}: ${py(v)},  # noqa: E501`),
+  "}",
   "# fmt: on",
   "",
 ];
