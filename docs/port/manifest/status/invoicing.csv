@@ -498,7 +498,6 @@ stubs,api.invoices.service.get_contrast_ratio,done,ported: services/api/src/api/
 stubs,api.invoices.service.clear_settled_batch_allocation_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service delegates)
 chunks,invoicing.api.04,done,
 files,src/lib/invoices/supplier-settlement-side.ts,done,ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
-files,src/lib/invoices/supplier-voucher-matching.ts,todo,findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04 (services/api/src/api/invoices/supplier_voucher_matching.py; Fortknox cases in test_supplier_voucher_matching_early.py); validateVoucherForSupplierInvoiceLink and the tests remain for invoicing.api.13
 files,src/lib/invoices/duplicate-payment-detection.ts,done,services/api/src/api/invoices/duplicate_payment_detection.py (the three service stubs delegate to it)
 files,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py; cases 27/27 (the recorded builder calls read as the SQL and bound values the sweeps sent)
 tests,src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,done,cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent)
@@ -716,13 +715,11 @@ files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,services/ap
 files,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py
 files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py
 files,src/app/api/invoices/[id]/peppol/send/route.ts,done,services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
-files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,todo,"todo: services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10), 38/39; the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
 routes,src/app/api/invoices/[id]/peppol/send/route.ts,done,POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,"cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)"
 tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,cases 7/7 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,cases 11/11 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,"cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
-tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,todo,"cases 38/39 (test_peppol_send_route.py; real rows, the lifecycle RPC echoed as peppol's stub; plus 1 port-only savepoint case); todo: the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
 stubs,api.invoices.service.peppol_access_request_schema,done,ported: services/api/src/api/invoices/peppol_settings_service.py PeppolAccessRequestSchema (service delegate)
 stubs,api.invoices.service.request_peppol_access_for_company,done,ported: services/api/src/api/invoices/peppol_settings_service.py request_peppol_access_for_company (service delegate)
 stubs,api.invoices.service.get_peppol_registration_status,done,ported: services/api/src/api/invoices/peppol_settings_service.py get_peppol_registration_status (service delegate)
@@ -802,3 +799,37 @@ stubs,api.invoices.service.HUS_DEDUCTION_TYPES,done,"ported: owner values in ser
 stubs,api.invoices.service.ARTICLE_HOUSEWORK_TYPE_VALUES,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
 stubs,api.invoices.service.DEDUCTION_LINE_ERRORS,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
 stubs,api.invoices.service.DEDUCTION_TYPE_LABELS,done,"ported: owner values in services/api/src/api/invoices/service.py, re-exported by rot_rut_rules.py (invoicing.api.12)"
+files,src/lib/invoices/supplier-voucher-matching.ts,done,services/api/src/api/invoices/supplier_voucher_matching.py (findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04; validateVoucherForSupplierInvoiceLink by invoicing.api.13)
+files,src/lib/invoices/sync-draft-vat-headers.ts,done,services/api/src/api/invoices/sync_draft_vat_headers.py (service.sync_draft_vat_headers_for_customer delegates to it)
+files,src/lib/invoices/units.ts,done,services/api/src/api/invoices/units.py
+files,src/lib/invoices/transports/connector.ts,done,services/api/src/api/invoices/transports/connector.py (contract schemas and connector mode through api.mcp.service stubs)
+files,src/lib/invoices/transports/index.ts,done,services/api/src/api/invoices/transports/__init__.py (called by api.common.init.ensure_initialized)
+files,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,services/api/src/api/tests/invoicing/test_link_voucher_currency.py
+files,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_link_parity.py
+files,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
+files,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_matching.py
+files,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,done,services/api/src/api/tests/invoicing/test_sync_draft_vat_headers.py
+files,src/lib/invoices/__tests__/unit-labels.test.ts,done,services/api/src/api/tests/invoicing/test_units.py
+files,src/lib/invoices/__tests__/units.test.ts,done,services/api/src/api/tests/invoicing/test_units.py
+files,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
+files,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
+files,src/lib/invoices/__tests__/vat-rules.test.ts,done,services/api/src/api/tests/invoicing/test_vat_rules.py
+files,src/lib/invoices/transports/__tests__/connector.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
+files,src/lib/invoices/transports/__tests__/index.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_connector_transport.py
+files,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_send_route.py (ported by invoicing.api.10; the connector-label case landed with invoicing.api.13)
+tests,src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
+tests,src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,done,cases 5/5 (test_supplier_voucher_link_parity.py; needs_stub on purchasing's RPC and settlement-side function)
+tests,src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,done,"cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
+tests,src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,done,cases 26/26 (test_supplier_voucher_matching.py)
+tests,src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,done,"cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
+tests,src/lib/invoices/__tests__/unit-labels.test.ts,done,cases 6/6 (test_units.py TestUnitLabel)
+tests,src/lib/invoices/__tests__/units.test.ts,done,cases 22/22 (test_units.py)
+tests,src/lib/invoices/__tests__/vat-rules-country.test.ts,done,cases 6/6 (test_vat_rules.py)
+tests,src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,done,cases 18/18 (test_vat_rules.py)
+tests,src/lib/invoices/__tests__/vat-rules.test.ts,done,cases 60/60 (test_vat_rules.py)
+tests,src/lib/invoices/transports/__tests__/connector.test.ts,done,cases 13/13 (test_peppol_connector_transport.py)
+tests,src/lib/invoices/transports/__tests__/index.test.ts,done,"cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
+tests,src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,done,cases 39/39 (test_peppol_send_route.py; the connector-label case landed with invoicing.api.13)
+stubs,api.invoices.service.sync_draft_vat_headers_for_customer,done,ported: services/api/src/api/invoices/sync_draft_vat_headers.py (invoicing.api.13); parties' fake is now a spy over the real sync
+stubs,api.invoices.transports.register_configured_peppol_transports,done,ported: services/api/src/api/invoices/transports/__init__.py (invoicing.api.13); test_peppol_qvalia_transport.py's needs_stub removed
+chunks,invoicing.api.13,done,"22/22 file rows closed (9 source, 4 of them ported early; 13 tests; cases 202/202, 11 needs_stub on purchasing); ported at the pin b0b481b9d (DECISIONS invoicing.api.13)"

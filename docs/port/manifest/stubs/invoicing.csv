@@ -28,3 +28,6 @@ api.peppol.service.record_peppol_delivery_event,peppol,invoicing.api.09,function
 api.peppol.service.record_peppol_delivery_evidence,peppol,invoicing.api.09,function:record_peppol_delivery_evidence (lib/invoices/peppol-delivery.ts persistPeppolEvidence)
 api.peppol.service.list_peppol_delivery_summaries,peppol,invoicing.api.09,function:list_peppol_delivery_summaries (lib/invoices/peppol-delivery.ts listPeppolDeliverySummaries)
 api.notifications.service.resolve_member_email,channels,invoicing.api.09,src/lib/notifications/member-email.ts:resolveMemberEmail (lib/invoices/peppol-health.ts sender mail)
+api.mcp.service.peppol_connector_mode,mcp,invoicing.api.13,src/lib/connect/instance/upstreams.ts:peppolConnectorMode (transports/index.ts registerConfiguredPeppolTransports; PortStub caught: no connector mode until mcp lands)
+api.mcp.service.safe_parse_peppol_operation_response,mcp,invoicing.api.13,packages/connect-contract/src/index.ts:PEPPOL_OPERATIONS[op].response.safeParse (transports/connector.ts parseResponse)
+api.mcp.service.PEPPOL_OPERATIONS,mcp,invoicing.api.13,"packages/connect-contract/src/index.ts:PEPPOL_OPERATIONS method/path/company (owner value, RULINGS 1; pinned by tests/invoicing/test_invoicing_owner_stub_values.py)"

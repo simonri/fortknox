@@ -281,7 +281,7 @@ src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,19,61
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,done,cases 18/18 (test_pdf_route.py; the template is a spy there and pinned by tests/parity/invoicing/test_parity_invoice_pdf.py)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,11,297,done,cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,invoicing,4,112,done,cases 4/4 (test_peppol_deliveries_route.py)
-src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,todo,"cases 38/39 (test_peppol_send_route.py; real rows, the lifecycle RPC echoed as peppol's stub; plus 1 port-only savepoint case); todo: the connector-label case waits for invoicing.api.13 (transports/connector.ts)"
+src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,invoicing,39,1197,done,cases 39/39 (test_peppol_send_route.py; the connector-label case landed with invoicing.api.13)
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,invoicing,9,155,done,cases 9/9 (test_quote_status_route.py)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,invoicing,16,403,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,invoicing,6,126,done,cases 6/6 (test_rot_rut_route.py)
@@ -1810,7 +1810,7 @@ src/lib/invoices/__tests__/issue-credit-note.test.ts,test,invoicing,6,219,done,c
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,18,153,done,cases 18/18 (late_payment_interest)
 src/lib/invoices/__tests__/line-amounts.test.ts,test,invoicing,8,173,done,cases 8/8 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,36,731,done,cases 36/36 (test_link_migrated_registration_vouchers.py)
-src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,ledger,15,740,todo,
+src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,ledger,15,740,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
 src/lib/invoices/__tests__/match-payment-plan.test.ts,test,invoicing,9,145,done,cases 9/9 (test_api07_libs.py)
 src/lib/invoices/__tests__/matchable-statuses.test.ts,test,invoicing,17,141,done,cases 17/17 (test_api07_libs.py)
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,11,76,done,cases 11/11 (test_payment_guard_libs.py)
@@ -1887,16 +1887,16 @@ src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,43,done,ca
 src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,23,625,done,"cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
 src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,27,424,done,cases 27/27 (test_supplier_invoice_matching.py)
 src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,1,36,done,cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
-src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,5,234,todo,
-src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,15,368,todo,
-src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,26,903,todo,
-src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,13,226,todo,
-src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,6,41,todo,
-src/lib/invoices/__tests__/units.test.ts,test,invoicing,22,170,todo,
+src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,5,234,done,cases 5/5 (test_supplier_voucher_link_parity.py; needs_stub on purchasing's RPC and settlement-side function)
+src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,15,368,done,"cases 15/15 (test_supplier_voucher_matching.py TestValidateBankCreditSide, TestFindBankCreditSide)"
+src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,26,903,done,cases 26/26 (test_supplier_voucher_matching.py)
+src/lib/invoices/__tests__/sync-draft-vat-headers.test.ts,test,invoicing,13,226,done,"cases 13/13 (test_sync_draft_vat_headers.py, plus one port-only savepoint case)"
+src/lib/invoices/__tests__/unit-labels.test.ts,test,invoicing,6,41,done,cases 6/6 (test_units.py TestUnitLabel)
+src/lib/invoices/__tests__/units.test.ts,test,invoicing,22,170,done,cases 22/22 (test_units.py)
 src/lib/invoices/__tests__/vat-rate-gate-parity.test.ts,test,invoicing,5,149,done,cases 5/5 (test_invoice_source_shapes.py over the Python ports; paths whose port has not landed skip until it does)
-src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,todo,
-src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,18,270,todo,
-src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,60,559,todo,
+src/lib/invoices/__tests__/vat-rules-country.test.ts,test,invoicing,6,64,done,cases 6/6 (test_vat_rules.py)
+src/lib/invoices/__tests__/vat-rules-invoice-override.test.ts,test,invoicing,18,270,done,cases 18/18 (test_vat_rules.py)
+src/lib/invoices/__tests__/vat-rules.test.ts,test,invoicing,60,559,done,cases 60/60 (test_vat_rules.py)
 src/lib/invoices/__tests__/voucher-matching-fx.test.ts,test,invoicing,39,1477,todo,
 src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,bookkeeping,14,641,todo,"blocked by open stub api.invoices.service.link_invoice_to_voucher (invoicing, not on master) and api.supplier_invoices.service.link_supplier_invoice_to_voucher (purchasing): every case calls the link_invoice_voucher / link_invoice_to_voucher / link_supplier_invoice_to_voucher RPCs (chunk invoicing.api.14, RULINGS 14)"
 src/lib/invoices/__tests__/voucher-matching.test.ts,test,invoicing,29,868,todo,
@@ -1913,8 +1913,8 @@ src/lib/invoices/editor/__tests__/status-line.test.ts,test,invoicing,13,116,done
 src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,10,100,done,cases 10/10 (summary-vat.test.ts)
 src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,done,cases 9/9 (top-bar-meta.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,done,cases 9/9 (test_editor_voucher_preview.py)
-src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,todo,
-src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,todo,
+src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py)
+src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,done,"cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
 src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,todo,

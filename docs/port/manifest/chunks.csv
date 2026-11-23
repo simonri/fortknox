@@ -132,7 +132,7 @@ invoicing.api.09,invoicing,api,3,10,3351,src/lib/invoices/peppol-delivery-sync.t
 invoicing.api.10,invoicing,api,3,10,3334,src/lib/invoices/peppol-send-service.ts,src/lib/invoices/recurring-schedule-service.ts,done,16/16 file rows closed (10 source
 invoicing.api.11,invoicing,api,3,16,3408,src/lib/invoices/reminder-processor.ts,src/lib/invoices/rot-rut-reclaim.ts,done,"35/35 file rows closed (16 source, 19 tests; cases 229/230); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"
 invoicing.api.12,invoicing,api,3,9,3291,src/lib/invoices/rot-rut-rules.ts,src/lib/invoices/supplier-settlement-side.ts,done,"18/18 file rows closed (9 source, 8 of them ported early; 9 tests; cases 184/184); ported at the pin b0b481b9d (DECISIONS invoicing.api.12)"
-invoicing.api.13,invoicing,api,3,9,3423,src/lib/invoices/supplier-voucher-matching.ts,src/lib/invoices/voucher-matching-shared.ts,todo,
+invoicing.api.13,invoicing,api,3,9,3423,src/lib/invoices/supplier-voucher-matching.ts,src/lib/invoices/voucher-matching-shared.ts,done,"22/22 file rows closed (9 source, 4 of them ported early; 13 tests; cases 202/202, 11 needs_stub on purchasing); ported at the pin b0b481b9d (DECISIONS invoicing.api.13)"
 invoicing.api.14,invoicing,api,3,12,2081,src/lib/invoices/voucher-matching.ts,src/lib/sales-orders/write.ts,todo,
 invoicing.web.01,invoicing,web,3,9,3333,src/app/(dashboard)/invoices/[id]/credit/loading.tsx,src/app/(dashboard)/invoices/new/page.tsx,todo,
 invoicing.web.02,invoicing,web,3,8,3164,src/app/(dashboard)/invoices/page.tsx,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,todo,
