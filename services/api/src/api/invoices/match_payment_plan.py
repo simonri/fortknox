@@ -35,9 +35,11 @@ def _utc_day(value: str) -> str | None:
 
 async def _payment_day_rate(session: AsyncSession, currency: str, payment_date: str) -> float | None:
   try:
-    day = _utc_day(payment_date)
-    if day is None:
-      return None
+    day = None
+    if currency != "SEK":
+      day = _utc_day(payment_date)
+      if day is None:
+        return None
     rate_info = await riksbanken.fetch_exchange_rate(currency, day, session)  # type: ignore[arg-type]
   except Exception:
     return None

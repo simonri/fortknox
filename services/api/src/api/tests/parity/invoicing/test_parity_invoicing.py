@@ -376,7 +376,7 @@ def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pyte
 
 
 def test_late_payment_interest(parity_fixture, assert_parity) -> None:
-  """calculateLatePaymentInterest over 3,004 seeded amounts, due and as-of dates and overrides (the doubles of a JSON
+  """calculateLatePaymentInterest over 3,264 seeded amounts, due and as-of dates and overrides (the doubles of a JSON
   number arrive as Decimal, as a numeric column would); a negative amount is the throw."""
 
   def run(case: dict[str, Any]) -> dict[str, Any]:

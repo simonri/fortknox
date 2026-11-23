@@ -309,6 +309,17 @@ class TestPlanTransactionInvoiceMatchCrossCurrency:
     assert r == {"ok": False, "code": "MATCH_INVOICE_TX_FX_RATE_MISSING"}
     assert rates.calls == []
 
+  async def test_plans_a_sek_invoice_at_rate_one_even_when_the_transaction_date_is_unreadable(self) -> None:
+    # fetchExchangeRate('SEK') answers {rate: 1} before it looks at the day, so an Invalid Date never matters.
+    r = await plan_transaction_invoice_match(
+      None,  # type: ignore[arg-type]
+      {"amount": 100, "amount_sek": 1100, "currency": "EUR", "date": "not-a-date"},
+      {"currency": "SEK", "total": 1100, "paid_amount": 0, "remaining_amount": 1100},
+    )
+    assert r["ok"] is True
+    assert r["fx"] == {"required": True, "rate": 1, "paidInInvoiceCurrency": 1100}
+    assert r["paidAmount"] == 1100
+
 
 # ── payment-history-gap.test.ts ──────────────────────────────────────────────────────────────────────────────────
 
