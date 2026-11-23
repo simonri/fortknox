@@ -32,6 +32,8 @@ from api.cli.salary import (
 )
 from api.models.user import User
 from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES_2026
+from api.settings import settings
+from api.tests.fixtures.database import _database_name
 from api.tests.fixtures.pg import commit_checks
 from api.tests.salary.conftest import insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, row
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -174,6 +176,25 @@ class TestRecalculateFlags:
     assert recalculate_options_error(C, R) is None
     result = CliRunner().invoke(app, ["recalculate-draft-run", "--company", f" {C} ", "--run", "x"])
     assert (result.exit_code, "--run must be a uuid, got: x" in result.output) == (1, True)
+
+
+class TestRecalculateCommand:
+  def test_runs_end_to_end_against_the_settings_target(self, tmp_path: Path, worker_id: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The command's own path (settings, engine, system-actor context, read): a missing run is refused by name."""
+    database = _database_name(worker_id)
+    env = tmp_path / "target.env"
+    target = {
+      "FORTKNOX_POSTGRES_USER": settings.POSTGRES_USER,
+      "FORTKNOX_POSTGRES_PASSWORD": settings.POSTGRES_PASSWORD,
+      "FORTKNOX_POSTGRES_HOST": settings.POSTGRES_HOST,
+      "FORTKNOX_POSTGRES_PORT": str(settings.POSTGRES_PORT),
+      "FORTKNOX_POSTGRES_DB": database,
+    }
+    env.write_text("".join(f"{k}={v}\n" for k, v in target.items()), encoding="utf-8")
+    monkeypatch.setenv("FORTKNOX_POSTGRES_DB", database)
+    result = CliRunner().invoke(app, ["recalculate-draft-run", "--company", C, "--run", R, "--env", str(env)])
+    assert result.exit_code == 1, result.output
+    assert "REFUSED: No such salary run." in result.output
 
 
 class Capture:
