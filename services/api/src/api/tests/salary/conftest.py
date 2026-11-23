@@ -238,9 +238,10 @@ async def salary_entry(
   voucher_series: str = "A",
   voucher_number: int = 1,
   entry_date: str = "2026-08-25",
+  line_descriptions: list[str | None] | None = None,
 ) -> UUID:
   """A posted salary_payment verifikat of the run (accounts seeded, a 2026 fiscal period made if missing): a voucher
-  the run booked, written as the engine leaves it (draft, then posted)."""
+  the run booked, written as the engine leaves it (draft, then posted). `line_descriptions` label the lines in order."""
   from datetime import date
 
   from api.tests.ledger.conftest import insert_account, insert_entry, insert_period
@@ -266,5 +267,10 @@ async def salary_entry(
   await session.execute(
     text("UPDATE journal_entries SET source_id = :r, voucher_number = :n WHERE id = :id"), {"r": run_id, "n": voucher_number, "id": entry_id}
   )
+  for sort_order, line_description in enumerate(line_descriptions or []):
+    await session.execute(
+      text("UPDATE journal_entry_lines SET line_description = :d WHERE journal_entry_id = :id AND sort_order = :s"),
+      {"d": line_description, "id": entry_id, "s": sort_order},
+    )
   await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id"), {"id": entry_id})
   return entry_id

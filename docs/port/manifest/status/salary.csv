@@ -391,3 +391,10 @@ tests,src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,done,cases 2/2 
 files,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,done,services/api/src/api/tests/salary/test_salary_pdf_templates.py
 tests,src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,done,cases 2/2 (test_salary_pdf_templates.py)
 chunks,salary.api.06,done,"all 27 rows closed: 13 libs ported early by salary.api.01, rates-calendar and recalculate-draft-run here, 12 test files (135/135 cases); parity record_salary_api06.py"
+files,src/lib/salary/__tests__/run-employees.test.ts,done,services/api/src/api/tests/salary/test_run_employees.py
+files,src/lib/salary/__tests__/run-underlag.test.ts,done,services/api/src/api/tests/salary/test_run_underlag.py
+files,src/lib/salary/__tests__/salary-entries.test.ts,done,services/api/src/api/tests/salary/test_salary_entries.py
+tests,src/lib/salary/__tests__/run-employees.test.ts,done,"cases 29/29 (test_run_employees.py; real rows; fixed a date bind in set_run_employee_salary's calendar-day read)"
+tests,src/lib/salary/__tests__/run-underlag.test.ts,done,"cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)"
+tests,src/lib/salary/__tests__/salary-entries.test.ts,done,"cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
+chunks,salary.api.07,done,"all 9 rows closed: 5 libs ported early by salary.api.01, run-calculation-missing-rates by salary.api.01, 3 test files here (82/82 cases); parity: salary_run_entry_lines already pins the builder"

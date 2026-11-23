@@ -5523,10 +5523,10 @@ src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,api,111,salary,salar
 src/lib/salary/__tests__/recurring-lines.test.ts,test,api,73,salary,salary.api.06,done,services/api/src/api/tests/salary/test_recurring_lines.py
 src/lib/salary/__tests__/register-locks.test.ts,test,api,228,salary,salary.api.06,done,services/api/src/api/tests/salary/test_register_locks.py
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,api,64,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_calculate_route.py (ported early by salary.api.01)
-src/lib/salary/__tests__/run-employees.test.ts,test,api,556,salary,salary.api.07,todo,
-src/lib/salary/__tests__/run-underlag.test.ts,test,api,185,salary,salary.api.07,todo,
+src/lib/salary/__tests__/run-employees.test.ts,test,api,556,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_employees.py
+src/lib/salary/__tests__/run-underlag.test.ts,test,api,185,salary,salary.api.07,done,services/api/src/api/tests/salary/test_run_underlag.py
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,api,89,salary,salary.api.02,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
-src/lib/salary/__tests__/salary-entries.test.ts,test,api,1350,salary,salary.api.07,todo,
+src/lib/salary/__tests__/salary-entries.test.ts,test,api,1350,salary,salary.api.07,done,services/api/src/api/tests/salary/test_salary_entries.py
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,api,163,salary,salary.api.02,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 src/lib/salary/__tests__/semesterberedning.test.ts,test,api,440,salary,salary.api.08,todo,
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,api,417,salary,salary.api.08,todo,

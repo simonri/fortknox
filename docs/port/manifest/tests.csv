@@ -2274,10 +2274,10 @@ src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,done,"
 src/lib/salary/__tests__/recurring-lines.test.ts,test,salary,5,73,done,cases 5/5 (test_recurring_lines.py)
 src/lib/salary/__tests__/register-locks.test.ts,test,salary,17,228,done,"cases 17/17 (test_register_locks.py; real rows; the query's filters asserted by rows that must not lock, a failed read a temp view raising 'boom')"
 src/lib/salary/__tests__/run-calculation-missing-rates.test.ts,test,salary,2,64,done,cases 2/2 (test_run_calculate_route.py TestRunCalculationWithoutThePaymentYearsRates)
-src/lib/salary/__tests__/run-employees.test.ts,test,salary,29,556,todo,
-src/lib/salary/__tests__/run-underlag.test.ts,test,salary,7,185,todo,
+src/lib/salary/__tests__/run-employees.test.ts,test,salary,29,556,done,cases 29/29 (test_run_employees.py; real rows; fixed a date bind in set_run_employee_salary's calendar-day read)
+src/lib/salary/__tests__/run-underlag.test.ts,test,salary,7,185,done,cases 7/7 (test_run_underlag.py; the 4-status it.each is parametrized)
 src/lib/salary/__tests__/salary-absence-days.pg.test.ts,pg_test,salary,3,89,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
-src/lib/salary/__tests__/salary-entries.test.ts,test,salary,46,1350,todo,
+src/lib/salary/__tests__/salary-entries.test.ts,test,salary,46,1350,done,"cases 46/46 (test_salary_entries.py; all 47 TS it-blocks incl. the 3-row it.each, booked through the real engine and ledger)"
 src/lib/salary/__tests__/salary-worked-days.pg.test.ts,pg_test,salary,8,163,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
 src/lib/salary/__tests__/semesterberedning.test.ts,test,salary,13,440,todo,
 src/lib/salary/__tests__/shift-premium-engine.test.ts,test,salary,17,417,todo,

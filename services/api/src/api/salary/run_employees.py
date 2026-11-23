@@ -179,7 +179,7 @@ async def set_run_employee_salary(
     worked = await attempt(
       session,
       "SELECT hours FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(CAST(:e AS text) AS uuid) "
-      + "AND work_date >= CAST(:s AS date) AND work_date <= CAST(:t AS date)",
+      + "AND work_date >= CAST(CAST(:s AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date)",
       {"c": company_id, "e": employee_id, "s": window.start, "t": window.end},
     )
     if worked.error is not None:
