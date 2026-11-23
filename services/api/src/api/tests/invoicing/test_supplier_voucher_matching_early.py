@@ -99,6 +99,21 @@ class TestFindMatchingVouchersForSupplierInvoice:
 
     assert (candidate["journal_entry_id"], candidate["ap_debit_amount"], candidate["settlement_side"]) == (str(shared), 1000, "bank_credit")
 
+  async def test_drops_a_19xx_credit_whose_payment_row_has_an_empty_currency(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # TS: (r.currency ?? 'SEK') !== invoiceCurrency, so '' is another currency, not SEK.
+    period, invoice = await world(session, company, user)
+    shared, _ = await insert_entry(session, company, user.id, period, [("6200", 1005, 0), ("1930", 0, 1005)], entry_date=date(2026, 5, 1))
+    other = await insert_supplier_invoice(session, company, user.id, status="partially_paid", total=5, remaining_amount=0)
+    await session.execute(
+      text("""
+        INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency, journal_entry_id)
+        VALUES (:u, :c, :si, '2026-05-01', 5, '', :je)
+      """),
+      {"u": user.id, "c": company, "si": other, "je": shared},
+    )
+
+    assert await find_matching_vouchers_for_supplier_invoice(session, company, invoice, settlement_side=BANK_CREDIT) == []
+
   async def test_returns_nothing_for_a_settled_invoice(self, session: AsyncSession, company: UUID, user: User) -> None:
     _period, invoice = await world(session, company, user)
     assert await find_matching_vouchers_for_supplier_invoice(session, company, {**invoice, "remaining_amount": 0}) == []

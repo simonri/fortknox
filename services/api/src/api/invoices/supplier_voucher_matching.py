@@ -109,7 +109,7 @@ def _bank_credit_capacity(bank_credit: float, voucher_rows: list[dict[str, Any]]
   this invoice, carrying rows in another currency (the used part is unreadable), or nothing left."""
   if any(r["supplier_invoice_id"] == invoice_id for r in voucher_rows):
     return None
-  if any((r["currency"] or "SEK") != invoice_currency for r in voucher_rows):
+  if any(("SEK" if r["currency"] is None else r["currency"]) != invoice_currency for r in voucher_rows):
     return None
   used = round2(sum((_num(r["amount"]) for r in voucher_rows), 0.0))
   left = round2(bank_credit - used)

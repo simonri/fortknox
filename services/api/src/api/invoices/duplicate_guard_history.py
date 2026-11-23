@@ -115,7 +115,7 @@ async def record_supplier_invoice_duplicate_guard_bypass(
     "supplier_invoice_id": str(invoice_id),
     "supplier_invoice_number": invoice.get("supplier_invoice_number"),
     "payment_amount": to_double(js_round2(payment_amount)),
-    "payment_currency": invoice.get("currency") or "SEK",
+    "payment_currency": invoice["currency"] if invoice.get("currency") is not None else "SEK",
     "payment_date": payment_date,
     "payment_account": payment_account,
     "journal_entry_id": str(journal_entry_id),

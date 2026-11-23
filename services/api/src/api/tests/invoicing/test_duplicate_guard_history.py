@@ -234,3 +234,15 @@ async def test_labels_the_invoice_by_an_empty_number_and_by_its_id_only_when_the
       f"Duplicate-payment guard bypassed with force on supplier invoice {SI}: 0 candidate transaction(s) at booking time",
     ]
   )
+
+
+async def test_keeps_an_empty_currency_and_falls_back_to_sek_only_when_it_is_missing(
+  session: AsyncSession, company: UUID, user: User, detector: Detector
+) -> None:
+  # TS: invoice.currency ?? 'SEK'
+  args = call_args(company, user)
+  await record_supplier_invoice_duplicate_guard_bypass(session, **{**args, "invoice": {**args["invoice"], "currency": ""}})
+  await record_supplier_invoice_duplicate_guard_bypass(session, **{**args, "invoice": {**args["invoice"], "currency": None}})
+
+  currencies = sorted(row["new_state"]["payment_currency"] for row in await audit_rows(session, company))
+  assert currencies == ["", "SEK"]
