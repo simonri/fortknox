@@ -12537,6 +12537,56 @@
         }
       }
     },
+    "/rot-rut/eligible": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Invoices for a ROT/RUT payout request",
+        "description": "`?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in\n`eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the\nfile generator), or counted in `other_type_counts` when it belongs to another e-tj\u00e4nst. Gr\u00f6n teknik lists invoices\nfor the request made in Skatteverkets e-tj\u00e4nst Gr\u00f6n teknik (no file is generated for them yet).",
+        "operationId": "list_eligible_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rot-rut/payout-file": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Generate a ROT/RUT payout request file",
+        "description": "The beg\u00e4ran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a\ngron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.\nThe beg\u00e4ran is recorded (one active beg\u00e4ran per invoice, DB-enforced) and the file archived as\nr\u00e4kenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema\nrequires): it only exists to be uploaded by hand on skatteverket.se.",
+        "operationId": "create_payout_file",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/rot-rut/payout-requests": {
       "get": {
         "tags": [
@@ -12569,6 +12619,52 @@
         "summary": "Advance a ROT/RUT payout request",
         "description": "Mark the file as uploaded (submitted), or record Skatteverkets beslut (paid / partially_paid / rejected +\ndecided_total). Booking the actual payout is POST {id}/settle.",
         "operationId": "patch_payout_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/settle": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book Skatteverket's ROT/RUT payout",
+        "description": "Books Skatteverkets utbetalning for a beg\u00e4ran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to\ndecided_total, falling back to requested_total; the requested total completes the beg\u00e4ran as paid, less records\npartially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The\njournal entry is the accounting record, so an engine failure blocks the operation.",
+        "operationId": "settle_payout_request",
         "security": [
           {
             "HTTPBearer": []

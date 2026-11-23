@@ -12,11 +12,11 @@ from typing import Any
 import pytest
 from api.invoices import self_billed_sale
 from api.invoices.customer_share import invoice_customer_outstanding
-from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
-from api.invoices.rot_rut_file import build_rot_rut_file
 from api.invoices.endpoints import refresh_fx_to_sek
+from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
+from api.invoices.rot_rut_file import build_rot_rut_file
 from api.money import from_double
 from api.tests.invoicing.conftest import install as install_owner_fakes
 
@@ -157,7 +157,9 @@ def test_gron_teknik_claim(parity_fixture, assert_parity, monkeypatch: pytest.Mo
 def test_invoice_customer_outstanding(parity_fixture, assert_parity) -> None:
   """invoiceCustomerOutstanding (over invoiceCustomerShare) over 3,000 seeded totals, deductions, reclaims and paid
   amounts, credit notes and sub-öre values included."""
-  assert_parity(invoice_customer_outstanding, parity_fixture("invoicing/invoice_customer_outstanding.expected.json.gz"), args=lambda a: [_doubles(a[0]), _double(a[1])])
+  assert_parity(
+    invoice_customer_outstanding, parity_fixture("invoicing/invoice_customer_outstanding.expected.json.gz"), args=lambda a: [_doubles(a[0]), _double(a[1])]
+  )
 
 
 def _double(value: Any) -> Any:

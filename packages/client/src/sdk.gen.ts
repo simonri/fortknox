@@ -225,6 +225,8 @@ import type {
   CreateLinksResponses,
   CreateOrderData,
   CreateOrderResponses,
+  CreatePayoutFileData,
+  CreatePayoutFileResponses,
   CreateRecurringScheduleData,
   CreateRecurringScheduleResponses,
   CreateSelfBilledInvoiceData,
@@ -547,6 +549,8 @@ import type {
   ListDimensionsResponses,
   ListDocumentsData,
   ListDocumentsResponses,
+  ListEligibleInvoicesData,
+  ListEligibleInvoicesResponses,
   ListEventsData,
   ListEventsResponses,
   ListFiscalPeriodsData,
@@ -845,6 +849,9 @@ import type {
   SetQuoteStatusData,
   SetQuoteStatusErrors,
   SetQuoteStatusResponses,
+  SettlePayoutRequestData,
+  SettlePayoutRequestErrors,
+  SettlePayoutRequestResponses,
   SetUiStateData,
   SetUiStateResponses,
   SignupData,
@@ -7628,6 +7635,49 @@ export const respondToReminder = <ThrowOnError extends boolean = false>(
   >({ url: "/invoices/reminders/action", ...options });
 
 /**
+ * Invoices for a ROT/RUT payout request
+ *
+ * `?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
+ * `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
+ * file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
+ * for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet).
+ */
+export const listEligibleInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEligibleInvoicesData, ThrowOnError>,
+): RequestResult<ListEligibleInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListEligibleInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/eligible",
+    ...options,
+  });
+
+/**
+ * Generate a ROT/RUT payout request file
+ *
+ * The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
+ * gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
+ * The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
+ * räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
+ * requires): it only exists to be uploaded by hand on skatteverket.se.
+ */
+export const createPayoutFile = <ThrowOnError extends boolean = false>(
+  options?: Options<CreatePayoutFileData, ThrowOnError>,
+): RequestResult<CreatePayoutFileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreatePayoutFileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-file",
+    ...options,
+  });
+
+/**
  * ROT/RUT payout request history
  */
 export const listPayoutRequests = <ThrowOnError extends boolean = false>(
@@ -7663,6 +7713,31 @@ export const patchPayoutRequest = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rot-rut/payout-requests/{request_id}",
+    ...options,
+  });
+
+/**
+ * Book Skatteverket's ROT/RUT payout
+ *
+ * Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+ * decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
+ * partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
+ * journal entry is the accounting record, so an engine failure blocks the operation.
+ */
+export const settlePayoutRequest = <ThrowOnError extends boolean = false>(
+  options: Options<SettlePayoutRequestData, ThrowOnError>,
+): RequestResult<
+  SettlePayoutRequestResponses,
+  SettlePayoutRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SettlePayoutRequestResponses,
+    SettlePayoutRequestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/settle",
     ...options,
   });
 

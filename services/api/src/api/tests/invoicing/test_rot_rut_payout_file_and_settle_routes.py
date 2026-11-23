@@ -73,11 +73,11 @@ def gron_item(**overrides: Any) -> dict[str, Any]:
 
 
 async def paid_invoice(
-  session: AsyncSession, company: UUID, user: User, *, id: UUID = INVOICE_ID, items: list[dict[str, Any]] | None = None, **columns: Any
+  session: AsyncSession, company: UUID, user: User, *, invoice_id: UUID = INVOICE_ID, items: list[dict[str, Any]] | None = None, **columns: Any
 ) -> UUID:
   """makePaidRotInvoice: paid 2026-06-20, deduction 3 000 kr, the buyer's personnummer encrypted, one ROT line."""
   values: dict[str, Any] = {
-    "id": id,
+    "id": invoice_id,
     "invoice_number": "F-1001",
     "status": "paid",
     "paid_at": "2026-06-20T10:00:00Z",
@@ -126,7 +126,7 @@ class TestEligible:
 
   async def test_splits_invoices_into_eligible_and_blocked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await paid_invoice(session, company, user)
-    await paid_invoice(session, company, user, id=OTHER_ID, invoice_number="F-BAD", items=[rot_item(labor_hours=None)])
+    await paid_invoice(session, company, user, invoice_id=OTHER_ID, invoice_number="F-BAD", items=[rot_item(labor_hours=None)])
     res = await client.get("/rot-rut/eligible", params={"type": "rot"})
     assert res.status_code == 200
     data = res.json()["data"]
@@ -160,12 +160,12 @@ class TestEligibleGronTeknik:
     assert (await anonymous(app, "GET", "/rot-rut/eligible?type=gron_teknik")).status_code == 401
 
   async def _both(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await paid_invoice(session, company, user, id=GRON_ID, paid_at="2026-09-20T10:00:00Z", deduction_total=10000, items=[gron_item()])
+    await paid_invoice(session, company, user, invoice_id=GRON_ID, paid_at="2026-09-20T10:00:00Z", deduction_total=10000, items=[gron_item()])
     await paid_invoice(
       session,
       company,
       user,
-      id=ROT_ID,
+      invoice_id=ROT_ID,
       invoice_number="F-1002",
       paid_at="2026-09-20T10:00:00Z",
       deduction_total=6000,
@@ -232,7 +232,9 @@ class TestPayoutFile:
     (stored,) = await requests_of(session, company)
     assert data["request"]["id"] == str(stored["id"])
     assert (stored["status"], stored["requested_total"], stored["deduction_type"]) == ("generated", Decimal(3000), "rot")
-    items = (await session.execute(text("SELECT invoice_id, requested_amount FROM rot_rut_payout_request_items WHERE request_id = :r"), {"r": stored["id"]})).all()
+    items = (
+      await session.execute(text("SELECT invoice_id, requested_amount FROM rot_rut_payout_request_items WHERE request_id = :r"), {"r": stored["id"]})
+    ).all()
     assert [(i.invoice_id, i.requested_amount) for i in items] == [(INVOICE_ID, Decimal(3000))]
     # The XML is archived as räkenskapsinformation and the begäran points at it.
     assert stored["file_document_id"] is not None
@@ -244,7 +246,7 @@ class TestPayoutFile:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     await paid_invoice(session, company, user)
-    await paid_invoice(session, company, user, id=OTHER_ID, invoice_number="F-1002", status="sent")
+    await paid_invoice(session, company, user, invoice_id=OTHER_ID, invoice_number="F-1002", status="sent")
     res = await client.post("/rot-rut/payout-file", json={"deduction_type": "rot", "invoice_ids": [str(INVOICE_ID), str(OTHER_ID)]})
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "ROT_RUT_INVOICES_BLOCKED"
@@ -252,7 +254,7 @@ class TestPayoutFile:
 
   async def test_rejects_a_file_that_mixes_payment_years(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await paid_invoice(session, company, user)
-    await paid_invoice(session, company, user, id=OTHER_ID, invoice_number="F-2025", paid_at="2025-12-30T10:00:00Z")
+    await paid_invoice(session, company, user, invoice_id=OTHER_ID, invoice_number="F-2025", paid_at="2025-12-30T10:00:00Z")
     # The fetch reads in insertion order: the 2026 invoice opens the file.
     await session.execute(text("UPDATE invoices SET created_at = created_at + interval '1 second' WHERE id = :id"), {"id": OTHER_ID})
     res = await client.post("/rot-rut/payout-file", json={"deduction_type": "rot", "invoice_ids": [str(INVOICE_ID), str(OTHER_ID)]})
@@ -288,7 +290,7 @@ class TestPayoutFile:
   async def test_blocks_a_gron_teknik_invoice_id_sent_as_rot_with_a_pointer_to_the_e_tjanst(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    await paid_invoice(session, company, user, id=GRON_ID, paid_at="2026-09-20T10:00:00Z", deduction_total=10000, items=[gron_item()])
+    await paid_invoice(session, company, user, invoice_id=GRON_ID, paid_at="2026-09-20T10:00:00Z", deduction_total=10000, items=[gron_item()])
     res = await client.post("/rot-rut/payout-file", json={"deduction_type": "rot", "invoice_ids": [str(GRON_ID)]})
     assert res.status_code == 400
     (blocker,) = res.json()["error"]["details"]["blockers"]
@@ -337,7 +339,9 @@ class TestSettle:
     invoice_entry, _ = await insert_entry(
       session, company, user.id, period, [("1510", "9499.60", 0), ("1513", "3000.40", 0), ("3001", 0, 10000), ("2611", 0, 2500)], voucher_series="Z"
     )
-    invoice = await insert_invoice(session, company, user.id, status="paid", invoice_number="F-1001", deduction_total=Decimal("3000.40"), journal_entry_id=invoice_entry)
+    invoice = await insert_invoice(
+      session, company, user.id, status="paid", invoice_number="F-1001", deduction_total=Decimal("3000.40"), journal_entry_id=invoice_entry
+    )
     await insert_request(session, company, user, status="submitted")
     item = (
       await session.execute(
@@ -400,7 +404,7 @@ class TestSettle:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     async def period_locked(*args: Any) -> Any:
-      raise Exception("period locked")  # noqa: TRY002 (the TS mock rejected with a plain Error)
+      raise Exception("period locked")
 
     monkeypatch.setattr(rot_rut_settle.rot_rut_entries, "create_rot_rut_payout_entry", period_locked)
     await insert_request(session, company, user, status="submitted")

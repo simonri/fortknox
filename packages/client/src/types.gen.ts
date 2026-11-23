@@ -8005,6 +8005,34 @@ export type RespondToReminderResponses = {
   200: unknown;
 };
 
+export type ListEligibleInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rot-rut/eligible";
+};
+
+export type ListEligibleInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePayoutFileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rot-rut/payout-file";
+};
+
+export type CreatePayoutFileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListPayoutRequestsData = {
   body?: never;
   path?: never;
@@ -8042,6 +8070,35 @@ export type PatchPayoutRequestError =
   PatchPayoutRequestErrors[keyof PatchPayoutRequestErrors];
 
 export type PatchPayoutRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SettlePayoutRequestData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query?: never;
+  url: "/rot-rut/payout-requests/{request_id}/settle";
+};
+
+export type SettlePayoutRequestErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SettlePayoutRequestError =
+  SettlePayoutRequestErrors[keyof SettlePayoutRequestErrors];
+
+export type SettlePayoutRequestResponses = {
   /**
    * Successful Response
    */

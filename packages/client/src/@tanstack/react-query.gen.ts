@@ -94,6 +94,7 @@ import {
   createLink,
   createLinks,
   createOrder,
+  createPayoutFile,
   createRecurringSchedule,
   createSelfBilledInvoice,
   createSignoff,
@@ -223,6 +224,7 @@ import {
   listDimensionRules,
   listDimensions,
   listDocuments,
+  listEligibleInvoices,
   listEvents,
   listFiscalPeriods,
   listInvoiceDeliveries,
@@ -345,6 +347,7 @@ import {
   setPayeeDefault,
   setProfile,
   setQuoteStatus,
+  settlePayoutRequest,
   setUiState,
   signup,
   stagePeppolDocument,
@@ -532,6 +535,7 @@ import type {
   CreateLinksData,
   CreateLinksError,
   CreateOrderData,
+  CreatePayoutFileData,
   CreateRecurringScheduleData,
   CreateSelfBilledInvoiceData,
   CreateSignoffData,
@@ -728,6 +732,7 @@ import type {
   ListDimensionRulesData,
   ListDimensionsData,
   ListDocumentsData,
+  ListEligibleInvoicesData,
   ListEventsData,
   ListFiscalPeriodsData,
   ListInvoiceDeliveriesData,
@@ -905,6 +910,8 @@ import type {
   SetProfileData,
   SetQuoteStatusData,
   SetQuoteStatusError,
+  SettlePayoutRequestData,
+  SettlePayoutRequestError,
   SetUiStateData,
   SignupData,
   StagePeppolDocumentData,
@@ -11099,6 +11106,68 @@ export const respondToReminderMutation = (
   return mutationOptions;
 };
 
+export const listEligibleInvoicesQueryKey = (
+  options?: Options<ListEligibleInvoicesData>,
+) => createQueryKey("listEligibleInvoices", options);
+
+/**
+ * Invoices for a ROT/RUT payout request
+ *
+ * `?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
+ * `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
+ * file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
+ * for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet).
+ */
+export const listEligibleInvoicesOptions = (
+  options?: Options<ListEligibleInvoicesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listEligibleInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listEligibleInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listEligibleInvoicesQueryKey(options),
+  });
+
+/**
+ * Generate a ROT/RUT payout request file
+ *
+ * The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
+ * gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
+ * The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
+ * räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
+ * requires): it only exists to be uploaded by hand on skatteverket.se.
+ */
+export const createPayoutFileMutation = (
+  options?: Partial<Options<CreatePayoutFileData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreatePayoutFileData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreatePayoutFileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createPayoutFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listPayoutRequestsQueryKey = (
   options?: Options<ListPayoutRequestsData>,
 ) => createQueryKey("listPayoutRequests", options);
@@ -11147,6 +11216,38 @@ export const patchPayoutRequestMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await patchPayoutRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book Skatteverket's ROT/RUT payout
+ *
+ * Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+ * decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
+ * partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
+ * journal entry is the accounting record, so an engine failure blocks the operation.
+ */
+export const settlePayoutRequestMutation = (
+  options?: Partial<Options<SettlePayoutRequestData>>,
+): UseMutationOptions<
+  unknown,
+  SettlePayoutRequestError,
+  Options<SettlePayoutRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SettlePayoutRequestError,
+    Options<SettlePayoutRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await settlePayoutRequest({
         ...options,
         ...fnOptions,
         throwOnError: true,
