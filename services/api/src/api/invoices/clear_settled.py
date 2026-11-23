@@ -7,7 +7,7 @@ invoice is fully settled. Best-effort and non-fatal by construction: every calle
 verifikat, so a failed cleanup must never fail the settle.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 import structlog
@@ -43,3 +43,19 @@ async def clear_settled_invoice_suggestions(
       )
   except DBAPIError as e:
     log.warning("failed to clear settled invoice suggestions", companyId=str(company_id), kind=kind, invoiceId=str(invoice_id), reason=pg_error_message(e))
+
+
+async def clear_settled_batch_allocation_suggestions(
+  session: AsyncSession, company_id: Any, allocations: Sequence[Mapping[str, Any]], transaction_id: str
+) -> None:
+  """src/lib/invoices/clear-settled-batch-allocations.ts clearSettledBatchAllocationSuggestions: match_batch_allocate
+  nulls the suggestion pointer only on the source transaction, so every other transaction keeps a pointer at an
+  invoice the samlingsbetalning just closed. Retire those for each allocation settled in full; partially paid ones
+  stay matchable. Shared by the match-batch route and the MCP staged-operation executor. Best effort."""
+  for alloc in allocations:
+    if alloc.get("status") != "paid":
+      continue
+    if alloc.get("kind") == "customer_invoice" and alloc.get("invoice_id"):
+      await clear_settled_invoice_suggestions(session, company_id, "invoice", alloc["invoice_id"], {"exceptTransactionId": transaction_id})
+    elif alloc.get("kind") == "supplier_invoice" and alloc.get("supplier_invoice_id"):
+      await clear_settled_invoice_suggestions(session, company_id, "supplier_invoice", alloc["supplier_invoice_id"], {"exceptTransactionId": transaction_id})

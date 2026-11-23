@@ -12,6 +12,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.invoices import clear_settled as _clear_settled
+from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share
 from api.invoices import display as _display
 from api.invoices import email_recipients as _email_recipients
@@ -367,8 +369,8 @@ def resolve_peppol_transport() -> Any | None:
 
 def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
   """The WCAG 2.x contrast ratio of two `#rrggbb` colors, in [1, 21] (argument order does not matter). Raises
-  ValueError("Invalid hex color: <hex>") on anything else."""
-  raise PortStub("src/lib/invoices/contrast-check.ts:getContrastRatio")
+  ValueError("Invalid hex color: <hex>") on anything else. Ported by invoicing.api.04 (api.invoices.contrast_check)."""
+  return _contrast_check.get_contrast_ratio(hex_fg, hex_bg)
 
 
 # ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
@@ -661,8 +663,8 @@ async def find_cash_method_unbooked_allocations(session: AsyncSession, company_i
 async def clear_settled_batch_allocation_suggestions(session: AsyncSession, company_id: Any, allocations: list[Mapping[str, Any]], transaction_id: str) -> None:
   """src/lib/invoices/clear-settled-batch-allocations.ts clearSettledBatchAllocationSuggestions: for every allocation
   the batch settled in full (status 'paid'), clearSettledInvoiceSuggestions on its invoice ('invoice' or
-  'supplier_invoice') except the source transaction. Best effort. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions")
+  'supplier_invoice') except the source transaction. Best effort. Ported by invoicing.api.04 (api.invoices.clear_settled)."""
+  await _clear_settled.clear_settled_batch_allocation_suggestions(session, company_id, allocations, transaction_id)
 
 
 async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
