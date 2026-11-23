@@ -777,4 +777,4 @@ files,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,services/api/sr
 tests,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,cases 13/13 (test_rot_rut_receivable.py)
 files,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
 tests,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,"cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it)"
-chunks,invoicing.api.11,done,"36/36 file rows closed (16 source, 20 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"
+chunks,invoicing.api.11,done,"35/35 file rows closed (16 source, 19 tests; cases 229/230); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"

@@ -446,3 +446,31 @@ class TestPaymentAccountGateBeforeWrites:
     [options] = email_service.sent
     assert "DE89 3704 0044 0532 0130 00" in options.html
     assert "SE45 5000 0000 0583 9825 7466" not in options.html
+
+
+@pytest.mark.asyncio
+class TestCompanyContextAcrossCommits:
+  async def test_every_commit_is_followed_by_the_company_context_again(
+    self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Port-only: the context is transaction-local. The reminder row commits before the mail, and the status update
+    # after it must still run scoped to the invoice's company.
+    events: list[Any] = []
+
+    async def context(_session: AsyncSession, ctx: Any) -> None:
+      events.append(("context", ctx.company_id))
+
+    async def commit() -> None:
+      events.append(("commit", None))
+
+    monkeypatch.setattr(reminder_processor, "set_session_context", context)
+    monkeypatch.setattr(session, "commit", commit)
+    await settings(session, company, user)
+    invoice_id = await overdue_invoice(session, company, user)
+    result = await process_overdue_reminders()
+    assert result["sent"] == 1
+    assert (await session.execute(text("SELECT status FROM invoices WHERE id = :i"), {"i": invoice_id})).scalar() == "overdue"
+    assert events[0] == ("context", company)
+    commits = [i for i, (kind, _) in enumerate(events) if kind == "commit"]
+    assert len(commits) == 2
+    assert all(events[i + 1] == ("context", company) for i in commits)

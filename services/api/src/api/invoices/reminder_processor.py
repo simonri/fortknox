@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
@@ -38,7 +39,7 @@ from api.mailer.reminder_templates import (
   reminder_principal,
 )
 from api.mailer.service import SendEmailOptions, get_email_service
-from api.money import js_round2, to_double
+from api.money import js_round2
 from api.worker import AsyncSessionMaker
 
 _log = structlog.get_logger("reminder-processor")
@@ -176,11 +177,21 @@ async def send_reminder(
   return {"success": result.success, "error": result.error}
 
 
+def _cron_context(company_id: Any) -> DBContext:
+  return DBContext(company_id=UUID(str(company_id)), actor_type="cron")
+
+
 @asynccontextmanager
 async def _company_session(company_id: Any) -> AsyncIterator[AsyncSession]:
   async with AsyncSessionMaker() as session:
-    await set_session_context(session, DBContext(company_id=UUID(str(company_id)), actor_type="cron"))
+    await set_session_context(session, _cron_context(company_id))
     yield session
+
+
+async def _commit(session: AsyncSession, company_id: Any) -> None:
+  """Commit, then scope the next transaction to the company again (the context is transaction-local)."""
+  await session.commit()
+  await set_session_context(session, _cron_context(company_id))
 
 
 # Positive allowlist: inherently excludes 'paid', 'partially_paid', 'cancelled', 'credited'. Including 'overdue' ensures
@@ -331,7 +342,7 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
   # The lagstadgad påminnelseavgift (Lag 1981:739, max 60 kr), clamped at 60 kr even if company_settings somehow holds
   # a higher value (defense in depth against a stale DB row).
   fee_amount = company.get("reminder_fee_amount")
-  reminder_fee = min(60.0, to_double(js_round2(60 if fee_amount is None else fee_amount))) if company.get("reminder_fee_enabled") else 0
+  reminder_fee = min(Decimal(60), js_round2(60 if fee_amount is None else fee_amount)) if company.get("reminder_fee_enabled") else Decimal(0)
 
   # Book the fee BEFORE creating the invoice_reminders row (to persist fee_journal_entry_id) and before the email, so
   # the fee is charged ONLY when its verifikat exists: a fee in the email (and on the action page, which reads the
@@ -359,7 +370,7 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
       _log.error(f"Failed to book reminder fee for invoice {number}:", error=repr(fee_error))
     if not fee_journal_entry_id:
       _log.warning("Sending reminder without its fee: the fee was not booked", invoiceId=invoice["id"], invoiceNumber=number)
-  charged_fee = reminder_fee if fee_journal_entry_id else 0
+  charged_fee = reminder_fee if fee_journal_entry_id else Decimal(0)
 
   # No "totalDue" scalar on purpose: invoice.total and the interest are in the invoice currency while the fee is a
   # statutory SEK amount. The email template splits the amount to pay per currency.
@@ -392,11 +403,12 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
           },
         )
       ).scalar_one()
-    await session.commit()
   except Exception as reminder_error:
     _log.error(f"Failed to create reminder record for invoice {number}:", error=repr(reminder_error))
-    await session.commit()
+    await _commit(session, invoice["company_id"])
     return _result(invoice, customer, reminder_level, False, "Failed to create reminder record")
+
+  await _commit(session, invoice["company_id"])
 
   send_result = await send_reminder(
     {**invoice, "customer": customer},
@@ -417,7 +429,7 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
     _log.info(f"Sent level {reminder_level} reminder for invoice {number} to {customer['email']}")
     if invoice["status"] == "sent":
       await session.execute(text("UPDATE invoices SET status = 'overdue' WHERE id = CAST(:i AS uuid)"), {"i": invoice["id"]})
-      await session.commit()
+      await _commit(session, invoice["company_id"])
   else:
     _log.error(f"Failed to send reminder for invoice {number}:", error=send_result.get("error"))
 
