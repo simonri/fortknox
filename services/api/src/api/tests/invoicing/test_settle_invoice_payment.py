@@ -79,7 +79,9 @@ class World:
     return [dict(r) for r in rows.mappings()]
 
   async def settle_concurrently(self, invoice: dict[str, Any]) -> None:
-    await self.session.execute(text("UPDATE invoices SET status = 'paid', paid_amount = total, remaining_amount = 0 WHERE id = :id"), {"id": UUID(invoice["id"])})
+    await self.session.execute(
+      text("UPDATE invoices SET status = 'paid', paid_amount = total, remaining_amount = 0 WHERE id = :id"), {"id": UUID(invoice["id"])}
+    )
 
   def paid_events(self) -> list[Any]:
     return [e for e in self.events if e.type == "invoice.paid"]
@@ -186,9 +188,7 @@ class TestSettleInvoicePayment:
   async def test_absorbs_a_sub_krona_oresavrundning_overshoot_on_sek_custom_lines(self, w: World) -> None:
     # Invoice total 1234.75, PDF "Att betala" 1235.00: the customer pays the rounded amount, 3740 carries the residual.
     invoice = await w.invoice(total=Decimal("1234.75"), remaining_amount=Decimal("1234.75"), journal_entry_id=UUID(await w.voucher()))
-    result = await settle(
-      w, invoice, payment_amount_in_invoice_currency=1235, custom_lines=custom(("1930", 1235, 0), ("1510", 0, 1234.75), ("3740", 0, 0.25))
-    )
+    result = await settle(w, invoice, payment_amount_in_invoice_currency=1235, custom_lines=custom(("1930", 1235, 0), ("1510", 0, 1234.75), ("3740", 0, 0.25)))
     assert {k: result[k] for k in ("ok", "newStatus", "newPaidAmount", "newRemaining")} == {
       "ok": True,
       "newStatus": "paid",
@@ -288,7 +288,8 @@ class TestInvoicePaymentsRow:
     assert (result["ok"], result["newStatus"]) == (True, "paid")
     [row] = await w.payment_rows(invoice)
     assert {
-      k: row[k] for k in ("user_id", "company_id", "invoice_id", "payment_date", "amount", "currency", "exchange_rate", "journal_entry_id", "transaction_id", "notes")
+      k: row[k]
+      for k in ("user_id", "company_id", "invoice_id", "payment_date", "amount", "currency", "exchange_rate", "journal_entry_id", "transaction_id", "notes")
     } == {
       "user_id": w.user.id,
       "company_id": w.company,

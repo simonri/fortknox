@@ -1878,15 +1878,15 @@ src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,invoicing,12
 src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,invoicing,13,196,done,cases 13/13 (test_rot_rut_receivable.py)
 src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,invoicing,3,65,done,cases 3/3 (test_rot_rut_reclaim_reversal.py; the RPC's queued answers run for real)
 src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,invoicing,23,390,done,"cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it)"
-src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,invoicing,32,383,todo,
-src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,invoicing,60,578,todo,
-src/lib/invoices/__tests__/rot-rut-service.test.ts,test,invoicing,15,350,todo,
-src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,invoicing,23,671,todo,
+src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,invoicing,32,383,done,cases 32/32 (test_rot_rut_rules_gron_teknik.py)
+src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,invoicing,60,578,done,cases 60/60 (test_rot_rut_rules.py)
+src/lib/invoices/__tests__/rot-rut-service.test.ts,test,invoicing,15,350,done,"cases 15/15 (test_rot_rut_service.py; real invoices, items and begäran rows; the 'queued' status is outside the CHECK, so that case rewrites the read)"
+src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,invoicing,23,671,done,"cases 23/23 (test_rot_rut_settle.py; voucher writers, match log, hint sweep and öre rounding faked, request/item/bank rows real)"
 src/lib/invoices/__tests__/rounding.test.ts,test,invoicing,18,128,done,cases 18/18 (test_document_helper_libs.py)
-src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,43,todo,
-src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,23,625,todo,
-src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,27,424,todo,
-src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,1,36,todo,
+src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,43,done,cases 3/3 (test_seller_vat_number.py)
+src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,invoicing,23,625,done,"cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
+src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,invoicing,27,424,done,cases 27/27 (test_supplier_invoice_matching.py)
+src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,invoicing,1,36,done,cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
 src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,invoicing,5,234,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,invoicing,15,368,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,invoicing,26,903,todo,

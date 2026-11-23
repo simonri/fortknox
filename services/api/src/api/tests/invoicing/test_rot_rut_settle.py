@@ -53,7 +53,12 @@ class World:
 
   async def voucher(self, amount: Any = 3000) -> str:
     entry, _ = await insert_entry(
-      self.session, self.company, self.user.id, self.period, [("1930", Decimal(str(amount)), 0), ("1513", 0, Decimal(str(amount)))], entry_date=date(2026, 7, 10)
+      self.session,
+      self.company,
+      self.user.id,
+      self.period,
+      [("1930", Decimal(str(amount)), 0), ("1513", 0, Decimal(str(amount)))],
+      entry_date=date(2026, 7, 10),
     )
     return str(entry)
 
@@ -88,7 +93,12 @@ class World:
 
   async def bank_row(self, journal_entry_id: str | None = None) -> str:
     tx = await insert_transaction(
-      self.session, self.company, self.user.id, amount=3000, transaction_date=date(2026, 7, 10), journal_entry_id=UUID(journal_entry_id) if journal_entry_id else None
+      self.session,
+      self.company,
+      self.user.id,
+      amount=3000,
+      transaction_date=date(2026, 7, 10),
+      journal_entry_id=UUID(journal_entry_id) if journal_entry_id else None,
     )
     await self.session.execute(text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :t"), {"r": UUID(REQUEST_ID), "t": tx})
     return str(tx)

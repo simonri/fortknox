@@ -176,13 +176,13 @@ class TestDeductionCapWarnings:
     # Above the ceiling on its own: no headroom can absorb it, so the advice names the consequence.
     assert deduction_cap_warnings({"rot": 0, "rut": 0, "gron_teknik": 50000.01}) == [
       f"{SUBJECT} på denna faktura ({sv(50000.01)} kr) överstiger årsmaximum {intl_decimal(GRON_TEKNIK_MAX, locale='sv-SE')} kr. "
-      "Skatteverket betalar inte ut mer än så per person och år, så den del som överstiger det får kunden betala."
+      + "Skatteverket betalar inte ut mer än så per person och år, så den del som överstiger det får kunden betala."
     ]
 
   def test_adds_prior_gron_teknik_of_the_year_and_only_gron_teknik(self) -> None:
     assert deduction_cap_warnings({"rot": 0, "rut": 0, "gron_teknik": 20000}, None, {"rot": 0, "rut": 0, "gron_teknik": 35000}) == [
       f"{SUBJECT} på denna faktura ({sv(20000)} kr) plus tidigare skattereduktion för grön teknik i år ({sv(35000)} kr) "
-      f"överstiger årsmaximum {intl_decimal(GRON_TEKNIK_MAX, locale='sv-SE')} kr. Kunden behöver kontrollera sitt återstående utrymme själv."
+      + f"överstiger årsmaximum {intl_decimal(GRON_TEKNIK_MAX, locale='sv-SE')} kr. Kunden behöver kontrollera sitt återstående utrymme själv."
     ]
     # Prior ROT/RUT does not eat into the grön teknik headroom.
     assert deduction_cap_warnings({"rot": 0, "rut": 0, "gron_teknik": 45000}, None, {"rot": 50000, "rut": 25000}) == []

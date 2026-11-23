@@ -189,7 +189,7 @@ class TestValidateInvoice:
     items = [{"unit_price": 200000, "quantity": 1, "deduction_type": "rot"}]  # 60 000
     expected = (
       f"ROT-avdraget på denna faktura ({sv(60000)} kr) överstiger årsmaximum {intl_decimal(ROT_MAX, locale='sv-SE')} kr. "
-      "Kunden behöver kontrollera sitt återstående utrymme själv."
+      + "Kunden behöver kontrollera sitt återstående utrymme själv."
     )
     assert validate_invoice(items, True, True).warnings == [expected]
     # Passing the currency explicitly must not change a character.

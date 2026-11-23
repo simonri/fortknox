@@ -4653,15 +4653,15 @@ src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,api,134,invo
 src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,api,196,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_receivable.py
 src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,api,65,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_reversal.py
 src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,api,390,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
-src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,api,383,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,api,578,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/rot-rut-service.test.ts,test,api,350,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,api,671,invoicing,invoicing.api.12,todo,
+src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,test,api,383,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_rot_rut_rules_gron_teknik.py
+src/lib/invoices/__tests__/rot-rut-rules.test.ts,test,api,578,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_rot_rut_rules.py
+src/lib/invoices/__tests__/rot-rut-service.test.ts,test,api,350,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_rot_rut_service.py
+src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,api,671,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_rot_rut_settle.py
 src/lib/invoices/__tests__/rounding.test.ts,test,api,128,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/seller-vat-number.test.ts,test,api,43,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,625,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,api,424,invoicing,invoicing.api.12,todo,
-src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,api,36,invoicing,invoicing.api.12,todo,
+src/lib/invoices/__tests__/seller-vat-number.test.ts,test,api,43,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_seller_vat_number.py
+src/lib/invoices/__tests__/settle-invoice-payment.test.ts,test,api,625,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
+src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,test,api,424,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py
+src/lib/invoices/__tests__/supplier-settlement-side.test.ts,test,api,36,invoicing,invoicing.api.12,done,services/api/src/api/tests/invoicing/test_supplier_settlement_side.py
 src/lib/invoices/__tests__/supplier-voucher-link-parity.tool.test.ts,test,api,234,invoicing,invoicing.api.13,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching-kontantmetod.test.ts,test,api,368,invoicing,invoicing.api.13,todo,
 src/lib/invoices/__tests__/supplier-voucher-matching.test.ts,test,api,903,invoicing,invoicing.api.13,todo,
@@ -4831,7 +4831,7 @@ src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,done,services
 src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,done,services/api/src/api/invoices/self_billed_sale.py (ported early by invoicing.api.02)
 src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
-src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,todo,
+src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,done,services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match); parity services/api/src/api/tests/parity/invoicing/test_parity_invoicing.py (supplier_invoice_match.expected.json.gz)
 src/lib/invoices/supplier-settlement-side.ts,lib,api,88,invoicing,invoicing.api.12,done,ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
 src/lib/invoices/supplier-voucher-matching.ts,lib,api,942,invoicing,invoicing.api.13,todo,findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04 (services/api/src/api/invoices/supplier_voucher_matching.py; Fortknox cases in test_supplier_voucher_matching_early.py); validateVoucherForSupplierInvoiceLink and the tests remain for invoicing.api.13
 src/lib/invoices/sync-draft-vat-headers.ts,lib,api,131,invoicing,invoicing.api.13,todo,

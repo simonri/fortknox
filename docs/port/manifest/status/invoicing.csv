@@ -778,3 +778,22 @@ tests,src/lib/invoices/__tests__/rot-rut-receivable.test.ts,done,cases 13/13 (te
 files,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim.py
 tests,src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,done,"cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it)"
 chunks,invoicing.api.11,done,"35/35 file rows closed (16 source, 19 tests; cases 229/230); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"
+files,src/lib/invoices/supplier-invoice-matching.ts,done,services/api/src/api/invoices/supplier_invoice_matching.py (service delegate find_supplier_invoice_match); parity services/api/src/api/tests/parity/invoicing/test_parity_invoicing.py (supplier_invoice_match.expected.json.gz)
+files,src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_rules_gron_teknik.py
+files,src/lib/invoices/__tests__/rot-rut-rules.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_rules.py
+files,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_service.py
+files,src/lib/invoices/__tests__/rot-rut-settle.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_settle.py
+files,src/lib/invoices/__tests__/seller-vat-number.test.ts,done,services/api/src/api/tests/invoicing/test_seller_vat_number.py
+files,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment.py
+files,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_invoice_matching.py
+files,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_settlement_side.py
+tests,src/lib/invoices/__tests__/rot-rut-rules-gron-teknik.test.ts,done,cases 32/32 (test_rot_rut_rules_gron_teknik.py)
+tests,src/lib/invoices/__tests__/rot-rut-rules.test.ts,done,cases 60/60 (test_rot_rut_rules.py)
+tests,src/lib/invoices/__tests__/rot-rut-service.test.ts,done,"cases 15/15 (test_rot_rut_service.py; real invoices, items and begäran rows; the 'queued' status is outside the CHECK, so that case rewrites the read)"
+tests,src/lib/invoices/__tests__/rot-rut-settle.test.ts,done,"cases 23/23 (test_rot_rut_settle.py; voucher writers, match log, hint sweep and öre rounding faked, request/item/bank rows real)"
+tests,src/lib/invoices/__tests__/seller-vat-number.test.ts,done,cases 3/3 (test_seller_vat_number.py)
+tests,src/lib/invoices/__tests__/settle-invoice-payment.test.ts,done,"cases 23/23 (test_settle_invoice_payment.py; voucher helpers, cancel and hint sweep faked, invoice_payments and the CAS update real)"
+tests,src/lib/invoices/__tests__/supplier-invoice-matching.test.ts,done,cases 27/27 (test_supplier_invoice_matching.py)
+tests,src/lib/invoices/__tests__/supplier-settlement-side.test.ts,done,cases 1/1 (test_supplier_settlement_side.py; the it.each's 3 rows as 3 parametrized cases)
+stubs,api.invoices.service.find_supplier_invoice_match,done,ported: services/api/src/api/invoices/supplier_invoice_matching.py (service delegate); needs_stub markers removed in banking/test_ingest_pipeline.py and bookkeeping/test_supplier_invoice_handler.py
+chunks,invoicing.api.12,done,"18/18 file rows closed (9 source, 8 of them ported early; 9 tests; cases 184/184); ported at the pin b0b481b9d (DECISIONS invoicing.api.12)"

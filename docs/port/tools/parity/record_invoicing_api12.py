@@ -30,7 +30,18 @@ RUN = HERE / "run.mjs"
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/invoicing"
 SEED = 2026112312
 
-NAMES = ["Kontorsbolaget AB", "AB", "Öst & Väst Bygg AB", "Café Élan", "El-Proffs i Sverige", "Ünal Ltd", "RosholmDell Advokatbyrå AB", "Ω Systems", "IKEA", None]
+NAMES = [
+  "Kontorsbolaget AB",
+  "AB",
+  "Öst & Väst Bygg AB",
+  "Café Élan",
+  "El-Proffs i Sverige",
+  "Ünal Ltd",
+  "RosholmDell Advokatbyrå AB",
+  "Ω Systems",
+  "IKEA",
+  None,
+]
 DESCRIPTIONS = [
   "Betalning BG 1234567 Kontorsbolaget",
   "Kontorsbolaget faktura",
