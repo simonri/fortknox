@@ -1829,7 +1829,7 @@ src/lib/invoices/__tests__/pdf-template-amounts.test.ts,test,invoicing,6,68,done
 src/lib/invoices/__tests__/pdf-template-branding.test.ts,test,invoicing,3,82,done,cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)
 src/lib/invoices/__tests__/pdf-template-deduction.test.ts,test,invoicing,7,133,done,cases 7/7 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,test,invoicing,9,238,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
-src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2)"
+src/lib/invoices/__tests__/pdf-template-layout.test.ts,test,invoicing,44,1049,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash"
 src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,test,invoicing,1,30,done,cases 1/1 (test_pdf_template_text.py)
 src/lib/invoices/__tests__/pdf-template-logo.test.ts,test,invoicing,2,134,done,cases 2/2 (test_pdf_template_logo.py; placement from pypdfium2's image object)
 src/lib/invoices/__tests__/pdf-template-notices.test.ts,test,invoicing,6,100,done,cases 6/6 (test_pdf_template_text.py)

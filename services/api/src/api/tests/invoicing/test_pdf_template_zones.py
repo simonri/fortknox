@@ -18,7 +18,20 @@ from typing import Any
 import pytest
 from api.invoices.pdf_parts import CONTENT_WIDTH_PT, HEADER_TEXT_MAX_WIDTH_PT, STATUS_STAMP_RESERVE_PT, InvoiceBranding
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
-from api.tests.invoicing.pdf_doc import by_class, dom, element_leaves, lay_out, pdf_page_texts, pdf_props, placed_texts, render, squeeze, tree_text, view
+from api.tests.invoicing.pdf_doc import (
+  by_class,
+  dom,
+  element_leaves,
+  lay_out,
+  own_text,
+  pdf_page_texts,
+  pdf_props,
+  placed_texts,
+  render,
+  squeeze,
+  tree_text,
+  view,
+)
 
 FINE_PRINT = "Vid försenad betalning debiteras dröjsmålsränta enligt räntelagen."
 
@@ -139,7 +152,7 @@ class TestIdentityBand:
     placed = placed_texts(lay_out(p))
     for value in (LONG_NAME, LONG_ADDRESS, f"{LONG_NAME} Säljare", "Storgatan 1", "c/o Kontoret, plan 3", "111 22 Stockholm"):
       # react-pdf's maxLines: here a capped line is one whose laid-out text is shorter than the value.
-      lines = [el for el in root.iter() if (el.text or "") == value and len(el) == 0]
+      lines = [el for el in root.iter() if own_text(el) == value]
       assert lines, value
       laid_out = [t for t in placed if squeeze(t.text) == squeeze(value)]
       assert laid_out, value

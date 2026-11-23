@@ -117,14 +117,19 @@ _BREAKABLE_SPACE = re.compile(r"([ \t\n\r\f\v]+)")
 
 
 def _with_break_opportunities(wrap: Callable[[str], list[str]]) -> Callable[[Any], Markup]:
-  """react-pdf's `hyphenationCallback`: a word that fits its budget stays whole (never hyphenated), a wider one gets
-  a break opportunity (<wbr>) between the parts `wrap` cuts it into. No-break spaces keep a word whole."""
+  """react-pdf's `hyphenationCallback`: a line breaks only at a space or between the parts `wrap` cuts a word into, so
+  a word that fits its budget stays whole and a wider one is cut where the callback cuts it. Each part is an
+  unbreakable `span.w` (a browser engine would also break after a hyphen or slash inside it, as in "F-skatt") with a
+  break opportunity (<wbr>) between the parts. No-break spaces keep a word whole."""
 
   def apply(value: Any) -> Markup:
     text = "" if value is None else str(value)
     out: list[Markup] = []
     for piece in _BREAKABLE_SPACE.split(text):
-      out.append(escape(piece) if not piece or _BREAKABLE_SPACE.fullmatch(piece) else Markup("<wbr>").join(escape(part) for part in wrap(piece)))
+      if not piece or _BREAKABLE_SPACE.fullmatch(piece):
+        out.append(escape(piece))
+      else:
+        out.append(Markup("<wbr>").join(Markup('<span class="w">%s</span>') % part for part in wrap(piece)))
     return Markup("").join(out)
 
   return apply
@@ -251,7 +256,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     labels["fSkatt"] if company.get("f_skatt") else None,
   ]
   # Each part stays whole: a line that has to wrap breaks between the parts (no-break spaces, as the TSX wrote them);
-  # the template passes the line through break_full_width_words, so only a part wider than the line is cut.
+  # the template prints the line through break_full_width_words, so only a part wider than the line is cut, and only
+  # where wrapFullWidthWords cuts it.
   statutory_line = " · ".join(str(part).replace(" ", "\u00a0") for part in statutory_parts if part)
 
   deduction: dict[str, Any] | None = None

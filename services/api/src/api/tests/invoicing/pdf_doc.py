@@ -44,31 +44,45 @@ def html(props: InvoicePdfProps) -> str:
   return render_invoice_pdf_html(props)
 
 
+def _is_word_markup(tag: str, attrs: Mapping[str, str | None]) -> bool:
+  """The markup pdf_template puts inside a word (an unbreakable `span.w` part, a <wbr> between parts): react-pdf's
+  string was one leaf, so it is read through."""
+  return tag == "wbr" or (tag == "span" and (attrs.get("class") or "").split() == ["w"])
+
+
 class _Leaves(HTMLParser):
   def __init__(self) -> None:
     super().__init__(convert_charrefs=True)
     self.leaves: list[str] = []
     self._skip = 0
-    self._glue = False
+    # Whether the last leaf is still open: only word markup has come since its text.
+    self._open = False
+    self._spans: list[bool] = []
 
   def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
     if tag in ("style", "script", "head", "title"):
       self._skip += 1
-    # A break opportunity (<wbr>) inside a word is not a new leaf: react-pdf's word was one string.
-    self._glue = tag == "wbr"
+    word = _is_word_markup(tag, dict(attrs))
+    if tag == "span":
+      self._spans.append(word)
+    if not word:
+      self._open = False
 
   def handle_endtag(self, tag: str) -> None:
     if tag in ("style", "script", "head", "title"):
       self._skip -= 1
+    word = self._spans.pop() if tag == "span" and self._spans else False
+    if not word:
+      self._open = False
 
   def handle_data(self, data: str) -> None:
-    if self._skip or not data.strip():
+    if self._skip:
       return
-    if self._glue and self.leaves:
+    if self._open and self.leaves:
       self.leaves[-1] += data
-    else:
+    elif data.strip():
       self.leaves.append(data)
-    self._glue = False
+      self._open = True
 
 
 def text_leaves(source: InvoicePdfProps | str) -> list[str]:
@@ -98,20 +112,39 @@ def by_class(root: Any, name: str) -> list[Any]:
   return [el for el in root.iter() if name in (el.get("class") or "").split()]
 
 
+def own_text(element: Any) -> str | None:
+  """The text of an element that holds nothing but text and word markup (react-pdf's TEXT leaf), else None."""
+  if any(not _is_word_markup(local_name(child), child.attrib) for child in element.iter() if child is not element):
+    return None
+  return "".join(element.itertext())
+
+
 def element_leaves(element: Any) -> list[str]:
   """The element's text leaves in document order (pdf-tree.ts treeTextLeaves on a subtree)."""
   out: list[str] = []
+  open_leaf = False
+
+  def data(text: str | None) -> None:
+    nonlocal open_leaf
+    if not text:
+      return
+    if open_leaf and out:
+      out[-1] += text
+    elif text.strip():
+      out.append(text)
+      open_leaf = True
 
   def visit(el: Any) -> None:
-    if el.text and el.text.strip():
-      out.append(el.text)
+    nonlocal open_leaf
+    word = _is_word_markup(local_name(el), el.attrib)
+    if not word:
+      open_leaf = False
+    data(el.text)
     for child in el:
       visit(child)
-      if child.tail and child.tail.strip():
-        if local_name(child) == "wbr" and out:
-          out[-1] += child.tail
-        else:
-          out.append(child.tail)
+      data(child.tail)
+    if not word:
+      open_leaf = False
 
   visit(element)
   return out

@@ -864,17 +864,18 @@ class TestWordWrapping:
 
   def test_applies_to_line_descriptions_notes_and_the_footer(self) -> None:
     # react-pdf took a hyphenationCallback (wrapDescriptionWords / wrapFullWidthWords) on these texts. The port prints
-    # them without hyphenation (`hyphens: manual`, CSS's default) and gives a token too wide for its budget the same
-    # break opportunities (<wbr> between the parts the callback returns), so an ordinary word is never split and a
-    # long token never overflows. The footer's statutory parts are each one word (no-break spaces), cut only when wider
-    # than the line.
+    # them without hyphenation (`hyphens: manual`, CSS's default) and each part the callback returns as an unbreakable
+    # span with a break opportunity (<wbr>) between the parts, so an ordinary word is never split and a long token
+    # never overflows. The footer's statutory parts are each one word (no-break spaces), cut only when wider than the
+    # line.
     token = "Konsulttjänsteavtalsförlängningsdokumentationssammanställning"
     p = props(sent_invoice(notes=f"Tack för förtroendet {token}"), [make_item(description=f"Konsulttimmar {token}")])
     root = dom(p)
     [description] = [el for el in root.iter() if el.tag == "td" and "desc" in (el.get("class") or "").split()]
     [note] = by_class(root, "note-text")
     for element, wrap in ((description, wrap_description_words), (note, wrap_full_width_words)):
-      assert [child.tail for child in element if child.tag == "wbr"] == wrap(token)[1:]
+      assert word_parts(element)[-len(wrap(token)) :] == wrap(token)
+      assert len([child for child in element.iter() if child.tag == "wbr"]) == len(wrap(token)) - 1
       assert "".join(element_leaves(element)).endswith(token)
     blocks = placed_texts(lay_out(p))
     for needle in ("Konsulttimmar", "Tack för förtroendet", "Testbrand"):
@@ -888,11 +889,48 @@ class TestWordWrapping:
     address = "Långgatan " + "Industriområdetsförvaltningsvägen " * 5 + "12 A"
     wide = pdf_props(sent_invoice(), customer, [make_item()], {**company, "address_line1": address})
     [statutory] = by_class(dom(wide), "statutory")
-    assert [child.tail.split(" · ")[0] for child in statutory if child.tag == "wbr"] == wrap_full_width_words(address.replace(" ", " "))[1:]
+    parts = wrap_full_width_words(address.replace(" ", "\u00a0"))
+    assert len(parts) > 1
+    printed = word_parts(statutory)
+    assert any(printed[i : i + len(parts)] == parts for i in range(len(printed)))
     wide_pages = lay_out(wide)
     expect_every_line_inside_its_box(wide_pages, "Industriområdetsförvaltningsvägen")
     [footer_line] = [t for t in placed_texts(wide_pages) if "statutory" in classes(t.box)]
     assert footer_line.right <= page_width_pt(wide_pages[0]) - footer_line.left + 0.5
+
+  def test_never_breaks_a_fitting_word_at_its_hyphen_or_slash(self) -> None:
+    # react-pdf broke a line only at a space or where the hyphenationCallback cut an over-budget word; a browser engine
+    # also breaks after a hyphen or slash inside a word ("F-|skatt", "E-|post", "c/|o"). Every fitting word prints whole.
+    words = ["E-post", "Anna-Karin", "c/o", "F-skatt", "ROT-avdrag", "Göteborg/Mölndal"]
+    for offset in range(1, 7):
+      text = " ".join(["Tack", "x" * offset, *words] * 4)
+      pages = lay_out(props(sent_invoice(notes=text), [make_item(description=text)]))
+      matched = [t for t in placed_texts(pages) if squeeze(text) == squeeze(t.text)]
+      assert len(matched) == 2, offset
+      for t in matched:
+        assert len(t.lines) > 1, offset
+        for line in t.lines:
+          assert not line.text.rstrip().endswith(("-", "/")), (offset, line.text)
+          assert set(line.text.split()) <= set(text.split()), (offset, line.text)
+
+  def test_keeps_each_statutory_part_whole_when_the_footer_line_wraps(self) -> None:
+    # The statutory line breaks only between its parts (" · "), never inside "Godkänd för F-skatt" or an address
+    # (pdf-template.tsx), whichever part the wrap lands on.
+    wrapped = 0
+    for filler in range(14, 40, 2):
+      wide = pdf_props(sent_invoice(), customer, [make_item()], {**company, "f_skatt": True, "address_line1": "Långgatan " + "x" * filler})
+      parts = view(wide)["statutory_line"].split(" · ")
+      [footer_line] = [t for t in placed_texts(lay_out(wide)) if "statutory" in classes(t.box)]
+      wrapped += len(footer_line.lines) > 1
+      for line in footer_line.lines:
+        assert not line.text.rstrip().endswith("-"), (filler, line.text)
+        for piece in line.text.strip().strip("·").split(" · "):
+          assert piece.strip() in parts, (filler, line.text)
+    assert wrapped >= 5
+
+
+def word_parts(element: Any) -> list[str]:
+  return [el.text or "" for el in element.iter() if el.tag == "span" and el.get("class") == "w"]
 
 
 class TestUnits:
