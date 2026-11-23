@@ -88,7 +88,6 @@ files,src/lib/salary/calculated-line-items.ts,done,ported early by salary.api.01
 files,src/lib/salary/run-status-recall.ts,done,ported early by salary.api.01: services/api/src/api/salary/run_status_recall.py
 files,src/lib/salary/shift-premium-engine.ts,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
 files,src/lib/salary/vacation-category.ts,done,ported early by salary.api.01: services/api/src/api/salary/vacation_category.py
-files,src/lib/salary/worked-days.ts,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
 stubs,api.salary.service.encrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.decrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
 stubs,api.salary.service.validate_jamkning,done,ported: services/api/src/api/salary/jamkning_rules.py (salary.api.01; re-exported from api.salary.service)
