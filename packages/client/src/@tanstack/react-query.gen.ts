@@ -183,6 +183,7 @@ import {
   getPayrollConfig,
   getPeppol,
   getPreferences,
+  getPublicPayslip,
   getPublicPayslipPdf,
   getRegister,
   getRule,
@@ -691,6 +692,8 @@ import type {
   GetPayrollConfigError,
   GetPeppolData,
   GetPreferencesData,
+  GetPublicPayslipData,
+  GetPublicPayslipError,
   GetPublicPayslipPdfData,
   GetPublicPayslipPdfError,
   GetRegisterData,
@@ -10753,6 +10756,40 @@ export const getRunPayslipPdfOptions = (
       return data;
     },
     queryKey: getRunPayslipPdfQueryKey(options),
+  });
+
+export const getPublicPayslipQueryKey = (
+  options: Options<GetPublicPayslipData>,
+) => createQueryKey("getPublicPayslip", options);
+
+/**
+ * Public payslip summary behind an emailed link
+ *
+ * What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
+ * server component in Accounted): the link's state, and for a live link the run's period and payout date, the
+ * employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
+ * `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
+ * be read). The token is the authentication; no-store, and the raw token is never logged.
+ */
+export const getPublicPayslipOptions = (
+  options: Options<GetPublicPayslipData>,
+) =>
+  queryOptions<
+    unknown,
+    GetPublicPayslipError,
+    unknown,
+    ReturnType<typeof getPublicPayslipQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPublicPayslip({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPublicPayslipQueryKey(options),
   });
 
 export const getPublicPayslipPdfQueryKey = (

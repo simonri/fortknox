@@ -7673,6 +7673,35 @@ export type GetRunPayslipPdfResponses = {
   200: unknown;
 };
 
+export type GetPublicPayslipData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/payslip/{token}";
+};
+
+export type GetPublicPayslipErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPublicPayslipError =
+  GetPublicPayslipErrors[keyof GetPublicPayslipErrors];
+
+export type GetPublicPayslipResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetPublicPayslipPdfData = {
   body?: never;
   path: {

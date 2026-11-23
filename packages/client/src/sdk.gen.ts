@@ -462,9 +462,12 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetPublicPayslipData,
+  GetPublicPayslipErrors,
   GetPublicPayslipPdfData,
   GetPublicPayslipPdfErrors,
   GetPublicPayslipPdfResponses,
+  GetPublicPayslipResponses,
   GetRegisterData,
   GetRegisterResponses,
   GetRuleData,
@@ -7366,6 +7369,28 @@ export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
     url: "/salary/runs/{run_id}/payslips/{employee_id}/pdf",
     ...options,
   });
+
+/**
+ * Public payslip summary behind an emailed link
+ *
+ * What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
+ * server component in Accounted): the link's state, and for a live link the run's period and payout date, the
+ * employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
+ * `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
+ * be read). The token is the authentication; no-store, and the raw token is never logged.
+ */
+export const getPublicPayslip = <ThrowOnError extends boolean = false>(
+  options: Options<GetPublicPayslipData, ThrowOnError>,
+): RequestResult<
+  GetPublicPayslipResponses,
+  GetPublicPayslipErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPublicPayslipResponses,
+    GetPublicPayslipErrors,
+    ThrowOnError
+  >({ url: "/payslip/{token}", ...options });
 
 /**
  * Public payslip PDF behind an emailed link

@@ -1,7 +1,7 @@
 /**
  * Avvikelseperiod: the calendar window a salary run reads its deviations
  * (absence days, worked days, shift premiums) from. The pure part of
- * src/lib/salary/deviation-period.ts the payslip calendar needs; the server
+ * src/lib/salary/deviation-period.ts the payslip calendar and the run pages need; the server
  * port (resolver, overlap guard, validation) is api.salary.deviation_period.
  *
  * The window is snapshotted on the run (salary_runs.deviation_period_start
@@ -39,4 +39,11 @@ export function runDeviationWindow(run: RunDeviationSource): DateWindow {
     return { start: run.deviation_period_start, end: run.deviation_period_end };
   }
   return monthWindow(run.period_year, run.period_month);
+}
+
+/** True when the run's window is not simply its own pay month. */
+export function hasCustomDeviationWindow(run: RunDeviationSource): boolean {
+  const effective = runDeviationWindow(run);
+  const payMonth = monthWindow(run.period_year, run.period_month);
+  return effective.start !== payMonth.start || effective.end !== payMonth.end;
 }
