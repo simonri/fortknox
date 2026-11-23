@@ -8,11 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.invoices import duplicate_payment_candidates
-from api.invoices.duplicate_guard_history import (
-  GUARD_BYPASSED_ACTION,
-  SUPPLIER_INVOICE_DUPLICATE_PAYMENT_GUARD,
-  record_supplier_invoice_duplicate_guard_bypass,
-)
+from api.invoices.duplicate_guard_history import GUARD_BYPASSED_ACTION, SUPPLIER_INVOICE_DUPLICATE_PAYMENT_GUARD, record_supplier_invoice_duplicate_guard_bypass
 from api.models.user import User
 from api.tests.invoicing.conftest import refuse
 from sqlalchemy import text

@@ -128,8 +128,10 @@ async def record_supplier_invoice_duplicate_guard_bypass(
     async with session.begin_nested():
       await session.execute(
         text("""
-          INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, actor_type, actor_label, old_state, new_state, description)
-          VALUES (:user_id, :company_id, :action, 'supplier_invoices', :record_id, :actor_id, :actor_type, :actor_label, NULL, CAST(:new_state AS jsonb), :description)
+          INSERT INTO audit_log
+            (user_id, company_id, action, table_name, record_id, actor_id, actor_type, actor_label, old_state, new_state, description)
+          VALUES (:user_id, :company_id, :action, 'supplier_invoices', :record_id, :actor_id, :actor_type, :actor_label, NULL,
+                  CAST(:new_state AS jsonb), :description)
         """),
         {
           "user_id": actor.get("user_id"),
@@ -145,7 +147,7 @@ async def record_supplier_invoice_duplicate_guard_bypass(
       )
   except Exception as err:
     # error, not warning: a dropped row here is a statutory gap (the override happened and left no durable trace).
-    log.error(
+    log.exception(
       "audit_log insert failed for duplicate-guard bypass",
       companyId=str(company_id),
       supplierInvoiceId=str(invoice_id),
