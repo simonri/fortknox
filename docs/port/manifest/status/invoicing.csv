@@ -217,7 +217,7 @@ tests,src/lib/invoices/__tests__/peppol-document.test.ts,done,cases 3/3 (test_pe
 stubs,api.invoices.service.to_single_line,done,ported: services/api/src/api/invoices/display.py (service re-export)
 files,src/lib/invoices/__tests__/peppol-bis-billing.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py (ported early by invoicing.api.01)
 tests,src/lib/invoices/__tests__/peppol-bis-billing.test.ts,done,cases 31/31 (test_peppol_bis_billing.py; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)
-files,src/lib/invoices/peppol-delivery.ts,todo,"partly ported early by invoicing.api.01 (peppol_delivery.py: describeError, sha256Hex, isFiscalPeriodMissingError, stagePeppolDeliveryAsActor, listPeppolDeliveriesForInvoice); findReplaceableSubmission, persistVerifiedPeppolEvent, persistPeppolEvidence remain"
+files,src/lib/invoices/peppol-delivery.ts,done,"services/api/src/api/invoices/peppol_delivery.py (begun early by invoicing.api.01; invoicing.api.09 added stagePeppolDelivery, findReplaceableSubmission, listPeppolDeliverySummaries, persistVerifiedPeppolEvent, persistPeppolEvidence over the peppol module's lifecycle RPCs)"
 files,src/lib/invoices/peppol-send-service.ts,todo,partly ported early by invoicing.api.01 (peppol_send_service.py listInvoicePeppolDeliveries); sendInvoiceViaPeppol and the readiness read remain
 files,src/lib/invoices/amount-due.ts,done,services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01)
 files,src/lib/invoices/bank-payment-qr.ts,done,services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01)
@@ -601,12 +601,12 @@ stubs,api.invoices.service.INVOICE_VAT_TREATMENT_OVERRIDES,done,"ported: service
 stubs,web:apps/web/src/lib/invoices/invoice-search.ts parseAmountTerm,done,ported: apps/web/src/lib/invoices/invoice-search.ts (the real module replaces the stub; voucher-search.test.ts drops its stand-in)
 stubs,web:apps/web/src/lib/invoices/invoice-type-toggles.ts,done,ported: apps/web/src/lib/invoices/invoice-type-toggles.ts (the real module replaces the stub)
 files,src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_invoice_deliveries.py; cases 27/27: 19 run (16 on the kept triggers/CHECKs and existing ports, 3 on the evidence export and PII redaction ported here), 8 needs_stub on import_export's api.sie.service.apply_invoice_delivery_provider_event/_status (RULINGS 14); grant/role-only assertions dropped (PLAN 4.1 step 4)"
-tests,src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,done,"cases 27/27 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status)"
+tests,src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,done,cases 27/27 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status)
 db_objects,function:export_invoice_delivery_evidence,done,"services/api/src/api/invoices/delivery_evidence.py export_invoice_delivery_evidence (ported early by invoicing.api.06; owner/admin of the active company, the user-less server path trusted)"
 db_objects,function:redact_expired_invoice_delivery_pii,done,"services/api/src/api/invoices/delivery_evidence.py redact_expired_invoice_delivery_pii, run daily by the invoices.redact_expired_delivery_pii actor (services/api/src/api/invoices/jobs.py)"
 crons,SELECT public.redact_expired_invoice_delivery_pii(),replaced,"actor invoices.redact_expired_delivery_pii, CronTrigger 15 3 * * * UTC (services/api/src/api/invoices/jobs.py)"
 stubs,api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
-chunks,invoicing.api.06,done,"all 43 file rows closed; the deliveries pg suite's provider-outcome cases are needs_stub on import_export (RULINGS 14)"
+chunks,invoicing.api.06,done,all 43 file rows closed; the deliveries pg suite's provider-outcome cases are needs_stub on import_export (RULINGS 14)
 files,src/lib/invoices/late-payment-interest.ts,done,services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest)
 files,src/lib/invoices/link-migrated-registration-vouchers.ts,done,services/api/src/api/invoices/link_migrated_registration_vouchers.py
 files,src/lib/invoices/match-payment-plan.ts,done,services/api/src/api/invoices/match_payment_plan.py
@@ -656,13 +656,13 @@ tests,src/lib/invoices/__tests__/pdf-payment-area.test.ts,done,cases 11/11 (test
 files,src/lib/invoices/__tests__/pdf-template-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-amounts.test.ts,done,cases 6/6 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-branding.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
-tests,src/lib/invoices/__tests__/pdf-template-branding.test.ts,done,"cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)"
+tests,src/lib/invoices/__tests__/pdf-template-branding.test.ts,done,cases 3/3 (test_pdf_template_text.py; the TS's undefined colors and null texts are both None)
 files,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-deduction.test.ts,done,cases 7/7 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_gron_teknik.py
 tests,src/lib/invoices/__tests__/pdf-template-gron-teknik.test.ts,done,cases 9/9 (test_pdf_template_gron_teknik.py; layout through WeasyPrint's boxes)
 files,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_layout.py
-tests,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2)"
+tests,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"cases 44/44 (test_pdf_template_layout.py, it.each rows as parametrize; element props read as the view's decisions and the laid-out boxes' computed style, @react-pdf/layout as WeasyPrint's layout, content streams through pypdfium2); plus 2 port-only guards that a fitting word or statutory part never breaks at its hyphen or slash"
 files,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_text.py
 tests,src/lib/invoices/__tests__/pdf-template-logo-slot-name.test.ts,done,cases 1/1 (test_pdf_template_text.py)
 files,src/lib/invoices/__tests__/pdf-template-logo.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_logo.py
@@ -680,3 +680,32 @@ tests,src/lib/invoices/__tests__/pdf-template-quote.test.ts,done,cases 9/9 (test
 files,src/lib/invoices/__tests__/pdf-template-zones.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_zones.py
 tests,src/lib/invoices/__tests__/pdf-template-zones.test.ts,done,cases 15/15 (test_pdf_template_zones.py)
 chunks,invoicing.api.08,done,"all rows closed; Qvalia transport ported early (transports/qvalia.ts); template fixes from the layout tests: full-page draft watermark, <wbr> break opportunities"
+files,src/lib/invoices/peppol-delivery-sync.ts,done,services/api/src/api/invoices/peppol_delivery_sync.py
+files,src/lib/invoices/peppol-health.ts,done,services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is channels' stub api.notifications.service.resolve_member_email)
+files,src/lib/invoices/peppol-identifiers.ts,done,"services/api/src/api/invoices/peppol_identifiers.py (the connect-contract scheme rule inline, DECISIONS invoicing.api.09)"
+files,src/lib/invoices/peppol-inbound-ubl.ts,done,services/api/src/api/invoices/peppol_inbound_ubl.py
+files,src/lib/invoices/peppol-inbound.ts,done,services/api/src/api/invoices/peppol_inbound.py
+files,src/lib/invoices/peppol-inbox-delivery.ts,done,services/api/src/api/invoices/peppol_inbox_delivery.py
+files,src/lib/invoices/peppol-registration.ts,done,services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS)
+files,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
+files,src/lib/invoices/__tests__/peppol-health.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_health.py
+files,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
+files,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
+files,src/lib/invoices/__tests__/peppol-inbound.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbound.py
+files,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_inbox_delivery.py
+files,src/lib/invoices/__tests__/peppol-registration.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_registration.py
+files,src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia-inbound-invoice.json (content verbatim plus the formatter's final newline; ported early by invoicing.api.09)
+tests,src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,done,cases 7/7 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
+tests,src/lib/invoices/__tests__/peppol-health.test.ts,done,"cases 15/15 (test_peppol_health.py; real deliveries, inbound rows and claims)"
+tests,src/lib/invoices/__tests__/peppol-identifiers.test.ts,done,cases 5/5 (test_peppol_inbound_ubl.py)
+tests,src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,done,cases 7/7 (test_peppol_inbound_ubl.py)
+tests,src/lib/invoices/__tests__/peppol-inbound.test.ts,done,"cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
+tests,src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
+tests,src/lib/invoices/__tests__/peppol-registration.test.ts,done,cases 29/29 (test_peppol_registration.py; it.each as parametrize)
+stubs,api.invoices.service.persist_verified_peppol_event,done,ported: services/api/src/api/invoices/peppol_delivery.py persist_verified_peppol_event (service delegate)
+stubs,api.invoices.service.persist_peppol_evidence,done,ported: services/api/src/api/invoices/peppol_delivery.py persist_peppol_evidence (service delegate)
+stubs,api.invoices.service.is_stale_peppol_pending,done,ported: services/api/src/api/invoices/peppol_registration.py is_stale_peppol_pending (service delegate)
+stubs,api.invoices.service.can_retry_peppol_registration,done,ported: services/api/src/api/invoices/peppol_registration.py can_retry_peppol_registration (service delegate)
+stubs,api.invoices.service.deregister_company_from_peppol_receiving,done,ported: services/api/src/api/invoices/peppol_registration.py deregister_company_from_peppol_receiving; PeppolDeregistration is PeppolRegistrationResult
+stubs,invoicing:src/lib/invoices/peppol-inbound.ts inbound documents,done,ported: services/api/src/api/invoices/peppol_inbound.py (+ peppol_health.py); SELECT tenancy case services/api/src/api/tests/invoicing/test_peppol_inbound.py::TestInboundDocumentsTenancy for the documents policy row; writes are cron-only text() SQL
+chunks,invoicing.api.09,done,10/10 file rows closed; ported at the pinned Accounted commit b0b481b9d (DECISIONS invoicing.api.09)

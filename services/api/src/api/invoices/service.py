@@ -4,6 +4,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the invoicing executor replaces them with the real port and closes the stub rows.
 """
 
+import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict, cast, get_args
@@ -20,6 +21,8 @@ from api.invoices import email_recipients as _email_recipients
 from api.invoices import match_log as _match_log
 from api.invoices import payment_accounts as _payment_accounts
 from api.invoices import payment_rows as _payment_rows
+from api.invoices import peppol_delivery as _peppol_delivery
+from api.invoices import peppol_registration as _peppol_registration
 from api.invoices import peppol_transport as _peppol_transport
 from api.invoices import recurring_placeholders as _recurring_placeholders
 from api.invoices import rounding as _rounding
@@ -345,30 +348,24 @@ async def register_peppol_participant(ctx: PeppolOperationContext) -> OperationO
 
 
 def is_stale_peppol_pending(row: Mapping[str, Any]) -> bool:
-  """A pending registration row untouched for more than five minutes."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:isStalePeppolPending")
+  """A pending registration row untouched for more than five minutes (ported by invoicing.api.09)."""
+  return _peppol_registration.is_stale_peppol_pending(row)
 
 
 def can_retry_peppol_registration(row: Mapping[str, Any]) -> bool:
-  """Whether the row's stored error code is worth retrying."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration")
+  """Whether the row's stored error code is worth retrying (ported by invoicing.api.09)."""
+  return _peppol_registration.can_retry_peppol_registration(row)
 
 
-@dataclass(frozen=True, slots=True)
-class PeppolDeregistration:
-  """deregisterCompanyFromPeppolReceiving's result: ok with the closed `registration`, or a failure `code` (a
-  transport verdict, PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED, carries `reason` and `detail`)."""
-
-  ok: bool
-  registration: Mapping[str, Any] | None = None
-  code: str | None = None
-  reason: str | None = None
-  detail: str | None = None
+# deregisterCompanyFromPeppolReceiving's result: ok with the closed `registration`, or a failure `code` (a transport
+# verdict, PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED, carries `reason` and `detail`).
+PeppolDeregistration = _peppol_registration.PeppolRegistrationResult
 
 
 async def deregister_company_from_peppol_receiving(session: AsyncSession, company_id: UUID, transport: Any) -> PeppolDeregistration:
-  """Withdraw the company's identifier from the Access Point and close its registration row."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving")
+  """Withdraw the company's identifier from the Access Point and close its registration row (ported by
+  invoicing.api.09)."""
+  return await _peppol_registration.deregister_company_from_peppol_receiving(session, company_id, transport)
 
 
 def resolve_peppol_transport() -> Any | None:
@@ -395,13 +392,14 @@ from api.invoices.transports.qvalia import read_qvalia_config_from_env as read_q
 
 
 async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UUID, event: Any, idempotency_key: str) -> None:
-  """Record one verified provider event on its delivery (record_peppol_delivery_event). Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent")
+  """Record one verified provider event on its delivery (record_peppol_delivery_event), as the webhook route did with
+  `{ ...event, idempotencyKey }` (ported by invoicing.api.09)."""
+  await _peppol_delivery.persist_verified_peppol_event(session, company_id, dataclasses.replace(event, idempotency_key=idempotency_key))
 
 
 async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
-  """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
+  """Record one evidence item on its delivery (record_peppol_delivery_evidence) (ported by invoicing.api.09)."""
+  await _peppol_delivery.persist_peppol_evidence(session, company_id, idempotency_key, evidence)
 
 
 # src/lib/invoices/matchable-statuses.ts (ported by invoicing.api.07; service re-exports for the banking and bookkeeping

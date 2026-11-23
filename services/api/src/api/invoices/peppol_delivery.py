@@ -1,7 +1,10 @@
-"""src/lib/invoices/peppol-delivery.ts (partly ported early by invoicing.api.01): the Peppol delivery records.
+"""src/lib/invoices/peppol-delivery.ts (begun early by invoicing.api.01, finished by invoicing.api.09): the Peppol
+delivery records.
 
 Accounted read peppol_deliveries with the service role (the table is not granted to authenticated) after the caller
-had established membership; the request session reads it here, with the company filter explicit.
+had established membership; the request session reads it here, with the company filter explicit. The lifecycle RPCs
+(stage_peppol_delivery*, record_peppol_delivery_event, record_peppol_delivery_evidence,
+list_peppol_delivery_summaries) are the peppol module's (api.peppol.service).
 """
 
 import hashlib
@@ -11,10 +14,13 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import pg_row
+from api.bookkeeping.rows import pg_error_message, pg_row
+from api.common.port_stub import PortStub
 from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_CUSTOMIZATION_ID, PEPPOL_BIS_BILLING_PROFILE_ID
+from api.invoices.peppol_transport import PeppolDeliveryEvidence, PeppolParticipant, PeppolVerifiedEvent
 from api.peppol import service as peppol_service
 
 DELIVERY_SUMMARY_COLUMNS = """id, idempotency_key, recipient_scheme, recipient_identifier, xml_sha256, provider, provider_submission_id,
@@ -78,3 +84,124 @@ async def list_peppol_deliveries_for_invoice(session: AsyncSession, company_id: 
   except Exception as e:
     raise RuntimeError(f"Failed to list Peppol deliveries: {e}") from e
   return [pg_row(r) for r in rows.mappings().all()]
+
+
+async def stage_peppol_delivery(
+  session: AsyncSession, company_id: UUID | str, invoice_id: str, user_id: UUID | str, document: Mapping[str, Any]
+) -> dict[str, Any]:
+  """stagePeppolDelivery: the dashboard's stage_peppol_delivery RPC, which is stage_peppol_delivery_as_actor with the
+  signed-in user (auth.uid()) as the actor."""
+  return await stage_peppol_delivery_as_actor(session, company_id, invoice_id, user_id, document)
+
+
+# Delivery states that are history: the same document stages a new delivery (the live-row index of 20260930100000)
+# and a resend replaces the submission they hold at the access point.
+SUPERSEDED_DELIVERY_STATUSES = frozenset({"failed", "no_route"})
+
+
+async def find_replaceable_submission(
+  session: AsyncSession, company_id: UUID | str, invoice_id: str, provider: str, recipient: PeppolParticipant
+) -> str | None:
+  """The submission a resend replaces (PeppolSubmission.replaces_submission_id): the latest submission this provider
+  accepted for the invoice and this recipient, when its delivery then failed or had no route. None when nothing was
+  submitted to this recipient, and when the latest submission is still live: a document the network is delivering is
+  never overwritten. A submission id means something only to the provider that issued it, for the receiver it was
+  addressed to."""
+  try:
+    latest = (
+      (
+        await session.execute(
+          text("""
+            SELECT provider_submission_id, status FROM peppol_deliveries
+            WHERE company_id = CAST(CAST(:c AS text) AS uuid) AND invoice_id = CAST(CAST(:i AS text) AS uuid) AND provider = :p
+              AND recipient_scheme = :scheme AND recipient_identifier = :identifier AND provider_submission_id IS NOT NULL
+            ORDER BY submitted_at DESC NULLS LAST, created_at DESC
+            LIMIT 1
+          """),
+          {"c": str(company_id), "i": str(invoice_id), "p": provider, "scheme": recipient.scheme, "identifier": recipient.identifier},
+        )
+      )
+      .mappings()
+      .first()
+    )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to read the previous Peppol submission: {pg_error_message(e)}") from e
+  if latest is not None and latest["provider_submission_id"] and latest["status"] in SUPERSEDED_DELIVERY_STATUSES:
+    return latest["provider_submission_id"]
+  return None
+
+
+def _rpc_error_message(err: Exception) -> str:
+  """error.message of a refused RPC: the database's own message, or the ported function's RAISE text."""
+  if isinstance(err, DBAPIError):
+    return pg_error_message(err)
+  message = getattr(err, "message", None)
+  return message if isinstance(message, str) else str(err)
+
+
+async def list_peppol_delivery_summaries(session: AsyncSession, company_id: UUID | str, invoice_id: str) -> list[dict[str, Any]]:
+  """listPeppolDeliverySummaries: the list_peppol_delivery_summaries RPC (a member's read of one invoice's
+  deliveries, never the XML)."""
+  try:
+    data = await peppol_service.list_peppol_delivery_summaries(session, company_id=company_id, invoice_id=invoice_id)
+  except PortStub:
+    raise
+  except Exception as e:
+    raise RuntimeError(f"Failed to list Peppol deliveries: {_rpc_error_message(e)}") from e
+  return list(data or [])
+
+
+async def persist_verified_peppol_event(session: AsyncSession, company_id: UUID | str, event: PeppolVerifiedEvent) -> dict[str, Any]:
+  """Record one verified provider event on its delivery through the append-only, deduplicated lifecycle RPC
+  (record_peppol_delivery_event); the delivery summary after it."""
+  if not event.idempotency_key:
+    raise RuntimeError("Peppol event idempotency key must be resolved before it is recorded")
+  try:
+    data = await peppol_service.record_peppol_delivery_event(
+      session,
+      company_id=company_id,
+      idempotency_key=event.idempotency_key,
+      provider=event.provider,
+      provider_tenant_id=event.provider_tenant_id,
+      provider_submission_id=event.provider_submission_id,
+      provider_event_id=event.provider_event_id,
+      provider_event_code=event.event_code,
+      normalized_status=event.normalized_status,
+      is_terminal=event.is_terminal,
+      detail=event.detail,
+      raw_payload=event.raw_payload,
+      event_sha256=event.event_sha256,
+      verification_method=event.verification_method,
+      occurred_at=event.occurred_at,
+    )
+  except PortStub:
+    raise
+  except Exception as e:
+    raise RuntimeError(f"Failed to record Peppol event: {_rpc_error_message(e)}") from e
+  if not data:
+    raise RuntimeError("Failed to record Peppol event: unknown error")
+  return data
+
+
+async def persist_peppol_evidence(session: AsyncSession, company_id: UUID | str, idempotency_key: str, evidence: PeppolDeliveryEvidence) -> str:
+  """Record one evidence item on its delivery (record_peppol_delivery_evidence); the evidence row's id."""
+  try:
+    data = await peppol_service.record_peppol_delivery_evidence(
+      session,
+      company_id=company_id,
+      idempotency_key=idempotency_key,
+      provider=evidence.provider,
+      evidence_type=evidence.evidence_type,
+      evidence_payload=evidence.payload,
+      document_payload=evidence.exact_document,
+      document_sha256=evidence.exact_document_sha256,
+      evidence_sha256=evidence.evidence_sha256,
+      retrieved_at=evidence.retrieved_at,
+    )
+  except PortStub:
+    raise
+  except Exception as e:
+    raise RuntimeError(f"Failed to record Peppol evidence: {_rpc_error_message(e)}") from e
+  if not data:
+    raise RuntimeError("Failed to record Peppol evidence: unknown error")
+  return data

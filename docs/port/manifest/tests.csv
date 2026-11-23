@@ -1841,17 +1841,17 @@ src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,15,324,done
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,replaced,helper (0 cases); see the files row
 src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,7,118,done,cases 7/7 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,done,cases 31/31 (test_peppol_bis_billing.py; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)
-src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,todo,
+src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,done,cases 7/7 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,done,cases 1/1 (test_peppol_libs.py)
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,done,cases 3/3 (test_peppol_document_libs.py)
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,done,cases 3/3 (test_pg_invoice_numbering.py)
-src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,15,426,todo,
-src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,todo,
-src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,190,todo,
-src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,44,867,todo,
-src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,todo,
+src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,15,426,done,"cases 15/15 (test_peppol_health.py; real deliveries, inbound rows and claims)"
+src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,done,cases 5/5 (test_peppol_inbound_ubl.py)
+src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,190,done,cases 7/7 (test_peppol_inbound_ubl.py)
+src/lib/invoices/__tests__/peppol-inbound.test.ts,test,invoicing,44,867,done,"cases 44/44 (test_peppol_inbound.py; real archive rows, refused statements as SQLSTATE triggers; plus the inbound SELECT tenancy case)"
+src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,invoicing,10,243,done,cases 10/10 (test_peppol_inbox_delivery.py; plus 1 port-only Decimal guard)
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815,done,"cases 47/49 (test_peppol_qvalia_transport.py; every case has a counterpart; 2 registerConfiguredPeppolTransports cases needs_stub(api.invoices.transports.register_configured_peppol_transports), invoicing.api.13)"
-src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,todo,
+src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,done,cases 29/29 (test_peppol_registration.py; it.each as parametrize)
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,todo,
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,done,cases 5/5 (test_peppol_libs.py)
 src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,3,25,done,cases 3/3 (test_invoicing_libs.py; parity: tests/parity/invoicing)

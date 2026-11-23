@@ -153,6 +153,9 @@ class PeppolInboundListOptions:
   # True re-syncs everything, including documents already handed over; otherwise only unread documents, which the
   # access point then marks read.
   include_read: bool | None = None
+  # ISO timestamp of the newest document the caller has archived for this type. A provider that supports the cursor
+  # lists only what arrived after it; one that does not ignores it, so the caller still dedupes by id.
+  received_after: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

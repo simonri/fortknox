@@ -4556,7 +4556,7 @@ src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-783b9b55.json,t
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-9ff52b0e.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-9ff52b0e.json (content verbatim
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-9f178d7a.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-9f178d7a.json (content verbatim
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-d3581a0b.json,test,api,1,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-processed-d3581a0b.json (content verbatim
-src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,test,api,488,invoicing,invoicing.api.13,todo,
+src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,test,api,488,invoicing,invoicing.api.13,done,services/api/src/api/tests/invoicing/fixtures/qvalia-inbound-invoice.json (content verbatim plus the formatter's final newline; ported early by invoicing.api.09)
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,api,222,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,api,348,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,api,260,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_api06_lib_tests.py
@@ -4616,17 +4616,17 @@ src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,api,324,invoicing,inv
 src/lib/invoices/__tests__/pdf-tree.ts,test,api,79,invoicing,invoicing.api.02,replaced,test helper for the react-pdf element-tree template tests; the Python template is pinned by tests/parity/invoicing/test_parity_invoice_pdf.py and RenderSpy (tests/invoicing/conftest.py)
 src/lib/invoices/__tests__/peppol-access.test.ts,test,api,118,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,682,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,api,166,invoicing,invoicing.api.09,todo,
+src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,api,166,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_delivery_sync.py
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,10,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-document.test.ts,test,api,120,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,api,38,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/peppol-health.test.ts,test,api,426,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,api,38,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,api,190,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-inbound.test.ts,test,api,867,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,api,243,invoicing,invoicing.api.09,todo,
+src/lib/invoices/__tests__/peppol-health.test.ts,test,api,426,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_health.py
+src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,api,38,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
+src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,api,190,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_inbound_ubl.py
+src/lib/invoices/__tests__/peppol-inbound.test.ts,test,api,867,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_inbound.py
+src/lib/invoices/__tests__/peppol-inbox-delivery.test.ts,test,api,243,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_inbox_delivery.py
 src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,815,invoicing,invoicing.api.08,done,services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
-src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,497,invoicing,invoicing.api.09,todo,
+src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,497,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_peppol_registration.py
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,api,43,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,api,87,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_peppol_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/quote-status.test.ts,test,api,25,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
@@ -4788,16 +4788,16 @@ src/lib/invoices/pdf-render-helpers.ts,lib,api,255,invoicing,invoicing.api.07,do
 src/lib/invoices/pdf-template.tsx,lib,api,942,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_template.py + templates/invoice_pdf.html (WeasyPrint; text parity tests/parity/invoicing/test_parity_invoice_pdf.py) (ported early by invoicing.api.01)
 src/lib/invoices/peppol-access.ts,lib,api,183,invoicing,invoicing.api.08,done,services/api/src/api/invoices/peppol_access.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-bis-billing.ts,lib,api,744,invoicing,invoicing.api.08,done,services/api/src/api/invoices/peppol_bis_billing.py (ported early by invoicing.api.01; byte-exact UBL: tests/parity/invoicing peppol_bis_billing
-src/lib/invoices/peppol-delivery-sync.ts,lib,api,168,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-delivery.ts,lib,api,245,invoicing,invoicing.api.09,todo,"partly ported early by invoicing.api.01 (peppol_delivery.py: describeError, sha256Hex, isFiscalPeriodMissingError, stagePeppolDeliveryAsActor, listPeppolDeliveriesForInvoice); findReplaceableSubmission, persistVerifiedPeppolEvent, persistPeppolEvidence remain"
+src/lib/invoices/peppol-delivery-sync.ts,lib,api,168,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_delivery_sync.py
+src/lib/invoices/peppol-delivery.ts,lib,api,245,invoicing,invoicing.api.09,done,"services/api/src/api/invoices/peppol_delivery.py (begun early by invoicing.api.01; invoicing.api.09 added stagePeppolDelivery, findReplaceableSubmission, listPeppolDeliverySummaries, persistVerifiedPeppolEvent, persistPeppolEvidence over the peppol module's lifecycle RPCs)"
 src/lib/invoices/peppol-document.ts,lib,api,182,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_document.py (ported early by invoicing.api.01)
 src/lib/invoices/peppol-failed-invoices.ts,lib,api,37,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
-src/lib/invoices/peppol-health.ts,lib,api,544,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-identifiers.ts,lib,api,32,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-inbound-ubl.ts,lib,api,396,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-inbound.ts,lib,api,938,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-inbox-delivery.ts,lib,api,298,invoicing,invoicing.api.09,todo,
-src/lib/invoices/peppol-registration.ts,lib,api,511,invoicing,invoicing.api.09,todo,
+src/lib/invoices/peppol-health.ts,lib,api,544,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_health.py (resolveMemberEmail is channels' stub api.notifications.service.resolve_member_email)
+src/lib/invoices/peppol-identifiers.ts,lib,api,32,invoicing,invoicing.api.09,done,"services/api/src/api/invoices/peppol_identifiers.py (the connect-contract scheme rule inline, DECISIONS invoicing.api.09)"
+src/lib/invoices/peppol-inbound-ubl.ts,lib,api,396,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_inbound_ubl.py
+src/lib/invoices/peppol-inbound.ts,lib,api,938,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_inbound.py
+src/lib/invoices/peppol-inbox-delivery.ts,lib,api,298,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_inbox_delivery.py
+src/lib/invoices/peppol-registration.ts,lib,api,511,invoicing,invoicing.api.09,done,services/api/src/api/invoices/peppol_registration.py (FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS)
 src/lib/invoices/peppol-send-service.ts,lib,api,930,invoicing,invoicing.api.10,todo,partly ported early by invoicing.api.01 (peppol_send_service.py listInvoicePeppolDeliveries); sendInvoiceViaPeppol and the readiness read remain
 src/lib/invoices/peppol-settings-service.ts,lib,api,348,invoicing,invoicing.api.10,todo,
 src/lib/invoices/peppol-transport.ts,lib,api,304,invoicing,invoicing.api.10,done,services/api/src/api/invoices/peppol_transport.py (ported early by invoicing.api.01; FORTKNOX_PEPPOL_TRANSPORT_PROVIDER)
