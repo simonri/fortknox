@@ -123,6 +123,15 @@ async def link_supplier_invoice_to_voucher(
   raise PortStub("function:link_supplier_invoice_to_voucher")
 
 
+async def supplier_invoice_settlement_side(session: AsyncSession, supplier_invoice_id: UUID | str, company_id: UUID | str) -> dict[str, Any] | None:
+  """The `supplier_invoice_settlement_side(p_supplier_invoice_id, p_company_id)` function (db_objects: purchasing,
+  python_service; SECURITY INVOKER): {settlement_side: 'bank_credit', account_prefix: '19', entry_side: 'credit'} for
+  a kontantmetod company's invoice with no registration_journal_entry_id, {'ap_debit', '244', 'debit'} otherwise, None
+  when the caller cannot see the invoice. Stub (PLAN 4.10) for invoicing.api.04's early port of
+  supplier-settlement-side.ts."""
+  raise PortStub("function:supplier_invoice_settlement_side")
+
+
 async def complete_bokio_supplier_invoice(
   session: AsyncSession,
   company_id: UUID | None,

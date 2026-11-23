@@ -19,7 +19,8 @@ ten-digit number trips the personnummer guard in prepare_processing_history_row.
 """
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, TypedDict
@@ -82,6 +83,19 @@ def _jsonb(value: Any) -> str | None:
 
 async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> Any:
   return (await session.execute(text(sql), params)).scalar_one_or_none()
+
+
+@asynccontextmanager
+async def _function_timeouts(session: AsyncSession) -> AsyncIterator[None]:
+  """The function-level `SET statement_timeout = '8s'` / `SET lock_timeout = '1s'`: set transaction-locally for the
+  body and the caller's values restored on the way out (a failure rolls back the RPC's savepoint, which reverts them
+  too). A second writer on a locked invoice fails after 1 s instead of queueing without bound."""
+  previous = (await session.execute(text("SELECT current_setting('statement_timeout') AS st, current_setting('lock_timeout') AS lt"))).one()
+  await session.execute(text("SELECT set_config('statement_timeout', '8s', true), set_config('lock_timeout', '1s', true)"))
+  yield
+  await session.execute(
+    text("SELECT set_config('statement_timeout', :st, true), set_config('lock_timeout', :lt, true)"), {"st": previous.st, "lt": previous.lt}
+  )
 
 
 async def _caller_may_write(session: AsyncSession, company_id: Any) -> bool:
@@ -204,6 +218,13 @@ async def complete_invoice_rows_with_history_rpc(
 ) -> dict[str, Any]:
   """complete_invoice_rows_with_history: the rows, the optional header and the InvoiceRowsCompleted event in one
   transaction, with complete_invoice_rows' authorization and lock."""
+  async with _function_timeouts(session):
+    return await _complete_with_history(session, company_id, invoice_id, rows, header, event)
+
+
+async def _complete_with_history(
+  session: AsyncSession, company_id: Any, invoice_id: Any, rows: Any, header: Any, event: Mapping[str, Any] | None
+) -> dict[str, Any]:
   ctx = current_db_context(session)
   caller = ctx.user_id if ctx is not None else None
   if not await _caller_may_write(session, company_id):
@@ -321,6 +342,13 @@ async def finish_invoice_completion(
 ) -> dict[str, Any]:
   """finish_invoice_completion: one invoice's outcome under the cron's fenced lease, with a durable receipt that a
   retry of the same run replays."""
+  async with _function_timeouts(session):
+    return await _finish(session, company_id, worker_id, invoice_id, outcome, rows, header, event)
+
+
+async def _finish(
+  session: AsyncSession, company_id: Any, worker_id: Any, invoice_id: Any, outcome: str, rows: Any, header: Any, event: Mapping[str, Any] | None
+) -> dict[str, Any]:
   await lock_invoice_completion_work(session, company_id, worker_id)
   if (
     await _one(session, "SELECT 1 FROM invoices WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid)", {"i": str(invoice_id), "c": str(company_id)})

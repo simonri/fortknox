@@ -454,7 +454,7 @@ stubs,api.invoices.service.plan_supplier_bank_match,done,ported: services/api/sr
 stubs,api.invoices.service.find_cash_method_unbooked_allocations,done,ported: services/api/src/api/invoices/batch_cash_method_guard.py (service delegates)
 stubs,api.invoices.service.build_batch_allocation_preview,done,ported: services/api/src/api/invoices/batch_allocation_preview.py (service delegates); needs_stub markers removed in reconciliation and bookkeeping preview tests
 chunks,invoicing.api.03,done,
-files,src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py; the matcher and link (supplier-voucher-matching.ts) are invoicing.api.13's stubs in api.invoices.supplier_voucher_matching
+files,src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py (the matcher and link ported early: api.invoices.supplier_voucher_matching)
 files,src/lib/invoices/clear-settled-batch-allocations.ts,done,services/api/src/api/invoices/clear_settled.py clear_settled_batch_allocation_suggestions (service delegates)
 files,src/lib/invoices/complete-invoice-rows.ts,done,services/api/src/api/invoices/complete_invoice_rows.py with the RPCs complete_invoice_rows / complete_invoice_rows_with_history / finish_invoice_completion / lock_invoice_completion_work
 files,src/lib/invoices/contrast-check.ts,done,services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio)
@@ -497,3 +497,5 @@ db_objects,function:finish_invoice_completion,done,services/api/src/api/invoices
 stubs,api.invoices.service.get_contrast_ratio,done,ported: services/api/src/api/invoices/contrast_check.py (service re-export)
 stubs,api.invoices.service.clear_settled_batch_allocation_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service delegates)
 chunks,invoicing.api.04,done,
+files,src/lib/invoices/supplier-settlement-side.ts,done,ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
+files,src/lib/invoices/supplier-voucher-matching.ts,todo,findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04 (services/api/src/api/invoices/supplier_voucher_matching.py; Fortknox cases in test_supplier_voucher_matching_early.py); validateVoucherForSupplierInvoiceLink and the tests remain for invoicing.api.13

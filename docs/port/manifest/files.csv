@@ -4691,7 +4691,7 @@ src/lib/invoices/branding-constants.ts,lib,api,31,invoicing,invoicing.api.03,don
 src/lib/invoices/build-credit-note-item.ts,lib,api,38,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
 src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
 src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,done,services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01)
-src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py; the matcher and link (supplier-voucher-matching.ts) are invoicing.api.13's stubs in api.invoices.supplier_voucher_matching
+src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,done,services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py (the matcher and link ported early: api.invoices.supplier_voucher_matching)
 src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py clear_settled_batch_allocation_suggestions (service delegates)
 src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
 src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04,done,services/api/src/api/invoices/complete_invoice_rows.py with the RPCs complete_invoice_rows / complete_invoice_rows_with_history / finish_invoice_completion / lock_invoice_completion_work
@@ -4832,8 +4832,8 @@ src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,done
 src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
 src/lib/invoices/supplier-invoice-matching.ts,lib,api,273,invoicing,invoicing.api.12,todo,
-src/lib/invoices/supplier-settlement-side.ts,lib,api,88,invoicing,invoicing.api.12,todo,
-src/lib/invoices/supplier-voucher-matching.ts,lib,api,942,invoicing,invoicing.api.13,todo,
+src/lib/invoices/supplier-settlement-side.ts,lib,api,88,invoicing,invoicing.api.12,done,ported early by invoicing.api.04: services/api/src/api/invoices/supplier_settlement_side.py (purchasing's supplier_invoice_settlement_side function is a stub)
+src/lib/invoices/supplier-voucher-matching.ts,lib,api,942,invoicing,invoicing.api.13,todo,findMatchingVouchersForSupplierInvoice and linkSupplierInvoiceToVoucher ported early by invoicing.api.04 (services/api/src/api/invoices/supplier_voucher_matching.py; Fortknox cases in test_supplier_voucher_matching_early.py); validateVoucherForSupplierInvoiceLink and the tests remain for invoicing.api.13
 src/lib/invoices/sync-draft-vat-headers.ts,lib,api,131,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/__tests__/connector.test.ts,test,api,264,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/__tests__/index.test.ts,test,api,51,invoicing,invoicing.api.13,todo,
