@@ -489,3 +489,25 @@ chunks,salary.web.01,done,"all 10 file rows closed (5 dashboard pages, the publi
 chunks,salary.web.02,done,"all 7 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 chunks,salary.web.03,done,"all 11 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 chunks,salary.web.04,done,"all 3 file rows closed, each ported early by salary.web.01; no test files in the chunk"
+files,tests/pg/employee-vacation-balances.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employee_vacation_balances.py; cases 5/7 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
+tests,tests/pg/employee-vacation-balances.pg.test.ts,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+files,tests/pg/employees-jamkning-check.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employees_jamkning_check.py; cases 20/20
+tests,tests/pg/employees-jamkning-check.pg.test.ts,done,cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
+files,tests/pg/salary-benefit-source-fk.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_benefit_source_fk.py; cases 7/7
+tests,tests/pg/salary-benefit-source-fk.pg.test.ts,done,cases 7/7 (test_pg_salary_benefit_source_fk.py; the two races on a scratch database)
+files,tests/pg/salary-payment-files.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py; cases 9/9
+tests,tests/pg/salary-payment-files.pg.test.ts,done,cases 9/9 (test_pg_salary_payment_files.py; RLS reads via company_scope; cross-company insert via CrossTenantWriteError)
+files,tests/pg/salary-payslip-links.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_payslip_links.py; cases 3/5 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
+tests,tests/pg/salary-payslip-links.pg.test.ts,done,cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+files,tests/pg/salary-run-booked-marks-employer.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_run_booked_marks_employer.py; cases 5/5
+tests,tests/pg/salary-run-booked-marks-employer.pg.test.ts,done,cases 5/5 (test_pg_salary_run_booked_marks_employer.py)
+files,tests/pg/salary-run-booking-claim.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_run_booking_claim.py; cases 10/10 (against the python_service port in api.salary.book_run; the has_function_privilege half of the service-role case dropped: PLAN 4.1 step 4)
+tests,tests/pg/salary-run-booking-claim.pg.test.ts,done,cases 10/10 (test_pg_salary_run_booking_claim.py; the concurrent claim on a scratch database)
+files,tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_run_payslip_sections_snapshot.py; cases 6/7 (1 dropped: replays the migration's one-time data backfill; schema-only baseline PLAN 1 Data)
+tests,tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,done,cases 6/7 (test_pg_salary_run_payslip_sections_snapshot.py; the backfill replay dropped: schema-only baseline)
+files,tests/pg/salary-settings-p1.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_settings_p1.py; cases 4/4
+tests,tests/pg/salary-settings-p1.pg.test.ts,done,cases 4/4 (test_pg_salary_settings_p1.py)
+db_objects,policy:employee_vacation_balances.employee_vacation_balances_select,done,services/api/src/api/tests/integrity/test_pg_employee_vacation_balances.py test_is_isolated_per_company
+db_objects,policy:salary_payment_files.view own-company salary_payment_files,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py test_hides_other_companies_rows_and_refuses_a_cross_company_insert
+db_objects,policy:salary_payment_files.insert own-company salary_payment_files,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py test_hides_other_companies_rows_and_refuses_a_cross_company_insert (CrossTenantWriteError) and test_lets_a_company_member_archive_a_file_and_read_it_back
+chunks,salary.tests.01,done,"all 9 file rows closed (pg tests ported into services/api/src/api/tests/integrity/); 69/74 cases, 5 dropped (4 RLS/policy-existence, 1 migration backfill replay); 3 policy rows closed by the tenancy-gate cases"

@@ -2587,8 +2587,8 @@ tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,repl
 tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,254,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,todo,
-tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
-tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,todo,
+tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,done,cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,todo,
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,todo,
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
@@ -2695,13 +2695,13 @@ tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,10,296,todo,
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,todo,
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,todo,
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,7,255,todo,
-tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,salary,7,249,todo,
-tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,todo,
-tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,todo,
-tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,todo,
-tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,todo,
-tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,todo,
-tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,todo,
+tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,salary,7,249,done,cases 7/7 (test_pg_salary_benefit_source_fk.py; the two races on a scratch database)
+tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,done,cases 9/9 (test_pg_salary_payment_files.py; RLS reads via company_scope; cross-company insert via CrossTenantWriteError)
+tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,done,cases 3/5 (test_pg_salary_payslip_links.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4)
+tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,done,cases 5/5 (test_pg_salary_run_booked_marks_employer.py)
+tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,done,cases 10/10 (test_pg_salary_run_booking_claim.py; the concurrent claim on a scratch database)
+tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,done,cases 6/7 (test_pg_salary_run_payslip_sections_snapshot.py; the backfill replay dropped: schema-only baseline)
+tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,done,cases 4/4 (test_pg_salary_settings_p1.py)
 tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1305,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"

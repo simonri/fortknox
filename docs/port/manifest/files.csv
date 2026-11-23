@@ -6242,8 +6242,8 @@ tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,api,261,documents,doc
 tests/pg/documents-bucket-worm.pg.test.ts,pg_test,api,254,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,api,202,import_export,import_export.tests.01,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,api,208,invoicing,invoicing.tests.01,todo,
-tests/pg/employee-vacation-balances.pg.test.ts,pg_test,api,180,salary,salary.tests.01,todo,
-tests/pg/employees-jamkning-check.pg.test.ts,pg_test,api,379,salary,salary.tests.01,todo,
+tests/pg/employee-vacation-balances.pg.test.ts,pg_test,api,180,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_employee_vacation_balances.py; cases 5/7 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
+tests/pg/employees-jamkning-check.pg.test.ts,pg_test,api,379,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_employees_jamkning_check.py; cases 20/20
 tests/pg/expense-claims.pg.test.ts,pg_test,api,203,purchasing,purchasing.tests.01,todo,
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,api,426,purchasing,purchasing.tests.01,todo,
 tests/pg/extension-wrappers.pg.test.ts,pg_test,api,197,integrations_core,integrations_core.tests.01,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function); wrappers are platform's sql_keep functions in 0001_baseline
@@ -6352,13 +6352,13 @@ tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,api,296,invoicing,invoic
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,api,248,invoicing,invoicing.tests.02,todo,
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,api,59,invoicing,invoicing.tests.02,todo,
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,api,255,invoicing,invoicing.tests.02,todo,
-tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,api,249,salary,salary.tests.01,todo,
-tests/pg/salary-payment-files.pg.test.ts,pg_test,api,247,salary,salary.tests.01,todo,
-tests/pg/salary-payslip-links.pg.test.ts,pg_test,api,108,salary,salary.tests.01,todo,
-tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,api,81,salary,salary.tests.01,todo,
-tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,api,296,salary,salary.tests.01,todo,
-tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,api,244,salary,salary.tests.01,todo,
-tests/pg/salary-settings-p1.pg.test.ts,pg_test,api,75,salary,salary.tests.01,todo,
+tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,api,249,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_benefit_source_fk.py; cases 7/7
+tests/pg/salary-payment-files.pg.test.ts,pg_test,api,247,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payment_files.py; cases 9/9
+tests/pg/salary-payslip-links.pg.test.ts,pg_test,api,108,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_payslip_links.py; cases 3/5 (2 dropped: relrowsecurity/pg_policies assertions; no RLS PLAN 4.1 step 4)
+tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,api,81,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_booked_marks_employer.py; cases 5/5
+tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,api,296,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_booking_claim.py; cases 10/10 (against the python_service port in api.salary.book_run; the has_function_privilege half of the service-role case dropped: PLAN 4.1 step 4)
+tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,api,244,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_run_payslip_sections_snapshot.py; cases 6/7 (1 dropped: replays the migration's one-time data backfill; schema-only baseline PLAN 1 Data)
+tests/pg/salary-settings-p1.pg.test.ts,pg_test,api,75,salary,salary.tests.01,done,services/api/src/api/tests/integrity/test_pg_salary_settings_p1.py; cases 4/4
 tests/pg/sales-orders.pg.test.ts,pg_test,api,510,invoicing,invoicing.tests.02,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,api,1305,onboarding,onboarding.tests.01,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,api,16,onboarding,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
