@@ -81,6 +81,13 @@ async def test_returns_400_for_an_invalid_year(client: httpx.AsyncClient, compan
   assert res.json()["error"] == "Ogiltigt år"
 
 
+async def test_returns_400_for_a_year_in_non_ascii_digits(client: httpx.AsyncClient, company: UUID) -> None:
+  # parseInt reads only ASCII digits: Arabic-Indic 2026 is NaN.
+  res = await client.get("/salary/ku/\u0662\u0660\u0662\u0666")
+  assert res.status_code == 400
+  assert res.json()["error"] == "Ogiltigt år"
+
+
 async def test_returns_404_when_the_company_is_not_found(client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
   # The companies read answers no row (Accounted's queued `{ data: null }`): the route's read fails, so `.single()`
   # has no data, while the company context (which never reads org_number) still resolves.

@@ -14,7 +14,7 @@ from api.companies.branding_config import get_branding
 from api.money import js_math_round, to_double
 from api.salary.personnummer import decrypt_personnummer
 
-_KU_ORG_NUMBER_PATTERN = re.compile(r"^16\d{2}[2-9]\d{7}$")
+_KU_ORG_NUMBER_PATTERN = re.compile(r"16[0-9]{2}[2-9][0-9]{7}")
 
 
 class KU10OrgNumberError(ValueError):
@@ -24,8 +24,8 @@ class KU10OrgNumberError(ValueError):
 def _normalize_ku_org_number(raw: str) -> str:
   """The employer identity in the KU schema's 12-digit `16`-prefixed form (the XSD does not check the digit)."""
   cleaned = strip_org_number_formatting(raw)
-  normalized = f"16{cleaned}" if re.fullmatch(r"\d{10}", cleaned) else cleaned
-  if not _KU_ORG_NUMBER_PATTERN.match(normalized):
+  normalized = f"16{cleaned}" if re.fullmatch(r"[0-9]{10}", cleaned) else cleaned
+  if not _KU_ORG_NUMBER_PATTERN.fullmatch(normalized):
     raise KU10OrgNumberError("KU10 kan inte genereras: organisationsnumret måste innehålla 10 siffror eller 12 siffror med prefixet 16.")
   return normalized
 

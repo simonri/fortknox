@@ -12,6 +12,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.js_error import UNDEFINED, js_str
 from api.common.route_context import RouteContext, with_route_context
+from api.common.zod import js_trim
 from api.money import js_round2, to_double
 from api.salary.agi.generate_declaration import generate_agi_declaration
 from api.salary.benefit_payments import resolve_taxable_benefits, stale_benefit_total_refusal
@@ -22,7 +23,7 @@ from api.salary.rows import attempt, json_rows
 
 def _parse_int(text: str) -> int | None:
   """parseInt(text): leading whitespace and sign, then the leading digits; NaN (None) without any."""
-  m = re.match(r"^[\s]*([+-]?\d+)", text)
+  m = re.match(r"([+-]?[0-9]+)", js_trim(text))
   return int(m.group(1)) if m else None
 
 

@@ -260,8 +260,9 @@ async def delete_employee(ctx: RouteContext, employee_id: str) -> Response:
   updated = await update_returning(ctx.session, "employees", {"is_active": False}, {"id": employee_id, "company_id": ctx.company_id}, returning="id")
   if updated.error is not None:
     return _write_error_response(updated.error, existing)
-  if not updated.rows:
-    return _error(EMPLOYEE_NOT_FOUND, 404)
+  if len(updated.rows) != 1:
+    # .single() on no row: PGRST116 comes back as the error, so the TS's `if (!data)` 404 is unreachable.
+    return _write_error_response({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}, existing)
   return JSONResponse({"data": {"id": str(updated.rows[0]["id"]), "is_active": False}})
 
 

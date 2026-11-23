@@ -13,12 +13,13 @@ from uuid import UUID
 
 import httpx
 import pytest
+from api.common.error_messages import get_error_message
 from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len
 from api.models.user import User
 from api.salary import employee_endpoints
 from api.salary.jamkning_rules import JAMKNING_END_REQUIRED, JAMKNING_ROW_INCOMPLETE
 from api.salary.personnummer import decrypt_personnummer
-from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, refuse
+from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, refuse, skip_writes
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -118,6 +119,16 @@ class TestDelete:
     res = await client.delete(f"/salary/employees/{eid}")
     assert res.status_code == 500
     assert res.json()["error"] != "Anställd hittades inte"
+
+  async def test_500_when_the_row_vanishes_between_the_read_and_the_write(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # .update().select('id').single() on zero rows is PGRST116 as `error`, answered through writeErrorResponse: 500.
+    eid = await employee(session, company, user)
+    await skip_writes(session, "employees")
+    res = await client.delete(f"/salary/employees/{eid}")
+    assert res.status_code == 500
+    assert res.json()["error"] == get_error_message({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"})
 
 
 class TestPersonnummerContract:

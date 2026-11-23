@@ -41,6 +41,7 @@ class TestGenerateKU10XmlIdentityContract:
       pytest.param("5560125790x", id="contains a stray character"),
       pytest.param("195560125790", id="has a non-organisation century prefix"),
       pytest.param("1100125790", id="has an invalid organisation-number group digit"),
+      pytest.param("\u0665\u06656\u0660\u0661\u0662\u0665\u0667\u0669\u0660", id="has non-ASCII digits (JS \\d is ASCII)"),
     ],
   )
   def test_rejects_a_malformed_org_number(self, org_number: str) -> None:
