@@ -358,13 +358,13 @@ files,src/app/api/rot-rut/payout-requests/route.ts,done,services/api/src/api/inv
 routes,src/app/api/rot-rut/payout-requests/route.ts,done,GET /rot-rut/payout-requests
 files,src/app/api/rot-rut/payout-requests/[id]/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
 routes,src/app/api/rot-rut/payout-requests/[id]/route.ts,done,PATCH /rot-rut/payout-requests/{request_id}
-files,src/app/api/rot-rut/__tests__/routes.test.ts,todo,"cases 6/26 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (list + PATCH); left: the eligible, payout-file and settle cases"
-tests,src/app/api/rot-rut/__tests__/routes.test.ts,todo,cases 6/26 (test_rot_rut_payout_request_routes.py)
-files,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,todo,cases 1/7 in services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (the payout-requests filter); left: eligible and payout-file
-tests,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,todo,cases 1/7 (test_rot_rut_payout_request_routes.py)
-files,src/app/api/rot-rut/eligible/route.ts,todo,"needs listRotRutCandidates / listGronTeknikCandidates (rot-rut-service.ts api.12, over rot-rut-list-status.ts api.11)"
-files,src/app/api/rot-rut/payout-file/route.ts,todo,"needs createRotRutPayoutRequest (rot-rut-service.ts api.12) over rot-rut-file.ts (api.11, 676 lines, the HUS XML) and uploadDocument"
-files,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,todo,"needs settleRotRutPayoutRequest (rot-rut-settle.ts api.12, 651 lines) over rot-rut-entries (bookkeeping) and rot-rut-receivable.ts (api.11)"
+files,src/app/api/rot-rut/__tests__/routes.test.ts,done,"services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (list + PATCH, 6) + test_rot_rut_payout_file_and_settle_routes.py (eligible, payout-file, settle, 20)"
+tests,src/app/api/rot-rut/__tests__/routes.test.ts,done,"cases 26/26 (test_rot_rut_payout_request_routes.py 6, test_rot_rut_payout_file_and_settle_routes.py 20; the mocked engine and 1513 lookup run for real)"
+files,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,done,"services/api/src/api/tests/invoicing/test_rot_rut_payout_request_routes.py (the history filter, 1) + test_rot_rut_payout_file_and_settle_routes.py (eligible and payout-file, 6)"
+tests,src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,done,"cases 7/7 (test_rot_rut_payout_request_routes.py 1, test_rot_rut_payout_file_and_settle_routes.py 6)"
+files,src/app/api/rot-rut/eligible/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/eligible)
+files,src/app/api/rot-rut/payout-file/route.ts,done,"services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/payout-file; the XML archived through document_service.upload_document, best-effort)"
+files,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/payout-requests/{request_id}/settle)
 files,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/payout-requests/{request_id}/reclaim)
 files,src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_reclaim_route.py
 files,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET/POST /rot-rut/payout-requests/{request_id}/link-voucher)
@@ -413,3 +413,16 @@ files,src/lib/invoices/rot-rut-reclaim.ts,done,services/api/src/api/invoices/rot
 db_objects,function:apply_rot_rut_beslut,done,services/api/src/api/invoices/rot_rut_beslut_import.py _apply_rot_rut_beslut
 db_objects,function:link_rot_rut_payout_voucher,done,"services/api/src/api/invoices/rot_rut_link_voucher.py _link_rpc (advisory lock, row locks and every check kept)"
 db_objects,function:apply_rot_rut_reclaim_invoice,done,services/api/src/api/invoices/rot_rut_reclaim.py _apply_reclaim_invoice_rpc (over api.customers.rot_rut_outstanding)
+routes,src/app/api/rot-rut/eligible/route.ts,done,GET /rot-rut/eligible
+routes,src/app/api/rot-rut/payout-file/route.ts,done,POST /rot-rut/payout-file
+routes,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,done,POST /rot-rut/payout-requests/{request_id}/settle
+files,src/lib/invoices/rot-rut-service.ts,done,services/api/src/api/invoices/rot_rut_service.py (ported early by invoicing.api.02)
+files,src/lib/invoices/rot-rut-file.ts,done,services/api/src/api/invoices/rot_rut_file.py (ported early by invoicing.api.02); parity tests/parity/invoicing/rot_rut_file.expected.json.gz
+files,src/lib/invoices/rot-rut-settle.ts,done,services/api/src/api/invoices/rot_rut_settle.py (ported early by invoicing.api.02; the single and the set settle)
+files,src/lib/invoices/rot-rut-receivable.ts,done,services/api/src/api/invoices/rot_rut_receivable.py (ported early by invoicing.api.02)
+files,src/lib/invoices/gron-teknik-claim.ts,done,services/api/src/api/invoices/gron_teknik_claim.py (ported early by invoicing.api.02); parity tests/parity/invoicing/gron_teknik_claim.expected.json.gz
+files,src/lib/invoices/customer-share.ts,done,services/api/src/api/invoices/customer_share.py (ported early by invoicing.api.02; service re-export); parity tests/parity/invoicing/invoice_customer_outstanding.expected.json.gz
+files,src/lib/invoices/match-log.ts,done,services/api/src/api/invoices/match_log.py (ported early by invoicing.api.02; service re-export)
+stubs,api.invoices.service.invoice_customer_share,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
+stubs,api.invoices.service.invoice_customer_outstanding,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
+stubs,api.invoices.service.log_match_event,done,ported: services/api/src/api/invoices/match_log.py (service re-export)

@@ -426,12 +426,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/vat-declaration/settlement-proposal,GET,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,reports,,route_context,,84,todo,
 /api/reports/vat-declaration/xlsx,GET,src/app/api/reports/vat-declaration/xlsx/route.ts,reports,,route_context,,100,todo,
 /api/rot-rut/beslut/import,POST,src/app/api/rot-rut/beslut/import/route.ts,invoicing,,route_context,,44,done,POST /rot-rut/beslut/import
-/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,yes,54,todo,
-/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,yes,100,todo,
+/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,yes,54,done,GET /rot-rut/eligible
+/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,yes,100,done,POST /rot-rut/payout-file
 /api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,88,done,GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
 /api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,yes,66,done,POST /rot-rut/payout-requests/{request_id}/reclaim
 /api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,done,PATCH /rot-rut/payout-requests/{request_id}
-/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,yes,77,todo,
+/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,yes,77,done,POST /rot-rut/payout-requests/{request_id}/settle
 /api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,done,GET /rot-rut/payout-requests
 /api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,65,done,services/api/src/api/bookkeeping/rules_endpoints.py
 /api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,18,done,services/api/src/api/bookkeeping/rules_endpoints.py
