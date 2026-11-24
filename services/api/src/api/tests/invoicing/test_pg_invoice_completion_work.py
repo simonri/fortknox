@@ -18,6 +18,7 @@ no SQL function of that name remains), and the counts script's RLS read of the c
 asserted the migration tables' company policies (CompanyScoped, the generic tests/tenancy scope).
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -152,6 +153,7 @@ async def test_invoice_completion_progress_script(session: AsyncSession) -> None
   )
   candidates = await queue.load_invoice_completion_candidates(session, co, worker, False)
   assert candidates[0]["source_ref"] is None and candidates[1]["source_ref"] is None, "incomplete scans cannot establish unique matches"
+  assert candidates[0]["total"] == Decimal("1250.00") and isinstance(candidates[0]["total"], Decimal), "money columns come back as Decimal"
   await queue.release_invoice_completion_work(session, co, worker)
   w = await queue.claim_invoice_completion_work(session, next_worker, skip)
   assert w is not None and w["next_page"] == 2 and w["scan_id"] == scan, "resume at persisted page"
@@ -307,6 +309,27 @@ async def test_invoice_completion_progress_script(session: AsyncSession) -> None
   async with as_user(session, stranger):
     r = await complete_invoice_rows_with_history_rpc(session, co, a, ROWS, None, event)
   assert r["code"] == "FORBIDDEN", "atomic history wrapper retains invoice write authorization"
+
+
+async def test_save_page_cursor_null_next_part(session: AsyncSession) -> None:
+  """Fortknox: the cursor check keeps the SQL's three-valued logic; a NULL next part with the next page is accepted and
+  keeps the part, while a page skip still conflicts."""
+  u = await insert_user(session)
+  co = await insert_company(session, u, name="Synthetic completion cursor")
+  await insert_company_member(session, co, u)
+  consent = await insert_consent(session, co, "synthetic-cursor")
+  await run(session, "INSERT INTO provider_consent_tokens (consent_id, provider, access_token) VALUES (:c, 'fortnox', 'synthetic-token')", c=consent)
+  await insert_invoice(session, u, co, await insert_customer(session, u, co), "cursor-source")
+  worker = uuid4()
+  await queue.enqueue_invoice_completion_work(session)
+  w = await queue.claim_invoice_completion_work(session, worker, await excluded(session, co))
+  assert w is not None and w["next_page"] == 1
+  scan = w["scan_id"]
+
+  await rejects(session, queue.save_invoice_completion_page(session, co, worker, scan, "invoices", 1, [], 5, None), "INVOICE_COMPLETION_CURSOR_CONFLICT")
+  await queue.save_invoice_completion_page(session, co, worker, scan, "invoices", 1, [], 2, None)
+  row = (await session.execute(text("SELECT next_page, part FROM invoice_completion_work WHERE company_id = :c"), {"c": co})).one()
+  assert (row.next_page, row.part) == (2, "invoices"), "a NULL next part keeps the part"
 
 
 async def test_invoice_completion_recovery_script(session: AsyncSession) -> None:

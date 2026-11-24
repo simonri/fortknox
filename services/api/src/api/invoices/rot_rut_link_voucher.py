@@ -54,18 +54,9 @@ async def _link_rpc(session: AsyncSession, company_id: str, request_ids: list[st
   await session.execute(
     text("SELECT pg_advisory_xact_lock(hashtextextended('rot-rut-payout-voucher:' || CAST(CAST(:je AS text) AS uuid)::text, 0))"), {"je": journal_entry_id}
   )
-  found = (
-    await session.execute(
-      text("""
-        SELECT count(*) FROM (SELECT id FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[]))
-                                ORDER BY id FOR UPDATE) AS locked
-      """),
-      {"c": company_id, "ids": ids},
-    )
-  ).scalar_one()
   # SECURITY INVOKER: under the own-company RLS (user_company_ids(), archived companies left out) a signed-in caller of
-  # another or an archived company saw none of the begäran, even when it named the right company id. A session
-  # without an acting user is the trusted server path.
+  # another or an archived company saw none of the begäran, so it neither locked nor counted them, even when it named
+  # the right company id. A session without an acting user is the trusted server path.
   ctx = current_db_context(session)
   if ctx is not None and ctx.user_id is not None:
     member = await session.execute(
@@ -76,7 +67,16 @@ async def _link_rpc(session: AsyncSession, company_id: str, request_ids: list[st
       {"c": company_id, "u": str(ctx.user_id)},
     )
     if member.first() is None:
-      found = 0
+      return {"ok": False, "code": "ROT_RUT_REQUEST_NOT_FOUND"}
+  found = (
+    await session.execute(
+      text("""
+        SELECT count(*) FROM (SELECT id FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[]))
+                                ORDER BY id FOR UPDATE) AS locked
+      """),
+      {"c": company_id, "ids": ids},
+    )
+  ).scalar_one()
   if found != len(ids):
     return {"ok": False, "code": "ROT_RUT_REQUEST_NOT_FOUND"}
 

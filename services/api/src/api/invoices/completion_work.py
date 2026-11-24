@@ -17,6 +17,7 @@ the functions' `statement_timeout = '8s'` / `lock_timeout = '1s'`.
 
 import json
 from collections.abc import Sequence
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import text
@@ -27,10 +28,28 @@ from api.parties.rpc import RpcError, as_rpc
 
 _BLOCK_REASONS = ("PROVIDER_AUTH_EXPIRED", "PROVIDER_LICENSE_MISSING", "PROVIDER_RESOURCE_FORBIDDEN")
 _PAGE_LIMIT = 1000
+# The candidates' numeric columns: to_jsonb writes an integral numeric as a JSON integer, so these come back as Decimal.
+_NUMERIC_COLUMNS = ("total", "subtotal", "vat_amount", "vat_rate", "exchange_rate")
 
 # The consent a company's work runs under: its newest live consent whose token is not older than the 45-day age gate.
 _ACCOUNT_KEY = "COALESCE(NULLIF(regexp_replace(c.org_number, '[^[:alnum:]]', '', 'g'), ''), NULLIF(t.provider_company_id, ''), c.id::text)"
 _LIVE_TOKEN = "c.status = 1 AND c.provider IS NOT NULL AND (t.token_expires_at IS NULL OR t.token_expires_at > now() - interval '45 days')"
+
+
+def _eq3(a: Any, b: Any) -> bool | None:
+  return None if a is None or b is None else a == b
+
+
+def _and3(*values: bool | None) -> bool | None:
+  if False in values:
+    return False
+  return None if None in values else True
+
+
+def _or3(*values: bool | None) -> bool | None:
+  if True in values:
+    return True
+  return None if None in values else False
 
 
 def _text(record: dict[str, Any], key: str) -> str | None:
@@ -192,10 +211,12 @@ async def save_invoice_completion_page(
         """),
         {"scan": str(w["scan_id"]), "r": json.dumps(record), "c": str(w["company_id"])},
       )
-    if next_page is not None and not (
-      (next_part == part and page is not None and next_page == page + 1)
-      or (w["provider"] == "bokio" and part == "invoices" and next_part == "creditNotes" and next_page == 1)
-    ):
+    # SQL three-valued logic: a NULL operand makes the IF condition NULL, which does not raise.
+    allowed = _or3(
+      _and3(_eq3(next_part, part), _eq3(next_page, None if page is None else page + 1)),
+      _and3(_eq3(w["provider"], "bokio"), _eq3(part, "invoices"), _eq3(next_part, "creditNotes"), _eq3(next_page, 1)),
+    )
+    if next_page is not None and allowed is False:
       raise RpcError("INVOICE_COMPLETION_CURSOR_CONFLICT")
     await session.execute(
       text("""
@@ -246,7 +267,12 @@ async def load_invoice_completion_candidates(session: AsyncSession, company_id: 
         },
       )
     ).scalar_one()
-    return json.loads(result)
+    rows = json.loads(result, parse_float=Decimal)
+    for row in rows:
+      for key in _NUMERIC_COLUMNS:
+        if isinstance(row.get(key), int):
+          row[key] = Decimal(row[key])
+    return rows
 
 
 @as_rpc
