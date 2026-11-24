@@ -7504,6 +7504,34 @@ export type DeleteInvoiceResponses = {
   200: unknown;
 };
 
+export type GetInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}";
+};
+
+export type GetInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetInvoiceError = GetInvoiceErrors[keyof GetInvoiceErrors];
+
+export type GetInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type UpdateInvoiceData = {
   body?: never;
   path: {
@@ -7597,6 +7625,179 @@ export type CreateInvoiceData = {
 };
 
 export type CreateInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListInvoiceReminderHistoryData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/reminders";
+};
+
+export type ListInvoiceReminderHistoryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListInvoiceReminderHistoryError =
+  ListInvoiceReminderHistoryErrors[keyof ListInvoiceReminderHistoryErrors];
+
+export type ListInvoiceReminderHistoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListInvoicePaymentRowsData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/payments";
+};
+
+export type ListInvoicePaymentRowsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListInvoicePaymentRowsError =
+  ListInvoicePaymentRowsErrors[keyof ListInvoicePaymentRowsErrors];
+
+export type ListInvoicePaymentRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListInvoicePayoutItemsData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/rot-rut-payout-items";
+};
+
+export type ListInvoicePayoutItemsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListInvoicePayoutItemsError =
+  ListInvoicePayoutItemsErrors[keyof ListInvoicePayoutItemsErrors];
+
+export type ListInvoicePayoutItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListInvoicePaymentVouchersData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/payment-vouchers";
+};
+
+export type ListInvoicePaymentVouchersErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListInvoicePaymentVouchersError =
+  ListInvoicePaymentVouchersErrors[keyof ListInvoicePaymentVouchersErrors];
+
+export type ListInvoicePaymentVouchersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInvoiceRelatedDocumentsData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/related";
+};
+
+export type GetInvoiceRelatedDocumentsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetInvoiceRelatedDocumentsError =
+  GetInvoiceRelatedDocumentsErrors[keyof GetInvoiceRelatedDocumentsErrors];
+
+export type GetInvoiceRelatedDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/cancel";
+};
+
+export type CancelInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelInvoiceError = CancelInvoiceErrors[keyof CancelInvoiceErrors];
+
+export type CancelInvoiceResponses = {
   /**
    * Successful Response
    */

@@ -63,6 +63,7 @@ import {
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  cancelInvoice,
   categorizeTransaction,
   changeEmail,
   checkOrgNumber,
@@ -169,7 +170,9 @@ import {
   getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
+  getInvoice,
   getInvoicePdf,
+  getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
   getMcpConnector,
@@ -228,6 +231,10 @@ import {
   listEvents,
   listFiscalPeriods,
   listInvoiceDeliveries,
+  listInvoicePaymentRows,
+  listInvoicePaymentVouchers,
+  listInvoicePayoutItems,
+  listInvoiceReminderHistory,
   listInvoices,
   listInvoiceVoucherCandidates,
   listJournalEntries,
@@ -490,6 +497,8 @@ import type {
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  CancelInvoiceData,
+  CancelInvoiceError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -656,8 +665,12 @@ import type {
   GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
+  GetInvoiceData,
+  GetInvoiceError,
   GetInvoicePdfData,
   GetInvoicePdfError,
+  GetInvoiceRelatedDocumentsData,
+  GetInvoiceRelatedDocumentsError,
   GetInvoiceRotRutData,
   GetInvoiceRotRutError,
   GetJournalEntryData,
@@ -738,6 +751,14 @@ import type {
   ListFiscalPeriodsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
+  ListInvoicePaymentRowsData,
+  ListInvoicePaymentRowsError,
+  ListInvoicePaymentVouchersData,
+  ListInvoicePaymentVouchersError,
+  ListInvoicePayoutItemsData,
+  ListInvoicePayoutItemsError,
+  ListInvoiceReminderHistoryData,
+  ListInvoiceReminderHistoryError,
   ListInvoicesData,
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesError,
@@ -10480,6 +10501,34 @@ export const deleteInvoiceMutation = (
   return mutationOptions;
 };
 
+export const getInvoiceQueryKey = (options: Options<GetInvoiceData>) =>
+  createQueryKey("getInvoice", options);
+
+/**
+ * An invoice with its customer and lines
+ *
+ * `{data}`: the invoice row with `customer` (null when the customer was deleted) and `items` in display order. 404
+ * where `.single()` found no row.
+ */
+export const getInvoiceOptions = (options: Options<GetInvoiceData>) =>
+  queryOptions<
+    unknown,
+    GetInvoiceError,
+    unknown,
+    ReturnType<typeof getInvoiceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoice({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceQueryKey(options),
+  });
+
 /**
  * Edit a draft invoice in place
  *
@@ -10607,6 +10656,198 @@ export const createInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listInvoiceReminderHistoryQueryKey = (
+  options: Options<ListInvoiceReminderHistoryData>,
+) => createQueryKey("listInvoiceReminderHistory", options);
+
+/**
+ * The reminder history of an invoice
+ *
+ * `{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+ * uuid or an invoice outside the company.
+ */
+export const listInvoiceReminderHistoryOptions = (
+  options: Options<ListInvoiceReminderHistoryData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoiceReminderHistoryError,
+    unknown,
+    ReturnType<typeof listInvoiceReminderHistoryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoiceReminderHistory({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoiceReminderHistoryQueryKey(options),
+  });
+
+export const listInvoicePaymentRowsQueryKey = (
+  options: Options<ListInvoicePaymentRowsData>,
+) => createQueryKey("listInvoicePaymentRows", options);
+
+/**
+ * The payment rows of an invoice
+ *
+ * `{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+ * voucher_number} | null}]}`, oldest first.
+ */
+export const listInvoicePaymentRowsOptions = (
+  options: Options<ListInvoicePaymentRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoicePaymentRowsError,
+    unknown,
+    ReturnType<typeof listInvoicePaymentRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoicePaymentRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoicePaymentRowsQueryKey(options),
+  });
+
+export const listInvoicePayoutItemsQueryKey = (
+  options: Options<ListInvoicePayoutItemsData>,
+) => createQueryKey("listInvoicePayoutItems", options);
+
+/**
+ * The ROT/RUT begäran rows an invoice is part of
+ *
+ * `{data: [{id, requested_amount, decided_amount, request: {status, name, created_at, submitted_at,
+ * decided_at}}]}` (usually 0 or 1 rows).
+ */
+export const listInvoicePayoutItemsOptions = (
+  options: Options<ListInvoicePayoutItemsData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoicePayoutItemsError,
+    unknown,
+    ReturnType<typeof listInvoicePayoutItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoicePayoutItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoicePayoutItemsQueryKey(options),
+  });
+
+export const listInvoicePaymentVouchersQueryKey = (
+  options: Options<ListInvoicePaymentVouchersData>,
+) => createQueryKey("listInvoicePaymentVouchers", options);
+
+/**
+ * Posted payment vouchers keyed on an invoice
+ *
+ * `{data: [{id, entry_date, voucher_series, voucher_number}]}`, oldest first; 500 when the lookup failed (the
+ * page's null: unknown must never read as "no voucher").
+ */
+export const listInvoicePaymentVouchersOptions = (
+  options: Options<ListInvoicePaymentVouchersData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoicePaymentVouchersError,
+    unknown,
+    ReturnType<typeof listInvoicePaymentVouchersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoicePaymentVouchers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoicePaymentVouchersQueryKey(options),
+  });
+
+export const getInvoiceRelatedDocumentsQueryKey = (
+  options: Options<GetInvoiceRelatedDocumentsData>,
+) => createQueryKey("getInvoiceRelatedDocuments", options);
+
+/**
+ * The documents an invoice is related to
+ *
+ * `{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
+ * page's condition on the invoice row and null when it does not apply, found nothing or failed:
+ *
+ * - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+ * - original_invoice: the invoice a credit note credits.
+ * - converted_from: the proforma or quote this invoice was converted from.
+ * - quote_invoice / quote_order: the newest live invoice / sales order created from a quote.
+ */
+export const getInvoiceRelatedDocumentsOptions = (
+  options: Options<GetInvoiceRelatedDocumentsData>,
+) =>
+  queryOptions<
+    unknown,
+    GetInvoiceRelatedDocumentsError,
+    unknown,
+    ReturnType<typeof getInvoiceRelatedDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceRelatedDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceRelatedDocumentsQueryKey(options),
+  });
+
+/**
+ * Set a draft, proforma or quote to cancelled
+ *
+ * The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
+ * company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
+ * what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
+ * of the company matched.
+ */
+export const cancelInvoiceMutation = (
+  options?: Partial<Options<CancelInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  CancelInvoiceError,
+  Options<CancelInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelInvoiceError,
+    Options<CancelInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

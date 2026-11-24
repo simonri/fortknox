@@ -148,6 +148,9 @@ import type {
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  CancelInvoiceData,
+  CancelInvoiceErrors,
+  CancelInvoiceResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -420,9 +423,15 @@ import type {
   GetHeartbeatResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
+  GetInvoiceData,
+  GetInvoiceErrors,
   GetInvoicePdfData,
   GetInvoicePdfErrors,
   GetInvoicePdfResponses,
+  GetInvoiceRelatedDocumentsData,
+  GetInvoiceRelatedDocumentsErrors,
+  GetInvoiceRelatedDocumentsResponses,
+  GetInvoiceResponses,
   GetInvoiceRotRutData,
   GetInvoiceRotRutErrors,
   GetInvoiceRotRutResponses,
@@ -558,6 +567,18 @@ import type {
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
+  ListInvoicePaymentRowsData,
+  ListInvoicePaymentRowsErrors,
+  ListInvoicePaymentRowsResponses,
+  ListInvoicePaymentVouchersData,
+  ListInvoicePaymentVouchersErrors,
+  ListInvoicePaymentVouchersResponses,
+  ListInvoicePayoutItemsData,
+  ListInvoicePayoutItemsErrors,
+  ListInvoicePayoutItemsResponses,
+  ListInvoiceReminderHistoryData,
+  ListInvoiceReminderHistoryErrors,
+  ListInvoiceReminderHistoryResponses,
   ListInvoicesData,
   ListInvoicesResponses,
   ListInvoiceVoucherCandidatesData,
@@ -7214,6 +7235,25 @@ export const deleteInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * An invoice with its customer and lines
+ *
+ * `{data}`: the invoice row with `customer` (null when the customer was deleted) and `items` in display order. 404
+ * where `.single()` found no row.
+ */
+export const getInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoiceData, ThrowOnError>,
+): RequestResult<GetInvoiceResponses, GetInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetInvoiceResponses,
+    GetInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}",
+    ...options,
+  });
+
+/**
  * Edit a draft invoice in place
  *
  * Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status
@@ -7300,6 +7340,153 @@ export const createInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices",
+    ...options,
+  });
+
+/**
+ * The reminder history of an invoice
+ *
+ * `{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+ * uuid or an invoice outside the company.
+ */
+export const listInvoiceReminderHistory = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListInvoiceReminderHistoryData, ThrowOnError>,
+): RequestResult<
+  ListInvoiceReminderHistoryResponses,
+  ListInvoiceReminderHistoryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoiceReminderHistoryResponses,
+    ListInvoiceReminderHistoryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/reminders",
+    ...options,
+  });
+
+/**
+ * The payment rows of an invoice
+ *
+ * `{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+ * voucher_number} | null}]}`, oldest first.
+ */
+export const listInvoicePaymentRows = <ThrowOnError extends boolean = false>(
+  options: Options<ListInvoicePaymentRowsData, ThrowOnError>,
+): RequestResult<
+  ListInvoicePaymentRowsResponses,
+  ListInvoicePaymentRowsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoicePaymentRowsResponses,
+    ListInvoicePaymentRowsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/payments",
+    ...options,
+  });
+
+/**
+ * The ROT/RUT begäran rows an invoice is part of
+ *
+ * `{data: [{id, requested_amount, decided_amount, request: {status, name, created_at, submitted_at,
+ * decided_at}}]}` (usually 0 or 1 rows).
+ */
+export const listInvoicePayoutItems = <ThrowOnError extends boolean = false>(
+  options: Options<ListInvoicePayoutItemsData, ThrowOnError>,
+): RequestResult<
+  ListInvoicePayoutItemsResponses,
+  ListInvoicePayoutItemsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoicePayoutItemsResponses,
+    ListInvoicePayoutItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/rot-rut-payout-items",
+    ...options,
+  });
+
+/**
+ * Posted payment vouchers keyed on an invoice
+ *
+ * `{data: [{id, entry_date, voucher_series, voucher_number}]}`, oldest first; 500 when the lookup failed (the
+ * page's null: unknown must never read as "no voucher").
+ */
+export const listInvoicePaymentVouchers = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListInvoicePaymentVouchersData, ThrowOnError>,
+): RequestResult<
+  ListInvoicePaymentVouchersResponses,
+  ListInvoicePaymentVouchersErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoicePaymentVouchersResponses,
+    ListInvoicePaymentVouchersErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/payment-vouchers",
+    ...options,
+  });
+
+/**
+ * The documents an invoice is related to
+ *
+ * `{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
+ * page's condition on the invoice row and null when it does not apply, found nothing or failed:
+ *
+ * - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+ * - original_invoice: the invoice a credit note credits.
+ * - converted_from: the proforma or quote this invoice was converted from.
+ * - quote_invoice / quote_order: the newest live invoice / sales order created from a quote.
+ */
+export const getInvoiceRelatedDocuments = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetInvoiceRelatedDocumentsData, ThrowOnError>,
+): RequestResult<
+  GetInvoiceRelatedDocumentsResponses,
+  GetInvoiceRelatedDocumentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoiceRelatedDocumentsResponses,
+    GetInvoiceRelatedDocumentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/related",
+    ...options,
+  });
+
+/**
+ * Set a draft, proforma or quote to cancelled
+ *
+ * The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
+ * company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
+ * what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
+ * of the company matched.
+ */
+export const cancelInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CancelInvoiceData, ThrowOnError>,
+): RequestResult<CancelInvoiceResponses, CancelInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelInvoiceResponses,
+    CancelInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/cancel",
     ...options,
   });
 
