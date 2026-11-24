@@ -16,6 +16,7 @@ import PaymentBookingDialog from "@/components/invoices/PaymentBookingDialog";
 import RotRutLinkVoucherDialog from "@/components/invoices/RotRutLinkVoucherDialog";
 import RotRutPayoutDialog from "@/components/invoices/RotRutPayoutDialog";
 import type { InvoiceWithRelations } from "@/components/invoices/types";
+import { getErrorEntry } from "@/lib/errors/structured-errors";
 import { makeInvoice } from "@/lib/invoices/test-helpers";
 import sv from "@/messages/sv.json";
 import type { Customer, RecurringInvoiceSchedule } from "@/types";
@@ -253,6 +254,8 @@ describe("PaymentBookingDialog", () => {
           error: {
             code: "INVOICE_FX_RATE_MISSING",
             message: "Fakturan är i utländsk valuta men saknar växelkurs.",
+            message_en:
+              "The invoice is in a foreign currency but has no exchange rate on file.",
           },
         },
         400,
@@ -271,9 +274,7 @@ describe("PaymentBookingDialog", () => {
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
         title: sv.invoice_payment_dialog.load_dialog_failed_title,
-        description: expect.stringContaining(
-          "Fakturan är i utländsk valuta men saknar växelkurs.",
-        ),
+        description: getErrorEntry("INVOICE_FX_RATE_MISSING")?.message_sv,
         variant: "destructive",
       }),
     );
