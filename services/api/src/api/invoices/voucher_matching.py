@@ -20,7 +20,7 @@ LINK_VOUCHER_INVOICE_NOT_FOUND and the JWT sub, not p_user_id, became the paymen
 acting user (app.user_id) is that caller; a session without one is the trusted service path and takes `user_id`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -38,6 +38,7 @@ from api.bookkeeping.ledger_line_amount import document_currency, ledger_line_si
 from api.bookkeeping.rows import pg_error_message
 from api.common.db.context import current_db_context
 from api.common.format import format_amount
+from api.common.js_error import js_str
 from api.dimensions.service import coerce_dimensions_bag
 from api.integrations.js_date import js_date_ms
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
@@ -220,24 +221,7 @@ async def find_matching_vouchers_for_invoice(
   lines_by_entry: dict[str, list[Mapping[str, Any]]] = {}
   for line in lines:
     lines_by_entry.setdefault(str(line["journal_entry_id"]), []).append(line)
-
-  matched_side: Literal["debit", "credit"] = "debit" if is_cash else "credit"
-  by_entry: dict[str, tuple[Mapping[str, Any], float, str | None]] = {}
-  for entry in entries:
-    if (entry["source_type"] or "") in EXCLUDED_SOURCE_TYPES:
-      continue
-    matched_total = 0.0
-    line_currency: str | None = None
-    for line in lines_by_entry.get(str(entry["id"]), []):
-      matched = ledger_line_side_amount_in(line, invoice_currency, matched_side)
-      if matched is None or matched <= 0:
-        continue
-      matched_total += float(matched)
-      if not line_currency:
-        line_currency = line["currency"]
-    if matched_total <= 0:
-      continue
-    by_entry[str(entry["id"])] = (entry, matched_total, line_currency)
+  by_entry = group_matched_entries(entries, lines_by_entry, invoice_currency, is_cash=is_cash)
 
   if not by_entry:
     return []
@@ -271,7 +255,7 @@ async def find_matching_vouchers_for_invoice(
         .mappings()
         .all()
       )
-    locked_periods = {str(p["id"]) for p in periods if p["is_closed"] is True or p["locked_at"] is not None}
+    locked_periods = locked_period_ids(periods)
   except DBAPIError as e:
     log.warning(
       "fiscal period lock lookup failed; flagging candidates as locked",
@@ -281,6 +265,45 @@ async def find_matching_vouchers_for_invoice(
     )
     locked_periods = set(period_ids)
 
+  return rank_voucher_candidates(by_entry, invoice, remaining_amount, locked_periods, limit)
+
+
+type MatchedEntries = dict[str, tuple[Mapping[str, Any], float, str | None]]
+
+
+def group_matched_entries(
+  entries: Sequence[Mapping[str, Any]], lines_by_entry: Mapping[str, Sequence[Mapping[str, Any]]], invoice_currency: str, *, is_cash: bool
+) -> MatchedEntries:
+  """The matched side summed per voucher in the invoice's currency (doubles, in line order), with the first matched
+  line's currency label; opening-balance and storno entries and vouchers with nothing matched drop out."""
+  matched_side: Literal["debit", "credit"] = "debit" if is_cash else "credit"
+  by_entry: MatchedEntries = {}
+  for entry in entries:
+    if (entry["source_type"] or "") in EXCLUDED_SOURCE_TYPES:
+      continue
+    matched_total = 0.0
+    line_currency: str | None = None
+    for line in lines_by_entry.get(str(entry["id"]), []):
+      matched = ledger_line_side_amount_in(line, invoice_currency, matched_side)
+      if matched is None or matched <= 0:
+        continue
+      matched_total += float(matched)
+      if not line_currency:
+        line_currency = line["currency"]
+    if matched_total <= 0:
+      continue
+    by_entry[str(entry["id"])] = (entry, matched_total, line_currency)
+  return by_entry
+
+
+def locked_period_ids(periods: Sequence[Mapping[str, Any]]) -> set[str]:
+  return {str(p["id"]) for p in periods if p["is_closed"] is True or p["locked_at"] is not None}
+
+
+def rank_voucher_candidates(
+  by_entry: MatchedEntries, invoice: Mapping[str, Any], remaining_amount: float, locked_periods: set[str], limit: int
+) -> list[dict[str, Any]]:
+  """Score each grouped voucher and rank: confidence descending, then entry_date ascending (a stable sort)."""
   candidates: list[dict[str, Any]] = []
   for entry, ar_credit_total, line_currency in by_entry.values():
     scored = _score_candidate(entry, ar_credit_total, line_currency, invoice, remaining_amount)
@@ -301,8 +324,6 @@ async def find_matching_vouchers_for_invoice(
         "match_reason": scored[1],
       }
     )
-
-  # Confidence descending, then entry_date ascending (Array.prototype.sort is stable).
   candidates.sort(key=lambda c: (-c["confidence"], c["entry_date"]))
   return candidates[:limit]
 
@@ -311,16 +332,19 @@ def _score_candidate(
   entry: Mapping[str, Any], ar_credit_total: float, line_currency: str | None, invoice: Mapping[str, Any], remaining_amount: float
 ) -> tuple[float, str] | None:
   currency = invoice.get("currency")
+  # The reasons are template strings: a NULL currency prints as "null".
+  currency_text = js_str(currency)
   invoice_number = invoice.get("invoice_number")
+  number_text = js_str(invoice_number)
   total = _num(invoice.get("total"))
   # The invoice number in the voucher text earns 0.99 only with an amount that settles the invoice.
   if description_mentions_reference(entry["description"], invoice_number):
     settles = amounts_match_exact(ar_credit_total, remaining_amount) or amounts_match_exact(ar_credit_total, total)
     if settles:
-      return CONFIDENCE.OCR_REFERENCE_MATCH, f"Fakturanummer {invoice_number} omnämnt i verifikatets beskrivning och beloppet stämmer"
+      return CONFIDENCE.OCR_REFERENCE_MATCH, f"Fakturanummer {number_text} omnämnt i verifikatets beskrivning och beloppet stämmer"
     return (
       CONFIDENCE.REFERENCE_AMOUNT_MISMATCH,
-      f"Fakturanummer {invoice_number} omnämnt i verifikatets beskrivning, men beloppet ({format_amount(ar_credit_total)} {currency}) avviker från fakturans",
+      f"Fakturanummer {number_text} omnämnt i verifikatets beskrivning, men beloppet ({format_amount(ar_credit_total)} {currency_text}) avviker från fakturans",
     )
 
   # Label guard: a matched line stamped with another document's currency belongs to some other invoice.
@@ -334,9 +358,9 @@ def _score_candidate(
   customer_match = customer_name_matches(customer.get("name") if isinstance(customer, Mapping) else None, entry["description"], None)
 
   if exact_remaining and customer_match:
-    confidence, reason = CONFIDENCE.EXACT_AMOUNT_CUSTOMER, f"Exakt belopp ({format_amount(ar_credit_total)} {currency}) och kundnamn matchar"
+    confidence, reason = CONFIDENCE.EXACT_AMOUNT_CUSTOMER, f"Exakt belopp ({format_amount(ar_credit_total)} {currency_text}) och kundnamn matchar"
   elif exact_remaining:
-    confidence, reason = CONFIDENCE.EXACT_AMOUNT_ONLY, f"Exakt belopp ({format_amount(ar_credit_total)} {currency})"
+    confidence, reason = CONFIDENCE.EXACT_AMOUNT_ONLY, f"Exakt belopp ({format_amount(ar_credit_total)} {currency_text})"
   elif exact_total and customer_match:
     confidence, reason = CONFIDENCE.FUZZY_AMOUNT_CUSTOMER, "Fakturans totalbelopp och kundnamn matchar"
   elif exact_total:

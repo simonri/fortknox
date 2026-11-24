@@ -4843,8 +4843,8 @@ src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,don
 src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,done,services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,done,services/api/src/api/invoices/units.py
 src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
-src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
-src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
+src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01); parity voucher_amount_band/voucher_round2/voucher_date_within_days (test_parity_api14.py)
+src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01); parity voucher_matches (test_parity_api14.py)
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.ts
 src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"
@@ -5652,11 +5652,11 @@ src/lib/sales-orders/__tests__/result.test.ts,test,api,83,invoicing,invoicing.ap
 src/lib/sales-orders/__tests__/transitions.test.ts,test,api,173,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
 src/lib/sales-orders/__tests__/write.test.ts,test,api,512,invoicing,invoicing.api.14,done,services/api/src/api/tests/invoicing/test_sales_order_services.py
 src/lib/sales-orders/convert-to-sales-order.ts,lib,api,167,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/convert.py (ported early by invoicing.api.01)
-src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02)
+src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/create_invoice.py (ported early by invoicing.api.02); parity sales_order_pick_lines/delivery_date (test_parity_api14.py)
 src/lib/sales-orders/ensure-order-number.ts,lib,api,24,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
-src/lib/sales-orders/lines.ts,lib,api,116,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/lines.py (ported early by invoicing.api.01)
+src/lib/sales-orders/lines.ts,lib,api,116,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/lines.py (ported early by invoicing.api.01); parity sales_order_normalize_lines (test_parity_api14.py)
 src/lib/sales-orders/load.ts,lib,api,62,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/load.py (ported early by invoicing.api.01)
-src/lib/sales-orders/progress.ts,lib,api,71,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/progress.py (ported early by invoicing.api.01)
+src/lib/sales-orders/progress.ts,lib,api,71,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/progress.py (ported early by invoicing.api.01); parity sales_order_round_qty/qty_greater/progress/with_invoiced (test_parity_api14.py)
 src/lib/sales-orders/register-delivery.ts,lib,api,94,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/register_delivery.py (ported early by invoicing.api.02)
 src/lib/sales-orders/respond.ts,lib,api,15,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
 src/lib/sales-orders/result.ts,lib,api,51,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py (ported early by invoicing.api.01)
