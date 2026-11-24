@@ -33,7 +33,11 @@ const EDITOR_SRC = readIfExists("InvoiceEditor.tsx");
 const COMBOBOX_SRC = fs.readFileSync(resolve("ArticleCombobox.tsx"), "utf8");
 const FLOW_SRC = readIfExists("invoice-editor-flow.ts");
 
-const editorPorted = EDITOR_SRC !== "" && !EDITOR_SRC.includes("PortStub");
+const editorPorted =
+  EDITOR_SRC !== "" &&
+  !EDITOR_SRC.includes(
+    'throw new PortStub("src/components/invoices/InvoiceEditor.tsx',
+  );
 const flowPorted = FLOW_SRC !== "";
 
 const readMessages = (locale: "sv" | "en", namespace: string) =>
