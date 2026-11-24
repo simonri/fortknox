@@ -88,6 +88,10 @@ async def request_header(session: AsyncSession, request_id: UUID) -> Any:
   ).one()
 
 
+async def archive(session: AsyncSession, company_id: UUID) -> None:
+  await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :id"), {"id": company_id})
+
+
 async def an_owner_company(session: AsyncSession) -> tuple[UUID, UUID]:
   user_id = await insert_user(session)
   return user_id, await insert_company(session, user_id)
@@ -150,6 +154,18 @@ class TestApplyRotRutBeslut:
     async with as_user(session, owner):
       await apply_beslut(session, request_id, [{"item_id": str(items[0]), "decided_amount": 700}, {"item_id": str(items[1]), "decided_amount": 500}], 1200)
     assert (await request_header(session, request_id)).decided_total == Decimal(1200)
+
+  async def test_security_invoker_hides_an_archived_company_from_its_own_member(self, session: AsyncSession) -> None:
+    owner, company_id = await an_owner_company(session)
+    await insert_company_member(session, company_id, owner)
+    request_id, items = await seed_request_with_items(session, owner, company_id, item_count=1)
+    await archive(session, company_id)
+
+    # user_company_ids() leaves out archived companies, so the owner's own request reads as not found.
+    with pytest.raises(_ApplyRefused, match="not found on request"):
+      async with as_user(session, owner):
+        await apply_beslut(session, request_id, [{"item_id": str(items[0]), "decided_amount": 1200}], 1200)
+    assert (await request_header(session, request_id)).decided_at is None
 
 
 # ── rot-rut-link-payout-voucher.pg.test.ts ──────────────────────────────────────────────────────────────────────
@@ -330,6 +346,16 @@ class TestLinkRotRutPayoutVoucher:
     async with as_user(session, theirs.user_id):
       assert (await link(session, mine.company_id, [my_request], my_voucher))["code"] == "ROT_RUT_REQUEST_NOT_FOUND"
     assert (await request_row(session, my_request))["settlement_journal_entry_id"] is None
+
+  async def test_a_member_of_an_archived_company_is_refused(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
+    mine = await seed_company(session)
+    request_id = await seed_request(session, mine, [1000])
+    voucher_id = await seed_voucher(session, mine, payout_lines(1000, 1000))
+    await archive(session, mine.company_id)
+
+    async with as_user(session, mine.user_id):
+      assert (await link(session, mine.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_REQUEST_NOT_FOUND"
+    assert (await request_row(session, request_id))["settlement_journal_entry_id"] is None
 
   async def test_a_reversal_releases_the_link_and_keeps_the_beslut(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
     company = await seed_company(session)

@@ -45,14 +45,17 @@ async def _apply_rot_rut_beslut(session: AsyncSession, request_id: str, items: A
   """apply_rot_rut_beslut: the per-item decided amounts and the request header in one transaction.
 
   SECURITY INVOKER under the payout tables' own-company RLS: a signed-in caller sees only requests of companies it is
-  a member of (user_company_ids()), so another company's request reads as not found. A session without an acting user
+  a member of (user_company_ids(), which leaves out archived companies), so another company's request reads as not
+  found. A session without an acting user
   is the trusted server path."""
   if not isinstance(items, list):
     raise _ApplyRefused("apply_rot_rut_beslut: p_items must be a jsonb array")
   ctx = current_db_context(session)
   caller = None if ctx is None or ctx.user_id is None else str(ctx.user_id)
   visible = """EXISTS (SELECT 1 FROM rot_rut_payout_requests AS r WHERE r.id = CAST(:r AS uuid)
-    AND (CAST(:u AS uuid) IS NULL OR r.company_id IN (SELECT m.company_id FROM company_members AS m WHERE m.user_id = CAST(:u AS uuid))))"""
+    AND (CAST(:u AS uuid) IS NULL OR r.company_id IN (
+      SELECT m.company_id FROM company_members AS m JOIN companies AS c ON c.id = m.company_id
+       WHERE m.user_id = CAST(:u AS uuid) AND c.archived_at IS NULL)))"""
   for item in items:
     if item.get("item_id") is None or item.get("decided_amount") is None:
       raise _ApplyRefused("apply_rot_rut_beslut: every item needs item_id and decided_amount")
