@@ -189,6 +189,8 @@ import type {
   CorrectMetadataData,
   CorrectMetadataErrors,
   CorrectMetadataResponses,
+  CountInvoicesData,
+  CountInvoicesResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateArticleData,
@@ -554,6 +556,9 @@ import type {
   ListCurrenciesResponses,
   ListCustomersData,
   ListCustomersResponses,
+  ListDeductionHistoryData,
+  ListDeductionHistoryErrors,
+  ListDeductionHistoryResponses,
   ListDimensionRulesData,
   ListDimensionRulesResponses,
   ListDimensionsData,
@@ -734,6 +739,8 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewEditorVoucherData,
+  PreviewEditorVoucherResponses,
   PreviewInvoiceEmailData,
   PreviewInvoiceEmailResponses,
   PreviewInvoicePdfData,
@@ -7491,6 +7498,67 @@ export const cancelInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/cancel",
+    ...options,
+  });
+
+/**
+ * How many invoices the company has (the editor's first-invoice check)
+ *
+ * `{data: {count}}`: every invoices row of the active company, drafts and every document type included.
+ */
+export const countInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<CountInvoicesData, ThrowOnError>,
+): RequestResult<CountInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    CountInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/count",
+    ...options,
+  });
+
+/**
+ * A customer's issued ROT/RUT/grön teknik invoices (the editor's yearly ceiling)
+ *
+ * `{data: [{id, currency, exchange_rate, paid_at, invoice_date, invoice_items: [{deduction_type,
+ * deduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast.
+ */
+export const listDeductionHistory = <ThrowOnError extends boolean = false>(
+  options: Options<ListDeductionHistoryData, ThrowOnError>,
+): RequestResult<
+  ListDeductionHistoryResponses,
+  ListDeductionHistoryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListDeductionHistoryResponses,
+    ListDeductionHistoryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/deduction-history",
+    ...options,
+  });
+
+/**
+ * The verifikation the invoice editor's send confirm proposes for the form's rows
+ *
+ * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
+ * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
+ * defaultDimensions?, entityType}; a body without those fields answers 400.
+ */
+export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewEditorVoucherData, ThrowOnError>,
+): RequestResult<PreviewEditorVoucherResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewEditorVoucherResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/editor/voucher-preview",
     ...options,
   });
 

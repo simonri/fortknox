@@ -7804,6 +7804,63 @@ export type CancelInvoiceResponses = {
   200: unknown;
 };
 
+export type CountInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/count";
+};
+
+export type CountInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListDeductionHistoryData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  url: "/invoices/deduction-history";
+};
+
+export type ListDeductionHistoryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListDeductionHistoryError =
+  ListDeductionHistoryErrors[keyof ListDeductionHistoryErrors];
+
+export type ListDeductionHistoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewEditorVoucherData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/editor/voucher-preview";
+};
+
+export type PreviewEditorVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListInvoiceListRowsData = {
   body?: never;
   path?: never;

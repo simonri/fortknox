@@ -12230,6 +12230,102 @@
         }
       }
     },
+    "/invoices/count": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "How many invoices the company has (the editor's first-invoice check)",
+        "description": "`{data: {count}}`: every invoices row of the active company, drafts and every document type included.",
+        "operationId": "count_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/deduction-history": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "A customer's issued ROT/RUT/gr\u00f6n teknik invoices (the editor's yearly ceiling)",
+        "description": "`{data: [{id, currency, exchange_rate, paid_at, invoice_date, invoice_items: [{deduction_type,\ndeduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast.",
+        "operationId": "list_deduction_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/editor/voucher-preview": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikation the invoice editor's send confirm proposes for the form's rows",
+        "description": "`{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the\nDraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,\ndefaultDimensions?, entityType}; a body without those fields answers 400.",
+        "operationId": "preview_editor_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/list-rows": {
       "get": {
         "tags": [

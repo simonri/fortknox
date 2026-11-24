@@ -78,6 +78,7 @@ import {
   convertInvoiceToOrder,
   correctJournalEntry,
   correctMetadata,
+  countInvoices,
   createApiKey,
   createArticle,
   createAttachment,
@@ -225,6 +226,7 @@ import {
   listCounterpartyTemplates,
   listCurrencies,
   listCustomers,
+  listDeductionHistory,
   listDimensionRules,
   listDimensions,
   listDocuments,
@@ -301,6 +303,7 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  previewEditorVoucher,
   previewInvoiceEmail,
   previewInvoicePdf,
   previewNextInvoiceNumber,
@@ -525,6 +528,7 @@ import type {
   CorrectJournalEntryError,
   CorrectMetadataData,
   CorrectMetadataError,
+  CountInvoicesData,
   CreateApiKeyData,
   CreateArticleData,
   CreateAttachmentData,
@@ -746,6 +750,8 @@ import type {
   ListCounterpartyTemplatesData,
   ListCurrenciesData,
   ListCustomersData,
+  ListDeductionHistoryData,
+  ListDeductionHistoryError,
   ListDimensionRulesData,
   ListDimensionsData,
   ListDocumentsData,
@@ -851,6 +857,7 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PreviewEditorVoucherData,
   PreviewInvoiceEmailData,
   PreviewInvoicePdfData,
   PreviewNextInvoiceNumberData,
@@ -10852,6 +10859,95 @@ export const cancelInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await cancelInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const countInvoicesQueryKey = (options?: Options<CountInvoicesData>) =>
+  createQueryKey("countInvoices", options);
+
+/**
+ * How many invoices the company has (the editor's first-invoice check)
+ *
+ * `{data: {count}}`: every invoices row of the active company, drafts and every document type included.
+ */
+export const countInvoicesOptions = (options?: Options<CountInvoicesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof countInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await countInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: countInvoicesQueryKey(options),
+  });
+
+export const listDeductionHistoryQueryKey = (
+  options: Options<ListDeductionHistoryData>,
+) => createQueryKey("listDeductionHistory", options);
+
+/**
+ * A customer's issued ROT/RUT/grön teknik invoices (the editor's yearly ceiling)
+ *
+ * `{data: [{id, currency, exchange_rate, paid_at, invoice_date, invoice_items: [{deduction_type,
+ * deduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast.
+ */
+export const listDeductionHistoryOptions = (
+  options: Options<ListDeductionHistoryData>,
+) =>
+  queryOptions<
+    unknown,
+    ListDeductionHistoryError,
+    unknown,
+    ReturnType<typeof listDeductionHistoryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDeductionHistory({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDeductionHistoryQueryKey(options),
+  });
+
+/**
+ * The verifikation the invoice editor's send confirm proposes for the form's rows
+ *
+ * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
+ * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
+ * defaultDimensions?, entityType}; a body without those fields answers 400.
+ */
+export const previewEditorVoucherMutation = (
+  options?: Partial<Options<PreviewEditorVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewEditorVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewEditorVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewEditorVoucher({
         ...options,
         ...fnOptions,
         throwOnError: true,

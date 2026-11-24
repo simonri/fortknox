@@ -1,0 +1,147 @@
+"""The invoice editor's browser reads and its send-confirm voucher (api.invoices.editor_reads, invoicing.web.04): each
+answers what the supabase-js query (or proposeDraftSendLines) handed the editor, for the active company only."""
+
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from typing import Any
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from api.invoices import editor_reads
+from api.models.user import User
+from api.tests.invoicing.conftest import insert_customer, insert_invoice
+from api.tests.ledger.conftest import anonymous
+from api.tests.tenancy.conftest import make_company
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+
+async def _item(session: AsyncSession, invoice: UUID, sort_order: int, **columns: Any) -> UUID:
+  values: dict[str, Any] = {
+    "id": uuid4(),
+    "invoice_id": invoice,
+    "sort_order": sort_order,
+    "description": "Arbete",
+    "quantity": Decimal(1),
+    "unit": "st",
+    "unit_price": Decimal(10000),
+    "line_total": Decimal(10000),
+    "vat_rate": Decimal(25),
+    **columns,
+  }
+  await session.execute(text(f"INSERT INTO invoice_items ({', '.join(values)}) VALUES ({', '.join(f':{k}' for k in values)})"), values)
+  return values["id"]
+
+
+async def _deduction_invoice(session: AsyncSession, company: UUID, user: User, customer: UUID, number: str, **columns: Any) -> UUID:
+  invoice = await insert_invoice(
+    session, company, user.id, customer_id=customer, invoice_number=number, status=columns.pop("status", "sent"), deduction_total=Decimal(3000), **columns
+  )
+  await _item(session, invoice, 1, deduction_type="rot", deduction_amount=Decimal(3000), work_type="bygg")
+  return invoice
+
+
+@pytest.mark.parametrize(
+  ("method", "path"),
+  [("GET", "/invoices/count"), ("GET", f"/invoices/deduction-history?customer_id={uuid4()}"), ("POST", "/invoices/editor/voucher-preview")],
+)
+async def test_every_route_answers_401_without_a_signed_in_user(app: FastAPI, company: UUID, method: str, path: str) -> None:
+  assert (await anonymous(app, method, path)).status_code == 401
+
+
+class TestInvoiceCount:
+  async def test_counts_every_invoice_of_the_active_company_only(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    assert (await client.get("/invoices/count")).json() == {"data": {"count": 0}}
+    await insert_invoice(session, company, user.id)
+    await insert_invoice(session, company, user.id, status="sent", invoice_number="F1", document_type="quote")
+    other = await make_company(session, user, name="Other AB", active=False)
+    await insert_invoice(session, other, user.id)
+
+    assert (await client.get("/invoices/count")).json() == {"data": {"count": 2}}
+
+  async def test_a_failed_read_answers_500(self, client: httpx.AsyncClient, company: UUID) -> None:
+    def boom(*_a: Any, **_k: Any) -> Any:
+      raise editor_reads.DBAPIError("SELECT", None, Exception("connection reset"))
+
+    with pytest.MonkeyPatch.context() as mp:
+      mp.setattr(editor_reads, "text", boom)
+      assert (await client.get("/invoices/count")).status_code == 500
+
+
+class TestDeductionHistory:
+  async def test_returns_the_customers_issued_deduction_invoices_with_their_lines_as_numbers(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id, name="Kund")
+    paid = await _deduction_invoice(session, company, user, customer, "F1", paid_at=datetime(2026, 1, 10, tzinfo=timezone.utc))
+    foreign = await _deduction_invoice(session, company, user, customer, "F2", currency="EUR", exchange_rate=Decimal("11.25"))
+
+    rows = (await client.get(f"/invoices/deduction-history?customer_id={customer}")).json()["data"]
+
+    assert {r["id"] for r in rows} == {str(paid), str(foreign)}
+    assert [r["id"] for r in rows] == sorted(r["id"] for r in rows)
+    by_id = {r["id"]: r for r in rows}
+    assert set(by_id[str(paid)]) == {"id", "currency", "exchange_rate", "paid_at", "invoice_date", "invoice_items"}
+    assert by_id[str(paid)]["paid_at"].startswith("2026-01-10")
+    assert by_id[str(paid)]["invoice_date"] == date(2026, 5, 1).isoformat()
+    assert by_id[str(foreign)]["currency"] == "EUR"
+    # JSON numbers, as PostgREST carried them: the browser's `typeof rate === 'number'` and the sums depend on it.
+    assert by_id[str(foreign)]["exchange_rate"] == 11.25
+    assert isinstance(by_id[str(foreign)]["exchange_rate"], float)
+    assert by_id[str(foreign)]["invoice_items"] == [{"deduction_type": "rot", "deduction_amount": 3000}]
+    assert isinstance(by_id[str(foreign)]["invoice_items"][0]["deduction_amount"], int | float)
+
+  async def test_filters_out_what_the_supabase_query_filtered_out(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id, name="Kund")
+    other_customer = await insert_customer(session, company, user.id, name="Annan")
+    kept = await _deduction_invoice(session, company, user, customer, "F1")
+    for status in ("draft", "cancelled", "credited"):
+      await _deduction_invoice(session, company, user, customer, f"S-{status}", status=status)
+    await _deduction_invoice(session, company, user, other_customer, "F-other")
+    await _deduction_invoice(session, company, user, customer, "Q1", document_type="quote")
+    await _deduction_invoice(session, company, user, customer, "K1", credited_invoice_id=kept)
+    no_deduction = await insert_invoice(session, company, user.id, customer_id=customer, invoice_number="F-none", status="sent")
+    await _item(session, no_deduction, 1)
+    other = await make_company(session, user, name="Other AB", active=False)
+    other_cust = await insert_customer(session, other, user.id, name="Kund")
+    await _deduction_invoice(session, other, user, other_cust, "F-x")
+
+    rows = (await client.get(f"/invoices/deduction-history?customer_id={customer}")).json()["data"]
+    assert [r["id"] for r in rows] == [str(kept)]
+    assert (await client.get(f"/invoices/deduction-history?customer_id={other_cust}")).json() == {"data": []}
+
+  async def test_a_failed_read_answers_500(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.get("/invoices/deduction-history?customer_id=not-a-uuid")).status_code == 500
+
+
+class TestEditorVoucherPreview:
+  _BODY: dict[str, Any] = {
+    "invoiceNumber": None,
+    "currency": "SEK",
+    "vatTreatment": "standard_25",
+    "vatRegistered": True,
+    "defaultVatRate": 25,
+    "items": [{"line_type": "product", "quantity": 2, "unit_price": 500, "vat_rate": 25}],
+    "defaultDimensions": None,
+    "entityType": "aktiebolag",
+  }
+
+  async def test_proposes_the_lines_proposeDraftSendLines_proposed(self, client: httpx.AsyncClient, company: UUID) -> None:
+    response = await client.post("/invoices/editor/voucher-preview", json=self._BODY)
+    assert response.status_code == 200
+    assert response.json() == {"data": editor_reads.propose_draft_send_lines(self._BODY)}
+    lines = response.json()["data"]
+    assert sum(float(line["debit_amount"] or 0) for line in lines) == sum(float(line["credit_amount"] or 0) for line in lines) == 1250
+
+  async def test_a_foreign_currency_proposes_nothing(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.post("/invoices/editor/voucher-preview", json={**self._BODY, "currency": "EUR"})).json() == {"data": []}
+
+  async def test_a_body_without_the_input_answers_400(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.post("/invoices/editor/voucher-preview", json={"currency": "SEK"})).status_code == 400
+    assert (await client.post("/invoices/editor/voucher-preview", content=b"not json")).status_code == 400

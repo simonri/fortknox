@@ -1,0 +1,109 @@
+"""The browser reads of Accounted's invoice editor (src/components/invoices/InvoiceEditor.tsx, invoicing.web.04), which
+ran through supabase-js on the company's rows, and the voucher its send confirm proposed in the browser. Fortknox-only
+routes (no routes.csv rows), scoped to the active company as the RLS policies scoped the reads:
+
+  GET  /invoices/count                     `invoices.select('id', { count: 'exact', head: true }).eq('company_id', ...)`:
+                                           `{data: {count}}`, the first-invoice detection
+  GET  /invoices/deduction-history         fetchAllRows over `invoices.select('id, currency, exchange_rate, paid_at,
+                                           invoice_date, invoice_items(deduction_type, deduction_amount)')` for one
+                                           customer: document_type 'invoice', no credited_invoice_id, status not draft,
+                                           cancelled or credited, deduction_total > 0, ordered by id
+  POST /invoices/editor/voucher-preview    proposeDraftSendLines (lib/invoices/editor/voucher-preview.ts) over the form's
+                                           rows: `{data: FormLine[]}`
+
+The prior-year ceiling sums stay in the browser, as the editor summed them; numerics are JSON numbers, as PostgREST
+carried them. A failed read answers 500 with the error (the editor reads it as no count or no prior context).
+"""
+
+from typing import Any
+
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from starlette.requests import Request
+from starlette.responses import Response
+
+from api.bookkeeping.rows import pg_row
+from api.common.error_messages import get_error_message
+from api.common.http import PRIVATE_NO_STORE_HEADERS
+from api.common.route_context import RouteContext, with_route_context
+from api.invoices.editor_voucher_preview import propose_draft_send_lines
+
+# The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
+from api.invoices.endpoints import router
+
+_COUNT_SQL = "SELECT count(*) FROM invoices WHERE company_id = CAST(:c AS uuid)"
+
+_DEDUCTION_HISTORY_SQL = """
+  SELECT i.id, i.currency, i.exchange_rate, i.paid_at, i.invoice_date,
+    COALESCE((
+      SELECT json_agg(json_build_object('deduction_type', ii.deduction_type, 'deduction_amount', ii.deduction_amount)
+                      ORDER BY ii.sort_order, ii.id)
+      FROM invoice_items ii WHERE ii.invoice_id = i.id
+    ), '[]'::json) AS invoice_items
+  FROM invoices i
+  WHERE i.company_id = CAST(:c AS uuid)
+    AND i.customer_id = CAST(:customer AS uuid)
+    AND i.document_type = 'invoice'
+    AND i.credited_invoice_id IS NULL
+    AND i.status NOT IN ('draft', 'cancelled', 'credited')
+    AND i.deduction_total > 0
+  ORDER BY i.id
+"""
+
+_VOUCHER_PREVIEW_KEYS = ("currency", "vatTreatment", "vatRegistered", "defaultVatRate", "items", "entityType")
+
+
+def _json(data: Any, status_code: int = 200) -> JSONResponse:
+  return JSONResponse(jsonable_encoder(data), status_code=status_code, headers=PRIVATE_NO_STORE_HEADERS)
+
+
+@router.get("/invoices/count", summary="How many invoices the company has (the editor's first-invoice check)", response_model=None)
+@with_route_context("invoice.count")
+async def count_invoices(ctx: RouteContext) -> Response:
+  """`{data: {count}}`: every invoices row of the active company, drafts and every document type included."""
+  try:
+    async with ctx.session.begin_nested():
+      count = (await ctx.session.execute(text(_COUNT_SQL), {"c": str(ctx.company_id)})).scalar_one()
+  except DBAPIError as e:
+    return _json({"error": get_error_message(e)}, 500)
+  return _json({"data": {"count": count}})
+
+
+@router.get(
+  "/invoices/deduction-history",
+  summary="A customer's issued ROT/RUT/grön teknik invoices (the editor's yearly ceiling)",
+  response_model=None,
+)
+@with_route_context("invoice.deduction_history")
+async def list_deduction_history(ctx: RouteContext, customer_id: str) -> Response:
+  """`{data: [{id, currency, exchange_rate, paid_at, invoice_date, invoice_items: [{deduction_type,
+  deduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast."""
+  try:
+    async with ctx.session.begin_nested():
+      rows = (
+        (await ctx.session.execute(text(_DEDUCTION_HISTORY_SQL), {"c": str(ctx.company_id), "customer": customer_id})).mappings().all()
+      )
+  except DBAPIError as e:
+    return _json({"error": get_error_message(e)}, 500)
+  return _json({"data": [pg_row(r) for r in rows]})
+
+
+@router.post(
+  "/invoices/editor/voucher-preview",
+  summary="The verifikation the invoice editor's send confirm proposes for the form's rows",
+  response_model=None,
+)
+@with_route_context("invoice.editor_voucher_preview")
+async def preview_editor_voucher(request: Request, ctx: RouteContext) -> Response:
+  """`{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
+  DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
+  defaultDimensions?, entityType}; a body without those fields answers 400."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = None
+  if not isinstance(body, dict) or any(key not in body for key in _VOUCHER_PREVIEW_KEYS) or not isinstance(body["items"], list):
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+  return _json({"data": propose_draft_send_lines(body)})
