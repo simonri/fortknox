@@ -134,10 +134,10 @@ src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,page,web,49
 src/app/(dashboard)/salary/runs/[id]/loading.tsx,layout,web,14,salary,salary.web.01,todo,
 src/app/(dashboard)/salary/runs/[id]/page.tsx,page,web,1074,salary,salary.web.01,todo,
 src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,page,web,79,invoicing,invoicing.web.02,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx (SalesOrderForm is a web.07 stub)
-src/app/(dashboard)/sales-orders/[id]/page.tsx,page,web,512,invoicing,invoicing.web.03,todo,
-src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.web.03,todo,
-src/app/(dashboard)/sales-orders/new/page.tsx,page,web,28,invoicing,invoicing.web.03,todo,
-src/app/(dashboard)/sales-orders/page.tsx,page,web,283,invoicing,invoicing.web.03,todo,
+src/app/(dashboard)/sales-orders/[id]/page.tsx,page,web,512,invoicing,invoicing.web.03,done,"apps/web/src/routes/_app/sales-orders/$id/index.tsx (ported at the pin b0b481b9d; the source-document read is not made, Accounted's always answered 405: DECISIONS invoicing.web.03, FOLLOWUPS; RegisterDeliveryDialog and CreateInvoiceDialog are web.07 stubs, null while closed)"
+src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.web.03,done,"ListPageSkeleton as the pendingComponent of apps/web/src/routes/_app/sales-orders/index.tsx, new.tsx and $id/index.tsx"
+src/app/(dashboard)/sales-orders/new/page.tsx,page,web,28,invoicing,invoicing.web.03,done,apps/web/src/routes/_app/sales-orders/new.tsx (SalesOrderForm is a web.07 stub)
+src/app/(dashboard)/sales-orders/page.tsx,page,web,283,invoicing,invoicing.web.03,done,apps/web/src/routes/_app/sales-orders/index.tsx
 src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/assistant/page.tsx,page,web,10,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14)
@@ -191,7 +191,7 @@ src/app/(onboarding)/onboarding/agent/page.tsx,page,web,289,onboarding,onboardin
 src/app/(onboarding)/onboarding/page.tsx,page,web,172,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/select-company/page.tsx,page,web,164,tenancy,tenancy.web.01,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py); the picker is an onboarding stub
 src/app/(public)/dpa/page.tsx,page,web,260,workspace,workspace.web.01,todo,
-src/app/(public)/invoice-action/[token]/page.tsx,page,web,354,invoicing,invoicing.web.03,todo,
+src/app/(public)/invoice-action/[token]/page.tsx,page,web,354,invoicing,invoicing.web.03,done,apps/web/src/routes/invoice-action/$token.tsx (top-level public route; GET/POST /invoices/reminders/action through apiFetch)
 src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,188,workspace,workspace.web.01,todo,
 src/app/(public)/privacy/page.tsx,page,web,368,workspace,workspace.web.01,todo,
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,api,38,mcp,mcp.api.01,todo,
@@ -1956,11 +1956,11 @@ src/components/import/TheaterCanvas.tsx,component,web,385,import_export,import_e
 src/components/import/UnderlagImportWizard.tsx,component,web,770,import_export,import_export.web.05,todo,
 src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,todo,
 src/components/inbox/TransactionMatchPicker.tsx,component,web,514,purchasing,purchasing.web.03,todo,
-src/components/invoices/ArticleCombobox.tsx,component,web,283,invoicing,invoicing.web.03,todo,
-src/components/invoices/AutoGrowTextarea.tsx,component,web,51,invoicing,invoicing.web.03,todo,
-src/components/invoices/BankDetailsSetupForm.tsx,component,web,339,invoicing,invoicing.web.03,todo,
-src/components/invoices/FirstInvoiceLogoPrompt.tsx,component,web,67,invoicing,invoicing.web.03,todo,
-src/components/invoices/InvoiceDeliveryHistory.tsx,component,web,276,invoicing,invoicing.web.03,todo,
+src/components/invoices/ArticleCombobox.tsx,component,web,283,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/ArticleCombobox.tsx
+src/components/invoices/AutoGrowTextarea.tsx,component,web,51,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/AutoGrowTextarea.tsx
+src/components/invoices/BankDetailsSetupForm.tsx,component,web,339,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/BankDetailsSetupForm.tsx (PUT /settings through apiFetch; lib/bankgiro/luhn.ts is purchasing's web stub)
+src/components/invoices/FirstInvoiceLogoPrompt.tsx,component,web,67,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/FirstInvoiceLogoPrompt.tsx
+src/components/invoices/InvoiceDeliveryHistory.tsx,component,web,276,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx (replaces the invoicing.web.01 stub; the archived PDF opens through openApiFile)
 src/components/invoices/InvoiceEditor.tsx,component,web,4803,invoicing,invoicing.web.04,todo,
 src/components/invoices/InvoiceReviewContent.tsx,component,web,303,invoicing,invoicing.web.05,todo,
 src/components/invoices/LinkVoucherPicker.tsx,component,web,316,invoicing,invoicing.web.05,todo,
@@ -1971,11 +1971,11 @@ src/components/invoices/RotRutPayoutDialog.tsx,component,web,775,invoicing,invoi
 src/components/invoices/SendInvoiceDialog.tsx,component,web,896,invoicing,invoicing.web.06,todo,
 src/components/invoices/UnitPicker.tsx,component,web,225,invoicing,invoicing.web.06,todo,
 src/components/invoices/VatTreatmentNotice.tsx,component,web,142,invoicing,invoicing.web.06,todo,
-src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,web,130,invoicing,invoicing.web.03,todo,
+src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,web,130,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/entry-row-pointer-targets.test.ts
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,web,44,invoicing,invoicing.web.07,todo,
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,web,519,invoicing,invoicing.web.07,todo,
 src/components/invoices/__tests__/line-vat-rates.test.ts,test,web,170,invoicing,invoicing.web.07,todo,
-src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,web,44,invoicing,invoicing.web.03,todo,
+src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,web,44,invoicing,invoicing.web.03,done,services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py (the copy-source read is GET /invoices/{id}: DECISIONS invoicing.web.03)
 src/components/invoices/editor/CreditNoteEditor.tsx,component,web,626,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/DetailsChips.tsx,component,web,79,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/EditorEmailPreview.tsx,component,web,202,invoicing,invoicing.web.06,todo,
@@ -2150,7 +2150,7 @@ src/components/salary/run/types.ts,component,web,29,salary,salary.web.04,todo,
 src/components/sales-orders/CreateInvoiceDialog.tsx,component,web,239,invoicing,invoicing.web.07,todo,
 src/components/sales-orders/RegisterDeliveryDialog.tsx,component,web,184,invoicing,invoicing.web.07,todo,
 src/components/sales-orders/SalesOrderForm.tsx,component,web,721,invoicing,invoicing.web.07,todo,
-src/components/sales-orders/labels.ts,component,web,47,invoicing,invoicing.web.07,todo,
+src/components/sales-orders/labels.ts,component,web,47,invoicing,invoicing.web.07,done,apps/web/src/components/sales-orders/labels.ts (ported early by invoicing.web.03)
 src/components/settings/AccountDangerZone.tsx,component,web,311,tenancy,tenancy.web.01,done,apps/web/src/components/settings/AccountDangerZone.tsx
 src/components/settings/AccountingFrameworkForm.tsx,component,web,217,tenancy,tenancy.web.01,done,apps/web/src/components/settings/AccountingFrameworkForm.tsx
 src/components/settings/ActiveCompanyBadge.tsx,component,web,40,tenancy,tenancy.web.01,done,apps/web/src/components/settings/ActiveCompanyBadge.tsx
@@ -4703,7 +4703,7 @@ src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,done,services/api/src/api/invoices/customer_share.py (ported early by invoicing.api.02; service re-export); parity tests/parity/invoicing/invoice_customer_outstanding.expected.json.gz
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
-src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
+src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,"services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/delivery-recipient-statuses.ts (in part: isDestructiveDeliveryStatus, invoicing.web.03)"
 src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,done,"services/api/src/api/invoices/display.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/display.ts (in part: parties.web.01, invoiceDisplayNumber and isTextLikeLine by invoicing.web.01)"
 src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.ts (verbatim; browser only: the invoice page imports it)
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)

@@ -652,11 +652,11 @@ src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,
 src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,done,apps/web/src/components/extensions/general/inbox-address-copy.test.ts; cases 6/6
 src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,20,212,done,apps/web/src/components/extensions/general/mail-connections.test.ts; cases 20/20 (fetch receives the client's Request: path without /api and method compared)
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
-src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,todo,
+src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,done,apps/web/src/components/invoices/entry-row-pointer-targets.test.ts; cases 10/10 (5 run now; 4 skipIf until InvoiceEditor.tsx (web.04) is ported and 1 until invoice-editor-flow.ts (web.07) lands; the 4 mixed cases run their ArticleCombobox half now)
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,todo,
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,49,519,todo,
 src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,15,170,todo,
-src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,todo,
+src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
 src/components/kpi/__tests__/kpi-panes-order.test.ts,test,reports,2,25,todo,
 src/components/kpi/__tests__/load-preferences.test.ts,test,reports,13,201,todo,
 src/components/kpi/__tests__/month-values.test.ts,test,reports,13,106,todo,

@@ -75,9 +75,9 @@ url,file,module,lines,status,notes
 /salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,498,todo,
 /salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1074,todo,
 /sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,79,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx
-/sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,512,todo,
-/sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,28,todo,
-/sales-orders,src/app/(dashboard)/sales-orders/page.tsx,invoicing,283,todo,
+/sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,512,done,apps/web/src/routes/_app/sales-orders/$id/index.tsx
+/sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,28,done,apps/web/src/routes/_app/sales-orders/new.tsx
+/sales-orders,src/app/(dashboard)/sales-orders/page.tsx,invoicing,283,done,apps/web/src/routes/_app/sales-orders/index.tsx
 /settings/account,src/app/(dashboard)/settings/account/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
 /settings/api,src/app/(dashboard)/settings/api/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 /settings/assistant,src/app/(dashboard)/settings/assistant/page.tsx,tenancy,10,done,apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14)
@@ -118,7 +118,7 @@ url,file,module,lines,status,notes
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,172,todo,
 /select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,164,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py); the picker is an onboarding stub
 /dpa,src/app/(public)/dpa/page.tsx,workspace,260,todo,
-/invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,354,todo,
+/invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,354,done,apps/web/src/routes/invoice-action/$token.tsx
 /privacy,src/app/(public)/privacy/page.tsx,workspace,368,todo,
 /companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)

@@ -26,6 +26,7 @@ import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
 import { Route as CompaniesNewRouteImport } from './routes/companies/new'
 import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-client'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
+import { Route as InvoiceActionTokenRouteImport } from './routes/invoice-action/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
@@ -52,6 +53,8 @@ import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index
 import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
+import { Route as AppSalesOrdersIndexRouteImport } from './routes/_app/sales-orders/index'
+import { Route as AppSalesOrdersNewRouteImport } from './routes/_app/sales-orders/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
@@ -82,6 +85,7 @@ import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/
 import { Route as AppInvoicesIdIndexRouteImport } from './routes/_app/invoices/$id/index'
 import { Route as AppInvoicesIdCreditRouteImport } from './routes/_app/invoices/$id/credit'
 import { Route as AppInvoicesIdEditRouteImport } from './routes/_app/invoices/$id/edit'
+import { Route as AppSalesOrdersIdIndexRouteImport } from './routes/_app/sales-orders/$id/index'
 import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
 
 const AppRoute = AppRouteImport.update({
@@ -166,6 +170,11 @@ const CompaniesNewClientRoute = CompaniesNewClientRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvoiceActionTokenRoute = InvoiceActionTokenRouteImport.update({
+  id: '/invoice-action/$token',
+  path: '/invoice-action/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -297,6 +306,16 @@ const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
 const AppRulesIdRoute = AppRulesIdRouteImport.update({
   id: '/rules/$id',
   path: '/rules/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersIndexRoute = AppSalesOrdersIndexRouteImport.update({
+  id: '/sales-orders/',
+  path: '/sales-orders/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersNewRoute = AppSalesOrdersNewRouteImport.update({
+  id: '/sales-orders/new',
+  path: '/sales-orders/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
@@ -455,6 +474,11 @@ const AppInvoicesIdEditRoute = AppInvoicesIdEditRouteImport.update({
   path: '/invoices/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesOrdersIdIndexRoute = AppSalesOrdersIdIndexRouteImport.update({
+  id: '/sales-orders/$id/',
+  path: '/sales-orders/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
   id: '/sales-orders/$id/edit',
   path: '/sales-orders/$id/edit',
@@ -478,6 +502,7 @@ export interface FileRoutesByFullPath {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/articles/$id': typeof AppArticlesIdRoute
@@ -492,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
+  '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -524,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/parties/': typeof AppPartiesIndexRoute
   '/quotes/': typeof AppQuotesIndexRoute
   '/rules/': typeof AppRulesIndexRoute
+  '/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
@@ -535,6 +562,7 @@ export interface FileRoutesByFullPath {
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
+  '/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -551,6 +579,7 @@ export interface FileRoutesByTo {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
@@ -566,6 +595,7 @@ export interface FileRoutesByTo {
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
+  '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -598,6 +628,7 @@ export interface FileRoutesByTo {
   '/parties': typeof AppPartiesIndexRoute
   '/quotes': typeof AppQuotesIndexRoute
   '/rules': typeof AppRulesIndexRoute
+  '/sales-orders': typeof AppSalesOrdersIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
@@ -609,6 +640,7 @@ export interface FileRoutesByTo {
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
+  '/sales-orders/$id': typeof AppSalesOrdersIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -628,6 +660,7 @@ export interface FileRoutesById {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
@@ -643,6 +676,7 @@ export interface FileRoutesById {
   '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
+  '/_app/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
@@ -675,6 +709,7 @@ export interface FileRoutesById {
   '/_app/parties/': typeof AppPartiesIndexRoute
   '/_app/quotes/': typeof AppQuotesIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
+  '/_app/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
@@ -686,6 +721,7 @@ export interface FileRoutesById {
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
+  '/_app/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -706,6 +742,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/articles/$id'
@@ -720,6 +757,7 @@ export interface FileRouteTypes {
     | '/invoices/recurring'
     | '/invoices/rot-rut'
     | '/rules/$id'
+    | '/sales-orders/new'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -752,6 +790,7 @@ export interface FileRouteTypes {
     | '/parties/'
     | '/quotes/'
     | '/rules/'
+    | '/sales-orders/'
     | '/settings/'
     | '/suppliers/'
     | '/bookkeeping/year-end/arsredovisning'
@@ -763,6 +802,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
     | '/invoices/$id/'
+    | '/sales-orders/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -779,6 +819,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
@@ -794,6 +835,7 @@ export interface FileRouteTypes {
     | '/invoices/recurring'
     | '/invoices/rot-rut'
     | '/rules/$id'
+    | '/sales-orders/new'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -826,6 +868,7 @@ export interface FileRouteTypes {
     | '/parties'
     | '/quotes'
     | '/rules'
+    | '/sales-orders'
     | '/settings'
     | '/suppliers'
     | '/bookkeeping/year-end/arsredovisning'
@@ -837,6 +880,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
     | '/invoices/$id'
+    | '/sales-orders/$id'
   id:
     | '__root__'
     | '/_app'
@@ -855,6 +899,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_app/'
@@ -870,6 +915,7 @@ export interface FileRouteTypes {
     | '/_app/invoices/recurring'
     | '/_app/invoices/rot-rut'
     | '/_app/rules/$id'
+    | '/_app/sales-orders/new'
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
@@ -902,6 +948,7 @@ export interface FileRouteTypes {
     | '/_app/parties/'
     | '/_app/quotes/'
     | '/_app/rules/'
+    | '/_app/sales-orders/'
     | '/_app/settings/'
     | '/_app/suppliers/'
     | '/_app/bookkeeping/year-end/arsredovisning'
@@ -913,6 +960,7 @@ export interface FileRouteTypes {
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
     | '/_app/invoices/$id/'
+    | '/_app/sales-orders/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -927,6 +975,7 @@ export interface RootRouteChildren {
   CompaniesNewRoute: typeof CompaniesNewRoute
   CompaniesNewClientRoute: typeof CompaniesNewClientRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  InvoiceActionTokenRoute: typeof InvoiceActionTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
@@ -1051,6 +1100,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invoice-action/$token': {
+      id: '/invoice-action/$token'
+      path: '/invoice-action/$token'
+      fullPath: '/invoice-action/$token'
+      preLoaderRoute: typeof InvoiceActionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mfa/enroll': {
@@ -1233,6 +1289,20 @@ declare module '@tanstack/react-router' {
       path: '/rules/$id'
       fullPath: '/rules/$id'
       preLoaderRoute: typeof AppRulesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/': {
+      id: '/_app/sales-orders/'
+      path: '/sales-orders'
+      fullPath: '/sales-orders/'
+      preLoaderRoute: typeof AppSalesOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/new': {
+      id: '/_app/sales-orders/new'
+      path: '/sales-orders/new'
+      fullPath: '/sales-orders/new'
+      preLoaderRoute: typeof AppSalesOrdersNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/': {
@@ -1445,6 +1515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInvoicesIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales-orders/$id/': {
+      id: '/_app/sales-orders/$id/'
+      path: '/sales-orders/$id'
+      fullPath: '/sales-orders/$id/'
+      preLoaderRoute: typeof AppSalesOrdersIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sales-orders/$id/edit': {
       id: '/_app/sales-orders/$id/edit'
       path: '/sales-orders/$id/edit'
@@ -1522,6 +1599,7 @@ interface AppRouteChildren {
   AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
   AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
+  AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
@@ -1535,6 +1613,7 @@ interface AppRouteChildren {
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
   AppQuotesIndexRoute: typeof AppQuotesIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
+  AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
@@ -1545,6 +1624,7 @@ interface AppRouteChildren {
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
   AppInvoicesIdIndexRoute: typeof AppInvoicesIdIndexRoute
+  AppSalesOrdersIdIndexRoute: typeof AppSalesOrdersIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1566,6 +1646,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
   AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,
   AppRulesIdRoute: AppRulesIdRoute,
+  AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
@@ -1579,6 +1660,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPartiesIndexRoute: AppPartiesIndexRoute,
   AppQuotesIndexRoute: AppQuotesIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
+  AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,
@@ -1591,6 +1673,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
   AppInvoicesIdIndexRoute: AppInvoicesIdIndexRoute,
+  AppSalesOrdersIdIndexRoute: AppSalesOrdersIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -1607,6 +1690,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesNewRoute: CompaniesNewRoute,
   CompaniesNewClientRoute: CompaniesNewClientRoute,
   InviteTokenRoute: InviteTokenRoute,
+  InvoiceActionTokenRoute: InvoiceActionTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,

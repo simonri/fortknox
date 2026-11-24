@@ -14,7 +14,7 @@ files,src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,done,services/a
 files,src/lib/invoices/quote-status.ts,done,services/api/src/api/invoices/quote_status.py (ported early by invoicing.api.01; also web: apps/web/src/lib/invoices/quote-status.ts, copied by invoicing.api.06 for invoice-list-tabs.ts)
 files,src/lib/invoices/peppol-failed-invoices.ts,done,services/api/src/api/invoices/peppol_failed_invoices.py (ported early by invoicing.api.01)
 files,src/lib/invoices/deduction-personnummer.ts,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
-files,src/lib/invoices/delivery-recipient-statuses.ts,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
+files,src/lib/invoices/delivery-recipient-statuses.ts,done,"services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/delivery-recipient-statuses.ts (in part: isDestructiveDeliveryStatus, invoicing.web.03)"
 files,src/lib/invoices/invoice-customer.ts,done,services/api/src/api/invoices/invoice_customer.py (ported early by invoicing.api.01)
 files,src/lib/invoices/ensure-invoice-number.ts,done,services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
 routes,src/app/api/invoices/next-number/route.ts,done,GET /invoices/next-number
@@ -887,3 +887,24 @@ pages,src/app/(dashboard)/orders/page.tsx,done,apps/web/src/routes/_app/orders/i
 pages,src/app/(dashboard)/quotes/page.tsx,done,apps/web/src/routes/_app/quotes/index.tsx
 pages,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx
 chunks,invoicing.web.02,done,"8/8 file rows and 6/6 page rows closed, ported at the pin b0b481b9d (DECISIONS invoicing.web.02); the one original test (invoice-list-query-shape.test.ts, row of invoicing.api.02) ported as cases 3/3 in test_list_reads.py, plus 9 more pytest cases for the 2 Fortknox-only list routes, 9 vitest cases in apps/web/src/routes/_app/-invoice-list-routes.test.tsx and 5 in apps/web/src/lib/invoices/list-reads.test.ts; list-variant.tsx (web.07) ported early; 8 same-module web stubs and 1 webshops route stub (stubs/invoicing.csv)"
+files,src/app/(dashboard)/sales-orders/[id]/page.tsx,done,"apps/web/src/routes/_app/sales-orders/$id/index.tsx (ported at the pin b0b481b9d; the source-document read is not made, Accounted's always answered 405: DECISIONS invoicing.web.03, FOLLOWUPS; RegisterDeliveryDialog and CreateInvoiceDialog are web.07 stubs, null while closed)"
+files,src/app/(dashboard)/sales-orders/loading.tsx,done,"ListPageSkeleton as the pendingComponent of apps/web/src/routes/_app/sales-orders/index.tsx, new.tsx and $id/index.tsx"
+files,src/app/(dashboard)/sales-orders/new/page.tsx,done,apps/web/src/routes/_app/sales-orders/new.tsx (SalesOrderForm is a web.07 stub)
+files,src/app/(dashboard)/sales-orders/page.tsx,done,apps/web/src/routes/_app/sales-orders/index.tsx
+files,src/app/(public)/invoice-action/[token]/page.tsx,done,apps/web/src/routes/invoice-action/$token.tsx (top-level public route; GET/POST /invoices/reminders/action through apiFetch)
+files,src/components/invoices/ArticleCombobox.tsx,done,apps/web/src/components/invoices/ArticleCombobox.tsx
+files,src/components/invoices/AutoGrowTextarea.tsx,done,apps/web/src/components/invoices/AutoGrowTextarea.tsx
+files,src/components/invoices/BankDetailsSetupForm.tsx,done,apps/web/src/components/invoices/BankDetailsSetupForm.tsx (PUT /settings through apiFetch; lib/bankgiro/luhn.ts is purchasing's web stub)
+files,src/components/invoices/FirstInvoiceLogoPrompt.tsx,done,apps/web/src/components/invoices/FirstInvoiceLogoPrompt.tsx
+files,src/components/invoices/InvoiceDeliveryHistory.tsx,done,apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx (replaces the invoicing.web.01 stub; the archived PDF opens through openApiFile)
+files,src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,done,apps/web/src/components/invoices/entry-row-pointer-targets.test.ts
+files,src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,done,services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py (the copy-source read is GET /invoices/{id}: DECISIONS invoicing.web.03)
+files,src/components/sales-orders/labels.ts,done,apps/web/src/components/sales-orders/labels.ts (ported early by invoicing.web.03)
+pages,src/app/(dashboard)/sales-orders/[id]/page.tsx,done,apps/web/src/routes/_app/sales-orders/$id/index.tsx
+pages,src/app/(dashboard)/sales-orders/new/page.tsx,done,apps/web/src/routes/_app/sales-orders/new.tsx
+pages,src/app/(dashboard)/sales-orders/page.tsx,done,apps/web/src/routes/_app/sales-orders/index.tsx
+pages,src/app/(public)/invoice-action/[token]/page.tsx,done,apps/web/src/routes/invoice-action/$token.tsx
+tests,src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,done,apps/web/src/components/invoices/entry-row-pointer-targets.test.ts; cases 10/10 (5 run now; 4 skipIf until InvoiceEditor.tsx (web.04) is ported and 1 until invoice-editor-flow.ts (web.07) lands; the 4 mixed cases run their ArticleCombobox half now)
+tests,src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
+stubs,web:apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx,done,ported: apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx (invoicing.web.03)
+chunks,invoicing.web.03,done,"12/12 file rows and 4/4 page rows closed, ported at the pin b0b481b9d (DECISIONS invoicing.web.03); tests: entry-row-pointer-targets cases 10/10 (5 skipIf on web.04/web.07 sources) and new-invoice-editor-query-shape cases 3/3 as pytest, plus 6 vitest cases in apps/web/src/routes/_app/-sales-order-routes.test.tsx; labels.ts (web.07) ported early; 2 same-module web stubs (RegisterDeliveryDialog, CreateInvoiceDialog) and purchasing's luhn web stub reused (stubs/invoicing.csv); the InvoiceDeliveryHistory stub closed"
