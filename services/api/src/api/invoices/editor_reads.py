@@ -82,9 +82,7 @@ async def list_deduction_history(ctx: RouteContext, customer_id: str) -> Respons
   deduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast."""
   try:
     async with ctx.session.begin_nested():
-      rows = (
-        (await ctx.session.execute(text(_DEDUCTION_HISTORY_SQL), {"c": str(ctx.company_id), "customer": customer_id})).mappings().all()
-      )
+      rows = (await ctx.session.execute(text(_DEDUCTION_HISTORY_SQL), {"c": str(ctx.company_id), "customer": customer_id})).mappings().all()
   except DBAPIError as e:
     return _json({"error": get_error_message(e)}, 500)
   return _json({"data": [pg_row(r) for r in rows]})

@@ -1,10 +1,10 @@
 // Port of Accounted's src/components/invoices/__tests__/entry-row-pointer-targets.test.ts (invoicing.web.03).
 //
 // Fortknox: the files are formatted with double quotes and semicolons, so the source patterns accept either quote
-// and an optional semicolon. InvoiceEditor.tsx is a throwing stub until invoicing.web.04 ports it, and
-// invoice-editor-flow.ts lands with invoicing.web.07: the assertions on those files run once they are ported (the
-// editor's when its source no longer names PortStub, the flow's when the file exists). ArticleCombobox.tsx and the
-// message catalogs are ported, so their assertions run now.
+// and an optional semicolon, and the editor patterns accept the line breaks the formatter puts inside a long
+// condition or call (a wider window before the commit for the same reason). InvoiceEditor.tsx (invoicing.web.04) and
+// invoice-editor-flow.ts (web.07, ported early by web.04) are ported, so every assertion runs; the skipIf guards stay
+// as written by web.03.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -64,7 +64,7 @@ describe("entry row commit targets are pointer-driven", () => {
     for (const cell of ["quantity", "unit", "unit_price", "vat_rate"]) {
       expect(EDITOR_SRC, `ghost cell ${cell}`).toMatch(
         new RegExp(
-          `onPointerDown=\\{\\(e\\) => \\{[\\s\\S]{0,200}commitEntryToCell\\(\\s*entryQuery\\.trim\\(\\),\\s*${Q}${cell}${Q},?\\s*\\)`,
+          `onPointerDown=\\{\\(e\\) => \\{[\\s\\S]{0,400}commitEntryToCell\\(\\s*entryQuery\\.trim\\(\\),\\s*${Q}${cell}${Q},?\\s*\\)`,
         ),
       );
     }
@@ -77,7 +77,7 @@ describe("entry row commit targets are pointer-driven", () => {
   it("commits an article suggestion on pointerdown, in both article surfaces", () => {
     if (editorPorted) {
       expect(EDITOR_SRC).toMatch(
-        /onPointerDown=\{\(e\) => \{[\s\S]{0,400}commitEntryArticle\(a\.id\)/,
+        /onPointerDown=\{\(e\) => \{[\s\S]{0,700}commitEntryArticle\(a\.id\)/,
       );
     }
     expect(COMBOBOX_SRC).toMatch(
@@ -95,7 +95,7 @@ describe("entry row commit targets are pointer-driven", () => {
       expect(
         EDITOR_SRC.match(
           new RegExp(
-            `if \\(e\\.pointerType === ${Q}mouse${Q} && e\\.button !== 0\\) return`,
+            `if \\(e\\.pointerType === ${Q}mouse${Q} && e\\.button !== 0\\)\\s*return`,
             "g",
           ),
         ) ?? [],
@@ -109,10 +109,10 @@ describe("entry row commit targets are pointer-driven", () => {
     if (editorPorted) {
       expect(EDITOR_SRC).toContain("entryRootRef");
       expect(EDITOR_SRC).toMatch(
-        /if \(next && entryRootRef\.current\?\.contains\(next\)\) return/,
+        /if \(next && entryRootRef\.current\?\.contains\(next\)\)\s*return/,
       );
       expect(EDITOR_SRC).toMatch(
-        /if \(entryRootRef\.current\?\.contains\(document\.activeElement\)\)\s*return/,
+        /if \(\s*entryRootRef\.current\?\.contains\(\s*document\.activeElement,?\s*\)\s*\)\s*return/,
       );
     }
     expect(COMBOBOX_SRC).toMatch(

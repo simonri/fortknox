@@ -1,26 +1,13 @@
-import { PortStub } from "@/lib/port-stub";
-
+// Web copy of Accounted's src/lib/bankgiro/luhn.ts (purchasing, purchasing.api.03), verbatim, made by
+// invoicing.web.04 for the editor's payment rows and QR (generateOcrReference, the bankgiro/plusgiro checks and
+// formatters) under EXECUTOR's web-copy rule; it replaces the throwing stubs of tenancy.web.01 and invoicing.web.03
+// and parties.web.01's partial copy. The row stays purchasing's (DECISIONS invoicing.web.04).
 /**
- * Stub of Accounted's src/lib/bankgiro/luhn.ts (purchasing.api.03) bankgiro/plusgiro checks and formatter, which the
- * settings payment-account form (InvoicePaymentAccountsSettings) and the web copy of lib/company/snapshot-bank.ts
- * (tenancy.web.01) call; purchasing replaces them with the port. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Luhn (modulus 10) check digit calculation and validation utilities.
+ * Used for Swedish Bankgiro numbers and OCR payment references.
+ *
+ * Algorithm source: Bankgirot "Beräkning av kontrollsiffra 10-modulen"
  */
-
-export function validateBankgiroNumber(_input: string): boolean {
-  throw new PortStub("src/lib/bankgiro/luhn.ts:validateBankgiroNumber");
-}
-
-export function formatBankgiroNumber(_input: string): string {
-  throw new PortStub("src/lib/bankgiro/luhn.ts:formatBankgiroNumber");
-}
-
-export function validatePlusgiroNumber(_input: string): boolean {
-  throw new PortStub("src/lib/bankgiro/luhn.ts:validatePlusgiroNumber");
-}
-
-// Web copy of luhnCheckDigit and luhnValidate, copied verbatim by parties.web.01 under EXECUTOR's web-copy rule
-// (DECISIONS 2026-11-17 parties.web.01) for the web copy of lib/invariants/org-number.ts (normalizeOrgNumber, which
-// the customer and supplier forms' registry autofill keys on). Purchasing takes them over with the rest of the file.
 
 /**
  * Calculate the Luhn check digit for a string of digits.
@@ -46,4 +33,75 @@ export function luhnValidate(number: string): boolean {
   const payload = number.slice(0, -1);
   const checkDigit = Number.parseInt(number[number.length - 1], 10);
   return luhnCheckDigit(payload) === checkDigit;
+}
+
+// -- Bankgiro --
+
+/**
+ * Validate a Swedish Bankgiro number (7-8 digits, Luhn check digit).
+ * Accepts formats: "XXX-XXXX", "XXXX-XXXX", or raw digits.
+ */
+export function validateBankgiroNumber(input: string): boolean {
+  const digits = input.replace(/[-\s]/g, "");
+  if (!/^\d+$/.test(digits)) return false;
+  if (digits.length !== 7 && digits.length !== 8) return false;
+  return luhnValidate(digits);
+}
+
+/**
+ * Format a Bankgiro number with the standard hyphen placement.
+ * 7 digits → XXX-XXXX, 8 digits → XXXX-XXXX.
+ */
+export function formatBankgiroNumber(input: string): string {
+  const digits = input.replace(/[-\s]/g, "");
+  if (digits.length === 7) return digits.slice(0, 3) + "-" + digits.slice(3);
+  if (digits.length === 8) return digits.slice(0, 4) + "-" + digits.slice(4);
+  return input;
+}
+
+// -- Plusgiro --
+
+/**
+ * Validate a Swedish Plusgiro number (2-8 digits, Luhn check digit).
+ * The final digit is the Luhn check digit. Accepts formats:
+ * "XXXXXXX-X", spaced, or raw digits.
+ */
+export function validatePlusgiroNumber(input: string): boolean {
+  const digits = input.replace(/[-\s]/g, "");
+  if (!/^\d+$/.test(digits)) return false;
+  if (digits.length < 2 || digits.length > 8) return false;
+  return luhnValidate(digits);
+}
+
+/**
+ * Format a Plusgiro number with the standard hyphen before the check digit.
+ * e.g. "45674" → "4567-4". Returns input unchanged for invalid lengths.
+ */
+export function formatPlusgiroNumber(input: string): string {
+  const digits = input.replace(/[-\s]/g, "");
+  if (digits.length < 2 || digits.length > 8) return input;
+  return digits.slice(0, -1) + "-" + digits.slice(-1);
+}
+
+// -- OCR reference --
+
+/**
+ * Generate a Swedish OCR reference from an invoice number.
+ * Strips non-numeric characters and appends a Luhn check digit.
+ * Result is 2-25 digits.
+ */
+export function generateOcrReference(invoiceNumber: string): string {
+  const digits = invoiceNumber.replace(/\D/g, "");
+  if (digits.length === 0 || digits.length > 24) return invoiceNumber;
+  const checkDigit = luhnCheckDigit(digits);
+  return digits + checkDigit.toString();
+}
+
+/**
+ * Validate a Swedish OCR reference number (2-25 digits, Luhn check digit).
+ */
+export function validateOcrReference(ocr: string): boolean {
+  if (!/^\d+$/.test(ocr)) return false;
+  if (ocr.length < 2 || ocr.length > 25) return false;
+  return luhnValidate(ocr);
 }

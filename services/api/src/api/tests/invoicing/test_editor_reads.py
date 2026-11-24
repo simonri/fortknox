@@ -1,7 +1,7 @@
 """The invoice editor's browser reads and its send-confirm voucher (api.invoices.editor_reads, invoicing.web.04): each
 answers what the supabase-js query (or proposeDraftSendLines) handed the editor, for the active company only."""
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -47,7 +47,11 @@ async def _deduction_invoice(session: AsyncSession, company: UUID, user: User, c
 
 @pytest.mark.parametrize(
   ("method", "path"),
-  [("GET", "/invoices/count"), ("GET", f"/invoices/deduction-history?customer_id={uuid4()}"), ("POST", "/invoices/editor/voucher-preview")],
+  [
+    ("GET", "/invoices/count"),
+    ("GET", "/invoices/deduction-history?customer_id=33333333-3333-4333-8333-333333333333"),
+    ("POST", "/invoices/editor/voucher-preview"),
+  ],
 )
 async def test_every_route_answers_401_without_a_signed_in_user(app: FastAPI, company: UUID, method: str, path: str) -> None:
   assert (await anonymous(app, method, path)).status_code == 401
@@ -77,7 +81,7 @@ class TestDeductionHistory:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     customer = await insert_customer(session, company, user.id, name="Kund")
-    paid = await _deduction_invoice(session, company, user, customer, "F1", paid_at=datetime(2026, 1, 10, tzinfo=timezone.utc))
+    paid = await _deduction_invoice(session, company, user, customer, "F1", paid_at=datetime(2026, 1, 10, tzinfo=UTC))
     foreign = await _deduction_invoice(session, company, user, customer, "F2", currency="EUR", exchange_rate=Decimal("11.25"))
 
     rows = (await client.get(f"/invoices/deduction-history?customer_id={customer}")).json()["data"]
@@ -95,9 +99,7 @@ class TestDeductionHistory:
     assert by_id[str(foreign)]["invoice_items"] == [{"deduction_type": "rot", "deduction_amount": 3000}]
     assert isinstance(by_id[str(foreign)]["invoice_items"][0]["deduction_amount"], int | float)
 
-  async def test_filters_out_what_the_supabase_query_filtered_out(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
+  async def test_filters_out_what_the_supabase_query_filtered_out(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     customer = await insert_customer(session, company, user.id, name="Kund")
     other_customer = await insert_customer(session, company, user.id, name="Annan")
     kept = await _deduction_invoice(session, company, user, customer, "F1")
