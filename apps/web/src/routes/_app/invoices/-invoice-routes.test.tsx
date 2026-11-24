@@ -42,6 +42,12 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   useCompanySettings: () => ({ settings: null }),
   useAccounts: () => ({ accounts: EMPTY_LIST, isLoading: false, error: null }),
   useCashAccounts: () => ({ cashAccounts: EMPTY_LIST, isLoading: false }),
+  // SendInvoiceDialog (invoicing.web.06), mounted closed on the detail page.
+  useFiscalPeriods: () => ({
+    periods: EMPTY_LIST,
+    isLoading: false,
+    error: null,
+  }),
 }));
 vi.mock("@/components/common/DetailPager", () => ({ DetailPager: () => null }));
 vi.mock("@/components/auth/HrefLink", () => ({

@@ -12351,6 +12351,56 @@
         ]
       }
     },
+    "/invoices/send-proposal": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikat rows the send dialog proposes for a saved invoice or credit note",
+        "description": "`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note\n(credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its\nitems), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the\ndialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.",
+        "operationId": "propose_invoice_send",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/editor/credit-note-voucher-preview": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The reversal the credit page's confirm shows for the credit note of an issued invoice",
+        "description": "`{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the\ncredit note exists (a foreign original without its rate) or the original has no number. The body is {original (the\ninvoice row with its items), entityType, today}; a body without those fields answers 400.",
+        "operationId": "preview_credit_note_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/list-rows": {
       "get": {
         "tags": [

@@ -7875,6 +7875,34 @@ export type ProposeInvoicePaymentResponses = {
   200: unknown;
 };
 
+export type ProposeInvoiceSendData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/send-proposal";
+};
+
+export type ProposeInvoiceSendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewCreditNoteVoucherData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/editor/credit-note-voucher-preview";
+};
+
+export type PreviewCreditNoteVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListInvoiceListRowsData = {
   body?: never;
   path?: never;

@@ -303,6 +303,7 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  previewCreditNoteVoucher,
   previewEditorVoucher,
   previewInvoiceEmail,
   previewInvoicePdf,
@@ -310,6 +311,7 @@ import {
   promote,
   promoteUndo,
   proposeInvoicePayment,
+  proposeInvoiceSend,
   pruneAccounts,
   qvaliaWebhook,
   rattelseFlags,
@@ -858,6 +860,7 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PreviewCreditNoteVoucherData,
   PreviewEditorVoucherData,
   PreviewInvoiceEmailData,
   PreviewInvoicePdfData,
@@ -865,6 +868,7 @@ import type {
   PromoteData,
   PromoteUndoData,
   ProposeInvoicePaymentData,
+  ProposeInvoiceSendData,
   PruneAccountsData,
   QvaliaWebhookData,
   RattelseFlagsData,
@@ -10982,6 +10986,69 @@ export const proposeInvoicePaymentMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await proposeInvoicePayment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The verifikat rows the send dialog proposes for a saved invoice or credit note
+ *
+ * `{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
+ * (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
+ * items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+ * dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.
+ */
+export const proposeInvoiceSendMutation = (
+  options?: Partial<Options<ProposeInvoiceSendData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ProposeInvoiceSendData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ProposeInvoiceSendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await proposeInvoiceSend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The reversal the credit page's confirm shows for the credit note of an issued invoice
+ *
+ * `{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the
+ * credit note exists (a foreign original without its rate) or the original has no number. The body is {original (the
+ * invoice row with its items), entityType, today}; a body without those fields answers 400.
+ */
+export const previewCreditNoteVoucherMutation = (
+  options?: Partial<Options<PreviewCreditNoteVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewCreditNoteVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewCreditNoteVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewCreditNoteVoucher({
         ...options,
         ...fnOptions,
         throwOnError: true,

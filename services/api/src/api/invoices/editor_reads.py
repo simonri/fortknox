@@ -13,6 +13,13 @@ routes (no routes.csv rows), scoped to the active company as the RLS policies sc
   POST /invoices/payment-proposal          proposePaymentLines (lib/bookkeeping/propose-payment-lines.ts), the rows the
                                            mark-paid dialog (PaymentBookingDialog, invoicing.web.05) pre-fills:
                                            `{data: FormLine[]}`
+  POST /invoices/send-proposal             proposeSendLines (lib/bookkeeping/propose-send-lines.ts), the verifikat
+                                           SendInvoiceDialog (invoicing.web.06) previews and lets the user edit for a
+                                           saved invoice or credit note: `{data: FormLine[]}`
+  POST /invoices/editor/credit-note-voucher-preview
+                                           proposeCreditNoteSendLines (lib/invoices/editor/voucher-preview.ts), the
+                                           reversal the credit page's confirm (CreditNoteEditor, invoicing.web.06)
+                                           shows: `{data: FormLine[]}`
 
 The prior-year ceiling sums stay in the browser, as the editor summed them; numerics are JSON numbers, as PostgREST
 carried them. A failed read answers 500 with the error (the editor reads it as no count or no prior context).
@@ -29,12 +36,13 @@ from starlette.responses import Response
 
 from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
+from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.route_context import RouteContext, with_route_context
-from api.invoices.editor_voucher_preview import propose_draft_send_lines
+from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
 
 # The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
 from api.invoices.endpoints import router
@@ -60,6 +68,8 @@ _DEDUCTION_HISTORY_SQL = """
 
 _VOUCHER_PREVIEW_KEYS = ("currency", "vatTreatment", "vatRegistered", "defaultVatRate", "items", "entityType")
 _PAYMENT_PROPOSAL_INVOICE_KEYS = ("total", "currency")
+_SEND_PROPOSAL_INVOICE_KEYS = ("total", "subtotal", "vat_amount", "currency")
+_CREDIT_PREVIEW_ORIGINAL_KEYS = ("total", "subtotal", "vat_amount", "currency")
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -143,3 +153,57 @@ async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Respon
   except InvoiceFxRateMissingError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": lines})
+
+
+@router.post(
+  "/invoices/send-proposal",
+  summary="The verifikat rows the send dialog proposes for a saved invoice or credit note",
+  response_model=None,
+)
+@with_route_context("invoice.send_proposal")
+async def propose_invoice_send(request: Request, ctx: RouteContext) -> Response:
+  """`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
+  (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
+  items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+  dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = None
+  invoice = body.get("invoice") if isinstance(body, dict) else None
+  if (
+    not isinstance(body, dict)
+    or not isinstance(invoice, dict)
+    or any(key not in invoice for key in _SEND_PROPOSAL_INVOICE_KEYS)
+    or not isinstance(invoice.get("items", []), list)
+    or not isinstance(body.get("entityType"), str)
+  ):
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+  return _json({"data": propose_send_lines(body)})
+
+
+@router.post(
+  "/invoices/editor/credit-note-voucher-preview",
+  summary="The reversal the credit page's confirm shows for the credit note of an issued invoice",
+  response_model=None,
+)
+@with_route_context("invoice.credit_note_voucher_preview")
+async def preview_credit_note_voucher(request: Request, ctx: RouteContext) -> Response:
+  """`{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the
+  credit note exists (a foreign original without its rate) or the original has no number. The body is {original (the
+  invoice row with its items), entityType, today}; a body without those fields answers 400."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = None
+  original = body.get("original") if isinstance(body, dict) else None
+  if (
+    not isinstance(body, dict)
+    or not isinstance(original, dict)
+    or any(key not in original for key in _CREDIT_PREVIEW_ORIGINAL_KEYS)
+    or not isinstance(original.get("items"), list)
+    or not isinstance(body.get("entityType"), str)
+    or not isinstance(body.get("today"), str)
+  ):
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+  return _json({"data": propose_credit_note_send_lines(original, {"entityType": body["entityType"], "today": body["today"]})})

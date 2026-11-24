@@ -739,6 +739,8 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewCreditNoteVoucherData,
+  PreviewCreditNoteVoucherResponses,
   PreviewEditorVoucherData,
   PreviewEditorVoucherResponses,
   PreviewInvoiceEmailData,
@@ -753,6 +755,8 @@ import type {
   PromoteUndoResponses,
   ProposeInvoicePaymentData,
   ProposeInvoicePaymentResponses,
+  ProposeInvoiceSendData,
+  ProposeInvoiceSendResponses,
   PruneAccountsData,
   PruneAccountsResponses,
   QvaliaWebhookData,
@@ -7582,6 +7586,47 @@ export const proposeInvoicePayment = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/payment-proposal",
+    ...options,
+  });
+
+/**
+ * The verifikat rows the send dialog proposes for a saved invoice or credit note
+ *
+ * `{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
+ * (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
+ * items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+ * dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.
+ */
+export const proposeInvoiceSend = <ThrowOnError extends boolean = false>(
+  options?: Options<ProposeInvoiceSendData, ThrowOnError>,
+): RequestResult<ProposeInvoiceSendResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ProposeInvoiceSendResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/send-proposal",
+    ...options,
+  });
+
+/**
+ * The reversal the credit page's confirm shows for the credit note of an issued invoice
+ *
+ * `{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the
+ * credit note exists (a foreign original without its rate) or the original has no number. The body is {original (the
+ * invoice row with its items), entityType, today}; a body without those fields answers 400.
+ */
+export const previewCreditNoteVoucher = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewCreditNoteVoucherData, ThrowOnError>,
+): RequestResult<PreviewCreditNoteVoucherResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewCreditNoteVoucherResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/editor/credit-note-voucher-preview",
     ...options,
   });
 

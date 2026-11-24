@@ -1,18 +1,41 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
-import type { Customer } from "@/types";
+// Port of Accounted's src/components/invoices/VatTreatmentNotice.tsx (invoicing.web.06). Fortknox: next-intl is
+// use-intl, fetch('/api/vat/validate') goes through apiFetch (POST /vat/validate). That route is vat's and not ported
+// yet: until it lands the one-click VIES check answers 404 and lands on the error toast, as CustomerForm's does.
+
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { AttnLine } from "@/components/ui/attn-line";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import {
+  explainVatTreatment,
+  type InvoiceVatWarning,
+  type VatTreatmentCustomer,
+} from "@/lib/invoices/vat-rules";
+import { cn } from "@/lib/utils";
+import type { VatValidationResult } from "@/types";
 
 /**
- * Stub of Accounted's src/components/invoices/VatTreatmentNotice.tsx (invoicing.web.06): the one sentence that says
- * why a draft gets its VAT treatment, with the VIES check inline. The invoice detail page (invoicing.web.01) renders
- * it on every editable draft, so the stub must not throw: it renders nothing (the component's own state when there is
- * nothing to explain) and marks itself. explainVatTreatment's browser copy comes with the owner. Props copied, with
- * `customer` typed as the Customer row (Accounted's VatTreatmentCustomer is a pick of it). Row:
- * docs/port/manifest/stubs/invoicing.csv.
+ * The one sentence that says why an invoice gets the VAT treatment it gets
+ * (#2749, #2558), with the fix inline: the VIES check for an EU customer
+ * whose number is not validated, the customer card when there is no number
+ * or the country blocks reverse charge, the draft when a Swedish rate sits
+ * on a reverse-charge or export invoice.
+ *
+ * Renders explainVatTreatment() verbatim in the viewer's language: the same
+ * text the MCP approval card and the API responses carry, so nothing here
+ * composes its own version of the rule. Renders nothing when there is
+ * nothing to explain.
+ *
+ * `tone` follows the page: 'attn' is the page's single ochre sentence
+ * (design convention 6); 'muted' where another line already holds that
+ * role, such as the invoice editor whose ochre line is the next step.
  */
 interface VatTreatmentNoticeProps {
-  customer: Customer;
+  customer: VatTreatmentCustomer;
   /** Effective rates of the priced lines (text rows excluded). */
   lineVatRates: number[];
   /**
@@ -27,9 +50,131 @@ interface VatTreatmentNoticeProps {
   className?: string;
 }
 
-export function VatTreatmentNotice(_props: VatTreatmentNoticeProps) {
-  markPortStub(
-    "src/components/invoices/VatTreatmentNotice.tsx:VatTreatmentNotice",
+export function pickVatWarningMessage(
+  warning: InvoiceVatWarning,
+  locale: string,
+): string {
+  return locale === "en" ? warning.message_en : warning.message_sv;
+}
+
+export function VatTreatmentNotice({
+  customer,
+  lineVatRates,
+  onValidated,
+  editHref,
+  tone = "attn",
+  className,
+}: VatTreatmentNoticeProps) {
+  const t = useTranslations("vat_treatment_notice");
+  const locale = useLocale();
+  const { toast } = useToast();
+  const [isValidating, setIsValidating] = useState(false);
+
+  const warning = explainVatTreatment(customer, lineVatRates)[0];
+  if (!warning) return null;
+
+  async function validateVatNumber() {
+    if (!customer.id || !customer.vat_number || isValidating) return;
+    setIsValidating(true);
+    try {
+      const response = await apiFetch("/vat/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vat_number: customer.vat_number,
+          customer_id: customer.id,
+        }),
+      });
+      const result = (await response.json()) as
+        | VatValidationResult
+        | { error: unknown };
+      if (!response.ok) {
+        toast({
+          title: t("error_title"),
+          description: getErrorMessage(result, {
+            statusCode: response.status,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const validation = result as VatValidationResult;
+      if (validation.unavailable) {
+        toast({
+          title: t("error_title"),
+          description: t("error_description"),
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!validation.valid) {
+        toast({
+          title: t("invalid_title"),
+          description: validation.error || t("invalid_default"),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t("validated_title"),
+        description: validation.name
+          ? t("validated_description", { name: validation.name })
+          : t("validated_description_no_name"),
+      });
+      onValidated?.({
+        vat_number: validation.vat_number ?? customer.vat_number,
+        name: validation.name,
+      });
+    } catch {
+      toast({
+        title: t("error_title"),
+        description: t("error_description"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidating(false);
+    }
+  }
+
+  const action = (() => {
+    switch (warning.code) {
+      case "EU_BUSINESS_VAT_NUMBER_NOT_VALIDATED":
+        if (customer.id && customer.vat_number && onValidated) {
+          return {
+            label: isValidating ? t("validating") : t("validate_action"),
+            onClick: () => void validateVatNumber(),
+          };
+        }
+        return customer.id
+          ? {
+              label: t("open_customer_action"),
+              href: `/customers/${customer.id}`,
+            }
+          : undefined;
+      case "EU_BUSINESS_VAT_NUMBER_MISSING":
+      case "EU_BUSINESS_COUNTRY_IS_SE":
+        return customer.id
+          ? {
+              label: t("open_customer_action"),
+              href: `/customers/${customer.id}`,
+            }
+          : undefined;
+      case "SWEDISH_VAT_TO_REVERSE_CHARGE_CUSTOMER":
+      case "SWEDISH_VAT_TO_EXPORT_CUSTOMER":
+        return editHref
+          ? { label: t("edit_draft_action"), href: editHref }
+          : undefined;
+      default:
+        return undefined;
+    }
+  })();
+
+  return (
+    <AttnLine
+      action={action}
+      className={cn(tone === "muted" && "text-muted-foreground", className)}
+    >
+      {pickVatWarningMessage(warning, locale)}
+    </AttnLine>
   );
-  return null;
 }
