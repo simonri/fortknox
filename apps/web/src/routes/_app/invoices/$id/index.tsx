@@ -3,7 +3,8 @@
 // Port of Accounted's src/app/(dashboard)/invoices/[id]/page.tsx (invoicing.web.01); its loading.tsx is the route's
 // pendingComponent (DetailPageSkeleton). Fortknox: the supabase-js reads and the cancel update go through
 // lib/invoices/detail-reads (api.invoices.detail_reads), fetch('/api/...') goes through apiFetch (the API path minus
-// /api), next/navigation's router is useAppRouter, next/link is the router's Link, next-intl is use-intl. The page is
+// /api), next/navigation's router is useAppRouter, next/link is the router's Link (HrefLink for the hrefs that carry a
+// query string), next-intl is use-intl. The page is
 // not keyed by the id: as in Next, it stays mounted while the pager steps, which the fetch-sequence and download-queue
 // guards below rely on. The PDF preview fetches the file through apiFetch and points the pre-opened tab at the blob,
 // since a tab cannot carry the API's bearer token.
@@ -56,6 +57,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { Link as HrefLink } from "@/components/auth/HrefLink";
 import CorrectionAffordance from "@/components/bookkeeping/CorrectionAffordance";
 import { DetailPager } from "@/components/common/DetailPager";
 import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
@@ -2347,12 +2349,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
                 )}
                 {isCopyable && canWrite && (
                   <DropdownMenuItem asChild>
-                    <Link
-                      to={newEditorHref({ copyFromId: invoice.id }) as string}
-                    >
+                    <HrefLink href={newEditorHref({ copyFromId: invoice.id })}>
                       <Copy className="h-4 w-4" />
                       {t("copy_invoice")}
-                    </Link>
+                    </HrefLink>
                   </DropdownMenuItem>
                 )}
                 {/* The header offers "Skicka via e-post" as the next step; the
@@ -2743,14 +2743,12 @@ function InvoiceDetailPage({ id }: { id: string }) {
                       {t("deduction_claim_gron_teknik")}
                     </span>
                     {skvClaimable && (
-                      <Link
-                        to={
-                          `/invoices/rot-rut?new=1&type=gron_teknik&invoice=${invoice.id}` as string
-                        }
+                      <HrefLink
+                        href={`/invoices/rot-rut?new=1&type=gron_teknik&invoice=${invoice.id}`}
                         className={cn(ROW_ACTION_CLASS, "whitespace-nowrap")}
                       >
                         {t("deduction_claim_gron_teknik_cta")}
-                      </Link>
+                      </HrefLink>
                     )}
                   </span>
                 ) : payoutRequests.length === 0 ? (
@@ -2759,12 +2757,12 @@ function InvoiceDetailPage({ id }: { id: string }) {
                       {t("deduction_claim_none")}
                     </span>
                     {skvClaimable && (
-                      <Link
-                        to={"/invoices?rot-rut=1" as string}
+                      <HrefLink
+                        href="/invoices?rot-rut=1"
                         className={cn(ROW_ACTION_CLASS, "whitespace-nowrap")}
                       >
                         {t("deduction_claim_cta")}
-                      </Link>
+                      </HrefLink>
                     )}
                   </span>
                 ) : (

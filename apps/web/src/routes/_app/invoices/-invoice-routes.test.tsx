@@ -39,6 +39,11 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   useCompanySettings: () => ({ settings: null }),
 }));
 vi.mock("@/components/common/DetailPager", () => ({ DetailPager: () => null }));
+vi.mock("@/components/auth/HrefLink", () => ({
+  Link: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
 vi.mock("@/components/invoices/InvoiceEditor", () => ({
   default: ({ initial }: { initial: { invoice_number: string } }) => (
     <p>editor {initial.invoice_number}</p>
