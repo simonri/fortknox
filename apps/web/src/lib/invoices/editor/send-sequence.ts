@@ -1,3 +1,4 @@
+import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
 import type { InvoiceDocumentType } from "@/types";
 
 /**
@@ -80,6 +81,18 @@ export type SendSequenceResult =
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+/**
+ * Fortknox: the default transport. The steps keep Accounted's `/api/...` paths (the tests pin them); Accounted's
+ * same-origin `fetch` becomes apiFetch, which strips the prefix and sends the request to the API origin with the bearer
+ * token (invoicing.web.04, the editor being the first caller).
+ */
+export const apiTransport: FetchLike = (input, init) =>
+  apiFetch(input.replace(/^\/api(?=\/)/, ""), {
+    method: init?.method as ApiFetchInit["method"],
+    headers: init?.headers,
+    body: typeof init?.body === "string" ? init.body : undefined,
+  });
+
 async function readJson(
   response: Response,
 ): Promise<Record<string, unknown> | null> {
@@ -142,7 +155,7 @@ export function buildSendBody(
 
 export async function persistAndSend(
   input: SendSequenceInput,
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = apiTransport,
 ): Promise<SendSequenceResult> {
   // 1. Persist.
   let invoiceId: string;

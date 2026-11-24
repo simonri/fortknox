@@ -1,21 +1,30 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import InvoiceEditor, {
   type InvoiceForEdit,
 } from "@/components/invoices/InvoiceEditor";
-import { makeInvoice } from "@/lib/invoices/test-helpers";
+import type { InvoiceCopyInitial } from "@/lib/invoices/copy-invoice";
+import { makeCompanySettings, makeInvoice } from "@/lib/invoices/test-helpers";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
-import type { Customer } from "@/types";
+import type { CompanySettings, Customer } from "@/types";
 
 /**
  * invoicing.web.04 (Accounted has no render test of the editor; its source-shape test is
  * entry-row-pointer-targets.test.ts): the editor mounts in its create and edit modes, and its two Fortknox-only reads
- * go to the routes that replace the supabase-js queries (GET /invoices/count, GET /invoices/deduction-history).
+ * go to the routes that replace the supabase-js queries (GET /invoices/count, GET /invoices/deduction-history). With the
+ * company's settings loaded it prints the payment summary from the web copies of the payment libs, and the send
+ * confirm shows the verifikation POST /invoices/editor/voucher-preview proposes for the form's rows.
  */
 
 const apiFetch = vi.hoisted(() => vi.fn());
@@ -45,6 +54,10 @@ const CUSTOMER = vi.hoisted(
     }) as unknown as Customer,
 );
 
+const settingsState = vi.hoisted(() => ({
+  settings: null as CompanySettings | null,
+}));
+
 vi.mock("@/lib/reference-data/hooks", () => ({
   useCustomers: () => ({
     customers: [CUSTOMER],
@@ -52,7 +65,7 @@ vi.mock("@/lib/reference-data/hooks", () => ({
     error: null,
   }),
   useCompanySettings: () => ({
-    settings: null,
+    settings: settingsState.settings,
     updateSettings: vi.fn(),
     refetch: vi.fn(),
   }),
@@ -115,6 +128,7 @@ function renderEditor(node: ReactNode) {
 }
 
 beforeEach(() => {
+  settingsState.settings = null;
   apiFetch.mockReset();
   apiFetch.mockImplementation(async (path: string) => {
     if (path === "/invoices/count") return json({ data: { count: 0 } });
@@ -190,5 +204,117 @@ describe("InvoiceEditor", () => {
         `/invoices/deduction-history?customer_id=${CUSTOMER.id}`,
       ),
     );
+  });
+
+  it("prints the payment summary from the company's settings", async () => {
+    settingsState.settings = makeCompanySettings({
+      bankgiro: "5050-1055",
+      accounting_method: "accrual",
+    } as Partial<CompanySettings>);
+
+    renderEditor(<InvoiceEditor mode="create" />);
+
+    expect(
+      await screen.findByText(sv.invoice_editor_form.payment_title),
+    ).toBeTruthy();
+    expect((await screen.findAllByText(/5050-1055/)).length).toBeGreaterThan(0);
+  });
+
+  it("shows the voucher the API proposes in the send confirm", async () => {
+    settingsState.settings = makeCompanySettings({
+      bankgiro: "5050-1055",
+      accounting_method: "accrual",
+    } as Partial<CompanySettings>);
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path === "/invoices/count") return json({ data: { count: 3 } });
+      if (path.startsWith("/invoices/next-number"))
+        return json({ data: { preview: "1001" } });
+      if (path.startsWith("/invoices/deduction-history"))
+        return json({ data: [] });
+      if (path === "/cash-accounts/payee-defaults")
+        return json({ data: { accounts: [], defaults: [] } });
+      if (path === "/invoices/editor/voucher-preview")
+        return json({
+          data: [
+            {
+              account_number: "1510",
+              debit_amount: "1250",
+              credit_amount: "0",
+              line_description: "Kundfordran",
+            },
+            {
+              account_number: "3001",
+              debit_amount: "0",
+              credit_amount: "1000",
+              line_description: "Försäljning",
+            },
+            {
+              account_number: "2611",
+              debit_amount: "0",
+              credit_amount: "250",
+              line_description: "Utgående moms",
+            },
+          ],
+        });
+      return json({ error: "not in this test" }, 500);
+    });
+    const copy: InvoiceCopyInitial = {
+      source_invoice_number: "1000",
+      customer_id: CUSTOMER.id,
+      currency: "SEK",
+      document_type: "invoice",
+      our_reference: "",
+      notes: "",
+      ore_rounding: null,
+      default_dimensions: {},
+      payment_cash_account_id: null,
+      items: [
+        {
+          line_type: "product",
+          description: "Konsulttimmar",
+          quantity: 2,
+          unit: "st",
+          unit_price: 500,
+          discount_percent: 0,
+          vat_rate: 25,
+          article_id: null,
+          revenue_account: null,
+          deduction_type: null,
+          labor_hours: null,
+          work_type: null,
+          housing_designation: null,
+          apartment_number: null,
+          brf_org_number: null,
+          accrual_period_start: null,
+          accrual_period_end: null,
+          accrual_balance_account: null,
+          dimensions: null,
+        },
+      ],
+    };
+
+    renderEditor(<InvoiceEditor mode="copy" initial={copy} />);
+    await screen.findByText(sv.invoice_editor_form.payment_title);
+    const primary = screen
+      .getAllByRole("button")
+      .find((button) =>
+        /^(Skicka|Skapa)/.test(button.textContent?.trim() ?? ""),
+      );
+    expect(primary).toBeTruthy();
+    fireEvent.click(primary as HTMLElement);
+
+    await waitFor(() =>
+      expect(requested()).toContain("/invoices/editor/voucher-preview"),
+    );
+    const call = apiFetch.mock.calls.find(
+      (c) => c[0] === "/invoices/editor/voucher-preview",
+    );
+    expect(JSON.parse(call?.[1].body)).toMatchObject({
+      currency: "SEK",
+      vatRegistered: true,
+      items: [{ quantity: 2, unit_price: 500, vat_rate: 25 }],
+    });
+    expect((await screen.findAllByText("1510")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("3001").length).toBeGreaterThan(0);
   });
 });
