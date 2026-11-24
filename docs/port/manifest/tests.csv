@@ -2563,8 +2563,8 @@ tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,mcp,8,145,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/create-company-for-user.pg.test.ts,pg_test,tenancy,7,153,done,services/api/src/api/tests/integrity/test_pg_create_company_for_user.py; cases 5/7 (the BAS chart seed case is needs_stub on api.accounts.service.seed_chart_of_accounts; the authenticated- and anon-caller grant refusals dropped under PLAN 4.1 step 4: no client database role)
 tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,348,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
-tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,todo,
-tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,todo,
+tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,done,cases 11/11 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestCreditNoteAmountCap)
+tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestCreditNoteCreationGuards)
 tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,done,cases 9/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestCustomersPersonalNumberCiphertext
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run; 4 RLS/grant/storage cases dropped under PLAN 4.1 step 4)
@@ -2586,7 +2586,7 @@ tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,13,835,done,
 tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
 tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,254,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
-tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,todo,
+tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,todo,
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,todo,
@@ -2605,19 +2605,19 @@ tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,
 tests/pg/inline-rattelse-bank-origin.pg.test.ts,pg_test,bookkeeping,7,96,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_bank_origin.py; cases 7/7 (the it.each as one parametrized case)
 tests/pg/inline-rattelse-opening-balance.pg.test.ts,pg_test,import_export,6,224,todo,
 tests/pg/inline-rattelse.pg.test.ts,pg_test,bookkeeping,24,726,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse.py; cases 24/24 (engine.correct_entry_metadata / correct_entry_lines_inline)
-tests/pg/invoice-backfill-snapshot-lockdown.pg.test.ts,pg_test,invoicing,6,187,todo,
-tests/pg/invoice-completion-progress.pg.test.ts,pg_test,invoicing,1,15,todo,
-tests/pg/invoice-completion-recovery.pg.test.ts,pg_test,invoicing,1,15,todo,
-tests/pg/invoice-delivery-summaries-service.pg.test.ts,pg_test,invoicing,8,306,todo,
-tests/pg/invoice-email-reply-to.pg.test.ts,pg_test,invoicing,2,35,todo,
+tests/pg/invoice-backfill-snapshot-lockdown.pg.test.ts,pg_test,invoicing,6,187,dropped,"cases 0/6; the suite recreates a production-only incident snapshot (_backfill_remaining_20260817) and asserts Supabase role grants and RLS on it; Fortknox has no roles, grants or RLS (PLAN 4.1 step 4) and starts fresh (PLAN 1 Data); test_db_baseline.py pins the no-RLS invariant (DECISIONS invoicing.tests.01)"
+tests/pg/invoice-completion-progress.pg.test.ts,pg_test,invoicing,1,15,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_invoice_completion_progress_script, the SQL script's asserts against api.invoices.completion_work and complete_invoice_rows; grant asserts dropped, PLAN 4.1 step 4)"
+tests/pg/invoice-completion-recovery.pg.test.ts,pg_test,invoicing,1,15,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_invoice_completion_recovery_script; grant asserts dropped, PLAN 4.1 step 4)"
+tests/pg/invoice-delivery-summaries-service.pg.test.ts,pg_test,invoicing,8,306,done,"cases 6/8 (services/api/src/api/tests/invoicing/test_pg_delivery_summaries_for_service.py); dropped 2: the SQL definition contract (SECURITY DEFINER/STABLE/grants) and the bare-superuser-without-claims case, which is the user-less service path here (DECISIONS invoicing.tests.01)"
+tests/pg/invoice-email-reply-to.pg.test.ts,pg_test,invoicing,2,35,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoiceEmailReplyTo)
 tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,todo,
 tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,todo,
 tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,todo,
-tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,150,todo,
-tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,invoicing,3,66,todo,
-tests/pg/invoices-journal-entry-id-backfill.pg.test.ts,pg_test,invoicing,11,332,todo,
+tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,150,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoicePaymentsWithoutABankTransaction; the RLS delete through company_scope)
+tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,invoicing,3,66,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoiceRowsCompletedEvent)
+tests/pg/invoices-journal-entry-id-backfill.pg.test.ts,pg_test,invoicing,11,332,dropped,"cases 0/11; all 11 run the one-time data backfill migration 20260622121000_invoices_journal_entry_id_backfill.sql over existing rows; Fortknox starts fresh with a schema-only baseline (PLAN 1 Data), the bas2026 and banking.tests.03 precedent"
 tests/pg/invoices-payment-cash-account.pg.test.ts,pg_test,banking,3,73,done,cases 3/3 (services/api/src/api/tests/banking/test_pg_invoices_payment_cash_account.py)
-tests/pg/invoices-remaining-amount-guard.pg.test.ts,pg_test,invoicing,8,118,todo,
+tests/pg/invoices-remaining-amount-guard.pg.test.ts,pg_test,invoicing,8,118,done,cases 8/8 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoicesDeriveRemainingAmount)
 tests/pg/journal-entry-lines-single-side.pg.test.ts,pg_test,bookkeeping,16,352,done,services/api/src/api/tests/integrity/test_pg_journal_entry_lines_single_side.py; cases 16/16
 tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,bookkeeping,5,131,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_no_doc_required.py; cases 5/5 (RLS isolation via company_scope)
 tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,bookkeeping,25,727,done,"services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 25/25 (22 ported earlier with cancel_orphaned_entry by bookkeeping.api.01; the engine-shape storno, the live-correction reference and the anon grant case by bookkeeping.tests.02, the anon case as 'no SQL function is left', DECISIONS)"
@@ -2673,12 +2673,12 @@ tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
 tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,todo,
+tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_provider_migration_credit_note_counts_script, needs_stub api.migration_providers.service.provider_migration_counts and import_export's provider-migration job stubs; the anon grant and RLS-visibility asserts dropped, PLAN 4.1 step 4)"
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,todo,
+tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_quote_source_conversion_guards.py; the concurrent case on a scratch database)
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,platform,6,181,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
 tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,done,cases 2/2; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestRecordPartyFacts
-tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,todo,
+tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRecurringScheduleItemLineType)
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,514,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,19,575,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py; the escape hatch is sanctioned('gnubok.allow_delete'); reset_fiscal_year, delete_last_voucher and release_reversed_entry_transactions are the Python ports)"
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
@@ -2689,9 +2689,9 @@ tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,tenancy,9,174,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)
 tests/pg/rls-role-gate.pg.test.ts,pg_test,platform,6,113,done,"services/api/src/api/tests/integrity/test_pg_rls_role_gate.py; cases 5/6 (1 run: a member's customer insert; 2 needs_stub api.auth.service.require_write_permission, which replaces the dropped current_user_can_write; 2 needs_stub api.bookkeeping.service.commit_journal_entry; 'blocks a viewer from INSERTing a customer under RLS' is an RLS WITH CHECK, dropped under PLAN 4.1 step 4); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
-tests/pg/rot-rut-apply-beslut-rpc.pg.test.ts,pg_test,invoicing,5,223,todo,
-tests/pg/rot-rut-avdrag.pg.test.ts,pg_test,invoicing,7,180,todo,
-tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,10,296,todo,
+tests/pg/rot-rut-apply-beslut-rpc.pg.test.ts,pg_test,invoicing,5,223,done,cases 5/5 (services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestApplyRotRutBeslut; the port gained the plpgsql's non-array guard and the SECURITY INVOKER membership filter)
+tests/pg/rot-rut-avdrag.pg.test.ts,pg_test,invoicing,7,180,done,cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRotRutAvdragSchema)
+tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,10,296,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestLinkRotRutPayoutVoucher and the parallel case on a scratch database; the port gained the SECURITY INVOKER membership check)
 tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,todo,
 tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,todo,
 tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,7,255,todo,

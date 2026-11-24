@@ -15,6 +15,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.db import current_db_context
 from api.money import from_double, round_ore_double, to_double
 
 _CANDIDATE_LIMIT = 50
@@ -62,6 +63,15 @@ async def _link_rpc(session: AsyncSession, company_id: str, request_ids: list[st
       {"c": company_id, "ids": ids},
     )
   ).scalar_one()
+  # SECURITY INVOKER: under the own-company RLS a signed-in caller of another company saw none of the begäran, even
+  # when it named the right company id. A session without an acting user is the trusted server path.
+  ctx = current_db_context(session)
+  if ctx is not None and ctx.user_id is not None:
+    member = await session.execute(
+      text("SELECT 1 FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = CAST(:u AS uuid)"), {"c": company_id, "u": str(ctx.user_id)}
+    )
+    if member.first() is None:
+      found = 0
   if found != len(ids):
     return {"ok": False, "code": "ROT_RUT_REQUEST_NOT_FOUND"}
 

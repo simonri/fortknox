@@ -4,6 +4,11 @@ plpgsql body: an invoice's deliveries with the recipients masked to their domain
 The RPC refused (42501) a caller without auth.uid(), a company other than the caller's active company
 (current_active_company_id(), dropped with RLS: here the active-company resolver the request context uses) and a
 non-member. The acting user is the session's (api.common.db context).
+
+`list_invoice_delivery_summaries_for_service` (20260803224000, ported by invoicing.tests.01) is its service-role
+sibling for the MCP server, which acts for an API key's company on a cookieless client: it takes the acting user
+explicitly and re-verifies the membership (any role, viewers included). Accounted refused a caller whose auth.role()
+was not service_role; the service role here is the user-less server path, so a signed-in session is refused.
 """
 
 from typing import Any
@@ -40,22 +45,53 @@ async def list_invoice_delivery_summaries(session: AsyncSession, company_id: UUI
         ).first() is not None
       if not authorized:
         raise RpcError("not authorized to list invoice delivery summaries", "42501")
-      rows = await session.execute(
-        text(f"""
-          SELECT
-            delivery.id, delivery.channel, delivery.status,
-            {_MASKED.format(column="to_addresses")} AS to_addresses,
-            {_MASKED.format(column="cc_addresses")} AS cc_addresses,
-            delivery.provider, delivery.provider_status, delivery.provider_status_at,
-            regexp_replace(delivery.provider_status_detail, '[A-Za-z0-9._%+-]+@', '***@', 'g') AS provider_status_detail,
-            delivery.provider_recipient_statuses, delivery.error_code, delivery.document_attachment_id,
-            delivery.attachment_filename, delivery.sent_at, delivery.failed_at, delivery.created_at
-          FROM public.invoice_deliveries AS delivery
-          WHERE delivery.company_id = CAST(:c AS uuid) AND delivery.invoice_id = CAST(:i AS uuid) AND delivery.status <> 'preparing'
-          ORDER BY delivery.created_at DESC
-        """),
-        {"c": str(company_id), "i": str(invoice_id)},
-      )
-      return [pg_row(r) for r in rows.mappings()]
+      return await _summaries(session, company_id, invoice_id)
   except DBAPIError as e:
     raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e
+
+
+async def list_invoice_delivery_summaries_for_service(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str | None, invoice_id: UUID | str
+) -> list[dict[str, Any]]:
+  ctx = current_db_context(session)
+  try:
+    async with session.begin_nested():
+      if ctx is not None and ctx.user_id is not None:
+        raise RpcError("invoice delivery summaries require a server-controlled service role", "42501")
+      member = (
+        user_id is not None
+        and (
+          await session.execute(
+            text("SELECT 1 FROM company_members AS member WHERE member.company_id = CAST(:c AS uuid) AND member.user_id = CAST(:u AS uuid)"),
+            {"c": str(company_id), "u": str(user_id)},
+          )
+        ).first()
+        is not None
+      )
+      if not member:
+        raise RpcError("invoice delivery reader is not a company member", "42501")
+      return await _summaries(session, company_id, invoice_id)
+  except DBAPIError as e:
+    raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e
+
+
+async def _summaries(session: AsyncSession, company_id: UUID | str, invoice_id: UUID | str) -> list[dict[str, Any]]:
+  """Both functions' RETURN QUERY: To/CC masked to ***@domain, address local parts masked in the provider reason, and
+  no payload or BCC column in the shape at all. Preparing reservations stay invisible."""
+  rows = await session.execute(
+    text(f"""
+      SELECT
+        delivery.id, delivery.channel, delivery.status,
+        {_MASKED.format(column="to_addresses")} AS to_addresses,
+        {_MASKED.format(column="cc_addresses")} AS cc_addresses,
+        delivery.provider, delivery.provider_status, delivery.provider_status_at,
+        regexp_replace(delivery.provider_status_detail, '[A-Za-z0-9._%+-]+@', '***@', 'g') AS provider_status_detail,
+        delivery.provider_recipient_statuses, delivery.error_code, delivery.document_attachment_id,
+        delivery.attachment_filename, delivery.sent_at, delivery.failed_at, delivery.created_at
+      FROM public.invoice_deliveries AS delivery
+      WHERE delivery.company_id = CAST(:c AS uuid) AND delivery.invoice_id = CAST(:i AS uuid) AND delivery.status <> 'preparing'
+      ORDER BY delivery.created_at DESC
+    """),
+    {"c": str(company_id), "i": str(invoice_id)},
+  )
+  return [pg_row(r) for r in rows.mappings()]

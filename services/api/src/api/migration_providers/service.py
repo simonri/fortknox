@@ -110,3 +110,10 @@ async def commit_provider_migration_followup(session: Any, job_id: Any, worker_i
   import_export, python_service): record the voucher follow-up (link or settlement) of committed chunks. Stub (PLAN
   4.10), needed by parties.tests.01."""
   raise PortStub("function:commit_provider_migration_followup")
+
+
+async def provider_migration_counts(session: Any, job_id: Any) -> dict[str, Any] | None:
+  """The `provider_migration_counts(p_job_id)` RPC (db_objects: import_export, python_service): the job's per-resource
+  counts, including credit_notes_unlinked / credit_notes_linked derived from the migrated invoice rows (#2789); None
+  for a job the caller cannot see. Stub (PLAN 4.10), needed by invoicing.tests.01."""
+  raise PortStub("function:provider_migration_counts")

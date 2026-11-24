@@ -113,7 +113,12 @@ class TestDoorsIntoBuildInvoiceWriteDataCannotCastAwayAMissingCustomerInput:
 # ── delivery-country-projections.test.ts ──
 
 # Projections that read an invoice header but never feed a booking, with the reason.
-NOT_BOOKING: dict[str, str] = {}
+NOT_BOOKING: dict[str, str] = {
+  # The completion queue's candidates for invoices imported by a provider migration (the TS's entry for
+  # arcim-migration/lib/complete-invoice-lines.ts): those rows are bookkept in the source system and never state a
+  # delivery.
+  "invoices/completion_work.py": "import completion, no booking",
+}
 
 COLUMN_LIST = re.compile(r"^\s*[\w:!.*()]+(\s*,\s*[\w:!.*()]+)+\s*$")
 

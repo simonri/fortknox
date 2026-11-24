@@ -24,6 +24,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_message, pg_row
+from api.common.db import current_db_context
 from api.salary import service as salary_service
 
 _SETTLE_HINT = "POST /api/rot-rut/payout-requests/{request_id}/settle bokför utbetalningen när den landat på banken."
@@ -40,28 +41,39 @@ def _normalize_org_number(raw: str) -> str:
   return f"16{digits}" if len(digits) == 10 else digits
 
 
-async def _apply_rot_rut_beslut(
-  session: AsyncSession, request_id: str, items: list[dict[str, Any]], decided_total: Any, skv_referensnummer: str, new_status: str
-) -> None:
-  """apply_rot_rut_beslut: the per-item decided amounts and the request header in one transaction."""
+async def _apply_rot_rut_beslut(session: AsyncSession, request_id: str, items: Any, decided_total: Any, skv_referensnummer: str, new_status: str) -> None:
+  """apply_rot_rut_beslut: the per-item decided amounts and the request header in one transaction.
+
+  SECURITY INVOKER under the payout tables' own-company RLS: a signed-in caller sees only requests of companies it is
+  a member of (user_company_ids()), so another company's request reads as not found. A session without an acting user
+  is the trusted server path."""
+  if not isinstance(items, list):
+    raise _ApplyRefused("apply_rot_rut_beslut: p_items must be a jsonb array")
+  ctx = current_db_context(session)
+  caller = None if ctx is None or ctx.user_id is None else str(ctx.user_id)
+  visible = """EXISTS (SELECT 1 FROM rot_rut_payout_requests AS r WHERE r.id = CAST(:r AS uuid)
+    AND (CAST(:u AS uuid) IS NULL OR r.company_id IN (SELECT m.company_id FROM company_members AS m WHERE m.user_id = CAST(:u AS uuid))))"""
   for item in items:
     if item.get("item_id") is None or item.get("decided_amount") is None:
       raise _ApplyRefused("apply_rot_rut_beslut: every item needs item_id and decided_amount")
     updated = (
       await session.execute(
-        text("UPDATE rot_rut_payout_request_items SET decided_amount = :a WHERE id = CAST(:id AS uuid) AND request_id = CAST(:r AS uuid) RETURNING id"),
-        {"a": Decimal(item["decided_amount"]), "id": item["item_id"], "r": request_id},
+        text(f"""
+          UPDATE rot_rut_payout_request_items SET decided_amount = :a
+           WHERE id = CAST(:id AS uuid) AND request_id = CAST(:r AS uuid) AND {visible} RETURNING id
+        """),
+        {"a": Decimal(item["decided_amount"]), "id": item["item_id"], "r": request_id, "u": caller},
       )
     ).first()
     if updated is None:
       raise _ApplyRefused(f"apply_rot_rut_beslut: item {item['item_id']} not found on request {request_id}")
   updated = (
     await session.execute(
-      text("""
+      text(f"""
         UPDATE rot_rut_payout_requests SET decided_total = :t, decided_at = now(), skv_referensnummer = :ref, status = :s
-         WHERE id = CAST(:r AS uuid) RETURNING id
+         WHERE id = CAST(:r AS uuid) AND {visible} RETURNING id
       """),
-      {"t": Decimal(decided_total), "ref": skv_referensnummer, "s": new_status, "r": request_id},
+      {"t": Decimal(decided_total), "ref": skv_referensnummer, "s": new_status, "r": request_id, "u": caller},
     )
   ).first()
   if updated is None:
