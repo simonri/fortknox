@@ -1,0 +1,280 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createRouter } from "@tanstack/react-router";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { type ReactNode, Suspense } from "react";
+import { IntlProvider } from "use-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InvoiceEditorShellSkeleton } from "@/components/invoices/editor/InvoiceEditorShellSkeleton";
+import sv from "@/messages/sv.json";
+import { makeQueryClient } from "@/providers/react-query";
+import { Route as CreditRoute } from "@/routes/_app/invoices/$id/credit";
+import { Route as EditRoute } from "@/routes/_app/invoices/$id/edit";
+import { Route as DetailRoute } from "@/routes/_app/invoices/$id/index";
+import { Route as NewRoute } from "@/routes/_app/invoices/new";
+import { routeTree } from "@/routeTree.gen";
+
+/**
+ * invoicing.web.01 (no Accounted test renders these pages): the four routes exist with their loading.tsx as the
+ * pendingComponent, the detail page renders an invoice read through GET /invoices/{id} and its sibling reads, a failed
+ * read sends the user back to the list, and the edit page refuses an invoice that is no longer an editable draft.
+ */
+
+const INVOICE_ID = "33333333-3333-4333-8333-333333333333";
+
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch }));
+
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+}));
+vi.mock("@/lib/navigation/app-router", () => ({ useAppRouter: () => router }));
+vi.mock("@/lib/navigation/use-search-params", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => `/invoices/${INVOICE_ID}`,
+}));
+vi.mock("@/lib/reference-data/hooks", () => ({
+  useCompanySettings: () => ({ settings: null }),
+}));
+vi.mock("@/components/common/DetailPager", () => ({ DetailPager: () => null }));
+vi.mock("@/components/invoices/InvoiceEditor", () => ({
+  default: ({ initial }: { initial: { invoice_number: string } }) => (
+    <p>editor {initial.invoice_number}</p>
+  ),
+}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  return {
+    ...actual,
+    Link: ({ to, children }: { to: string; children: ReactNode }) => (
+      <a href={to}>{children}</a>
+    ),
+  };
+});
+vi.mock("@/contexts/CompanyContext", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/contexts/CompanyContext")>();
+  const value = {
+    company: {
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "Testbolaget AB",
+    },
+    role: "owner",
+    companies: [],
+    isTeamMember: false,
+    team: null,
+    isSandbox: false,
+    capabilities: [],
+  };
+  return {
+    ...actual,
+    useCompany: () => value,
+    useCompanyOptional: () => value,
+  };
+});
+
+function invoiceRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: INVOICE_ID,
+    invoice_number: "F1001",
+    invoice_date: "2026-05-01",
+    due_date: "2026-05-31",
+    status: "sent",
+    document_type: "invoice",
+    currency: "SEK",
+    subtotal: 1000,
+    vat_amount: 250,
+    total: 1250,
+    vat_treatment: "standard_25",
+    credited_invoice_id: null,
+    converted_from_id: null,
+    journal_entry_id: null,
+    paid_at: null,
+    paid_amount: 0,
+    remaining_amount: 1250,
+    your_reference: null,
+    our_reference: null,
+    notes: null,
+    reverse_charge_text: null,
+    created_at: "2026-05-01T08:00:00Z",
+    customer: {
+      id: "44444444-4444-4444-8444-444444444444",
+      name: "Kund AB",
+      customer_type: "swedish_business",
+      email: "kund@example.se",
+    },
+    items: [
+      {
+        id: "i2",
+        sort_order: 2,
+        description: "Andra raden",
+        quantity: 1,
+        unit: "st",
+        unit_price: 400,
+        line_total: 400,
+        vat_rate: 25,
+      },
+      {
+        id: "i1",
+        sort_order: 1,
+        description: "Konsulttimmar",
+        quantity: 6,
+        unit: "tim",
+        unit_price: 100,
+        line_total: 600,
+        vat_rate: 25,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+function respondWith(invoice: unknown, invoiceStatus = 200) {
+  apiFetch.mockImplementation(async (path: string) => {
+    if (path === `/invoices/${INVOICE_ID}`)
+      return json(
+        invoiceStatus === 200
+          ? { data: invoice }
+          : { error: { code: "INVOICE_NOT_FOUND" } },
+        invoiceStatus,
+      );
+    if (path.endsWith("/related"))
+      return json({
+        data: {
+          credit_note: null,
+          original_invoice: null,
+          converted_from: null,
+          quote_invoice: null,
+          quote_order: null,
+        },
+      });
+    if (path.endsWith("/peppol/deliveries"))
+      return json({ data: [], transport: { available: false }, access: null });
+    return json({ data: [] });
+  });
+}
+
+async function renderRoute(Route: typeof DetailRoute | typeof EditRoute) {
+  vi.spyOn(Route, "useParams").mockReturnValue({ id: INVOICE_ID } as never);
+  const Page = Route.options.component;
+  if (!Page) throw new Error("no component");
+  await Page.preload?.();
+  return render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <IntlProvider
+        locale="sv"
+        messages={sv}
+        onError={() => {}}
+        timeZone="Europe/Stockholm"
+      >
+        <Suspense>
+          <Page />
+        </Suspense>
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  router.push.mockReset();
+  router.replace.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  apiFetch.mockReset();
+  vi.restoreAllMocks();
+});
+
+describe("invoice routes", () => {
+  it("are routed, each with its loading.tsx as the pendingComponent", () => {
+    const paths = Object.keys(createRouter({ routeTree }).routesByPath);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        "/invoices/$id",
+        "/invoices/$id/edit",
+        "/invoices/$id/credit",
+        "/invoices/new",
+      ]),
+    );
+    expect(EditRoute.options.pendingComponent).toBe(InvoiceEditorShellSkeleton);
+    expect(CreditRoute.options.pendingComponent).toBe(
+      InvoiceEditorShellSkeleton,
+    );
+    expect(NewRoute.options.pendingComponent).toBe(InvoiceEditorShellSkeleton);
+    expect(DetailRoute.options.pendingComponent).toBeDefined();
+  });
+});
+
+describe("/invoices/$id", () => {
+  it("renders the invoice read through the API, lines in display order", async () => {
+    respondWith(invoiceRow());
+    await renderRoute(DetailRoute);
+
+    expect(
+      await screen.findByRole("heading", { name: "Faktura F1001" }),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Kund AB").length).toBeGreaterThan(0);
+    const lines = screen
+      .getAllByText(/Konsulttimmar|Andra raden/)
+      .map((el) => el.textContent);
+    expect(lines.indexOf("Konsulttimmar")).toBeLessThan(
+      lines.indexOf("Andra raden"),
+    );
+    const called = apiFetch.mock.calls.map(([p]) => String(p));
+    for (const suffix of [
+      "",
+      "/reminders",
+      "/payments",
+      "/rot-rut-payout-items",
+      "/payment-vouchers",
+      "/deliveries",
+    ]) {
+      expect(called).toContain(`/invoices/${INVOICE_ID}${suffix}`);
+    }
+    await waitFor(() =>
+      expect(
+        called.concat(apiFetch.mock.calls.map(([p]) => String(p))),
+      ).toContain(`/invoices/${INVOICE_ID}/related`),
+    );
+  });
+
+  it("says so and returns to the list when the invoice cannot be read", async () => {
+    respondWith(null, 404);
+    await renderRoute(DetailRoute);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/invoices"));
+  });
+});
+
+describe("/invoices/$id/edit", () => {
+  it("hands an editable draft to the editor", async () => {
+    respondWith(invoiceRow({ status: "draft", invoice_number: "F1002" }));
+    await renderRoute(EditRoute);
+    expect(await screen.findByText("editor F1002")).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("sends a sent invoice back to its detail page", async () => {
+    respondWith(invoiceRow());
+    await renderRoute(EditRoute);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/invoices/${INVOICE_ID}`),
+    );
+    expect(screen.queryByText(/^editor/)).toBeNull();
+  });
+
+  it("returns to the list when the invoice cannot be read", async () => {
+    respondWith(null, 404);
+    await renderRoute(EditRoute);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/invoices"),
+    );
+  });
+});

@@ -139,13 +139,18 @@ class TestReminderHistory:
 
 
 class TestPaymentRows:
-  async def test_returns_rows_oldest_first_with_the_voucher_embedded(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
+  async def test_returns_rows_oldest_first_with_the_voucher_embedded(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     invoice = await insert_invoice(session, company, user.id, status="paid", invoice_number="F1")
     entry = await insert_draft_entry(session, company, user.id, source_id=invoice)
     await _insert(
-      session, "invoice_payments", invoice_id=invoice, user_id=user.id, company_id=company, payment_date=date(2026, 6, 20), amount=Decimal(500), journal_entry_id=entry
+      session,
+      "invoice_payments",
+      invoice_id=invoice,
+      user_id=user.id,
+      company_id=company,
+      payment_date=date(2026, 6, 20),
+      amount=Decimal(500),
+      journal_entry_id=entry,
     )
     await _insert(session, "invoice_payments", invoice_id=invoice, user_id=user.id, company_id=company, payment_date=date(2026, 6, 10), amount=Decimal(12000))
 

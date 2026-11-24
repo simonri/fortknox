@@ -107,7 +107,6 @@ files,src/lib/sales-orders/result.ts,done,services/api/src/api/sales_orders/resu
 files,src/lib/sales-orders/respond.ts,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
 files,src/lib/sales-orders/ensure-order-number.ts,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
 files,src/lib/invoices/line-amounts.ts,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/line-amounts.ts (invoicing.api.05; editor/rows.ts imports hasLineDiscount)
-files,src/lib/invoices/vat-rules.ts,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
 db_objects,function:generate_sales_order_number,done,services/api/src/api/sales_orders/numbering.py generate_sales_order_number
 db_objects,function:sales_order_invoiced_quantities,done,services/api/src/api/sales_orders/load.py sales_order_invoiced_quantities
 stubs,api.invoices.service.compute_line_net,done,ported: services/api/src/api/invoices/line_amounts.py (service re-export); needs_stub marker removed in platform/test_api_schemas_gron_teknik.py
@@ -121,7 +120,6 @@ tests,src/app/api/invoices/[id]/__tests__/patch.test.ts,done,cases 14/14 (test_i
 files,src/lib/invoices/build-invoice-write.ts,done,"services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01); parity fixture invoicing/build_invoice_write.expected.json.gz (record_invoicing_build_invoice_write.py, invoicing.api.04)"
 files,src/lib/invoices/posting-account.ts,done,services/api/src/api/invoices/build_invoice_write.py is_balance_sheet_account; INVOICE_POSTING_ACCOUNT_REGEX stays in invoices/service.py (ported early by invoicing.api.01)
 files,src/lib/invoices/invoice-payee.ts,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
-files,src/lib/invoices/is-editable-draft.ts,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
 files,src/lib/invoices/delete-draft-invoice.ts,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 files,src/lib/invoices/replace-invoice-items.ts,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
 files,src/lib/invoices/rot-rut-rules.ts,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
@@ -158,7 +156,6 @@ files,src/lib/invoices/customer-greeting-name.ts,done,services/api/src/api/invoi
 files,src/lib/invoices/payment-accounts.ts,done,services/api/src/api/invoices/payment_accounts.py (ported early by invoicing.api.01)
 files,src/lib/invoices/payment-rows.ts,done,services/api/src/api/invoices/payment_rows.py (ported early by invoicing.api.01; OCR via api.payment_files.service stub)
 files,src/lib/invoices/ocr-reference.ts,done,"services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01)"
-files,src/lib/invoices/rounding.ts,done,services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01)
 files,src/lib/invoices/build-credit-note.ts,done,services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01)
 files,src/lib/invoices/build-credit-note-item.ts,done,services/api/src/api/invoices/build_credit_note.py build_credit_note_item (ported early by invoicing.api.01)
 stubs,api.invoices.service.build_invoice_payment_rows,done,ported: services/api/src/api/invoices/payment_rows.py (service re-export); needs_stub markers lifted in platform mail tests (four OCR cases now wait on api.payment_files.service.generate_ocr_reference)
@@ -209,7 +206,6 @@ routes,src/app/api/invoices/[id]/peppol/route.ts,done,GET /invoices/{invoice_id}
 tests,src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,done,cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
 files,src/lib/invoices/peppol-bis-billing.ts,done,services/api/src/api/invoices/peppol_bis_billing.py (ported early by invoicing.api.01; byte-exact UBL: tests/parity/invoicing peppol_bis_billing, 660 cases)
 files,src/lib/invoices/peppol-document.ts,done,services/api/src/api/invoices/peppol_document.py (ported early by invoicing.api.01)
-files,src/lib/invoices/display.ts,done,services/api/src/api/invoices/display.py (ported early by invoicing.api.01)
 files,src/lib/invoices/__tests__/display.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 files,src/lib/invoices/__tests__/peppol-document.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 tests,src/lib/invoices/__tests__/display.test.ts,done,cases 6/6 (test_peppol_document_libs.py)
@@ -234,8 +230,6 @@ files,src/lib/invoices/pdf-fonts.ts,done,services/api/src/api/invoices/pdf_rende
 files,src/lib/invoices/pdf-render-helpers.ts,done,services/api/src/api/invoices/pdf_render_helpers.py (Pillow for sharp; ported early by invoicing.api.01)
 files,src/lib/invoices/render-invoice-pdf.ts,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 files,src/lib/invoices/pdf-filename.ts,done,services/api/src/api/invoices/pdf_filename.py (ported early by invoicing.api.01)
-files,src/lib/invoices/payment-confirmation.ts,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01)
-files,src/lib/invoices/credit-note-send-mode.ts,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01)
 files,src/lib/invoices/seller-vat-number.ts,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 files,src/lib/invoices/branding-constants.ts,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
 files,src/lib/invoices/unit-labels.ts,done,services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
@@ -351,7 +345,6 @@ files,src/app/api/invoices/reminders/cron/route.ts,done,services/api/src/api/inv
 routes,src/app/api/invoices/reminders/cron/route.ts,done,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
 files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py
 tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,done,cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
-files,src/lib/invoices/reminders-enabled.ts,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
 files,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
 tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,done,cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
 files,src/app/api/rot-rut/payout-requests/route.ts,done,services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
@@ -610,7 +603,6 @@ files,src/lib/invoices/late-payment-interest.ts,done,services/api/src/api/invoic
 files,src/lib/invoices/link-migrated-registration-vouchers.ts,done,services/api/src/api/invoices/link_migrated_registration_vouchers.py
 files,src/lib/invoices/match-payment-plan.ts,done,services/api/src/api/invoices/match_payment_plan.py
 files,src/lib/invoices/matchable-statuses.ts,done,services/api/src/api/invoices/matchable_statuses.py (service re-exports MATCHABLE_*/NON_ISSUED_* for banking and bookkeeping)
-files,src/lib/invoices/payment-history-gap.ts,done,services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS)
 files,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,services/api/src/api/tests/invoicing/test_api07_libs.py; parity invoicing/late_payment_interest
 tests,src/lib/invoices/__tests__/late-payment-interest.test.ts,done,cases 18/18 (late_payment_interest)
 files,src/lib/invoices/__tests__/line-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
@@ -854,3 +846,27 @@ tests,src/lib/sales-orders/__tests__/write.test.ts,done,"cases 23/23 (test_sales
 files,src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,done,"services/api/src/api/tests/invoicing/test_sales_order_libs.py, services/api/src/api/tests/invoicing/test_sales_order_services.py"
 tests,src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,done,"cases 35/35 (pickLines 14 and deliveryDateFor 4 in test_sales_order_libs.py; createInvoiceFromSalesOrder 17 in test_sales_order_services.py, the mocked builder a spy over the real one)"
 chunks,invoicing.api.14,done,"23/23 file rows closed (12 source, all ported early by api.01/api.02; 11 tests; cases 201/203 ported, 200 run and 1 needs_stub on purchasing, 2 dropped as unreachable); ported at the pin b0b481b9d (DECISIONS invoicing.api.14); parity fixtures from record_invoicing_api14.py at the pin"
+files,src/app/(dashboard)/invoices/[id]/credit/loading.tsx,done,apps/web/src/routes/_app/invoices/$id/credit.tsx (pendingComponent InvoiceEditorShellSkeleton)
+files,src/app/(dashboard)/invoices/[id]/credit/page.tsx,done,apps/web/src/routes/_app/invoices/$id/credit.tsx (CreditNoteEditor is a web.06 stub)
+files,src/app/(dashboard)/invoices/[id]/edit/loading.tsx,done,apps/web/src/routes/_app/invoices/$id/edit.tsx (pendingComponent InvoiceEditorShellSkeleton)
+files,src/app/(dashboard)/invoices/[id]/edit/page.tsx,done,"apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads; InvoiceEditor is a web.04 stub)"
+files,src/app/(dashboard)/invoices/[id]/loading.tsx,done,apps/web/src/routes/_app/invoices/$id/index.tsx (pendingComponent DetailPageSkeleton cards=3)
+files,src/app/(dashboard)/invoices/[id]/page.tsx,done,"apps/web/src/routes/_app/invoices/$id/index.tsx (ported at the pin b0b481b9d; supabase-js reads and the cancel update are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py, read through apps/web/src/lib/invoices/detail-reads.ts; PDF preview through apiFetch and a blob tab; PaymentBookingDialog, SendInvoiceDialog, VatTreatmentNotice and InvoiceDeliveryHistory are non-throwing stubs; DECISIONS invoicing.web.01)"
+files,src/app/(dashboard)/invoices/loading.tsx,done,apps/web/src/components/invoices/InvoicesLoading.tsx (the /invoices list route is invoicing.web.02's and wires it as its pendingComponent)
+files,src/app/(dashboard)/invoices/new/loading.tsx,done,apps/web/src/routes/_app/invoices/new.tsx (pendingComponent InvoiceEditorShellSkeleton)
+files,src/app/(dashboard)/invoices/new/page.tsx,done,apps/web/src/routes/_app/invoices/new.tsx (searchParams from the raw query string; NewInvoiceEditor is a web.06 stub)
+pages,src/app/(dashboard)/invoices/[id]/credit/page.tsx,done,apps/web/src/routes/_app/invoices/$id/credit.tsx
+pages,src/app/(dashboard)/invoices/[id]/edit/page.tsx,done,apps/web/src/routes/_app/invoices/$id/edit.tsx
+pages,src/app/(dashboard)/invoices/[id]/page.tsx,done,apps/web/src/routes/_app/invoices/$id/index.tsx
+pages,src/app/(dashboard)/invoices/new/page.tsx,done,apps/web/src/routes/_app/invoices/new.tsx
+files,src/components/invoices/types.ts,done,apps/web/src/components/invoices/types.ts (ported early by invoicing.web.01)
+files,src/components/invoices/editor/InvoiceEditorShellSkeleton.tsx,done,apps/web/src/components/invoices/editor/InvoiceEditorShellSkeleton.tsx (ported early by invoicing.web.01)
+files,src/lib/invoices/is-editable-draft.ts,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/is-editable-draft.ts (invoicing.web.01)
+files,src/lib/invoices/credit-note-send-mode.ts,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/credit-note-send-mode.ts (invoicing.web.01)
+files,src/lib/invoices/payment-history-gap.ts,done,"services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS); also web: apps/web/src/lib/invoices/payment-history-gap.ts (classifier; the fetch is GET /invoices/{id}/payment-vouchers, invoicing.web.01)"
+files,src/lib/invoices/payment-confirmation.ts,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/payment-confirmation.ts (invoicing.web.01)
+files,src/lib/invoices/display.ts,done,"services/api/src/api/invoices/display.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/display.ts (in part: parties.web.01, invoiceDisplayNumber and isTextLikeLine by invoicing.web.01)"
+files,src/lib/invoices/rounding.ts,done,"services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/rounding.ts (in part: getDisplayTotal by parties.web.03, getAmountToPay by invoicing.web.01)"
+files,src/lib/invoices/vat-rules.ts,done,"services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs); also web: apps/web/src/lib/invoices/vat-rules.ts (in part: getVatTreatmentForRate by banking.web.02, getVatTreatmentLabel by invoicing.web.01)"
+files,src/lib/invoices/reminders-enabled.ts,done,"services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/reminders-enabled.ts (REMINDERS_SENDING_ENABLED by tenancy.web.01, remindersActiveFor by invoicing.web.01)"
+chunks,invoicing.web.01,done,"9/9 file rows and 4/4 page rows closed, ported at the pin b0b481b9d (DECISIONS invoicing.web.01); no original tests (0/0): 28 pytest cases in services/api/src/api/tests/invoicing/test_detail_reads.py for the 7 Fortknox-only detail routes, 6 vitest cases in apps/web/src/routes/_app/invoices/-invoice-routes.test.tsx and 8 in apps/web/src/lib/invoices/detail-reads.test.ts, and the 6 invoice cases of -detail-loading-states.test.ts now run; 2 rows of web.06/web.07 ported early (InvoiceEditorShellSkeleton, components/invoices/types.ts); 7 same-module web stubs (stubs/invoicing.csv)"

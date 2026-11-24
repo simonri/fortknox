@@ -43,6 +43,7 @@ import { Route as AppCustomersIdRouteImport } from './routes/_app/customers/$id'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices/new'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
@@ -73,6 +74,9 @@ import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './route
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
+import { Route as AppInvoicesIdIndexRouteImport } from './routes/_app/invoices/$id/index'
+import { Route as AppInvoicesIdCreditRouteImport } from './routes/_app/invoices/$id/credit'
+import { Route as AppInvoicesIdEditRouteImport } from './routes/_app/invoices/$id/edit'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -244,6 +248,11 @@ const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   path: '/extensions/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvoicesNewRoute = AppInvoicesNewRouteImport.update({
+  id: '/invoices/new',
+  path: '/invoices/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPartiesIndexRoute = AppPartiesIndexRouteImport.update({
   id: '/parties/',
   path: '/parties/',
@@ -400,6 +409,21 @@ const AppExtensionsSectorExtensionRoute =
     path: '/extensions/$sector/$extension',
     getParentRoute: () => AppRoute,
   } as any)
+const AppInvoicesIdIndexRoute = AppInvoicesIdIndexRouteImport.update({
+  id: '/invoices/$id/',
+  path: '/invoices/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesIdCreditRoute = AppInvoicesIdCreditRouteImport.update({
+  id: '/invoices/$id/credit',
+  path: '/invoices/$id/credit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesIdEditRoute = AppInvoicesIdEditRouteImport.update({
+  id: '/invoices/$id/edit',
+  path: '/invoices/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -428,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/invoices/new': typeof AppInvoicesNewRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -463,8 +488,11 @@ export interface FileRoutesByFullPath {
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
+  '/invoices/$id/': typeof AppInvoicesIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -492,6 +520,7 @@ export interface FileRoutesByTo {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/invoices/new': typeof AppInvoicesNewRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -527,8 +556,11 @@ export interface FileRoutesByTo {
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
+  '/invoices/$id': typeof AppInvoicesIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -559,6 +591,7 @@ export interface FileRoutesById {
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/_app/invoices/new': typeof AppInvoicesNewRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
@@ -594,8 +627,11 @@ export interface FileRoutesById {
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
+  '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -626,6 +662,7 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/invoices/new'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -661,8 +698,11 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/invoices/$id/credit'
+    | '/invoices/$id/edit'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
+    | '/invoices/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -690,6 +730,7 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/invoices/new'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -725,8 +766,11 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/invoices/$id/credit'
+    | '/invoices/$id/edit'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
+    | '/invoices/$id'
   id:
     | '__root__'
     | '/_app'
@@ -756,6 +800,7 @@ export interface FileRouteTypes {
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
+    | '/_app/invoices/new'
     | '/_app/rules/$id'
     | '/_app/settings/account'
     | '/_app/settings/api'
@@ -791,8 +836,11 @@ export interface FileRouteTypes {
     | '/_app/bookkeeping/year-end/arsredovisning'
     | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
+    | '/_app/invoices/$id/credit'
+    | '/_app/invoices/$id/edit'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
+    | '/_app/invoices/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1052,6 +1100,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/new': {
+      id: '/_app/invoices/new'
+      path: '/invoices/new'
+      fullPath: '/invoices/new'
+      preLoaderRoute: typeof AppInvoicesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/parties/': {
       id: '/_app/parties/'
       path: '/parties'
@@ -1262,6 +1317,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsSectorExtensionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/$id/': {
+      id: '/_app/invoices/$id/'
+      path: '/invoices/$id'
+      fullPath: '/invoices/$id/'
+      preLoaderRoute: typeof AppInvoicesIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/$id/credit': {
+      id: '/_app/invoices/$id/credit'
+      path: '/invoices/$id/credit'
+      fullPath: '/invoices/$id/credit'
+      preLoaderRoute: typeof AppInvoicesIdCreditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/$id/edit': {
+      id: '/_app/invoices/$id/edit'
+      path: '/invoices/$id/edit'
+      fullPath: '/invoices/$id/edit'
+      preLoaderRoute: typeof AppInvoicesIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1328,6 +1404,7 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
+  AppInvoicesNewRoute: typeof AppInvoicesNewRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
@@ -1343,8 +1420,11 @@ interface AppRouteChildren {
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppInvoicesIdCreditRoute: typeof AppInvoicesIdCreditRoute
+  AppInvoicesIdEditRoute: typeof AppInvoicesIdEditRoute
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
+  AppInvoicesIdIndexRoute: typeof AppInvoicesIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1362,6 +1442,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
+  AppInvoicesNewRoute: AppInvoicesNewRoute,
   AppRulesIdRoute: AppRulesIdRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
@@ -1379,8 +1460,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppBookkeepingYearEndPeriodiseringRoute:
     AppBookkeepingYearEndPeriodiseringRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppInvoicesIdCreditRoute: AppInvoicesIdCreditRoute,
+  AppInvoicesIdEditRoute: AppInvoicesIdEditRoute,
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
+  AppInvoicesIdIndexRoute: AppInvoicesIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

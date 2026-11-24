@@ -85,15 +85,15 @@ src/app/(dashboard)/help/page.tsx,page,web,414,public_api,public_api.web.01,todo
 src/app/(dashboard)/hem-reads.ts,lib,api,33,workspace,workspace.api.01,todo,
 src/app/(dashboard)/hem-sections.tsx,component,web,313,workspace,workspace.web.01,todo,
 src/app/(dashboard)/import/page.tsx,page,web,2933,import_export,import_export.web.01,todo,
-src/app/(dashboard)/invoices/[id]/credit/loading.tsx,layout,web,6,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/[id]/credit/page.tsx,page,web,13,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/[id]/edit/loading.tsx,layout,web,6,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/[id]/edit/page.tsx,page,web,85,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/[id]/loading.tsx,layout,web,6,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/[id]/page.tsx,page,web,3149,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/loading.tsx,layout,web,38,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/new/loading.tsx,layout,web,6,invoicing,invoicing.web.01,todo,
-src/app/(dashboard)/invoices/new/page.tsx,page,web,24,invoicing,invoicing.web.01,todo,
+src/app/(dashboard)/invoices/[id]/credit/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/credit.tsx (pendingComponent InvoiceEditorShellSkeleton)
+src/app/(dashboard)/invoices/[id]/credit/page.tsx,page,web,13,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/credit.tsx (CreditNoteEditor is a web.06 stub)
+src/app/(dashboard)/invoices/[id]/edit/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/edit.tsx (pendingComponent InvoiceEditorShellSkeleton)
+src/app/(dashboard)/invoices/[id]/edit/page.tsx,page,web,85,invoicing,invoicing.web.01,done,"apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads; InvoiceEditor is a web.04 stub)"
+src/app/(dashboard)/invoices/[id]/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/index.tsx (pendingComponent DetailPageSkeleton cards=3)
+src/app/(dashboard)/invoices/[id]/page.tsx,page,web,3149,invoicing,invoicing.web.01,done,"apps/web/src/routes/_app/invoices/$id/index.tsx (ported at the pin b0b481b9d; supabase-js reads and the cancel update are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py, read through apps/web/src/lib/invoices/detail-reads.ts; PDF preview through apiFetch and a blob tab; PaymentBookingDialog, SendInvoiceDialog, VatTreatmentNotice and InvoiceDeliveryHistory are non-throwing stubs; DECISIONS invoicing.web.01)"
+src/app/(dashboard)/invoices/loading.tsx,layout,web,38,invoicing,invoicing.web.01,done,apps/web/src/components/invoices/InvoicesLoading.tsx (the /invoices list route is invoicing.web.02's and wires it as its pendingComponent)
+src/app/(dashboard)/invoices/new/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/new.tsx (pendingComponent InvoiceEditorShellSkeleton)
+src/app/(dashboard)/invoices/new/page.tsx,page,web,24,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/new.tsx (searchParams from the raw query string; NewInvoiceEditor is a web.06 stub)
 src/app/(dashboard)/invoices/page.tsx,page,web,1308,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/invoices/recurring/page.tsx,page,web,358,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,702,invoicing,invoicing.web.02,todo,
@@ -1984,7 +1984,7 @@ src/components/invoices/editor/EditorSection.tsx,component,web,32,invoicing,invo
 src/components/invoices/editor/EditorStatusLine.tsx,component,web,90,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/EditorTopBar.tsx,component,web,198,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/InvoiceEditorShell.tsx,component,web,76,invoicing,invoicing.web.06,todo,
-src/components/invoices/editor/InvoiceEditorShellSkeleton.tsx,component,web,27,invoicing,invoicing.web.06,todo,
+src/components/invoices/editor/InvoiceEditorShellSkeleton.tsx,component,web,27,invoicing,invoicing.web.06,done,apps/web/src/components/invoices/editor/InvoiceEditorShellSkeleton.tsx (ported early by invoicing.web.01)
 src/components/invoices/editor/NewInvoiceEditor.tsx,component,web,125,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/PaymentPanel.tsx,component,web,274,invoicing,invoicing.web.06,todo,
 src/components/invoices/editor/PaymentSummary.tsx,component,web,137,invoicing,invoicing.web.06,todo,
@@ -1992,7 +1992,7 @@ src/components/invoices/editor/SendConfirmDialog.tsx,component,web,152,invoicing
 src/components/invoices/editor/use-editor-previews.ts,component,web,171,invoicing,invoicing.web.07,todo,
 src/components/invoices/invoice-editor-flow.ts,component,web,408,invoicing,invoicing.web.07,todo,
 src/components/invoices/line-vat-rates.ts,component,web,130,invoicing,invoicing.web.07,todo,
-src/components/invoices/types.ts,component,web,20,invoicing,invoicing.web.07,todo,
+src/components/invoices/types.ts,component,web,20,invoicing,invoicing.web.07,done,apps/web/src/components/invoices/types.ts (ported early by invoicing.web.01)
 src/components/kpi/KPIMonthsTable.tsx,component,web,65,reports,reports.web.02,todo,
 src/components/kpi/KPISettingsDialog.tsx,component,web,258,reports,reports.web.02,todo,
 src/components/kpi/KPIStory.tsx,component,web,436,reports,reports.web.02,todo,
@@ -4698,13 +4698,13 @@ src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04
 src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,done,services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio)
 src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
 src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-invoice.ts (verbatim; browser only: the invoice page and the editors import it)
-src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01)
+src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/credit-note-send-mode.ts (invoicing.web.01)
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
 src/lib/invoices/customer-share.ts,lib,api,78,invoicing,invoicing.api.04,done,services/api/src/api/invoices/customer_share.py (ported early by invoicing.api.02; service re-export); parity tests/parity/invoicing/invoice_customer_outstanding.expected.json.gz
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 src/lib/invoices/delete-draft-invoice.ts,lib,api,178,invoicing,invoicing.api.04,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 src/lib/invoices/delivery-recipient-statuses.ts,lib,api,114,invoicing,invoicing.api.04,done,services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01)
-src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,done,services/api/src/api/invoices/display.py (ported early by invoicing.api.01)
+src/lib/invoices/display.ts,lib,api,60,invoicing,invoicing.api.04,done,"services/api/src/api/invoices/display.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/display.ts (in part: parties.web.01, invoiceDisplayNumber and isTextLikeLine by invoicing.web.01)"
 src/lib/invoices/draft-download-decision.ts,lib,api,34,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.ts (verbatim; browser only: the invoice page imports it)
 src/lib/invoices/duplicate-guard-currency.ts,lib,api,236,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_currency.py (ported early by invoicing.api.01)
 src/lib/invoices/duplicate-guard-history.ts,lib,api,197,invoicing,invoicing.api.04,done,services/api/src/api/invoices/duplicate_guard_history.py
@@ -4755,7 +4755,7 @@ src/lib/invoices/invoice-register-coverage.ts,lib,api,162,invoicing,invoicing.ap
 src/lib/invoices/invoice-search.ts,lib,api,59,invoicing,invoicing.api.06,done,apps/web/src/lib/invoices/invoice-search.ts (web: the invoice list page and reconciliation's voucher-search.ts import it)
 src/lib/invoices/invoice-type-toggles.ts,lib,api,52,invoicing,invoicing.api.06,done,"apps/web/src/lib/invoices/invoice-type-toggles.ts (web: the invoice list, InvoiceEditor and InvoiceTypesSettings import it)"
 src/lib/invoices/invoice-vat-override.ts,lib,api,20,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py INVOICE_VAT_TREATMENT_OVERRIDES / InvoiceVatTreatmentOverride / InvoiceVatOverride
-src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01)
+src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done,services/api/src/api/invoices/drafts.py is_editable_invoice_draft (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/is-editable-draft.ts (invoicing.web.01)
 src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,done,services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01)
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01)
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,done,services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01)
@@ -4771,8 +4771,8 @@ src/lib/invoices/ocr-reference.ts,lib,api,40,invoicing,invoicing.api.07,done,"se
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
 src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-accounts.ts,lib,api,263,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_accounts.py (ported early by invoicing.api.01)
-src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01)
-src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS)
+src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_confirmation.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/payment-confirmation.ts (invoicing.web.01)
+src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,done,"services/api/src/api/invoices/payment_history_gap.py (fetch takes company_id: raw SQL has no RLS); also web: apps/web/src/lib/invoices/payment-history-gap.ts (classifier; the fetch is GET /invoices/{id}/payment-vouchers, invoicing.web.01)"
 src/lib/invoices/payment-qr.ts,lib,api,282,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_qr.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-rows.ts,lib,api,223,invoicing,invoicing.api.07,done,services/api/src/api/invoices/payment_rows.py (ported early by invoicing.api.01; OCR via api.payment_files.service stub)
 src/lib/invoices/pdf/format.ts,lib,api,35,invoicing,invoicing.api.08,done,services/api/src/api/invoices/pdf_parts.py (ported early by invoicing.api.01)
@@ -4809,7 +4809,7 @@ src/lib/invoices/recurring-run-date.ts,lib,api,110,invoicing,invoicing.api.10,do
 src/lib/invoices/recurring-schedule-items.ts,lib,api,65,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02)
 src/lib/invoices/recurring-schedule-service.ts,lib,api,838,invoicing,invoicing.api.10,done,services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02)
 src/lib/invoices/reminder-processor.ts,lib,api,501,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminder_processor.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11); deleted upstream in d1fdf1559 (FOLLOWUPS)
-src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02)
+src/lib/invoices/reminders-enabled.ts,lib,api,59,invoicing,invoicing.api.11,done,"services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/reminders-enabled.ts (REMINDERS_SENDING_ENABLED by tenancy.web.01, remindersActiveFor by invoicing.web.01)"
 src/lib/invoices/render-invoice-pdf.ts,lib,api,124,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01)
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
 src/lib/invoices/rot-rut-beslut-import.ts,lib,api,265,invoicing,invoicing.api.11,done,services/api/src/api/invoices/rot_rut_beslut_import.py (ported early by invoicing.api.02)
@@ -4827,7 +4827,7 @@ src/lib/invoices/rot-rut-reclaim.ts,lib,api,473,invoicing,invoicing.api.11,done,
 src/lib/invoices/rot-rut-rules.ts,lib,api,865,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
 src/lib/invoices/rot-rut-service.ts,lib,api,514,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_service.py (ported early by invoicing.api.02)
 src/lib/invoices/rot-rut-settle.ts,lib,api,651,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rot_rut_settle.py (ported early by invoicing.api.02; the single and the set settle)
-src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,done,services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01)
+src/lib/invoices/rounding.ts,lib,api,96,invoicing,invoicing.api.12,done,"services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/rounding.ts (in part: getDisplayTotal by parties.web.03, getAmountToPay by invoicing.web.01)"
 src/lib/invoices/self-billed-sale.ts,lib,api,377,invoicing,invoicing.api.12,done,services/api/src/api/invoices/self_billed_sale.py (ported early by invoicing.api.02)
 src/lib/invoices/seller-vat-number.ts,lib,api,34,invoicing,invoicing.api.12,done,services/api/src/api/invoices/seller_vat_number.py (ported early by invoicing.api.01)
 src/lib/invoices/settle-invoice-payment.ts,lib,api,393,invoicing,invoicing.api.12,done,services/api/src/api/invoices/settle_invoice_payment.py (ported early by invoicing.api.01)
@@ -4842,7 +4842,7 @@ src/lib/invoices/transports/index.ts,lib,api,83,invoicing,invoicing.api.13,done,
 src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,done,services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08)
 src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,done,services/api/src/api/invoices/pdf_parts.py unit_label (ported early by invoicing.api.01)
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,done,services/api/src/api/invoices/units.py
-src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
+src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,"services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs); also web: apps/web/src/lib/invoices/vat-rules.ts (in part: getVatTreatmentForRate by banking.web.02, getVatTreatmentLabel by invoicing.web.01)"
 src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01); parity voucher_amount_band/voucher_round2/voucher_date_within_days (test_parity_api14.py)
 src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01); parity voucher_matches (test_parity_api14.py)
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
