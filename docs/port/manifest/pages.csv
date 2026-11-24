@@ -51,18 +51,18 @@ url,file,module,lines,status,notes
 /invoices/[id]/edit,src/app/(dashboard)/invoices/[id]/edit/page.tsx,invoicing,85,done,apps/web/src/routes/_app/invoices/$id/edit.tsx
 /invoices/[id],src/app/(dashboard)/invoices/[id]/page.tsx,invoicing,3149,done,apps/web/src/routes/_app/invoices/$id/index.tsx
 /invoices/new,src/app/(dashboard)/invoices/new/page.tsx,invoicing,24,done,apps/web/src/routes/_app/invoices/new.tsx
-/invoices,src/app/(dashboard)/invoices/page.tsx,invoicing,1308,todo,
-/invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,358,todo,
-/invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,702,todo,
+/invoices,src/app/(dashboard)/invoices/page.tsx,invoicing,1308,done,apps/web/src/routes/_app/invoices/index.tsx
+/invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,358,done,apps/web/src/routes/_app/invoices/recurring.tsx
+/invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,702,done,apps/web/src/routes/_app/invoices/rot-rut.tsx
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,269,todo,
 /mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,817,todo,
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,80,todo,
-/orders,src/app/(dashboard)/orders/page.tsx,invoicing,694,todo,
+/orders,src/app/(dashboard)/orders/page.tsx,invoicing,694,done,apps/web/src/routes/_app/orders/index.tsx
 /,src/app/(dashboard)/page.tsx,workspace,214,todo,
 /parties,src/app/(dashboard)/parties/page.tsx,parties,394,done,apps/web/src/routes/_app/parties/index.tsx
 /pending,src/app/(dashboard)/pending/page.tsx,agent,1334,todo,
 /purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,todo,
-/quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,todo,
+/quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,done,apps/web/src/routes/_app/quotes/index.tsx
 /reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,27,done,apps/web/src/routes/_app/reconciliation.tsx (ReconciliationWorkspace over GET /reconciliation/accounts and the account routes)
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,48,todo,
 /reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
@@ -74,7 +74,7 @@ url,file,module,lines,status,notes
 /salary,src/app/(dashboard)/salary/page.tsx,salary,267,todo,
 /salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,498,todo,
 /salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1074,todo,
-/sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,79,todo,
+/sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,79,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx
 /sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,512,todo,
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,28,todo,
 /sales-orders,src/app/(dashboard)/sales-orders/page.tsx,invoicing,283,todo,

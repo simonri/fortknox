@@ -43,8 +43,13 @@ import { Route as AppCustomersIdRouteImport } from './routes/_app/customers/$id'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppInvoicesIndexRouteImport } from './routes/_app/invoices/index'
 import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices/new'
+import { Route as AppInvoicesRecurringRouteImport } from './routes/_app/invoices/recurring'
+import { Route as AppInvoicesRotRutRouteImport } from './routes/_app/invoices/rot-rut'
+import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
+import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
@@ -77,6 +82,7 @@ import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/
 import { Route as AppInvoicesIdIndexRouteImport } from './routes/_app/invoices/$id/index'
 import { Route as AppInvoicesIdCreditRouteImport } from './routes/_app/invoices/$id/credit'
 import { Route as AppInvoicesIdEditRouteImport } from './routes/_app/invoices/$id/edit'
+import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -248,14 +254,39 @@ const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   path: '/extensions/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvoicesIndexRoute = AppInvoicesIndexRouteImport.update({
+  id: '/invoices/',
+  path: '/invoices/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInvoicesNewRoute = AppInvoicesNewRouteImport.update({
   id: '/invoices/new',
   path: '/invoices/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvoicesRecurringRoute = AppInvoicesRecurringRouteImport.update({
+  id: '/invoices/recurring',
+  path: '/invoices/recurring',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesRotRutRoute = AppInvoicesRotRutRouteImport.update({
+  id: '/invoices/rot-rut',
+  path: '/invoices/rot-rut',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPartiesIndexRoute = AppPartiesIndexRouteImport.update({
   id: '/parties/',
   path: '/parties/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuotesIndexRoute = AppQuotesIndexRouteImport.update({
+  id: '/quotes/',
+  path: '/quotes/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
@@ -424,6 +455,11 @@ const AppInvoicesIdEditRoute = AppInvoicesIdEditRouteImport.update({
   path: '/invoices/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
+  id: '/sales-orders/$id/edit',
+  path: '/sales-orders/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -453,6 +489,8 @@ export interface FileRoutesByFullPath {
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/invoices/new': typeof AppInvoicesNewRoute
+  '/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -481,7 +519,10 @@ export interface FileRoutesByFullPath {
   '/customers/': typeof AppCustomersIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
+  '/invoices/': typeof AppInvoicesIndexRoute
+  '/orders/': typeof AppOrdersIndexRoute
   '/parties/': typeof AppPartiesIndexRoute
+  '/quotes/': typeof AppQuotesIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
@@ -490,6 +531,7 @@ export interface FileRoutesByFullPath {
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
+  '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -521,6 +563,8 @@ export interface FileRoutesByTo {
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/invoices/new': typeof AppInvoicesNewRoute
+  '/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
@@ -549,7 +593,10 @@ export interface FileRoutesByTo {
   '/customers': typeof AppCustomersIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
+  '/invoices': typeof AppInvoicesIndexRoute
+  '/orders': typeof AppOrdersIndexRoute
   '/parties': typeof AppPartiesIndexRoute
+  '/quotes': typeof AppQuotesIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
@@ -558,6 +605,7 @@ export interface FileRoutesByTo {
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
+  '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
@@ -592,6 +640,8 @@ export interface FileRoutesById {
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/_app/invoices/new': typeof AppInvoicesNewRoute
+  '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
@@ -620,7 +670,10 @@ export interface FileRoutesById {
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/invoices/': typeof AppInvoicesIndexRoute
+  '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/parties/': typeof AppPartiesIndexRoute
+  '/_app/quotes/': typeof AppQuotesIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
@@ -629,6 +682,7 @@ export interface FileRoutesById {
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
+  '/_app/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -663,6 +717,8 @@ export interface FileRouteTypes {
     | '/customers/$id'
     | '/dimensions/tagging'
     | '/invoices/new'
+    | '/invoices/recurring'
+    | '/invoices/rot-rut'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -691,7 +747,10 @@ export interface FileRouteTypes {
     | '/customers/'
     | '/dimensions/'
     | '/extensions/'
+    | '/invoices/'
+    | '/orders/'
     | '/parties/'
+    | '/quotes/'
     | '/rules/'
     | '/settings/'
     | '/suppliers/'
@@ -700,6 +759,7 @@ export interface FileRouteTypes {
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
     | '/invoices/$id/edit'
+    | '/sales-orders/$id/edit'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
     | '/invoices/$id/'
@@ -731,6 +791,8 @@ export interface FileRouteTypes {
     | '/customers/$id'
     | '/dimensions/tagging'
     | '/invoices/new'
+    | '/invoices/recurring'
+    | '/invoices/rot-rut'
     | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
@@ -759,7 +821,10 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dimensions'
     | '/extensions'
+    | '/invoices'
+    | '/orders'
     | '/parties'
+    | '/quotes'
     | '/rules'
     | '/settings'
     | '/suppliers'
@@ -768,6 +833,7 @@ export interface FileRouteTypes {
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
     | '/invoices/$id/edit'
+    | '/sales-orders/$id/edit'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
     | '/invoices/$id'
@@ -801,6 +867,8 @@ export interface FileRouteTypes {
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
     | '/_app/invoices/new'
+    | '/_app/invoices/recurring'
+    | '/_app/invoices/rot-rut'
     | '/_app/rules/$id'
     | '/_app/settings/account'
     | '/_app/settings/api'
@@ -829,7 +897,10 @@ export interface FileRouteTypes {
     | '/_app/customers/'
     | '/_app/dimensions/'
     | '/_app/extensions/'
+    | '/_app/invoices/'
+    | '/_app/orders/'
     | '/_app/parties/'
+    | '/_app/quotes/'
     | '/_app/rules/'
     | '/_app/settings/'
     | '/_app/suppliers/'
@@ -838,6 +909,7 @@ export interface FileRouteTypes {
     | '/_app/extensions/$sector/$extension'
     | '/_app/invoices/$id/credit'
     | '/_app/invoices/$id/edit'
+    | '/_app/sales-orders/$id/edit'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
     | '/_app/invoices/$id/'
@@ -1100,6 +1172,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/': {
+      id: '/_app/invoices/'
+      path: '/invoices'
+      fullPath: '/invoices/'
+      preLoaderRoute: typeof AppInvoicesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/invoices/new': {
       id: '/_app/invoices/new'
       path: '/invoices/new'
@@ -1107,11 +1186,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInvoicesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/recurring': {
+      id: '/_app/invoices/recurring'
+      path: '/invoices/recurring'
+      fullPath: '/invoices/recurring'
+      preLoaderRoute: typeof AppInvoicesRecurringRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/rot-rut': {
+      id: '/_app/invoices/rot-rut'
+      path: '/invoices/rot-rut'
+      fullPath: '/invoices/rot-rut'
+      preLoaderRoute: typeof AppInvoicesRotRutRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/orders/': {
+      id: '/_app/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/parties/': {
       id: '/_app/parties/'
       path: '/parties'
       fullPath: '/parties/'
       preLoaderRoute: typeof AppPartiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/quotes/': {
+      id: '/_app/quotes/'
+      path: '/quotes'
+      fullPath: '/quotes/'
+      preLoaderRoute: typeof AppQuotesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rules/': {
@@ -1338,6 +1445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInvoicesIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales-orders/$id/edit': {
+      id: '/_app/sales-orders/$id/edit'
+      path: '/sales-orders/$id/edit'
+      fullPath: '/sales-orders/$id/edit'
+      preLoaderRoute: typeof AppSalesOrdersIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1405,6 +1519,8 @@ interface AppRouteChildren {
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
   AppInvoicesNewRoute: typeof AppInvoicesNewRoute
+  AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
+  AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
@@ -1414,7 +1530,10 @@ interface AppRouteChildren {
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppInvoicesIndexRoute: typeof AppInvoicesIndexRoute
+  AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
+  AppQuotesIndexRoute: typeof AppQuotesIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
@@ -1422,6 +1541,7 @@ interface AppRouteChildren {
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppInvoicesIdCreditRoute: typeof AppInvoicesIdCreditRoute
   AppInvoicesIdEditRoute: typeof AppInvoicesIdEditRoute
+  AppSalesOrdersIdEditRoute: typeof AppSalesOrdersIdEditRoute
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
   AppInvoicesIdIndexRoute: typeof AppInvoicesIdIndexRoute
@@ -1443,6 +1563,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
   AppInvoicesNewRoute: AppInvoicesNewRoute,
+  AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
+  AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,
   AppRulesIdRoute: AppRulesIdRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
@@ -1452,7 +1574,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDimensionsIndexRoute: AppDimensionsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppInvoicesIndexRoute: AppInvoicesIndexRoute,
+  AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppPartiesIndexRoute: AppPartiesIndexRoute,
+  AppQuotesIndexRoute: AppQuotesIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
   AppBookkeepingYearEndArsredovisningRoute:
@@ -1462,6 +1587,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppInvoicesIdCreditRoute: AppInvoicesIdCreditRoute,
   AppInvoicesIdEditRoute: AppInvoicesIdEditRoute,
+  AppSalesOrdersIdEditRoute: AppSalesOrdersIdEditRoute,
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
   AppInvoicesIdIndexRoute: AppInvoicesIdIndexRoute,

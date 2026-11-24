@@ -122,7 +122,7 @@ files,src/lib/invoices/posting-account.ts,done,services/api/src/api/invoices/bui
 files,src/lib/invoices/invoice-payee.ts,done,services/api/src/api/invoices/payee.py (ported early by invoicing.api.01)
 files,src/lib/invoices/delete-draft-invoice.ts,done,services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 files,src/lib/invoices/replace-invoice-items.ts,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)
-files,src/lib/invoices/rot-rut-rules.ts,done,services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py)
+files,src/lib/invoices/rot-rut-rules.ts,done,"services/api/src/api/invoices/rot_rut_rules.py (ported early by invoicing.api.01; owner values stay in invoices/service.py); also web: apps/web/src/lib/invoices/rot-rut-rules.ts (in part: label keys, work types and article helpers by parties.web.01; DEDUCTION_TYPES, HusDeductionType, isDeductionType, DEDUCTION_TYPE_LABELS and deductionKindsOf by invoicing.web.02)"
 stubs,api.invoices.service.compute_deduction,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export)
 stubs,api.invoices.service.deduction_line_issues,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
 stubs,api.invoices.service.normalize_housework_type,done,ported: services/api/src/api/invoices/rot_rut_rules.py (service re-export); needs_stub markers removed in platform schema tests
@@ -297,7 +297,7 @@ files,src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,replaced,serv
 tests,src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,replaced,cases 6/6 (schema introspection; the no-writes and PostgREST-reload cases assert the schema they left behind)
 files,src/lib/invoices/__tests__/pdf-tree.ts,replaced,test helper for the react-pdf element-tree template tests; the Python template is pinned by tests/parity/invoicing/test_parity_invoice_pdf.py and RenderSpy (tests/invoicing/conftest.py)
 tests,src/lib/invoices/__tests__/pdf-tree.ts,replaced,helper (0 cases); see the files row
-files,src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,todo,reads src/app/(dashboard)/invoices/page.tsx: ported with that page in invoicing.web.02
+files,src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,done,"services/api/src/api/tests/invoicing/test_list_reads.py TestListRowsQueryShape (the source-shape asserts become the GET /invoices/list-rows answer: every row past the 1000-row cap in a stable order, the begäran embed, the deduction-line kinds); cases 3/3"
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-created-synthesized.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-created-synthesized.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
 files,src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-783b9b55.json,done,services/api/src/api/tests/invoicing/fixtures/qvalia/outgoing-status-error-783b9b55.json (content verbatim, biome-formatted; read by the peppol-qvalia-transport port)
@@ -308,7 +308,7 @@ files,src/app/api/invoices/route.ts,done,services/api/src/api/invoices/collectio
 routes,src/app/api/invoices/route.ts,done,GET /invoices; POST /invoices (emits invoice.created)
 files,src/app/api/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoices_collection_route.py
 tests,src/app/api/invoices/__tests__/route.test.ts,done,cases 30/30 (test_invoices_collection_route.py; the builder and numbering run for real; the GET's DB error is a uuid cast refusal)
-files,src/lib/invoices/invoice-register-coverage.ts,done,services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02)
+files,src/lib/invoices/invoice-register-coverage.ts,done,"services/api/src/api/invoices/register_coverage.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/invoice-register-coverage.ts (invoicing.web.02: the shape, NO_INVOICE_REGISTER_COVERAGE and fetchInvoiceRegisterCoverage over GET /invoices/register-coverage)"
 files,src/app/api/sales-orders/route.ts,done,services/api/src/api/sales_orders/endpoints.py (GET/POST /sales-orders)
 routes,src/app/api/sales-orders/route.ts,done,GET /sales-orders; POST /sales-orders
 files,src/app/api/sales-orders/[id]/route.ts,done,services/api/src/api/sales_orders/endpoints.py (GET/PATCH/DELETE /sales-orders/{order_id})
@@ -402,7 +402,7 @@ routes,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,done,POST /rot-
 tests,src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
 files,src/lib/invoices/rot-rut-beslut-import.ts,done,services/api/src/api/invoices/rot_rut_beslut_import.py (ported early by invoicing.api.02)
 files,src/lib/invoices/rot-rut-link-voucher.ts,done,services/api/src/api/invoices/rot_rut_link_voucher.py (ported early by invoicing.api.02)
-files,src/lib/invoices/rot-rut-reclaim.ts,done,services/api/src/api/invoices/rot_rut_reclaim.py (ported early by invoicing.api.02)
+files,src/lib/invoices/rot-rut-reclaim.ts,done,"services/api/src/api/invoices/rot_rut_reclaim.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/rot-rut-reclaim.ts (computeRefusedShares and its row shapes, invoicing.web.02)"
 db_objects,function:apply_rot_rut_beslut,done,services/api/src/api/invoices/rot_rut_beslut_import.py _apply_rot_rut_beslut
 db_objects,function:link_rot_rut_payout_voucher,done,"services/api/src/api/invoices/rot_rut_link_voucher.py _link_rpc (advisory lock, row locks and every check kept)"
 db_objects,function:apply_rot_rut_reclaim_invoice,done,services/api/src/api/invoices/rot_rut_reclaim.py _apply_reclaim_invoice_rpc (over api.customers.rot_rut_outstanding)
@@ -419,7 +419,7 @@ files,src/lib/invoices/match-log.ts,done,services/api/src/api/invoices/match_log
 stubs,api.invoices.service.invoice_customer_share,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
 stubs,api.invoices.service.invoice_customer_outstanding,done,ported: services/api/src/api/invoices/customer_share.py (service re-export)
 stubs,api.invoices.service.log_match_event,done,ported: services/api/src/api/invoices/match_log.py (service re-export)
-files,src/lib/invoices/rot-rut-list-status.ts,done,services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02)
+files,src/lib/invoices/rot-rut-list-status.ts,done,"services/api/src/api/invoices/rot_rut_list_status.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/rot-rut-list-status.ts (verbatim, invoicing.web.02)"
 files,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_list_status.py (ported early by invoicing.api.02)
 tests,src/lib/invoices/__tests__/rot-rut-list-status.test.ts,done,cases 17/17 (test_rot_rut_list_status.py)
 files,src/lib/invoices/apply-supplier-payment.ts,done,services/api/src/api/invoices/apply_supplier_payment.py (service.plan_supplier_bank_match delegates)
@@ -637,7 +637,7 @@ stubs,api.invoices.service.NON_ISSUED_INVOICE_STATUSES,done,ported: services/api
 chunks,invoicing.api.07,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"
 files,src/lib/invoices/transports/qvalia.ts,done,services/api/src/api/invoices/transports/qvalia.py (ported early by invoicing.api.08)
 files,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_qvalia_transport.py
-tests,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,"cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)"
+tests,src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,done,cases 49/49 (test_peppol_qvalia_transport.py; the 2 registerConfiguredPeppolTransports cases ported with invoicing.api.13)
 stubs,api.invoices.service.QVALIA_PROVIDER,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
 stubs,api.invoices.service.QvaliaApiError,done,ported: services/api/src/api/invoices/transports/qvalia.py (a PeppolTransportError; service re-export)
 stubs,api.invoices.service.read_qvalia_config_from_env,done,ported: services/api/src/api/invoices/transports/qvalia.py (service re-export)
@@ -701,14 +701,14 @@ stubs,api.invoices.service.deregister_company_from_peppol_receiving,done,ported:
 stubs,invoicing:src/lib/invoices/peppol-inbound.ts inbound documents,done,ported: services/api/src/api/invoices/peppol_inbound.py (+ peppol_health.py); SELECT tenancy case services/api/src/api/tests/invoicing/test_peppol_inbound.py::TestInboundDocumentsTenancy for the documents policy row; writes are cron-only text() SQL
 chunks,invoicing.api.09,done,10/10 file rows closed; ported at the pinned Accounted commit b0b481b9d (DECISIONS invoicing.api.09)
 files,src/lib/invoices/peppol-send-service.ts,done,"services/api/src/api/invoices/peppol_send_service.py (send_invoice_via_peppol, get_invoice_peppol_readiness and the message helpers; listInvoicePeppolDeliveries ported early by invoicing.api.01)"
-files,src/lib/invoices/peppol-settings-service.ts,done,"services/api/src/api/invoices/peppol_settings_service.py (the api.invoices.service names delegate to it; the transport resolves through api.invoices.service.resolve_peppol_transport)"
+files,src/lib/invoices/peppol-settings-service.ts,done,services/api/src/api/invoices/peppol_settings_service.py (the api.invoices.service names delegate to it; the transport resolves through api.invoices.service.resolve_peppol_transport)
 files,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_send_service.py
 files,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py
 files,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_libs.py
 files,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py
 files,src/app/api/invoices/[id]/peppol/send/route.ts,done,services/api/src/api/invoices/peppol_endpoints.py POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 routes,src/app/api/invoices/[id]/peppol/send/route.ts,done,POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
-tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,"cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)"
+tests,src/lib/invoices/__tests__/peppol-send-service.test.ts,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
 tests,src/lib/invoices/__tests__/recurring-placeholders.test.ts,done,cases 7/7 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,cases 11/11 (test_recurring_libs.py)
 tests,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,done,"cases 54/54 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email, capability and scripted journal-entry refusals faked as the TS mocked them)"
@@ -719,7 +719,7 @@ stubs,api.invoices.service.register_peppol_participant,done,ported: services/api
 chunks,invoicing.api.10,done,16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route ported with it (its test 38/39, the connector case waits for invoicing.api.13)
 files,src/lib/invoices/reminder-processor.ts,done,services/api/src/api/invoices/reminder_processor.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11); deleted upstream in d1fdf1559 (FOLLOWUPS)
 files,src/lib/invoices/rot-rut-match-transaction.ts,done,services/api/src/api/invoices/rot_rut_match_transaction.py; ported at the pin b0b481b9d (DECISIONS invoicing.api.11) (HEAD's bank-row rebooking gate is the re-pin's delta)
-files,src/lib/invoices/rot-rut-overview.ts,done,services/api/src/api/invoices/rot_rut_overview.py
+files,src/lib/invoices/rot-rut-overview.ts,done,"services/api/src/api/invoices/rot_rut_overview.py; also web: apps/web/src/lib/invoices/rot-rut-overview.ts (verbatim, invoicing.web.02)"
 files,src/lib/invoices/rot-rut-payout-candidates.ts,done,services/api/src/api/invoices/rot_rut_payout_candidates.py
 files,src/lib/invoices/rot-rut-payout-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_matching.py
 files,src/lib/invoices/rot-rut-payout-set-matching.ts,done,services/api/src/api/invoices/rot_rut_payout_set_matching.py
@@ -852,7 +852,7 @@ files,src/app/(dashboard)/invoices/[id]/edit/loading.tsx,done,apps/web/src/route
 files,src/app/(dashboard)/invoices/[id]/edit/page.tsx,done,"apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads; InvoiceEditor is a web.04 stub)"
 files,src/app/(dashboard)/invoices/[id]/loading.tsx,done,apps/web/src/routes/_app/invoices/$id/index.tsx (pendingComponent DetailPageSkeleton cards=3)
 files,src/app/(dashboard)/invoices/[id]/page.tsx,done,"apps/web/src/routes/_app/invoices/$id/index.tsx (ported at the pin b0b481b9d; supabase-js reads and the cancel update are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py, read through apps/web/src/lib/invoices/detail-reads.ts; PDF preview through apiFetch and a blob tab; PaymentBookingDialog, SendInvoiceDialog, VatTreatmentNotice and InvoiceDeliveryHistory are non-throwing stubs; DECISIONS invoicing.web.01)"
-files,src/app/(dashboard)/invoices/loading.tsx,done,apps/web/src/components/invoices/InvoicesLoading.tsx (the /invoices list route is invoicing.web.02's and wires it as its pendingComponent)
+files,src/app/(dashboard)/invoices/loading.tsx,done,"apps/web/src/components/invoices/InvoicesLoading.tsx (invoicing.web.01), the pendingComponent of apps/web/src/routes/_app/invoices/index.tsx and quotes/index.tsx (invoicing.web.02)"
 files,src/app/(dashboard)/invoices/new/loading.tsx,done,apps/web/src/routes/_app/invoices/new.tsx (pendingComponent InvoiceEditorShellSkeleton)
 files,src/app/(dashboard)/invoices/new/page.tsx,done,apps/web/src/routes/_app/invoices/new.tsx (searchParams from the raw query string; NewInvoiceEditor is a web.06 stub)
 pages,src/app/(dashboard)/invoices/[id]/credit/page.tsx,done,apps/web/src/routes/_app/invoices/$id/credit.tsx
@@ -870,3 +870,20 @@ files,src/lib/invoices/rounding.ts,done,"services/api/src/api/invoices/rounding.
 files,src/lib/invoices/vat-rules.ts,done,"services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs); also web: apps/web/src/lib/invoices/vat-rules.ts (in part: getVatTreatmentForRate by banking.web.02, getVatTreatmentLabel by invoicing.web.01)"
 files,src/lib/invoices/reminders-enabled.ts,done,"services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/reminders-enabled.ts (REMINDERS_SENDING_ENABLED by tenancy.web.01, remindersActiveFor by invoicing.web.01)"
 chunks,invoicing.web.01,done,"9/9 file rows and 4/4 page rows closed, ported at the pin b0b481b9d (DECISIONS invoicing.web.01); no original tests (0/0): 28 pytest cases in services/api/src/api/tests/invoicing/test_detail_reads.py for the 7 Fortknox-only detail routes, 6 vitest cases in apps/web/src/routes/_app/invoices/-invoice-routes.test.tsx and 7 in apps/web/src/lib/invoices/detail-reads.test.ts, and the 6 invoice cases of -detail-loading-states.test.ts now run; 2 rows of web.06/web.07 ported early (InvoiceEditorShellSkeleton, components/invoices/types.ts); 7 same-module web stubs (stubs/invoicing.csv)"
+files,src/app/(dashboard)/invoices/page.tsx,done,"apps/web/src/components/invoices/InvoicesPage.tsx, mounted by apps/web/src/routes/_app/invoices/index.tsx and quotes/index.tsx (ported at the pin b0b481b9d; the supabase-js list read is GET /invoices/list-rows and the coverage read GET /invoices/register-coverage, services/api/src/api/invoices/list_reads.py, read through lib/invoices/list-reads.ts and invoice-register-coverage.ts; RotRutPayoutDialog is a web.05 stub; DECISIONS invoicing.web.02)"
+files,src/app/(dashboard)/invoices/recurring/page.tsx,done,"apps/web/src/routes/_app/invoices/recurring.tsx (NewRecurringScheduleDialog is a web.05 stub, null while closed)"
+files,src/app/(dashboard)/invoices/rot-rut/page.tsx,done,apps/web/src/routes/_app/invoices/rot-rut.tsx (the archived file downloads through apiUrl; RotRutPayoutDialog and RotRutLinkVoucherDialog are web.05 stubs)
+files,src/app/(dashboard)/orders/loading.tsx,done,apps/web/src/routes/_app/orders/index.tsx (pendingComponent ListPageSkeleton)
+files,src/app/(dashboard)/orders/page.tsx,done,"apps/web/src/routes/_app/orders/index.tsx (the /webshop-orders routes are webshops.api.01's, stub row; the four components/orders dialogs are web.07 stubs)"
+files,src/app/(dashboard)/quotes/loading.tsx,done,"apps/web/src/routes/_app/quotes/index.tsx (pendingComponent InvoicesLoading, the invoice list's loading.tsx it re-exported)"
+files,src/app/(dashboard)/quotes/page.tsx,done,apps/web/src/routes/_app/quotes/index.tsx (InvoicesPage inside InvoiceListVariantProvider)
+files,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx (SalesOrderForm is a web.07 stub)
+files,src/lib/invoices/list-variant.tsx,done,apps/web/src/lib/invoices/list-variant.tsx (ported early by invoicing.web.02)
+tests,src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,done,cases 3/3 (test_list_reads.py TestListRowsQueryShape)
+pages,src/app/(dashboard)/invoices/page.tsx,done,apps/web/src/routes/_app/invoices/index.tsx
+pages,src/app/(dashboard)/invoices/recurring/page.tsx,done,apps/web/src/routes/_app/invoices/recurring.tsx
+pages,src/app/(dashboard)/invoices/rot-rut/page.tsx,done,apps/web/src/routes/_app/invoices/rot-rut.tsx
+pages,src/app/(dashboard)/orders/page.tsx,done,apps/web/src/routes/_app/orders/index.tsx
+pages,src/app/(dashboard)/quotes/page.tsx,done,apps/web/src/routes/_app/quotes/index.tsx
+pages,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx
+chunks,invoicing.web.02,done,"8/8 file rows and 6/6 page rows closed, ported at the pin b0b481b9d (DECISIONS invoicing.web.02); the one original test (invoice-list-query-shape.test.ts, row of invoicing.api.02) ported as cases 3/3 in test_list_reads.py, plus 9 more pytest cases for the 2 Fortknox-only list routes, 9 vitest cases in apps/web/src/routes/_app/-invoice-list-routes.test.tsx and 5 in apps/web/src/lib/invoices/list-reads.test.ts; list-variant.tsx (web.07) ported early; 8 same-module web stubs and 1 webshops route stub (stubs/invoicing.csv)"

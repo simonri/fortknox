@@ -1,10 +1,87 @@
 // Web copy of part of Accounted's src/lib/invoices/rot-rut-rules.ts (invoicing.api.12), copied verbatim for the
 // article form and the article page under EXECUTOR's web-copy rule (DECISIONS 2026-11-17 parties.web.01): the
-// UI label keys, the three work-type lists and the article housework helpers. The deduction math, the caps and the
-// invoice validation stay with the owner, who takes the copy over when its web side lands.
+// UI label keys, the three work-type lists and the article housework helpers; invoicing.web.02 adds the kind list,
+// its guard, the statutory labels and deductionKindsOf (the invoice list and the ROT/RUT overview read them). The
+// deduction math, the caps and the invoice validation stay with the owner, who takes the copy over when its web side
+// lands.
 import type { ArticleType, DeductionType } from "@/types";
 
 export type { DeductionType } from "@/types";
+
+/**
+ * Every kind an invoice line can carry: the runtime twin of DeductionType
+ * (Zod enums, pickers). Listed in the order the UI offers them.
+ */
+export const DEDUCTION_TYPES = [
+  "rot",
+  "rut",
+  "gron_teknik",
+] as const satisfies readonly DeductionType[];
+
+/**
+ * The kinds Skatteverkets husavdragstjänst handles (HUS, Begaran.xsd V6,
+ * e-tjänst "Rot och rut: företag"). Grön teknik is a separate skattereduktion
+ * with its own e-tjänst and its own file format (Begaran V1, TypAvBegaran
+ * GRON_TEKNIK), so every HUS-file surface takes this narrower type.
+ */
+export type HusDeductionType = Exclude<DeductionType, "gron_teknik">;
+export const HUS_DEDUCTION_TYPES = [
+  "rot",
+  "rut",
+] as const satisfies readonly HusDeductionType[];
+
+export function isDeductionType(value: unknown): value is DeductionType {
+  return (
+    typeof value === "string" &&
+    (DEDUCTION_TYPES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Statutory Swedish labels per kind: ledger text, blocker and warning
+ * messages, and Swedish-only surfaces. A Record, so adding a kind is a
+ * compile error until it is labelled here, instead of a binary
+ * `kind === 'rot' ? 'ROT' : 'RUT'` silently calling the new kind RUT.
+ * UI chrome translates through the `invoices` messages instead
+ * (DEDUCTION_TYPE_LABEL_KEYS).
+ */
+export const DEDUCTION_TYPE_LABELS: Record<
+  DeductionType,
+  {
+    /** Standalone name, at the start of a label: 'ROT', 'RUT', 'Grön teknik'. */
+    short: string;
+    /** Start of a 1513 line text: '<ledger> faktura 12'. */
+    ledger: string;
+    /** The same inside a sentence: 'Utbetalning <noun> från Skatteverket'. */
+    noun: string;
+    /** A refused share (reclaim voucher): '<refused> faktura 12'. */
+    refused: string;
+    /** Subject of the yearly-ceiling warning: '<capSubject> på denna faktura (...)'. */
+    capSubject: string;
+  }
+> = {
+  rot: {
+    short: "ROT",
+    ledger: "ROT-avdrag",
+    noun: "ROT-avdrag",
+    refused: "Nekat ROT-avdrag",
+    capSubject: "ROT-avdraget",
+  },
+  rut: {
+    short: "RUT",
+    ledger: "RUT-avdrag",
+    noun: "RUT-avdrag",
+    refused: "Nekat RUT-avdrag",
+    capSubject: "RUT-avdraget",
+  },
+  gron_teknik: {
+    short: "Grön teknik",
+    ledger: "Skattereduktion grön teknik",
+    noun: "skattereduktion grön teknik",
+    refused: "Nekad skattereduktion grön teknik",
+    capSubject: "Skattereduktionen för grön teknik",
+  },
+};
 
 /** Message keys (namespace `invoices`) for the kind's name in UI chrome. */
 export const DEDUCTION_TYPE_LABEL_KEYS: Record<
@@ -15,6 +92,20 @@ export const DEDUCTION_TYPE_LABEL_KEYS: Record<
   rut: "rot_rut_type_rut",
   gron_teknik: "rot_rut_type_gron_teknik",
 };
+
+/**
+ * The distinct deduction kinds among `items`, in DEDUCTION_TYPES order.
+ * Unknown values (legacy garbage the CHECK constraint never let through)
+ * are ignored.
+ */
+export function deductionKindsOf(
+  items: ReadonlyArray<{ deduction_type?: string | null }>,
+): DeductionType[] {
+  const present = new Set(
+    items.map((item) => item.deduction_type).filter(isDeductionType),
+  );
+  return DEDUCTION_TYPES.filter((kind) => present.has(kind));
+}
 
 /** Skatteverket work codes used by Husavdragstjänsten. Maps a free-text */
 /** "what the worker did" label to the official code. The code drives which */
