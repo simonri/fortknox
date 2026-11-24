@@ -3,7 +3,7 @@
 // Port of Accounted's src/app/(dashboard)/sales-orders/[id]/page.tsx (invoicing.web.03); sales-orders/loading.tsx is
 // the pendingComponent. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's
 // router is useAppRouter, next/link is the router's Link and next-intl is use-intl; the route param replaces Next's
-// `params` promise. RegisterDeliveryDialog and CreateInvoiceDialog are web.07 stubs that render nothing while closed.
+// `params` promise.
 //
 // The "Skapad från" row: Accounted read the source document with fetch(`/api/invoices/${sourceId}`), but that route
 // exported only DELETE and PATCH, so Next answered 405 and the row always read the proforma label, a quote included.

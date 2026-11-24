@@ -2,8 +2,7 @@
 
 // Port of Accounted's src/app/(dashboard)/sales-orders/[id]/edit/page.tsx (invoicing.web.02). Fortknox: the
 // fetch('/api/sales-orders/{id}') goes through apiFetch, next/navigation's router is useAppRouter, next/link is the
-// router's Link and next-intl is use-intl; the route param replaces Next's `params` promise. SalesOrderForm is a
-// web.07 stub.
+// router's Link and next-intl is use-intl; the route param replaces Next's `params` promise.
 
 import { PageHeader } from "@fortknox/ui/components/page-header";
 import { useToast } from "@fortknox/ui/hooks/use-toast";

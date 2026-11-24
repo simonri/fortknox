@@ -1,8 +1,7 @@
 "use client";
 
 // Port of Accounted's src/app/(dashboard)/sales-orders/new/page.tsx (invoicing.web.03). Fortknox: next/link is the
-// router's Link and next-intl is use-intl; sales-orders/loading.tsx is the pendingComponent. SalesOrderForm is a
-// web.07 stub.
+// router's Link and next-intl is use-intl; sales-orders/loading.tsx is the pendingComponent.
 
 import { PageHeader } from "@fortknox/ui/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";

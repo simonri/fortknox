@@ -2048,11 +2048,11 @@ src/components/onboarding/journey/__tests__/journey-layout.test.ts,test,web,84,o
 src/components/onboarding/journey/ink.tsx,component,web,15,onboarding,onboarding.web.04,todo,
 src/components/onboarding/journey/journey.css,component,web,364,onboarding,onboarding.web.04,todo,
 src/components/onboarding/onboarding-illustrations.ts,component,web,15,onboarding,onboarding.web.04,todo,
-src/components/orders/BulkOrderBookingDialog.tsx,component,web,518,invoicing,invoicing.web.07,todo,
-src/components/orders/CreateInvoiceFromOrderDialog.tsx,component,web,141,invoicing,invoicing.web.07,todo,
-src/components/orders/MarkOrderBookedDialog.tsx,component,web,254,invoicing,invoicing.web.07,todo,
-src/components/orders/OrderBookingDialog.tsx,component,web,214,invoicing,invoicing.web.07,todo,
-src/components/orders/PaymentMethodMappingForm.tsx,component,web,219,invoicing,invoicing.web.07,todo,
+src/components/orders/BulkOrderBookingDialog.tsx,component,web,518,invoicing,invoicing.web.07,done,"apps/web/src/components/orders/BulkOrderBookingDialog.tsx (ported at the pin b0b481b9d; guards and prefill on the web copy apps/web/src/lib/webshop-orders/booking-lines.ts of webshops' lib, DECISIONS invoicing.web.07; POST /webshop-orders/bulk-book is webshops', not ported yet; replaces the invoicing.web.02 stub)"
+src/components/orders/CreateInvoiceFromOrderDialog.tsx,component,web,141,invoicing,invoicing.web.07,done,"apps/web/src/components/orders/CreateInvoiceFromOrderDialog.tsx (ported at the pin b0b481b9d; POST /webshop-orders/{id}/create-invoice is webshops', not ported yet; replaces the invoicing.web.02 stub)"
+src/components/orders/MarkOrderBookedDialog.tsx,component,web,254,invoicing,invoicing.web.07,done,"apps/web/src/components/orders/MarkOrderBookedDialog.tsx (ported at the pin b0b481b9d; candidates from GET /bookkeeping/journal-entries; POST /webshop-orders/{id}/mark-booked is webshops', not ported yet; replaces the invoicing.web.02 stub)"
+src/components/orders/OrderBookingDialog.tsx,component,web,214,invoicing,invoicing.web.07,done,"apps/web/src/components/orders/OrderBookingDialog.tsx (ported at the pin b0b481b9d; prefill on the web copy lib/webshop-orders/booking-lines.ts; JournalEntryForm submits to /webshop-orders/{id}/book and the remember opt-in PUTs /webshop-orders/settings, both webshops', not ported yet; replaces the invoicing.web.02 stub)"
+src/components/orders/PaymentMethodMappingForm.tsx,component,web,219,invoicing,invoicing.web.07,done,"apps/web/src/components/orders/PaymentMethodMappingForm.tsx (ported at the pin b0b481b9d; no importer in Fortknox yet: the webshop extensions' settings pages are webshops'; its /webshop-orders reads and PUT are webshops', not ported yet)"
 src/components/parties/AccountChip.tsx,component,web,1,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
 src/components/parties/AccountNub.tsx,component,web,4,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountNub.tsx
 src/components/parties/BrandMark.tsx,component,web,46,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/BrandMark.tsx
@@ -2147,9 +2147,9 @@ src/components/salary/run/RunJournalPreview.tsx,component,web,139,salary,salary.
 src/components/salary/run/RunKpiCards.tsx,component,web,64,salary,salary.web.04,todo,
 src/components/salary/run/RunProgressBar.tsx,component,web,188,salary,salary.web.04,todo,
 src/components/salary/run/types.ts,component,web,29,salary,salary.web.04,todo,
-src/components/sales-orders/CreateInvoiceDialog.tsx,component,web,239,invoicing,invoicing.web.07,todo,
-src/components/sales-orders/RegisterDeliveryDialog.tsx,component,web,184,invoicing,invoicing.web.07,todo,
-src/components/sales-orders/SalesOrderForm.tsx,component,web,721,invoicing,invoicing.web.07,todo,
+src/components/sales-orders/CreateInvoiceDialog.tsx,component,web,239,invoicing,invoicing.web.07,done,apps/web/src/components/sales-orders/CreateInvoiceDialog.tsx (ported at the pin b0b481b9d; POST /sales-orders/{id}/create-invoice; replaces the invoicing.web.03 stub)
+src/components/sales-orders/RegisterDeliveryDialog.tsx,component,web,184,invoicing,invoicing.web.07,done,apps/web/src/components/sales-orders/RegisterDeliveryDialog.tsx (ported at the pin b0b481b9d; POST /sales-orders/{id}/deliver; replaces the invoicing.web.03 stub)
+src/components/sales-orders/SalesOrderForm.tsx,component,web,721,invoicing,invoicing.web.07,done,apps/web/src/components/sales-orders/SalesOrderForm.tsx (ported at the pin b0b481b9d; POST /sales-orders and PATCH /sales-orders/{id}; router.back() is router.history.back(); replaces the invoicing.web.02 stub)
 src/components/sales-orders/labels.ts,component,web,47,invoicing,invoicing.web.07,done,apps/web/src/components/sales-orders/labels.ts (ported early by invoicing.web.03)
 src/components/settings/AccountDangerZone.tsx,component,web,311,tenancy,tenancy.web.01,done,apps/web/src/components/settings/AccountDangerZone.tsx
 src/components/settings/AccountingFrameworkForm.tsx,component,web,217,tenancy,tenancy.web.01,done,apps/web/src/components/settings/AccountingFrameworkForm.tsx

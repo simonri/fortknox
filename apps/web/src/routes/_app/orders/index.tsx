@@ -4,7 +4,7 @@
 // pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api),
 // next/link is the router's Link, next/dynamic is lib/dynamic and next-intl is use-intl. The /webshop-orders routes are
 // the webshops module's and not ported yet, so the list answers 404 and the page shows its load-failed state until
-// they land; the four dialogs are web.07 stubs, rendered only when opened.
+// they land.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
