@@ -428,6 +428,8 @@ import type {
   GetInvoicePdfData,
   GetInvoicePdfErrors,
   GetInvoicePdfResponses,
+  GetInvoiceRegisterCoverageData,
+  GetInvoiceRegisterCoverageResponses,
   GetInvoiceRelatedDocumentsData,
   GetInvoiceRelatedDocumentsErrors,
   GetInvoiceRelatedDocumentsResponses,
@@ -567,6 +569,8 @@ import type {
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
+  ListInvoiceListRowsData,
+  ListInvoiceListRowsResponses,
   ListInvoicePaymentRowsData,
   ListInvoicePaymentRowsErrors,
   ListInvoicePaymentRowsResponses,
@@ -7487,6 +7491,45 @@ export const cancelInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Every invoice of the company for the invoice and quote lists
+ *
+ * `{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],
+ * deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).
+ */
+export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
+  options?: Options<ListInvoiceListRowsData, ThrowOnError>,
+): RequestResult<ListInvoiceListRowsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListInvoiceListRowsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/list-rows",
+    ...options,
+  });
+
+/**
+ * Where the invoice register starts covering the bookkeeping
+ *
+ * `{data: {covers_from, has_pre_register_invoices}}`; NO_INVOICE_REGISTER_COVERAGE when the lookup failed.
+ */
+export const getInvoiceRegisterCoverage = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetInvoiceRegisterCoverageData, ThrowOnError>,
+): RequestResult<GetInvoiceRegisterCoverageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInvoiceRegisterCoverageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/register-coverage",
     ...options,
   });
 

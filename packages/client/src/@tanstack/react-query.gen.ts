@@ -172,6 +172,7 @@ import {
   getInviteInfo,
   getInvoice,
   getInvoicePdf,
+  getInvoiceRegisterCoverage,
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
@@ -231,6 +232,7 @@ import {
   listEvents,
   listFiscalPeriods,
   listInvoiceDeliveries,
+  listInvoiceListRows,
   listInvoicePaymentRows,
   listInvoicePaymentVouchers,
   listInvoicePayoutItems,
@@ -669,6 +671,7 @@ import type {
   GetInvoiceError,
   GetInvoicePdfData,
   GetInvoicePdfError,
+  GetInvoiceRegisterCoverageData,
   GetInvoiceRelatedDocumentsData,
   GetInvoiceRelatedDocumentsError,
   GetInvoiceRotRutData,
@@ -751,6 +754,7 @@ import type {
   ListFiscalPeriodsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
+  ListInvoiceListRowsData,
   ListInvoicePaymentRowsData,
   ListInvoicePaymentRowsError,
   ListInvoicePaymentVouchersData,
@@ -10857,6 +10861,67 @@ export const cancelInvoiceMutation = (
   };
   return mutationOptions;
 };
+
+export const listInvoiceListRowsQueryKey = (
+  options?: Options<ListInvoiceListRowsData>,
+) => createQueryKey("listInvoiceListRows", options);
+
+/**
+ * Every invoice of the company for the invoice and quote lists
+ *
+ * `{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],
+ * deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).
+ */
+export const listInvoiceListRowsOptions = (
+  options?: Options<ListInvoiceListRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listInvoiceListRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoiceListRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoiceListRowsQueryKey(options),
+  });
+
+export const getInvoiceRegisterCoverageQueryKey = (
+  options?: Options<GetInvoiceRegisterCoverageData>,
+) => createQueryKey("getInvoiceRegisterCoverage", options);
+
+/**
+ * Where the invoice register starts covering the bookkeeping
+ *
+ * `{data: {covers_from, has_pre_register_invoices}}`; NO_INVOICE_REGISTER_COVERAGE when the lookup failed.
+ */
+export const getInvoiceRegisterCoverageOptions = (
+  options?: Options<GetInvoiceRegisterCoverageData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceRegisterCoverageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceRegisterCoverage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceRegisterCoverageQueryKey(options),
+  });
 
 /**
  * Mark an invoice as sent without emailing it

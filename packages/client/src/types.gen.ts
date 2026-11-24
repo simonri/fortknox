@@ -7804,6 +7804,34 @@ export type CancelInvoiceResponses = {
   200: unknown;
 };
 
+export type ListInvoiceListRowsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/list-rows";
+};
+
+export type ListInvoiceListRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInvoiceRegisterCoverageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/register-coverage";
+};
+
+export type GetInvoiceRegisterCoverageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkInvoiceSentData = {
   body?: never;
   path: {
