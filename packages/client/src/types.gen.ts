@@ -7861,6 +7861,20 @@ export type PreviewEditorVoucherResponses = {
   200: unknown;
 };
 
+export type ProposeInvoicePaymentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/payment-proposal";
+};
+
+export type ProposeInvoicePaymentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListInvoiceListRowsData = {
   body?: never;
   path?: never;

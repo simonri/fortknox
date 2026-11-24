@@ -309,6 +309,7 @@ import {
   previewNextInvoiceNumber,
   promote,
   promoteUndo,
+  proposeInvoicePayment,
   pruneAccounts,
   qvaliaWebhook,
   rattelseFlags,
@@ -863,6 +864,7 @@ import type {
   PreviewNextInvoiceNumberData,
   PromoteData,
   PromoteUndoData,
+  ProposeInvoicePaymentData,
   PruneAccountsData,
   QvaliaWebhookData,
   RattelseFlagsData,
@@ -10948,6 +10950,38 @@ export const previewEditorVoucherMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await previewEditorVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The verifikation rows the mark-paid dialog proposes for an invoice's payment
+ *
+ * `{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
+ * accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+ * answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
+ * caught that throw and toasted its sentence.
+ */
+export const proposeInvoicePaymentMutation = (
+  options?: Partial<Options<ProposeInvoicePaymentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ProposeInvoicePaymentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ProposeInvoicePaymentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await proposeInvoicePayment({
         ...options,
         ...fnOptions,
         throwOnError: true,

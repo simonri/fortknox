@@ -10,6 +10,9 @@ routes (no routes.csv rows), scoped to the active company as the RLS policies sc
                                            cancelled or credited, deduction_total > 0, ordered by id
   POST /invoices/editor/voucher-preview    proposeDraftSendLines (lib/invoices/editor/voucher-preview.ts) over the form's
                                            rows: `{data: FormLine[]}`
+  POST /invoices/payment-proposal          proposePaymentLines (lib/bookkeeping/propose-payment-lines.ts), the rows the
+                                           mark-paid dialog (PaymentBookingDialog, invoicing.web.05) pre-fills:
+                                           `{data: FormLine[]}`
 
 The prior-year ceiling sums stay in the browser, as the editor summed them; numerics are JSON numbers, as PostgREST
 carried them. A failed read answers 500 with the error (the editor reads it as no count or no prior context).
@@ -24,8 +27,11 @@ from sqlalchemy.exc import DBAPIError
 from starlette.requests import Request
 from starlette.responses import Response
 
+from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError
+from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.route_context import RouteContext, with_route_context
 from api.invoices.editor_voucher_preview import propose_draft_send_lines
@@ -53,6 +59,7 @@ _DEDUCTION_HISTORY_SQL = """
 """
 
 _VOUCHER_PREVIEW_KEYS = ("currency", "vatTreatment", "vatRegistered", "defaultVatRate", "items", "entityType")
+_PAYMENT_PROPOSAL_INVOICE_KEYS = ("total", "currency")
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -105,3 +112,34 @@ async def preview_editor_voucher(request: Request, ctx: RouteContext) -> Respons
   if not isinstance(body, dict) or any(key not in body for key in _VOUCHER_PREVIEW_KEYS) or not isinstance(body["items"], list):
     return _json({"error": "Ogiltig förfrågan"}, 400)
   return _json({"data": propose_draft_send_lines(body)})
+
+
+@router.post(
+  "/invoices/payment-proposal",
+  summary="The verifikation rows the mark-paid dialog proposes for an invoice's payment",
+  response_model=None,
+)
+@with_route_context("invoice.payment_proposal")
+async def propose_invoice_payment(request: Request, ctx: RouteContext) -> Response:
+  """`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
+  accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+  answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
+  caught that throw and toasted its sentence."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = None
+  invoice = body.get("invoice") if isinstance(body, dict) else None
+  if (
+    not isinstance(body, dict)
+    or not isinstance(invoice, dict)
+    or any(key not in invoice for key in _PAYMENT_PROPOSAL_INVOICE_KEYS)
+    or body.get("accountingMethod") not in ("accrual", "cash")
+    or not isinstance(body.get("entityType"), str)
+  ):
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+  try:
+    lines = propose_payment_lines(body)
+  except InvoiceFxRateMissingError as e:
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return _json({"data": lines})

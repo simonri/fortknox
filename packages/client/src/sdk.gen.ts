@@ -751,6 +751,8 @@ import type {
   PromoteResponses,
   PromoteUndoData,
   PromoteUndoResponses,
+  ProposeInvoicePaymentData,
+  ProposeInvoicePaymentResponses,
   PruneAccountsData,
   PruneAccountsResponses,
   QvaliaWebhookData,
@@ -7559,6 +7561,27 @@ export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/editor/voucher-preview",
+    ...options,
+  });
+
+/**
+ * The verifikation rows the mark-paid dialog proposes for an invoice's payment
+ *
+ * `{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
+ * accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+ * answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
+ * caught that throw and toasted its sentence.
+ */
+export const proposeInvoicePayment = <ThrowOnError extends boolean = false>(
+  options?: Options<ProposeInvoicePaymentData, ThrowOnError>,
+): RequestResult<ProposeInvoicePaymentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ProposeInvoicePaymentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/payment-proposal",
     ...options,
   });
 

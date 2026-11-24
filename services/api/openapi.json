@@ -12326,6 +12326,31 @@
         ]
       }
     },
+    "/invoices/payment-proposal": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikation rows the mark-paid dialog proposes for an invoice's payment",
+        "description": "`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,\naccountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields\nanswers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init\ncaught that throw and toasted its sentence.",
+        "operationId": "propose_invoice_payment",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/list-rows": {
       "get": {
         "tags": [

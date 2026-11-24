@@ -35,8 +35,13 @@ vi.mock("@/lib/navigation/use-search-params", () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => `/invoices/${INVOICE_ID}`,
 }));
+// The detail page mounts the (closed) mark-paid dialog, ported by invoicing.web.05, which reads the chart and the
+// cash accounts.
+const EMPTY_LIST = vi.hoisted((): never[] => []);
 vi.mock("@/lib/reference-data/hooks", () => ({
   useCompanySettings: () => ({ settings: null }),
+  useAccounts: () => ({ accounts: EMPTY_LIST, isLoading: false, error: null }),
+  useCashAccounts: () => ({ cashAccounts: EMPTY_LIST, isLoading: false }),
 }));
 vi.mock("@/components/common/DetailPager", () => ({ DetailPager: () => null }));
 vi.mock("@/components/auth/HrefLink", () => ({

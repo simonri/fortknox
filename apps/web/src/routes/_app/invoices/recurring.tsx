@@ -2,8 +2,7 @@
 
 // Port of Accounted's src/app/(dashboard)/invoices/recurring/page.tsx (invoicing.web.02). Fortknox: fetch('/api/...')
 // goes through apiFetch (the API path minus /api), next/navigation's router and search params are useAppRouter and
-// lib/navigation/use-search-params, next-intl is use-intl. NewRecurringScheduleDialog is a web.05 stub that renders
-// nothing while closed.
+// lib/navigation/use-search-params, next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";

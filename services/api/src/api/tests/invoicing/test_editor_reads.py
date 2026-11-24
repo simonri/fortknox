@@ -51,6 +51,7 @@ async def _deduction_invoice(session: AsyncSession, company: UUID, user: User, c
     ("GET", "/invoices/count"),
     ("GET", "/invoices/deduction-history?customer_id=33333333-3333-4333-8333-333333333333"),
     ("POST", "/invoices/editor/voucher-preview"),
+    ("POST", "/invoices/payment-proposal"),
   ],
 )
 async def test_every_route_answers_401_without_a_signed_in_user(app: FastAPI, company: UUID, method: str, path: str) -> None:
@@ -147,3 +148,64 @@ class TestEditorVoucherPreview:
   async def test_a_body_without_the_input_answers_400(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post("/invoices/editor/voucher-preview", json={"currency": "SEK"})).status_code == 400
     assert (await client.post("/invoices/editor/voucher-preview", content=b"not json")).status_code == 400
+
+
+class TestPaymentProposal:
+  _INVOICE: dict[str, Any] = {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "invoice_number": "F-7",
+    "customer_name": "Kund AB",
+    "total": 1250,
+    "total_sek": None,
+    "subtotal": 1000,
+    "subtotal_sek": None,
+    "vat_amount": 250,
+    "vat_amount_sek": None,
+    "currency": "SEK",
+    "exchange_rate": None,
+    "vat_treatment": "standard_25",
+    "delivery_country": None,
+    "items": [{"line_type": "product", "description": "Arbete", "quantity": 2, "unit_price": 500, "vat_rate": 25, "line_total": 1000, "vat_amount": 250}],
+    "default_dimensions": None,
+    "ore_rounding": None,
+    "deduction_total": 0,
+    "deduction_reclaimed_total": 0,
+    "paid_amount": 0,
+    "remaining_amount": None,
+  }
+
+  def _body(self, **overrides: Any) -> dict[str, Any]:
+    return {"invoice": self._INVOICE, "accountingMethod": "accrual", "entityType": "aktiebolag", "companyOreRounding": True, **overrides}
+
+  async def test_accrual_clears_the_receivable_to_the_chosen_bank_account(self, client: httpx.AsyncClient, company: UUID) -> None:
+    response = await client.post("/invoices/payment-proposal", json=self._body(paymentAccount="1940"))
+    assert response.status_code == 200
+    assert response.json() == {
+      "data": [
+        {"account_number": "1940", "debit_amount": "1250", "credit_amount": "", "line_description": "Betalning faktura F-7"},
+        {"account_number": "1510", "debit_amount": "", "credit_amount": "1250", "line_description": "Betalning faktura F-7"},
+      ]
+    }
+
+  async def test_cash_proposes_the_kontantmetoden_entry_proposePaymentLines_proposed(self, client: httpx.AsyncClient, company: UUID) -> None:
+    body = self._body(accountingMethod="cash")
+    response = await client.post("/invoices/payment-proposal", json=body)
+    assert response.status_code == 200
+    lines = response.json()["data"]
+    assert lines == editor_reads.propose_payment_lines(body)
+    assert lines[0]["account_number"] == "1930"
+    assert sum(float(line["debit_amount"] or 0) for line in lines) == sum(float(line["credit_amount"] or 0) for line in lines) == 1250
+    assert "1510" not in {line["account_number"] for line in lines}
+
+  async def test_a_foreign_invoice_without_a_rate_answers_the_fx_missing_envelope(self, client: httpx.AsyncClient, company: UUID) -> None:
+    invoice = {**self._INVOICE, "currency": "EUR", "deduction_total": 300}
+    response = await client.post("/invoices/payment-proposal", json=self._body(invoice=invoice))
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVOICE_FX_RATE_MISSING"
+    assert response.json()["error"]["message"].startswith("Fakturan är i utländsk valuta men saknar växelkurs.")
+
+  async def test_a_body_without_the_input_answers_400(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.post("/invoices/payment-proposal", json={"invoice": self._INVOICE})).status_code == 400
+    assert (await client.post("/invoices/payment-proposal", json=self._body(accountingMethod="kassa"))).status_code == 400
+    assert (await client.post("/invoices/payment-proposal", json=self._body(invoice={"total": 1}))).status_code == 400
+    assert (await client.post("/invoices/payment-proposal", content=b"not json")).status_code == 400

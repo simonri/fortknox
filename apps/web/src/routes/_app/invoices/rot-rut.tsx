@@ -3,8 +3,7 @@
 // Port of Accounted's src/app/(dashboard)/invoices/rot-rut/page.tsx (invoicing.web.02). Fortknox: fetch('/api/...')
 // goes through apiFetch (the API path minus /api) and the archived file's download through apiUrl, next/navigation's
 // router and search params are useAppRouter and lib/navigation/use-search-params, next/link is the router's Link,
-// next/dynamic is lib/dynamic and next-intl is use-intl. RotRutPayoutDialog and RotRutLinkVoucherDialog are web.05
-// stubs, rendered only when opened.
+// next/dynamic is lib/dynamic and next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
