@@ -26,10 +26,12 @@ from api.tests.fixtures.pg import (
   insert_company_member,
   insert_document,
   insert_draft_journal_entry,
+  insert_lines,
   insert_posted_bank_journal_entry,
   insert_posted_journal_entry,
   insert_transaction,
   insert_user,
+  post,
   refused,
   scalar,
   seed_company,
@@ -1180,8 +1182,9 @@ class TestReplacedFunctions:
   async def test_a_disposed_asset_keeps_its_depreciation_start(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     asset = await self.asset(session, s, disposed=True)
-    async with refused(session):
+    async with refused(session, "Cannot modify financial or disposal attributes of a disposed asset"):
       await run(session, "UPDATE assets SET depreciation_start_date = '2026-02-01' WHERE id = :a", a=asset)
+    await run(session, "UPDATE assets SET name = 'Såld maskin' WHERE id = :a", a=asset)
 
 
 class TestPortedDeltas:
@@ -1238,3 +1241,259 @@ class TestPortedDeltas:
     )
     claimed = await queue.claim_invoice_completion_work(session, uuid4(), others)
     assert claimed is not None and claimed["company_id"] == company_id and claimed["idle_until"] is None and claimed["idle_since"] is None
+
+
+async def insert_correction(session: AsyncSession, s: Seeded, corrects: UUID, voucher_number: int, lines: tuple[Line, ...]) -> UUID:
+  """A posted verifikat whose correction_of_id names `corrects` (the third step of a storno-and-correct)."""
+  entry = await insert_draft_journal_entry(session, s, voucher_number=voucher_number, source_type="manual")
+  await run(session, "UPDATE journal_entries SET correction_of_id = :o WHERE id = :e", o=corrects, e=entry)
+  await insert_lines(session, entry, lines)
+  await post(session, entry)
+  return entry
+
+
+async def reverse(session: AsyncSession, s: Seeded, entry: UUID, voucher_number: int, lines: tuple[Line, ...]) -> None:
+  storno = await insert_posted_journal_entry(session, s, voucher_number=voucher_number, source_type="storno", reverses_id=entry, lines=lines)
+  await run(session, "UPDATE journal_entries SET status = 'reversed', reversed_by_id = :s WHERE id = :e", s=storno, e=entry)
+
+
+STORNO_OUT = (Line("1930", debit_amount=100), Line("5410", credit_amount=100))
+
+
+class TestStandingCorrection:
+  async def test_a_reversed_bank_booking_anchors_on_its_standing_correction(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    tx = await insert_transaction(session, s.company_id, s.user_id)
+    booked = await insert_posted_journal_entry(session, s, voucher_number=1, lines=PAID_OUT)
+    await run(session, "UPDATE transactions SET journal_entry_id = :e WHERE id = :t", e=booked, t=tx)
+    anchors = "SELECT journal_entry_id, via FROM bank_row_anchors WHERE company_id = :c AND transaction_id = :t"
+    assert [tuple(r) for r in await session.execute(text(anchors), {"c": s.company_id, "t": tx})] == [(booked, "pointer")]
+
+    await reverse(session, s, booked, 2, STORNO_OUT)
+    assert await scalar(session, "SELECT public.standing_correction(:e)", e=booked) is None
+    assert (await session.execute(text(anchors), {"c": s.company_id, "t": tx})).all() == []
+    first = await insert_correction(session, s, booked, 3, PAID_OUT)
+    assert await scalar(session, "SELECT public.standing_correction(:e)", e=booked) == first
+    assert [tuple(r) for r in await session.execute(text(anchors), {"c": s.company_id, "t": tx})] == [(first, "pointer")]
+
+    await reverse(session, s, first, 4, STORNO_OUT)
+    second = await insert_correction(session, s, first, 5, PAID_OUT)
+    assert await scalar(session, "SELECT public.standing_correction(:e)", e=booked) == second
+
+  async def test_a_correction_off_the_bank_accounts_is_not_standing(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    booked = await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("5410", debit_amount=100), Line("2440", credit_amount=100)))
+    await reverse(session, s, booked, 2, (Line("2440", debit_amount=100), Line("5410", credit_amount=100)))
+    await insert_correction(session, s, booked, 3, (Line("5420", debit_amount=100), Line("2440", credit_amount=100)))
+    assert await scalar(session, "SELECT public.standing_correction(:e)", e=booked) is None
+    card = await insert_card_account(session, s)
+    ledger = await scalar(session, "SELECT ledger_account FROM cash_accounts WHERE id = :a", a=card)
+    other = await insert_posted_journal_entry(session, s, voucher_number=4, lines=(Line("5410", debit_amount=100), Line("2440", credit_amount=100)))
+    await reverse(session, s, other, 5, (Line("2440", debit_amount=100), Line("5410", credit_amount=100)))
+    on_card = await insert_correction(session, s, other, 6, (Line("5410", debit_amount=100), Line(ledger, credit_amount=100)))
+    assert await scalar(session, "SELECT public.standing_correction(:e)", e=other) == on_card
+
+
+async def insert_employee(session: AsyncSession, s: Seeded) -> UUID:
+  return await scalar(
+    session,
+    """
+    INSERT INTO employees (user_id, company_id, first_name, last_name, personnummer, personnummer_last4, employment_start, monthly_salary, tax_table_number)
+    VALUES (:u, :c, 'Test', 'Person', '199001011234', '1234', '2026-01-01', 30000, 32) RETURNING id
+    """,
+    u=s.user_id,
+    c=s.company_id,
+  )
+
+
+class TestAuditTriggers:
+  async def rows(self, session: AsyncSession, table: str, record: UUID) -> list[tuple]:
+    rows = await session.execute(
+      text(
+        "SELECT action, description, new_state, old_state, actor_type, actor_label, user_id FROM audit_log "
+        + "WHERE table_name = :t AND record_id = :r AND description NOT LIKE '%record' ORDER BY created_at, xmin::text::bigint"
+      ),
+      {"t": table, "r": record},
+    )
+    return [tuple(r) for r in rows]
+
+  async def test_the_employee_pay_basis_is_audited_and_nothing_else(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await attach(session, "employees", "audit_employees_pay_basis")
+    async with session.begin_nested():
+      employee = await insert_employee(session, s)
+    created = await self.rows(session, "employees", employee)
+    assert [(r[0], r[1]) for r in created] == [("INSERT", "Created employee pay basis")]
+    assert created[0][2]["monthly_salary"] == 30000 and created[0][2]["first_name"] == "Test"
+    assert "personnummer" not in created[0][2] and created[0][3] is None
+    async with session.begin_nested():
+      await run(session, "UPDATE employees SET first_name = 'Testa', email = 'a@example.com' WHERE id = :e", e=employee)
+    assert len(await self.rows(session, "employees", employee)) == 1
+    async with session.begin_nested():
+      await run(session, "SELECT set_config('app.actor_type', 'api_key', true), set_config('app.actor_label', 'Lönenyckel', true)")
+      await run(session, "UPDATE employees SET monthly_salary = 32000 WHERE id = :e", e=employee)
+    updated = (await self.rows(session, "employees", employee))[-1]
+    assert (updated[0], updated[1], updated[3]["monthly_salary"], updated[2]["monthly_salary"], updated[4], updated[5], updated[6]) == (
+      "UPDATE",
+      "Updated employee pay basis",
+      30000,
+      32000,
+      "api_key",
+      "Lönenyckel",
+      s.user_id,
+    )
+    await run(session, "SELECT set_config('gnubok.sandbox_cleanup', 'true', true)")
+    await run(session, "UPDATE employees SET monthly_salary = 33000 WHERE id = :e", e=employee)
+    assert len(await self.rows(session, "employees", employee)) == 2
+
+  async def test_a_service_account_is_audited_when_created_and_revoked(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await attach(session, "service_accounts", "audit_service_accounts")
+    async with session.begin_nested():
+      account = await scalar(
+        session,
+        "INSERT INTO service_accounts (company_id, name, sponsor_user_id, created_by) VALUES (:c, 'Lönerobot', :u, :u) RETURNING id",
+        c=s.company_id,
+        u=s.user_id,
+      )
+    revoker = await insert_user(session)
+    async with session.begin_nested():
+      await run(session, "UPDATE service_accounts SET revoked_at = now(), revoked_by = :r WHERE id = :a", r=revoker, a=account)
+    rows = await self.rows(session, "service_accounts", account)
+    assert [(r[0], r[1], r[6], r[3] is None) for r in rows] == [
+      ("INSERT", 'Created service account "Lönerobot"', s.user_id, True),
+      ("UPDATE", 'Revoked service account "Lönerobot"', revoker, False),
+    ]
+
+
+class TestCounterpartySetoffs:
+  async def setoff(self, session: AsyncSession, s: Seeded) -> UUID:
+    customer = await insert_customer(session, s)
+    invoice = await insert_invoice(session, s, customer)
+    supplier = await scalar(
+      session,
+      "INSERT INTO suppliers (user_id, company_id, name, supplier_type, country) VALUES (:u, :c, 'Kund och leverantör AB', 'swedish_business', 'SE') RETURNING id",
+      u=s.user_id,
+      c=s.company_id,
+    )
+    supplier_invoice = await scalar(
+      session,
+      "INSERT INTO supplier_invoices (user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, "
+      + "subtotal, vat_amount, total, paid_amount, remaining_amount) "
+      + "VALUES (:u, :c, :s, 1, 'LF-1', '2026-06-01', '2026-07-01', 'approved', 'SEK', 1000, 0, 1000, 0, 1000) RETURNING id",
+      u=s.user_id,
+      c=s.company_id,
+      s=supplier,
+    )
+    entry = await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("2440", debit_amount=400), Line("1510", credit_amount=400)))
+    payment = await insert_payment(session, s, invoice, source="setoff")
+    supplier_payment = await scalar(
+      session,
+      "INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency) VALUES (:u, :c, :i, '2026-06-10', 400, 'SEK') RETURNING id",
+      u=s.user_id,
+      c=s.company_id,
+      i=supplier_invoice,
+    )
+    return await scalar(
+      session,
+      """
+      INSERT INTO counterparty_setoffs (id, company_id, user_id, party_id, invoice_id, supplier_invoice_id, amount, setoff_date, journal_entry_id,
+                                        invoice_payment_id, supplier_invoice_payment_id)
+      VALUES (gen_random_uuid(), :c, :u, :p, :i, :si, 400, '2026-06-10', :e, :ip, :sp) RETURNING id
+      """,
+      c=s.company_id,
+      u=s.user_id,
+      p=await insert_party(session, s, "Kund och leverantör AB"),
+      i=invoice,
+      si=supplier_invoice,
+      e=entry,
+      ip=payment,
+      sp=supplier_payment,
+    )
+
+  async def test_a_setoff_only_goes_from_booked_to_reversed(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    setoff = await self.setoff(session, s)
+    await attach(session, "counterparty_setoffs", "counterparty_setoffs_guard")
+    async with refused(session, "SETOFF_DELETE_BLOCKED"):
+      await run(session, "DELETE FROM counterparty_setoffs WHERE id = :x", x=setoff)
+    async with refused(session, "SETOFF_IMMUTABLE"):
+      await run(session, "UPDATE counterparty_setoffs SET amount = 300 WHERE id = :x", x=setoff)
+    storno = await insert_posted_journal_entry(
+      session, s, voucher_number=2, source_type="storno", lines=(Line("1510", debit_amount=400), Line("2440", credit_amount=400))
+    )
+    async with refused(session, "SETOFF_IMMUTABLE"):
+      await run(
+        session,
+        "UPDATE counterparty_setoffs SET status = 'reversed', reversed_at = now(), reversal_journal_entry_id = :r, note = 'x' WHERE id = :x",
+        r=storno,
+        x=setoff,
+      )
+    async with refused(session, "SETOFF_IMMUTABLE"):
+      await run(
+        session,
+        "UPDATE counterparty_setoffs SET status = 'reversed', reversed_at = now(), reversal_journal_entry_id = :r, amount = 300 WHERE id = :x",
+        r=storno,
+        x=setoff,
+      )
+    await run(
+      session, "UPDATE counterparty_setoffs SET status = 'reversed', reversed_at = now(), reversal_journal_entry_id = :r WHERE id = :x", r=storno, x=setoff
+    )
+    async with refused(session, "SETOFF_IMMUTABLE"):
+      await run(session, "UPDATE counterparty_setoffs SET reversed_at = now() + interval '1 day' WHERE id = :x", x=setoff)
+
+
+class TestSandboxTeardown:
+  async def test_the_teardown_removes_the_collections_trail_and_the_documents(self, session: AsyncSession) -> None:
+    c = await collections(session)
+    await run(
+      session,
+      "INSERT INTO company_settings (company_id, user_id, entity_type, is_sandbox) VALUES (:c, :u, 'aktiebolag', true)",
+      c=c.s.company_id,
+      u=c.s.user_id,
+    )
+    await attach(session, "collection_case_events", "collection_case_event_company_guard", "collection_case_events_immutable")
+    await attach(session, "collection_connection_events", "collection_connection_events_immutable")
+    await attach(session, "invoice_payments", "collection_forward_payment_inserted", "collection_forward_payment_deleted", "block_delete_collected_payment")
+    await run(
+      session,
+      "INSERT INTO collection_case_events (company_id, case_id, occurred_at, kind, label) VALUES (:c, :k, now(), 'note', 'Brev')",
+      c=c.s.company_id,
+      k=c.case_id,
+    )
+    await run(
+      session, "INSERT INTO collection_connection_events (company_id, connection_id, to_state) VALUES (:c, :n, 'active')", c=c.s.company_id, n=c.connection_id
+    )
+    await run(
+      session,
+      "INSERT INTO collection_collected_payments (company_id, case_id, invoice_id, provider_payment_ref, paid_at, capital_paid) VALUES (:c, :k, :i, 'p-1', '2026-06-20', 100)",
+      c=c.s.company_id,
+      k=c.case_id,
+      i=c.invoice_id,
+    )
+    await run(
+      session,
+      "INSERT INTO collection_settlements (company_id, connection_id, provider_settlement_ref, payment_date, amount, currency, provider_status_ok) VALUES (:c, :n, 's-1', '2026-06-30', 100, 'SEK', true)",
+      c=c.s.company_id,
+      n=c.connection_id,
+    )
+    await insert_payment(session, c.s, c.invoice_id)
+    await insert_payment(session, c.s, c.invoice_id, source="collections", amount=100)
+    document = await insert_document(session, c.s, None)
+
+    assert await scalar(session, "SELECT public.cleanup_sandbox_user(:u)", u=c.s.user_id) is not None
+    for table in (
+      "collection_cases",
+      "collection_case_events",
+      "collection_connections",
+      "collection_connection_events",
+      "collection_collected_payments",
+      "collection_settlements",
+      "collection_payment_forwards",
+      "invoice_payments",
+      "invoices",
+      "companies",
+    ):
+      column = "id" if table == "companies" else "company_id"
+      assert await scalar(session, f"SELECT count(*) FROM {table} WHERE {column} = :c", c=c.s.company_id) == 0, table
+    assert await scalar(session, "SELECT count(*) FROM document_attachments WHERE id = :d", d=document) == 0
