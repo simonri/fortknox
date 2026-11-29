@@ -28,6 +28,7 @@ from api.models.user import User
 from api.supplier_invoices.inbox_extension import invoice_inbox_extension
 from api.supplier_invoices.router import router as supplier_invoices_router
 from api.tests.fixtures.pg import seed_company
+from api.tests.purchasing.inbox_harness import invoice_inbox_registered  # noqa: F401  (fixture)
 from api.tests.tenancy.conftest import make_company
 from fastapi.routing import APIRoute
 from sqlalchemy import text
@@ -217,6 +218,7 @@ _NOT_WRITE_GATED = {
 }
 
 
+@pytest.mark.usefixtures("invoice_inbox_registered")
 @pytest.mark.parametrize(("method", "path"), WRITE_ROUTES, ids=lambda v: v)
 async def test_every_write_route_answers_403_to_a_viewer(client: httpx.AsyncClient, session: AsyncSession, user: User, method: str, path: str) -> None:
   company = await make_company(session, user, role="viewer")

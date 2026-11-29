@@ -20,14 +20,14 @@ from api.settings import settings
 from api.supplier_invoices import resend_inbound
 from api.tests.banking.conftest import insert_inbox_item, replica
 from api.tests.purchasing.conftest import fetch_row
-from api.tests.purchasing.inbox_harness import Quota, body_of, make_ctx, make_request, quota, route
+from api.tests.purchasing.inbox_harness import Quota, body_of, invoice_inbox_registered, make_ctx, make_request, quota, route
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-__all__ = ["quota"]
+__all__ = ["invoice_inbox_registered", "quota"]
 
 KEY = b"fortknox-test-signing-key-32byte"
 SECRET = "whsec_" + base64.b64encode(KEY).decode()
@@ -76,6 +76,7 @@ class TestSvixVerification:
       resend_inbound.verify_inbound_webhook(self.BODY, sign(self.BODY))
 
 
+@pytest.mark.usefixtures("invoice_inbox_registered")
 class TestThroughTheDispatcher:
   async def test_get_items_answers_200_with_the_company_items(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

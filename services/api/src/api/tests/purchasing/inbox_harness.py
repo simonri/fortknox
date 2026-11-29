@@ -5,12 +5,14 @@ them (the `_id` path param in the query string, as the dispatcher passes it), an
 
 import dataclasses
 import json
+from collections.abc import Iterator
 from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
 
 import pytest
 from api.integrations.context_factory import create_extension_context
+from api.integrations.registry import extension_registry
 from api.integrations.types import ExtensionContext
 from api.rate_limit import inbox as inbox_rate_limit
 from api.rate_limit.inbox import InboxLimitResult
@@ -20,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import Response
 
-__all__ = ["Quota", "RecordingEmit", "RecordingLog", "body_of", "make_ctx", "make_request", "route"]
+__all__ = ["Quota", "RecordingEmit", "RecordingLog", "body_of", "invoice_inbox_registered", "make_ctx", "make_request", "route"]
 
 
 def make_ctx(session: AsyncSession, company: UUID | str, user_id: UUID | str) -> tuple[ExtensionContext, RecordingLog, RecordingEmit]:
@@ -115,3 +117,17 @@ class Quota:
 @pytest.fixture
 def quota(monkeypatch: pytest.MonkeyPatch) -> Quota:
   return Quota(monkeypatch)
+
+
+@pytest.fixture
+def invoice_inbox_registered() -> Iterator[None]:
+  """invoice-inbox in the extension registry for cases that go through the /extensions/ext dispatcher: the core-only
+  run (FORTKNOX_INTEGRATIONS_ENABLED empty) does not load it."""
+  if extension_registry.get(invoice_inbox_extension.id) is not None:
+    yield
+    return
+  extension_registry.register(invoice_inbox_extension)
+  try:
+    yield
+  finally:
+    extension_registry.unregister(invoice_inbox_extension.id)
