@@ -21,6 +21,7 @@ In-process event bus (CoreEvent union) + Dramatiq fan-out for async handlers, ev
 | events.tests.01 | tests | 4 | 1240 | `tests/pg/event-outbox-async.pg.test.ts` .. `tests/pg/webhook-event-types.pg.test.ts` |
 | events.delta.01 | delta | 19 | 3443 | `src/app/api/events/__tests__/route.test.ts` .. `src/lib/events/handlers/event-log-handler.ts` |
 | events.delta.02 | delta | 15 | 1850 | `src/lib/events/types.ts` .. `src/lib/webhooks/verification.ts` |
+| events.delta.03 | delta | 25 | 0 | `/api/bank/open-payments/switch-reminders/cron` .. `SELECT public.delete_expired_rattelse_actor_names()` |
 
 ## DB objects by disposition
 

@@ -29,6 +29,7 @@ Auth0 login (replaces Supabase auth), MFA step-up policy, BankID identity links,
 | auth.delta.02 | delta | 38 | 3474 | `src/app/api/settings/api-keys/[id]/__tests__/route.test.ts` .. `src/lib/auth/login-method.ts` |
 | auth.delta.03 | delta | 30 | 3358 | `src/lib/auth/oauth-allowlist.ts` .. `function:finish_bank_session_revocation` |
 | auth.delta.04 | delta | 9 | 176 | `function:validate_and_increment_api_key` .. `policy:user_preferences.user_preferences_update` |
+| auth.delta.05 | delta | 2 | 0 | `src/app/api/v1/api-key/route.ts` .. `src/app/api/v1/byra/tasks/route.ts` |
 
 ## DB objects by disposition
 

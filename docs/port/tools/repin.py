@@ -354,6 +354,11 @@ def repin(change: dict, pin: dict, prev: dict, rows: dict, editor: Overlay, in_d
         mark(table, k, module, "delta", _prefix(f"delta {span}: schedule {old['schedule']} -> {head_rows[k]['schedule']}", notes))
         track(table, k, module, "modified", 0, 0)
 
+  # Registries that list every row of a table and are already done: the cron table (PLAN 4.5, events) gives each cron
+  # an actor or a placeholder on its schedule, and auth's MFA gate names the public /api/v1 segments.
+  for row in registry_delta(prev, rows):
+    track(*row)
+
   # DB objects: definition hashes of the two replays.
   base_cat, head_cat = _catalog(base_schema), _catalog(head_schema)
   base_sql, head_sql = _dump_sections(base_schema_sql), _dump_sections(head_schema / "accounted_public_schema.sql")
@@ -408,6 +413,24 @@ def repin(change: dict, pin: dict, prev: dict, rows: dict, editor: Overlay, in_d
   write_delta(Path(editor.folder).parent / "delta.csv", ordered)
   editor.save()
   _mark_pin(pin)
+
+
+def registry_delta(prev: dict, rows: dict) -> list[tuple]:
+  """(table, key, module, change, added, removed) rows for the done registries a new pin makes stale: a cron new
+  upstream or a todo cron whose schedule changed (its events placeholder), and a route of a public /api/v1 segment
+  new upstream (auth's ACCOUNTED_PUBLIC_V1_SEGMENTS)."""
+  out = []
+  for r in rows["crons"]:
+    old = prev["crons"].get(r["path"])
+    if old is None:
+      out.append(("crons", r["path"], "events", "new", 0, 0))
+    elif old["schedule"] != r["schedule"] and (old.get("status") or "todo") == "todo":
+      out.append(("crons", r["path"], "events", "modified", 0, 0))
+  segments = {r["url"].split("/")[3] for r in prev["routes"].values() if r.get("public_v1") == "yes"}
+  for r in rows["routes"]:
+    if r.get("public_v1") == "yes" and r["url"].split("/")[3] not in segments and r["file"] not in prev["routes"]:
+      out.append(("routes", r["file"], "auth", "new", 0, 0))
+  return out
 
 
 def _cut(rows: list[dict], module: str, layer: str) -> list[dict]:
