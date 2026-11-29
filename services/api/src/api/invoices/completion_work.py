@@ -104,11 +104,19 @@ async def claim_invoice_completion_work(session: AsyncSession, worker_id: Any, e
               AND (q.lease_until IS NULL OR q.lease_until < clock_timestamp())
               AND EXISTS (SELECT 1 FROM provider_consents c JOIN provider_consent_tokens t ON t.consent_id = c.id
                 WHERE c.company_id = q.company_id AND {_LIVE_TOKEN})
-              AND EXISTS (SELECT 1 FROM invoices i LEFT JOIN invoice_completion_entries e
+              -- An idle company (enqueue found no candidate) is asked only about the invoices created since it went
+              -- idle; CASE keeps the full anti-join from running for it.
+              AND CASE WHEN q.idle_until > clock_timestamp() THEN EXISTS (SELECT 1 FROM invoices i LEFT JOIN invoice_completion_entries e
                 ON e.company_id = i.company_id AND e.invoice_id = i.id
-                WHERE i.company_id = q.company_id AND i.document_type = 'invoice' AND i.status <> 'draft'
+                WHERE i.company_id = q.company_id AND i.created_at >= q.idle_since
+                  AND i.document_type = 'invoice' AND (i.status <> 'draft' OR i.total <> 0)
                   AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id)
                   AND (e.next_attempt_at IS NULL OR e.next_attempt_at <= clock_timestamp()))
+              ELSE EXISTS (SELECT 1 FROM invoices i LEFT JOIN invoice_completion_entries e
+                ON e.company_id = i.company_id AND e.invoice_id = i.id
+                WHERE i.company_id = q.company_id AND i.document_type = 'invoice' AND (i.status <> 'draft' OR i.total <> 0)
+                  AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id)
+                  AND (e.next_attempt_at IS NULL OR e.next_attempt_at <= clock_timestamp())) END
             ORDER BY q.next_attempt_at, q.updated_at, q.company_id LIMIT 1 FOR UPDATE OF q SKIP LOCKED
           """),
           {"exclude": exclude_ids},
@@ -140,7 +148,7 @@ async def claim_invoice_completion_work(session: AsyncSession, worker_id: Any, e
     changed = w["provider"] != consent["provider"] or w["account_key"] != consent["account_key"]
     restart = changed or bool(w["scan_stale"])
     if changed:
-      await session.execute(text("UPDATE invoice_completion_entries SET next_attempt_at = now() WHERE company_id = :c"), {"c": w["company_id"]})
+      await session.execute(text("UPDATE invoice_completion_entries SET next_attempt_at = now(), attempts = 0 WHERE company_id = :c"), {"c": w["company_id"]})
     claimed = (
       (
         await session.execute(
@@ -150,7 +158,7 @@ async def claim_invoice_completion_work(session: AsyncSession, worker_id: Any, e
               next_page = CASE WHEN :restart THEN 1 ELSE next_page END,
               part = CASE WHEN :restart THEN 'invoices' ELSE part END,
               scanned_at = CASE WHEN :restart THEN NULL ELSE scanned_at END,
-              block_reason = NULL, blocked_revision = NULL, blocked_at = NULL, block_id = NULL,
+              block_reason = NULL, blocked_revision = NULL, blocked_at = NULL, block_id = NULL, idle_until = NULL, idle_since = NULL,
               worker_id = CAST(CAST(:w AS text) AS uuid), lease_until = clock_timestamp() + interval '3 minutes'
             WHERE company_id = :c RETURNING *
           """),

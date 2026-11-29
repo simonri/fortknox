@@ -16,15 +16,15 @@ db_objects,function:assign_franvaro_specifikationsnummer_on_update,done,disposit
 db_objects,function:assign_specification_number,done,disposition=sql_integrity trigger derives the per-company employee specification number (AGI); in 0003_reviewed_functions
 db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:audit_sie_completed_chunk,delta,"delta b0b481b9d..f55bc8614: +4/-2; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:audit_sie_completed_chunk,done,delta b0b481b9d..f55bc8614: +4/-2; disposition=sql_integrity audit trigger; replaced in 0008_platform_schema_03 from the head definition (actor_type/actor_label from app.actor_type()/app.actor_label())
 db_objects,function:auto_provision_company_inbox,done,"disposition=sql_integrity trigger derives the company_inboxes row on company insert, no external side effect; in 0003_reviewed_functions"
-db_objects,function:bank_anchor_settlement_account,delta,delta b0b481b9d..f55bc8614: +1/-1; disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (TS mentions it in comments only); in 0001_baseline
-db_objects,function:bank_configuration_token,delta,"delta b0b481b9d..f55bc8614: +1/-1; ported by banking.api.01 with its callers: services/api/src/api/cash_accounts/configuration.py bank_configuration_token (the same SELECT, TimeZone UTC for its duration)"
+db_objects,function:bank_anchor_settlement_account,done,delta b0b481b9d..f55bc8614: +1/-1; disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor; replaced in 0008_platform_schema_03 from the head definition (bank accounts only)
+db_objects,function:bank_configuration_token,done,"delta b0b481b9d..f55bc8614: +1/-1; ported by banking.api.01 with its callers: services/api/src/api/cash_accounts/configuration.py bank_configuration_token, brought to the pin by platform.schema.03 (strips public.cash_account_observation_keys()); tests/integrity/test_pg_schema_03_functions.py"
 db_objects,function:bank_connection_configuration_state,done,disposition=sql_integrity helper of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:block_annual_report_version_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_booked_mileage_trip_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_contradictory_invoice_denorm,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:block_document_deletion,delta,"delta b0b481b9d..f55bc8614: +39/-23; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_document_deletion,done,"delta b0b481b9d..f55bc8614: +39/-23; disposition=sql_integrity retention guard; replaced in 0008_platform_schema_03 from the head definition (20261012100600: an audit row per allowed deletion, the text says Bokforingslagen)"
 db_objects,function:block_migration_reset_source_company_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_migration_reset_source_journal_line_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_migration_reset_source_member_insert,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -34,7 +34,7 @@ db_objects,function:block_migration_reset_source_vat_state_mutation,done,"0001_b
 db_objects,function:block_operation_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_posted_depreciation_schedule_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_sent_invoice_document_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:block_transaction_link_to_opening_balance,delta,"delta b0b481b9d..f55bc8614: +16/-0; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_transaction_link_to_opening_balance,done,delta b0b481b9d..f55bc8614: +16/-0; disposition=sql_integrity guard; replaced in 0008_platform_schema_03 from the head definition (refuses a storno and a second booking through a voucher link)
 db_objects,function:block_webhook_delivery_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:calculate_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:caller_is_company_member,done,disposition=sql_integrity helper of kept SQL sie_active_repair_for_entry (no TS caller); in 0001_baseline
@@ -43,12 +43,12 @@ db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper o
 db_objects,function:canonical_party_id,done,closed by parties.api.01 (the owner): services/api/src/api/parties/rpc.py canonical_party_id (the dossier's RPC); the SQL copy stays for link_party_on_role_write (0003_reviewed_functions); tests: test_party_rpcs_pg.py TestMergeParties
 db_objects,function:capture_cash_twin_expected_state,delta,delta b0b481b9d..f55bc8614: +1/-1; disposition=python_service services/api/src/api/cash_accounts/twin_repair.py capture_cash_twin_expected_state (moved with heal_cash_account_twins under PLAN 4.1 step 5 by banking.api.05; the expected states and their hashes are built in SQL)
 db_objects,function:cash_account_payee_changed,done,disposition=sql_integrity helper of kept trigger cash_accounts_payee_admin_only (no TS caller); in 0003_reviewed_functions
-db_objects,function:cash_account_payee_json,delta,delta b0b481b9d..f55bc8614: +1/-1; disposition=sql_integrity helper of kept mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
+db_objects,function:cash_account_payee_json,done,delta b0b481b9d..f55bc8614: +1/-1; disposition=sql_integrity helper of kept mirror_invoice_payee_defaults; replaced in 0008_platform_schema_03 from the head definition (normalize_iban)
 db_objects,function:cash_accounts_payee_admin_only,done,"disposition=sql_integrity guard: only owner/admin may change the invoice payee, payee must be BAS 1920-1999; auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions"
 db_objects,function:cash_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:cash_repair_journal_state,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py JOURNAL_STATE_SQL / cash_repair_journal_state (moved with capture/check_cash_twin_expected_state under PLAN 4.1 step 5 by banking.api.05)
 db_objects,function:cash_repair_state_hash,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py cash_repair_state_hash and the _hash SQL fragment every state hash uses (moved with the twin repair RPCs under PLAN 4.1 step 5 by banking.api.05)
-db_objects,function:cash_transaction_is_movable,delta,delta b0b481b9d..f55bc8614: +1/-5; disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
+db_objects,function:cash_transaction_is_movable,done,delta b0b481b9d..f55bc8614: +1/-5; disposition=sql_integrity helper of kept guard_bank_booking_context; replaced in 0008_platform_schema_03 from the head definition (posted_entries_naming_bank_row)
 db_objects,function:categorization_templates_sync_mode,done,disposition=sql_integrity trigger keeps the derived mode/is_active/paused_at projection consistent; in 0003_reviewed_functions
 db_objects,function:check_and_increment_whatsapp_sender_quota,todo,disposition=python_service RPC called from extensions/general/whatsapp-inbox/index.ts; ported with the channels service
 db_objects,function:check_cash_twin_expected_state,delta,delta b0b481b9d..f55bc8614: +1/-1; disposition=python_service services/api/src/api/cash_accounts/twin_repair.py check_cash_twin_expected_state (moved with heal_cash_account_twins / verify_cash_account_twin_repair under PLAN 4.1 step 5 by banking.api.05)
@@ -56,7 +56,7 @@ db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_uti
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:checkpoint_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
 db_objects,function:claim_email_change_request,todo,disposition=python_service RPC called from app/api/account/email/route.ts; ported with the channels service
-db_objects,function:cleanup_sandbox_user,delta,delta b0b481b9d..f55bc8614: +31/-0; disposition=sql_integrity kept guards (account_reconciliation_attachments_no_delete etc.) cast it to regprocedure as the sanctioned sandbox-cleanup owner; the onboarding cleanup cron calls it; in 0001_baseline
+db_objects,function:cleanup_sandbox_user,done,"delta b0b481b9d..f55bc8614: +31/-0; disposition=sql_integrity sandbox teardown the kept guards name; replaced in 0008_platform_schema_03 from the head definition (collections, write-offs and customer merges purged)"
 db_objects,function:clear_je_suggestions_on_reversal,done,disposition=sql_integrity trigger clears transactions' potential_journal_entry suggestion when the entry is reversed (derived state); in 0003_reviewed_functions
 db_objects,function:clear_potential_journal_entry_on_close,done,disposition=sql_integrity trigger clears a bank row's suggestion once it is booked or ignored (derived state); in 0003_reviewed_functions
 db_objects,function:clear_sibling_je_suggestions_on_link,done,disposition=sql_integrity trigger clears sibling bank rows' suggestion for an entry once one row links it (derived state); in 0003_reviewed_functions
@@ -88,8 +88,8 @@ db_objects,function:enforce_accrual_installment_immutability,done,"0001_baseline
 db_objects,function:enforce_annual_report_signature_version_state,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_annual_report_version_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_arsred_submission_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:enforce_asset_opening_after_depreciation,delta,"delta b0b481b9d..f55bc8614: +8/-0; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:enforce_asset_post_disposal_immutability,delta,"delta b0b481b9d..f55bc8614: +1/-0; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_asset_opening_after_depreciation,done,"delta b0b481b9d..f55bc8614: +8/-0; disposition=sql_integrity guard; replaced in 0008_platform_schema_03 from the head definition (posted value adjustments block, gnubok.asset_components_sync bypass)"
+db_objects,function:enforce_asset_post_disposal_immutability,done,delta b0b481b9d..f55bc8614: +1/-0; disposition=sql_integrity guard; replaced in 0008_platform_schema_03 from the head definition (depreciation_start_date frozen)
 db_objects,function:enforce_booked_mileage_trip_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_company_invitation_role,delta,"dropped upstream; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_company_lock_date,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -1663,77 +1663,77 @@ db_objects,function:audit_company_attest_limits,done,"disposition=sql_integrity 
 db_objects,function:audit_company_attest_policies,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_company_attest_policies.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,function:audit_company_attest_substitutes,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_company_attest_substitutes.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,function:audit_development_expenditure_model,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_development_expenditure_model.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
-db_objects,function:audit_employee_pay_basis,todo,new at f55bc8614
-db_objects,function:audit_service_accounts,todo,new at f55bc8614
-db_objects,function:autogiro_mandates_refresh_drafts,todo,new at f55bc8614
-db_objects,function:backfill_agent_identities,todo,new at f55bc8614
-db_objects,function:bank_account_candidate_entries,todo,new at f55bc8614
-db_objects,function:bank_account_candidate_lines,todo,new at f55bc8614
-db_objects,function:bank_account_unlinked_entries,todo,new at f55bc8614
-db_objects,function:bank_account_unlinked_lines,todo,new at f55bc8614
-db_objects,function:bank_row_posted_anchor,todo,new at f55bc8614
-db_objects,function:bank_session_namespace,todo,new at f55bc8614
-db_objects,function:beneficial_owner_assessments_append_only,todo,new at f55bc8614
-db_objects,function:block_cancel_invoice_with_open_collection_case,todo,new at f55bc8614
-db_objects,function:block_delete_collected_payment,todo,new at f55bc8614
-db_objects,function:block_invoice_attachment_document_deletion,todo,new at f55bc8614
-db_objects,function:block_voucher_link_to_non_bank_movement,todo,new at f55bc8614
-db_objects,function:book_counterparty_setoff,todo,new at f55bc8614
-db_objects,function:booking_review_entry_matches,todo,new at f55bc8614
-db_objects,function:booking_review_entry_parties,todo,new at f55bc8614
-db_objects,function:booking_review_rules_immutable,todo,new at f55bc8614
-db_objects,function:booking_review_vat_classes,todo,new at f55bc8614
-db_objects,function:build_ledger_tagset_days,todo,new at f55bc8614
-db_objects,function:business_event_entries_guard,todo,new at f55bc8614
-db_objects,function:business_events_append_only,todo,new at f55bc8614
-db_objects,function:byra_task_completions_guard,todo,new at f55bc8614
-db_objects,function:byra_task_rules_guard,todo,new at f55bc8614
-db_objects,function:cancel_open_payment_orders_for_closed_invoice,todo,new at f55bc8614
-db_objects,function:capital_changes_guard,todo,new at f55bc8614
-db_objects,function:cash_account_observation_keys,todo,new at f55bc8614
-db_objects,function:cash_account_refusal_detail,todo,new at f55bc8614
-db_objects,function:cash_accounts_payee_iban_follows_identity,todo,new at f55bc8614
-db_objects,function:cash_forecast_rows_same_company,todo,new at f55bc8614
-db_objects,function:categorization_templates_bump_version,todo,new at f55bc8614
-db_objects,function:categorize_operation_pattern,todo,new at f55bc8614
-db_objects,function:check_asset_component_split,todo,new at f55bc8614
-db_objects,function:check_bank_split_balance,todo,new at f55bc8614
-db_objects,function:collection_case_event_company_guard,todo,new at f55bc8614
-db_objects,function:collection_case_events_immutable,todo,new at f55bc8614
-db_objects,function:collection_case_invoice_guard,todo,new at f55bc8614
-db_objects,function:collection_collected_payment_shape_guard,todo,new at f55bc8614
-db_objects,function:collection_connection_events_immutable,todo,new at f55bc8614
-db_objects,function:collection_forward_case_failed,todo,new at f55bc8614
-db_objects,function:collection_forward_case_for_invoice,todo,new at f55bc8614
-db_objects,function:collection_forward_credit_note,todo,new at f55bc8614
-db_objects,function:collection_forward_credit_note_deleted,todo,new at f55bc8614
-db_objects,function:collection_forward_payment_deleted,todo,new at f55bc8614
-db_objects,function:collection_forward_payment_inserted,todo,new at f55bc8614
-db_objects,function:collection_payment_forward_shape_guard,todo,new at f55bc8614
-db_objects,function:collection_settlement_line_shape_guard,todo,new at f55bc8614
-db_objects,function:collection_settlement_shape_guard,todo,new at f55bc8614
-db_objects,function:collection_sweep_hit_shape_guard,todo,new at f55bc8614
-db_objects,function:commit_accrual_dissolution,todo,new at f55bc8614
-db_objects,function:commit_accrual_installment,todo,new at f55bc8614
-db_objects,function:commit_provider_migration_source_rate_links,todo,new at f55bc8614
-db_objects,function:compact_ledger_tagset_days,todo,new at f55bc8614
-db_objects,function:companies_byra_client_number_follows_team,todo,new at f55bc8614
-db_objects,function:company_grants_immutable,todo,new at f55bc8614
-db_objects,function:company_inboxes_previous_follow_active,todo,new at f55bc8614
-db_objects,function:company_roles_guard,todo,new at f55bc8614
-db_objects,function:company_signatory_rules_guard,todo,new at f55bc8614
-db_objects,function:contract_revenue_entry_ids,todo,new at f55bc8614
-db_objects,function:corporate_decisions_guard,todo,new at f55bc8614
-db_objects,function:corporate_meetings_guard,todo,new at f55bc8614
-db_objects,function:counterparty_setoffs_guard,todo,new at f55bc8614
-db_objects,function:customer_merge_preview,todo,new at f55bc8614
-db_objects,function:delete_empty_fiscal_period,todo,new at f55bc8614
-db_objects,function:delete_empty_fiscal_period_preview,todo,new at f55bc8614
-db_objects,function:dimension_code_trim,todo,new at f55bc8614
-db_objects,function:dimension_tag_code,todo,new at f55bc8614
-db_objects,function:dividend_distributions_guard,todo,new at f55bc8614
-db_objects,function:dividends_guard,todo,new at f55bc8614
-db_objects,function:document_clearing_sek,todo,new at f55bc8614
+db_objects,function:audit_employee_pay_basis,done,"disposition=sql_integrity audit trigger (employee pay basis, behandlingshistorik); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_employee_pay_basis.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:audit_service_accounts,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_service_accounts.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:autogiro_mandates_refresh_drafts,done,"disposition=sql_integrity trigger deriving the draft invoices' autogiro payer number (derived state, PLAN 4.1 step 5); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.autogiro_mandates_refresh_drafts.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:backfill_agent_identities,dropped,"disposition=drop one-time backfill of agent identities for keys that predate them, run once by migration 20261029100000 (no TS or SQL caller; only tests/pg/agent-identities.pg.test.ts); Fortknox starts fresh and api_keys_set_agent_identity gives every key its identity"
+db_objects,function:bank_account_candidate_entries,replaced,disposition=python_service RPC called from src/lib/reconciliation/bank-reconciliation.ts (readCandidateLines) and get_account_gl_lines_for_matching; no SQL function: reconciliation's port of that file ports it
+db_objects,function:bank_account_candidate_lines,replaced,disposition=python_service RPC called from src/lib/reconciliation/bank-reconciliation.ts (readCandidateLines) and get_account_gl_lines_for_matching / get_bank_reconciliation_facts; no SQL function: reconciliation's port of that file ports it
+db_objects,function:bank_account_unlinked_entries,replaced,disposition=python_service RPC called from src/lib/reconciliation/bank-reconciliation.ts (readCandidateLines) and get_unlinked_gl_lines / get_bank_reconciliation_items; no SQL function: reconciliation's port of that file ports it
+db_objects,function:bank_account_unlinked_lines,replaced,"disposition=python_service RPC called from src/lib/reconciliation/bank-reconciliation.ts and second-leg.ts, and get_unlinked_gl_lines / get_bank_reconciliation_items; no SQL function: reconciliation's port of that file ports it"
+db_objects,function:bank_row_posted_anchor,done,"disposition=sql_keep called by the kept guard_bank_row_single_booking (platform.schema.04); reads the bank_row_anchors view, created with it (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.bank_row_posted_anchor.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:bank_session_namespace,done,"disposition=sql_keep called by the kept guard_bank_provider_session_claim (platform.schema.04) (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.bank_session_namespace.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:beneficial_owner_assessments_append_only,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.beneficial_owner_assessments_append_only.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:block_cancel_invoice_with_open_collection_case,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.block_cancel_invoice_with_open_collection_case.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:block_delete_collected_payment,done,"disposition=sql_integrity delete guard (gnubok.collections_rebook, sandbox teardown); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.block_delete_collected_payment.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:block_invoice_attachment_document_deletion,done,"disposition=sql_integrity retention guard on documents sent with an invoice; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.block_invoice_attachment_document_deletion.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:block_voucher_link_to_non_bank_movement,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.block_voucher_link_to_non_bank_movement.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:book_counterparty_setoff,replaced,disposition=python_service RPC called from src/lib/invoices/counterparty-setoff/book.ts (journal writes through api.bookkeeping.engine); no SQL function: parties's port of that file ports it
+db_objects,function:booking_review_entry_matches,replaced,"disposition=python_service helper of the python_service RPC commit_journal_entry / commit_reviewed_journal_entry (bookkeeping); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:booking_review_entry_parties,replaced,"disposition=python_service helper of the python_service RPC commit_reviewed_journal_entry (via booking_review_entry_matches); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:booking_review_rules_immutable,done,"disposition=sql_integrity immutability guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.booking_review_rules_immutable.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:booking_review_vat_classes,replaced,"disposition=python_service helper of the python_service RPC commit_journal_entry (via booking_review_entry_matches); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:build_ledger_tagset_days,replaced,disposition=python_service RPC called from src/app/api/reports/ledger-account-days/build/cron/route.ts (a worker cron); no SQL function: reports's port of that file ports it
+db_objects,function:business_event_entries_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.business_event_entries_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:business_events_append_only,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.business_events_append_only.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:byra_task_completions_guard,done,"disposition=sql_integrity guard deriving team, company and who/when; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.byra_task_completions_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:byra_task_rules_guard,done,"disposition=sql_integrity guard (auth.uid() as app.current_user_id()); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.byra_task_rules_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:cancel_open_payment_orders_for_closed_invoice,done,"disposition=sql_integrity trigger cancelling a closed supplier invoice's open payment orders with their events (derived state, no external call); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.cancel_open_payment_orders_for_closed_invoice.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:capital_changes_guard,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.capital_changes_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:cash_account_observation_keys,done,"disposition=sql_keep called by the kept guard_bank_configuration_writer (platform.schema.04); the Python bank_configuration_token calls it too (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.cash_account_observation_keys.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:cash_account_refusal_detail,replaced,"disposition=python_service helper of the python_service RPC promote_psd2_cash_account / save_bank_account_selection (banking); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:cash_accounts_payee_iban_follows_identity,done,"disposition=sql_integrity trigger deriving payee_iban from the identity IBAN (derived state); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.cash_accounts_payee_iban_follows_identity.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:cash_forecast_rows_same_company,done,"disposition=sql_integrity tenant integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.cash_forecast_rows_same_company.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:categorization_templates_bump_version,done,"disposition=sql_integrity trigger deriving the template version (derived state); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.categorization_templates_bump_version.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:categorize_operation_pattern,replaced,"disposition=python_service helper of the python_service RPC claim_company_grant / company_grant_candidate (agent); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:check_asset_component_split,replaced,"disposition=python_service helper of the python_service RPC commit_asset_depreciation / commit_asset_disposal (assets); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:check_bank_split_balance,done,"disposition=sql_integrity deferred constraint trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.check_bank_split_balance.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_case_event_company_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_case_event_company_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_case_events_immutable,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_case_events_immutable.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_case_invoice_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_case_invoice_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_collected_payment_shape_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_collected_payment_shape_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_connection_events_immutable,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_connection_events_immutable.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_case_failed,done,"disposition=sql_integrity trigger keeping the payment-forward outbox in step with the case (DECISIONS 2026-11-30); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_forward_case_failed.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_case_for_invoice,done,"disposition=sql_keep called by the kept collection_forward_credit_note and collection_forward_payment_inserted (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.collection_forward_case_for_invoice.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_credit_note,done,"disposition=sql_integrity trigger writing the payment-forward outbox row in the invoice's transaction (DECISIONS 2026-11-30); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_forward_credit_note.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_credit_note_deleted,done,"disposition=sql_integrity trigger keeping the payment-forward outbox in step (DECISIONS 2026-11-30); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_forward_credit_note_deleted.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_payment_deleted,done,"disposition=sql_integrity trigger keeping the payment-forward outbox in step (DECISIONS 2026-11-30); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_forward_payment_deleted.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_forward_payment_inserted,done,"disposition=sql_integrity trigger writing the payment-forward outbox row in the payment's transaction (DECISIONS 2026-11-30); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_forward_payment_inserted.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_payment_forward_shape_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_payment_forward_shape_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_settlement_line_shape_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_settlement_line_shape_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_settlement_shape_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_settlement_shape_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:collection_sweep_hit_shape_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.collection_sweep_hit_shape_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:commit_accrual_dissolution,replaced,disposition=python_service RPC called from src/lib/bookkeeping/accruals/service.ts (journal writes through api.bookkeeping.engine); no SQL function: bookkeeping's port of that file ports it
+db_objects,function:commit_accrual_installment,replaced,disposition=python_service RPC called from src/lib/bookkeeping/accruals/service.ts (journal writes through api.bookkeeping.engine); no SQL function: bookkeeping's port of that file ports it
+db_objects,function:commit_provider_migration_source_rate_links,replaced,disposition=python_service RPC called from src/extensions/general/arcim-migration/lib/migration-job-worker.ts; no SQL function: import_export's port of that file ports it
+db_objects,function:compact_ledger_tagset_days,replaced,disposition=python_service RPC called from src/app/api/reports/ledger-account-days/build/cron/route.ts (a worker cron); no SQL function: reports's port of that file ports it
+db_objects,function:companies_byra_client_number_follows_team,done,"disposition=sql_integrity trigger clearing a carried-over byrå client number (derived state); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.companies_byra_client_number_follows_team.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:company_grants_immutable,done,"disposition=sql_integrity immutability guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.company_grants_immutable.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:company_inboxes_previous_follow_active,done,"disposition=sql_integrity trigger moving previous inboxes with the active one (derived state); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.company_inboxes_previous_follow_active.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:company_roles_guard,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.company_roles_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:company_signatory_rules_guard,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.company_signatory_rules_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:contract_revenue_entry_ids,replaced,"disposition=python_service helper of the python_service RPC commit_contract_revenue / contract_revenue_register_balances (platform); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:corporate_decisions_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.corporate_decisions_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:corporate_meetings_guard,done,"disposition=sql_integrity guard numbering held board meetings; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.corporate_meetings_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:counterparty_setoffs_guard,done,"disposition=sql_integrity immutability guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.counterparty_setoffs_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:customer_merge_preview,replaced,disposition=python_service RPC called from src/lib/customers/merge-customers.ts (and the merge_customers RPC); no SQL function: parties's port of that file ports it
+db_objects,function:delete_empty_fiscal_period,replaced,disposition=python_service RPC called from src/lib/core/bookkeeping/fiscal-year-service.ts; no SQL function: bookkeeping's port of that file ports it
+db_objects,function:delete_empty_fiscal_period_preview,replaced,disposition=python_service RPC called from src/lib/core/bookkeeping/fiscal-year-service.ts (and delete_empty_fiscal_period); no SQL function: bookkeeping's port of that file ports it
+db_objects,function:dimension_code_trim,replaced,"disposition=python_service helper of the python_service RPC get_dimension_cross_lines (ledger) and, via dimension_tag_code, attest_supplier_invoice; no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:dimension_tag_code,replaced,"disposition=python_service helper of the python_service RPC get_dimension_cross_lines (ledger) and attest_supplier_invoice via supplier_invoice_pre_attest_groups; no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:dividend_distributions_guard,done,"disposition=sql_integrity guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.dividend_distributions_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:dividends_guard,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.dividends_guard.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:document_clearing_sek,replaced,"disposition=python_service helper of the python_service RPC match_batch_allocate (banking); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
 db_objects,function:enforce_asset_start_after_posting,todo,new at f55bc8614
 db_objects,function:enforce_budget_identity_and_default,todo,new at f55bc8614
 db_objects,function:enforce_budget_line_month,todo,new at f55bc8614
@@ -1803,7 +1803,7 @@ db_objects,function:ink3_account_treatments_valid,done,"ported early by platform
 db_objects,function:ink3_field_overrides_valid,done,"ported early by platform.schema.01; disposition=sql_keep called by the ink3_underlag_inputs_field_overrides_check CHECK, so the table needs it in SQL (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.ink3_field_overrides_valid.sql, created in 0006_platform_schema_01; tests/integrity/test_pg_schema_01_helpers.py"
 db_objects,function:inventory_count_rows_guard,todo,new at f55bc8614
 db_objects,function:inventory_counts_guard,todo,new at f55bc8614
-db_objects,function:invoice_attachments_fixed,todo,new at f55bc8614
+db_objects,function:invoice_attachments_fixed,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept block_invoice_attachment_document_deletion (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.invoice_attachments_fixed.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
 db_objects,function:invoice_number_series_position,todo,new at f55bc8614
 db_objects,function:invoice_number_value_key,done,"ported early by platform.schema.02; disposition=sql_keep called by the index idx_invoices_company_number_value_key, so the table needs it in SQL (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.invoice_number_value_key.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,function:invoice_settlement_line,todo,new at f55bc8614
@@ -1839,7 +1839,7 @@ db_objects,function:ledger_tagset_days_ready,todo,new at f55bc8614
 db_objects,function:ledger_tagset_days_unfolded,todo,new at f55bc8614
 db_objects,function:link_business_events_to_draft,todo,new at f55bc8614
 db_objects,function:merge_customers,todo,new at f55bc8614
-db_objects,function:normalize_iban,todo,new at f55bc8614
+db_objects,function:normalize_iban,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept cash_account_payee_json and cash_accounts_payee_iban_follows_identity (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.normalize_iban.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
 db_objects,function:oauth_partner_client_secrets_guard,todo,new at f55bc8614
 db_objects,function:ore_settlement_residual,todo,new at f55bc8614
 db_objects,function:org_number_key,todo,new at f55bc8614
@@ -1854,7 +1854,7 @@ db_objects,function:pause_agent_identity,todo,new at f55bc8614
 db_objects,function:payment_order_payee_check,todo,new at f55bc8614
 db_objects,function:payment_order_payee_key,todo,new at f55bc8614
 db_objects,function:pos_sales_days_freeze_booked,todo,new at f55bc8614
-db_objects,function:posted_entries_naming_bank_row,todo,new at f55bc8614
+db_objects,function:posted_entries_naming_bank_row,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept cash_transaction_is_movable (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.posted_entries_naming_bank_row.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
 db_objects,function:provider_migration_progress,todo,new at f55bc8614
 db_objects,function:provider_migration_stale_year_skips,todo,new at f55bc8614
 db_objects,function:prune_delivery_events,todo,new at f55bc8614
@@ -1878,7 +1878,7 @@ db_objects,function:service_account_key_refusal,todo,new at f55bc8614
 db_objects,function:service_accounts_agent_identity,todo,new at f55bc8614
 db_objects,function:service_accounts_guard,todo,new at f55bc8614
 db_objects,function:service_accounts_revoke_keys,todo,new at f55bc8614
-db_objects,function:service_request_actor,todo,new at f55bc8614
+db_objects,function:service_request_actor,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept audit_employee_pay_basis (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.service_request_actor.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py; reads PostgREST's request.headers and the service_role, which Fortknox never sets, so it names nobody (FOLLOWUPS)"
 db_objects,function:set_asset_tax_plan_applies_from,todo,new at f55bc8614
 db_objects,function:settle_payment_order_on_supplier_payment,todo,new at f55bc8614
 db_objects,function:share_classes_note_change,todo,new at f55bc8614
@@ -2458,3 +2458,7 @@ db_objects,trigger:voucher_sequences.voucher_sequences_written_by_numbering_func
 db_objects,trigger:webhooks.webhooks_sync_event_types,done,"ported early by platform.schema.02 with its function (0007_platform_schema_02, services/api/src/api/models/sql/triggers/webhooks.sql); tests/integrity/test_pg_schema_02_functions.py"
 chunks,platform.schema.01,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
 chunks,platform.schema.02,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"
+db_objects,function:byra_task_clients,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept byra_task_rules_guard (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.byra_task_clients.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py; auth.uid() as app.current_user_id()"
+db_objects,function:byra_task_clients_for,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept byra_task_clients (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.byra_task_clients_for.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+db_objects,function:standing_correction,done,"ported early by platform.schema.03; disposition=sql_keep called by the kept bank_row_anchors view (bank_row_posted_anchor) and guard_bank_row_single_booking (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.standing_correction.sql, created in 0008_platform_schema_03; tests/integrity/test_pg_schema_03_functions.py"
+chunks,platform.schema.03,done,"83/83 rows closed (59 done, 23 replaced, 1 dropped): revision 0008_platform_schema_03; 47 functions kept in SQL (their triggers are platform.schema.06 rows), 9 kept functions replaced at the pin, 3 Python ports (bank_configuration_token, capture_bank_booking_context, claim_invoice_completion_work) brought to the pin, 23 python_service RPCs and helpers left to the code that calls them; normalize_iban, posted_entries_naming_bank_row, service_request_actor, invoice_attachments_fixed, standing_correction, byra_task_clients(_for) and the bank_row_anchors view ported early"

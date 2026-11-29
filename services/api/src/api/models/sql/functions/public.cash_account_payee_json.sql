@@ -9,7 +9,7 @@ CREATE FUNCTION public.cash_account_payee_json(p_cash_account_id uuid) RETURNS j
     'bankgiro',               NULLIF(btrim(ca.bankgiro), ''),
     'plusgiro',               NULLIF(btrim(ca.plusgiro), ''),
     'swish',                  NULLIF(btrim(ca.swish), ''),
-    'iban',                   NULLIF(upper(regexp_replace(ca.payee_iban, '\s', '', 'g')), ''),
+    'iban',                   public.normalize_iban(ca.payee_iban),
     'bic',                    NULLIF(upper(regexp_replace(ca.bic, '\s', '', 'g')), ''),
     'bank_code',              NULLIF(regexp_replace(ca.bank_code, '\s', '', 'g'), ''),
     'foreign_account_number', NULLIF(regexp_replace(ca.foreign_account_number, '\s', '', 'g'), '')

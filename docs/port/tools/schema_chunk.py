@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The table DDL of one platform.schema chunk (docs/port/EXECUTOR.md "Schema chunks"), as a migration statement file.
 
-  schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--late-functions <name>,...] [--seed <table>:<key>,...]
+  schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--late-functions <name>,...]
+                  [--replace-functions <name>,...] [--views <name>,...] [--seed <table>:<key>,...]
 
 Reads the chunk's `table:` rows from docs/port/manifest/delta.csv and brings each table from what Fortknox's earlier
 revisions created (the statement files under services/api/migrations/baseline/) to its definition in
@@ -14,7 +15,11 @@ public.users, auth.uid() is app.current_user_id(); policies and RLS left out):
 
 Functions named with --functions (helpers a default, CHECK or index calls) are created before the tables, those
 named with --late-functions (the chunk's own kept function rows, which may read its new tables) after them; each
-also gets its live entity file under services/api/src/api/models/sql/functions/. Triggers and seed rows are left
+also gets its live entity file under services/api/src/api/models/sql/functions/. Functions an earlier revision
+created and the pin changed are named with --replace-functions: written last as `replace` statements, which the
+revision applies with op.replace_entity (CREATE OR REPLACE). Within each list the functions are written in the order
+given, so a LANGUAGE sql function (validated when created) can follow the function it calls. The views named with
+--views (the manifest has no view rows) are created with their comments after the early functions. Triggers and seed rows are left
 to their own rows, except the triggers named with --triggers (a later chunk's rows a table of this chunk cannot work
 without), created last and added to services/api/src/api/models/sql/triggers/<table>.sql. A foreign key whose target
 table does not exist yet at this revision (it is created by a later schema chunk) is left out and printed, so the
@@ -247,14 +252,16 @@ def seed(revision: str, tables: list[str]) -> None:
   print(f"wrote {path.relative_to(build_baseline.REPO)}: {len(out)} tables")
 
 
-def function_statements(dump: list[dict], names: list[str]) -> list[str]:
-  """The functions (rewritten) and their comments as statements, and each one's live alembic_utils entity file."""
+def function_statements(dump: list[dict], names: list[str], kind: str = "function") -> list[str]:
+  """The functions (rewritten) and their comments as statements, in the order named, and each one's live
+  alembic_utils entity file."""
   out, bodies = [], defaultdict(list)
-  for b in dump:
-    if b["type"] == "FUNCTION" and b["name"].split("(")[0] in names:
-      sql = rewrite(b["sql"], b["name"])
-      out.append(statement("function", b["name"].split("(")[0], sql))
-      bodies[b["name"].split("(")[0]].append(sql.strip())
+  for name in names:
+    for b in dump:
+      if b["type"] == "FUNCTION" and b["name"].split("(")[0] == name:
+        sql = rewrite(b["sql"], b["name"])
+        out.append(statement(kind, name, sql))
+        bodies[name].append(sql.strip())
   for b in dump:
     if b["type"] == "COMMENT" and b["name"].startswith("FUNCTION ") and b["name"].split(" ", 1)[1].split("(")[0] in names:
       out.append(statement("sql", b["name"].replace(" ", "_"), b["sql"]))
@@ -262,6 +269,17 @@ def function_statements(dump: list[dict], names: list[str]) -> list[str]:
     if name not in bodies:
       raise SystemExit(f"no function {name} in the head dump")
     (build_baseline.LIVE_DIR / "functions" / f"public.{name}.sql").write_text("\n\n".join(bodies[name]) + "\n")
+  return out
+
+
+def view_statements(dump: list[dict], names: list[str]) -> list[str]:
+  """The views (rewritten) and their comments as statements, in the order named."""
+  out = []
+  for name in names:
+    blocks = [b for b in dump if (b["type"] == "VIEW" and b["name"] == name) or (b["type"] == "COMMENT" and b["name"] == f"VIEW {name}")]
+    if not any(b["type"] == "VIEW" for b in blocks):
+      raise SystemExit(f"no view {name} in the head dump")
+    out += [statement("sql", b["name"].replace(" ", "_"), rewrite(b["sql"], name)) for b in blocks]
   return out
 
 
@@ -289,6 +307,8 @@ def main() -> None:
   parser.add_argument("revision")
   parser.add_argument("--functions", default="", help="SQL functions the tables' defaults or CHECKs call, created first")
   parser.add_argument("--late-functions", default="", help="SQL functions kept by the chunk's own rows, created after the tables they read")
+  parser.add_argument("--replace-functions", default="", help="SQL functions an earlier revision created that the pin changed, replaced last")
+  parser.add_argument("--views", default="", help="views kept SQL needs, created after the early functions")
   parser.add_argument("--triggers", default="", help="<table>.<trigger>,... a later chunk's triggers the chunk's tables need, created last")
   parser.add_argument("--seed", default="", help="<table>:<key>,... whose reference rows the chunk upserts")
   args = parser.parse_args()
@@ -399,10 +419,12 @@ def main() -> None:
   early = [f for f in args.functions.split(",") if f]
   late = [f for f in args.late_functions.split(",") if f]
   lines += function_statements(dump, early)
+  lines += view_statements(dump, [v for v in args.views.split(",") if v])
   for phase in ("predrop", "drop", "table", "columns", "constraint", "fk", "comment"):
     for name, sql in phases[phase]:
       lines.append(statement("sql", name.replace(" ", "."), sql))
   lines += function_statements(dump, late)
+  lines += function_statements(dump, [f for f in args.replace_functions.split(",") if f], kind="replace")
   lines += trigger_statements(dump, [t for t in args.triggers.split(",") if t])
   out_path.write_text("\n".join(lines))
   print(f"wrote {out_path.relative_to(build_baseline.REPO)}: {sum(len(v) for v in phases.values())} statements")

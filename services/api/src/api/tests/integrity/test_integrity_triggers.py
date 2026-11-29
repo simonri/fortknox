@@ -338,7 +338,7 @@ class TestDocumentDeletionBlock:
         session, seeded, voucher_number=2, source_type="storno", reverses_id=entry_id, lines=(Line("1930", credit_amount=1000), Line("3001", debit_amount=1000))
       )
       await session.execute(text("UPDATE journal_entries SET status = 'reversed', reversed_by_id = :s WHERE id = :id"), {"s": storno_id, "id": entry_id})
-    async with refused(session, f"Cannot delete document linked to a {status} journal entry \\(Bokföringslagen\\)"):
+    async with refused(session, f"Cannot delete document linked to a {status} journal entry \\(Bokforingslagen\\)"):
       await session.execute(text("DELETE FROM document_attachments WHERE id = :id"), {"id": document_id})
 
   async def test_an_unlinked_document_can_be_deleted(self, session: AsyncSession) -> None:

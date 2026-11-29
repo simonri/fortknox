@@ -32,6 +32,7 @@ from api.tests.fixtures.pg import (
   scalar,
   seed_company,
 )
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,6 +123,7 @@ class TestBflRetentionBypassGuards:
     async with refused(session, BFL_RETENTION_ERROR):
       await session.execute(text("UPDATE document_attachments SET journal_entry_line_id = NULL WHERE id = :d"), {"d": doc})
 
+  @behind_pin("files", "src/lib/core/documents/__tests__/document-immutability.pg.test.ts", "block_document_deletion says Bokforingslagen")
   async def test_end_to_end_unlink_then_delete_attack_is_blocked_at_the_unlink_step(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     doc = await insert_document(session, s, await insert_entry_at_status(session, s, 1))

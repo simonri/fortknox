@@ -71,6 +71,9 @@ BEGIN
   -- WORM logs and registers whose delete guard re-verifies sandbox-ness
   -- through company_settings: purged first, while it still exists.
   DELETE FROM public.dimension_retag_log WHERE company_id = ANY(v_companies);
+  -- Kundförlust decisions (20261021120700): RESTRICT references to documents,
+  -- vouchers, cases and invoices.
+  DELETE FROM public.invoice_write_offs WHERE company_id = ANY(v_companies);
   -- Match log: some rows carry no company_id (lib/invoices/match-log.ts), so
   -- the user's own rows go too; purged before supplier_invoices because
   -- payment_match_log_supplier_invoice_id_fkey is ON DELETE SET NULL and the
@@ -104,6 +107,12 @@ BEGIN
   -- then the documents. The bank rows themselves stay for the companies
   -- cascade, as before: deleting them this early would rewrite every
   -- invoice and supplier invoice payment that points at one.
+  -- Collected payments and settlements (20261021120000) hold RESTRICT
+  -- references to their vouchers, archived documents, invoices, cases and
+  -- connection: they go before all of those (the lines go with their
+  -- settlement).
+  DELETE FROM public.collection_collected_payments WHERE company_id = ANY(v_companies);
+  DELETE FROM public.collection_settlements WHERE company_id = ANY(v_companies);
   UPDATE public.document_attachments
   SET journal_entry_id = NULL, journal_entry_line_id = NULL
   WHERE company_id = ANY(v_companies);
@@ -159,6 +168,17 @@ BEGIN
   DELETE FROM public.bokio_supplier_completion_work WHERE company_id = ANY(v_companies);
   DELETE FROM public.supplier_invoices WHERE company_id = ANY(v_companies);
 
+  -- Collections cases (20261012030200): the case trail is append-only and
+  -- its teardown window re-verifies through company_settings, so it goes
+  -- while those rows exist. The cases hold RESTRICT references to invoices
+  -- and connections (deleted further down) and point at pending operations
+  -- with SET NULL, so they go before all three.
+  -- Payment forwards (20261012030400): a RESTRICT reference to their case,
+  -- so they go first.
+  DELETE FROM public.collection_payment_forwards WHERE company_id = ANY(v_companies);
+  DELETE FROM public.collection_case_events WHERE company_id = ANY(v_companies);
+  DELETE FROM public.collection_cases WHERE company_id = ANY(v_companies);
+
   DELETE FROM public.pending_operations WHERE company_id = ANY(v_companies);
   DELETE FROM public.dimensions WHERE company_id = ANY(v_companies);
 
@@ -185,6 +205,13 @@ BEGIN
     SELECT r.id FROM public.rot_rut_payout_requests r WHERE r.company_id = ANY(v_companies)
   );
   DELETE FROM public.recurring_invoice_schedules WHERE company_id = ANY(v_companies);
+  -- Payment rows (20261012030300): a collected payment's delete guard
+  -- re-verifies the sandbox through company_settings, so they go explicitly
+  -- before the invoices cascade would take them.
+  DELETE FROM public.invoice_payments WHERE company_id = ANY(v_companies);
+  -- Customer merge log (20261023003000): NO ACTION references to both
+  -- cards, so it goes before the companies cascade takes the customers.
+  DELETE FROM public.customer_merges WHERE company_id = ANY(v_companies);
   DELETE FROM public.invoices WHERE company_id = ANY(v_companies);
   DELETE FROM public.deadlines WHERE company_id = ANY(v_companies);
   DELETE FROM public.tax_assessment_notices WHERE company_id = ANY(v_companies);
@@ -192,6 +219,12 @@ BEGIN
   DELETE FROM public.migration_job_chunks WHERE company_id = ANY(v_companies);
   DELETE FROM public.migration_jobs WHERE company_id = ANY(v_companies);
   DELETE FROM public.migration_source_records WHERE company_id = ANY(v_companies);
+
+  -- Collections connections (20261012030100): the event trail is append-only
+  -- and its teardown window re-verifies through company_settings, so it goes
+  -- while those rows exist; the connections follow it.
+  DELETE FROM public.collection_connection_events WHERE company_id = ANY(v_companies);
+  DELETE FROM public.collection_connections WHERE company_id = ANY(v_companies);
 
   DELETE FROM public.audit_log WHERE company_id = ANY(v_companies);
 

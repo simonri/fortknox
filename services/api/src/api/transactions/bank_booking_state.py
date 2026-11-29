@@ -70,7 +70,7 @@ async def capture_bank_booking_context(session: AsyncSession, company_id: UUID |
     else:
       count, smallest = (
         await session.execute(
-          text("SELECT count(*), min(ledger_account) FROM cash_accounts WHERE company_id = :c AND enabled AND currency = :cur"),
+          text("SELECT count(*), min(ledger_account) FROM cash_accounts WHERE company_id = :c AND enabled AND kind = 'bank' AND currency = :cur"),
           {"c": str(company_id), "cur": currency},
         )
       ).one()
