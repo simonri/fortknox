@@ -16,7 +16,19 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.parties.counterparty_key import normalize_counterparty_key
-from api.tests.fixtures.pg import Line, as_user, insert_company, insert_company_member, insert_posted_journal_entry, insert_user, refused, scalar, seed_company
+from api.tests.fixtures.pg import (
+  Line,
+  Seeded,
+  as_user,
+  insert_company,
+  insert_company_member,
+  insert_draft_journal_entry,
+  insert_posted_journal_entry,
+  insert_user,
+  refused,
+  scalar,
+  seed_company,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -523,9 +535,96 @@ class TestAssetHelpers:
     results = [await scalar(session, "SELECT public.asset_component_backfill_valid(CAST(:v AS jsonb))", v=json.dumps(v)) for v in values]
     assert results == [True, False, False, False]
 
+  async def _asset(self, session: AsyncSession, seeded: Seeded) -> UUID:
+    return await scalar(
+      session,
+      "INSERT INTO assets (user_id, company_id, name, category, acquisition_date, acquisition_cost, salvage_value, useful_life_months, "
+      + "depreciation_method, bas_asset_account, bas_accumulated_account, bas_expense_account) "
+      + "VALUES (:u, :c, 'Maskin', 'machinery', '2026-01-01', 100000, 0, 60, 'linear', '1210', '1219', '7832') RETURNING id",
+      u=seeded.user_id,
+      c=seeded.company_id,
+    )
+
+  async def _component(self, session: AsyncSession, seeded: Seeded, asset_id: UUID) -> UUID:
+    return await scalar(
+      session,
+      "INSERT INTO asset_components (user_id, company_id, asset_id, name, cost, useful_life_months, acquisition_date) "
+      + "VALUES (:u, :c, :a, 'Motor', 50000, 60, '2026-01-01') RETURNING id",
+      u=seeded.user_id,
+      c=seeded.company_id,
+      a=asset_id,
+    )
+
+  async def _adjustment(self, session: AsyncSession, seeded: Seeded, asset_id: UUID, component_id: UUID | None, kind: str, amount: int, entry_id: UUID) -> None:
+    await session.execute(
+      text(
+        "INSERT INTO asset_value_adjustments (user_id, company_id, asset_id, component_id, kind, adjustment_date, fiscal_period_id, amount, "
+        + "reason, expense_account, accumulated_account, journal_entry_id) "
+        + "VALUES (:u, :c, :a, :k, :kind, '2026-06-01', :fp, :amount, 'Nedskrivning', '7730', '1218', :je)"
+      ),
+      {
+        "u": seeded.user_id,
+        "c": seeded.company_id,
+        "a": asset_id,
+        "k": component_id,
+        "kind": kind,
+        "fp": seeded.fiscal_period_id,
+        "amount": amount,
+        "je": entry_id,
+      },
+    )
+
+  async def _schedule(self, session: AsyncSession, seeded: Seeded, asset_id: UUID, component_id: UUID, entry_id: UUID | None) -> None:
+    schedule_id = await scalar(
+      session,
+      "INSERT INTO depreciation_schedules (user_id, company_id, asset_id, fiscal_period_id, planned_depreciation, journal_entry_id, posted_at) "
+      + "VALUES (:u, :c, :a, :fp, 1000, :je, CASE WHEN CAST(:je AS uuid) IS NOT NULL THEN now() END) RETURNING id",
+      u=seeded.user_id,
+      c=seeded.company_id,
+      a=asset_id,
+      fp=seeded.fiscal_period_id,
+      je=entry_id,
+    )
+    await session.execute(
+      text("INSERT INTO depreciation_schedule_components (schedule_id, component_id, company_id, amount) VALUES (:s, :k, :c, 1000)"),
+      {"s": schedule_id, "k": component_id, "c": seeded.company_id},
+    )
+
   async def test_an_asset_without_posted_adjustments_has_no_impairment_or_posted_depreciation(self, session: AsyncSession) -> None:
     assert await scalar(session, "SELECT public.asset_net_impairment(gen_random_uuid(), NULL)") == 0
     assert await scalar(session, "SELECT public.asset_component_has_posted_depreciation(gen_random_uuid())") is False
+
+  async def test_net_impairment_nets_posted_impairments_against_posted_reversals_per_component(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    asset_id = await self._asset(session, seeded)
+    other_asset_id = await self._asset(session, seeded)
+    component_id = await self._component(session, seeded, asset_id)
+    posted = [await insert_posted_journal_entry(session, seeded, voucher_number=n) for n in (1, 2, 3, 4)]
+    draft = await insert_draft_journal_entry(session, seeded)
+    await self._adjustment(session, seeded, asset_id, component_id, "impairment", 1000, posted[0])
+    await self._adjustment(session, seeded, asset_id, component_id, "impairment_reversal", 300, posted[1])
+    await self._adjustment(session, seeded, asset_id, component_id, "impairment", 500, draft)
+    await self._adjustment(session, seeded, asset_id, None, "impairment", 200, posted[2])
+    await self._adjustment(session, seeded, other_asset_id, None, "impairment", 400, posted[3])
+
+    net = "SELECT public.asset_net_impairment(:a, CAST(:k AS uuid))"
+    assert await scalar(session, net, a=asset_id, k=component_id) == 700
+    assert await scalar(session, net, a=asset_id, k=None) == 200
+    assert await scalar(session, net, a=other_asset_id, k=None) == 400
+
+  async def test_a_component_has_posted_depreciation_through_a_posted_schedule_or_a_posted_adjustment(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    asset_id, unposted_asset_id = await self._asset(session, seeded), await self._asset(session, seeded)
+    scheduled, adjusted, draft_adjusted = [await self._component(session, seeded, asset_id) for _ in range(3)]
+    unposted = await self._component(session, seeded, unposted_asset_id)
+    posted_schedule_entry, adjustment_entry = [await insert_posted_journal_entry(session, seeded, voucher_number=n) for n in (1, 2)]
+    await self._schedule(session, seeded, asset_id, scheduled, posted_schedule_entry)
+    await self._schedule(session, seeded, unposted_asset_id, unposted, None)
+    await self._adjustment(session, seeded, asset_id, adjusted, "impairment", 1000, adjustment_entry)
+    await self._adjustment(session, seeded, asset_id, draft_adjusted, "impairment", 1000, await insert_draft_journal_entry(session, seeded))
+
+    results = [await scalar(session, "SELECT public.asset_component_has_posted_depreciation(:k)", k=k) for k in (scheduled, unposted, adjusted, draft_adjusted)]
+    assert results == [True, False, True, False]
 
 
 class TestErasureReachesThisChunksTables:
