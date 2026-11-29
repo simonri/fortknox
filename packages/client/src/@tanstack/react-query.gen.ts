@@ -354,6 +354,7 @@ import {
   searchCompanies,
   searchDocuments,
   selectCompany,
+  sendInvoice,
   sendPaymentConfirmation,
   sendPeppol,
   setExtensionData,
@@ -937,6 +938,8 @@ import type {
   SearchCompaniesData,
   SearchDocumentsData,
   SelectCompanyData,
+  SendInvoiceData,
+  SendInvoiceError,
   SendPaymentConfirmationData,
   SendPaymentConfirmationError,
   SendPeppolData,
@@ -11895,6 +11898,31 @@ export const importBeslutMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await importBeslut({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Email an invoice to its customer
+ *
+ * {success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.
+ */
+export const sendInvoiceMutation = (
+  options?: Partial<Options<SendInvoiceData>>,
+): UseMutationOptions<unknown, SendInvoiceError, Options<SendInvoiceData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendInvoiceError,
+    Options<SendInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

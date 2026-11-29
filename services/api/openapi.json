@@ -13452,6 +13452,52 @@
         ]
       }
     },
+    "/invoices/{invoice_id}/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Email an invoice to its customer",
+        "description": "{success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.",
+        "operationId": "send_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/self-billed": {
       "post": {
         "tags": [

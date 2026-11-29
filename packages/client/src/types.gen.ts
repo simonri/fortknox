@@ -8561,6 +8561,34 @@ export type ImportBeslutResponses = {
   200: unknown;
 };
 
+export type SendInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/send";
+};
+
+export type SendInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SendInvoiceError = SendInvoiceErrors[keyof SendInvoiceErrors];
+
+export type SendInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CreateSelfBilledInvoiceData = {
   body?: never;
   path?: never;

@@ -120,8 +120,8 @@ reconciliation.api.04,reconciliation,api,2,3,334,src/lib/reconciliation/unattend
 reconciliation.web.01,reconciliation,web,2,13,3116,src/app/(dashboard)/reconciliation/loading.tsx,src/components/reconciliation/SignoffDialog.tsx,done,"13 of 13 file rows closed; 0 original test cases (no Accounted test covers these components); web copies: apps/web/src/types/skatteverket.ts, the status/attachment/residual types in apps/web/src/lib/reconciliation/schemas.ts; 4 stubs (2 tax dialogs, 2 routes)"
 assets.api.01,assets,api,3,3,370,src/app/api/assets/[id]/dispose/route.ts,src/app/api/assets/route.ts,todo,
 assets.web.01,assets,web,3,3,781,src/app/(dashboard)/assets/[id]/dispose/page.tsx,src/app/(dashboard)/assets/page.tsx,todo,
-invoicing.api.01,invoicing,api,3,24,3406,src/app/api/invoices/[id]/book/route.ts,src/app/api/invoices/preview-pdf/route.ts,todo,
-invoicing.api.02,invoicing,api,3,24,3305,src/app/api/invoices/recurring/[id]/route.ts,src/lib/invoices/apply-invoice-payment.ts,todo,
+invoicing.api.01,invoicing,api,3,24,3406,src/app/api/invoices/[id]/book/route.ts,src/app/api/invoices/preview-pdf/route.ts,done,48/48 file rows closed: the last two (send route and its 39-case test) ported by the invoicing gate; peppol/send closed by invoicing.api.10
+invoicing.api.02,invoicing,api,3,24,3305,src/app/api/invoices/recurring/[id]/route.ts,src/lib/invoices/apply-invoice-payment.ts,done,"all file rows closed: reminders/cron by invoicing.api.11, invoice-list-query-shape.test.ts by invoicing.web.02 (test_list_reads.py TestListRowsQueryShape)"
 invoicing.api.03,invoicing,api,3,12,2703,src/lib/invoices/apply-recurring-schedule-update.ts,src/lib/invoices/build-credit-note.ts,done,
 invoicing.api.04,invoicing,api,3,18,3096,src/lib/invoices/build-invoice-write.ts,src/lib/invoices/duplicate-guard-history.ts,done,
 invoicing.api.05,invoicing,api,3,17,3345,src/lib/invoices/duplicate-payment-candidates.ts,src/lib/invoices/editor/voucher-preview.ts,done,

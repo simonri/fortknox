@@ -867,6 +867,9 @@ import type {
   SearchDocumentsResponses,
   SelectCompanyData,
   SelectCompanyResponses,
+  SendInvoiceData,
+  SendInvoiceErrors,
+  SendInvoiceResponses,
   SendPaymentConfirmationData,
   SendPaymentConfirmationErrors,
   SendPaymentConfirmationResponses,
@@ -8212,6 +8215,24 @@ export const importBeslut = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rot-rut/beslut/import",
+    ...options,
+  });
+
+/**
+ * Email an invoice to its customer
+ *
+ * {success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.
+ */
+export const sendInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<SendInvoiceData, ThrowOnError>,
+): RequestResult<SendInvoiceResponses, SendInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SendInvoiceResponses,
+    SendInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/send",
     ...options,
   });
 
