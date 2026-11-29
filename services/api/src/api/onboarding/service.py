@@ -61,3 +61,9 @@ async def guard_sandbox(session: AsyncSession, company_id: UUID) -> Any:
   """src/lib/sandbox/guard.ts guardSandbox: the 403 sandbox_blocked response (bilingual error, error_en,
   sandbox_blocked: true) when company_settings.is_sandbox is true for the company, else None."""
   raise PortStub("src/lib/sandbox/guard.ts:guardSandbox")
+
+
+async def is_sandbox_company(session: AsyncSession, company_id: UUID) -> bool:
+  """src/lib/sandbox/guard.ts isSandboxCompany: company_settings.is_sandbox is true for the company (a missing row or
+  a failed read is false)."""
+  raise PortStub("src/lib/sandbox/guard.ts:isSandboxCompany")

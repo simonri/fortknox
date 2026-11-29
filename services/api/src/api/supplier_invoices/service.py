@@ -8,6 +8,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 
+async def attach_supplier_invoice_settlement_voucher(
+  session: AsyncSession,
+  *,
+  supplier_invoice_id: str,
+  journal_entry_id: str,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  notes: str | None,
+  dry_run: bool,
+) -> dict[str, Any] | None:
+  """The `attach_supplier_invoice_settlement_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id,
+  p_company_id, p_notes, p_dry_run)` RPC (db_objects: purchasing, python_service; migration 20260921084700): record the
+  verifikat that paid an ALREADY settled supplier invoice as its single supplier_invoice_payments row. Returns the
+  jsonb `{ok: true, dry_run, payment_id, supplier_invoice_id, journal_entry_id, payment_date, amount,
+  voucher_capacity_after}` or a refusal `{ok: false, code: 'ATTACH_SI_SETTLEMENT_*', details?}`; a database error
+  raises. Stub (PLAN 4.10), needed by invoicing.api.03 (lib/invoices/attach-settlement-voucher.ts)."""
+  raise PortStub("function:attach_supplier_invoice_settlement_voucher")
+
+
 async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> int:
   """The `get_next_arrival_number(p_company_id)` RPC (db_objects: purchasing, python_service; called by
   src/lib/supplier-invoices/create.ts and credit.ts): the next ankomstnummer for the company. A caller with a user in
@@ -19,6 +38,19 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
   """src/lib/supplier-invoices/payment-details-backfill.ts backfillSupplierPaymentDetails: give a supplier the
   bankgiro, plusgiro or IBAN a scan read when it lacks them. Stub (PLAN 4.10), needed by documents.api.01."""
   raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails")
+
+
+def is_valid_iban(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidIban: the IBAN normalized (normalizeIban) has the
+  `^[A-Z]{2}\\d{2}[A-Z0-9]{11,30}$` shape and passes the ISO 7064 mod-97 check. Stub (PLAN 4.10), needed by
+  invoicing.api.01 (lib/invoices/peppol-bis-billing.ts)."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:isValidIban")
+
+
+def is_valid_bic(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidBic: whitespace removed and upper-cased, the value
+  matches `^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$`. Stub (PLAN 4.10), needed by invoicing.api.01."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:isValidBic")
 
 
 async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
@@ -89,6 +121,15 @@ async def link_supplier_invoice_to_voucher(
   tenant guard (20260615120000): a signed-in non-member gets LINK_SI_VOUCHER_INVOICE_NOT_FOUND; for a signed-in caller
   the session's user, not `user_id`, is the payment row's user."""
   raise PortStub("function:link_supplier_invoice_to_voucher")
+
+
+async def supplier_invoice_settlement_side(session: AsyncSession, supplier_invoice_id: UUID | str, company_id: UUID | str) -> dict[str, Any] | None:
+  """The `supplier_invoice_settlement_side(p_supplier_invoice_id, p_company_id)` function (db_objects: purchasing,
+  python_service; SECURITY INVOKER): {settlement_side: 'bank_credit', account_prefix: '19', entry_side: 'credit'} for
+  a kontantmetod company's invoice with no registration_journal_entry_id, {'ap_debit', '244', 'debit'} otherwise, None
+  when the caller cannot see the invoice. Stub (PLAN 4.10) for invoicing.api.04's early port of
+  supplier-settlement-side.ts."""
+  raise PortStub("function:supplier_invoice_settlement_side")
 
 
 async def complete_bokio_supplier_invoice(

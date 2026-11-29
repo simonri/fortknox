@@ -33,7 +33,8 @@ async def test_openapi_schema_documents_every_endpoint_module(client: AsyncClien
       continue
     # Bessel's modules sit under /v1 (api.api.v1_router); Accounted's internal routes at their own paths.
     prefix = "/v1" if name in _V1_MODULES else ""
-    expected = {(f"{prefix}{route.path}", method) for route in routes for method in route.methods or ()}
+    # path_format: a typed path parameter (`{id:uuid}`) is documented without its convertor.
+    expected = {(f"{prefix}{route.path_format}", method) for route in routes for method in route.methods or ()}
     assert expected, name
     assert expected <= documented, f"{name} endpoints missing from the schema: {sorted(expected - documented)}"
 

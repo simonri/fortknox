@@ -1,10 +1,11 @@
 """Port of src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts: POST /webhooks/peppol/qvalia.
 
 The TS ran the real Qvalia transport (its webhook verification and status mapping) with the Supabase client and fetch
-mocked. The transport and the delivery-record writers are invoicing's (stubs until invoicing.api.09/.13 land). The
+mocked. The transport is invoicing's (ported early by invoicing.api.08); the delivery-record writers stay stubs until
+invoicing.api.09 lands. The
 route's own decisions (503 unconfigured, 401 on an auth refusal, 400 on any other refusal, unknown submissions, 500
 only when nothing was recorded, best-effort evidence) are tested here against a transport double; the cases that pin
-the transport's own verification and mapping run against the real transport and wait for it (needs_stub).
+the transport's own verification and mapping run against the real transport.
 """
 
 import json
@@ -193,9 +194,8 @@ class TestQvaliaWebhook:
     assert (await post(client)).status_code == 503
 
 
-# ── The transport's own verification (invoicing.api.13's Qvalia transport) ───────────────────────────────────────
+# ── The transport's own verification (the real Qvalia transport) ──────────────────────────────────────────────────
 
-STUB = "api.invoices.service.create_qvalia_transport"
 SIGNING_SECRET = "qv_whsec_route_test"
 T = 1790000000
 DELIVERED_V1 = "d8d11ce5f2c9f3f295a1aa3a8af825e77daccc7440de2d96a96c19ec92799966"
@@ -252,7 +252,6 @@ def signed(signature: str | None, **extra: str) -> dict[str, str]:
   return headers
 
 
-@pytest.mark.needs_stub(STUB)
 class TestQvaliaSharedSecret:
   @pytest.mark.asyncio
   async def test_answers_401_for_a_missing_or_wrong_shared_secret_and_records_nothing(
@@ -270,7 +269,6 @@ class TestQvaliaSharedSecret:
     assert (event.provider_submission_id, event.normalized_status) == ("int-1", "transport_succeeded")
 
 
-@pytest.mark.needs_stub(STUB)
 class TestQvaliaSignedWebhooks:
   """QVALIA_WEBHOOK_SIGNING_SECRET set. The vector is HMAC-SHA256(SIGNING_SECRET, f"{T}." + json.dumps(DELIVERED) as
   JSON.stringify writes it), cross-checked with openssl in the TS."""

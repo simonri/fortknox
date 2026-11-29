@@ -56,7 +56,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/import/sie/invariants/cron", "15 4 * * 1", "import_export", "sie.invariants"),
   _route("/api/import/sie/worker/cron", "* * * * *", "import_export", "sie.worker"),
   _route("/api/deadlines/status/cron", "0 6 * * *", "tax", "deadlines.status"),
-  _route("/api/invoices/recurring/cron", "0 * * * *", "invoicing", "invoices.recurring"),
   _route("/api/tax-deadlines/cron", "0 0 * * *", "tax", "deadlines.tax_deadlines"),
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
   _route("/api/extensions/stripe/transactions/cron", "30 3 * * *", "webshops", "stripe_payments.transactions"),
@@ -84,13 +83,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/arkiv/derive/cron", "40 4 * * *", "arkiv", "arkiv.derive"),
   _route("/api/arkiv/lint/cron", "10 5 * * *", "arkiv", "arkiv.lint"),
   _route("/api/community/sync/cron", "23 * * * *", "agent", "agent.community_sync"),
-  CronPlaceholder(
-    "SELECT public.redact_expired_invoice_delivery_pii()",
-    "15 3 * * *",
-    "invoicing",
-    "invoices.redact_expired_delivery_pii",
-    "supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii",
-  ),
   CronPlaceholder(
     "SELECT public.update_overdue_supplier_invoices()",
     "0 6 * * *",

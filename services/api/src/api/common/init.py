@@ -9,7 +9,7 @@ Accounted's `ensureInitialized()` did six things on the first request of a cold 
 - register the core event handlers (supplier invoice, event log, document read, webhooks): each module's
   `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5), which removes the "forgot
   ensureInitialized" class of bugs by construction;
-- register the configured Peppol transports: invoicing, with its transports port;
+- register the configured Peppol transports: here (api.invoices.transports, Qvalia and the connector);
 - register the observability sink when analytics is enabled: here;
 - register the outbound email service (SMTP, api.mailer.smtp) when it is configured: here.
 
@@ -72,6 +72,11 @@ def ensure_initialized() -> None:
     register_observability_sink(posthog_sink)
   # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
   configure_email_service()
+  # The Peppol Access Point adapters the environment configures (lib/init.ts registerConfiguredPeppolTransports).
+  # Imported here: the transports reach the invoicing package, which imports far more than init needs at import time.
+  from api.invoices.transports import register_configured_peppol_transports
+
+  register_configured_peppol_transports()
   # The core event-bus subscriptions (event log, document read, webhooks), made by importing the registry.
   import api.events.registry  # noqa: F401
 

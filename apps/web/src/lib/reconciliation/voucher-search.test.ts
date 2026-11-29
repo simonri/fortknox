@@ -1,31 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { PortStub } from "@/lib/port-stub";
+import { describe, expect, it } from "vitest";
 import {
   matchesVoucherSearch,
   type SearchableVoucherLine,
 } from "@/lib/reconciliation/voucher-search";
-
-// parseAmountTerm is invoicing's (invoice-search.ts, a PortStub here until invoicing.api.06 lands). Its TS body stands
-// in only while the real module still throws, so these cases run the real port once it exists.
-vi.mock("@/lib/invoices/invoice-search", async (importOriginal) => {
-  const real =
-    await importOriginal<typeof import("@/lib/invoices/invoice-search")>();
-  try {
-    real.parseAmountTerm("1");
-    return real;
-  } catch (err) {
-    if (!(err instanceof PortStub)) throw err;
-    return {
-      ...real,
-      parseAmountTerm: (term: string): number | null => {
-        const compact = term.replace(/\s/g, "").replace(",", ".");
-        if (!/^-?\d+(\.\d{1,2})?$/.test(compact)) return null;
-        const value = Number(compact);
-        return Number.isFinite(value) ? Math.abs(value) : null;
-      },
-    };
-  }
-});
 
 function line(
   overrides: Partial<SearchableVoucherLine> = {},

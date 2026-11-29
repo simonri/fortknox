@@ -272,6 +272,22 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
+  # The rest of the Qvalia Access Point adapter's environment (api.invoices.transports.qvalia.read_qvalia_config_from_env),
+  # Accounted's unprefixed names: base URL (https only), sending account (defaults to the partner number), auth scheme
+  # ('apikey' or the bare key), the webhook shared secret and its header, and the HMAC webhook signing secret.
+  QVALIA_BASE_URL: str = ""
+  QVALIA_ACCOUNT_REG_NO: str = ""
+  QVALIA_AUTH_SCHEME: str = ""
+  QVALIA_WEBHOOK_SECRET: str = ""
+  QVALIA_WEBHOOK_HEADER: str = ""
+  QVALIA_WEBHOOK_SIGNING_SECRET: str = ""
+  # The registered Peppol Access Point adapter the product may send through (Accounted's PEPPOL_TRANSPORT_PROVIDER,
+  # api.invoices.peppol_transport): unset lets only a registered connector transport through.
+  PEPPOL_TRANSPORT_PROVIDER: str = ""
+  # How many companies may publish a receiving identifier through our provider account (Accounted's
+  # PEPPOL_RECEIVING_MAX_REGISTRATIONS, read at call time by api.invoices.peppol_registration): unset or not a
+  # non-negative integer means no cap (self-hosted with an own provider account).
+  PEPPOL_RECEIVING_MAX_REGISTRATIONS: str = ""
 
   # Documents crons (api.documents.jobs), read at call time as Accounted read process.env: the integrity verify
   # batch (DOCUMENT_VERIFY_BATCH_SIZE, default 200 when unset or not a number) and the vision pages per company and
