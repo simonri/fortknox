@@ -1,0 +1,6 @@
+table,key,status,notes
+files,scripts/support/unlink-bankid.ts,dropped,deleted upstream at f55bc8614
+files,tests/pg/support-remove-undone-sie-import.pg.test.ts,held,NEEDS USER: Accounted's 2026-11-20 founder exception to hard rules 1 and 4 (support removal of an undone SIE import); not ported until the user approves
+tests,tests/pg/support-remove-undone-sie-import.pg.test.ts,held,NEEDS USER: Accounted's 2026-11-20 founder exception to hard rules 1 and 4 (support removal of an undone SIE import); not ported until the user approves
+db_objects,function:support_remove_undone_sie_import,held,NEEDS USER: Accounted's 2026-11-20 founder exception to hard rules 1 and 4 (support removal of an undone SIE import); not ported until the user approves
+chunks,workspace.script.01,dropped,every file deleted upstream at f55bc8614

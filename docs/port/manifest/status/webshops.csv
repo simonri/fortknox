@@ -1,0 +1,11 @@
+table,key,status,notes
+files,src/app/(dashboard)/settings/payments/page.tsx,dropped,deleted upstream at f55bc8614
+pages,src/app/(dashboard)/settings/payments/page.tsx,dropped,deleted upstream at f55bc8614
+files,src/app/api/extensions/stripe/sync/cron/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/extensions/stripe/sync/cron/route.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/stripe/__tests__/payouts.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/extensions/general/stripe/__tests__/payouts.test.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/stripe/__tests__/sync.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/extensions/general/stripe/__tests__/sync.test.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/stripe/lib/payouts.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/stripe/lib/sync.ts,dropped,deleted upstream at f55bc8614

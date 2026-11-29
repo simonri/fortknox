@@ -1,0 +1,2 @@
+table,key,status,notes
+db_objects,function:list_peppol_delivery_summaries,dropped,dropped upstream at f55bc8614

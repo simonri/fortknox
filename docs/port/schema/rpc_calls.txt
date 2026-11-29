@@ -1,177 +1,321 @@
       6 verifikat_without_documents
-      6 ensure_company_dimensions
-      5 import_sie_chunk
-      5 detect_voucher_gaps
+      5 ensure_company_dimensions
+      4 resolve_active_company
       4 get_next_arrival_number
-      4 correct_entry_lines_inline
-      3 resolve_active_company
+      4 get_account_usage_counts
+      4 ensure_user_team
+      4 create_company_for_user
+      4 commit_journal_entry
+      4 collection_attention_case_ids
+      3 retag_line_dimensions
+      3 result_closing_entry_ids
       3 record_party_facts
-      3 provider_migration_counts
+      3 list_invoice_delivery_summaries
+      3 get_vat_ruta_source_lines
+      3 get_trial_balance_aggregates
+      3 get_ledger_line_counts
+      3 get_general_ledger_account_page
       3 generate_quote_number
+      3 generate_delivery_note_number
       3 finish_sandbox_seed
-      3 create_provider_migration_job
       3 compute_prior_opening_balances
       3 claim_sandbox_seed
-      3 acknowledge_sie_opening_balance_review
+      2 year_end_chain_entry_ids
+      2 vat_invoice_deferral_shares
+      2 standing_correction
+      2 skattekonto_shape_accounts
+      2 set_team_member_companies
       2 seed_chart_of_accounts
-      2 search_document_pages
-      2 retag_line_dimensions
+      2 save_bank_account_selection
+      2 revert_migrated_invoice_deduction
       2 resolve_active_company_gated
-      2 relink_stranded_transactions
+      2 reschedule_byra_task_rule
+      2 replace_period_opening_balance_link
+      2 provider_migration_counts
+      2 peppol_failed_invoice_ids
       2 merge_parties
-      2 match_batch_allocate
+      2 list_verifikat_by_amount
+      2 list_invoice_delivery_summaries_for_service
       2 link_supplier_invoice_to_voucher
-      2 get_trial_balance_aggregates
-      2 get_observed_parties
-      2 get_ledger_key_evidence
-      2 get_account_usage_counts
-      2 generate_delivery_note_number
+      2 get_kpi_report_aggregates
+      2 get_general_ledger_lines
+      2 generate_invoice_number
       2 finish_sie_period_read
-      2 ensure_user_team
-      2 create_company_for_user
-      2 commit_journal_entry
-      2 claim_sie_import_job
-      2 claim_provider_migration_job
+      2 finish_bank_session_revocation
+      2 create_provider_migration_job
+      2 create_company_with_owner
+      2 copy_settings
+      2 commit_k3_transition
+      2 collection_open_invoice_ids
+      2 claim_payment_orders_for_signing
+      2 claim_bank_session_revocation
       2 check_email_exists
-      2 bulk_book_transactions
+      2 check_and_increment_agent_quota
+      2 cash_account_booked_rows
+      2 byra_task_clients_for
       2 apply_party_suggestions
+      2 acknowledge_sie_opening_balance_review
+      2 account_ib_floor
+      1 x
       1 verify_cash_account_twin_repair
-      1 validate_and_increment_connector_key
+      1 vat_invoice_deferral_schedules
+      1 vat_declaration_special_entries
       1 validate_and_increment_api_key
       1 user_is_company_admin
-      1 undo_sie_import
+      1 upsert_cash_forecast_rows
+      1 unlink_supplier_invoice_from_voucher
       1 undo_register_import
       1 undo_party_promotions
       1 undo_party_merge
       1 undo_party_decisions
+      1 undo_customer_merge
       1 undo_bank_file_import
+      1 underlag_left_on_replaced_copies
       1 transactions_without_documents
+      1 sweep_stalled_sie_import_jobs
+      1 sweep_stale_payment_order_claims
+      1 sweep_interrupted_invoice_reminders
       1 supplier_invoice_settlement_side
-      1 supersede_bank_connections
-      1 stop_sie_duplicate_repair
-      1 stage_sie_duplicate_repair
+      1 supersede_enable_banking_connection
+      1 start_sie_append_job
       1 stage_peppol_delivery_as_actor
       1 stage_peppol_delivery
+      1 stage_company_suggestion
+      1 split_asset_at_k3_transition
+      1 sie_undo_lock_refusal
+      1 sie_import_admission_refusal
+      1 sie_append_plan
       1 settle_expense_claims_via_salary_run
-      1 set_cash_account_primary
+      1 set_fiscal_period_framework
+      1 set_development_expenditure_model
+      1 set_company_package_choice
+      1 set_company_grants_paused
+      1 set_company_data_choice
+      1 set_asset_own_development
+      1 seed_collection_forwards
+      1 search_document_pages
       1 save_document_extraction
-      1 save_bank_account_selection
+      1 save_company_attest_policy
+      1 save_booking_review_rule
       1 sales_order_invoiced_quantities
+      1 rotate_mcp_refresh_token_for_client
       1 rotate_mcp_refresh_token
       1 rotate_company_inbox
+      1 rollup_agent_telemetry
+      1 revoke_service_account_key
+      1 revoke_service_account
+      1 revoke_company_grant
       1 revert_rot_rut_reclaim_invoice
+      1 revert_fortnox_supplier_invoice_numbers
       1 revert_company_fact
+      1 reverse_counterparty_setoff
       1 retry_provider_migration_job
       1 retry_invoice_completion_work
-      1 result_closing_entry_ids
+      1 resume_sie_import_job
+      1 resolve_payment_order
       1 resolve_bank_ingest_route
       1 reset_fiscal_year
       1 reset_company_for_migration
       1 reserve_invoice_delivery
+      1 reserve_external_call
       1 report_historical_cash_twin_repairs
-      1 replace_sie_import
-      1 replace_period_opening_balance_link
+      1 replan_accrual_installments
+      1 replace_system_tax_deadlines
       1 replace_api_key_allowlist
       1 repair_stranded_transactions
+      1 repair_fortnox_supplier_invoice_numbers
+      1 reopen_closed_fiscal_year
       1 renew_shared_bank_connection
+      1 rename_company_inbox
+      1 remove_event_personal_details
+      1 remove_company_attest_substitute
+      1 remove_collection_batch_items
       1 remove_cash_account
       1 relink_documents_to_correction
+      1 release_payment_order
       1 release_email_change_request
+      1 release_company_grant_use
       1 refresh_sales_order_completion
+      1 redate_fiscal_period
       1 recover_stuck_webhook_deliveries
+      1 record_signing_signature
       1 record_sie_import_bank_sweep
       1 record_peppol_delivery_evidence
       1 record_peppol_delivery_event
       1 record_manual_invoice_delivery
+      1 record_kontantmetod_cutoff_link
+      1 record_invoice_write_off
+      1 record_imported_invoice_delivery
       1 record_company_fact
       1 record_bokio_upload
-      1 reconcile_sie_import
+      1 reconcile_collection_forwards
+      1 rebatch_payment_orders_for_signing
+      1 read_settings
       1 read_bank_configuration
       1 read_bank_callback_configuration
       1 promote_psd2_cash_account
       1 promote_parties
       1 persist_bank_sync_result
       1 persist_bank_sync_failure
-      1 peppol_failed_invoice_ids
       1 peek_next_invoice_number
+      1 package_usage
+      1 oauth_client_has_secret
+      1 oauth_client_authentication
+      1 note_document_read_unavailable
       1 next_voucher_number
       1 next_documents_for_integrity_check
       1 mark_entry_as_opening_balance
+      1 mark_company_grant_uses_reviewed
       1 make_cash_account_primary
-      1 list_peppol_delivery_summaries
+      1 live_journal_entry
+      1 list_verifikat_missing_underlag
+      1 list_reminder_candidate_invoices
+      1 list_reminder_batch_companies
       1 list_fiscal_period_entries_with_related
+      1 list_company_grant_postings
       1 list_company_accounts
       1 link_rot_rut_payout_voucher
-      1 link_invoice_to_voucher
+      1 ledger_account_days_unfolded
+      1 ledger_account_days_pending
+      1 latest_posted_vouchers
       1 is_transaction_booked
+      1 invoice_settlement_side
+      1 invoice_number_series_status
       1 invoice_completion_block_status
       1 insert_bank_transaction
-      1 import_sie_journal_entries
-      1 get_vat_ruta_source_lines
+      1 import_sie_chunk
       1 get_vat_declaration_totals
-      1 get_unlinked_gl_lines
+      1 get_unexplained_bank_legs
+      1 get_supplier_ledger_invoices
+      1 get_paid_invoice_days
       1 get_onboarding_books_summary
+      1 get_observed_parties
       1 get_ledger_usage_stats
+      1 get_ledger_key_evidence
       1 get_ledger_deep_context
-      1 get_kpi_report_aggregates
+      1 get_kpi_supplier_invoices
+      1 get_journal_register_totals
+      1 get_journal_register_page
+      1 get_invoice_register_coverage
       1 get_fiscal_year_reset_eligibility
+      1 get_fiscal_year_reopen_eligibility
+      1 get_entries_with_account_lines
+      1 get_dimension_pnl_buckets
+      1 get_dimension_cross_lines
+      1 get_dimension_cross_buckets
       1 get_dashboard_nav_flags
-      1 get_account_gl_lines_for_matching
+      1 get_budget_line_sums
+      1 get_bank_reconciliation_items
+      1 get_bank_reconciliation_facts
+      1 get_bank_balance_facts
+      1 get_ar_ledger_invoices
+      1 get_account_month_actuals
       1 generate_sales_order_number
-      1 generate_invoice_number
       1 generate_article_number
       1 finish_invoice_completion
-      1 finish_bank_session_revocation
+      1 finish_collection_forward
+      1 finalize_open_payments_consent
       1 finalize_bank_callback
+      1 fail_event_delivery
+      1 failed_pg_cron_runs
+      1 fail_abandoned_document_jobs
       1 export_invoice_delivery_evidence
+      1 ensure_party
       1 enqueue_missing_document_extractions
+      1 enqueue_event
       1 enqueue_document_job
       1 document_retry_candidates
+      1 document_carried_sek
       1 document_backfill_candidates
       1 disconnect_bank_connection
+      1 detect_voucher_gaps
       1 detach_underlag_duplicate
+      1 derive_skattekonto_account
       1 delete_never_posted_asset
       1 delete_last_voucher
       1 decide_parties
+      1 cron_latest_runs
       1 create_supplier_payment_batch
-      1 create_expense_payout_batch
+      1 create_skattekonto_payment_order
+      1 create_service_account_key
+      1 create_service_account
+      1 create_salary_payment_orders
+      1 create_payment_orders
       1 create_document_version
-      1 create_company_with_owner
+      1 create_company_grant
       1 create_company_for_brand_signup
       1 create_api_key_with_allowlist
-      1 correct_entry_metadata
       1 correct_company_entity_type
-      1 connector_reserve_upstream
+      1 contract_revenue_register_balances
+      1 contract_revenue_account_in_use
       1 compute_object_closing_balances
       1 complete_invoice_rows_with_history
-      1 complete_bokio_supplier_invoice
+      1 complete_event_deliveries
+      1 complete_company_grant_use
+      1 company_supplier_grant_candidate
+      1 company_skattekonto_account
       1 company_multi_user_state
+      1 company_grant_candidate
       1 company_capability_grant_rows
+      1 compact_ledger_account_days
       1 community_item_stats
+      1 commit_reviewed_journal_entry
       1 commit_opening_balance_replacement
+      1 commit_deferred_tax
+      1 commit_contract_revenue
+      1 commit_asset_value_adjustment
       1 commit_asset_disposal
       1 commit_asset_depreciation
+      1 commit_asset_component_replacement
+      1 collections_rebook_release
+      1 collection_obligation_counts
       1 cleanup_expired_sandbox_users
+      1 claim_sie_import_job
       1 claim_sie_import_bank_sweep
       1 claim_salary_run_booking
+      1 claim_provider_migration_job
+      1 claim_idempotency_key
+      1 claim_event_deliveries
       1 claim_due_webhook_deliveries
       1 claim_document_jobs
       1 claim_document_job_for
+      1 claim_company_grant
+      1 claim_collection_forwards
       1 claim_bokio_supplier_completion
-      1 claim_bank_session_revocation
-      1 check_sie_import_invariants
+      1 check_sie_import_job_invariants
+      1 check_sie_import_duplicate_vouchers
+      1 check_invoice_payment_row_invariant
       1 check_and_increment_inbox_quota
-      1 check_and_increment_agent_quota
+      1 cash_account_retirement_dependencies
+      1 cash_account_ledger_evidence
       1 canonical_party_id
       1 cancel_orphaned_entry
+      1 bulk_book_transactions
+      1 build_ledger_account_days
+      1 booking_precedents
       1 bind_bank_transaction
+      1 behandlingshistorik_sources
+      1 behandlingshistorik_decisions
+      1 bank_switch_progress
+      1 bank_rows_booked_twice
+      1 bank_anchor_settlement_account
+      1 attest_supplier_invoice
       1 attach_supplier_invoice_settlement_voucher
       1 attach_shared_bank_session
       1 arkiv_usage_add
       1 arkiv_document_type_counts
       1 arkiv_document_page
+      1 archive_cash_account
+      1 archive_booking_review_rule
       1 apply_rot_rut_reclaim_invoice
       1 apply_rot_rut_beslut
+      1 apply_migrated_invoice_deduction
+      1 apply_invoice_reminder_provider_status
+      1 apply_invoice_delivery_provider_event
+      1 append_register_repair_changed
+      1 api_key_refusal
       1 anonymize_user_account
-      1 agent_top_accounts_for_company
+      1 adopt_provider_migration_invoice_party
+      1 add_company_attest_substitute
       1 acquire_sie_period_read
+      1 accept_provider_migration_job

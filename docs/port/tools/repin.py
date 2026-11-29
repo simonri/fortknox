@@ -314,9 +314,9 @@ def repin(change: dict, pin: dict, prev: dict, rows: dict, editor: Overlay, in_d
     in_delta_chunk = False
     for table in file_rows(path):
       status, notes, overlaid = _status(editor, prev[table], path, table)
-      if not overlaid and prev[table][path].get("module") == "tooling":
-        continue
       module = prev[table][path].get("module", "")
+      if not overlaid and module == "tooling":
+        status = "replaced"
       if status == "done":
         mark(table, path, module, "delta", _prefix("deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor)", notes))
         in_delta_chunk |= table == "files"

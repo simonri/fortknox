@@ -2,7 +2,7 @@
 
 Alembic owns the schema and the models mirror it, so every check here reads the migrated database and compares.
 Models are added in batches: a table without a model must still be open (not `done`) in the port manifest, and a
-table marked done must have its model.
+table marked done (or `delta`: done at the previous Accounted pin) must have its model.
 """
 
 import csv
@@ -68,22 +68,26 @@ def _model_type(column: Column) -> str:
   return _type(column.type.compile(dialect=postgresql.dialect()))
 
 
-def _done_tables() -> set[str]:
-  """Tables whose db_objects row is done, in the manifest or in any module's status overlay."""
-  done = set()
+def _table_statuses() -> dict[str, str]:
+  """Each Accounted table's manifest status, a module's status overlay winning as inventory.py merges them."""
   with (PORT / "manifest/db_objects.csv").open() as f:
-    done |= {row["name"] for row in csv.DictReader(f) if row["type"] == "table" and row["status"] == "done"}
-  for overlay in (PORT / "manifest/status").glob("*.csv"):
+    status = {row["name"]: row["status"] for row in csv.DictReader(f) if row["type"] == "table"}
+  for overlay in sorted((PORT / "manifest/status").glob("*.csv")):
     with overlay.open() as f:
       for row in csv.DictReader(f):
-        if row.get("table") == "db_objects" and row["key"].startswith("table:") and row["status"] == "done":
-          done.add(row["key"].removeprefix("table:"))
-  return done
+        if row.get("table") == "db_objects" and row["key"].startswith("table:") and row["key"].removeprefix("table:") in status:
+          status[row["key"].removeprefix("table:")] = row["status"]
+  return status
 
 
-def _manifest_tables() -> set[str]:
-  with (PORT / "manifest/db_objects.csv").open() as f:
-    return {row["name"] for row in csv.DictReader(f) if row["type"] == "table"}
+def _tables_changed_upstream(change: str) -> set[str]:
+  """Tables the last re-pin found `new` or `removed` upstream (manifest/delta.csv); their platform.schema chunk
+  creates or drops them."""
+  path = PORT / "manifest/delta.csv"
+  if not path.exists():
+    return set()
+  with path.open() as f:
+    return {row["key"].removeprefix("table:") for row in csv.DictReader(f) if row["key"].startswith("table:") and row["change"] == change}
 
 
 async def _rows(session: AsyncSession, sql: str) -> list[tuple]:
@@ -127,11 +131,16 @@ class TestModelsMatchTheDatabase:
       pytest.skip("needs the port manifest (docs/port)")
     db = {r[0] for r in await _rows(session, DB_TABLES)}
     modeled = set(_mapped_tables())
+    status = _table_statuses()
+    new, removed = _tables_changed_upstream("new"), _tables_changed_upstream("removed")
     assert modeled - db == set(), "models without a table"
-    # users is Fortknox's own table (PLAN 4.1 step 2); the manifest lists only Accounted's.
-    assert db - {"users"} == _manifest_tables()
-    pending = _manifest_tables() - _done_tables()
-    assert db - modeled == pending, "a table without a model must be open in the manifest, and a done one must have a model"
+    # users is Fortknox's own table (PLAN 4.1 step 2); the manifest lists only Accounted's. A table added upstream
+    # exists once its schema chunk closed it; one dropped upstream may stay until its schema chunk removes it.
+    expected = {t for t, s in status.items() if t not in new or s == "done"} - removed
+    assert expected <= db - {"users"} <= expected | removed
+    # A delta table was done at the previous pin, so its model exists.
+    pending = {t for t in db - removed if t in status and status[t] not in ("done", "delta")}
+    assert db - modeled - removed == pending, "a table without a model must be open in the manifest, and a done one must have a model"
 
   async def test_columns(self, session: AsyncSession) -> None:
     db: dict[str, dict[str, tuple]] = defaultdict(dict)

@@ -27,6 +27,11 @@ paths = [
   "src/app/api/health", "src/app/api/version", "src/app/api/log", "src/app/api/idempotency",
   "src/app/api/storage", "src/app/api/audit-trail",
   "tests/helpers.ts", "tests/pdf-text.ts", "tests/fixtures", "tests/stubs", "tests/schema",
+  "src/lib/composition", "src/lib/crypto", "src/lib/handles", "src/lib/csv-records.ts",
+  "src/lib/global-singleton.ts", "src/lib/initialized.ts", "src/lib/server-baseline.ts",
+  "src/lib/status-display.ts", "tests/engine-input.ts", "tests/gateway-supabase.ts", "tests/i18n-render.ts",
+  "tests/idempotency-fake.ts", "tests/ingest-fake-db.ts", "tests/ledger-fake-db.ts", "tests/markup-text.ts",
+  "tests/reskontra-rpc-port.ts", "tests/sru-validators.ts", "tests/stdio-bridge.ts",
 ]
 keywords = '^(audit|idempotency|processing_|ai_model_prices|ai_usage|ai_cost|currencies|rate_limit|update_updated_at|event_log|log_)'
 
@@ -40,6 +45,7 @@ paths = [
   "src/app/api/account", "src/app/api/user", "src/lib/ui-state", "src/components/auth",
   "src/app/(dashboard)/settings/account", "src/app/(dashboard)/settings/security",
   "src/app/(dashboard)/settings/api", "src/app/api/settings/api-keys", "tests/proxy.test.ts",
+  "src/lib/service-accounts", "src/components/bankid",
 ]
 keywords = '(api_key|bankid|profiles?$|user_pref|user_ui|erase_user|account_deletion|account-deletion|account-erasure|mfa|session|oauth_used|^handle_new_user|auth)'
 
@@ -56,6 +62,8 @@ paths = [
   "src/extensions/general/_example-branding", "src/app/api/byra", "src/lib/byra",
   "src/app/(dashboard)/byra", "src/components/byra", "src/app/api/clients", "src/lib/clients",
   "src/app/(dashboard)/clients", "src/lib/portfolio", "src/app/api/v1/portfolio",
+  "src/lib/attribution", "src/lib/modules", "src/lib/permissions", "src/app/api/packages",
+  "src/app/api/permissions",
 ]
 keywords = '(compan|team|member|invitation|user_company_ids|current_active|white_label|branding|byra|client_|portfolio|entitlement|legal_form)'
 
@@ -64,7 +72,10 @@ id = "events"
 wave = 0
 api = ["events", "webhooks"]
 summary = "In-process event bus (CoreEvent union) + Dramatiq fan-out for async handlers, event_log with TTL, outgoing automation webhooks with signed delivery and retries, idempotent handlers."
-paths = ["src/lib/events", "src/app/api/events", "src/lib/webhooks", "src/app/api/webhooks", "src/app/api/v1/webhook-deliveries"]
+paths = [
+  "src/lib/events", "src/app/api/events", "src/lib/webhooks", "src/app/api/webhooks", "src/app/api/v1/webhook-deliveries",
+  "src/lib/cron",
+]
 keywords = '(webhook|^event|_event$|claim_due)'
 
 [[module]]
@@ -80,6 +91,8 @@ paths = [
   "src/lib/hooks", "src/lib/lists", "src/i18n", "src/messages", "src/app/(dashboard)/layout.tsx",
   "src/app/(dashboard)/loading.tsx", "src/app/(dashboard)/error.tsx", "src/app/(dashboard)/request-context.ts",
   "src/app/(dashboard)/__tests__", "public",
+  "src/app/not-found.tsx", "src/app/robots.ts", "src/app/__tests__", "src/components/__tests__",
+  "src/components/icons", "src/components/standalone", "src/app/(dashboard)/not-found.tsx",
 ]
 keywords = '^$'
 
@@ -124,6 +137,8 @@ paths = [
   "src/app/api/bookkeeping", "src/app/api/rules", "src/app/(dashboard)/bookkeeping",
   "src/app/(dashboard)/rules", "src/components/bookkeeping", "src/components/rules",
   "scripts/validate-packs.ts", "scripts/undo-year-end-closing.ts",
+  "src/lib/booking-review", "src/lib/links", "src/lib/posting", "src/app/(dashboard)/att-bokfora",
+  "src/app/(dashboard)/bokfor",
 ]
 keywords = '(journal|voucher|fiscal_period|period_lock|lock_date|rattelse|storno|correct_entry|commit_|balance|mapping_rule|booking_template|categorization_template|counterparty_template|accrual|immutab|retention|no_doc|verifikat|cash_mismatch|series)'
 
@@ -135,6 +150,8 @@ summary = "WORM document archive (SHA-256, 7-year retention, no deletion when li
 paths = [
   "src/lib/documents", "src/app/api/documents", "src/extensions/general/document-extraction",
   "src/components/documents", "scripts/backfill-document-storage-paths.ts",
+  "src/lib/inkorg", "src/lib/intake", "src/app/api/inkorg", "src/app/(dashboard)/inkorg", "src/components/inkorg",
+  "scripts/backfill-arrivals.ts",
 ]
 keywords = '(document|receipt|attachment|underlag|block_document)'
 
@@ -151,6 +168,7 @@ paths = [
   "src/app/(dashboard)/parties", "src/app/(dashboard)/articles", "src/components/customers",
   "src/components/suppliers", "src/components/parties", "scripts/parties",
   "scripts/repair-customer-personal-number-in-org-number.ts",
+  "src/lib/vendor-logos", "src/lib/vendor-marks", "src/app/api/vendor-logos",
 ]
 keywords = '(customer|supplier(?!_invoice|_payment)|part(y|ies)|article)'
 
@@ -166,6 +184,9 @@ paths = [
   "src/app/(dashboard)/transactions", "src/components/transactions",
   "src/app/(dashboard)/settings/banking", "scripts/heal-twin-cash-accounts.ts",
   "scripts/repair-stranded-categorized-transactions.ts", "scripts/repair-svea-mirror-card-accounts.sql",
+  "src/lib/bank-feed", "src/app/api/bank", "src/app/api/payments", "src/app/api/betala", "src/app/betala",
+  "src/app/api/koppla", "src/app/koppla", "src/components/bank-feed", "src/components/banks",
+  "src/components/payments", "src/app/(dashboard)/payments",
 ]
 keywords = '(transaction|bank|cash_account|feed|payment_match|psd2|enable_banking|1930)'
 
@@ -174,7 +195,10 @@ id = "reconciliation"
 wave = 2
 api = ["reconciliation"]
 summary = "4-pass automatic bank matching, account reconciliations with attachments, statement reconciliation, AR/AP reconciliation, unlinked 1930 lines."
-paths = ["src/lib/reconciliation", "src/app/api/reconciliation", "src/app/(dashboard)/reconciliation", "src/components/reconciliation"]
+paths = [
+  "src/lib/reconciliation", "src/app/api/reconciliation", "src/app/(dashboard)/reconciliation", "src/components/reconciliation",
+  "src/lib/unexplained",
+]
 keywords = '(reconcil|match)'
 
 [[module]]
@@ -187,6 +211,9 @@ paths = [
   "src/app/api/rot-rut", "src/app/(dashboard)/invoices", "src/app/(dashboard)/quotes",
   "src/app/(dashboard)/sales-orders", "src/app/(dashboard)/orders", "src/app/(public)/invoice-action",
   "src/components/invoices", "src/components/orders", "src/components/sales-orders",
+  "src/lib/collections", "src/lib/reminders", "src/lib/customer-loss", "src/app/api/collections",
+  "src/app/api/reminders", "src/components/collections", "src/components/reminders",
+  "src/components/customer-loss",
 ]
 keywords = '(invoice(?!_inbox)|quote|sales_order|delivery_note|credit_note|rot_rut|reminder|recurring)'
 
@@ -203,6 +230,7 @@ paths = [
   "src/app/(dashboard)/purchases", "src/app/(dashboard)/expenses", "src/app/(dashboard)/mileage",
   "src/components/supplier-invoices", "src/components/purchases", "src/components/expenses",
   "src/components/inbox",
+  "src/lib/categories", "src/app/api/attest", "src/app/attest",
 ]
 keywords = '(supplier_invoice|supplier_payment|arrival_number|invoice_inbox|company_inbox|expense|mileage|receipt_hunt|bankgiro|pain001|overdue)'
 
@@ -268,6 +296,8 @@ paths = [
   "src/lib/reports", "src/app/api/reports", "src/app/api/kpi", "src/app/(dashboard)/reports",
   "src/app/(dashboard)/kpi", "src/components/reports", "src/components/kpi", "src/lib/dashboard",
   "src/components/dashboard",
+  "src/lib/budgets", "src/lib/forecast", "src/lib/measures", "src/app/api/budgets", "src/app/(dashboard)/budget",
+  "src/components/budget", "scripts/reconcile-reports.ts",
 ]
 keywords = '(report|kpi|ledger|trial|income_statement|balance_sheet|ai_cost_daily|historical_cash_twin)'
 
@@ -279,6 +309,7 @@ summary = "Bokslut and year-end closing (result appropriation, periodiseringsfon
 paths = [
   "src/lib/bokslut", "src/app/(dashboard)/bokslut", "src/components/bokslut",
   "scripts/validate-ixbrl.mjs", "scripts/repair-result-appropriation.ts",
+  "tests/sim", "scripts/sim",
 ]
 keywords = '(year_end|bokslut|annual_report|arsredovisning|closing|result_appropriation)'
 
@@ -315,6 +346,7 @@ paths = [
   "src/extensions/general/zettle", "src/extensions/general/stripe", "src/app/api/webshop-orders",
   "src/app/api/extensions/shopify", "src/app/api/extensions/woocommerce", "src/app/api/extensions/zettle",
   "src/app/api/extensions/stripe", "src/app/(dashboard)/settings/payments",
+  "src/lib/pos-sales", "src/app/api/pos-sales", "src/components/pos-sales", "src/app/(dashboard)/kassa",
 ]
 keywords = '(webshop|shopify|woocommerce|zettle|stripe_(?!subscription|customer|billing))'
 
@@ -329,6 +361,7 @@ paths = [
   "src/app/api/extensions/whatsapp-inbox", "src/app/api/extensions/push-notifications",
   "src/app/(dashboard)/settings/mail", "src/app/(dashboard)/settings/whatsapp",
   "src/app/(dashboard)/settings/sending",
+  "src/lib/digital-mailboxes", "src/app/api/digital-mailboxes", "scripts/digital-mailboxes",
 ]
 keywords = '(whatsapp|email_connection|mail|push|notification)'
 
@@ -337,7 +370,10 @@ id = "company_lookup"
 wave = 5
 api = ["company_lookup"]
 summary = "Bolagsverket and TIC lookups for org numbers, company data prefill."
-paths = ["src/lib/company-lookup", "src/extensions/general/bolagsverket", "src/extensions/general/tic", "scripts/scb"]
+paths = [
+  "src/lib/company-lookup", "src/extensions/general/bolagsverket", "src/extensions/general/tic", "scripts/scb",
+  "src/lib/tic-budget", "src/app/api/extensions/tic",
+]
 keywords = '(bolagsverket|tic_|company_lookup|scb)'
 
 [[module]]
@@ -345,7 +381,10 @@ id = "billing"
 wave = 5
 api = ["billing"]
 summary = "SaaS subscription billing with Stripe (plans, checkout, portal, webhooks, trial expiry), connect entitlements."
-paths = ["src/lib/stripe", "src/app/api/billing", "src/app/api/stripe", "src/components/billing", "src/app/api/connect/entitlements", "src/app/(dashboard)/settings/billing"]
+paths = [
+  "src/lib/stripe", "src/app/api/billing", "src/app/api/stripe", "src/components/billing", "src/app/api/connect/entitlements", "src/app/(dashboard)/settings/billing",
+  "src/lib/usage",
+]
 keywords = '(billing|subscription|stripe_customer|trial|plan)'
 
 [[module]]
@@ -359,6 +398,21 @@ paths = [
   "src/components/onboarding",
 ]
 keywords = '(onboarding|sandbox)'
+
+[[module]]
+id = "corporate"
+wave = 5
+api = ["corporate", "signing"]
+summary = "Bolaget: the aktiebok, share and capital events, owners and board, verkliga huvudmän, dividends and owner tax, meetings, commitments (agreements, ställda säkerheter), company formation (starta bolag) and BankID document signing (signera, verifiera)."
+paths = [
+  "src/lib/bolaget", "src/lib/commitments", "src/lib/formation", "src/lib/signing", "src/app/api/bolaget",
+  "src/app/api/commitments", "src/app/api/formation", "src/app/api/signera", "src/app/api/signing",
+  "src/app/api/signing-requests", "src/app/api/verifiera", "src/app/signera", "src/app/verifiera", "src/app/starta-bolag",
+  "src/app/(dashboard)/bolaget", "src/app/(dashboard)/commitments", "src/app/(dashboard)/signering",
+  "src/components/bolaget", "src/components/commitments", "src/components/formation", "src/components/signing",
+  "scripts/smoke-signing-seal.ts",
+]
+keywords = '(bolaget|aktiebok|share_register|share_event|shareholder|beneficial_owner|dividend|formation|signing|signature|commitment)'
 
 [[module]]
 id = "agent"
@@ -377,6 +431,10 @@ paths = [
   "src/components/skills", "scripts/seed-agent-atom-registry.ts", "scripts/generate-skill-bodies.ts",
   "scripts/skills-admin.ts", "scripts/sync-public-skills.ts", "scripts/backtest-categorize.ts",
   "scripts/fit-categorize-calibration.ts", "scripts/smoke-ai.ts", "scripts/smoke-ai-provider.ts",
+  "src/lib/community", "src/components/community", "src/lib/context-graph", "src/components/context-graph",
+  "src/lib/grants", "src/app/api/grants", "src/lib/questions", "src/app/api/questions", "src/components/questions",
+  "src/app/(dashboard)/questions", "src/lib/suggestion-log", "src/lib/suggestions", "src/app/(dashboard)/wiki",
+  "src/app/api/wiki", "src/components/wiki",
 ]
 keywords = '(agent|pending_operation|atom|skill|community|worklist|notice|ai_|conversation|memory|categoriz)'
 
@@ -424,6 +482,8 @@ paths = [
   "src/app/(dashboard)/page.tsx", "src/app/(dashboard)/hem-reads.ts", "src/app/(dashboard)/hem-sections.tsx",
   "src/app/(dashboard)/e", "src/app/(public)", "src/app/api/support", "src/components/support",
   "scripts/support",
+  "src/lib/legal", "src/app/api/legal", "src/components/legal", "src/app/(dashboard)/hem-first-thing-section.tsx",
+  "scripts/generate-support-page-texts.ts",
 ]
 keywords = '(support|dpa|privacy)'
 
@@ -452,5 +512,7 @@ paths = [
   "scripts/swedish-compliance-review.mjs", "scripts/list-incomplete-jamkning.ts",
   "scripts/backfill-has-password.ts", "scripts/repair-substring-reference-auto-links.sql",
   "tests/tool-pg", "tests/pg/setup.ts", "tests/pg/fixtures.ts", "tests/pg/bootstrap.sql", "tests/pg/upgrade",
+  "tests/unit", "scripts/local", "scripts/ci", "scripts/build", "scripts/ops", "scripts/check-mr-privacy.mjs",
+  "scripts/generate-notice.ts", "scripts/law-refs.mjs",
 ]
 keywords = '^$'

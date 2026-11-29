@@ -10,11 +10,17 @@ gnubok_propose_fact,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo
 gnubok_read_document,src/extensions/general/mcp-server/arkiv-tools.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
 gnubok_resolve_missing,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_search_records,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
+gnubok_backfill_feed,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,
+gnubok_list_feed_connections,src/extensions/general/mcp-server/feed-tools.ts,banking,,todo,
+gnubok_list_purchase_categories,src/extensions/general/mcp-server/purchase-category-tools.ts,mcp,,todo,
+gnubok_ask_question,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
+gnubok_close_question,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
+gnubok_link_question_operation,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
+gnubok_list_questions,src/extensions/general/mcp-server/question-tools.ts,mcp,,todo,
 gnubok_agi_status,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_agi_submit,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_approve_pending_operation,src/extensions/general/mcp-server/server.ts,agent,,todo,
 gnubok_approve_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
-gnubok_attach_document_to_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_audit_package,src/extensions/general/mcp-server/server.ts,platform,,todo,"blocked by open stubs api.reports.full_archive_export.estimate_archive_size / generate_full_archive (reports, wave 4); the MCP module (wave 6) registers the tool over them"
 gnubok_auto_match_period,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reconciliation tools (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are reconciliation's, ported: api.reconciliation.bank_reconciliation.run_reconciliation (RULINGS 14)"
 gnubok_book_mileage_period,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
@@ -22,7 +28,7 @@ gnubok_book_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_book_skattekonto_row,src/extensions/general/mcp-server/server.ts,tax,,todo,
 gnubok_book_skattekonto_rows,src/extensions/general/mcp-server/server.ts,tax,,todo,
 gnubok_bulk_book_inbox_items,src/extensions/general/mcp-server/server.ts,mcp,,todo,
-gnubok_bulk_book_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
+gnubok_bulk_ignore_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_calculate_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_call_tool,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_categorize_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
@@ -56,6 +62,7 @@ gnubok_create_voucher,src/extensions/general/mcp-server/server.ts,bookkeeping,,t
 gnubok_credit_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_credit_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
 gnubok_delete_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
+gnubok_delete_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,
 gnubok_delete_draft_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_dispose_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
 gnubok_explain_voucher_gap,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
@@ -72,6 +79,7 @@ gnubok_get_arsredovisning_filing_status,src/extensions/general/mcp-server/server
 gnubok_get_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
 gnubok_get_balance_sheet,src/extensions/general/mcp-server/server.ts,reports,,todo,
 gnubok_get_counterparty_templates,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
+gnubok_get_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_get_dimension_pnl,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_get_document_content,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
 gnubok_get_employee,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
@@ -80,6 +88,7 @@ gnubok_get_inbox_item,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_get_income_statement,src/extensions/general/mcp-server/server.ts,reports,,todo,
 gnubok_get_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_get_invoice_deliveries,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
+gnubok_get_invoice_pdf,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_get_kpi_report,src/extensions/general/mcp-server/server.ts,reports,,todo,
 gnubok_get_party,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_get_payslip,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
@@ -87,8 +96,11 @@ gnubok_get_reconciliation_status,src/extensions/general/mcp-server/server.ts,rec
 gnubok_get_salary_journal,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_get_sales_order,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
+gnubok_get_supplier,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_get_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
 gnubok_get_supplier_ledger,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties) and reports' generateSupplierLedger"
 gnubok_get_task,src/extensions/general/mcp-server/server.ts,mcp,,todo,
+gnubok_get_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_get_trial_balance,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_vacation_balance,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_get_vat_report,src/extensions/general/mcp-server/server.ts,reports,,todo,
@@ -100,13 +112,13 @@ gnubok_link_documents_to_vouchers,src/extensions/general/mcp-server/server.ts,do
 gnubok_link_invoice_to_voucher,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_link_rot_rut_payout_voucher,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_link_supplier_invoice_to_voucher,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
-gnubok_link_transaction_to_journal_entry,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_list_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_list_accounts,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_list_accrual_schedules,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_list_arsredovisning_versions,src/extensions/general/mcp-server/server.ts,closing,,todo,
 gnubok_list_articles,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_list_assets,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
+gnubok_list_byra_tasks,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
 gnubok_list_cash_accounts,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
@@ -122,6 +134,7 @@ gnubok_list_reconciliation_items,src/extensions/general/mcp-server/server.ts,rec
 gnubok_list_recurring_schedules,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_list_rot_rut_payout_requests,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_list_sales_orders,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
+gnubok_list_service_accounts,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_list_skills,src/extensions/general/mcp-server/server.ts,agent,,todo,
 gnubok_list_supplier_invoices,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
 gnubok_list_suppliers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
@@ -136,7 +149,6 @@ gnubok_log_mileage_trip,src/extensions/general/mcp-server/server.ts,purchasing,,
 gnubok_lookup_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_mark_invoice_as_paid,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_mark_invoice_as_sent,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
-gnubok_match_batch_allocate,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reconciliation tools (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are reconciliation's, ported: api.reconciliation.match_batch_allocate.match_batch_allocate (RULINGS 14)"
 gnubok_match_transaction_to_invoice,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_portfolio_readiness,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_post_annual_depreciation,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
@@ -154,10 +166,13 @@ gnubok_reconcile_residual,src/extensions/general/mcp-server/server.ts,reconcilia
 gnubok_reconcile_signoff,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reconciliation tools (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are reconciliation's, ported: api.reconciliation.signoff.sign_off_account (RULINGS 14)"
 gnubok_reconcile_unmatch,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reconciliation tools (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are reconciliation's, ported: api.reconciliation.bank_reconciliation.unlink_reconciliation / signoff.reopen_signoff (RULINGS 14)"
 gnubok_register_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
+gnubok_register_booked_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
+gnubok_register_booked_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
 gnubok_register_sales_order_delivery,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_reject_pending_operation,src/extensions/general/mcp-server/server.ts,agent,,todo,
 gnubok_remember_fact,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_reverse_journal_entry,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
+gnubok_revoke_service_account,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_run_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_run_currency_revaluation,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_run_year_end,src/extensions/general/mcp-server/server.ts,closing,,todo,
@@ -168,7 +183,6 @@ gnubok_set_inbox_extracted_data,src/extensions/general/mcp-server/server.ts,mcp,
 gnubok_set_opening_balances,src/extensions/general/mcp-server/server.ts,import_export,,todo,
 gnubok_set_quote_status,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_set_run_salary,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
-gnubok_set_voucher_note,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_settle_rot_rut_payout,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_sie_import_status,src/extensions/general/mcp-server/server.ts,import_export,,todo,
 gnubok_sie_preflight,src/extensions/general/mcp-server/server.ts,import_export,,todo,
@@ -179,8 +193,6 @@ gnubok_sync_bank,src/extensions/general/mcp-server/server.ts,banking,,todo,"bloc
 gnubok_tag_journal_lines,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_transition_sales_order,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_uncategorize_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
-gnubok_undo_sie_import,src/extensions/general/mcp-server/server.ts,import_export,,todo,
-gnubok_unlock_period,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_update_article,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_update_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
 gnubok_update_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
@@ -201,20 +213,111 @@ gnubok_activate_accounts,src/lib/operations/accounts.ts,vat,,todo,
 gnubok_create_account,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,
 gnubok_delete_account,src/lib/operations/accounts.ts,agent,,todo,
+gnubok_set_oss_account_countries,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_update_account,src/lib/operations/accounts.ts,agent,,todo,
+gnubok_cancel_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
+gnubok_create_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
+gnubok_replan_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
+gnubok_mark_agi_period_filed,src/lib/operations/agi-filings.ts,salary,,todo,
 gnubok_add_arsredovisning_signature,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_create_arsredovisning_version,src/lib/operations/arsredovisning.ts,closing,,todo,
+gnubok_list_arsredovisning_signatories,src/lib/operations/arsredovisning.ts,closing,,todo,
+gnubok_request_arsredovisning_signatures,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_update_arsredovisning_compliance,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_update_arsredovisning_narrative,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_validate_arsredovisning_ixbrl,src/lib/operations/arsredovisning.ts,closing,,todo,
+gnubok_bank_feed_connect_link,src/lib/operations/bank-feed.ts,mcp,,todo,
+gnubok_bank_feed_overview,src/lib/operations/bank-feed.ts,banking,,todo,
+gnubok_bank_feed_switch_progress,src/lib/operations/bank-feed.ts,banking,,todo,
+gnubok_get_bank_feed_bank,src/lib/operations/bank-feed.ts,banking,,todo,
+gnubok_list_bank_feed_banks,src/lib/operations/bank-feed.ts,banking,,todo,
+gnubok_list_company_giro_numbers,src/lib/operations/bankgiro-lookup.ts,tenancy,,todo,
+gnubok_lookup_bankgiro_creditor,src/lib/operations/bankgiro-lookup.ts,purchasing,,todo,
+gnubok_book_capital_change,src/lib/operations/bolaget-capital.ts,agent,,todo,
+gnubok_book_dividend,src/lib/operations/bolaget-capital.ts,corporate,,todo,
+gnubok_create_capital_change,src/lib/operations/bolaget-capital.ts,agent,,todo,
+gnubok_create_dividend,src/lib/operations/bolaget-capital.ts,corporate,,todo,
+gnubok_create_shareholder_contribution,src/lib/operations/bolaget-capital.ts,corporate,,todo,
+gnubok_get_capital_events,src/lib/operations/bolaget-capital.ts,agent,,todo,
+gnubok_get_ku31_status,src/lib/operations/bolaget-capital.ts,agent,,todo,
+gnubok_pay_dividend,src/lib/operations/bolaget-capital.ts,corporate,,todo,
+gnubok_create_owner_loan,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_get_k10_underlag,src/lib/operations/bolaget-owner-tax.ts,documents,,todo,
+gnubok_get_ku20_status,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_get_owner_loans,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_set_k10_owner_inputs,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_set_owner_loan_interest,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_update_owner_loan,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
+gnubok_add_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_confirm_beneficial_owners,src/lib/operations/bolaget.ts,corporate,,todo,
+gnubok_create_share_class,src/lib/operations/bolaget.ts,agent,,todo,
+gnubok_end_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_get_beneficial_owners,src/lib/operations/bolaget.ts,corporate,,todo,
+gnubok_get_share_register,src/lib/operations/bolaget.ts,corporate,,todo,
+gnubok_list_company_roles,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_list_share_events,src/lib/operations/bolaget.ts,corporate,,todo,
+gnubok_register_share_event,src/lib/operations/bolaget.ts,corporate,,todo,
+gnubok_set_signatory_rule,src/lib/operations/bolaget.ts,agent,,todo,
+gnubok_update_share_class,src/lib/operations/bolaget.ts,agent,,todo,
+gnubok_budget_vs_actual,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_copy_actuals_to_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_create_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_delete_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_get_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_list_budgets,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_spread_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_update_budget,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_upsert_budget_lines,src/lib/operations/budgets.ts,agent,,todo,
+gnubok_complete_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
+gnubok_create_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
+gnubok_remove_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
+gnubok_update_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
+gnubok_change_bank_ledgers,src/lib/operations/cash-accounts.ts,reports,,todo,
 gnubok_create_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, not on master): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over banking's ported cash-account services (RULINGS 14)"
 gnubok_set_invoice_payee_default,src/lib/operations/cash-accounts.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, wave 6): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over invoicing's ported payee defaults (api.invoices.payee) (RULINGS 14)"
 gnubok_set_primary_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, not on master): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over banking's ported cash-account services (RULINGS 14)"
 gnubok_update_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, not on master): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over banking's ported cash-account services (RULINGS 14)"
+gnubok_cancel_cash_forecast_row,src/lib/operations/cash-forecast.ts,agent,,todo,
+gnubok_get_cash_forecast,src/lib/operations/cash-forecast.ts,agent,,todo,
+gnubok_list_cash_forecast_rows,src/lib/operations/cash-forecast.ts,agent,,todo,
+gnubok_upsert_cash_forecast_rows,src/lib/operations/cash-forecast.ts,agent,,todo,
+gnubok_book_collected_payment,src/lib/operations/collections-booking.ts,agent,,todo,
+gnubok_book_collection_settlement,src/lib/operations/collections-booking.ts,agent,,todo,
+gnubok_list_collection_settlements,src/lib/operations/collections-booking.ts,agent,,todo,
+gnubok_collection_case_action,src/lib/operations/collections.ts,agent,,todo,
+gnubok_get_collection_case,src/lib/operations/collections.ts,agent,,todo,
+gnubok_list_collection_candidates,src/lib/operations/collections.ts,agent,,todo,
+gnubok_send_invoice_to_collection,src/lib/operations/collections.ts,invoicing,,todo,
+gnubok_create_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_create_group_link,src/lib/operations/commitments.ts,agent,,todo,
+gnubok_create_security,src/lib/operations/commitments.ts,agent,,todo,
+gnubok_end_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_list_agreement_obligations,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_list_agreements,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_list_group_links,src/lib/operations/commitments.ts,agent,,todo,
+gnubok_list_securities,src/lib/operations/commitments.ts,agent,,todo,
+gnubok_update_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_update_group_link,src/lib/operations/commitments.ts,agent,,todo,
+gnubok_update_security,src/lib/operations/commitments.ts,agent,,todo,
 gnubok_get_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/company-settings.ts operations (agent, later wave): the tool is an operation of agent's registry over tenancy's settings service (api.companies.settings_service)"
 gnubok_update_bookkeeping_lock,src/lib/operations/company-settings.ts,agent,,todo,
 gnubok_update_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/company-settings.ts operations (agent, later wave): the tool is an operation of agent's registry over tenancy's settings service (api.companies.settings_service)"
 gnubok_update_company_tax_profile,src/lib/operations/company-settings.ts,auth,,todo,"blocked by open stub api.operations.company_settings.settings_update_tax_profile (agent, wave 6): src/lib/operations/company-settings.ts settingsUpdateTaxProfile; the MCP module registers the tool over it (scope companies:write is in auth's scope catalog already)"
+gnubok_create_corporate_meeting,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_get_corporate_meeting,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_hold_corporate_meeting,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_list_corporate_meetings,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_record_corporate_decision,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_update_corporate_meeting,src/lib/operations/corporate-meetings.ts,agent,,todo,
+gnubok_book_counterparty_setoff,src/lib/operations/counterparty-setoff.ts,parties,,todo,
+gnubok_get_counterparty_balance,src/lib/operations/counterparty-setoff.ts,bookkeeping,,todo,
+gnubok_rename_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,
+gnubok_update_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,
+gnubok_record_customer_loss,src/lib/operations/customer-loss.ts,parties,,todo,
+gnubok_merge_customers,src/lib/operations/customers.ts,parties,,todo,
+gnubok_complete_deadline,src/lib/operations/deadlines.ts,tax,,todo,
+gnubok_delete_deadline,src/lib/operations/deadlines.ts,tax,,todo,
+gnubok_list_deadlines,src/lib/operations/deadlines.ts,tax,,todo,
 gnubok_list_dimension_retag_log,src/lib/operations/dimension-retag.ts,ledger,,todo,
 gnubok_create_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
 gnubok_delete_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
@@ -223,44 +326,104 @@ gnubok_update_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
 gnubok_create_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
 gnubok_delete_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
 gnubok_update_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
+gnubok_attach_document_to_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_delete_document,src/lib/operations/documents.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, wave 6): the operation over api.documents.service.remove_document"
 gnubok_detach_document_from_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, not on master): defined in src/lib/operations/documents.ts (agent.api.07) over banking's ported detach service (RULINGS 14)"
+gnubok_set_document_type,src/lib/operations/documents.ts,documents,,todo,
+gnubok_get_exchange_rate,src/lib/operations/exchange-rates.ts,agent,,todo,
 gnubok_create_expense_claim,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
 gnubok_delete_expense_claim,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
+gnubok_get_expense_claim,src/lib/operations/expense-claims.ts,purchasing,,todo,
 gnubok_list_expense_claims,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
 gnubok_match_expense_payout,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
 gnubok_record_expense_payout,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
 gnubok_get_behandlingshistorik,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_get_bokslutsbilagor,src/lib/operations/filing-reports.ts,closing,,todo,
 gnubok_get_cash_flow_statement,src/lib/operations/filing-reports.ts,agent,,todo,
+gnubok_get_dimension_cross,src/lib/operations/filing-reports.ts,ledger,,todo,
+gnubok_get_dimension_cross_lines,src/lib/operations/filing-reports.ts,ledger,,todo,
 gnubok_get_ink2_declaration,src/lib/operations/filing-reports.ts,tax,,todo,
+gnubok_get_ink3_underlag,src/lib/operations/filing-reports.ts,documents,,todo,
 gnubok_get_ne_bilaga,src/lib/operations/filing-reports.ts,tax,,todo,
 gnubok_get_periodisk_sammanstallning,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_close_fiscal_period_external,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_create_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
+gnubok_delete_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,
 gnubok_reopen_fiscal_period_external,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
+gnubok_unlock_period,src/lib/operations/fiscal-periods.ts,mcp,,todo,
 gnubok_update_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
+gnubok_get_forenklat_arsbokslut,src/lib/operations/forenklat-arsbokslut.ts,closing,,todo,
+gnubok_acknowledge_opening_balance_review,src/lib/operations/imports.ts,import_export,,todo,
 gnubok_undo_bank_import,src/lib/operations/imports.ts,import_export,,todo,
+gnubok_undo_sie_import,src/lib/operations/imports.ts,import_export,,todo,
 gnubok_delete_inbox_item,src/lib/operations/inbox-items.ts,agent,,todo,
 gnubok_unmatch_inbox_item_transaction,src/lib/operations/inbox-items.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/inbox-items.ts operations (agent, not on master): defined in src/lib/operations/inbox-items.ts (agent.api.08) (RULINGS 14)"
+gnubok_set_inbox_purchase_category,src/lib/operations/inbox-purchase-category.ts,agent,,todo,
+gnubok_book_inventory_count,src/lib/operations/inventory-counts.ts,agent,,todo,
+gnubok_get_inventory_count,src/lib/operations/inventory-counts.ts,agent,,todo,
+gnubok_list_inventory_counts,src/lib/operations/inventory-counts.ts,agent,,todo,
+gnubok_save_inventory_count,src/lib/operations/inventory-counts.ts,agent,,todo,
 gnubok_book_invoice,src/lib/operations/invoice-booking.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/invoice-booking.ts operations (agent, wave 6): defined in src/lib/operations/invoice-booking.ts (agent.api.08) over invoicing's ported book_service (RULINGS 14)"
 gnubok_book_supplier_invoice,src/lib/operations/invoice-booking.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/invoice-booking.ts operations (agent, wave 6, not on master): defined in src/lib/operations/invoice-booking.ts (agent.api.08) over purchasing's ported services (RULINGS 14)"
 gnubok_bulk_book_invoices,src/lib/operations/invoice-booking.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/invoice-booking.ts operations (agent, wave 6): defined in src/lib/operations/invoice-booking.ts (agent.api.08) over invoicing's ported book_service (RULINGS 14)"
+gnubok_cancel_quote_or_proforma,src/lib/operations/invoice-cancel.ts,invoicing,,todo,
+gnubok_link_credit_note_to_invoice,src/lib/operations/invoice-credit-link.ts,invoicing,,todo,
+gnubok_attach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
+gnubok_detach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
+gnubok_list_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
+gnubok_cancel_draft_entry,src/lib/operations/journal-entries.ts,agent,,todo,
 gnubok_correct_entry_lines,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/journal-entries.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_correct_entry_metadata,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/journal-entries.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_get_rattelse_log,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/journal-entries.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_mark_no_document_required,src/lib/operations/journal-entries.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/journal-entries.ts operations (agent, wave 6)"
 gnubok_redate_entry,src/lib/operations/journal-entries.ts,agent,,todo,
+gnubok_set_voucher_note,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
+gnubok_commit_k3_transition,src/lib/operations/k3.ts,bookkeeping,,todo,
+gnubok_delete_k3_transition,src/lib/operations/k3.ts,agent,,todo,
+gnubok_get_k3_transition,src/lib/operations/k3.ts,agent,,todo,
+gnubok_post_asset_value_adjustment,src/lib/operations/k3.ts,assets,,todo,
+gnubok_replace_asset_component,src/lib/operations/k3.ts,assets,,todo,
+gnubok_set_asset_tax_plan,src/lib/operations/k3.ts,assets,,todo,
+gnubok_set_deferred_tax_inputs,src/lib/operations/k3.ts,tax,,todo,
+gnubok_set_development_model,src/lib/operations/k3.ts,agent,,todo,
+gnubok_split_asset_at_k3_transition,src/lib/operations/k3.ts,assets,,todo,
+gnubok_start_k3_transition,src/lib/operations/k3.ts,agent,,todo,
+gnubok_update_k3_transition,src/lib/operations/k3.ts,agent,,todo,
+gnubok_get_late_payment_interest,src/lib/operations/late-payment-interest.ts,agent,,todo,
+gnubok_explain_measure,src/lib/operations/measures.ts,agent,,todo,
+gnubok_get_measure,src/lib/operations/measures.ts,agent,,todo,
+gnubok_list_measures,src/lib/operations/measures.ts,agent,,todo,
 gnubok_correct_opening_balances,src/lib/operations/opening-balances.ts,import_export,,todo,
 gnubok_preview_opening_balance_split,src/lib/operations/opening-balances.ts,import_export,,todo,
 gnubok_set_opening_balances_manual,src/lib/operations/opening-balances.ts,import_export,,todo,
 gnubok_split_opening_balances_per_project,src/lib/operations/opening-balances.ts,import_export,,todo,
+gnubok_disable_package,src/lib/operations/packages.ts,agent,,todo,
+gnubok_enable_package,src/lib/operations/packages.ts,agent,,todo,
+gnubok_list_packages,src/lib/operations/packages.ts,agent,,todo,
+gnubok_cancel_payment_order,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_get_payment_order,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_get_payments_availability,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_get_payments_signing_link,src/lib/operations/payment-orders.ts,corporate,,todo,
+gnubok_get_payments_usage,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_get_payments_verification,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_list_payment_orders,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_prepare_payments,src/lib/operations/payment-orders.ts,agent,,todo,
+gnubok_request_payment_signature,src/lib/operations/payment-signing-links.ts,corporate,,todo,
 gnubok_get_invoice_peppol_readiness,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
 gnubok_get_peppol_registration,src/lib/operations/peppol.ts,peppol,,todo,
 gnubok_list_invoice_peppol_deliveries,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
 gnubok_register_peppol_participant,src/lib/operations/peppol.ts,peppol,,todo,
 gnubok_request_peppol_access,src/lib/operations/peppol.ts,peppol,,todo,
 gnubok_send_invoice_peppol,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
+gnubok_book_pos_sales_day,src/lib/operations/pos-sales.ts,agent,,todo,
+gnubok_connect_pos_venue,src/lib/operations/pos-sales.ts,mcp,,todo,
+gnubok_disconnect_pos_connection,src/lib/operations/pos-sales.ts,mcp,,todo,
+gnubok_get_pos_clearing_balance,src/lib/operations/pos-sales.ts,bookkeeping,,todo,
+gnubok_get_pos_sales_day,src/lib/operations/pos-sales.ts,agent,,todo,
+gnubok_list_pos_connections,src/lib/operations/pos-sales.ts,agent,,todo,
+gnubok_list_pos_sales_days,src/lib/operations/pos-sales.ts,agent,,todo,
+gnubok_list_pos_venues,src/lib/operations/pos-sales.ts,agent,,todo,
+gnubok_update_pos_settings,src/lib/operations/pos-sales.ts,agent,,todo,
 gnubok_add_employee_benefit,src/lib/operations/salary-employee-setup.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-employee-setup.ts operations (agent, not on master): defined in src/lib/operations/salary-employee-setup.ts (agent.api.09) over salary's ported services (RULINGS 14)"
 gnubok_add_employee_recurring_line,src/lib/operations/salary-employee-setup.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/salary-employee-setup.ts operations (agent, wave 6): defined in src/lib/operations/salary-employee-setup.ts (agent.api.09) over invoicing's ported employee recurring lines (RULINGS 14)"
 gnubok_delete_employee,src/lib/operations/salary-employee-setup.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-employee-setup.ts operations (agent, not on master): defined in src/lib/operations/salary-employee-setup.ts (agent.api.09) over salary's ported services (RULINGS 14)"
@@ -273,6 +436,7 @@ gnubok_list_worked_days,src/lib/operations/salary-employee-setup.ts,agent,,todo,
 gnubok_set_worked_days,src/lib/operations/salary-employee-setup.ts,agent,,todo,
 gnubok_update_employee_benefit,src/lib/operations/salary-employee-setup.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-employee-setup.ts operations (agent, not on master): defined in src/lib/operations/salary-employee-setup.ts (agent.api.09) over salary's ported services (RULINGS 14)"
 gnubok_update_employee_recurring_line,src/lib/operations/salary-employee-setup.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/salary-employee-setup.ts operations (agent, wave 6): defined in src/lib/operations/salary-employee-setup.ts (agent.api.09) over invoicing's ported employee recurring lines (RULINGS 14)"
+gnubok_get_fora_report,src/lib/operations/salary-fora-report.ts,reports,,todo,
 gnubok_list_salary_payment_files,src/lib/operations/salary-payment-files.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-payment-files.ts operations (agent, not on master): defined in src/lib/operations/salary-payment-files.ts (agent.api.09) over salary's ported services (RULINGS 14)"
 gnubok_attach_salary_expense_claims,src/lib/operations/salary-run-lifecycle.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/salary-run-lifecycle.ts operations (agent, wave 6, not on master): defined in src/lib/operations/salary-run-lifecycle.ts (agent.api.09) over purchasing's ported services (RULINGS 14)"
 gnubok_revert_salary_run,src/lib/operations/salary-run-lifecycle.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-run-lifecycle.ts operations (agent, not on master): defined in src/lib/operations/salary-run-lifecycle.ts (agent.api.09) over salary's ported services (RULINGS 14)"
@@ -285,17 +449,45 @@ gnubok_delete_payslip_line,src/lib/operations/salary-run-structure.ts,salary,,to
 gnubok_list_salary_runs,src/lib/operations/salary-run-structure.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-run-structure.ts operations (agent, not on master): defined in src/lib/operations/salary-run-structure.ts (agent.api.10) over salary's ported services (RULINGS 14)"
 gnubok_mark_salary_run_paid,src/lib/operations/salary-run-structure.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-run-structure.ts operations (agent, not on master): defined in src/lib/operations/salary-run-structure.ts (agent.api.10) over salary's ported services (RULINGS 14)"
 gnubok_remove_salary_run_employee,src/lib/operations/salary-run-structure.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/salary-run-structure.ts operations (agent, not on master): defined in src/lib/operations/salary-run-structure.ts (agent.api.10) over salary's ported services (RULINGS 14)"
+gnubok_get_signing_request,src/lib/operations/signing-requests.ts,corporate,,todo,
+gnubok_list_signing_requests,src/lib/operations/signing-requests.ts,corporate,,todo,
+gnubok_remind_signer,src/lib/operations/signing-requests.ts,agent,,todo,
+gnubok_request_signature,src/lib/operations/signing-requests.ts,corporate,,todo,
+gnubok_get_tax_account_ledger_setting,src/lib/operations/skattekonto-account.ts,reports,,todo,
 gnubok_agi_validate_huvuduppgift,src/lib/operations/skatteverket-helpers.ts,salary,,todo,"blocked by open stub agent:src/lib/operations/skatteverket-helpers.ts operations (agent, not on master): defined in src/lib/operations/skatteverket-helpers.ts (agent.api.10) over salary's ported services (RULINGS 14)"
 gnubok_delete_supplier_invoice,src/lib/operations/supplier-invoice-actions.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-invoice-actions.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-invoice-actions.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
 gnubok_uncredit_supplier_invoice,src/lib/operations/supplier-invoice-actions.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-invoice-actions.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-invoice-actions.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
+gnubok_update_supplier_invoice,src/lib/operations/supplier-invoice-actions.ts,purchasing,,todo,
 gnubok_update_supplier_invoice_item_account,src/lib/operations/supplier-invoice-actions.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-invoice-actions.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-invoice-actions.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
+gnubok_get_attest_policy,src/lib/operations/supplier-invoice-attest.ts,agent,,todo,
+gnubok_get_supplier_invoice_attestations,src/lib/operations/supplier-invoice-attest.ts,purchasing,,todo,
+gnubok_confirm_supplier_payee,src/lib/operations/supplier-payees.ts,parties,,todo,
 gnubok_cancel_supplier_payment_batch,src/lib/operations/supplier-payment-batches.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-payment-batches.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-payment-batches.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
 gnubok_create_supplier_payment_batch,src/lib/operations/supplier-payment-batches.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-payment-batches.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-payment-batches.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
 gnubok_get_supplier_payment_batch,src/lib/operations/supplier-payment-batches.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-payment-batches.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-payment-batches.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
 gnubok_list_supplier_payment_batches,src/lib/operations/supplier-payment-batches.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-payment-batches.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-payment-batches.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
 gnubok_preview_supplier_payment_batch,src/lib/operations/supplier-payment-batches.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/supplier-payment-batches.ts operations (agent, wave 6, not on master): defined in src/lib/operations/supplier-payment-batches.ts (agent.api.10) over purchasing's ported services (RULINGS 14)"
+gnubok_archive_supplier,src/lib/operations/suppliers.ts,parties,,todo,
+gnubok_update_supplier,src/lib/operations/suppliers.ts,parties,,todo,
+gnubok_get_tax_loss_carryforward,src/lib/operations/tax-loss-carryforwards.ts,tax,,todo,
+gnubok_list_tax_loss_carryforwards,src/lib/operations/tax-loss-carryforwards.ts,tax,,todo,
+gnubok_save_tax_loss_carryforward,src/lib/operations/tax-loss-carryforwards.ts,tax,,todo,
+gnubok_bulk_book_transactions,src/lib/operations/transactions.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
+gnubok_link_transaction_to_journal_entry,src/lib/operations/transactions.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
+gnubok_match_batch_allocate,src/lib/operations/transactions.ts,reconciliation,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reconciliation tools (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are reconciliation's, ported: api.reconciliation.match_batch_allocate.match_batch_allocate (RULINGS 14)"
+gnubok_explain_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
+gnubok_get_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
+gnubok_list_unexplained,src/lib/operations/unexplained.ts,agent,,todo,
+gnubok_mark_vat_check_reviewed,src/lib/operations/vat-check-reviews.ts,vat,,todo,
 gnubok_list_vat_filings,src/lib/operations/vat-filings.ts,vat,,todo,
 gnubok_mark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,
 gnubok_unmark_vat_period_filed,src/lib/operations/vat-filings.ts,vat,,todo,
+gnubok_mark_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,
+gnubok_withdraw_not_momsredovisning,src/lib/operations/vat-momsredovisning-marks.ts,vat,,todo,
 gnubok_book_vat_settlement,src/lib/operations/vat-settlement.ts,vat,,todo,
 gnubok_get_vat_settlement_proposal,src/lib/operations/vat-settlement.ts,vat,,todo,
+gnubok_book_webshop_day,src/lib/operations/webshop-orders.ts,webshops,,todo,
+gnubok_book_webshop_order,src/lib/operations/webshop-orders.ts,webshops,,todo,
+gnubok_get_oss_underlag,src/lib/operations/webshop-orders.ts,documents,,todo,
+gnubok_get_webshop_order,src/lib/operations/webshop-orders.ts,webshops,,todo,
+gnubok_list_webshop_orders,src/lib/operations/webshop-orders.ts,webshops,,todo,

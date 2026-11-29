@@ -646,7 +646,8 @@ def main() -> int:
   members: dict[str, list[dict]] = defaultdict(list)
   for f in files + retained_files:
     members[f.get("chunk", "")].append(f)
-  chunks = chunk_rows_for(list(prev["chunks"]), members, prev["chunks"], mod_by_id) + new_chunks + delta_chunks
+  file_chunk_ids = [c for c in prev["chunks"] if prev["chunks"][c]["layer"] not in ("delta", "schema")]
+  chunks = chunk_rows_for(file_chunk_ids, members, prev["chunks"], mod_by_id) + new_chunks + delta_chunks
 
   write_csv("files.csv", files, "path", ["path", "kind", "layer", "lines", "module", "chunk"], prev["files"])
   write_csv("routes.csv", routes, "file", ["url", "methods", "file", "module", "public_v1", "auth", "emits_events", "lines"], prev["routes"])

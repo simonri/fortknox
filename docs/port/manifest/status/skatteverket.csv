@@ -1,2 +1,14 @@
 table,key,status,notes
 tests,tests/pg/skatteverket-audit-system-calls.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 2/5; dropped 1 (RLS read: no RLS, PLAN 4.1 step 4); the other 2 call get_company_migration_reset_eligibility (python_service, import_export) and move with its port"
+files,src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/connect/skv/api/[...path]/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/connect/skv/api/[...path]/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/connect/skv/oauth/authorize-url/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/app/api/connect/skv/oauth/authorize-url/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/connect/skv/oauth/authorize-url/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/connect/skv/oauth/authorize-url/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614

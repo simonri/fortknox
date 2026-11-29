@@ -1,0 +1,13 @@
+table,key,status,notes
+files,scripts/backfill-has-password.ts,replaced,deleted upstream at f55bc8614
+files,scripts/checks/__tests__/event-route-init.test.ts,replaced,deleted upstream at f55bc8614
+tests,scripts/checks/__tests__/event-route-init.test.ts,replaced,deleted upstream at f55bc8614
+files,scripts/checks/eslint-baseline.json,replaced,deleted upstream at f55bc8614
+files,scripts/checks/event-route-init.mjs,replaced,deleted upstream at f55bc8614
+files,scripts/checks/no-new-lint-errors.mjs,replaced,deleted upstream at f55bc8614
+files,scripts/list-incomplete-jamkning.ts,replaced,deleted upstream at f55bc8614
+files,scripts/migration/attach-settlement-vouchers.ts,replaced,deleted upstream at f55bc8614
+files,scripts/migration/refresh-supplier-payment-state.ts,replaced,deleted upstream at f55bc8614
+files,scripts/migration/relink-released-bank-rows.ts,replaced,deleted upstream at f55bc8614
+files,scripts/repair-substring-reference-auto-links.sql,replaced,deleted upstream at f55bc8614
+files,scripts/swedish-compliance-review.mjs,replaced,deleted upstream at f55bc8614

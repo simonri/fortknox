@@ -1,0 +1,27 @@
+table,key,status,notes
+files,src/lib/pending-operations/staging-pii-guard.ts,todo,"renamed upstream from src/extensions/general/mcp-server/staging-pii-guard.ts (b0b481b9d..f55bc8614, similarity 91%)"
+files,src/lib/reports/vat-period-args.ts,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
+files,scripts/issue-connector-key.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/mcp-server/__tests__/kontantmetod-cutoff-suspension.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/extensions/general/mcp-server/__tests__/kontantmetod-cutoff-suspension.test.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/mcp-server/skills/atoms.ts,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/mcp-server/skills/types.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/__tests__/keys.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/connect/hosted/__tests__/keys.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/__tests__/upstream-budget.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/connect/hosted/__tests__/upstream-budget.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/__tests__/with-connector-auth.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/connect/hosted/__tests__/with-connector-auth.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/keys.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/ledger.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/upstream-budget.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/connect/hosted/with-connector-auth.ts,dropped,deleted upstream at f55bc8614
+files,tests/pg/connector-keys.pg.test.ts,dropped,deleted upstream at f55bc8614
+tests,tests/pg/connector-keys.pg.test.ts,dropped,deleted upstream at f55bc8614
+files,tests/pg/connector-proxy-ledger.pg.test.ts,dropped,deleted upstream at f55bc8614
+tests,tests/pg/connector-proxy-ledger.pg.test.ts,dropped,deleted upstream at f55bc8614
+events,mcp.workflow_completed,dropped,removed upstream at f55bc8614
+db_objects,function:connector_reserve_upstream,dropped,dropped upstream at f55bc8614
+db_objects,function:validate_and_increment_connector_key,dropped,dropped upstream at f55bc8614
+db_objects,policy:connector_upstream_counters.connector_upstream_counters_no_select,dropped,dropped upstream at f55bc8614
+chunks,mcp.script.01,dropped,every file deleted upstream at f55bc8614
