@@ -6,8 +6,9 @@ stopped. Within a module, chunks run schema -> delta -> the rest in chunks.csv o
 package -> knowledge, then tests). Rows with status `held` are in no chunk, so they are never scheduled.
 
 The schema chunks of a re-pin (platform.schema.NN, wave 0) must land before any module's delta: while one is open,
-`wave_args.py 0` prints only the schema chunks (pass --all to print the whole wave anyway). Run the schema pass,
-land it, then run wave 0 again for the module deltas.
+`wave_args.py 0` (without --module, or with --module platform) prints only the schema chunks; pass --all to
+print the whole wave anyway. Run the schema pass through port_wave.js, land it, then run wave 0 again for the
+module deltas.
 
 Usage: python3 docs/port/tools/wave_args.py <wave> [--module <id> ...] [--accounted <pinned tree>] [--all]
 """
@@ -37,7 +38,7 @@ def main() -> None:
   subprocess.run(inventory, check=True, stdout=subprocess.DEVNULL)
   with (MANIFEST / "chunks.csv").open() as f:
     rows = [r for r in csv.DictReader(f) if int(r["wave"]) == args.wave and r["status"] not in CLOSED]
-  if args.wave == 0 and not args.all and any(r["layer"] == "schema" for r in rows):
+  if args.wave == 0 and not args.all and any(r["layer"] == "schema" for r in rows) and (not args.module or "platform" in args.module):
     rows = [r for r in rows if r["layer"] == "schema"]
     print("wave 0: schema chunks are open, printing only them (land them, then rerun for the rest)", file=sys.stderr)
   modules: dict[str, list[dict]] = {}

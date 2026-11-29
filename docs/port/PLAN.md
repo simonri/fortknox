@@ -1,6 +1,6 @@
 # Accounted -> Fortknox port plan
 
-Port every feature of Accounted (`/home/simon/.cache/fortknox/accounted-src`, Next.js + Supabase, AGPL-3.0) onto Fortknox's
+Port every feature of Accounted (the pinned tree `/home/simon/.cache/fortknox/accounted-f55bc8614`, Next.js + Supabase, AGPL-3.0) onto Fortknox's
 stack: Python/FastAPI API, Dramatiq + APScheduler worker, PostgreSQL, Redis, TanStack Start web app, all
 inherited from Bessel. No desktop, iOS, landing or monitor app.
 
@@ -50,15 +50,15 @@ Decisions the plan makes itself (executors must not re-decide them):
 
 | Item | Count |
 |---|---|
-| Source files tracked | 6,857 (about 917k lines incl. docs, 312 chunks of at most 3.5k lines) |
-| API routes | 818 (225 under `/api/v1`) |
-| Pages | 141 |
-| MCP tools | 300 |
-| Crons | 45 (43 Vercel + 2 pg_cron) |
-| Events | 84 |
-| Test files | 2,766 |
-| DB tables / functions / triggers / RLS policies | 229 / 683 / 504 / 575 |
-| i18n namespaces | 199 (sv + en) |
+| Source files tracked | 12,712 (about 3.0M lines incl. docs, 736 chunks of at most 3.5k lines; 6,857 files and 349 chunks at `b0b481b9d`) |
+| API routes | 1,326 (387 under `/api/v1`) |
+| Pages | 184 |
+| MCP tools | 492 |
+| Crons | 69 (66 Vercel + 3 pg_cron) |
+| Events | 101 |
+| Test files | 5,685 |
+| DB tables / functions / triggers / RLS policies | 365 / 1,115 / 880 / 816 (229 / 683 / 504 / 575 at `b0b481b9d`) |
+| i18n namespaces | 304 (sv + en) |
 
 Modules and waves are defined in `modules.toml`. The generated briefs are in `modules/<id>.md`.
 
@@ -69,7 +69,7 @@ Modules and waves are defined in `modules.toml`. The generated briefs are in `mo
 | 2 Registers and bank | parties, banking, reconciliation |
 | 3 Sales, purchases, payroll | invoicing, purchasing, salary, assets |
 | 4 Tax and reporting | vat, tax, skatteverket, reports, closing |
-| 5 Integrations | import_export, peppol, webshops, channels, company_lookup, billing, onboarding |
+| 5 Integrations | import_export, peppol, webshops, channels, company_lookup, billing, onboarding, corporate |
 | 6 Agent surfaces | agent, arkiv, mcp, public_api, workspace |
 | 7 Integration | stub burn-down, end-to-end, parity sweep, deploy (§7.4) |
 
@@ -126,7 +126,7 @@ These stay:
 
 ### 4.1 Database baseline
 
-Source: `schema/accounted_public_schema.sql`, the `pg_dump --schema-only` of all 1,088 migrations replayed on `supabase/postgres:15.8.1.060`. Schema-level pg_cron/storage/auth/vault objects are excluded. Reference data is in `schema/accounted_seed_data.sql`; it covers agent_atom_registry, processing_event_types, booking_template_library, skattekonto_rules, currencies, ai_model_prices and salary_payroll_config.
+Source: `schema/accounted_public_schema.sql`, the `pg_dump --schema-only` of all migrations replayed on `supabase/postgres:15.8.1.060` (1,088 at `b0b481b9d`, which the baseline revisions below were built from; 1,716 at the current pin `f55bc8614`, whose changes land as `platform.schema` chunks, see section 7). Schema-level pg_cron/storage/auth/vault objects are excluded. Reference data is in `schema/accounted_seed_data.sql`; it covers agent_atom_registry, processing_event_types, booking_template_library, skattekonto_rules, currencies, ai_model_prices and salary_payroll_config.
 
 Steps:
 
@@ -314,6 +314,8 @@ Stubs may also be values or classes when something must import them before the o
 
 Manifest status lives in per-module overlay files, `manifest/status/<module>.csv`. `tools/inventory.py` merges them into the generated CSVs, so module branches never conflict on the manifest; regenerate after merging.
 
+Statuses: `todo`, `done`, `replaced`, `dropped`, and two that a re-pin adds. `delta` is a row that was done at the previous pin and changed (or went away) upstream; it is open until its delta chunk brings the port to the new pin. `held` is a row waiting for the user's decision; it is open but in no chunk, so no workflow schedules it. A re-pin (README "Re-pinning") keeps every chunk id and its files: new files get new chunks numbered after the existing ones, and the delta rows of closed chunks are cut into `<module>.delta.NN` chunks (the module's wave, before its todo chunks) and, for schema objects, `platform.schema.NN` chunks (wave 0, before everything else), listed in `manifest/delta.csv`.
+
 ### 7.1 Branching and landing (durable authorization)
 
 The user authorized autonomous execution on 2026-11-15. For this port, executors may open and merge PRs into `master` of `simonri/fortknox` through `scripts/land.sh` (CI must be green), without asking. The other rules still apply: never force-push, never push to the `bessel` remote, never rewrite pushed history.
@@ -321,7 +323,7 @@ The user authorized autonomous execution on 2026-11-15. For this port, executors
 - The orchestrating session runs in the main checkout `/home/simon/dev/fortknox`. It may fast-forward master there and, in task 0.1, write the gitignored env files. All other work happens in worktrees.
 - Agents work on detached checkouts and push with `git push origin HEAD:port/<module>`. Only the landing agent creates the local branch (`git checkout -B`), because `land.sh` needs one.
 - The local dev stack is Fortknox's own compose project from task 0.1: Postgres 5442, Redis 6389 with 128 DBs, MinIO 9010, Mailpit 1035/8035. Never use the `api-db-1`/`api-redis-1` containers, which belong to the user's Bessel checkout at `/home/simon/dev/metron`.
-- The Accounted source is the pinned read-only copy at `/home/simon/.cache/fortknox/accounted-src` (rsync of `erp-mafia/accounted@b0b481b9d`, without env files). Nobody runs git or scripts in `/home/simon/dev/accounted`.
+- The Accounted source is the pinned read-only tree `/home/simon/.cache/fortknox/accounted-f55bc8614` (`git archive` of `erp-mafia/accounted@f55bc8614`; `docs/port/PIN` names it, README "The pin"). The previous pin was `b0b481b9d`. `~/.cache/fortknox/accounted-src` is the clone both commits come from; it is only read, for `git diff` between pins. Nobody runs git or scripts in `/home/simon/dev/accounted`.
 - One branch per module: `port/<module>`, from `master` at wave start.
 - Chunks of one module run sequentially on that branch, each in its own worktree checkout of the branch, committing and pushing as they finish.
 - When a module's chunks are done and the module gate passes, the module agent merges `origin/master` in and runs `scripts/land.sh`.

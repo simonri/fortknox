@@ -4,12 +4,13 @@
 #   docs/port/tools/parity/setup.sh            sync the copy; npm ci when package-lock.json changed
 #   docs/port/tools/parity/setup.sh --force    rerun npm ci even when it did not
 #
-# Source: $ACCOUNTED_SRC (default ~/.cache/fortknox/accounted-src), only ever read.
+# Source: $ACCOUNTED_SRC (default the pinned tree ~/.cache/fortknox/accounted-<head of docs/port/PIN>), only ever read.
 # Copy:   $PARITY_DIR (default ${XDG_CACHE_HOME:-~/.cache}/fortknox/accounted-parity).
 # No .env file is copied, and .git stays behind: the copy only ever runs pure functions.
 set -euo pipefail
 
-SRC="${ACCOUNTED_SRC:-$HOME/.cache/fortknox/accounted-src}"
+PIN_HEAD="$(sed -n 's/^head=//p' "$(dirname "${BASH_SOURCE[0]}")/../../PIN")"
+SRC="${ACCOUNTED_SRC:-$HOME/.cache/fortknox/accounted-$PIN_HEAD}"
 DEST="${PARITY_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fortknox/accounted-parity}"
 FORCE=false
 for arg in "$@"; do
@@ -24,13 +25,17 @@ command -v rsync >/dev/null || { echo "rsync is required" >&2; exit 1; }
 mkdir -p "$DEST"
 
 # --delete keeps the copy a mirror of the source; the P filters protect what npm ci and this script made there.
-rsync -a --delete \
+# --chmod=u+w: the pinned trees are read-only (chmod -R a-w), the copy must stay writable for npm ci and --delete.
+rsync -a --delete --chmod=u+w \
   --exclude='.env' --exclude='.env.*' --exclude='*.env' \
   --exclude='/.git' --exclude='node_modules' --exclude='/.next' \
   --filter='P node_modules' --filter='P /.parity-lock-sha' --filter='P /.parity-source-rev' \
   "$SRC/" "$DEST/"
 # Which Accounted commit the recordings come from; run.mjs writes it into every expected file.
-git -C "$SRC" rev-parse HEAD > "$DEST/.parity-source-rev" 2>/dev/null || echo unknown > "$DEST/.parity-source-rev"
+# A pinned tree is a git archive extraction without .git: its commit is the pin.
+if ! git -C "$SRC" rev-parse HEAD > "$DEST/.parity-source-rev" 2>/dev/null; then
+  if [[ "$SRC" == "$HOME/.cache/fortknox/accounted-$PIN_HEAD" ]]; then echo "$PIN_HEAD" > "$DEST/.parity-source-rev"; else echo unknown > "$DEST/.parity-source-rev"; fi
+fi
 
 leaked="$(find "$DEST" -path "$DEST/node_modules" -prune -o \( -name '.env' -o -name '.env.*' -o -name '*.env' \) -print)"
 if [[ -n "$leaked" ]]; then

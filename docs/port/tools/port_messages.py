@@ -28,7 +28,9 @@ import re
 import sys
 from pathlib import Path
 
-ACCOUNTED_SRC = Path("/home/simon/.cache/fortknox/accounted-src")
+from pin import head_tree
+
+ACCOUNTED_SRC = head_tree()
 REPO = Path(__file__).resolve().parents[3]
 TARGET_DIR = REPO / "apps/web/src/messages"
 
