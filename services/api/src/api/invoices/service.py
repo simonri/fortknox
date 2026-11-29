@@ -815,9 +815,7 @@ async def find_matching_vouchers_for_supplier_invoice(
 
   opts = options or {}
   side = opts.get("settlementSide")
-  settlement_side = (
-    SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
-  )
+  settlement_side = SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
   kwargs: dict[str, Any] = {"date_window_days": opts.get("dateWindowDays"), "settlement_side": settlement_side}
   if opts.get("limit") is not None:
     kwargs["limit"] = opts["limit"]
