@@ -399,7 +399,8 @@ async def link_migrated_registration_vouchers(
       report(input_, "unresolved", f"verifikat has no {account} line: not a registration voucher (kontantmetod or payment voucher)")
       continue
     if abs(booked - expected) > _ORE_TOL:
-      currency = (input_.get("currencyCode") or "SEK").upper()
+      currency_code = input_.get("currencyCode")
+      currency = ("SEK" if currency_code is None else currency_code).upper()
       base = f"{side} is {js_number(booked)} but the invoice total is {js_number(expected)} SEK"
       report(
         input_,

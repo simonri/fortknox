@@ -11,6 +11,7 @@ The codes stay Swedish in both locales: they are invoice data, not UI chrome.
 from collections.abc import Sequence
 from typing import Literal, TypedDict
 
+from api.common.js_error import js_slice
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 
@@ -75,4 +76,4 @@ def normalize_custom_unit(text: str) -> str:
   """What the picker's "Annan enhet" field commits: trimmed, inner whitespace collapsed, capped at UNIT_MAX_LENGTH.
   Empty means nothing to commit."""
   collapsed = _WHITESPACE_RUN.sub(" ", js_trim(text))
-  return js_trim(collapsed[:UNIT_MAX_LENGTH])
+  return js_trim(js_slice(collapsed, UNIT_MAX_LENGTH))

@@ -379,6 +379,16 @@ class TestLinkMigratedRegistrationVouchers:
     )
     assert await world.registration("si-1") is None
 
+  async def test_keeps_an_empty_currency_code_as_the_ts_nullish_fallback_did(self, world: World) -> None:
+    # Port-only (invoicing gate): (currencyCode ?? 'SEK') keeps '', so the long foreign-currency reason is reported.
+    await world.voucher("je-1", lines=supplier_lines(999))
+    result = await world.run([await world.input("si-1", totalSek=1000, currencyCode="")])
+
+    assert result["reports"][0]["reason"] == (
+      "net credit on 244x is 999 but the invoice total is 1000 SEK; the invoice is in , its SEK total uses our rate index and the source "
+      + "booked at its own rate, so the amounts are not corroborated"
+    )
+
   async def test_reports_unresolved_never_links_on_a_kontantmetod_style_voucher_with_no_244x_line(self, world: World) -> None:
     # Cash-method companies book the expense on payment: Dr 5010 / Cr 1930. Not a registration voucher.
     await world.voucher("je-1", lines=[Line("5010", debit_amount=1000), Line("1930", credit_amount=1000)])

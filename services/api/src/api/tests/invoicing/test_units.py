@@ -121,6 +121,10 @@ class TestNormalizeCustomUnit:
     assert normalize_custom_unit("") == ""
     assert normalize_custom_unit("   ") == ""
 
+  def test_caps_astral_characters_by_utf16_code_units_as_slice_did(self) -> None:
+    # Port-only (invoicing gate): .slice(0, 32) counts UTF-16 units, so 20 emoji (40 units) keep 16.
+    assert normalize_custom_unit("📦" * 20) == "📦" * 16
+
   def test_caps_the_length_the_api_accepts(self) -> None:
     long = "x" * (UNIT_MAX_LENGTH + 10)
     assert len(normalize_custom_unit(long)) == UNIT_MAX_LENGTH
