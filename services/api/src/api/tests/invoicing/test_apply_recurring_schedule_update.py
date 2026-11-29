@@ -12,7 +12,7 @@ and the rollback.
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -238,7 +238,7 @@ async def test_reports_header_restored_false_when_the_rollback_update_errors(ses
   assert (result.ok, result.header_restored, result.items_restored) == (False, False, True)
   logged = log.find("half-saved")
   assert logged is not None
-  assert logged["headerStamp"] == (await schedule_row(session, schedule_id))["updated_at"].isoformat()
+  assert datetime.fromisoformat(logged["headerStamp"]) == (await schedule_row(session, schedule_id))["updated_at"]
 
 
 async def test_reports_header_restored_false_when_a_concurrent_writer_moved_the_row_on(
