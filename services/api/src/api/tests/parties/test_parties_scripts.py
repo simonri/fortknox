@@ -33,6 +33,7 @@ from api.tests.fixtures.pg import (
   insert_user,
   seed_company,
 )
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from typer.testing import CliRunner
@@ -363,6 +364,7 @@ class TestRepairCustomerPersonalNumber:
     }
     return seeded, ids
 
+  @behind_pin("files", "scripts/repair-customer-personal-number-in-org-number.ts", "customers_individual_no_org_number refuses it")
   async def test_the_dry_run_reports_by_id_and_writes_nothing(self, session: AsyncSession) -> None:
     seeded, ids = await self._seed(session)
     lines: list[str] = []
@@ -376,6 +378,7 @@ class TestRepairCustomerPersonalNumber:
     assert (result.affected, result.moved, result.cleared) == (2, 0, 0)
     assert await _row(session, ids["move"]) == (PNR, None)
 
+  @behind_pin("files", "scripts/repair-customer-personal-number-in-org-number.ts", "customers_individual_no_org_number refuses it")
   async def test_confirm_moves_encrypts_and_clears_the_duplicate(self, session: AsyncSession) -> None:
     _, ids = await self._seed(session)
     checkpoints: list[int] = []
@@ -400,6 +403,7 @@ class TestRepairCustomerPersonalNumber:
     await repair_customer_personal_numbers(session, confirm=True, log=again.append)
     assert again[1].startswith("Individual rows with org_number: 1; personnummer-shaped: 0 ")
 
+  @behind_pin("files", "scripts/repair-customer-personal-number-in-org-number.ts", "customers_individual_no_org_number refuses it")
   async def test_whitespace_in_the_personnummer_is_dropped_when_moved(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     cid = await _customer(session, seeded, "19900101 1234")
@@ -407,6 +411,7 @@ class TestRepairCustomerPersonalNumber:
     _, encrypted = await _row(session, cid)
     assert encrypted is not None and salary.decrypt_personnummer(encrypted) == "199001011234"
 
+  @behind_pin("files", "scripts/repair-customer-personal-number-in-org-number.ts", "customers_individual_no_org_number refuses it")
   async def test_a_row_changed_underneath_is_skipped_and_a_refused_row_does_not_stop_the_rest(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     changed = await _customer(session, seeded, PNR)
@@ -428,6 +433,7 @@ class TestRepairCustomerPersonalNumber:
     assert await _row(session, refused) == ("19850505-5555", None)
     assert await _row(session, fine) == (None, stored)
 
+  @behind_pin("files", "scripts/repair-customer-personal-number-in-org-number.ts", "customers_individual_no_org_number refuses it")
   async def test_the_company_flag_limits_the_run(self, session: AsyncSession) -> None:
     _, ids = await self._seed(session)
     other = await seed_company(session)

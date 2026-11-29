@@ -18,6 +18,7 @@ from api.models.user import User
 from api.tests.bookkeeping.test_year_end_close import year_2024
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import Line, Seeded, commit_checks, insert_posted_journal_entry
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from typer.testing import CliRunner
@@ -254,6 +255,7 @@ class TestUndoYearEndClosing:
     assert new_state["superseded_annual_report_version_ids"] == [str(version)]
     assert new_state["voided_signature_request_ids"] == [str(request)]
 
+  @behind_pin("files", "scripts/undo-year-end-closing.ts", "a BankID signature needs its evidence")
   async def test_refuses_once_a_signer_has_signed(self, session: AsyncSession, user: User, company: UUID) -> None:
     s, _ = await closed_year(session, user, company)
     version = await insert_version(session, s, 1, "ready_for_signature")

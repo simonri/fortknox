@@ -22,6 +22,7 @@ from api.common.zod import safe_parse
 from api.currency import riksbanken
 from api.currency.riksbanken import fetch_exchange_rate, fetch_latest_rate, fetch_multiple_rates, fetch_rate_range, format_currency_amount, read_cached_rate
 from api.tests.ledger.conftest import refuse
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -282,6 +283,7 @@ class TestCurrencies:
   """currencies.test.ts: the currency set lives in the shared types and in the public.currencies seed; this pins them
   to each other (Accounted read the seed out of supabase/migrations; here it is the migrated table)."""
 
+  @behind_pin("files", "src/lib/currency/__tests__/currencies.test.ts", "the currencies seed has CAD at the pin")
   async def test_matches_the_public_currencies_seed(self, session: AsyncSession) -> None:
     seeded = set((await session.execute(text("SELECT code FROM currencies"))).scalars())
     assert set(CURRENCIES) == seeded

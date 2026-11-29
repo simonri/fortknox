@@ -27,6 +27,7 @@ from api.models.user import User
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
 from api.tests.invoicing.conftest import FakeEmailService, insert_customer, insert_invoice, upsert_settings
 from api.tests.ledger.conftest import insert_period
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -188,6 +189,7 @@ class TestCalculateDaysOverdue:
 
 @pytest.mark.asyncio
 class TestProcessOverdueRemindersCreditNoteFilter:
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_excludes_credit_notes(self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder) -> None:
     # A credit note carries credited_invoice_id and a negative total: it must never trigger a payment reminder
     # (e.g. KR-F2026002).
@@ -201,6 +203,7 @@ class TestProcessOverdueRemindersCreditNoteFilter:
     assert reminded(result) == {str(plain)}
     assert await reminder_rows(session, credit_note) == []
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_combines_the_credit_note_filter_with_status_allowlist_and_due_date_cutoff(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder
   ) -> None:
@@ -214,6 +217,7 @@ class TestProcessOverdueRemindersCreditNoteFilter:
     assert await reminder_rows(session, due_today) == []
     assert await reminder_rows(session, draft) == []
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_uses_a_positive_allowlist_so_paid_partially_paid_cancelled_credited_never_match(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder
   ) -> None:
@@ -225,6 +229,7 @@ class TestProcessOverdueRemindersCreditNoteFilter:
     for invoice_id in terminal:
       assert await reminder_rows(session, invoice_id) == []
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_only_considers_fakturor(self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder) -> None:
     # Proformas, delivery notes and quotes never get a påminnelse, and are never flipped to overdue.
     await settings(session, company, user)
@@ -235,6 +240,7 @@ class TestProcessOverdueRemindersCreditNoteFilter:
     statuses = (await session.execute(text("SELECT status FROM invoices WHERE id = ANY(:ids)"), {"ids": others})).scalars().all()
     assert set(statuses) == {"sent"}
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_includes_overdue_in_the_allowlist_so_level_2_and_3_re_fire(self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder) -> None:
     await settings(session, company, user)
     invoice_id = await overdue_invoice(session, company, user, days=35, status="overdue")
@@ -328,6 +334,7 @@ async def fee_world(session: AsyncSession, company: UUID, user: User, **columns:
 
 @pytest.mark.asyncio
 class TestFeeChargedOnlyWhenBooked:
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_books_the_fee_with_a_tagged_invoices_dimensions_and_charges_it(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, email_service: FakeEmailService, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -350,6 +357,7 @@ class TestFeeChargedOnlyWhenBooked:
     assert (row["reminder_fee"], row["fee_journal_entry_id"]) == (Decimal(60), entry)
     assert "Påminnelseavgift: " in email_service.sent[0].text
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_books_an_untagged_invoices_fee_without_dimensions(self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder) -> None:
     invoice_id = await fee_world(session, company, user)
     await process_overdue_reminders()
@@ -367,6 +375,7 @@ class TestFeeChargedOnlyWhenBooked:
     assert [(a, float(d), float(c)) for a, d, c, _ in lines] == [("1510", 60, 0), ("3990", 0, 60)]
     assert all(not dims for *_, dims in lines)
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_sends_the_reminder_without_the_fee_when_the_fee_booking_fails(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, email_service: FakeEmailService
   ) -> None:
@@ -381,6 +390,7 @@ class TestFeeChargedOnlyWhenBooked:
     [row] = await reminder_rows(session, invoice_id)
     assert (row["reminder_fee"], row["fee_journal_entry_id"]) == (Decimal(0), None)
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_sends_the_reminder_without_the_fee_when_no_open_fiscal_period_took_the_booking(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, email_service: FakeEmailService
   ) -> None:
@@ -408,6 +418,7 @@ async def _posted_fee_entry(session: AsyncSession, company: UUID, user: User) ->
 
 @pytest.mark.asyncio
 class TestPaymentAccountGateBeforeWrites:
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_books_nothing_and_inserts_nothing_when_the_company_has_no_account_for_the_invoice_currency(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, email_service: FakeEmailService
   ) -> None:
@@ -423,6 +434,7 @@ class TestPaymentAccountGateBeforeWrites:
     assert await reminder_rows(session, invoice_id) == []
     assert email_service.sent == []
 
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_books_the_fee_inserts_the_row_and_sends_once_a_eur_account_is_configured(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, email_service: FakeEmailService
   ) -> None:
@@ -450,6 +462,7 @@ class TestPaymentAccountGateBeforeWrites:
 
 @pytest.mark.asyncio
 class TestCompanyContextAcrossCommits:
+  @behind_pin("files", "src/lib/invoices/__tests__/reminder-processor.test.ts", "company_settings.send_invoice_reminders defaults to false at the pin")
   async def test_every_commit_is_followed_by_the_company_context_again(
     self, session: AsyncSession, company: UUID, user: User, job: FeeRecorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
