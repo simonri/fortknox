@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.invoices import build_invoice_write, self_billed_sale
+from api.invoices import build_invoice_write, match_payment_plan, self_billed_sale
 from api.invoices.apply_supplier_payment import plan_supplier_bank_match
 from api.invoices.backfill_invoice_payment_rows import plan_invoice_payment_backfill, settlement_sek_from_lines
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
@@ -400,3 +400,36 @@ def test_supplier_invoice_match(parity_fixture, assert_parity) -> None:
     return {**result, "ambiguous": match["ambiguous"]} if "ambiguous" in match else result
 
   assert_parity(run, parity_fixture("invoicing/supplier_invoice_match.expected.json.gz"))
+
+
+def test_match_payment_plan(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """planTransactionInvoiceMatch over 4,006 seeded transactions and invoices (the doubles arrive as Decimal, as the
+  numeric columns would): the tx/invoice currency pairs, amount_sek and exchange_rate presence, txAbsSek through
+  resolveSekAmount and js_round2, the payment-day rate (SEK answers 1 unread; present, zero, missing or failing), the
+  four-decimal paidInInvoiceCurrency, the pure-SEK öre absorption and plan_invoice_payment's plan or overshoot details,
+  and the day the rate was asked for."""
+  state: dict[str, Any] = {}
+
+  async def fetch_exchange_rate(currency: str, day: str | None, _session: Any) -> Any:
+    if currency == "SEK":
+      return {"currency": "SEK", "rate": 1, "date": "today"}
+    state["asked_for"] = day
+    rate = state["rates"].get(currency)
+    if rate == "throw":
+      raise RuntimeError("Riksbanken unavailable")
+    if rate is None:
+      return None
+    return {"currency": currency, "rate": rate, "date": day}
+
+  monkeypatch.setattr(match_payment_plan.riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
+
+  def run(rates: dict[str, Any], transaction: dict[str, Any], invoice: dict[str, Any]) -> dict[str, Any]:
+    state.update(rates=rates, asked_for=None)
+    loop = asyncio.new_event_loop()
+    try:
+      result = loop.run_until_complete(match_payment_plan.plan_transaction_invoice_match(None, transaction, invoice))  # type: ignore[arg-type]
+    finally:
+      loop.close()
+    return {"result": _wire(result), "rateAskedFor": state["asked_for"]}
+
+  assert_parity(run, parity_fixture("invoicing/match_payment_plan.expected.json.gz"))
