@@ -69,11 +69,11 @@ url,file,module,lines,status,notes
 /reports,src/app/(dashboard)/reports/page.tsx,reports,111,todo,
 /rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,done,apps/web/src/routes/_app/rules/$id.tsx
 /rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,21,done,apps/web/src/routes/_app/rules/index.tsx
-/salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,811,todo,
-/salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,166,todo,
-/salary,src/app/(dashboard)/salary/page.tsx,salary,267,todo,
-/salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,498,todo,
-/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1074,todo,
+/salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,811,done,apps/web/src/routes/_app/salary/employees/$id.tsx
+/salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,166,done,apps/web/src/routes/_app/salary/employees/index.tsx
+/salary,src/app/(dashboard)/salary/page.tsx,salary,267,done,apps/web/src/routes/_app/salary/index.tsx
+/salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,498,done,apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx
+/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1074,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx
 /sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,79,done,apps/web/src/routes/_app/sales-orders/$id/edit.tsx
 /sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,512,done,apps/web/src/routes/_app/sales-orders/$id/index.tsx
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,28,done,apps/web/src/routes/_app/sales-orders/new.tsx
@@ -135,7 +135,7 @@ url,file,module,lines,status,notes
 /docs/api/versioning,src/app/docs/api/versioning/page.tsx,public_api,17,todo,
 /docs/api/webhooks,src/app/docs/api/webhooks/page.tsx,public_api,17,todo,
 /invite/[token],src/app/invite/[token]/page.tsx,tenancy,392,done,apps/web/src/routes/invite/$token.tsx (session email from the auth provider; sign-out is the provider's logout)
-/payslip/[token],src/app/payslip/[token]/page.tsx,salary,149,todo,
+/payslip/[token],src/app/payslip/[token]/page.tsx,salary,149,done,apps/web/src/routes/payslip/$token.tsx
 /sandbox/agenter/[id],src/app/sandbox/agenter/[id]/page.tsx,onboarding,28,todo,
 /sandbox/agenter,src/app/sandbox/agenter/page.tsx,onboarding,11,todo,
 /sandbox/journey,src/app/sandbox/journey/page.tsx,onboarding,205,todo,

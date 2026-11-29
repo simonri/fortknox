@@ -52,7 +52,10 @@ class RequestContextMiddleware:
 
     async def send_with_id(message: Message) -> None:
       if message["type"] == "http.response.start":
-        MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+        headers = MutableHeaders(scope=message)
+        # A route that answers with its own id (Accounted's req_ envelope requestId, #1996) keeps it.
+        if REQUEST_ID_HEADER not in headers:
+          headers[REQUEST_ID_HEADER] = request_id
       await send(message)
 
     with structlog.contextvars.bound_contextvars(**context):

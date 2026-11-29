@@ -17,10 +17,13 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  addRunEmployee,
+  addRunEmployeeExpenseClaims,
   addSignupAccess,
   admission,
   aliases,
   applyCashMismatchFix,
+  approveRun,
   approveSupplierInvoice,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
@@ -51,6 +54,7 @@ import {
   basLookup,
   batchMatchInvoices,
   batchNoDocumentRequired,
+  batchWorkedHours,
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
@@ -58,6 +62,7 @@ import {
   bookInvoiceRoute,
   bookMileage,
   bookResidual,
+  bookRun,
   bookSupplierInvoice,
   bookTransaction,
   bulkBook,
@@ -66,6 +71,7 @@ import {
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  calculateRun,
   cancelInvoice,
   cancelPaymentBatch,
   categorizeTransaction,
@@ -82,11 +88,13 @@ import {
   convertInvoiceToOrder,
   correctJournalEntry,
   correctMetadata,
+  correctRun,
   countInvoices,
   createApiKey,
   createArticle,
   createAsset,
   createAttachment,
+  createBenefit,
   createBookingTemplate,
   createCashAccount,
   createChartAccount,
@@ -94,18 +102,22 @@ import {
   createDimension,
   createDimensionRule,
   createDimensionValue,
+  createEmployee,
   createExpenseClaim,
   createFiscalPeriod,
   createInvoice,
   createInvoiceFromOrder,
   createJournalEntry,
+  createLine,
   createLink,
   createLinks,
   createOrder,
   createPaymentBatch,
   createPayout,
   createPayoutFile,
+  createRecurringLine,
   createRecurringSchedule,
+  createRunRoute,
   createSelfBilledInvoice,
   createSignoff,
   createSupplier,
@@ -119,9 +131,11 @@ import {
   deactivateAccounts,
   decide,
   decideUndo,
+  deleteAbsence,
   deleteAccount,
   deleteArticle,
   deleteAsset,
+  deleteBenefit,
   deleteBookingTemplate,
   deleteByraLogo,
   deleteChartAccount,
@@ -132,19 +146,25 @@ import {
   deleteDimensionRule,
   deleteDimensionValue,
   deleteDocument,
+  deleteEmployee,
   deleteExpenseClaim,
   deleteExtensionData,
   deleteInvoice,
   deleteInvoiceFont,
   deleteJournalEntry,
+  deleteLine,
   deleteLink,
   deleteLogo,
   deleteOrder,
+  deleteRecurringLine,
   deleteRecurringSchedule,
+  deleteRun,
+  deleteRunEmployee,
   deleteSupplier,
   deleteSupplierInvoice,
   deleteTransaction,
   deleteTrip,
+  deleteWorkedHours,
   deliverOrder,
   depreciationCommit,
   depreciationPreview,
@@ -178,6 +198,7 @@ import {
   extractionFields,
   extractionStatus,
   finalizeInvoice,
+  getAgiXml,
   getArticle,
   getAsset,
   getByraBrand,
@@ -186,6 +207,7 @@ import {
   getCustomer,
   getDocument,
   getDossier,
+  getEmployee,
   getExtensionData,
   getExtensionSettings,
   getHeartbeat,
@@ -196,16 +218,29 @@ import {
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
+  getKu10,
   getMcpConnector,
   getMe,
+  getOpeningBalances,
   getOrder,
   getPaymentBatch,
+  getPayrollConfig,
   getPeppol,
   getPreferences,
+  getPublicPayslip,
+  getPublicPayslipPdf,
   getRecurringSchedule,
   getRegister,
   getReminderAction,
   getRule,
+  getRun,
+  getRunEmployee,
+  getRunPayslipPdf,
+  getRunUnderlagPdf,
+  getSalaryBankList,
+  getSalaryBankListPdf,
+  getSalaryBgLb,
+  getSalaryPain001,
   getSettings,
   getSignupAccess,
   getSupplier,
@@ -226,12 +261,14 @@ import {
   inviteToTeam,
   invoiceReferences,
   journalEntryChain,
+  kommuner,
   kuSignal,
   link,
   linkInvoiceToVoucher,
   linkJournalEntry,
   linkToVoucher,
   linkVoucher,
+  listAbsence,
   listAccounts,
   listAccruals,
   listApiKeys,
@@ -240,6 +277,7 @@ import {
   listAttachments,
   listAuditTrail,
   listBankConnections,
+  listBenefits,
   listBookingTemplates,
   listCashAccounts,
   listCashMismatch,
@@ -254,6 +292,7 @@ import {
   listDimensions,
   listDocuments,
   listEligibleInvoices,
+  listEmployees,
   listEvents,
   listExpenseClaims,
   listFiscalPeriods,
@@ -277,8 +316,10 @@ import {
   listPayouts,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
+  listRecurringLines,
   listRecurringSchedules,
   listRules,
+  listRuns,
   listSalesOrders,
   listSignoffs,
   listSupplierInvoices,
@@ -290,12 +331,15 @@ import {
   listVersions,
   listVoucherGaps,
   listVoucherSequences,
+  listWorkedHours,
   lockFiscalPeriod,
+  lookup,
   makePrimary,
   manifest,
   markInvoicePaid,
   markInvoiceSent,
   markOpeningBalance,
+  markRunPaid,
   markSupplierInvoicePaid,
   matchBatchRoute,
   matchExpensePayout,
@@ -342,6 +386,7 @@ import {
   previewInvoicePdf,
   previewNextInvoiceNumber,
   previewPaymentBatch,
+  previewRun,
   previewSupplierInvoicePayment,
   promote,
   promoteUndo,
@@ -383,6 +428,8 @@ import {
   retryWebhookDelivery,
   revealPersonalNumber,
   reverseJournalEntry,
+  revertRun,
+  reviewRun,
   revokeApiKey,
   revokeInvite,
   revokeTeamInvite,
@@ -395,9 +442,11 @@ import {
   sendInvoice,
   sendPaymentConfirmation,
   sendPeppol,
+  sendRunPayslips,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
+  setOpeningBalances,
   setPassword,
   setPayeeDefault,
   setProfile,
@@ -406,6 +455,7 @@ import {
   setUiState,
   signup,
   stagePeppolDocument,
+  status,
   strikeLines,
   suggest,
   suggestCategories,
@@ -425,6 +475,7 @@ import {
   transactionsPotentialMatches,
   transactionUnderlag,
   transitionOrder,
+  unapproveRun,
   uncategorizeTransaction,
   uncreditSupplierInvoice,
   underlagStatusReads,
@@ -436,6 +487,7 @@ import {
   updateApiKey,
   updateArticle,
   updateAsset,
+  updateBenefit,
   updateBookingTemplate,
   updateCashAccount,
   updateChartAccount,
@@ -443,14 +495,19 @@ import {
   updateDimension,
   updateDimensionRule,
   updateDimensionValue,
+  updateEmployee,
   updateExtensionSettings,
   updateFiscalPeriod,
   updateInvoice,
   updateJournalEntry,
   updateJournalEntryNotes,
+  updateLine,
   updateMe,
   updateOrder,
+  updateRecurringLine,
   updateRecurringSchedule,
+  updateRun,
+  updateRunEmployee,
   updateSettings,
   updateSupplier,
   updateSupplierInvoice,
@@ -461,6 +518,8 @@ import {
   uploadDocument,
   uploadInvoiceFont,
   uploadLogo,
+  upsertAbsence,
+  upsertWorkedHours,
   vacationYearBasis,
   version,
   voucherCandidates,
@@ -482,11 +541,17 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  AddRunEmployeeData,
+  AddRunEmployeeError,
+  AddRunEmployeeExpenseClaimsData,
+  AddRunEmployeeExpenseClaimsError,
   AddSignupAccessData,
   AdmissionData,
   AdmissionError,
   AliasesData,
   ApplyCashMismatchFixData,
+  ApproveRunData,
+  ApproveRunError,
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceError,
   ArsredovisningComplianceGetData,
@@ -536,6 +601,8 @@ import type {
   BasLookupData,
   BatchMatchInvoicesData,
   BatchNoDocumentRequiredData,
+  BatchWorkedHoursData,
+  BatchWorkedHoursError,
   BokslutChecklistData,
   BokslutChecklistError,
   BokslutChecklistSetData,
@@ -548,6 +615,8 @@ import type {
   BookMileageData,
   BookResidualData,
   BookResidualError,
+  BookRunData,
+  BookRunError,
   BookSupplierInvoiceData,
   BookSupplierInvoiceError,
   BookTransactionData,
@@ -558,6 +627,8 @@ import type {
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  CalculateRunData,
+  CalculateRunError,
   CancelInvoiceData,
   CancelInvoiceError,
   CancelPaymentBatchData,
@@ -586,12 +657,16 @@ import type {
   CorrectJournalEntryError,
   CorrectMetadataData,
   CorrectMetadataError,
+  CorrectRunData,
+  CorrectRunError,
   CountInvoicesData,
   CreateApiKeyData,
   CreateArticleData,
   CreateAssetData,
   CreateAttachmentData,
   CreateAttachmentError,
+  CreateBenefitData,
+  CreateBenefitError,
   CreateBookingTemplateData,
   CreateCashAccountData,
   CreateChartAccountData,
@@ -600,12 +675,15 @@ import type {
   CreateDimensionRuleData,
   CreateDimensionValueData,
   CreateDimensionValueError,
+  CreateEmployeeData,
   CreateExpenseClaimData,
   CreateFiscalPeriodData,
   CreateInvoiceData,
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderError,
   CreateJournalEntryData,
+  CreateLineData,
+  CreateLineError,
   CreateLinkData,
   CreateLinkError,
   CreateLinksData,
@@ -614,7 +692,10 @@ import type {
   CreatePaymentBatchData,
   CreatePayoutData,
   CreatePayoutFileData,
+  CreateRecurringLineData,
+  CreateRecurringLineError,
   CreateRecurringScheduleData,
+  CreateRunRouteData,
   CreateSelfBilledInvoiceData,
   CreateSignoffData,
   CreateSignoffError,
@@ -632,11 +713,15 @@ import type {
   DeactivateAccountsData,
   DecideData,
   DecideUndoData,
+  DeleteAbsenceData,
+  DeleteAbsenceError,
   DeleteAccountData,
   DeleteArticleData,
   DeleteArticleError,
   DeleteAssetData,
   DeleteAssetError,
+  DeleteBenefitData,
+  DeleteBenefitError,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
   DeleteChartAccountData,
@@ -654,6 +739,8 @@ import type {
   DeleteDimensionValueError,
   DeleteDocumentData,
   DeleteDocumentError,
+  DeleteEmployeeData,
+  DeleteEmployeeError,
   DeleteExpenseClaimData,
   DeleteExpenseClaimError,
   DeleteExtensionDataData,
@@ -663,13 +750,21 @@ import type {
   DeleteInvoiceFontData,
   DeleteJournalEntryData,
   DeleteJournalEntryError,
+  DeleteLineData,
+  DeleteLineError,
   DeleteLinkData,
   DeleteLinkError,
   DeleteLogoData,
   DeleteOrderData,
   DeleteOrderError,
+  DeleteRecurringLineData,
+  DeleteRecurringLineError,
   DeleteRecurringScheduleData,
   DeleteRecurringScheduleError,
+  DeleteRunData,
+  DeleteRunEmployeeData,
+  DeleteRunEmployeeError,
+  DeleteRunError,
   DeleteSupplierData,
   DeleteSupplierError,
   DeleteSupplierInvoiceData,
@@ -678,6 +773,8 @@ import type {
   DeleteTransactionError,
   DeleteTripData,
   DeleteTripError,
+  DeleteWorkedHoursData,
+  DeleteWorkedHoursError,
   DeliverOrderData,
   DeliverOrderError,
   DepreciationCommitData,
@@ -733,6 +830,8 @@ import type {
   ExtractionStatusError,
   FinalizeInvoiceData,
   FinalizeInvoiceError,
+  GetAgiXmlData,
+  GetAgiXmlError,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -746,6 +845,8 @@ import type {
   GetDocumentError,
   GetDossierData,
   GetDossierError,
+  GetEmployeeData,
+  GetEmployeeError,
   GetExtensionDataData,
   GetExtensionDataError,
   GetExtensionSettingsData,
@@ -763,22 +864,48 @@ import type {
   GetInvoiceRotRutError,
   GetJournalEntryData,
   GetJournalEntryError,
+  GetKu10Data,
+  GetKu10Error,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  GetOpeningBalancesData,
+  GetOpeningBalancesError,
   GetOrderData,
   GetOrderError,
   GetPaymentBatchData,
   GetPaymentBatchError,
+  GetPayrollConfigData,
+  GetPayrollConfigError,
   GetPeppolData,
   GetPreferencesData,
+  GetPublicPayslipData,
+  GetPublicPayslipError,
+  GetPublicPayslipPdfData,
+  GetPublicPayslipPdfError,
   GetRecurringScheduleData,
   GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
   GetRuleData,
   GetRuleError,
+  GetRunData,
+  GetRunEmployeeData,
+  GetRunEmployeeError,
+  GetRunError,
+  GetRunPayslipPdfData,
+  GetRunPayslipPdfError,
+  GetRunUnderlagPdfData,
+  GetRunUnderlagPdfError,
+  GetSalaryBankListData,
+  GetSalaryBankListError,
+  GetSalaryBankListPdfData,
+  GetSalaryBankListPdfError,
+  GetSalaryBgLbData,
+  GetSalaryBgLbError,
+  GetSalaryPain001Data,
+  GetSalaryPain001Error,
   GetSettingsData,
   GetSignupAccessData,
   GetSupplierData,
@@ -809,6 +936,7 @@ import type {
   InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
+  KommunerData,
   KuSignalData,
   LinkData,
   LinkError,
@@ -820,6 +948,8 @@ import type {
   LinkToVoucherError,
   LinkVoucherData,
   LinkVoucherError,
+  ListAbsenceData,
+  ListAbsenceError,
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
@@ -829,6 +959,8 @@ import type {
   ListAttachmentsError,
   ListAuditTrailData,
   ListBankConnectionsData,
+  ListBenefitsData,
+  ListBenefitsError,
   ListBookingTemplatesData,
   ListCashAccountsData,
   ListCashMismatchData,
@@ -844,6 +976,7 @@ import type {
   ListDimensionsData,
   ListDocumentsData,
   ListEligibleInvoicesData,
+  ListEmployeesData,
   ListEventsData,
   ListExpenseClaimsData,
   ListFiscalPeriodsData,
@@ -876,8 +1009,11 @@ import type {
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
+  ListRecurringLinesData,
+  ListRecurringLinesError,
   ListRecurringSchedulesData,
   ListRulesData,
+  ListRunsData,
   ListSalesOrdersData,
   ListSignoffsData,
   ListSignoffsError,
@@ -891,8 +1027,11 @@ import type {
   ListVersionsError,
   ListVoucherGapsData,
   ListVoucherSequencesData,
+  ListWorkedHoursData,
+  ListWorkedHoursError,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
+  LookupData,
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
@@ -901,6 +1040,8 @@ import type {
   MarkInvoiceSentData,
   MarkInvoiceSentError,
   MarkOpeningBalanceData,
+  MarkRunPaidData,
+  MarkRunPaidError,
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidError,
   MatchBatchRouteData,
@@ -964,6 +1105,8 @@ import type {
   PreviewInvoicePdfData,
   PreviewNextInvoiceNumberData,
   PreviewPaymentBatchData,
+  PreviewRunData,
+  PreviewRunError,
   PreviewSupplierInvoicePaymentData,
   PreviewSupplierInvoicePaymentError,
   PromoteData,
@@ -1028,6 +1171,10 @@ import type {
   RevealPersonalNumberError,
   ReverseJournalEntryData,
   ReverseJournalEntryError,
+  RevertRunData,
+  RevertRunError,
+  ReviewRunData,
+  ReviewRunError,
   RevokeApiKeyData,
   RevokeApiKeyError,
   RevokeInviteData,
@@ -1047,11 +1194,15 @@ import type {
   SendPaymentConfirmationError,
   SendPeppolData,
   SendPeppolError,
+  SendRunPayslipsData,
+  SendRunPayslipsError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
   SetNoDocumentRequiredData,
   SetNoDocumentRequiredError,
+  SetOpeningBalancesData,
+  SetOpeningBalancesError,
   SetPasswordData,
   SetPayeeDefaultData,
   SetProfileData,
@@ -1063,6 +1214,7 @@ import type {
   SignupData,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
+  StatusData,
   StrikeLinesData,
   StrikeLinesError,
   SuggestCategoriesData,
@@ -1089,6 +1241,8 @@ import type {
   TransactionUnderlagError,
   TransitionOrderData,
   TransitionOrderError,
+  UnapproveRunData,
+  UnapproveRunError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
   UncreditSupplierInvoiceData,
@@ -1108,6 +1262,8 @@ import type {
   UpdateArticleError,
   UpdateAssetData,
   UpdateAssetError,
+  UpdateBenefitData,
+  UpdateBenefitError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateCashAccountData,
@@ -1122,6 +1278,8 @@ import type {
   UpdateDimensionRuleError,
   UpdateDimensionValueData,
   UpdateDimensionValueError,
+  UpdateEmployeeData,
+  UpdateEmployeeError,
   UpdateExtensionSettingsData,
   UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
@@ -1132,13 +1290,21 @@ import type {
   UpdateJournalEntryError,
   UpdateJournalEntryNotesData,
   UpdateJournalEntryNotesError,
+  UpdateLineData,
+  UpdateLineError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
   UpdateOrderData,
   UpdateOrderError,
+  UpdateRecurringLineData,
+  UpdateRecurringLineError,
   UpdateRecurringScheduleData,
   UpdateRecurringScheduleError,
+  UpdateRunData,
+  UpdateRunEmployeeData,
+  UpdateRunEmployeeError,
+  UpdateRunError,
   UpdateSettingsData,
   UpdateSupplierData,
   UpdateSupplierError,
@@ -1154,6 +1320,10 @@ import type {
   UploadDocumentData,
   UploadInvoiceFontData,
   UploadLogoData,
+  UpsertAbsenceData,
+  UpsertAbsenceError,
+  UpsertWorkedHoursData,
+  UpsertWorkedHoursError,
   VacationYearBasisData,
   VersionData,
   VoucherCandidatesData,
@@ -13847,6 +14017,1568 @@ export const enrichCandidatesOptions = (
       return data;
     },
     queryKey: enrichCandidatesQueryKey(options),
+  });
+
+export const getKu10QueryKey = (options: Options<GetKu10Data>) =>
+  createQueryKey("getKu10", options);
+
+/**
+ * KU10 kontrolluppgift XML for a calendar year
+ */
+export const getKu10Options = (options: Options<GetKu10Data>) =>
+  queryOptions<
+    unknown,
+    GetKu10Error,
+    unknown,
+    ReturnType<typeof getKu10QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKu10({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKu10QueryKey(options),
+  });
+
+export const getAgiXmlQueryKey = (options: Options<GetAgiXmlData>) =>
+  createQueryKey("getAgiXml", options);
+
+/**
+ * AGI arbetsgivardeklaration XML for a salary run
+ *
+ * Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
+ * stays constant per employee; corrections resubmit with the same number (agi-filing.md).
+ */
+export const getAgiXmlOptions = (options: Options<GetAgiXmlData>) =>
+  queryOptions<
+    unknown,
+    GetAgiXmlError,
+    unknown,
+    ReturnType<typeof getAgiXmlQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAgiXml({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAgiXmlQueryKey(options),
+  });
+
+export const getSalaryPain001QueryKey = (
+  options: Options<GetSalaryPain001Data>,
+) => createQueryKey("getSalaryPain001", options);
+
+/**
+ * Download the salary run's pain.001 payment file
+ */
+export const getSalaryPain001Options = (
+  options: Options<GetSalaryPain001Data>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryPain001Error,
+    unknown,
+    ReturnType<typeof getSalaryPain001QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryPain001({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryPain001QueryKey(options),
+  });
+
+export const getSalaryBgLbQueryKey = (options: Options<GetSalaryBgLbData>) =>
+  createQueryKey("getSalaryBgLb", options);
+
+/**
+ * Download the salary run's Bankgirot LB payment file
+ */
+export const getSalaryBgLbOptions = (options: Options<GetSalaryBgLbData>) =>
+  queryOptions<
+    unknown,
+    GetSalaryBgLbError,
+    unknown,
+    ReturnType<typeof getSalaryBgLbQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBgLb({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBgLbQueryKey(options),
+  });
+
+export const getSalaryBankListQueryKey = (
+  options: Options<GetSalaryBankListData>,
+) => createQueryKey("getSalaryBankList", options);
+
+/**
+ * The salary run's bank list (payments in the file)
+ */
+export const getSalaryBankListOptions = (
+  options: Options<GetSalaryBankListData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListError,
+    unknown,
+    ReturnType<typeof getSalaryBankListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListQueryKey(options),
+  });
+
+export const getSalaryBankListPdfQueryKey = (
+  options: Options<GetSalaryBankListPdfData>,
+) => createQueryKey("getSalaryBankListPdf", options);
+
+/**
+ * The salary run's bank list as a PDF
+ */
+export const getSalaryBankListPdfOptions = (
+  options: Options<GetSalaryBankListPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListPdfError,
+    unknown,
+    ReturnType<typeof getSalaryBankListPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankListPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListPdfQueryKey(options),
+  });
+
+export const getRunUnderlagPdfQueryKey = (
+  options: Options<GetRunUnderlagPdfData>,
+) => createQueryKey("getRunUnderlagPdf", options);
+
+/**
+ * The booked salary run's bokföringsunderlag as a PDF
+ *
+ * Lönesammanställning: per-employee figures plus the posted verifikat. Read-only; booked and corrected runs.
+ */
+export const getRunUnderlagPdfOptions = (
+  options: Options<GetRunUnderlagPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetRunUnderlagPdfError,
+    unknown,
+    ReturnType<typeof getRunUnderlagPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunUnderlagPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunUnderlagPdfQueryKey(options),
+  });
+
+export const getRunPayslipPdfQueryKey = (
+  options: Options<GetRunPayslipPdfData>,
+) => createQueryKey("getRunPayslipPdf", options);
+
+/**
+ * One employee's payslip PDF in a salary run
+ *
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
+ * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ */
+export const getRunPayslipPdfOptions = (
+  options: Options<GetRunPayslipPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetRunPayslipPdfError,
+    unknown,
+    ReturnType<typeof getRunPayslipPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunPayslipPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunPayslipPdfQueryKey(options),
+  });
+
+export const getPublicPayslipQueryKey = (
+  options: Options<GetPublicPayslipData>,
+) => createQueryKey("getPublicPayslip", options);
+
+/**
+ * Public payslip summary behind an emailed link
+ *
+ * What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a
+ * server component in Accounted): the link's state, and for a live link the run's period and payout date, the
+ * employee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,
+ * `not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not
+ * be read). The token is the authentication; no-store, and the raw token is never logged.
+ */
+export const getPublicPayslipOptions = (
+  options: Options<GetPublicPayslipData>,
+) =>
+  queryOptions<
+    unknown,
+    GetPublicPayslipError,
+    unknown,
+    ReturnType<typeof getPublicPayslipQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPublicPayslip({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPublicPayslipQueryKey(options),
+  });
+
+export const getPublicPayslipPdfQueryKey = (
+  options: Options<GetPublicPayslipPdfData>,
+) => createQueryKey("getPublicPayslipPdf", options);
+
+/**
+ * Public payslip PDF behind an emailed link
+ *
+ * The token IS the authentication: strict hash equality, revocation and expiry, a per-token rate limit. Salary
+ * PII: masked personnummer only, no-store, and the raw token is never logged.
+ */
+export const getPublicPayslipPdfOptions = (
+  options: Options<GetPublicPayslipPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetPublicPayslipPdfError,
+    unknown,
+    ReturnType<typeof getPublicPayslipPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPublicPayslipPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPublicPayslipPdfQueryKey(options),
+  });
+
+/**
+ * Email every employee a secure link to their payslip
+ *
+ * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
+ * (lib: api.salary.payslips.send, shared with the v1 operation).
+ */
+export const sendRunPayslipsMutation = (
+  options?: Partial<Options<SendRunPayslipsData>>,
+): UseMutationOptions<
+  unknown,
+  SendRunPayslipsError,
+  Options<SendRunPayslipsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendRunPayslipsError,
+    Options<SendRunPayslipsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendRunPayslips({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listEmployeesQueryKey = (options?: Options<ListEmployeesData>) =>
+  createQueryKey("listEmployees", options);
+
+/**
+ * List employees
+ */
+export const listEmployeesOptions = (options?: Options<ListEmployeesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listEmployeesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listEmployees({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listEmployeesQueryKey(options),
+  });
+
+/**
+ * Create an employee
+ */
+export const createEmployeeMutation = (
+  options?: Partial<Options<CreateEmployeeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateEmployeeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Deactivate an employee
+ */
+export const deleteEmployeeMutation = (
+  options?: Partial<Options<DeleteEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteEmployeeError,
+  Options<DeleteEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteEmployeeError,
+    Options<DeleteEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getEmployeeQueryKey = (options: Options<GetEmployeeData>) =>
+  createQueryKey("getEmployee", options);
+
+/**
+ * Get one employee
+ */
+export const getEmployeeOptions = (options: Options<GetEmployeeData>) =>
+  queryOptions<
+    unknown,
+    GetEmployeeError,
+    unknown,
+    ReturnType<typeof getEmployeeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getEmployee({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getEmployeeQueryKey(options),
+  });
+
+/**
+ * Update an employee
+ */
+export const updateEmployeeMutation = (
+  options?: Partial<Options<UpdateEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateEmployeeError,
+  Options<UpdateEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateEmployeeError,
+    Options<UpdateEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPayrollConfigQueryKey = (
+  options: Options<GetPayrollConfigData>,
+) => createQueryKey("getPayrollConfig", options);
+
+/**
+ * The year's payroll figures
+ */
+export const getPayrollConfigOptions = (
+  options: Options<GetPayrollConfigData>,
+) =>
+  queryOptions<
+    unknown,
+    GetPayrollConfigError,
+    unknown,
+    ReturnType<typeof getPayrollConfigQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPayrollConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPayrollConfigQueryKey(options),
+  });
+
+/**
+ * Delete absence days
+ */
+export const deleteAbsenceMutation = (
+  options?: Partial<Options<DeleteAbsenceData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteAbsenceError,
+  Options<DeleteAbsenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteAbsenceError,
+    Options<DeleteAbsenceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteAbsence({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listAbsenceQueryKey = (options: Options<ListAbsenceData>) =>
+  createQueryKey("listAbsence", options);
+
+/**
+ * List absence days
+ */
+export const listAbsenceOptions = (options: Options<ListAbsenceData>) =>
+  queryOptions<
+    unknown,
+    ListAbsenceError,
+    unknown,
+    ReturnType<typeof listAbsenceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAbsence({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAbsenceQueryKey(options),
+  });
+
+/**
+ * Upsert an absence day
+ */
+export const upsertAbsenceMutation = (
+  options?: Partial<Options<UpsertAbsenceData>>,
+): UseMutationOptions<
+  unknown,
+  UpsertAbsenceError,
+  Options<UpsertAbsenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpsertAbsenceError,
+    Options<UpsertAbsenceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await upsertAbsence({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listBenefitsQueryKey = (options: Options<ListBenefitsData>) =>
+  createQueryKey("listBenefits", options);
+
+/**
+ * List an employee's active benefits
+ */
+export const listBenefitsOptions = (options: Options<ListBenefitsData>) =>
+  queryOptions<
+    unknown,
+    ListBenefitsError,
+    unknown,
+    ReturnType<typeof listBenefitsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBenefits({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBenefitsQueryKey(options),
+  });
+
+/**
+ * Add a benefit
+ */
+export const createBenefitMutation = (
+  options?: Partial<Options<CreateBenefitData>>,
+): UseMutationOptions<
+  unknown,
+  CreateBenefitError,
+  Options<CreateBenefitData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateBenefitError,
+    Options<CreateBenefitData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createBenefit({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a benefit
+ */
+export const deleteBenefitMutation = (
+  options?: Partial<Options<DeleteBenefitData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteBenefitError,
+  Options<DeleteBenefitData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteBenefitError,
+    Options<DeleteBenefitData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteBenefit({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a benefit
+ */
+export const updateBenefitMutation = (
+  options?: Partial<Options<UpdateBenefitData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateBenefitError,
+  Options<UpdateBenefitData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateBenefitError,
+    Options<UpdateBenefitData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateBenefit({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listRecurringLinesQueryKey = (
+  options: Options<ListRecurringLinesData>,
+) => createQueryKey("listRecurringLines", options);
+
+/**
+ * List an employee's recurring lines
+ */
+export const listRecurringLinesOptions = (
+  options: Options<ListRecurringLinesData>,
+) =>
+  queryOptions<
+    unknown,
+    ListRecurringLinesError,
+    unknown,
+    ReturnType<typeof listRecurringLinesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRecurringLines({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRecurringLinesQueryKey(options),
+  });
+
+/**
+ * Add a recurring line
+ */
+export const createRecurringLineMutation = (
+  options?: Partial<Options<CreateRecurringLineData>>,
+): UseMutationOptions<
+  unknown,
+  CreateRecurringLineError,
+  Options<CreateRecurringLineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateRecurringLineError,
+    Options<CreateRecurringLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createRecurringLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a recurring line
+ */
+export const deleteRecurringLineMutation = (
+  options?: Partial<Options<DeleteRecurringLineData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteRecurringLineError,
+  Options<DeleteRecurringLineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteRecurringLineError,
+    Options<DeleteRecurringLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteRecurringLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a recurring line
+ */
+export const updateRecurringLineMutation = (
+  options?: Partial<Options<UpdateRecurringLineData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateRecurringLineError,
+  Options<UpdateRecurringLineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateRecurringLineError,
+    Options<UpdateRecurringLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateRecurringLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getOpeningBalancesQueryKey = (
+  options: Options<GetOpeningBalancesData>,
+) => createQueryKey("getOpeningBalances", options);
+
+/**
+ * An employee's cutover opening balances
+ */
+export const getOpeningBalancesOptions = (
+  options: Options<GetOpeningBalancesData>,
+) =>
+  queryOptions<
+    unknown,
+    GetOpeningBalancesError,
+    unknown,
+    ReturnType<typeof getOpeningBalancesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOpeningBalances({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOpeningBalancesQueryKey(options),
+  });
+
+/**
+ * Set an employee's cutover opening balances
+ */
+export const setOpeningBalancesMutation = (
+  options?: Partial<Options<SetOpeningBalancesData>>,
+): UseMutationOptions<
+  unknown,
+  SetOpeningBalancesError,
+  Options<SetOpeningBalancesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetOpeningBalancesError,
+    Options<SetOpeningBalancesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setOpeningBalances({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete worked days
+ */
+export const deleteWorkedHoursMutation = (
+  options?: Partial<Options<DeleteWorkedHoursData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteWorkedHoursError,
+  Options<DeleteWorkedHoursData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteWorkedHoursError,
+    Options<DeleteWorkedHoursData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteWorkedHours({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listWorkedHoursQueryKey = (
+  options: Options<ListWorkedHoursData>,
+) => createQueryKey("listWorkedHours", options);
+
+/**
+ * Worked days in a range
+ */
+export const listWorkedHoursOptions = (options: Options<ListWorkedHoursData>) =>
+  queryOptions<
+    unknown,
+    ListWorkedHoursError,
+    unknown,
+    ReturnType<typeof listWorkedHoursQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listWorkedHours({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listWorkedHoursQueryKey(options),
+  });
+
+/**
+ * Replace one worked day
+ */
+export const upsertWorkedHoursMutation = (
+  options?: Partial<Options<UpsertWorkedHoursData>>,
+): UseMutationOptions<
+  unknown,
+  UpsertWorkedHoursError,
+  Options<UpsertWorkedHoursData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpsertWorkedHoursError,
+    Options<UpsertWorkedHoursData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await upsertWorkedHours({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The same hours on many dates
+ */
+export const batchWorkedHoursMutation = (
+  options?: Partial<Options<BatchWorkedHoursData>>,
+): UseMutationOptions<
+  unknown,
+  BatchWorkedHoursError,
+  Options<BatchWorkedHoursData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BatchWorkedHoursError,
+    Options<BatchWorkedHoursData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await batchWorkedHours({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a correction run for a booked salary run
+ *
+ * Rättelse (BFL 5 kap 5 §): storno the original's entries, mark it corrected and create a draft correction run
+ * for the same period (lib: api.salary.correct_run).
+ */
+export const correctRunMutation = (
+  options?: Partial<Options<CorrectRunData>>,
+): UseMutationOptions<unknown, CorrectRunError, Options<CorrectRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CorrectRunError,
+    Options<CorrectRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a paid salary run (creates its journal entries)
+ *
+ * paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the
+ * book_salary_run pending-operation executor (MCP gnubok_book_salary_run).
+ */
+export const bookRunMutation = (
+  options?: Partial<Options<BookRunData>>,
+): UseMutationOptions<unknown, BookRunError, Options<BookRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookRunError,
+    Options<BookRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const previewRunQueryKey = (options: Options<PreviewRunData>) =>
+  createQueryKey("previewRun", options);
+
+/**
+ * Preview the journal entries booking the salary run would create
+ *
+ * A booked or corrected run answers its ACTUAL posted verifikat; any other run the booking's own line builder
+ * (build_salary_run_entry_lines) with a balanced/difference check per entry.
+ */
+export const previewRunOptions = (options: Options<PreviewRunData>) =>
+  queryOptions<
+    unknown,
+    PreviewRunError,
+    unknown,
+    ReturnType<typeof previewRunQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previewRun({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previewRunQueryKey(options),
+  });
+
+/**
+ * Calculate a draft salary run
+ *
+ * Thin wrapper over api.salary.run_calculation (shared with the v1 calculate route): `{ data, warnings }` on
+ * success, the structured envelope on failure. The run stays a draft; the explicit /review verb freezes it.
+ */
+export const calculateRunMutation = (
+  options?: Partial<Options<CalculateRunData>>,
+): UseMutationOptions<
+  unknown,
+  CalculateRunError,
+  Options<CalculateRunData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CalculateRunError,
+    Options<CalculateRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await calculateRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a draft salary run
+ */
+export const deleteRunMutation = (
+  options?: Partial<Options<DeleteRunData>>,
+): UseMutationOptions<unknown, DeleteRunError, Options<DeleteRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteRunError,
+    Options<DeleteRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getRunQueryKey = (options: Options<GetRunData>) =>
+  createQueryKey("getRun", options);
+
+/**
+ * One salary run with its employees
+ */
+export const getRunOptions = (options: Options<GetRunData>) =>
+  queryOptions<
+    unknown,
+    GetRunError,
+    unknown,
+    ReturnType<typeof getRunQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRun({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunQueryKey(options),
+  });
+
+/**
+ * Update a draft salary run
+ */
+export const updateRunMutation = (
+  options?: Partial<Options<UpdateRunData>>,
+): UseMutationOptions<unknown, UpdateRunError, Options<UpdateRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateRunError,
+    Options<UpdateRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send a draft run to review
+ */
+export const reviewRunMutation = (
+  options?: Partial<Options<ReviewRunData>>,
+): UseMutationOptions<unknown, ReviewRunError, Options<ReviewRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReviewRunError,
+    Options<ReviewRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reviewRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add a manual payslip line
+ */
+export const createLineMutation = (
+  options?: Partial<Options<CreateLineData>>,
+): UseMutationOptions<unknown, CreateLineError, Options<CreateLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateLineError,
+    Options<CreateLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a manual payslip line
+ */
+export const deleteLineMutation = (
+  options?: Partial<Options<DeleteLineData>>,
+): UseMutationOptions<unknown, DeleteLineError, Options<DeleteLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteLineError,
+    Options<DeleteLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a manual payslip line
+ */
+export const updateLineMutation = (
+  options?: Partial<Options<UpdateLineData>>,
+): UseMutationOptions<unknown, UpdateLineError, Options<UpdateLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateLineError,
+    Options<UpdateLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send a run in review back to draft
+ */
+export const revertRunMutation = (
+  options?: Partial<Options<RevertRunData>>,
+): UseMutationOptions<unknown, RevertRunError, Options<RevertRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevertRunError,
+    Options<RevertRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revertRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Recall the approval of a run
+ */
+export const unapproveRunMutation = (
+  options?: Partial<Options<UnapproveRunData>>,
+): UseMutationOptions<
+  unknown,
+  UnapproveRunError,
+  Options<UnapproveRunData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnapproveRunError,
+    Options<UnapproveRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unapproveRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark an approved run as paid
+ */
+export const markRunPaidMutation = (
+  options?: Partial<Options<MarkRunPaidData>>,
+): UseMutationOptions<unknown, MarkRunPaidError, Options<MarkRunPaidData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkRunPaidError,
+    Options<MarkRunPaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markRunPaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Approve a salary run in review
+ *
+ * review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable
+ * "bank details missing or invalid" guard: the payment-file generators hard-block on their own.
+ */
+export const approveRunMutation = (
+  options?: Partial<Options<ApproveRunData>>,
+): UseMutationOptions<unknown, ApproveRunError, Options<ApproveRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ApproveRunError,
+    Options<ApproveRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Put the employee's open expense claims on the payslip
+ *
+ * "Lägg till öppna utlägg" (#2331): the server resolves the claims, a client never sends amounts. Booking the run
+ * later marks exactly these claims paid.
+ */
+export const addRunEmployeeExpenseClaimsMutation = (
+  options?: Partial<Options<AddRunEmployeeExpenseClaimsData>>,
+): UseMutationOptions<
+  unknown,
+  AddRunEmployeeExpenseClaimsError,
+  Options<AddRunEmployeeExpenseClaimsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AddRunEmployeeExpenseClaimsError,
+    Options<AddRunEmployeeExpenseClaimsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addRunEmployeeExpenseClaims({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add an employee to a draft salary run
+ */
+export const addRunEmployeeMutation = (
+  options?: Partial<Options<AddRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  AddRunEmployeeError,
+  Options<AddRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AddRunEmployeeError,
+    Options<AddRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addRunEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove an employee from a draft salary run
+ */
+export const deleteRunEmployeeMutation = (
+  options?: Partial<Options<DeleteRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteRunEmployeeError,
+  Options<DeleteRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteRunEmployeeError,
+    Options<DeleteRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteRunEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getRunEmployeeQueryKey = (options: Options<GetRunEmployeeData>) =>
+  createQueryKey("getRunEmployee", options);
+
+/**
+ * One employee's pay spec within a salary run
+ */
+export const getRunEmployeeOptions = (options: Options<GetRunEmployeeData>) =>
+  queryOptions<
+    unknown,
+    GetRunEmployeeError,
+    unknown,
+    ReturnType<typeof getRunEmployeeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRunEmployee({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRunEmployeeQueryKey(options),
+  });
+
+/**
+ * Edit one employee's salary or overrides in a run
+ *
+ * monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.
+ */
+export const updateRunEmployeeMutation = (
+  options?: Partial<Options<UpdateRunEmployeeData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateRunEmployeeError,
+  Options<UpdateRunEmployeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateRunEmployeeError,
+    Options<UpdateRunEmployeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateRunEmployee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listRunsQueryKey = (options?: Options<ListRunsData>) =>
+  createQueryKey("listRuns", options);
+
+/**
+ * List salary runs
+ */
+export const listRunsOptions = (options?: Options<ListRunsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRunsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRuns({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRunsQueryKey(options),
+  });
+
+/**
+ * Create a salary run with defaults
+ */
+export const createRunRouteMutation = (
+  options?: Partial<Options<CreateRunRouteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateRunRouteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateRunRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createRunRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const kommunerQueryKey = (options?: Options<KommunerData>) =>
+  createQueryKey("kommuner", options);
+
+/**
+ * Municipalities with their tax table numbers
+ */
+export const kommunerOptions = (options?: Options<KommunerData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof kommunerQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await kommuner({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: kommunerQueryKey(options),
+  });
+
+export const lookupQueryKey = (options?: Options<LookupData>) =>
+  createQueryKey("lookup", options);
+
+/**
+ * Look up the tax withholding for an income
+ */
+export const lookupOptions = (options?: Options<LookupData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof lookupQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await lookup({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: lookupQueryKey(options),
+  });
+
+export const statusQueryKey = (options?: Options<StatusData>) =>
+  createQueryKey("status", options);
+
+/**
+ * Whether Skatteverket's tax table API is reachable
+ */
+export const statusOptions = (options?: Options<StatusData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof statusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await status({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: statusQueryKey(options),
   });
 
 export const listAssetsQueryKey = (options?: Options<ListAssetsData>) =>

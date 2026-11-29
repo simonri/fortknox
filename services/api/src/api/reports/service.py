@@ -285,3 +285,15 @@ def decimal_column(header: str) -> dict[str, Any]:
 
 def integer_column(header: str) -> dict[str, Any]:
   raise PortStub("src/lib/reports/xlsx-export.ts:integerColumn")
+
+
+def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
+  """One salary_run_employees row (with its `employee` embed: first_name, last_name, personnummer_last4,
+  employment_type) as a lönejournal row (the SalaryJournalRow keys). The per-run bokföringsunderlag reads the same
+  mapping."""
+  raise PortStub("src/lib/reports/salary-journal.ts:toSalaryJournalRow")
+
+
+def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
+  """The lönejournal's column totals, Math.round(x*100)/100 each."""
+  raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")

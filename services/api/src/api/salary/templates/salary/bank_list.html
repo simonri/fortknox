@@ -1,0 +1,76 @@
+{#- Banklista (port of src/lib/salary/pdf/bank-list-template.tsx): the payments a salary payment file carries, in the
+Lönesammanställning look. Swedish in both locales. Accounts are masked (clearing and the last four digits). -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "36pt 36pt 50pt 36pt" %}
+{% set font_size = "8.5pt" %}
+{% block style %}
+html { color: #1a1a1a; }
+@page { @bottom-left { content: element(footer); vertical-align: top; } @bottom-right { content: "Sida " counter(page) " av " counter(pages); font-size: 7pt; color: #999; vertical-align: top; padding-top: 5pt; } }
+.footer { position: running(footer); font-size: 7pt; color: #999; padding-top: 5pt; }
+.header { display: flex; justify-content: space-between; margin-bottom: 16pt; }
+.title { font-size: 16pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #666; }
+.company-name { font-size: 12pt; font-weight: 700; }
+.company-info { font-size: 8pt; color: #666; margin-top: 2pt; }
+.right { text-align: right; }
+.notice { font-size: 8.5pt; margin-bottom: 12pt; padding: 6pt; background: #f5f5f5; }
+.section { margin-bottom: 16pt; }
+.section-title { font-size: 10pt; font-weight: 700; margin-bottom: 6pt; padding-bottom: 3pt; border-bottom: 1pt solid #e0e0e0; }
+th { font-size: 7.5pt; font-weight: 700; color: #666; padding: 4pt 0; border-bottom: 1pt solid #ccc; }
+td { padding: 2.5pt 0; }
+tr { page-break-inside: avoid; }
+tr.alt td { background: #f8f8f8; }
+tr.total td { padding: 4pt 0; border-top: 1.5pt solid #1a1a1a; font-weight: 700; }
+.col-no { width: 4.3%; }
+.col-name { width: 32.6%; }
+.col-account { width: 19.6%; }
+.col-reference { width: 26.1%; }
+.col-amount { width: 17.4%; text-align: right; }
+{% endblock %}
+{% block body %}
+<div class="footer">{{ list.payer.name }} · Banklista lön {{ list.periodLabel }} · Upprättad {{ generated_date }} av {{ app_name }}</div>
+<div class="header">
+  <div>
+    <div class="title">Banklista</div>
+    <div class="subtitle">Lön {{ list.periodLabel }} · Utbetalning {{ list.paymentDate }}</div>
+    <div class="company-info">Betalfil: {{ list.filename }} ({{ format_label }})</div>
+    <div class="company-info">{{ payer_account_label }}: {{ list.payer.account }}</div>
+  </div>
+  <div class="right">
+    <div class="company-name">{{ list.payer.name }}</div>
+    {% if list.payer.orgNumber %}<div class="company-info">Org.nr {{ list.payer.orgNumber }}</div>{% endif %}
+  </div>
+</div>
+{% for warning in warnings %}
+<div class="notice">{{ warning }}</div>
+{% endfor %}
+<div class="section">
+  <div class="section-title">Betalningar i filen</div>
+  <table>
+    <tr>
+      <th class="col-no">Nr</th>
+      <th class="col-name">Mottagare</th>
+      <th class="col-account">Konto</th>
+      <th class="col-reference">{{ reference_label }}</th>
+      <th class="col-amount">Belopp</th>
+    </tr>
+    {% for payee in payees %}
+    <tr{% if loop.index0 % 2 == 1 %} class="alt"{% endif %}>
+      <td class="col-no">{{ loop.index }}</td>
+      <td class="col-name">{{ payee.name }}</td>
+      <td class="col-account">{{ payee.maskedAccount }}</td>
+      <td class="col-reference">{{ payee.reference }}</td>
+      <td class="col-amount">{{ payee.amount_text }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="total">
+      <td class="col-no"></td>
+      <td class="col-name">Summa ({{ list.employeeCount }} betalningar)</td>
+      <td class="col-account"></td>
+      <td class="col-reference"></td>
+      <td class="col-amount">{{ total_text }} kr</td>
+    </tr>
+  </table>
+</div>
+<div class="company-info">Antal betalningar och summa ska stämma med det banken visar när filen läses in. Kontonumren visas med clearingnummer och de fyra sista siffrorna.</div>
+{% endblock %}
