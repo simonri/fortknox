@@ -1,7 +1,7 @@
 """Fortknox cases for the early port of supplier-voucher-matching.ts (findMatchingVouchersForSupplierInvoice and the
 linkSupplierInvoiceToVoucher wrapper) and supplier-settlement-side.ts, which invoicing.api.04's bulk reconcile reaches.
 The file's own test suites (supplier-voucher-matching*.test.ts) stay with invoicing.api.13. Purchasing's
-supplier_invoice_settlement_side and link_supplier_invoice_to_voucher are faked while they are stubs."""
+supplier_invoice_settlement_side and link_supplier_invoice_to_voucher are faked as the TS mocked them."""
 
 from datetime import date
 from typing import Any
@@ -16,7 +16,6 @@ from api.models.user import User
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.match_fakes import insert_supplier_invoice
 from api.tests.ledger.conftest import insert_entry, insert_period
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -128,7 +127,7 @@ class TestResolveSupplierSettlementSide:
     async def side(_session: AsyncSession, _invoice: Any, _company: Any) -> Any:
       return answers.pop(0)
 
-    fake_if_stubbed(monkeypatch, supplier_invoices_service, "supplier_invoice_settlement_side", side)
+    monkeypatch.setattr(supplier_invoices_service, "supplier_invoice_settlement_side", side)
     assert await resolve_supplier_settlement_side(session, company, "si") == BANK_CREDIT
     assert await resolve_supplier_settlement_side(session, company, "si") == AP_DEBIT_SIDE
     assert await resolve_supplier_settlement_side(session, company, "si") == AP_DEBIT_SIDE
@@ -163,7 +162,7 @@ class TestLinkSupplierInvoiceToVoucher:
         "journal_entry_id": je,
       }
 
-    fake_if_stubbed(monkeypatch, supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
+    monkeypatch.setattr(supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
     outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id=invoice["id"], journal_entry_id=str(entry), notes="n")
 
     assert calls == [(invoice["id"], str(entry), user.id, company, "n")]
@@ -185,6 +184,6 @@ class TestLinkSupplierInvoiceToVoucher:
     async def rpc(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
       return {"ok": False, "code": "LINK_SI_VOUCHER_ALREADY_LINKED"}
 
-    fake_if_stubbed(monkeypatch, supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
+    monkeypatch.setattr(supplier_invoices_service, "link_supplier_invoice_to_voucher", rpc)
     outcome = await link_supplier_invoice_to_voucher(session, user.id, company, supplier_invoice_id="si", journal_entry_id="je")
     assert (outcome.ok, outcome.code) == (False, "LINK_SI_VOUCHER_ALREADY_LINKED")

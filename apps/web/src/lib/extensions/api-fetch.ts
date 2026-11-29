@@ -20,6 +20,8 @@ export interface ApiFetchInit {
   body?: string | FormData;
   /** Aborts the request, as `fetch`'s signal does. */
   signal?: AbortSignal;
+  /** Lets the request outlive the page, as `fetch`'s keepalive does (an editor's unmount cleanup). */
+  keepalive?: boolean;
 }
 
 export async function apiFetch(
@@ -36,6 +38,7 @@ export async function apiFetch(
       ? { ...headerRecord(init.headers), "Content-Type": null }
       : init.headers,
     signal: init.signal,
+    keepalive: init.keepalive,
     body: init.body,
     bodySerializer: null,
     // The client reads a failed response's body; it reads this copy so `raw` stays unread.

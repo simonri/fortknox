@@ -71,25 +71,15 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/skatteverket/vat/kvittenser/cron", "30 */2 * * *", "skatteverket", "skatteverket.vat_kvittenser"),
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
-  _route("/api/extensions/invoice-inbox/sweep/cron", "*/2 * * * *", "purchasing", "supplier_invoices.inbox_sweep"),
-  _route("/api/extensions/invoice-inbox/underlag-reconcile/cron", "45 5 * * *", "purchasing", "supplier_invoices.underlag_reconcile"),
   _route("/api/extensions/arcim-migration/worker/cron", "* * * * *", "import_export", "migration_providers.arcim_worker"),
   _route("/api/extensions/arcim-migration/complete-invoice-lines/cron", "20 * * * *", "import_export", "migration_providers.arcim_complete_invoice_lines"),
   _route("/api/extensions/arcim-migration/cleanup/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_cleanup"),
-  _route("/api/receipt-hunt/cron", "30 5 * * *", "purchasing", "expenses.receipt_hunt"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
   _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),
   _route("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", "peppol", "peppol.outbound_status"),
   _route("/api/arkiv/derive/cron", "40 4 * * *", "arkiv", "arkiv.derive"),
   _route("/api/arkiv/lint/cron", "10 5 * * *", "arkiv", "arkiv.lint"),
   _route("/api/community/sync/cron", "23 * * * *", "agent", "agent.community_sync"),
-  CronPlaceholder(
-    "SELECT public.update_overdue_supplier_invoices()",
-    "0 6 * * *",
-    "purchasing",
-    "supplier_invoices.update_overdue",
-    "supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices",
-  ),
 )
 
 

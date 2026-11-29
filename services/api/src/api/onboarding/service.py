@@ -63,6 +63,13 @@ async def guard_sandbox(session: AsyncSession, company_id: UUID) -> Any:
   raise PortStub("src/lib/sandbox/guard.ts:guardSandbox")
 
 
+async def load_connected_ai_clients(session: AsyncSession, user_id: UUID | str) -> list[str]:
+  """src/lib/onboarding/ai-clients.server.ts loadConnectedAiClients: which of 'claude' / 'chatgpt' / 'grok' the user
+  has connected over MCP (verified clients of loadAiConnection; api_keys follow the person, read across companies).
+  Never raises. Stub (PLAN 4.10), needed by purchasing.api.01 (GET /receipt-hunt/agent-handoff)."""
+  raise PortStub("src/lib/onboarding/ai-clients.server.ts:loadConnectedAiClients")
+
+
 async def is_sandbox_company(session: AsyncSession, company_id: UUID) -> bool:
   """src/lib/sandbox/guard.ts isSandboxCompany: company_settings.is_sandbox is true for the company (a missing row or
   a failed read is false)."""

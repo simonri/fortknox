@@ -61,7 +61,6 @@ class TestCompanyInboundDomainsAccess:
     async with company_scope(session, viewer, s.company_id):
       assert await _visible(session, row_id) == 1
 
-  @pytest.mark.needs_stub("api.supplier_invoices.service.claim_custom_domain")
   async def test_does_not_let_viewers_insert(self, session: AsyncSession) -> None:
     viewer = await insert_user(session)
     other = await seed_company(session)

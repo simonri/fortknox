@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>{{ title | default('') }}</title>
+{% block head %}{% endblock %}
 <style>
 {% for family, file_stem in [("Source Sans 3", "SourceSans3"), ("Source Serif 4", "SourceSerif4")] %}
 @font-face { font-family: "{{ family }}"; font-weight: 400; font-style: normal; src: url("{{ fonts_url }}/{{ file_stem }}-Regular.ttf"); }

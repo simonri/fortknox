@@ -1,7 +1,8 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,20 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "webshop_order",
   "inbox_item",
 )
+
+
+class ExpensePayoutDue(TypedDict):
+  """src/lib/worklist/types.ts ExpensePayoutDue (type stub, RULINGS ruling 1; keys pinned by
+  tests/parity/purchasing/test_parity_purchasing_api04.py): one person's registered utlägg, summed for a payout."""
+
+  key: str  # employee_id, or `owner:<claimant_name trimmed and lower-cased>` for claims without one
+  employee_id: str | None
+  claimant_name: str
+  liability_account: str  # 2893 (AB owner), 2018 (EF owner) or 2820 (employee)
+  claim_count: int
+  claim_ids: list[str]  # the registered claims behind the total, in expense_date order
+  total_sek: float
+  oldest_expense_date: str  # ISO date of the oldest unpaid claim
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,3 +135,26 @@ def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict
   """mergeAssistantSuggestion: the list without its earlier 'assistant' entry, the suggestion placed before the first
   catalog proposal when it is at least ASSISTANT_LIKELY, else last."""
   raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
+
+
+async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
+  """src/lib/worklist/categories.ts countVerifikatMissingDocument: the Att göra row's number of posted verifikat
+  without underlag (verifikat_without_documents' total_count with p_limit 1); a failed read is logged and counts 0.
+  Stub (PLAN 4.10), needed by purchasing.api.01 (GET /receipt-hunt/agent-handoff)."""
+  raise PortStub("src/lib/worklist/categories.ts:countVerifikatMissingDocument")
+
+
+def score_underlag_candidates(transaction: Mapping[str, Any], items: list[Any]) -> list[dict[str, Any]]:
+  """src/lib/agent-context/underlag-candidates.ts scoreUnderlagCandidates: score unmatched inbox items against one
+  transaction through the shared receipt matcher and return the strongest few, best first (pure). Each candidate
+  {inbox_item_id, document_id, merchant_name, receipt_date, total_amount, vat_amount, currency, confidence,
+  amountSource 'total' | 'prominent', matchReasons, channelContext}. Stub (PLAN 4.10), needed by purchasing.api.01
+  (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
+  raise PortStub("src/lib/agent-context/underlag-candidates.ts:scoreUnderlagCandidates")
+
+
+def get_risk_level(operation_type: str) -> str:
+  """src/lib/pending-operations/risk-tiers.ts getRiskLevel: the risk tier a staged pending operation of this type
+  carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
+  attach_document_to_transaction)."""
+  raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")

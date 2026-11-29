@@ -3,7 +3,7 @@
 findMatchingVouchersForSupplierInvoice on both settlement sides.
 
 The TS queued Supabase answers; here the invoices, vouchers and payment rows are inserted. Purchasing's
-supplier_invoice_settlement_side and link_supplier_invoice_to_voucher RPC are stubs: the side is answered as the TS
+supplier_invoice_settlement_side and link_supplier_invoice_to_voucher RPC are faked as the TS mocked them: the side is answered as the TS
 tests stubbed resolveSupplierSettlementSide, and the RPC as the TS tests queued its jsonb answer. A queued `{ error }`
 on a read is a statement that raises."""
 
@@ -24,7 +24,6 @@ from api.models.user import User
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.match_fakes import insert_supplier_invoice
 from api.tests.ledger.conftest import insert_entry, insert_period
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -37,7 +36,7 @@ BANK_CREDIT = {"settlement_side": "bank_credit", "account_prefix": "19", "entry_
 
 
 class Side:
-  """supplier_invoice_settlement_side while it is a stub: the answer the TS tests stubbed, and the calls made."""
+  """supplier_invoice_settlement_side as the TS mocked it: the answer the TS tests stubbed, and the calls made."""
 
   def __init__(self, answer: dict[str, str]) -> None:
     self.answer = answer
@@ -51,7 +50,7 @@ class Side:
 @pytest.fixture
 def side(monkeypatch: pytest.MonkeyPatch) -> Side:
   fake = Side(AP_DEBIT)
-  fake_if_stubbed(monkeypatch, supplier_invoices_service, "supplier_invoice_settlement_side", fake)
+  monkeypatch.setattr(supplier_invoices_service, "supplier_invoice_settlement_side", fake)
   return fake
 
 
@@ -170,7 +169,7 @@ class TestValidateVoucherForSupplierInvoiceLink:
 
 
 class Rpc:
-  """link_supplier_invoice_to_voucher while it is a stub: the queued jsonb answer, or `raises` as a database error."""
+  """link_supplier_invoice_to_voucher as the TS mocked it: the queued jsonb answer, or `raises` as a database error."""
 
   def __init__(self, answer: dict[str, Any] | None = None, raises: str | None = None) -> None:
     self.answer, self.raises = answer, raises
@@ -205,7 +204,7 @@ class Tail:
 
 
 def rpc(monkeypatch: pytest.MonkeyPatch, fake: Rpc) -> Tail:
-  fake_if_stubbed(monkeypatch, supplier_invoices_service, "link_supplier_invoice_to_voucher", fake)
+  monkeypatch.setattr(supplier_invoices_service, "link_supplier_invoice_to_voucher", fake)
   return Tail(monkeypatch)
 
 

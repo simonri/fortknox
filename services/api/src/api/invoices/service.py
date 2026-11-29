@@ -790,3 +790,80 @@ def normalize_housework_type(value: str | None) -> str | None:
   from api.invoices.rot_rut_rules import normalize_housework_type as impl
 
   return impl(value)
+
+
+# Purchasing's call surface over the invoicing ports (supplier-voucher-matching.ts, supplier-settlement-side.ts,
+# duplicate-payment-candidates.ts, duplicate-guard-history.ts), in the TS argument and result shapes its routes use.
+
+
+async def resolve_supplier_settlement_side(session: AsyncSession, company_id: Any, supplier_invoice_id: str) -> dict[str, str]:
+  """src/lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide as `{side, accountPrefix, entrySide}`
+  (api.invoices.supplier_settlement_side)."""
+  from api.invoices.supplier_settlement_side import resolve_supplier_settlement_side as impl
+
+  side = await impl(session, company_id, supplier_invoice_id)
+  return {"side": side.side, "accountPrefix": side.account_prefix, "entrySide": side.entry_side}
+
+
+async def find_matching_vouchers_for_supplier_invoice(
+  session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], options: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+  """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice, `options` {limit?,
+  dateWindowDays?, settlementSide?} (api.invoices.supplier_voucher_matching)."""
+  from api.invoices.supplier_settlement_side import SupplierSettlementSide
+  from api.invoices.supplier_voucher_matching import find_matching_vouchers_for_supplier_invoice as impl
+
+  opts = options or {}
+  side = opts.get("settlementSide")
+  settlement_side = SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
+  kwargs: dict[str, Any] = {"date_window_days": opts.get("dateWindowDays"), "settlement_side": settlement_side}
+  if opts.get("limit") is not None:
+    kwargs["limit"] = opts["limit"]
+  return [dict(c) for c in await impl(session, company_id, invoice, **kwargs)]
+
+
+async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/supplier-voucher-matching.ts linkSupplierInvoiceToVoucher, `params` {supplierInvoiceId,
+  journalEntryId, notes?}: `{ok: True, result}` or `{ok: False, code, details}` (api.invoices.supplier_voucher_matching)."""
+  from api.invoices.supplier_voucher_matching import link_supplier_invoice_to_voucher as impl
+
+  outcome = await impl(
+    session,
+    user_id,
+    company_id,
+    supplier_invoice_id=params["supplierInvoiceId"],
+    journal_entry_id=params["journalEntryId"],
+    notes=params.get("notes"),
+  )
+  if outcome.ok:
+    return {"ok": True, "result": outcome.result}
+  return {"ok": False, "code": outcome.code, "details": outcome.details}
+
+
+async def find_duplicate_payment_candidates_for_supplier_invoice(session: AsyncSession, params: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """src/lib/invoices/duplicate-payment-candidates.ts findDuplicatePaymentCandidatesForSupplierInvoice, `params`
+  {companyId, invoice, paymentAmount, paymentDate} (api.invoices.duplicate_payment_candidates)."""
+  from api.invoices.duplicate_payment_candidates import find_duplicate_payment_candidates_for_supplier_invoice as impl
+
+  candidates = await impl(
+    session, company_id=params["companyId"], invoice=params["invoice"], payment_amount=params["paymentAmount"], payment_date=params["paymentDate"]
+  )
+  return [dict(c) for c in candidates]
+
+
+async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, input_: Mapping[str, Any]) -> None:
+  """src/lib/invoices/duplicate-guard-history.ts recordSupplierInvoiceDuplicateGuardBypass, `input_` {companyId,
+  invoice, paymentAmount, paymentDate, paymentAccount, journalEntryId, actor} (api.invoices.duplicate_guard_history).
+  Never raises."""
+  from api.invoices.duplicate_guard_history import record_supplier_invoice_duplicate_guard_bypass as impl
+
+  await impl(
+    session,
+    company_id=input_["companyId"],
+    invoice=input_["invoice"],
+    payment_amount=input_["paymentAmount"],
+    payment_date=input_["paymentDate"],
+    journal_entry_id=input_["journalEntryId"],
+    actor=input_["actor"],
+    payment_account=input_.get("paymentAccount"),
+  )

@@ -200,10 +200,10 @@ src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,done,se
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,12,355,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
 src/app/api/events/__tests__/route.test.ts,test,events,20,428,done,"services/api/src/api/tests/events/test_events_route.py; cases 20/20 (auth and tenancy stubs replaced per test, real event_log rows)"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,2,108,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
-src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,todo,
-src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,todo,
-src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,todo,
-src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,todo,
+src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,done,cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,done,cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,done,cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,done,cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
@@ -218,8 +218,8 @@ src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,bank
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,9,222,done,cases 9/9 (test_open_banking_health_probe.py)
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,banking,25,687,done,cases 25/25 (test_open_banking_sync.py: run_bank_sync with sync_account_transactions and the entitlement read faked as in the TS; the fake timers are an injected clock and a short report deadline)
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
-src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,
-src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,todo,
+src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,done,cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py
+src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,todo,
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,8,168,todo,
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,13,556,todo,
@@ -305,10 +305,10 @@ src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,229
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,67,1583,todo,
 src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,mcp,15,164,todo,
 src/app/api/mcp-oauth/token/__tests__/route.test.ts,test,mcp,44,1016,todo,
-src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,8,130,todo,
-src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,todo,
-src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,todo,
-src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,todo,
+src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,8,130,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/notices/__tests__/route.test.ts,test,agent,2,65,todo,
 src/app/api/notices/dismiss/__tests__/route.test.ts,test,agent,4,93,todo,
 src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,todo,
@@ -330,10 +330,10 @@ src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,10
 src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,6,194,todo,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,8,197,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,131,todo,
-src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,todo,
-src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,
-src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,
-src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,
+src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
+src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
+src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,done,cases 6/6 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
+src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,done,cases 12/12 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
 src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
 src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)
@@ -448,25 +448,25 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test
 src/app/api/skills/__tests__/routes.test.ts,test,agent,36,264,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,17,352,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
-src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,todo,
-src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,todo,
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,todo,
-src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,todo,
-src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,todo,
-src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,todo,
-src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,todo,
-src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,todo,
-src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,3,106,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,285,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,296,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,23,917,todo,
-src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,16,373,todo,
-src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,todo,
-src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,todo,
-src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,todo,
-src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,todo,
-src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,todo,
-src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,todo,
+src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,done,cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
+src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,done,cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,5,113,done,cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
+src/app/api/supplier-invoices/[id]/bank-entered/__tests__/route.test.ts,test,purchasing,9,197,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_bank_entered_route.py
+src/app/api/supplier-invoices/[id]/book/__tests__/route.test.ts,test,purchasing,11,235,done,cases 11/11 services/api/src/api/tests/purchasing/test_supplier_invoice_book_route.py
+src/app/api/supplier-invoices/[id]/credit/__tests__/route.test.ts,test,purchasing,9,266,done,cases 9/9 services/api/src/api/tests/purchasing/test_supplier_invoice_credit_route.py
+src/app/api/supplier-invoices/[id]/items/[itemId]/__tests__/route.test.ts,test,purchasing,10,116,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_route.py
+src/app/api/supplier-invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,purchasing,3,106,done,cases 3/3 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/currency.test.ts,test,purchasing,10,285,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_currency.py
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/duplicate-guard-band.test.ts,test,purchasing,3,296,done,cases 3/3 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_duplicate_band.py (needs_stub api.invoices.service.find_duplicate_payment_candidates_for_supplier_invoice)
+src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,test,purchasing,23,917,done,"cases 23/23 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_route.py (17 run, 6 needs_stub api.invoices.service.find_duplicate_payment_candidates_for_supplier_invoice)"
+src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,test,purchasing,16,373,done,cases 16/16 services/api/src/api/tests/purchasing/test_supplier_invoice_mark_paid_preview_route.py
+src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,done,cases 10/10 services/api/src/api/tests/purchasing/test_supplier_invoice_uncredit_route.py
+src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,done,cases 4/4 services/api/src/api/tests/purchasing/test_voucher_link_routes.py
+src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,done,cases 56/56 services/api/src/api/tests/purchasing/test_supplier_invoice_routes.py
+src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
 src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,238,todo,
@@ -669,7 +669,7 @@ src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,a
 src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,done,apps/web/src/components/settings/members-payload.test.ts; cases 11/11
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
-src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,todo,
+src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,done,ported early by purchasing.web.03: apps/web/src/components/supplier-invoices/supplier-invoice-defaults.test.ts (vitest); cases 7/7
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,14,194,done,apps/web/src/components/transactions/booking-feedback-parity.test.ts; cases 14/14
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,done,cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the picker source pins read the ported InvoicePicker.tsx and SupplierInvoicePicker.tsx)
@@ -800,33 +800,33 @@ src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,bank
 src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,30,861,done,"cases 30/30 (test_enable_banking_sync_lib.py; api-client, uploadDocument and the route resolver replaced on their modules, ingest a recorder)"
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,done,cases 7/7 (test_enable_banking_transaction_label.py; ported early by banking.api.04)
 src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,26,476,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
-src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,todo,
-src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,purchasing,31,918,todo,
-src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,purchasing,13,256,todo,
-src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,purchasing,37,558,todo,
-src/extensions/general/invoice-inbox/__tests__/duplicate-kind-hint.test.ts,test,purchasing,9,289,todo,
-src/extensions/general/invoice-inbox/__tests__/email-body-underlag.test.ts,test,purchasing,18,225,todo,
-src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts,test,purchasing,48,897,todo,
-src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,purchasing,6,74,todo,
-src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,test,purchasing,9,241,todo,
-src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,9,77,todo,
-src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,4,252,todo,
-src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,7,138,todo,
-src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,38,1427,todo,
-src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,7,98,todo,
-src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,12,240,todo,
-src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,7,138,todo,
-src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,todo,
-src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,test,purchasing,7,113,todo,
-src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,25,207,todo,
-src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,test,purchasing,10,284,todo,
-src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,test,purchasing,7,376,todo,
-src/extensions/general/invoice-inbox/__tests__/slice-pdf.test.ts,test,purchasing,7,98,todo,
-src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,test,purchasing,24,449,todo,
-src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,7,162,todo,
-src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,5,339,todo,
-src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,18,452,todo,
-src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,33,404,todo,
+src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
+src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,purchasing,31,918,done,cases 31/31 services/api/src/api/tests/purchasing/test_invoice_inbox_convert_route.py
+src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,purchasing,13,256,done,cases 13/13 services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py
+src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,purchasing,37,558,done,cases 37/37 services/api/src/api/tests/purchasing/test_custom_domains.py
+src/extensions/general/invoice-inbox/__tests__/duplicate-kind-hint.test.ts,test,purchasing,9,289,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
+src/extensions/general/invoice-inbox/__tests__/email-body-underlag.test.ts,test,purchasing,18,225,done,services/api/src/api/tests/purchasing/test_email_body_underlag.py; cases 18/18
+src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts,test,purchasing,48,897,done,cases 48/48 services/api/src/api/tests/purchasing/test_extract_invoice_fields.py
+src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,purchasing,6,74,done,cases 6/6 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
+src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,test,purchasing,9,241,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,9,77,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
+src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,4,252,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
+src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,38,1427,done,cases 38/38 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
+src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,7,98,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
+src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,12,240,done,cases 12/12 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,7,138,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,done,cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
+src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,test,purchasing,7,113,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,25,207,done,cases 25/25 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
+src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,test,purchasing,10,284,done,cases 10/10 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,test,purchasing,7,376,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+src/extensions/general/invoice-inbox/__tests__/slice-pdf.test.ts,test,purchasing,7,98,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
+src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,test,purchasing,24,449,done,cases 24/24 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
+src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,7,162,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
+src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,5,339,done,cases 5/5 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,18,452,done,cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,33,404,done,cases 33/33 services/api/src/api/tests/purchasing/test_route_from_arkiv.py
 src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,123,todo,
 src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,19,386,todo,
 src/extensions/general/mail/__tests__/routes.test.ts,test,channels,19,302,todo,
@@ -1305,8 +1305,8 @@ src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,done,"cases 5
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,done,cases 5/5 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,4,31,done,cases 4/4 (test_bank_sync_small_libs.py)
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,11,123,done,"cases 11/11 (test_bank_sync_persist_result.py; the failure and advice writes on real rows; the failure half's non-boolean 'missing acknowledgement' has no Python counterpart, its error half is kept)"
-src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,9,74,todo,
-src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,41,218,todo,
+src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,9,74,done,cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
+src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,41,218,done,cases 41/41 services/api/src/api/tests/purchasing/test_bankgiro.py
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
 src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,26,569,todo,
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,18,393,todo,
@@ -1648,9 +1648,9 @@ src/lib/errors/__tests__/validation-details.test.ts,test,platform,4,40,done,serv
 src/lib/events/__tests__/bus.test.ts,test,events,7,111,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 7/7
 src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,events,3,45,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced)
 src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,15,272,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler); cases 15/15 (real event_log rows)
-src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,todo,
-src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,todo,
-src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,todo,
+src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,done,services/api/src/api/tests/purchasing/test_expense_claims_service.py; cases 35/35
+src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,done,services/api/src/api/tests/purchasing/test_expense_payout_candidates.py; cases 6/6
+src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,done,services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
 src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,done,"services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+3: upload refuses an existing path, storage-js default content type, settings values serialised as JSON.stringify)"
 src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,275,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,7,161,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
@@ -1916,10 +1916,10 @@ src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,d
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,done,cases 13/13 (test_peppol_connector_transport.py)
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,done,"cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
-src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
-src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,todo,
-src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,19,449,todo,
-src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,todo,
+src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
+src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9
+src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,19,449,done,services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
+src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
 src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,15,133,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,216,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,53,556,todo,
@@ -2101,16 +2101,16 @@ src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,todo,
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,todo,
 src/lib/rate-limits/__tests__/agent.test.ts,test,platform,7,62,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,platform,5,59,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
-src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,121,todo,
-src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,11,235,todo,
-src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,5,48,todo,
-src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,todo,
-src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,todo,
-src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,4,134,todo,
-src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,todo,
-src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,15,172,todo,
-src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,10,85,todo,
-src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,37,430,todo,
+src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,121,done,services/api/src/api/tests/purchasing/test_receipt_hunt_adjudicate.py; cases 9/9
+src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,11,235,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
+src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,5,48,done,services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
+src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
+src/lib/receipt-hunt/__tests__/hunt-mail.test.ts,test,purchasing,2,97,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt_mail.py; cases 2/2
+src/lib/receipt-hunt/__tests__/hunt.test.ts,test,purchasing,4,134,done,services/api/src/api/tests/purchasing/test_receipt_hunt_hunt.py; cases 4/4
+src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,done,services/api/src/api/tests/purchasing/test_receipt_hunt_ingest.py; cases 19/19
+src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,15,172,done,services/api/src/api/tests/purchasing/test_receipt_hunt_mail_intelligence.py; cases 15/15
+src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,10,85,done,services/api/src/api/tests/purchasing/test_receipt_hunt_portal_directory.py; cases 10/10
+src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,37,430,done,services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
 src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,done,cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,7,111,done,"cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
 src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,6,158,done,"cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
@@ -2340,22 +2340,22 @@ src/lib/supabase/__tests__/proxy-timing.test.ts,test,auth,10,83,done,services/ap
 src/lib/supabase/__tests__/rls.pg.test.ts,pg_test,platform,1,34,done,"services/api/src/api/tests/integrity/test_pg_tenant_isolation.py; cases 1/1, needs_stub api.companies.scoping.company_scope (RLS becomes the CompanyScoped hook, PLAN 4.2); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)"
 src/lib/supabase/__tests__/server.test.ts,test,auth,1,47,dropped,"cases 0/1; asserts createServiceClient builds a cookie-free supabase-js service-role client (Supabase plumbing, PLAN 6.1)"
 src/lib/supabase/__tests__/service-client.test.ts,test,auth,6,84,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
-src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,5,146,todo,
-src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,3,61,todo,
-src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,todo,
-src/lib/supplier-invoices/__tests__/credit.test.ts,test,purchasing,16,332,todo,
-src/lib/supplier-invoices/__tests__/display-figures.test.ts,test,purchasing,9,63,todo,
-src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,6,48,todo,
-src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,26,434,todo,
-src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,15,343,todo,
-src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,25,216,todo,
-src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,73,todo,
-src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,10,86,todo,
-src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,4,76,todo,
-src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,129,todo,
-src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,todo,
-src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,todo,
-src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,todo,
+src/lib/supplier-invoices/__tests__/create.test.ts,test,purchasing,5,146,done,services/api/src/api/tests/purchasing/test_supplier_invoice_create_dry_run.py; cases 5/5
+src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,purchasing,3,61,done,services/api/src/api/tests/purchasing/test_supplier_credit_note.py; cases 3/3
+src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,purchasing,15,194,done,services/api/src/api/tests/purchasing/test_supplier_credit_target.py; cases 15/15
+src/lib/supplier-invoices/__tests__/credit.test.ts,test,purchasing,16,332,done,services/api/src/api/tests/purchasing/test_supplier_credit_service.py; cases 16/16
+src/lib/supplier-invoices/__tests__/display-figures.test.ts,test,purchasing,9,63,done,services/api/src/api/tests/purchasing/test_supplier_invoice_rounding.py; cases 9/9
+src/lib/supplier-invoices/__tests__/editor-amounts.test.ts,test,purchasing,6,48,done,apps/web/src/lib/supplier-invoices/editor-amounts.test.ts (vitest); cases 6/6
+src/lib/supplier-invoices/__tests__/form-payload.test.ts,test,purchasing,26,434,done,apps/web/src/lib/supplier-invoices/form-payload.test.ts (vitest); cases 26/26
+src/lib/supplier-invoices/__tests__/item-account.test.ts,test,purchasing,15,343,done,services/api/src/api/tests/purchasing/test_supplier_invoice_item_account_lib.py; cases 15/15
+src/lib/supplier-invoices/__tests__/lifecycle.test.ts,test,purchasing,25,216,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 25/25
+src/lib/supplier-invoices/__tests__/payment-details-backfill.test.ts,test,purchasing,6,73,done,services/api/src/api/tests/purchasing/test_supplier_payment_details_backfill.py; cases 6/6
+src/lib/supplier-invoices/__tests__/planted-rows.test.ts,test,purchasing,10,86,done,apps/web/src/lib/supplier-invoices/planted-rows.test.ts (vitest); cases 10/10
+src/lib/supplier-invoices/__tests__/review-booking-moment.test.ts,test,purchasing,4,76,done,apps/web/src/components/suppliers/SupplierInvoiceReviewContent.test.tsx (vitest); cases 4/4
+src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,129,done,"cases 3/3: payload half apps/web/src/lib/supplier-invoices/rounding-booking.test.ts, verifikat half services/api/src/api/tests/purchasing/test_supplier_invoice_rounding_booking.py, render half SupplierInvoiceReviewContent.test.tsx"
+src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,done,services/api/src/api/tests/purchasing/test_supplier_invoice_rounding.py; cases 5/5
+src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lifecycle_lib.py; cases 5/5
+src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,done,apps/web/src/lib/supplier-invoices/supplier-invoice-list-sort.test.ts (vitest); cases 7/7
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
 src/lib/support/__tests__/conversations.test.ts,test,workspace,17,132,todo,
@@ -2508,7 +2508,7 @@ tests/pg/articles.pg.test.ts,pg_test,parties,9,190,done,"cases 8/9; services/api
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,done,services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
-tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,675,todo,
+tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,675,done,"services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,25,464,done,"cases 25/25 (services/api/src/api/tests/banking/test_pg_bank_account_selection.py, 44 rows; the uncounted 'refuses %s' each is ported too; the anon row of 'denies %s writes' is not: no anonymous caller, DECISIONS banking.tests.01; the coordination cases on a scratch database)"
 tests/pg/bank-booking-context.pg.test.ts,pg_test,banking,18,279,done,"cases 18/18 (services/api/src/api/tests/banking/test_pg_bank_booking_context.py, 39 rows; the anon row of 'denies %s company locking and posting' is not ported, DECISIONS banking.tests.01; races on a scratch database)"
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,banking,20,254,done,"cases 20/20 (services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py, 36 rows; 'denies read and write access to %s' asserts no SQL function is left (the service-only grant); the 'disconnect' row of 'rejects a changed %s' is needs_stub(api.mcp.service.disconnect_bank_connection); DECISIONS banking.tests.01)"
@@ -2553,7 +2553,7 @@ tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
 tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
-tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case is split, its refused insert needs_stub on purchasing's api.supplier_invoices.service.claim_custom_domain, the POST /inbox/domain owner/admin gate); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)"
+tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case is split, its refused insert runs through purchasing's api.supplier_invoices.service.claim_custom_domain, the POST /inbox/domain owner/admin gate); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed); purchasing: the claim_custom_domain case runs (stub closed)"
 tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,11,1208,todo,
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed), and the is_company_admin gate half runs now that auth landed (needs_stub marker removed)"
 tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
@@ -2589,8 +2589,8 @@ tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,todo,
-tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,todo,
-tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,todo,
+tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,done,"services/api/src/api/tests/purchasing/test_pg_expense_claims.py; cases 9/9 (RLS reads on company_scope; the RLS write cases through the /expense-claims routes (viewer 403, company from the session; PLAN 4.1 step 4))"
+tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,done,services/api/src/api/tests/purchasing/test_pg_expense_payout_batch_rpc.py; cases 9/9 (against api.expenses.payout_batch_rpc; the retry and the concurrent pair on a scratch database with committing sessions)
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,201,done,"services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_tax_adjustments.py; cases 8/8 (read isolation via company_scope; the viewer and non-active-company INSERT policy cases go through PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner: 403 for a viewer, PERIOD_NOT_FOUND for another membership's period, save_tax_adjustments never reached)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
@@ -2610,9 +2610,9 @@ tests/pg/invoice-completion-progress.pg.test.ts,pg_test,invoicing,1,15,done,"cas
 tests/pg/invoice-completion-recovery.pg.test.ts,pg_test,invoicing,1,15,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_invoice_completion_recovery_script; grant asserts dropped, PLAN 4.1 step 4)"
 tests/pg/invoice-delivery-summaries-service.pg.test.ts,pg_test,invoicing,8,306,done,"cases 6/8 (services/api/src/api/tests/invoicing/test_pg_delivery_summaries_for_service.py); dropped 2: the SQL definition contract (SECURITY DEFINER/STABLE/grants) and the bare-superuser-without-claims case, which is the user-less service path here (DECISIONS invoicing.tests.01)"
 tests/pg/invoice-email-reply-to.pg.test.ts,pg_test,invoicing,2,35,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoiceEmailReplyTo)
-tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,todo,
-tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,todo,
-tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,todo,
+tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestKindHint); cases 3/3
+tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestStagedUploadStatus); cases 3/3
+tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestSharedVoucher); cases 4/4
 tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,150,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoicePaymentsWithoutABankTransaction; the RLS delete through company_scope)
 tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,invoicing,3,66,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoiceRowsCompletedEvent)
 tests/pg/invoices-journal-entry-id-backfill.pg.test.ts,pg_test,invoicing,11,332,dropped,"cases 0/11; all 11 run the one-time data backfill migration 20260622121000_invoices_journal_entry_id_backfill.sql over existing rows; Fortknox starts fresh with a schema-only baseline (PLAN 1 Data), the bas2026 and banking.tests.03 precedent"
@@ -2625,7 +2625,7 @@ tests/pg/kontantmetod-cutoff-unique.pg.test.ts,pg_test,platform,9,355,done,"serv
 tests/pg/kpi-report-aggregates-rpc.pg.test.ts,pg_test,reports,9,431,todo,
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,reports,10,341,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,reports,9,511,todo,
-tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,purchasing,27,769,todo,
+tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,purchasing,27,769,done,"services/api/src/api/tests/purchasing/test_pg_link_supplier_invoice_voucher_kontantmetod.py; cases 27/27 (against api.supplier_invoices.voucher_settlement_rpc (link, settlement side and attach, ported here); the concurrent pair on a scratch database; the grants half of the SECURITY INVOKER case as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1041,done,services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
@@ -2708,7 +2708,7 @@ tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,284,todo,
 tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,425,done,"services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py; cases 15/17 (7 run: the viewer insert refused by enforce_company_writer_role and the 5 owner-seat cases on the kept member/invitation/team/company triggers, the first-owner self-insert as the INSERT the dropped create_team_with_owner made, and the last assertion of 'tightens the leftover grants' (no seed_asset_categories function); the 'accepts a draft' half of the direct-header case (a member's direct draft insert, voucher_number 0, returns one row), split from its refusal; 3 strict xfail with Accounted's expected values, the direct-header case's posted refusal among them: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS; 5 needs_stub: next_voucher_number x2, import_sie_journal_entries, commit_journal_entry (bookkeeping), create_document_version (documents); 2 dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS), validate_version_chain (RPC dropped); the leftover grants' EXECUTE assertions dropped under PLAN 4.1 step 4); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
-tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,8,256,done,"services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py; cases 2/8 (2 needs_stub: api.sie.service.mark_entry_as_opening_balance, api.supplier_invoices.service.rotate_company_inbox; 6 dropped: the reserve_voucher_range/release_voucher_range cases, both RPCs dropped with no TS or SQL caller)"
+tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,8,256,done,"services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py; cases 2/8 (1 needs_stub: api.sie.service.mark_entry_as_opening_balance; the rotate_company_inbox case runs, stub closed by purchasing; 6 dropped: the reserve_voucher_range/release_voucher_range cases, both RPCs dropped with no TS or SQL caller)"
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,billing,4,102,todo,
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
@@ -2726,13 +2726,13 @@ tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,to
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,todo,
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
-tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,todo,
+tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,done,cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)
-tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,todo,
-tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,todo,
-tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,todo,
-tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,todo,
-tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,todo,
+tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_bank_entered.py; cases 10/10 (the kept clear_supplier_invoice_bank_entered trigger; the two RLS cases on company_scope)
+tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestNotPayableAccount); cases 2/9 (dropped 7: the repair_supplier_invoice_counter_items cases (function dropped, db_objects disposition drop: a Fortknox database never stored 244x rows to repair))"
+tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_overdue_cron.py; cases 13/13 (against api.supplier_invoices.jobs.update_overdue_supplier_invoices; the 20260607120000 backfill's two data UPDATEs run verbatim (its old function body is not replayed))
+tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestVatRateFraction); cases 3/3
+tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,done,services/api/src/api/tests/purchasing/test_pg_supplier_payment_batches.py; cases 21/21
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7

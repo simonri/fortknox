@@ -199,10 +199,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,272,replaced,Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
 /api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
 /api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,done,GET /events (services/api/src/api/events/endpoints.py)
-/api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,yes,27,todo,
-/api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,yes,35,todo,
-/api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,yes,43,todo,
-/api/expense-claims/suggest-template,POST,src/app/api/expense-claims/suggest-template/route.ts,purchasing,,route_context,yes,85,todo,
+/api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,yes,27,done,services/api/src/api/expenses/claim_endpoints.py
+/api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,yes,35,done,services/api/src/api/expenses/claim_endpoints.py
+/api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,yes,43,done,services/api/src/api/expenses/claim_endpoints.py
+/api/expense-claims/suggest-template,POST,src/app/api/expense-claims/suggest-template/route.ts,purchasing,,route_context,yes,85,done,services/api/src/api/expenses/claim_endpoints.py
 /api/export/articles,GET,src/app/api/export/articles/route.ts,parties,,route_context,,98,done,GET /export/articles
 /api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,115,done,GET /export/customers
 /api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,105,done,GET /export/suppliers
@@ -216,8 +216,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,yes,161,replaced,"actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,536,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp, wave 6: every Enable Banking call of the sync goes through them) and api.invoices.service.load_open_rot_rut_payout_requests / api.invoices.service.get_best_invoice_match (invoicing, not on master: the ingest pipeline of every non-raw batch). run_bank_sync is ported (services/api/src/api/open_banking/jobs.py, cases 25/25) with its whole banking chain (sync.ts, ingest.ts, transaction-method.ts, the ingest RPCs); scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when those owners land (RULINGS 14; DECISIONS banking gate)"
 /api/extensions/ext/[...path],DELETE GET PATCH POST PUT,src/app/api/extensions/ext/[...path]/route.ts,integrations_core,,custom,yes,319,done,"services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
-/api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,48,todo,
-/api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,55,todo,
+/api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,48,replaced,actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5)
+/api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,55,replaced,actor supplier_invoices.underlag_reconcile
 /api/extensions/push-notifications/cron,GET,src/app/api/extensions/push-notifications/cron/route.ts,channels,,custom,,83,todo,
 /api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,yes,138,todo,
 /api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,cron,yes,252,todo,
@@ -309,12 +309,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/mcp-oauth/authorize,GET POST,src/app/api/mcp-oauth/authorize/route.ts,mcp,,custom,,1489,todo,
 /api/mcp-oauth/register,POST,src/app/api/mcp-oauth/register/route.ts,mcp,,custom,,94,todo,
 /api/mcp-oauth/token,POST,src/app/api/mcp-oauth/token/route.ts,mcp,,custom,,413,todo,
-/api/mileage/book,POST,src/app/api/mileage/book/route.ts,purchasing,,route_context,yes,79,todo,
-/api/mileage/distance,GET,src/app/api/mileage/distance/route.ts,purchasing,,route_context,yes,25,todo,
-/api/mileage/export,GET,src/app/api/mileage/export/route.ts,purchasing,,route_context,yes,63,todo,
-/api/mileage/salary-push,POST,src/app/api/mileage/salary-push/route.ts,purchasing,,route_context,yes,61,todo,
-/api/mileage/trips/[id],DELETE PATCH,src/app/api/mileage/trips/[id]/route.ts,purchasing,,route_context,yes,122,todo,
-/api/mileage/trips,GET POST,src/app/api/mileage/trips/route.ts,purchasing,,route_context,yes,34,todo,
+/api/mileage/book,POST,src/app/api/mileage/book/route.ts,purchasing,,route_context,yes,79,done,services/api/src/api/expenses/mileage_endpoints.py
+/api/mileage/distance,GET,src/app/api/mileage/distance/route.ts,purchasing,,route_context,yes,25,done,services/api/src/api/expenses/mileage_endpoints.py
+/api/mileage/export,GET,src/app/api/mileage/export/route.ts,purchasing,,route_context,yes,63,done,services/api/src/api/expenses/mileage_endpoints.py
+/api/mileage/salary-push,POST,src/app/api/mileage/salary-push/route.ts,purchasing,,route_context,yes,61,done,services/api/src/api/expenses/mileage_endpoints.py
+/api/mileage/trips/[id],DELETE PATCH,src/app/api/mileage/trips/[id]/route.ts,purchasing,,route_context,yes,122,done,services/api/src/api/expenses/mileage_endpoints.py
+/api/mileage/trips,GET POST,src/app/api/mileage/trips/route.ts,purchasing,,route_context,yes,34,done,services/api/src/api/expenses/mileage_endpoints.py
 /api/notices/dismiss,POST,src/app/api/notices/dismiss/route.ts,agent,,route_context,,35,todo,
 /api/notices,GET,src/app/api/notices/route.ts,agent,,route_context,yes,19,todo,
 /api/onboarding/ai-status,GET,src/app/api/onboarding/ai-status/route.ts,onboarding,,route_context,,24,todo,
@@ -347,9 +347,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/pending-operations,GET,src/app/api/pending-operations/route.ts,agent,,route_context,,76,todo,
 /api/peppol/inbound/cron,GET POST,src/app/api/peppol/inbound/cron/route.ts,peppol,,custom,yes,89,todo,
 /api/peppol/outbound/status/cron,GET POST,src/app/api/peppol/outbound/status/cron/route.ts,peppol,,custom,yes,59,todo,
-/api/receipt-hunt/agent-handoff,GET,src/app/api/receipt-hunt/agent-handoff/route.ts,purchasing,,route_context,yes,30,todo,
-/api/receipt-hunt/cron,GET POST,src/app/api/receipt-hunt/cron/route.ts,purchasing,,custom,yes,93,todo,
-/api/receipt-hunt/run,POST,src/app/api/receipt-hunt/run/route.ts,purchasing,,route_context,yes,196,todo,
+/api/receipt-hunt/agent-handoff,GET,src/app/api/receipt-hunt/agent-handoff/route.ts,purchasing,,route_context,yes,30,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
+/api/receipt-hunt/cron,GET POST,src/app/api/receipt-hunt/cron/route.ts,purchasing,,custom,yes,93,replaced,actor expenses.receipt_hunt (services/api/src/api/expenses/jobs.py): crons are Dramatiq actors (PLAN 4.5)
+/api/receipt-hunt/run,POST,src/app/api/receipt-hunt/run/route.ts,purchasing,,route_context,yes,196,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
 /api/reconciliation/accounts/[accountKey]/attachments/[attachmentId],DELETE GET,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,reconciliation,,route_context,yes,87,done,GET DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId} (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/accounts/[accountKey]/attachments,GET POST,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,reconciliation,,route_context,yes,85,done,GET POST /reconciliation/accounts/{accountKey}/attachments (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore,POST,src/app/api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore/route.ts,reconciliation,,route_context,yes,55,done,POST /reconciliation/accounts/{accountKey}/items/{itemId}/ignore (services/api/src/api/reconciliation/account_endpoints.py)
@@ -510,25 +510,25 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
 /api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,271,done,GET/HEAD/PUT/OPTIONS /storage/{path} (services/api/src/api/storage/endpoints.py)
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,58,todo,
-/api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,yes,95,todo,
-/api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,yes,45,todo,
-/api/supplier-invoices/[id]/book,POST,src/app/api/supplier-invoices/[id]/book/route.ts,purchasing,,route_context,yes,36,todo,
-/api/supplier-invoices/[id]/credit,POST,src/app/api/supplier-invoices/[id]/credit/route.ts,purchasing,,route_context,yes,63,todo,
-/api/supplier-invoices/[id]/items/[itemId],PATCH,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,purchasing,,route_context,yes,40,todo,
-/api/supplier-invoices/[id]/link-to-voucher,POST,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,purchasing,,route_context,yes,64,todo,
-/api/supplier-invoices/[id]/mark-paid/preview,GET,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,purchasing,,route_context,yes,208,todo,
-/api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,yes,434,todo,
-/api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,yes,190,todo,
-/api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,yes,30,todo,
-/api/supplier-invoices/[id]/voucher-candidates,GET,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,purchasing,,route_context,yes,68,todo,
-/api/supplier-invoices/exists,GET,src/app/api/supplier-invoices/exists/route.ts,purchasing,,route_context,,49,todo,
-/api/supplier-invoices/lifecycle,GET,src/app/api/supplier-invoices/lifecycle/route.ts,purchasing,,route_context,,28,todo,
-/api/supplier-invoices/payment-batches/[id]/cancel,POST,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,purchasing,,route_context,yes,28,todo,
-/api/supplier-invoices/payment-batches/[id]/file,GET,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,purchasing,,route_context,yes,38,todo,
-/api/supplier-invoices/payment-batches/[id],GET,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,purchasing,,route_context,yes,24,todo,
-/api/supplier-invoices/payment-batches/preview,POST,src/app/api/supplier-invoices/payment-batches/preview/route.ts,purchasing,,route_context,yes,36,todo,
-/api/supplier-invoices/payment-batches,GET POST,src/app/api/supplier-invoices/payment-batches/route.ts,purchasing,,route_context,yes,97,todo,
-/api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,yes,90,todo,
+/api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,yes,95,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,yes,45,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/book,POST,src/app/api/supplier-invoices/[id]/book/route.ts,purchasing,,route_context,yes,36,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/credit,POST,src/app/api/supplier-invoices/[id]/credit/route.ts,purchasing,,route_context,yes,63,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/items/[itemId],PATCH,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,purchasing,,route_context,yes,40,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/link-to-voucher,POST,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,purchasing,,route_context,yes,64,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
+/api/supplier-invoices/[id]/mark-paid/preview,GET,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,purchasing,,route_context,yes,208,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py
+/api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,yes,434,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py
+/api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,yes,190,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
+/api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,yes,30,done,services/api/src/api/supplier_invoices/action_endpoints.py
+/api/supplier-invoices/[id]/voucher-candidates,GET,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,purchasing,,route_context,yes,68,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
+/api/supplier-invoices/exists,GET,src/app/api/supplier-invoices/exists/route.ts,purchasing,,route_context,,49,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+/api/supplier-invoices/lifecycle,GET,src/app/api/supplier-invoices/lifecycle/route.ts,purchasing,,route_context,,28,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+/api/supplier-invoices/payment-batches/[id]/cancel,POST,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,purchasing,,route_context,yes,28,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+/api/supplier-invoices/payment-batches/[id]/file,GET,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,purchasing,,route_context,yes,38,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+/api/supplier-invoices/payment-batches/[id],GET,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,purchasing,,route_context,yes,24,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+/api/supplier-invoices/payment-batches/preview,POST,src/app/api/supplier-invoices/payment-batches/preview/route.ts,purchasing,,route_context,yes,36,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+/api/supplier-invoices/payment-batches,GET POST,src/app/api/supplier-invoices/payment-batches/route.ts,purchasing,,route_context,yes,97,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+/api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,yes,90,done,services/api/src/api/supplier_invoices/invoice_endpoints.py
 /api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,169,done,GET/PUT/DELETE /suppliers/{id}
 /api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,yes,103,done,GET/POST /suppliers
 /api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,yes,190,todo,

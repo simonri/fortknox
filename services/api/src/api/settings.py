@@ -198,6 +198,13 @@ class Settings(BaseSettings):
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
+  # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
+  # mail and manages custom inbound domains, and the Svix secret the /inbound webhook is signed with (Accounted's
+  # RESEND_API_KEY and RESEND_INBOUND_WEBHOOK_SECRET). Custom inbound domains stay off unless exactly "true"
+  # (INBOX_CUSTOM_DOMAINS_ENABLED, a product decision of 2026-07-02).
+  RESEND_API_KEY: str = ""
+  RESEND_INBOUND_WEBHOOK_SECRET: str = ""
+  INBOX_CUSTOM_DOMAINS_ENABLED: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a
@@ -297,6 +304,16 @@ class Settings(BaseSettings):
   # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
+
+  # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
+  # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
+  # (RECEIPT_HUNT_MODEL_ID; unset falls back to AI_MODEL, then claude-sonnet-5, where Accounted fell back to
+  # BEDROCK_MODEL_ID) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
+  # RECEIPT_HUNT_MAX_MAILS, default 40; a value that is not a positive number keeps the default).
+  RECEIPT_HUNT_COMPANY_IDS: str = ""
+  RECEIPT_HUNT_MODEL_ID: str = ""
+  RECEIPT_HUNT_MAX_RECEIPTS: str = ""
+  RECEIPT_HUNT_MAX_MAILS: str = ""
 
   # SCB:s företagsregister (api.parties.scb.config), Accounted's SCB_API_CERT_PFX_BASE64 / SCB_API_CERT_PASSWORD /
   # SCB_API_BASE_URL: the client certificate SCB issues, base64, and its password; empty means not configured.

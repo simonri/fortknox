@@ -21,6 +21,7 @@ import {
   admission,
   aliases,
   applyCashMismatchFix,
+  approveSupplierInvoice,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
   arsredovisningData,
@@ -55,7 +56,9 @@ import {
   bokslutReadiness,
   bookedCoverage,
   bookInvoiceRoute,
+  bookMileage,
   bookResidual,
+  bookSupplierInvoice,
   bookTransaction,
   bulkBook,
   bulkBookInvoicesRoute,
@@ -64,6 +67,7 @@ import {
   byraKpi,
   byraOverview,
   cancelInvoice,
+  cancelPaymentBatch,
   categorizeTransaction,
   changeEmail,
   checkOrgNumber,
@@ -90,6 +94,7 @@ import {
   createDimension,
   createDimensionRule,
   createDimensionValue,
+  createExpenseClaim,
   createFiscalPeriod,
   createInvoice,
   createInvoiceFromOrder,
@@ -97,13 +102,18 @@ import {
   createLink,
   createLinks,
   createOrder,
+  createPaymentBatch,
+  createPayout,
   createPayoutFile,
   createRecurringSchedule,
   createSelfBilledInvoice,
   createSignoff,
   createSupplier,
+  createSupplierInvoice,
   createTransaction,
+  createTrip,
   createVersion,
+  creditSupplierInvoice,
   currencyRate,
   dashboardContext,
   deactivateAccounts,
@@ -122,6 +132,7 @@ import {
   deleteDimensionRule,
   deleteDimensionValue,
   deleteDocument,
+  deleteExpenseClaim,
   deleteExtensionData,
   deleteInvoice,
   deleteInvoiceFont,
@@ -131,7 +142,9 @@ import {
   deleteOrder,
   deleteRecurringSchedule,
   deleteSupplier,
+  deleteSupplierInvoice,
   deleteTransaction,
+  deleteTrip,
   deliverOrder,
   depreciationCommit,
   depreciationPreview,
@@ -145,6 +158,7 @@ import {
   dissolve,
   documentCounts,
   documentText,
+  downloadPaymentBatchFile,
   downloadPeppolXml,
   duplicatePaymentCheck,
   emailHook,
@@ -158,6 +172,7 @@ import {
   exportBookingTemplates,
   exportCustomers,
   exportSuppliers,
+  exportTrips,
   extensionCatalog,
   extraction,
   extractionFields,
@@ -184,6 +199,7 @@ import {
   getMcpConnector,
   getMe,
   getOrder,
+  getPaymentBatch,
   getPeppol,
   getPreferences,
   getRecurringSchedule,
@@ -193,6 +209,7 @@ import {
   getSettings,
   getSignupAccess,
   getSupplier,
+  getSupplierInvoice,
   health,
   healthz,
   hideBookingTemplate,
@@ -213,6 +230,7 @@ import {
   link,
   linkInvoiceToVoucher,
   linkJournalEntry,
+  linkToVoucher,
   linkVoucher,
   listAccounts,
   listAccruals,
@@ -237,6 +255,7 @@ import {
   listDocuments,
   listEligibleInvoices,
   listEvents,
+  listExpenseClaims,
   listFiscalPeriods,
   listInvoiceCalendarRows,
   listInvoiceDeliveries,
@@ -253,16 +272,20 @@ import {
   listMembers,
   listNoDocRequired,
   listPayeeDefaults,
+  listPaymentBatches,
   listPayoutRequests,
+  listPayouts,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listRecurringSchedules,
   listRules,
   listSalesOrders,
   listSignoffs,
+  listSupplierInvoices,
   listSuppliers,
   listTeamMembers,
   listTransactions,
+  listTrips,
   listUserCompanyBankConnections,
   listVersions,
   listVoucherGaps,
@@ -273,6 +296,7 @@ import {
   markInvoicePaid,
   markInvoiceSent,
   markOpeningBalance,
+  markSupplierInvoicePaid,
   matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
@@ -286,6 +310,8 @@ import {
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
+  mileageDistanceSuggestion,
+  moveSupplierInvoiceItemAccount,
   moveTransactionCashAccount,
   newClientContext,
   newCompanyContext,
@@ -315,6 +341,8 @@ import {
   previewInvoiceEmail,
   previewInvoicePdf,
   previewNextInvoiceNumber,
+  previewPaymentBatch,
+  previewSupplierInvoicePayment,
   promote,
   promoteUndo,
   proposeInvoicePayment,
@@ -323,6 +351,8 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  receiptHuntAgentHandoff,
+  receiptHuntRun,
   reclaimRefusedShare,
   recordate,
   references,
@@ -358,6 +388,7 @@ import {
   revokeTeamInvite,
   rotRutSignal,
   runRecurringScheduleNow,
+  salaryPush,
   searchCompanies,
   searchDocuments,
   selectCompany,
@@ -378,6 +409,10 @@ import {
   strikeLines,
   suggest,
   suggestCategories,
+  suggestTemplate,
+  supplierInvoiceBankEntered,
+  supplierInvoiceExists,
+  supplierInvoiceLifecycle,
   switchActiveCompany,
   taggingApply,
   taggingLines,
@@ -391,6 +426,7 @@ import {
   transactionUnderlag,
   transitionOrder,
   uncategorizeTransaction,
+  uncreditSupplierInvoice,
   underlagStatusReads,
   unhideBookingTemplate,
   unignoreTransaction,
@@ -417,14 +453,17 @@ import {
   updateRecurringSchedule,
   updateSettings,
   updateSupplier,
+  updateSupplierInvoice,
   updateTeamMemberRole,
   updateTransactionTitle,
+  updateTrip,
   uploadByraLogo,
   uploadDocument,
   uploadInvoiceFont,
   uploadLogo,
   vacationYearBasis,
   version,
+  voucherCandidates,
   worklistBadges,
   yearEndExecute,
   yearEndPreview,
@@ -448,6 +487,8 @@ import type {
   AdmissionError,
   AliasesData,
   ApplyCashMismatchFixData,
+  ApproveSupplierInvoiceData,
+  ApproveSupplierInvoiceError,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
   ArsredovisningCompliancePatchData,
@@ -504,8 +545,11 @@ import type {
   BookedCoverageData,
   BookInvoiceRouteData,
   BookInvoiceRouteError,
+  BookMileageData,
   BookResidualData,
   BookResidualError,
+  BookSupplierInvoiceData,
+  BookSupplierInvoiceError,
   BookTransactionData,
   BookTransactionError,
   BulkBookData,
@@ -516,6 +560,8 @@ import type {
   ByraOverviewData,
   CancelInvoiceData,
   CancelInvoiceError,
+  CancelPaymentBatchData,
+  CancelPaymentBatchError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -554,6 +600,7 @@ import type {
   CreateDimensionRuleData,
   CreateDimensionValueData,
   CreateDimensionValueError,
+  CreateExpenseClaimData,
   CreateFiscalPeriodData,
   CreateInvoiceData,
   CreateInvoiceFromOrderData,
@@ -564,15 +611,21 @@ import type {
   CreateLinksData,
   CreateLinksError,
   CreateOrderData,
+  CreatePaymentBatchData,
+  CreatePayoutData,
   CreatePayoutFileData,
   CreateRecurringScheduleData,
   CreateSelfBilledInvoiceData,
   CreateSignoffData,
   CreateSignoffError,
   CreateSupplierData,
+  CreateSupplierInvoiceData,
   CreateTransactionData,
+  CreateTripData,
   CreateVersionData,
   CreateVersionError,
+  CreditSupplierInvoiceData,
+  CreditSupplierInvoiceError,
   CurrencyRateData,
   DashboardContextData,
   DashboardContextError,
@@ -601,6 +654,8 @@ import type {
   DeleteDimensionValueError,
   DeleteDocumentData,
   DeleteDocumentError,
+  DeleteExpenseClaimData,
+  DeleteExpenseClaimError,
   DeleteExtensionDataData,
   DeleteExtensionDataError,
   DeleteInvoiceData,
@@ -617,8 +672,12 @@ import type {
   DeleteRecurringScheduleError,
   DeleteSupplierData,
   DeleteSupplierError,
+  DeleteSupplierInvoiceData,
+  DeleteSupplierInvoiceError,
   DeleteTransactionData,
   DeleteTransactionError,
+  DeleteTripData,
+  DeleteTripError,
   DeliverOrderData,
   DeliverOrderError,
   DepreciationCommitData,
@@ -643,6 +702,8 @@ import type {
   DocumentCountsData,
   DocumentTextData,
   DocumentTextError,
+  DownloadPaymentBatchFileData,
+  DownloadPaymentBatchFileError,
   DownloadPeppolXmlData,
   DownloadPeppolXmlError,
   DuplicatePaymentCheckData,
@@ -661,6 +722,7 @@ import type {
   ExportBookingTemplatesData,
   ExportCustomersData,
   ExportSuppliersData,
+  ExportTripsData,
   ExtensionCatalogData,
   ExtensionCatalogError,
   ExtractionData,
@@ -707,6 +769,8 @@ import type {
   GetMeResponse,
   GetOrderData,
   GetOrderError,
+  GetPaymentBatchData,
+  GetPaymentBatchError,
   GetPeppolData,
   GetPreferencesData,
   GetRecurringScheduleData,
@@ -719,6 +783,8 @@ import type {
   GetSignupAccessData,
   GetSupplierData,
   GetSupplierError,
+  GetSupplierInvoiceData,
+  GetSupplierInvoiceError,
   HealthData,
   HealthzData,
   HideBookingTemplateData,
@@ -750,6 +816,8 @@ import type {
   LinkInvoiceToVoucherError,
   LinkJournalEntryData,
   LinkJournalEntryError,
+  LinkToVoucherData,
+  LinkToVoucherError,
   LinkVoucherData,
   LinkVoucherError,
   ListAccountsData,
@@ -777,6 +845,7 @@ import type {
   ListDocumentsData,
   ListEligibleInvoicesData,
   ListEventsData,
+  ListExpenseClaimsData,
   ListFiscalPeriodsData,
   ListInvoiceCalendarRowsData,
   ListInvoiceDeliveriesData,
@@ -801,7 +870,9 @@ import type {
   ListMembersData,
   ListNoDocRequiredData,
   ListPayeeDefaultsData,
+  ListPaymentBatchesData,
   ListPayoutRequestsData,
+  ListPayoutsData,
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
@@ -810,9 +881,11 @@ import type {
   ListSalesOrdersData,
   ListSignoffsData,
   ListSignoffsError,
+  ListSupplierInvoicesData,
   ListSuppliersData,
   ListTeamMembersData,
   ListTransactionsData,
+  ListTripsData,
   ListUserCompanyBankConnectionsData,
   ListVersionsData,
   ListVersionsError,
@@ -828,6 +901,8 @@ import type {
   MarkInvoiceSentData,
   MarkInvoiceSentError,
   MarkOpeningBalanceData,
+  MarkSupplierInvoicePaidData,
+  MarkSupplierInvoicePaidError,
   MatchBatchRouteData,
   MatchBatchRouteError,
   MatchExpensePayoutData,
@@ -851,6 +926,9 @@ import type {
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  MileageDistanceSuggestionData,
+  MoveSupplierInvoiceItemAccountData,
+  MoveSupplierInvoiceItemAccountError,
   MoveTransactionCashAccountData,
   MoveTransactionCashAccountError,
   NewClientContextData,
@@ -885,6 +963,9 @@ import type {
   PreviewInvoiceEmailData,
   PreviewInvoicePdfData,
   PreviewNextInvoiceNumberData,
+  PreviewPaymentBatchData,
+  PreviewSupplierInvoicePaymentData,
+  PreviewSupplierInvoicePaymentError,
   PromoteData,
   PromoteUndoData,
   ProposeInvoicePaymentData,
@@ -894,6 +975,8 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReceiptHuntAgentHandoffData,
+  ReceiptHuntRunData,
   ReclaimRefusedShareData,
   ReclaimRefusedShareError,
   RecordateData,
@@ -954,6 +1037,7 @@ import type {
   RotRutSignalData,
   RunRecurringScheduleNowData,
   RunRecurringScheduleNowError,
+  SalaryPushData,
   SearchCompaniesData,
   SearchDocumentsData,
   SelectCompanyData,
@@ -983,6 +1067,11 @@ import type {
   StrikeLinesError,
   SuggestCategoriesData,
   SuggestData,
+  SuggestTemplateData,
+  SupplierInvoiceBankEnteredData,
+  SupplierInvoiceBankEnteredError,
+  SupplierInvoiceExistsData,
+  SupplierInvoiceLifecycleData,
   SwitchActiveCompanyData,
   TaggingApplyData,
   TaggingLinesData,
@@ -1002,6 +1091,8 @@ import type {
   TransitionOrderError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
+  UncreditSupplierInvoiceData,
+  UncreditSupplierInvoiceError,
   UnderlagStatusReadsData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
@@ -1051,16 +1142,22 @@ import type {
   UpdateSettingsData,
   UpdateSupplierData,
   UpdateSupplierError,
+  UpdateSupplierInvoiceData,
+  UpdateSupplierInvoiceError,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleError,
   UpdateTransactionTitleData,
   UpdateTransactionTitleError,
+  UpdateTripData,
+  UpdateTripError,
   UploadByraLogoData,
   UploadDocumentData,
   UploadInvoiceFontData,
   UploadLogoData,
   VacationYearBasisData,
   VersionData,
+  VoucherCandidatesData,
+  VoucherCandidatesError,
   WorklistBadgesData,
   WorklistBadgesError,
   YearEndExecuteData,
@@ -9982,6 +10079,1107 @@ export const exportSuppliersOptions = (
     },
     queryKey: exportSuppliersQueryKey(options),
   });
+
+export const listSupplierInvoicesQueryKey = (
+  options?: Options<ListSupplierInvoicesData>,
+) => createQueryKey("listSupplierInvoices", options);
+
+/**
+ * List supplier invoices
+ */
+export const listSupplierInvoicesOptions = (
+  options?: Options<ListSupplierInvoicesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSupplierInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSupplierInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSupplierInvoicesQueryKey(options),
+  });
+
+/**
+ * Register a supplier invoice
+ */
+export const createSupplierInvoiceMutation = (
+  options?: Partial<Options<CreateSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const supplierInvoiceExistsQueryKey = (
+  options?: Options<SupplierInvoiceExistsData>,
+) => createQueryKey("supplierInvoiceExists", options);
+
+/**
+ * Check whether a supplier invoice number exists
+ *
+ * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
+ * (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
+ * 'reversed'). The create route's structured 409 stays the authoritative backstop.
+ */
+export const supplierInvoiceExistsOptions = (
+  options?: Options<SupplierInvoiceExistsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof supplierInvoiceExistsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await supplierInvoiceExists({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: supplierInvoiceExistsQueryKey(options),
+  });
+
+export const supplierInvoiceLifecycleQueryKey = (
+  options?: Options<SupplierInvoiceLifecycleData>,
+) => createQueryKey("supplierInvoiceLifecycle", options);
+
+/**
+ * Supplier invoice lifecycle stages
+ *
+ * The derived lifecycle stage per invoice (Inkommen → Avstämd) plus counts per stage: the Inköp pipeline bar and
+ * the invoice page's flow strip.
+ */
+export const supplierInvoiceLifecycleOptions = (
+  options?: Options<SupplierInvoiceLifecycleData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof supplierInvoiceLifecycleQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await supplierInvoiceLifecycle({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: supplierInvoiceLifecycleQueryKey(options),
+  });
+
+/**
+ * Preview a supplier payment batch
+ *
+ * Which of the selected invoices are eligible (per-line defaults, payee, reference, warnings), which are excluded
+ * and why, and whether the company's own bank details (the pain.001 debtor) are complete. The same evaluation as
+ * create, so the preview never promises what create would refuse. requireWrite matches create.
+ */
+export const previewPaymentBatchMutation = (
+  options?: Partial<Options<PreviewPaymentBatchData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewPaymentBatchData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewPaymentBatchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewPaymentBatch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPaymentBatchesQueryKey = (
+  options?: Options<ListPaymentBatchesData>,
+) => createQueryKey("listPaymentBatches", options);
+
+/**
+ * List supplier payment batches
+ *
+ * Settlement progress is derived from the live invoice rows (never stored): settled = remaining_amount at or under
+ * the öre epsilon. Active (created) batches carry their member invoice ids, for the list page's "I betalfil" chips.
+ */
+export const listPaymentBatchesOptions = (
+  options?: Options<ListPaymentBatchesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPaymentBatchesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPaymentBatches({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPaymentBatchesQueryKey(options),
+  });
+
+/**
+ * Create a supplier payment batch
+ *
+ * Snapshot payee + reference + amount per invoice and mint the pain.001 MsgId. Books nothing, settles nothing; the
+ * client downloads the file from GET /payment-batches/{id}/file afterwards.
+ */
+export const createPaymentBatchMutation = (
+  options?: Partial<Options<CreatePaymentBatchData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreatePaymentBatchData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreatePaymentBatchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createPaymentBatch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPaymentBatchQueryKey = (
+  options: Options<GetPaymentBatchData>,
+) => createQueryKey("getPaymentBatch", options);
+
+/**
+ * Get a supplier payment batch
+ *
+ * The batch row plus its items joined to the live invoice state (status + remaining).
+ */
+export const getPaymentBatchOptions = (options: Options<GetPaymentBatchData>) =>
+  queryOptions<
+    unknown,
+    GetPaymentBatchError,
+    unknown,
+    ReturnType<typeof getPaymentBatchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPaymentBatch({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPaymentBatchQueryKey(options),
+  });
+
+/**
+ * Cancel a supplier payment batch
+ *
+ * Compare-and-set on status='created': of two racing cancels exactly one wins, the other gets ALREADY_CANCELLED.
+ * A file already uploaded to the bank is not recalled by this.
+ */
+export const cancelPaymentBatchMutation = (
+  options?: Partial<Options<CancelPaymentBatchData>>,
+): UseMutationOptions<
+  unknown,
+  CancelPaymentBatchError,
+  Options<CancelPaymentBatchData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelPaymentBatchError,
+    Options<CancelPaymentBatchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelPaymentBatch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const downloadPaymentBatchFileQueryKey = (
+  options: Options<DownloadPaymentBatchFileData>,
+) => createQueryKey("downloadPaymentBatchFile", options);
+
+/**
+ * Download a supplier payment batch file
+ *
+ * The file regenerates deterministically from the stored batch and item rows (msg_id and created_at were fixed at
+ * creation), so every download is byte-identical. requireWrite: the download stamps file_generated_at and bumps
+ * download_count. Per BFL the file is räkenskapsinformation for the payments it initiates.
+ */
+export const downloadPaymentBatchFileOptions = (
+  options: Options<DownloadPaymentBatchFileData>,
+) =>
+  queryOptions<
+    unknown,
+    DownloadPaymentBatchFileError,
+    unknown,
+    ReturnType<typeof downloadPaymentBatchFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadPaymentBatchFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadPaymentBatchFileQueryKey(options),
+  });
+
+/**
+ * Delete an unbooked supplier invoice
+ *
+ * Never a credit note, only unpaid states, no verifikat / payment / accrual / payment-batch row
+ * (lib/supplier-invoices/manage.ts, shared with v1 supplier-invoices.delete).
+ */
+export const deleteSupplierInvoiceMutation = (
+  options?: Partial<Options<DeleteSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteSupplierInvoiceError,
+  Options<DeleteSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteSupplierInvoiceError,
+    Options<DeleteSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSupplierInvoiceQueryKey = (
+  options: Options<GetSupplierInvoiceData>,
+) => createQueryKey("getSupplierInvoice", options);
+
+/**
+ * Get a supplier invoice
+ */
+export const getSupplierInvoiceOptions = (
+  options: Options<GetSupplierInvoiceData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSupplierInvoiceError,
+    unknown,
+    ReturnType<typeof getSupplierInvoiceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSupplierInvoice({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSupplierInvoiceQueryKey(options),
+  });
+
+/**
+ * Update a supplier invoice
+ *
+ * Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
+ * the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
+ * (#1230).
+ */
+export const updateSupplierInvoiceMutation = (
+  options?: Partial<Options<UpdateSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateSupplierInvoiceError,
+  Options<UpdateSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateSupplierInvoiceError,
+    Options<UpdateSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Approve a supplier invoice
+ */
+export const approveSupplierInvoiceMutation = (
+  options?: Partial<Options<ApproveSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  ApproveSupplierInvoiceError,
+  Options<ApproveSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ApproveSupplierInvoiceError,
+    Options<ApproveSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark a supplier invoice as entered in the bank
+ *
+ * A mark, not a payment: it books nothing and moves no amount or status; the clear_supplier_invoice_bank_entered
+ * trigger drops it when a payment lands.
+ */
+export const supplierInvoiceBankEnteredMutation = (
+  options?: Partial<Options<SupplierInvoiceBankEnteredData>>,
+): UseMutationOptions<
+  unknown,
+  SupplierInvoiceBankEnteredError,
+  Options<SupplierInvoiceBankEnteredData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SupplierInvoiceBankEnteredError,
+    Options<SupplierInvoiceBankEnteredData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await supplierInvoiceBankEntered({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a deferred supplier invoice
+ *
+ * The explicit "Bokför" step for companies with defer_invoice_booking (#967).
+ */
+export const bookSupplierInvoiceMutation = (
+  options?: Partial<Options<BookSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  BookSupplierInvoiceError,
+  Options<BookSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookSupplierInvoiceError,
+    Options<BookSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Credit a supplier invoice
+ *
+ * The body is optional. Empty, the credit note is dated today and numbered KREDIT-<original>; with inbox_item_id the
+ * credit takes that document's date, number and file (#2980).
+ */
+export const creditSupplierInvoiceMutation = (
+  options?: Partial<Options<CreditSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  CreditSupplierInvoiceError,
+  Options<CreditSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreditSupplierInvoiceError,
+    Options<CreditSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await creditSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a supplier invoice credit
+ */
+export const uncreditSupplierInvoiceMutation = (
+  options?: Partial<Options<UncreditSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  UncreditSupplierInvoiceError,
+  Options<UncreditSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UncreditSupplierInvoiceError,
+    Options<UncreditSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uncreditSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move a supplier invoice line to another account
+ */
+export const moveSupplierInvoiceItemAccountMutation = (
+  options?: Partial<Options<MoveSupplierInvoiceItemAccountData>>,
+): UseMutationOptions<
+  unknown,
+  MoveSupplierInvoiceItemAccountError,
+  Options<MoveSupplierInvoiceItemAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MoveSupplierInvoiceItemAccountError,
+    Options<MoveSupplierInvoiceItemAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await moveSupplierInvoiceItemAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark a supplier invoice as paid
+ */
+export const markSupplierInvoicePaidMutation = (
+  options?: Partial<Options<MarkSupplierInvoicePaidData>>,
+): UseMutationOptions<
+  unknown,
+  MarkSupplierInvoicePaidError,
+  Options<MarkSupplierInvoicePaidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkSupplierInvoicePaidError,
+    Options<MarkSupplierInvoicePaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markSupplierInvoicePaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const previewSupplierInvoicePaymentQueryKey = (
+  options: Options<PreviewSupplierInvoicePaymentData>,
+) => createQueryKey("previewSupplierInvoicePayment", options);
+
+/**
+ * Preview the supplier payment verifikat
+ */
+export const previewSupplierInvoicePaymentOptions = (
+  options: Options<PreviewSupplierInvoicePaymentData>,
+) =>
+  queryOptions<
+    unknown,
+    PreviewSupplierInvoicePaymentError,
+    unknown,
+    ReturnType<typeof previewSupplierInvoicePaymentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previewSupplierInvoicePayment({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previewSupplierInvoicePaymentQueryKey(options),
+  });
+
+export const voucherCandidatesQueryKey = (
+  options: Options<VoucherCandidatesData>,
+) => createQueryKey("voucherCandidates", options);
+
+/**
+ * Voucher candidates for a supplier invoice
+ *
+ * The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
+ * the dialog words its intro and empty state from it.
+ */
+export const voucherCandidatesOptions = (
+  options: Options<VoucherCandidatesData>,
+) =>
+  queryOptions<
+    unknown,
+    VoucherCandidatesError,
+    unknown,
+    ReturnType<typeof voucherCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await voucherCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: voucherCandidatesQueryKey(options),
+  });
+
+/**
+ * Link a supplier invoice to a verifikat
+ *
+ * Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
+ * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+ * supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
+ * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).
+ */
+export const linkToVoucherMutation = (
+  options?: Partial<Options<LinkToVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  LinkToVoucherError,
+  Options<LinkToVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkToVoucherError,
+    Options<LinkToVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkToVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listExpenseClaimsQueryKey = (
+  options?: Options<ListExpenseClaimsData>,
+) => createQueryKey("listExpenseClaims", options);
+
+/**
+ * List expense claims
+ */
+export const listExpenseClaimsOptions = (
+  options?: Options<ListExpenseClaimsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listExpenseClaimsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listExpenseClaims({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listExpenseClaimsQueryKey(options),
+  });
+
+/**
+ * Register an expense claim
+ *
+ * Register an utlägg and post its verifikat (shared with the v1 operation expense-claims.create and
+ * gnubok_create_expense_claim).
+ */
+export const createExpenseClaimMutation = (
+  options?: Partial<Options<CreateExpenseClaimData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateExpenseClaimData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateExpenseClaimData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createExpenseClaim({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPayoutsQueryKey = (options?: Options<ListPayoutsData>) =>
+  createQueryKey("listPayouts", options);
+
+/**
+ * List expense payout batches
+ */
+export const listPayoutsOptions = (options?: Options<ListPayoutsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPayoutsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPayouts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPayoutsQueryKey(options),
+  });
+
+/**
+ * Record an expense payout
+ *
+ * Record that one person was paid back for their claims (shared with expense-claims.record-payout and
+ * gnubok_record_expense_payout).
+ */
+export const createPayoutMutation = (
+  options?: Partial<Options<CreatePayoutData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreatePayoutData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreatePayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createPayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete an expense claim
+ *
+ * Remove an unpaid utlägg. Its verifikat is reversed with a storno entry, never deleted (BFL 5 kap 5 §).
+ */
+export const deleteExpenseClaimMutation = (
+  options?: Partial<Options<DeleteExpenseClaimData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteExpenseClaimError,
+  Options<DeleteExpenseClaimData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteExpenseClaimError,
+    Options<DeleteExpenseClaimData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteExpenseClaim({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Suggest expense templates
+ *
+ * The AI fallback of the expense template chooser: ranks the caller's candidate templates for a description the
+ * keyword lists have never seen. An empty result is a valid answer, never an error.
+ */
+export const suggestTemplateMutation = (
+  options?: Partial<Options<SuggestTemplateData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SuggestTemplateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggestTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listTripsQueryKey = (options?: Options<ListTripsData>) =>
+  createQueryKey("listTrips", options);
+
+/**
+ * List mileage trips
+ */
+export const listTripsOptions = (options?: Options<ListTripsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listTripsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTrips({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTripsQueryKey(options),
+  });
+
+/**
+ * Create a mileage trip
+ */
+export const createTripMutation = (
+  options?: Partial<Options<CreateTripData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateTripData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateTripData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createTrip({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a draft mileage trip
+ */
+export const deleteTripMutation = (
+  options?: Partial<Options<DeleteTripData>>,
+): UseMutationOptions<unknown, DeleteTripError, Options<DeleteTripData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteTripError,
+    Options<DeleteTripData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteTrip({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a draft mileage trip
+ */
+export const updateTripMutation = (
+  options?: Partial<Options<UpdateTripData>>,
+): UseMutationOptions<unknown, UpdateTripError, Options<UpdateTripData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateTripError,
+    Options<UpdateTripData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateTrip({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a mileage period
+ */
+export const bookMileageMutation = (
+  options?: Partial<Options<BookMileageData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BookMileageData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BookMileageData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookMileage({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Push mileage to a salary run
+ */
+export const salaryPushMutation = (
+  options?: Partial<Options<SalaryPushData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SalaryPushData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SalaryPushData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await salaryPush({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const exportTripsQueryKey = (options?: Options<ExportTripsData>) =>
+  createQueryKey("exportTrips", options);
+
+/**
+ * Export the körjournal as CSV
+ *
+ * Körjournal CSV (Skatteverket audit underlag). The validated dates are also what the filename is built from, so
+ * nothing user-controlled reaches the header unchecked.
+ */
+export const exportTripsOptions = (options?: Options<ExportTripsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportTripsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportTrips({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportTripsQueryKey(options),
+  });
+
+export const mileageDistanceSuggestionQueryKey = (
+  options?: Options<MileageDistanceSuggestionData>,
+) => createQueryKey("mileageDistanceSuggestion", options);
+
+/**
+ * Suggest a driving distance
+ *
+ * Proxies the OSM lookups server-side: the user's addresses never reach Nominatim/OSRM from their own browser. The
+ * sandbox guard keeps demo traffic off the public OSM budget.
+ */
+export const mileageDistanceSuggestionOptions = (
+  options?: Options<MileageDistanceSuggestionData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof mileageDistanceSuggestionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await mileageDistanceSuggestion({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: mileageDistanceSuggestionQueryKey(options),
+  });
+
+export const receiptHuntAgentHandoffQueryKey = (
+  options?: Options<ReceiptHuntAgentHandoffData>,
+) => createQueryKey("receiptHuntAgentHandoff", options);
+
+/**
+ * Receipt hunt agent handoff
+ *
+ * `clients` is which of Claude / ChatGPT / Grok this user has connected over MCP; `count` is the Att göra row's own
+ * number, so the button and the row never disagree. Read-only. The TS read api_keys with the service client (keys
+ * follow the person, not the company); here the request's session reads them by user, as tenancy scopes only
+ * company-scoped models.
+ */
+export const receiptHuntAgentHandoffOptions = (
+  options?: Options<ReceiptHuntAgentHandoffData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof receiptHuntAgentHandoffQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await receiptHuntAgentHandoff({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: receiptHuntAgentHandoffQueryKey(options),
+  });
+
+/**
+ * Run one receipt hunt pass
+ *
+ * A run of the hunt that a person asked for: a bounded pass that reports what it found and what is left, so the
+ * person decides whether to press again. Writes no journal entries: every pairing is an
+ * attach_document_to_transaction proposal that waits for approval. Reads nothing from the request: the per-press
+ * bounds are the server's. require_write: a press archives documents, files inbox items and stages proposals.
+ */
+export const receiptHuntRunMutation = (
+  options?: Partial<Options<ReceiptHuntRunData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ReceiptHuntRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ReceiptHuntRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await receiptHuntRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const listArticlesQueryKey = (options?: Options<ListArticlesData>) =>
   createQueryKey("listArticles", options);

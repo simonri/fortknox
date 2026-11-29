@@ -112,6 +112,31 @@ def lookup_bic_by_bank_name(name: str | None) -> str | None:
   raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByBankName")
 
 
+async def load_payroll_config(session: Any, year: int) -> dict[str, Any]:
+  """src/lib/salary/payroll-config.ts loadPayrollConfig: the year's salary_payroll_config row as the TS PayrollConfig
+  object (camelCase keys: configYear, milersattningEgenBil, milersattningFormansbilFossil, milersattningFormansbilEl,
+  traktamenteHeldag, ...; numbers as JS numbers). Raises PayrollConfigMissingError (code
+  SALARY_PAYROLL_CONFIG_MISSING) when the year has no row, and the database error when the read fails. Stub (PLAN
+  4.10), needed by purchasing.api.01 (lib/mileage/mileage-service.ts)."""
+  raise PortStub("src/lib/salary/payroll-config.ts:loadPayrollConfig")
+
+
+def get_line_item_account(item_type: str, employment_type: str = "employee") -> str:
+  """src/lib/salary/account-mapping.ts getLineItemAccount: the BAS account of a salary line item type ('mileage_taxfree'
+  -> '7331', 'mileage_taxable' -> '7332', 'expense_reimbursement' -> '2820', ...; the company owner's wage accounts
+  differ). Stub (PLAN 4.10), needed by purchasing.api.01 (lib/mileage/mileage-service.ts)."""
+  raise PortStub("src/lib/salary/account-mapping.ts:getLineItemAccount")
+
+
+async def find_payslip_line_for_claim(session: Any, company_id: Any, claim_id: str) -> dict[str, Any] | None:
+  """src/lib/salary/expense-claim-lines.ts findPayslipLineForClaim: where an expense claim is scheduled on a payslip,
+  `{line_id, salary_run_id, run_status, period_year, period_month}` (the salary_line_items row whose
+  source_expense_claim_id is the claim, through its salary_run_employees row to the run), or None. Raises
+  `Failed to look up the claim's payslip line: <message>` on a failed read. Stub (PLAN 4.10), needed by
+  purchasing.api.01 (lib/expenses/expense-claims-service.ts deleteExpenseClaim)."""
+  raise PortStub("src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim")
+
+
 def validate_personnummer(personnummer: str) -> dict[str, Any]:
   """src/lib/salary/personnummer-format.ts validatePersonnummer: {valid: True} or {valid: False, error: <Swedish
   message>} for a 12-digit personnummer or samordningsnummer (format, year/month/day, Luhn over the last 10 digits).

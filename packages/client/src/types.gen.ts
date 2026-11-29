@@ -7047,6 +7047,838 @@ export type ExportSuppliersResponses = {
   200: unknown;
 };
 
+export type ListSupplierInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices";
+};
+
+export type ListSupplierInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSupplierInvoiceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices";
+};
+
+export type CreateSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierInvoiceExistsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/exists";
+};
+
+export type SupplierInvoiceExistsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierInvoiceLifecycleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/lifecycle";
+};
+
+export type SupplierInvoiceLifecycleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewPaymentBatchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/payment-batches/preview";
+};
+
+export type PreviewPaymentBatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPaymentBatchesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/payment-batches";
+};
+
+export type ListPaymentBatchesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePaymentBatchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/supplier-invoices/payment-batches";
+};
+
+export type CreatePaymentBatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPaymentBatchData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/payment-batches/{batch_id}";
+};
+
+export type GetPaymentBatchErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPaymentBatchError =
+  GetPaymentBatchErrors[keyof GetPaymentBatchErrors];
+
+export type GetPaymentBatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelPaymentBatchData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/payment-batches/{batch_id}/cancel";
+};
+
+export type CancelPaymentBatchErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelPaymentBatchError =
+  CancelPaymentBatchErrors[keyof CancelPaymentBatchErrors];
+
+export type CancelPaymentBatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DownloadPaymentBatchFileData = {
+  body?: never;
+  path: {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/payment-batches/{batch_id}/file";
+};
+
+export type DownloadPaymentBatchFileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DownloadPaymentBatchFileError =
+  DownloadPaymentBatchFileErrors[keyof DownloadPaymentBatchFileErrors];
+
+export type DownloadPaymentBatchFileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}";
+};
+
+export type DeleteSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteSupplierInvoiceError =
+  DeleteSupplierInvoiceErrors[keyof DeleteSupplierInvoiceErrors];
+
+export type DeleteSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}";
+};
+
+export type GetSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSupplierInvoiceError =
+  GetSupplierInvoiceErrors[keyof GetSupplierInvoiceErrors];
+
+export type GetSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}";
+};
+
+export type UpdateSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateSupplierInvoiceError =
+  UpdateSupplierInvoiceErrors[keyof UpdateSupplierInvoiceErrors];
+
+export type UpdateSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ApproveSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/approve";
+};
+
+export type ApproveSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApproveSupplierInvoiceError =
+  ApproveSupplierInvoiceErrors[keyof ApproveSupplierInvoiceErrors];
+
+export type ApproveSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierInvoiceBankEnteredData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/bank-entered";
+};
+
+export type SupplierInvoiceBankEnteredErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SupplierInvoiceBankEnteredError =
+  SupplierInvoiceBankEnteredErrors[keyof SupplierInvoiceBankEnteredErrors];
+
+export type SupplierInvoiceBankEnteredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/book";
+};
+
+export type BookSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookSupplierInvoiceError =
+  BookSupplierInvoiceErrors[keyof BookSupplierInvoiceErrors];
+
+export type BookSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreditSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/credit";
+};
+
+export type CreditSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreditSupplierInvoiceError =
+  CreditSupplierInvoiceErrors[keyof CreditSupplierInvoiceErrors];
+
+export type CreditSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UncreditSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/uncredit";
+};
+
+export type UncreditSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UncreditSupplierInvoiceError =
+  UncreditSupplierInvoiceErrors[keyof UncreditSupplierInvoiceErrors];
+
+export type UncreditSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MoveSupplierInvoiceItemAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+    /**
+     * Item Id
+     */
+    item_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/items/{item_id}";
+};
+
+export type MoveSupplierInvoiceItemAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MoveSupplierInvoiceItemAccountError =
+  MoveSupplierInvoiceItemAccountErrors[keyof MoveSupplierInvoiceItemAccountErrors];
+
+export type MoveSupplierInvoiceItemAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MarkSupplierInvoicePaidData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/mark-paid";
+};
+
+export type MarkSupplierInvoicePaidErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkSupplierInvoicePaidError =
+  MarkSupplierInvoicePaidErrors[keyof MarkSupplierInvoicePaidErrors];
+
+export type MarkSupplierInvoicePaidResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewSupplierInvoicePaymentData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/mark-paid/preview";
+};
+
+export type PreviewSupplierInvoicePaymentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewSupplierInvoicePaymentError =
+  PreviewSupplierInvoicePaymentErrors[keyof PreviewSupplierInvoicePaymentErrors];
+
+export type PreviewSupplierInvoicePaymentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type VoucherCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/voucher-candidates";
+};
+
+export type VoucherCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type VoucherCandidatesError =
+  VoucherCandidatesErrors[keyof VoucherCandidatesErrors];
+
+export type VoucherCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LinkToVoucherData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/supplier-invoices/{invoice_id}/link-to-voucher";
+};
+
+export type LinkToVoucherErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LinkToVoucherError = LinkToVoucherErrors[keyof LinkToVoucherErrors];
+
+export type LinkToVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListExpenseClaimsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/expense-claims";
+};
+
+export type ListExpenseClaimsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateExpenseClaimData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/expense-claims";
+};
+
+export type CreateExpenseClaimResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPayoutsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/expense-claims/payouts";
+};
+
+export type ListPayoutsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePayoutData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/expense-claims/payouts";
+};
+
+export type CreatePayoutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteExpenseClaimData = {
+  body?: never;
+  path: {
+    /**
+     * Claim Id
+     */
+    claim_id: string;
+  };
+  query?: never;
+  url: "/expense-claims/{claim_id}";
+};
+
+export type DeleteExpenseClaimErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteExpenseClaimError =
+  DeleteExpenseClaimErrors[keyof DeleteExpenseClaimErrors];
+
+export type DeleteExpenseClaimResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SuggestTemplateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/expense-claims/suggest-template";
+};
+
+export type SuggestTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListTripsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/trips";
+};
+
+export type ListTripsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateTripData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/trips";
+};
+
+export type CreateTripResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteTripData = {
+  body?: never;
+  path: {
+    /**
+     * Trip Id
+     */
+    trip_id: string;
+  };
+  query?: never;
+  url: "/mileage/trips/{trip_id}";
+};
+
+export type DeleteTripErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteTripError = DeleteTripErrors[keyof DeleteTripErrors];
+
+export type DeleteTripResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateTripData = {
+  body?: never;
+  path: {
+    /**
+     * Trip Id
+     */
+    trip_id: string;
+  };
+  query?: never;
+  url: "/mileage/trips/{trip_id}";
+};
+
+export type UpdateTripErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateTripError = UpdateTripErrors[keyof UpdateTripErrors];
+
+export type UpdateTripResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookMileageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/book";
+};
+
+export type BookMileageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SalaryPushData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/salary-push";
+};
+
+export type SalaryPushResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExportTripsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/export";
+};
+
+export type ExportTripsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MileageDistanceSuggestionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/mileage/distance";
+};
+
+export type MileageDistanceSuggestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReceiptHuntAgentHandoffData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/receipt-hunt/agent-handoff";
+};
+
+export type ReceiptHuntAgentHandoffResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReceiptHuntRunData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/receipt-hunt/run";
+};
+
+export type ReceiptHuntRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListArticlesData = {
   body?: never;
   path?: never;
