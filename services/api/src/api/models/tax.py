@@ -106,6 +106,18 @@ class SkattekontoTransactionSource(StrEnum):
   FILE_IMPORT = "file_import"
 
 
+class TaxLossCarryforwardOwnershipChangeSource(StrEnum):
+  MANUAL = "manual"
+  AKTIEBOK = "aktiebok"
+
+
+class TaxLossCarryforwardSource(StrEnum):
+  MANUAL = "manual"
+  INK2_HISTORY = "ink2_history"
+  TAX_ASSESSMENT = "tax_assessment"
+  COMPUTED = "computed"
+
+
 class CalendarFeed(CompanyScoped, Model):
   __tablename__ = "calendar_feeds"
   __table_args__ = (
@@ -389,3 +401,74 @@ class SkattekontoTransaction(CompanyScoped, Model):
   suggested_journal_entry: Mapped[JournalEntry | None] = relationship(
     "JournalEntry", foreign_keys=lambda: [SkattekontoTransaction.suggested_journal_entry_id], lazy="raise"
   )
+
+
+class TaxLossCarryforward(CompanyScoped, Model):
+  """Underskottsregistret (IL 40 kap.): per räkenskapsår the deficit brought forward (INK2S 4.14 a), the spärrar (4.14 b, 4.14 c), the result before the deduction and the deficit carried forward."""
+
+  __tablename__ = "tax_loss_carryforwards"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["fiscal_period_id", "company_id"],
+      ["fiscal_periods.id", "fiscal_periods.company_id"],
+      name=conv("tax_loss_carryforwards_fiscal_period_fkey"),
+      ondelete="CASCADE",
+    ),
+    ForeignKeyConstraint(
+      ["tax_assessment_notice_id", "company_id"],
+      ["tax_assessment_notices.id", "tax_assessment_notices.company_id"],
+      name=conv("tax_loss_carryforwards_notice_fkey"),
+      ondelete="SET NULL (tax_assessment_notice_id)",
+    ),
+    UniqueConstraint("company_id", "fiscal_period_id", name=conv("tax_loss_carryforwards_period_key")),
+    Index("idx_tax_loss_carryforwards_document", "document_id", postgresql_where=text("document_id IS NOT NULL")),
+    Index("idx_tax_loss_carryforwards_fiscal_period", "fiscal_period_id"),
+    Index("idx_tax_loss_carryforwards_notice", "tax_assessment_notice_id", postgresql_where=text("tax_assessment_notice_id IS NOT NULL")),
+    {
+      'comment': "Underskottsregistret (IL 40 kap.): per räkenskapsår the deficit brought forward (INK2S 4.14 a), the spärrar (4.14 b, 4.14 c), the result before the deduction and the deficit carried forward."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("tax_loss_carryforwards_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  brought_forward: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  result_before_deficit: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+  group_contributions_received: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  amount_block_reduction: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  amount_block_manual: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  group_block_reduction: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  group_block_manual: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  carried_forward: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+  ownership_change_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  ownership_change_source: Mapped[TaxLossCarryforwardOwnershipChangeSource | None] = mapped_column(
+    TextEnum(TaxLossCarryforwardOwnershipChangeSource), nullable=True
+  )
+  amount_block_applies: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  acquisition_cost: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+  capital_contributions: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  group_block_applies: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  group_block_last_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+  source: Mapped[TaxLossCarryforwardSource] = mapped_column(TextEnum(TaxLossCarryforwardSource), nullable=False, server_default=text("'manual'::text"))
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("tax_loss_carryforwards_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  tax_assessment_notice_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  updated_by: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("tax_loss_carryforwards_updated_by_fkey"), ondelete="RESTRICT"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [TaxLossCarryforward.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [TaxLossCarryforward.document_id], lazy="raise")
+  fiscal_period: Mapped[FiscalPeriod] = relationship(
+    "FiscalPeriod", foreign_keys=lambda: [TaxLossCarryforward.fiscal_period_id, TaxLossCarryforward.company_id], viewonly=True, lazy="raise"
+  )
+  tax_assessment_notice: Mapped[TaxAssessmentNotice | None] = relationship(
+    "TaxAssessmentNotice", foreign_keys=lambda: [TaxLossCarryforward.tax_assessment_notice_id, TaxLossCarryforward.company_id], viewonly=True, lazy="raise"
+  )
+  updated_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [TaxLossCarryforward.updated_by], lazy="raise")

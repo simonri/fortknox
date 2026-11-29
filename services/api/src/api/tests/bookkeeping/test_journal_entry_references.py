@@ -28,6 +28,7 @@ from api.bookkeeping.journal_entry_references import (
   get_journal_entry_underlag_references,
 )
 from api.tests.fixtures.pg import Seeded, insert_document, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -214,6 +215,7 @@ class TestGetJournalEntryUnderlagReferences:
       {"type": "supplier_invoice", "id": si, "number": "LF-2"},
     ]
 
+  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_asks_only_for_issued_customer_invoices(self, session: AsyncSession) -> None:
     # #2298: a draft or cancelled invoice is no underlag, on the direct link and through a payment row alike.
     s = await seed_company(session)
@@ -298,6 +300,7 @@ class TestGetInvoiceReferencesForJournalEntries:
     await payment(session, s, await invoice(session, s, "O2"), outside)
     assert await get_invoice_references_for_journal_entries(session, s.company_id, [je1, je2]) == {}
 
+  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_asks_only_for_issued_invoices_on_both_links(self, session: AsyncSession) -> None:
     # Mirrors the RPC status guard: the payment row of a non-issued invoice never comes back.
     s = await seed_company(session)

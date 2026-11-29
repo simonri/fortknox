@@ -178,9 +178,9 @@ class TestBaselineSchema:
     ("table", "rows"),
     [
       ("agent_atom_registry", 154),
-      ("processing_event_types", 59),
+      ("processing_event_types", 64),
       ("booking_template_library", 26),
-      ("skattekonto_rules", 9),
+      ("skattekonto_rules", 11),
       ("currencies", 8),
       ("collection_sync_state", 1),
       ("ai_model_prices", 3),
@@ -192,4 +192,4 @@ class TestBaselineSchema:
 
   async def test_user_foreign_keys_point_at_users(self, session: AsyncSession) -> None:
     count = await session.execute(text("SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND confrelid = 'public.users'::regclass"))
-    assert count.scalar_one() == 221
+    assert count.scalar_one() == 266

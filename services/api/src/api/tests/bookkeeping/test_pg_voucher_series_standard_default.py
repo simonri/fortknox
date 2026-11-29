@@ -70,7 +70,6 @@ async def test_gives_a_fresh_row_the_standard_set_equal_to_standard_voucher_seri
   assert await read_map(session, company_id) == STANDARD_VOUCHER_SERIES_MAP
 
 
-@behind_pin("files", "tests/pg/voucher-series-standard-default.pg.test.ts", "the default series map changed")
 async def test_names_every_source_type_the_journal_entries_check_accepts(session: AsyncSession) -> None:
   defs = (
     (

@@ -114,6 +114,8 @@ REWRITES: list[tuple[str, str]] = [
   (r"nullif\(current_setting\('request\.jwt\.claim\.role', true\), ''\)", REQUEST_ROLE),
   (r"nullif\(current_setting\('gnubok\.actor_type', true\), ''\)", "app.actor_type()"),
   (r"nullif\(current_setting\('gnubok\.actor_label', true\), ''\)", "app.actor_label()"),
+  # The user a service-role RPC acts for: in Fortknox the service runs with that user in the session context.
+  (r"nullif\(current_setting\('gnubok\.actor_user_id', true\), ''\)::uuid", "app.current_user_id()"),
   (r"\bauth\.uid\(\)", "app.current_user_id()"),
   (r"\bauth\.role\(\)", REQUEST_ROLE),
   (r"\bauth\.users\b", "public.users"),

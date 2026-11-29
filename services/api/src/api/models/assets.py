@@ -21,6 +21,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.bookkeeping import FiscalPeriod, JournalEntry
+  from api.models.platform import K3Transition
   from api.models.salary import EmployeeBenefit
   from api.models.tenancy import Company
   from api.models.user import User
@@ -260,7 +261,9 @@ class AssetTransitionSplit(CompanyScoped, Model):
   company_id: Mapped[UUID] = mapped_column(
     Uuid, ForeignKey("companies.id", name=conv("asset_transition_splits_company_id_fkey"), ondelete="CASCADE"), nullable=False
   )
-  transition_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  transition_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("k3_transitions.id", name=conv("asset_transition_splits_transition_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
   split_date: Mapped[date] = mapped_column(Date, nullable=False)
   carried_accumulated: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
   original_cost: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
@@ -271,6 +274,7 @@ class AssetTransitionSplit(CompanyScoped, Model):
 
   asset: Mapped[Asset] = relationship("Asset", foreign_keys=lambda: [AssetTransitionSplit.asset_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AssetTransitionSplit.company_id], lazy="raise")
+  transition: Mapped[K3Transition] = relationship("K3Transition", foreign_keys=lambda: [AssetTransitionSplit.transition_id], lazy="raise")
 
 
 class AssetValueAdjustment(CompanyScoped, Model):

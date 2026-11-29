@@ -582,7 +582,7 @@ tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.
 vat.tests.02,vat,tests,4,10,1721,tests/pg/account-default-vat-rate.pg.test.ts,tests/pg/vat-totals-shape-pass.pg.test.ts,todo,
 webshops.tests.02,webshops,tests,5,2,224,tests/pg/webshop-orders-kustom-platform.pg.test.ts,tests/pg/webshop-orders-voided-mark.pg.test.ts,todo,
 platform.schema.01,platform,schema,0,133,3459,table:account_reconciliation_settlements,table:inventory_count_rows,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
-platform.schema.02,platform,schema,0,148,3487,table:inventory_counts,function:audit_development_expenditure_model,todo,
+platform.schema.02,platform,schema,0,148,3487,table:inventory_counts,function:audit_development_expenditure_model,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"
 platform.schema.03,platform,schema,0,83,3483,function:audit_employee_pay_basis,function:enforce_asset_post_disposal_immutability,todo,
 platform.schema.04,platform,schema,0,109,3425,function:enforce_asset_start_after_posting,function:ledger_account_days_ready,todo,
 platform.schema.05,platform,schema,0,108,3417,function:ledger_days_apply_lines,function:upsert_budget_lines,todo,

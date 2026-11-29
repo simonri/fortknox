@@ -172,6 +172,12 @@ class JournalEntrySourceType(StrEnum):
   EXPENSE_CLAIM = "expense_claim"
   EXPENSE_PAYOUT = "expense_payout"
   ROT_RUT_RECLAIM = "rot_rut_reclaim"
+  POS_DAILY_SALES = "pos_daily_sales"
+  ROT_RUT_RECLASSIFICATION = "rot_rut_reclassification"
+  COLLECTION_SETTLEMENT = "collection_settlement"
+  CUSTOMER_LOSS = "customer_loss"
+  COUNTERPARTY_SETOFF = "counterparty_setoff"
+  TAX_ACCOUNT = "tax_account"
 
 
 class JournalEntryStatus(StrEnum):
@@ -205,6 +211,7 @@ class JournalEntryCommittedActorType(StrEnum):
   CRON = "cron"
   SYSTEM = "system"
   AGENT_CHAT = "agent_chat"
+  SERVICE_ACCOUNT = "service_account"
 
 
 class JournalEntryRattelseLogRattelseType(StrEnum):
@@ -215,6 +222,16 @@ class JournalEntryRattelseLogRattelseType(StrEnum):
 class JournalEntryRattelseLogSource(StrEnum):
   USER = "user"
   SIE_IMPORT = "sie_import"
+
+
+class JournalEntryRattelseLogActorType(StrEnum):
+  USER = "user"
+  API_KEY = "api_key"
+  MCP_OAUTH = "mcp_oauth"
+  CRON = "cron"
+  SYSTEM = "system"
+  AGENT_CHAT = "agent_chat"
+  SERVICE_ACCOUNT = "service_account"
 
 
 class MappingRuleType(StrEnum):
@@ -700,7 +717,11 @@ class JournalEntry(CompanyScoped, Model):
   __tablename__ = "journal_entries"
   __table_args__ = (
     ForeignKeyConstraint(["import_batch_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("journal_import_batch_company_fk")),
+    Index("idx_journal_entries_company_date_voucher", "company_id", "entry_date", "voucher_series", "voucher_number", "id"),
     Index("idx_journal_entries_company_id", "company_id"),
+    Index("idx_journal_entries_company_id_id", "company_id", "id"),
+    Index("idx_journal_entries_company_id_id_period", "company_id", "id", postgresql_include=["fiscal_period_id"]),
+    Index("idx_journal_entries_company_not_posted", "company_id", "id", postgresql_where=text("status <> 'posted'::text")),
     Index(
       "idx_journal_entries_company_posted_date_id",
       "company_id",
@@ -708,10 +729,31 @@ class JournalEntry(CompanyScoped, Model):
       "id",
       postgresql_where=text("status = ANY (ARRAY['posted'::text, 'reversed'::text])"),
     ),
+    Index("idx_journal_entries_company_voucher", "company_id", "voucher_series", "voucher_number", "id"),
     Index("idx_journal_entries_correction_of_id", "correction_of_id"),
     Index("idx_journal_entries_created_via_ai", "company_id", text("created_at DESC"), postgresql_where=text("created_via = 'ai_proposed'::text")),
     Index("idx_journal_entries_entry_date", "entry_date"),
     Index("idx_journal_entries_fiscal_period_id", "fiscal_period_id"),
+    Index(
+      "idx_journal_entries_posted_import_source_voucher",
+      "company_id",
+      "fiscal_period_id",
+      "source_voucher_series",
+      "source_voucher_number",
+      postgresql_where=text(
+        "(source_type = 'import'::text) AND (status = 'posted'::text) AND (source_voucher_series IS NOT NULL) AND (source_voucher_number IS NOT NULL)"
+      ),
+    ),
+    Index(
+      "idx_journal_entries_posted_needs_doc",
+      "company_id",
+      "entry_date",
+      "voucher_number",
+      "id",
+      postgresql_where=text(
+        "(status = 'posted'::text) AND (source_type = ANY (ARRAY['manual'::text, 'bank_transaction'::text, 'supplier_invoice_registered'::text, 'supplier_invoice_paid'::text, 'supplier_invoice_cash_payment'::text, 'import'::text, 'webshop_order'::text, 'inbox_item'::text, 'pos_daily_sales'::text]))"
+      ),
+    ),
     Index("idx_journal_entries_reversed_by_id", "reversed_by_id"),
     Index("idx_journal_entries_reverses_id", "reverses_id"),
     Index("idx_journal_entries_source", "source_type", "source_id"),
@@ -725,6 +767,37 @@ class JournalEntry(CompanyScoped, Model):
     Index("idx_journal_entries_status", "status"),
     Index("idx_journal_entries_user_id", "user_id"),
     Index(
+      "journal_entries_adjustment_idx",
+      "company_id",
+      "entry_date",
+      postgresql_where=text("source_type = ANY (ARRAY['opening_balance'::text, 'storno'::text, 'correction'::text])"),
+    ),
+    Index(
+      "journal_entries_collection_settlement_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'collection_settlement'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_counterparty_setoff_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'counterparty_setoff'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_customer_loss_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'customer_loss'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+    ),
+    Index(
       "journal_entries_kontantmetod_cutoff_live_marker_unique",
       "company_id",
       "source_id",
@@ -735,10 +808,18 @@ class JournalEntry(CompanyScoped, Model):
       ),
     ),
     Index(
+      "journal_entries_pos_daily_sales_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'pos_daily_sales'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+    ),
+    Index(
       "journal_entries_posted_bank_context_idx",
       "bank_booking_context",
       postgresql_using="gin",
       postgresql_ops={"bank_booking_context": "jsonb_path_ops"},
+      postgresql_with={"fastupdate": "off"},
       postgresql_where=text("status = 'posted'::text"),
     ),
     Index(
@@ -746,6 +827,14 @@ class JournalEntry(CompanyScoped, Model):
       "company_id",
       "source_id",
       postgresql_where=text("(status = 'posted'::text) AND (source_type = 'bank_transaction'::text)"),
+    ),
+    Index(
+      "journal_entries_prior_excluded_idx",
+      "company_id",
+      "entry_date",
+      postgresql_where=text(
+        "(status = 'reversed'::text) OR ((status = 'posted'::text) AND (source_type = ANY (ARRAY['storno'::text, 'opening_balance'::text])))"
+      ),
     ),
     Index(
       "journal_entries_rot_rut_payout_live_unique",
@@ -762,11 +851,29 @@ class JournalEntry(CompanyScoped, Model):
       postgresql_where=text("(source_type = 'rot_rut_reclaim'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
     ),
     Index(
+      "journal_entries_rot_rut_reclassification_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'rot_rut_reclassification'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
       "journal_entries_system_source_live_unique",
       "company_id",
       "source_id",
       unique=True,
-      postgresql_where=text("(source_type = 'system'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+      postgresql_where=text(
+        "(source_type = ANY (ARRAY['system'::text, 'tax_account'::text])) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_vat_settlement_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'vat_settlement'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
     ),
     Index("journal_import_batch_ordinal_idx", "import_batch_id", "source_ordinal", unique=True, postgresql_where=text("import_batch_id IS NOT NULL")),
     Index(
@@ -841,7 +948,7 @@ class JournalEntry(CompanyScoped, Model):
   committed_actor_type: Mapped[JournalEntryCommittedActorType | None] = mapped_column(
     TextEnum(JournalEntryCommittedActorType),
     nullable=True,
-    comment="WHO relayed the commit (user | api_key | mcp_oauth | cron | system | agent_chat). Complements commit_method (HOW). NULL on rows committed before this column existed or via paths that do not pass actor context.",
+    comment="WHO relayed the commit (user | api_key | mcp_oauth | cron | system | agent_chat | service_account). Complements commit_method (HOW). For service_account the label is the account's name and user_id its sponsor. NULL on rows committed before this column existed or via paths that do not pass actor context.",
   )
   committed_actor_label: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="Human-readable credential label at commit time (e.g. API key name). Snapshot, not a foreign key."
@@ -854,6 +961,16 @@ class JournalEntry(CompanyScoped, Model):
     Uuid,
     nullable=True,
     comment="User who moved the entry from draft to posted (app.current_user_id(), or user_id for a trusted backend caller). Stamped by stamp_journal_entry_committed_by, frozen once posted; NULL on drafts and on entries posted before 20260929220100.",
+  )
+  committed_auth_role: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Database role the committing request ran as, observed by the database at commit (stamp_journal_entry_verified_principal): authenticated, service_role, anon, or the login role of a direct connection. Verified, unlike committed_actor_type (asserted). NULL on drafts and on entries posted before 20261016110000.",
+  )
+  committed_auth_uid: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    nullable=True,
+    comment="app.current_user_id() of the committing request, observed by the database at commit: the subject of the verified JWT. NULL for the service role, direct connections, unreadable claims, drafts and entries posted before 20261016110000. Not a foreign key.",
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [JournalEntry.company_id], lazy="raise")
@@ -963,6 +1080,7 @@ class JournalEntryNoDocRequired(CompanyScoped, Model):
 class JournalEntryRattelseLog(CompanyScoped, Model):
   __tablename__ = "journal_entry_rattelse_log"
   __table_args__ = (
+    Index("idx_journal_entry_rattelse_log_actor", "actor", postgresql_where=text("actor IS NOT NULL")),
     Index("idx_journal_entry_rattelse_log_entry", "company_id", "journal_entry_id"),
     Index("idx_journal_entry_rattelse_log_sie_import", "company_id", "sie_import_id", postgresql_where=text("sie_import_id IS NOT NULL")),
   )
@@ -993,6 +1111,14 @@ class JournalEntryRattelseLog(CompanyScoped, Model):
   external_signature: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="SIE sign field on the #BTRANS/#RTRANS rows: who removed/added the line in the source system. Free text, never a user id."
   )
+  actor_type: Mapped[JournalEntryRattelseLogActorType | None] = mapped_column(
+    TextEnum(JournalEntryRattelseLogActorType),
+    nullable=True,
+    comment="WHO relayed the rättelse (user | api_key | mcp_oauth | cron | system | agent_chat | service_account), as journal_entries.committed_actor_type records it for a commit. NULL on rows written before 20261016005000 or by a caller that passes no actor.",
+  )
+  actor_label: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Human-readable credential label at rättelse time (e.g. the API key name). Snapshot, not a foreign key."
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [JournalEntryRattelseLog.company_id], lazy="raise")
 
@@ -1000,6 +1126,7 @@ class JournalEntryRattelseLog(CompanyScoped, Model):
 class MappingRule(CompanyScoped, Model):
   __tablename__ = "mapping_rules"
   __table_args__ = (
+    Index("idx_mapping_rules_company_priority", "company_id", "priority"),
     Index("idx_mapping_rules_priority", "priority"),
     Index("idx_mapping_rules_rule_type", "rule_type"),
     Index("idx_mapping_rules_user_id", "user_id"),
@@ -1039,6 +1166,25 @@ class MappingRule(CompanyScoped, Model):
 
   company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [MappingRule.company_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [MappingRule.user_id], lazy="raise")
+
+
+class RattelseActorName(CompanyScoped, Model):
+  __tablename__ = "rattelse_actor_names"
+  __table_args__ = (Index("idx_rattelse_actor_names_user_id", "user_id"),)
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("rattelse_actor_names_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("rattelse_actor_names_user_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  full_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+  email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  retention_expires_at: Mapped[date] = mapped_column(Date, nullable=False)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [RattelseActorName.company_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [RattelseActorName.user_id], lazy="raise")
 
 
 class VoucherGapExplanation(CompanyScoped, Model):

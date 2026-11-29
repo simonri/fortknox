@@ -20,6 +20,7 @@ from api.invoices import convert_to_invoice
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -261,6 +262,7 @@ async def insert_sales_order(session: AsyncSession, company: UUID, user_id: UUID
   )
 
 
+@behind_pin("files", "src/app/api/invoices/[id]/convert/__tests__/route.test.ts", "the one-live-conversion index changed at the pin")
 async def test_maps_the_one_live_conversion_unique_index_violation_to_invoice_quote_already_invoiced(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: RateFake
 ) -> None:

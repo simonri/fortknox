@@ -22,6 +22,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 if TYPE_CHECKING:
   from api.models.bookkeeping import JournalEntry
   from api.models.invoicing import EmployeeRecurringLine
+  from api.models.platform import ShiftPremiumRule
   from api.models.purchasing import ExpenseClaim
   from api.models.tenancy import Company
   from api.models.user import User
@@ -146,6 +147,7 @@ class SalaryLineItemType(StrEnum):
   ORESAVRUNDNING = "oresavrundning"
   CORRECTION = "correction"
   OTHER = "other"
+  TEXT = "text"
 
 
 class SalaryPaymentFileFormat(StrEnum):
@@ -192,6 +194,17 @@ class SalaryRunEmployeeAvgifterCategory(StrEnum):
   YOUTH = "youth"
   VAXA_STOD = "vaxa_stod"
   EXEMPT = "exempt"
+
+
+class SalaryRunEmployeePersonnelCategory(StrEnum):
+  ARBETARE = "arbetare"
+  TJANSTEMAN = "tjansteman"
+
+
+class VacationLiabilityRemeasurementKind(StrEnum):
+  SALARY_RUN = "salary_run"
+  STANDALONE = "standalone"
+  METHOD_SWITCH = "method_switch"
 
 
 class AgiDeclaration(CompanyScoped, Model):
@@ -418,6 +431,10 @@ class EmployeeVacationBalance(CompanyScoped, Model):
 class SalaryAbsenceDay(CompanyScoped, Model):
   __tablename__ = "salary_absence_days"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["carried_to_run_id", "company_id"], ["salary_runs.id", "salary_runs.company_id"], name=conv("salary_absence_days_carried_to_run_fkey")
+    ),
+    Index("idx_salary_absence_days_carried_to_run", "carried_to_run_id", postgresql_where=text("carried_to_run_id IS NOT NULL")),
     Index("idx_salary_absence_days_company_date", "company_id", "absence_date"),
     Index("idx_salary_absence_days_employee_date", "employee_id", "absence_date"),
     Index(
@@ -453,7 +470,15 @@ class SalaryAbsenceDay(CompanyScoped, Model):
     nullable=True,
     comment="Stable per-(employee, year-month) sequence number for AGI Frånvarouppgift FK822. Assigned on INSERT for vab/parental rows; never re-numbered. Lets corrections survive day deletions without shifting numbers on remaining days.",
   )
+  carried_to_run_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    nullable=True,
+    comment="The later salary run that settles this day because the run whose avvikelseperiod holds the date was already paid or declared. NULL: the run whose window holds the date reads it.",
+  )
 
+  carried_to_run: Mapped[SalaryRun | None] = relationship(
+    "SalaryRun", foreign_keys=lambda: [SalaryAbsenceDay.carried_to_run_id, SalaryAbsenceDay.company_id], viewonly=True, lazy="raise"
+  )
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalaryAbsenceDay.company_id], lazy="raise")
   employee: Mapped[Employee] = relationship("Employee", foreign_keys=lambda: [SalaryAbsenceDay.employee_id], lazy="raise")
   salary_run_employee: Mapped[SalaryRunEmployee | None] = relationship(
@@ -486,6 +511,7 @@ class SalaryLineItem(CompanyScoped, Model):
       ondelete="RESTRICT",
     ),
     Index("idx_salary_line_items_source_benefit", "source_benefit_id", postgresql_where=text("source_benefit_id IS NOT NULL")),
+    Index("idx_salary_line_items_source_premium_rule", "source_premium_rule_id", postgresql_where=text("source_premium_rule_id IS NOT NULL")),
     Index("idx_salary_line_items_source_recurring_line", "source_recurring_line_id", postgresql_where=text("source_recurring_line_id IS NOT NULL")),
     Index("idx_sli_company", "company_id"),
     Index("idx_sli_sre", "salary_run_employee_id"),
@@ -525,7 +551,7 @@ class SalaryLineItem(CompanyScoped, Model):
   calculation_source: Mapped[str | None] = mapped_column(
     Text,
     nullable=True,
-    comment="Engine provenance: vacation_compensation on the semesterersättning row run-calculation derives and replaces on every calculate. NULL = manually entered row, preserved across recalculations.",
+    comment="Engine provenance: vacation_compensation on the semesterersättning row run-calculation derives and replaces on every calculate; vacation_pay on the vacation rows it derives from vacation days taken (semestertillägg, semesterlön, semesterlöneavdrag, obetald semester). NULL = manually entered row, preserved across recalculations.",
   )
   one_off_tax_percent: Mapped[Decimal | None] = mapped_column(
     Numeric(5, 2),
@@ -542,6 +568,28 @@ class SalaryLineItem(CompanyScoped, Model):
     nullable=True,
     comment="Origin year (YYYY) of the sparade dagar a saved vacation line consumes. Only with vacation_category = saved; omitted = oldest year first.",
   )
+  source_premium_rule_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("shift_premium_rules.id", name=conv("salary_line_items_source_premium_rule_id_fkey")),
+    nullable=True,
+    comment="The shift_premium_rules row whose minutes this derived OB or overtime line pays. NO ACTION: a referenced rule is switched off, never deleted.",
+  )
+  premium_basis: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="The premium rule as the calculation used it (lib/salary/shift-premium-engine.ts PremiumBasis): form, rate, the hourly wage or månadslön it was applied to, rate per hour, validity, priority, work date and hours. Frozen with the line.",
+  )
+  benefit_type: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="On a net_deduction_benefit_payment row: the benefit the payment is for, as employee_benefits.benefit_type. It lowers that benefit's taxable value and its default account follows that benefit. NULL = the payslip's only benefit type.",
+  )
+  settles_variable_vacation_pay: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="True on a manual semesterersättning row that pays semesterlön for rörliga lönedelar with the salary under a central kollektivavtal (Semesterlagen 2 a § andra stycket, 16 a § tredje stycket, 26 § andra stycket). Under sammalöneregeln the calculation counts it as already paid: it lowers the run's accrual and the payout after the semesterår. The confirmation is in audit_log.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalaryLineItem.company_id], lazy="raise")
   salary_run_employee: Mapped[SalaryRunEmployee] = relationship(
@@ -550,6 +598,9 @@ class SalaryLineItem(CompanyScoped, Model):
   source_benefit: Mapped[EmployeeBenefit | None] = relationship("EmployeeBenefit", foreign_keys=lambda: [SalaryLineItem.source_benefit_id], lazy="raise")
   source_expense_claim: Mapped[ExpenseClaim | None] = relationship(
     "ExpenseClaim", foreign_keys=lambda: [SalaryLineItem.source_expense_claim_id, SalaryLineItem.company_id], viewonly=True, lazy="raise"
+  )
+  source_premium_rule: Mapped[ShiftPremiumRule | None] = relationship(
+    "ShiftPremiumRule", foreign_keys=lambda: [SalaryLineItem.source_premium_rule_id], lazy="raise"
   )
   source_recurring_line: Mapped[EmployeeRecurringLine | None] = relationship(
     "EmployeeRecurringLine", foreign_keys=lambda: [SalaryLineItem.source_recurring_line_id], lazy="raise"
@@ -593,6 +644,18 @@ class SalaryPaymentFile(CompanyScoped, Model):
   employee_count: Mapped[int] = mapped_column(Integer, nullable=False)
   total_amount: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
   generated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  version: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="Payment file version the archived file carries (salary_runs.payment_file_version when it was generated).",
+  )
+  previous_not_approved_confirmed: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="The person generating a new version confirmed that the earlier file was not approved at the bank. True on the row that raised the version.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalaryPaymentFile.company_id], lazy="raise")
   salary_run: Mapped[SalaryRun] = relationship("SalaryRun", foreign_keys=lambda: [SalaryPaymentFile.salary_run_id], lazy="raise")
@@ -719,6 +782,7 @@ class SalaryPayslipLink(CompanyScoped, Model):
 class SalaryRun(CompanyScoped, Model):
   __tablename__ = "salary_runs"
   __table_args__ = (
+    UniqueConstraint("id", "company_id", name=conv("salary_runs_id_company_id_key")),
     Index("idx_salary_runs_company", "company_id"),
     Index("idx_salary_runs_period", "company_id", "period_year", "period_month"),
     Index("idx_salary_runs_period_unique", "company_id", "period_year", "period_month", unique=True, postgresql_where=text("status <> 'corrected'::text")),
@@ -786,6 +850,12 @@ class SalaryRun(CompanyScoped, Model):
     Boolean,
     nullable=True,
     comment="Whether the employee copy of this run prints Beräkningsunderlag, fixed at first issue. NULL = not yet issued. Never true while payslip_show_employer_cost is false.",
+  )
+  payment_file_version: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="Version of the run's pain.001 payment file (its MsgId and EndToEndIds). Raised by one only by archiving a salary_payment_files row whose confirmation says the earlier file was not approved at the bank (crm#1219).",
   )
 
   approved_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [SalaryRun.approved_by], lazy="raise")
@@ -874,6 +944,23 @@ class SalaryRunEmployee(CompanyScoped, Model):
   avgifter_amount_override: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
   avgifter_basis_override: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
   override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+  vacation_paid_days_per_day_off: Mapped[Decimal | None] = mapped_column(
+    Numeric,
+    nullable=True,
+    comment="Paid semesterdagar each day off on this payslip's vacation lines used (Semesterlagen 12 a §): 25/20 = 1.25 for a 4-day week, 1 for five days or more. NULL (rows calculated before 2026-10-12) reads as 1.",
+  )
+  extra_tax_withheld: Mapped[Decimal] = mapped_column(
+    Numeric,
+    nullable=False,
+    server_default=text("0"),
+    comment="The part of tax_withheld that is the employee's requested förhöjt skatteavdrag (SFL 11 kap. 22 §), frozen at calculation. tax_withheld already includes it. 0 when none was requested or it did not apply.",
+  )
+  personnel_category: Mapped[SalaryRunEmployeePersonnelCategory] = mapped_column(
+    TextEnum(SalaryRunEmployeePersonnelCategory),
+    nullable=False,
+    server_default=text("'tjansteman'::text"),
+    comment="The employee's personnel_category as the run was booked with, stamped by the booking before it posts. Unbooked runs read the live employee value.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalaryRunEmployee.company_id], lazy="raise")
   employee: Mapped[Employee] = relationship("Employee", foreign_keys=lambda: [SalaryRunEmployee.employee_id], lazy="raise")
@@ -886,8 +973,11 @@ class SalaryRunEmployee(CompanyScoped, Model):
 class SalaryWorkedDay(CompanyScoped, Model):
   __tablename__ = "salary_worked_days"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["carried_to_run_id", "company_id"], ["salary_runs.id", "salary_runs.company_id"], name=conv("salary_worked_days_carried_to_run_fkey")
+    ),
+    Index("idx_salary_worked_days_carried_to_run", "carried_to_run_id", postgresql_where=text("carried_to_run_id IS NOT NULL")),
     Index("idx_salary_worked_days_company_date", "company_id", "work_date"),
-    Index("idx_salary_worked_days_employee_date", "employee_id", "work_date"),
     Index("idx_salary_worked_days_run", "salary_run_employee_id", postgresql_where=text("salary_run_employee_id IS NOT NULL")),
     Index("idx_salary_worked_days_unique", "employee_id", "work_date", unique=True),
   )
@@ -909,7 +999,15 @@ class SalaryWorkedDay(CompanyScoped, Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   start_time: Mapped[time | None] = mapped_column(Time, nullable=True)
   end_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+  carried_to_run_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    nullable=True,
+    comment="The later salary run that pays these hours because the run whose avvikelseperiod holds the date was already paid or declared. NULL: the run whose window holds the date reads it.",
+  )
 
+  carried_to_run: Mapped[SalaryRun | None] = relationship(
+    "SalaryRun", foreign_keys=lambda: [SalaryWorkedDay.carried_to_run_id, SalaryWorkedDay.company_id], viewonly=True, lazy="raise"
+  )
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalaryWorkedDay.company_id], lazy="raise")
   employee: Mapped[Employee] = relationship("Employee", foreign_keys=lambda: [SalaryWorkedDay.employee_id], lazy="raise")
   salary_run_employee: Mapped[SalaryRunEmployee | None] = relationship(
@@ -917,23 +1015,35 @@ class SalaryWorkedDay(CompanyScoped, Model):
   )
 
 
-class TaxTableRate(Model):
-  __tablename__ = "tax_table_rates"
+class VacationLiabilityRemeasurement(CompanyScoped, Model):
+  __tablename__ = "vacation_liability_remeasurements"
   __table_args__ = (
-    UniqueConstraint(
-      "table_year", "table_number", "column_number", "income_from", name=conv("tax_table_rates_table_year_table_number_column_number_incom_key")
-    ),
-    Index("idx_tax_table_rates_lookup", "table_year", "table_number", "column_number", "income_from"),
+    UniqueConstraint("salary_run_id", name=conv("vacation_liability_remeasurements_run_unique")),
+    Index("idx_vacation_liability_remeasurements_company_date", "company_id", "as_of_date"),
+    Index("idx_vacation_liability_remeasurements_journal_entry", "journal_entry_id"),
   )
 
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
-  table_year: Mapped[int] = mapped_column(Integer, nullable=False)
-  table_number: Mapped[int] = mapped_column(Integer, nullable=False)
-  column_number: Mapped[int] = mapped_column(Integer, nullable=False)
-  income_from: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
-  income_to: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
-  tax_amount: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("vacation_liability_remeasurements_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+  kind: Mapped[VacationLiabilityRemeasurementKind] = mapped_column(TextEnum(VacationLiabilityRemeasurementKind), nullable=False)
+  salary_run_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("salary_runs.id", name=conv("vacation_liability_remeasurements_salary_run_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("vacation_liability_remeasurements_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  report: Mapped[Any] = mapped_column(JSONB, nullable=False)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [VacationLiabilityRemeasurement.company_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry | None] = relationship(
+    "JournalEntry", foreign_keys=lambda: [VacationLiabilityRemeasurement.journal_entry_id], lazy="raise"
+  )
+  salary_run: Mapped[SalaryRun | None] = relationship("SalaryRun", foreign_keys=lambda: [VacationLiabilityRemeasurement.salary_run_id], lazy="raise")
 
 
 class VacationYearClosure(CompanyScoped, Model):

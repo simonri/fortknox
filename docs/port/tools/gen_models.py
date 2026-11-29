@@ -267,7 +267,12 @@ def load(db: str, modules: dict[str, str], wanted: set[str]) -> dict[str, Table]
     if kind == "p":
       table.pk_name, table.pk = name, list(cols)
     elif kind == "f":
-      table.fks.append(ForeignKey(name, list(cols), ref, list(ref_cols), ON_ACTION[deltype], ON_ACTION[updtype], deferrable, deferred))
+      ondelete = ON_ACTION[deltype]
+      # ON DELETE SET NULL (col): only some of a composite key's columns are cleared.
+      partial = re.search(r"ON DELETE (SET NULL|SET DEFAULT) (\([^)]*\))", definition)
+      if partial:
+        ondelete = f"{partial.group(1)} {partial.group(2)}"
+      table.fks.append(ForeignKey(name, list(cols), ref, list(ref_cols), ondelete, ON_ACTION[updtype], deferrable, deferred))
     elif kind == "u":
       table.uniques.append((name, list(cols), "NULLS NOT DISTINCT" in definition, deferrable))
     elif kind == "c":
@@ -362,6 +367,11 @@ def render_index(definition: str, imp: Imports) -> str:
   if rest.startswith("NULLS NOT DISTINCT"):
     nulls_not_distinct = True
     rest = rest[len("NULLS NOT DISTINCT") :].strip()
+  storage: dict[str, str] = {}
+  if rest.startswith("WITH ("):
+    end = matching_paren(rest, len("WITH "))
+    storage = dict(p.strip().split("=", 1) for p in rest[len("WITH (") : end].split(","))
+    rest = rest[end + 1 :].strip()
   if rest.startswith("WHERE "):
     where = rest[len("WHERE ") :]
     if where.startswith("(") and matching_paren(where, 0) == len(where) - 1:
@@ -391,6 +401,8 @@ def render_index(definition: str, imp: Imports) -> str:
     args.append(f"postgresql_include={py(include)}")
   if nulls_not_distinct:
     args.append("postgresql_nulls_not_distinct=True")
+  if storage:
+    args.append(f"postgresql_with={py(storage)}")
   if where:
     imp.add("sqlalchemy", "text")
     args.append(f"postgresql_where=text({py(where)})")
@@ -766,10 +778,13 @@ def main() -> None:
   parser.add_argument("--modules", default="")
   args = parser.parse_args()
 
+  # Tables an Accounted re-pin dropped have no model (a platform.schema chunk drops them).
+  with (MANIFEST.parent / "delta.csv").open() as f:
+    removed = {r["key"].removeprefix("table:") for r in csv.DictReader(f) if r["key"].startswith("table:") and r["change"] == "removed"}
   modules: dict[str, str] = {}
   with MANIFEST.open() as f:
     for row in csv.DictReader(f):
-      if row["type"] == "table":
+      if row["type"] == "table" and row["name"] not in removed:
         modules[row["name"]] = row["module"]
   requested = {m for m in args.modules.split(",") if m}
   existing = {p.stem for p in MODELS.glob("*.py")} & set(modules.values())

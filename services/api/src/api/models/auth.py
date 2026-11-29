@@ -21,7 +21,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.agent import AgentIdentity
-  from api.models.platform import ChatMessage
+  from api.models.platform import ChatMessage, ServiceAccount
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -128,6 +128,7 @@ class ApiKey(CompanyScoped, Model):
   )
   service_account_id: Mapped[UUID | None] = mapped_column(
     Uuid,
+    ForeignKey("service_accounts.id", name=conv("api_keys_service_account_id_fkey"), ondelete="CASCADE"),
     nullable=True,
     comment="The service account this key belongs to, or NULL for a person's key. Set when the key is minted (create_service_account_key) and never changed. user_id is then the account's sponsor and company_id the account's company.",
   )
@@ -140,6 +141,7 @@ class ApiKey(CompanyScoped, Model):
 
   agent_identity: Mapped[AgentIdentity | None] = relationship("AgentIdentity", foreign_keys=lambda: [ApiKey.agent_identity_id], lazy="raise")
   company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [ApiKey.company_id], lazy="raise")
+  service_account: Mapped[ServiceAccount | None] = relationship("ServiceAccount", foreign_keys=lambda: [ApiKey.service_account_id], lazy="raise")
   sod_acknowledged_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ApiKey.sod_acknowledged_by], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [ApiKey.user_id], lazy="raise")
 
@@ -318,6 +320,12 @@ class UserPreference(Model):
   )
   hide_assistant_fab: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
   auto_logout: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  analytics_consent: Mapped[bool | None] = mapped_column(
+    Boolean,
+    nullable=True,
+    comment="Product analytics in the browser (PostHog analytics, masked replay, surveys): NULL not asked, true granted, false declined.",
+  )
+  analytics_consent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, comment="When analytics_consent was last set.")
 
   active_company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [UserPreference.active_company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [UserPreference.user_id], lazy="raise")

@@ -31,6 +31,7 @@ from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
 from api.tests.fixtures.pg import insert_user
 from api.tests.platform.mail_fakes import accounted_branding, make_brand  # noqa: F401 - the fixture
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -250,6 +251,7 @@ class TestAcceptTeamInvite:
     assert response.status_code == 200
     assert await active_company(session, user.id) == own_firma
 
+  @behind_pin("files", "src/app/api/team/accept/__tests__/route.test.ts", "team_invitations_role_check refuses an owner invitation at the pin")
   async def test_never_mints_a_team_owner_from_an_invitation_row(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     _, team_id, _ = await self.byra(session, role="owner")
     response = await client.post("/team/accept", json={"token": "abc"})

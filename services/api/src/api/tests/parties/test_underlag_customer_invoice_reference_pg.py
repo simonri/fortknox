@@ -22,11 +22,19 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping.verifikat_without_documents import verifikat_without_documents
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_bank_journal_entry, insert_posted_journal_entry, insert_transaction, seed_company
+from api.tests.port_manifest import behind_pin
 from api.transactions import service as transactions_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [
+  pytest.mark.asyncio,
+  behind_pin(
+    "files",
+    "tests/pg/underlag-customer-invoice-reference.pg.test.ts",
+    "invoices_draft_has_no_verifikat refuses a draft with a verifikat: the world seeds one",
+  ),
+]
 
 LINES = (Line("1930", debit_amount=10000), Line("3308", credit_amount=10000))
 

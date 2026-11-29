@@ -32,6 +32,11 @@ class McpTaskStatus(StrEnum):
   CANCELLED = "cancelled"
 
 
+class OauthPartnerClientMatch(StrEnum):
+  EXACT = "exact"
+  PREFIX = "prefix"
+
+
 class BankConnectInvite(CompanyScoped, Model):
   """Signatory links for a bank consent through Open Payments: the firmatecknare opens /koppla/<token> without a login. Token hashed at rest, 7 days, consumed on account selection."""
 
@@ -140,3 +145,26 @@ class OAuthFlow(CompanyScoped, Model):
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [OAuthFlow.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [OAuthFlow.user_id], lazy="raise")
+
+
+class OauthPartnerClient(Model):
+  """Partner OAuth clients for the MCP OAuth endpoints: a verified client name per callback host and path (exact or hardened prefix). Service role only; revoke with revoked_at, never delete."""
+
+  __tablename__ = "oauth_partner_clients"
+  __table_args__ = (
+    Index("idx_oauth_partner_clients_slug", "slug", text("created_at DESC")),
+    Index("uq_oauth_partner_clients_active_callback", "host", "path", unique=True, postgresql_where=text("revoked_at IS NULL")),
+    {
+      'comment': "Partner OAuth clients for the MCP OAuth endpoints: a verified client name per callback host and path (exact or hardened prefix). Service role only; revoke with revoked_at, never delete."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  slug: Mapped[str] = mapped_column(Text, nullable=False)
+  name: Mapped[str] = mapped_column(Text, nullable=False)
+  host: Mapped[str] = mapped_column(Text, nullable=False)
+  path: Mapped[str] = mapped_column(Text, nullable=False)
+  match: Mapped[OauthPartnerClientMatch] = mapped_column(TextEnum(OauthPartnerClientMatch), nullable=False, server_default=text("'exact'::text"))
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)

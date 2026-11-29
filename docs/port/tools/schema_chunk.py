@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The table DDL of one platform.schema chunk (docs/port/EXECUTOR.md "Schema chunks"), as a migration statement file.
 
-  schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--seed <table>:<key>,...]
+  schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--late-functions <name>,...] [--seed <table>:<key>,...]
 
 Reads the chunk's `table:` rows from docs/port/manifest/delta.csv and brings each table from what Fortknox's earlier
 revisions created (the statement files under services/api/migrations/baseline/) to its definition in
@@ -12,7 +12,11 @@ public.users, auth.uid() is app.current_user_id(); policies and RLS left out):
   - removed: DROP TABLE;
   - modified: ALTER TABLE for each column, CHECK, constraint, index and comment that differs.
 
-Triggers, functions and seed rows are not table rows and are left to their own rows. A foreign key whose target
+Functions named with --functions (helpers a default, CHECK or index calls) are created before the tables, those
+named with --late-functions (the chunk's own kept function rows, which may read its new tables) after them; each
+also gets its live entity file under services/api/src/api/models/sql/functions/. Triggers and seed rows are left
+to their own rows, except the triggers named with --triggers (a later chunk's rows a table of this chunk cannot work
+without), created last and added to services/api/src/api/models/sql/triggers/<table>.sql. A foreign key whose target
 table does not exist yet at this revision (it is created by a later schema chunk) is left out and printed, so the
 chunk that creates the target can add it. Writes services/api/migrations/baseline/<revision>.sql.
 """
@@ -243,11 +247,49 @@ def seed(revision: str, tables: list[str]) -> None:
   print(f"wrote {path.relative_to(build_baseline.REPO)}: {len(out)} tables")
 
 
+def function_statements(dump: list[dict], names: list[str]) -> list[str]:
+  """The functions (rewritten) and their comments as statements, and each one's live alembic_utils entity file."""
+  out, bodies = [], defaultdict(list)
+  for b in dump:
+    if b["type"] == "FUNCTION" and b["name"].split("(")[0] in names:
+      sql = rewrite(b["sql"], b["name"])
+      out.append(statement("function", b["name"].split("(")[0], sql))
+      bodies[b["name"].split("(")[0]].append(sql.strip())
+  for b in dump:
+    if b["type"] == "COMMENT" and b["name"].startswith("FUNCTION ") and b["name"].split(" ", 1)[1].split("(")[0] in names:
+      out.append(statement("sql", b["name"].replace(" ", "_"), b["sql"]))
+  for name in names:
+    if name not in bodies:
+      raise SystemExit(f"no function {name} in the head dump")
+    (build_baseline.LIVE_DIR / "functions" / f"public.{name}.sql").write_text("\n\n".join(bodies[name]) + "\n")
+  return out
+
+
+def trigger_statements(dump: list[dict], names: list[str]) -> list[str]:
+  """The triggers as statements, each also added to its table's live alembic_utils entity file (kept in name order)."""
+  out = []
+  for name in names:
+    table, trigger = name.split(".", 1)
+    sql = next((b["sql"] for b in dump if b["type"] == "TRIGGER" and b["name"] == f"{table} {trigger}"), None)
+    if sql is None:
+      raise SystemExit(f"no trigger {name} in the head dump")
+    sql = rewrite(sql, trigger).strip()
+    out.append(statement("trigger", trigger, sql))
+    path = build_baseline.LIVE_DIR / "triggers" / f"{table}.sql"
+    existing = [s.strip() for s in path.read_text().strip().split("\n\n")] if path.exists() else []
+    if sql not in existing:
+      existing.append(sql)
+    path.write_text("\n\n".join(sorted(existing, key=lambda s: s.split()[2])) + "\n")
+  return out
+
+
 def main() -> None:
   parser = argparse.ArgumentParser()
   parser.add_argument("chunk")
   parser.add_argument("revision")
   parser.add_argument("--functions", default="", help="SQL functions the tables' defaults or CHECKs call, created first")
+  parser.add_argument("--late-functions", default="", help="SQL functions kept by the chunk's own rows, created after the tables they read")
+  parser.add_argument("--triggers", default="", help="<table>.<trigger>,... a later chunk's triggers the chunk's tables need, created last")
   parser.add_argument("--seed", default="", help="<table>:<key>,... whose reference rows the chunk upserts")
   args = parser.parse_args()
   if args.seed:
@@ -353,16 +395,15 @@ def main() -> None:
     "-- docs/port/tools/schema_chunk.py. Each statement follows a '-- fortknox: <kind> <name>' line.",
     "",
   ]
-  functions = [f for f in args.functions.split(",") if f]
-  for b in parse_dump(build_baseline.SCHEMA_SQL.read_text()):
-    if b["type"] == "FUNCTION" and b["name"].split("(")[0] in functions:
-      lines.append(statement("function", b["name"].split("(")[0], rewrite(b["sql"], b["name"])))
-  for b in parse_dump(build_baseline.SCHEMA_SQL.read_text()):
-    if b["type"] == "COMMENT" and b["name"].startswith("FUNCTION ") and b["name"].split(" ", 1)[1].split("(")[0] in functions:
-      lines.append(statement("sql", b["name"].replace(" ", "_"), b["sql"]))
+  dump = parse_dump(build_baseline.SCHEMA_SQL.read_text())
+  early = [f for f in args.functions.split(",") if f]
+  late = [f for f in args.late_functions.split(",") if f]
+  lines += function_statements(dump, early)
   for phase in ("predrop", "drop", "table", "columns", "constraint", "fk", "comment"):
     for name, sql in phases[phase]:
       lines.append(statement("sql", name.replace(" ", "."), sql))
+  lines += function_statements(dump, late)
+  lines += trigger_statements(dump, [t for t in args.triggers.split(",") if t])
   out_path.write_text("\n".join(lines))
   print(f"wrote {out_path.relative_to(build_baseline.REPO)}: {sum(len(v) for v in phases.values())} statements")
   for d in deferred:

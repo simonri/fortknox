@@ -12,7 +12,22 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  Boolean,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  Numeric,
+  SmallInteger,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -75,6 +90,18 @@ class InvoiceInboxItemKindHint(StrEnum):
   RECEIPT = "receipt"
 
 
+class InvoiceInboxItemBankMatchBasis(StrEnum):
+  RULE_OCR_REFERENCE = "rule_ocr_reference"
+  RULE_COUNTERPARTY = "rule_counterparty"
+  RULE_AMOUNT_DATE = "rule_amount_date"
+
+
+class InvoiceInboxItemBankMatchEvidenceLevel(StrEnum):
+  EXAKT = "exakt"
+  STARK = "stark"
+  TROLIG = "trolig"
+
+
 class MileageTripVehicleType(StrEnum):
   OWN_CAR = "own_car"
   COMPANY_CAR_FOSSIL = "company_car_fossil"
@@ -101,6 +128,46 @@ class SupplierInvoiceStatus(StrEnum):
   DISPUTED = "disputed"
   CREDITED = "credited"
   REVERSED = "reversed"
+
+
+class SupplierInvoiceReverseChargeKind(StrEnum):
+  EU_GOODS = "eu_goods"
+  EU_SERVICES = "eu_services"
+
+
+class SupplierInvoiceAttestBatchKind(StrEnum):
+  REQUEST = "request"
+  REMINDER = "reminder"
+
+
+class SupplierInvoiceAttestationDecision(StrEnum):
+  APPROVED = "approved"
+  REJECTED = "rejected"
+
+
+class SupplierInvoiceAttestationSource(StrEnum):
+  APP = "app"
+  EMAIL_LINK = "email_link"
+  API = "api"
+  MCP = "mcp"
+
+
+class SupplierInvoiceAttestationStage(StrEnum):
+  PRE = "pre"
+  FINAL = "final"
+
+
+class SupplierInvoicePaymentLinkBasis(StrEnum):
+  USER_CONFIRMED = "user_confirmed"
+  USER_CREATED = "user_created"
+  RULE_OCR_REFERENCE = "rule_ocr_reference"
+  RULE_AMOUNT_DATE = "rule_amount_date"
+  RULE_COUNTERPARTY = "rule_counterparty"
+  AGENT_PROPOSED_USER_APPROVED = "agent_proposed_user_approved"
+  AGENT_AUTONOMOUS_WITHIN_GRANT = "agent_autonomous_within_grant"
+  CLIENT_ASSERTED = "client_asserted"
+  IMPORT_CARRIED_OVER = "import_carried_over"
+  SYSTEM_DERIVED = "system_derived"
 
 
 class SupplierPaymentBatchFormat(StrEnum):
@@ -255,13 +322,13 @@ class InvoiceInboxItem(CompanyScoped, Model):
   __tablename__ = "invoice_inbox_items"
   __table_args__ = (
     Index("idx_inbox_items_company_status_created", "company_id", "status", "created_at"),
-    Index("idx_inbox_items_correlation_id", "correlation_id", postgresql_where=text("correlation_id IS NOT NULL")),
     Index("idx_inbox_items_created_journal_entry", "company_id", "created_journal_entry_id", postgresql_where=text("created_journal_entry_id IS NOT NULL")),
     Index("idx_inbox_items_created_supplier_invoice", "created_supplier_invoice_id", postgresql_where=text("created_supplier_invoice_id IS NOT NULL")),
     Index("idx_inbox_items_document_id", "document_id"),
     Index("idx_inbox_items_journal_entry_id", "created_journal_entry_id", postgresql_where=text("created_journal_entry_id IS NOT NULL")),
     Index("idx_inbox_items_matched_supplier", "matched_supplier_id", postgresql_where=text("matched_supplier_id IS NOT NULL")),
     Index("idx_inbox_items_matched_transaction", "company_id", "matched_transaction_id", postgresql_where=text("matched_transaction_id IS NOT NULL")),
+    Index("idx_invoice_inbox_items_bank_match_transaction", "bank_match_transaction_id", postgresql_where=text("bank_match_transaction_id IS NOT NULL")),
     Index("idx_invoice_inbox_items_company_created", "company_id", text("created_at DESC")),
     Index(
       "idx_invoice_inbox_items_company_resend_email_attachment",
@@ -272,7 +339,6 @@ class InvoiceInboxItem(CompanyScoped, Model):
       postgresql_where=text("resend_email_id IS NOT NULL"),
     ),
     Index("idx_invoice_inbox_items_routed", "company_id", text("routed_to_arkiv_at DESC"), postgresql_where=text("routed_to_arkiv_at IS NOT NULL")),
-    Index("idx_invoice_inbox_items_user_created", "user_id", text("created_at DESC")),
     Index("idx_invoice_inbox_items_user_id", "user_id"),
     Index("idx_invoice_inbox_items_user_status", "user_id", "status"),
     Index(
@@ -342,7 +408,32 @@ class InvoiceInboxItem(CompanyScoped, Model):
     comment="Set when Arkiv classified the document as something that is not booked from the queue (an agreement, a registration, a decision, minutes). The row leaves the queue and the inbox shows where it went. Cleared if a person retypes it as a receipt or invoice.",
   )
   routed_doc_type: Mapped[str | None] = mapped_column(Text, nullable=True, comment="The Arkiv document type the item was routed as.")
+  bank_match_transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("transactions.id", name=conv("invoice_inbox_items_bank_match_transaction_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="Match on arrival: the bank row that looks like this item's payment. A proposal a person confirms, never a link (matched_transaction_id is the link) and never a booking.",
+  )
+  bank_match_basis: Mapped[InvoiceInboxItemBankMatchBasis | None] = mapped_column(
+    TextEnum(InvoiceInboxItemBankMatchBasis),
+    nullable=True,
+    comment="What paired the proposal: rule_ocr_reference, rule_counterparty or rule_amount_date (the link-basis vocabulary).",
+  )
+  bank_match_evidence_level: Mapped[InvoiceInboxItemBankMatchEvidenceLevel | None] = mapped_column(
+    TextEnum(InvoiceInboxItemBankMatchEvidenceLevel),
+    nullable=True,
+    comment="exakt (OCR and amount), stark (amount and payee giro), trolig (amount, date window and name). Never a score.",
+  )
+  bank_match_checked_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True), nullable=True, comment="When match on arrival last wrote its answer for this item; NULL when it never looked."
+  )
+  bank_match_source_key: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Fingerprint of the reading the proposal was computed from; readers drop a proposal whose item no longer reads the same."
+  )
 
+  bank_match_transaction: Mapped[Transaction | None] = relationship(
+    "Transaction", foreign_keys=lambda: [InvoiceInboxItem.bank_match_transaction_id], lazy="raise"
+  )
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceInboxItem.company_id], lazy="raise")
   created_journal_entry: Mapped[JournalEntry | None] = relationship(
     "JournalEntry", foreign_keys=lambda: [InvoiceInboxItem.created_journal_entry_id], lazy="raise"
@@ -405,7 +496,15 @@ class SupplierInvoice(CompanyScoped, Model):
   __tablename__ = "supplier_invoices"
   __table_args__ = (
     Index("idx_supplier_invoices_company_arrival_number", "company_id", "arrival_number", unique=True),
+    Index("idx_supplier_invoices_company_fortnox_number", "company_id", "fortnox_number", unique=True),
     Index("idx_supplier_invoices_company_id", "company_id"),
+    Index(
+      "idx_supplier_invoices_company_self_billing_number",
+      "company_id",
+      "self_billing_number",
+      unique=True,
+      postgresql_where=text("self_billing_number IS NOT NULL"),
+    ),
     Index(
       "idx_supplier_invoices_company_supplier_number",
       "company_id",
@@ -433,7 +532,11 @@ class SupplierInvoice(CompanyScoped, Model):
     Uuid, ForeignKey("suppliers.id", name=conv("supplier_invoices_supplier_id_fkey"), ondelete="RESTRICT"), nullable=False
   )
   arrival_number: Mapped[int] = mapped_column(Integer, nullable=False)
-  supplier_invoice_number: Mapped[str] = mapped_column(Text, nullable=False)
+  supplier_invoice_number: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The supplier's own invoice number as printed on its invoice; NULL when the document carries none, never a stand-in. Unique per company and supplier among live invoices (idx_supplier_invoices_company_supplier_number).",
+  )
   invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
   due_date: Mapped[date] = mapped_column(Date, nullable=False)
   received_date: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
@@ -492,14 +595,62 @@ class SupplierInvoice(CompanyScoped, Model):
   approved_at: Mapped[datetime | None] = mapped_column(
     TIMESTAMP(timezone=True),
     nullable=True,
-    comment="When the invoice was attested (godkänd). Written by the approve paths; the overdue un-flip reads it to choose between 'registered' and 'approved'. Workflow marker, not räkenskapsinformation: values on rows updated before 2026-07-27 were backfilled from updated_at (no approval log existed) and are therefore derived, not observed attestation moments. Do not use it as an audit fact for those rows; audit_log holds the actual transitions.",
+    comment="The attest marker: when the invoice was attested (with an attest policy, when the policy was satisfied). Set by the attest service only (guard_supplier_invoice_attest_marker); payments read it.",
   )
   bank_entered_at: Mapped[datetime | None] = mapped_column(
     TIMESTAMP(timezone=True),
     nullable=True,
     comment="Set when the user marks the payment as entered at the bank by hand (#2220). Cleared by clear_supplier_invoice_bank_entered() when a payment lands. Display-only: books nothing.",
   )
+  payee_bankgiro: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Bankgiro as stated on the invoice document (inbox extraction, Peppol PaymentMeans or typed). The supplier master (suppliers.bankgiro) holds the known default; a payment compares the two.",
+  )
+  payee_plusgiro: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Plusgiro as stated on the invoice document. See payee_bankgiro.")
+  payee_iban: Mapped[str | None] = mapped_column(Text, nullable=True, comment="IBAN as stated on the invoice document. See payee_bankgiro.")
+  payee_bic: Mapped[str | None] = mapped_column(Text, nullable=True, comment="BIC as stated on the invoice document. See payee_bankgiro.")
+  payee_clearing: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Clearing number as stated on the invoice document. See payee_bankgiro.")
+  payee_account: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Bank account number as stated on the invoice document. See payee_bankgiro.")
+  fortnox_number: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Fortnox's own number for the invoice (löpnummer, GivenNumber) when it was imported from Fortnox. Vouchers imported from Fortnox cite it; the import recognises the invoice by it. NULL for every other invoice.",
+  )
+  approved_by: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("supplier_invoices_approved_by_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="Who gave the attest that set approved_at (with an attest policy in mode all: the last required approval). NULL on rows attested before 2026-10-14; supplier_invoice_attestations holds every decision.",
+  )
+  reverse_charge_kind: Mapped[SupplierInvoiceReverseChargeKind | None] = mapped_column(TextEnum(SupplierInvoiceReverseChargeKind), nullable=True)
+  is_self_billed: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="A self-billing invoice we issued in the supplier's name (självfakturering, ML 2023:200 17 kap 15 §). Its number is ours (self_billing_number), its document is made by the app.",
+  )
+  self_billing_number: Mapped[int | None] = mapped_column(
+    Integer,
+    nullable=True,
+    comment="Position in the company's self-billing series, assigned by assign_self_billing_number() on insert. supplier_invoice_number carries the formatted number.",
+  )
+  self_billing_agreement_ref: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="The self-billing agreement the invoice was issued under (ML 2023:200 17 kap 15 § p.1), printed on the document."
+  )
+  self_billing_snapshot: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="The parties (seller = the supplier, buyer = the company), payee, agreement and acceptance text frozen when the invoice was issued; the document renders from it.",
+  )
+  auto_debit: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Paid by the supplier's own debit (autogiro, account debit): left out of to-pay lists and payments, settled when the debit is matched (crm#1463).",
+  )
 
+  approved_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [SupplierInvoice.approved_by], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoice.company_id], lazy="raise")
   credited_invoice: Mapped[SupplierInvoice | None] = relationship(
     "SupplierInvoice", remote_side=lambda: [SupplierInvoice.id], foreign_keys=lambda: [SupplierInvoice.credited_invoice_id], lazy="raise"
@@ -520,6 +671,185 @@ class SupplierInvoice(CompanyScoped, Model):
   payments: Mapped[list[SupplierInvoicePayment]] = relationship(
     "SupplierInvoicePayment", foreign_keys=lambda: [SupplierInvoicePayment.supplier_invoice_id], back_populates="supplier_invoice", lazy="raise"
   )
+
+
+class SupplierInvoiceAttestBatch(CompanyScoped, Model):
+  """The link in the batched attest mail: one per mail to an attester, listing the invoices waiting on them in one company. Valid 7 days, used until every listed invoice is answered. Token hashed at rest. Service role only."""
+
+  __tablename__ = "supplier_invoice_attest_batches"
+  __table_args__ = (
+    UniqueConstraint("token_hash", name=conv("supplier_invoice_attest_batches_token_hash_key")),
+    Index("supplier_invoice_attest_batches_company", "company_id", text("created_at DESC")),
+    Index("supplier_invoice_attest_batches_unsent", "created_at", postgresql_where=text("(mail_sent_at IS NULL) AND (consumed_at IS NULL)")),
+    {
+      'comment': "The link in the batched attest mail: one per mail to an attester, listing the invoices waiting on them in one company. Valid 7 days, used until every listed invoice is answered. Token hashed at rest. Service role only."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("supplier_invoice_attest_batches_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  attester_user_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("supplier_invoice_attest_batches_attester_user_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  kind: Mapped[SupplierInvoiceAttestBatchKind] = mapped_column(
+    TextEnum(SupplierInvoiceAttestBatchKind),
+    nullable=False,
+    comment="request: the first mail after the invoices were registered. reminder: the mail before the due date.",
+  )
+  invoice_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), nullable=False)
+  token_hash: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="sha256 of the clear token, which exists only in the URL (and the mail that carried it)."
+  )
+  expires_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("(now() + '7 days'::interval)"))
+  mail_sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  consumed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  send_attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
+  send_lease_until: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("'-infinity'::timestamp with time zone"))
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  attester_user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierInvoiceAttestBatch.attester_user_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoiceAttestBatch.company_id], lazy="raise")
+
+
+class SupplierInvoiceAttestLink(CompanyScoped, Model):
+  """The Godkänn / Neka link in the attest mail: one per attester per invoice, valid 7 days, consumed by the decision (or by a rejection that ends the round). Token hashed at rest. Service role only."""
+
+  __tablename__ = "supplier_invoice_attest_links"
+  __table_args__ = (
+    UniqueConstraint("token_hash", name=conv("supplier_invoice_attest_links_token_hash_key")),
+    Index("supplier_invoice_attest_links_company", "company_id", text("created_at DESC")),
+    Index("supplier_invoice_attest_links_one_open", "supplier_invoice_id", "attester_user_id", unique=True, postgresql_where=text("consumed_at IS NULL")),
+    {
+      'comment': "The Godkänn / Neka link in the attest mail: one per attester per invoice, valid 7 days, consumed by the decision (or by a rejection that ends the round). Token hashed at rest. Service role only."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("supplier_invoice_attest_links_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  supplier_invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("supplier_invoices.id", name=conv("supplier_invoice_attest_links_supplier_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  attester_user_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("supplier_invoice_attest_links_attester_user_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  token_hash: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="sha256 of the clear token, which exists only in the URL (and the mail that carried it)."
+  )
+  expires_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("(now() + '7 days'::interval)"))
+  mail_sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  consumed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  attester_user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierInvoiceAttestLink.attester_user_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoiceAttestLink.company_id], lazy="raise")
+  supplier_invoice: Mapped[SupplierInvoice] = relationship(
+    "SupplierInvoice", foreign_keys=lambda: [SupplierInvoiceAttestLink.supplier_invoice_id], lazy="raise"
+  )
+
+
+class SupplierInvoiceAttestMailState(CompanyScoped, Model):
+  """One row per supplier invoice in the batched attest mail flow: when it was queued, asked for, reminded about and told about, so each mail goes out once. Service role only."""
+
+  __tablename__ = "supplier_invoice_attest_mail_state"
+  __table_args__ = (
+    Index("supplier_invoice_attest_mail_state_company", "company_id"),
+    Index("supplier_invoice_attest_mail_state_queue", "queued_at", postgresql_where=text("asked_at IS NULL")),
+    {
+      'comment': "One row per supplier invoice in the batched attest mail flow: when it was queued, asked for, reminded about and told about, so each mail goes out once. Service role only."
+    },
+  )
+
+  supplier_invoice_id: Mapped[UUID] = mapped_column(
+    Uuid,
+    ForeignKey("supplier_invoices.id", name=conv("supplier_invoice_attest_mail_state_supplier_invoice_id_fkey"), ondelete="CASCADE"),
+    primary_key=True,
+    nullable=False,
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("supplier_invoice_attest_mail_state_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  queued_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  asked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reminded_early_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reminded_last_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  overdue_told_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  blocked_told_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoiceAttestMailState.company_id], lazy="raise")
+  supplier_invoice: Mapped[SupplierInvoice] = relationship(
+    "SupplierInvoice", foreign_keys=lambda: [SupplierInvoiceAttestMailState.supplier_invoice_id], lazy="raise"
+  )
+
+
+class SupplierInvoiceAttestation(CompanyScoped, Model):
+  """Every attest decision on a supplier invoice: who approved or rejected it, when, from where and with what comment. Append only, written by the server. A rejection starts a new round: approvals before it no longer count."""
+
+  __tablename__ = "supplier_invoice_attestations"
+  __table_args__ = (
+    Index("supplier_invoice_attestations_company", "company_id", text("decided_at DESC")),
+    Index("supplier_invoice_attestations_invoice", "supplier_invoice_id", "decided_at"),
+    {
+      'comment': "Every attest decision on a supplier invoice: who approved or rejected it, when, from where and with what comment. Append only, written by the server. A rejection starts a new round: approvals before it no longer count."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("supplier_invoice_attestations_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  supplier_invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("supplier_invoices.id", name=conv("supplier_invoice_attestations_supplier_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("supplier_invoice_attestations_user_id_fkey"), ondelete="RESTRICT"),
+    nullable=False,
+    comment="The attester. RESTRICT: the company keeps the record of who attested or rejected, so the account cannot be deleted from under it (accounts are erased as tombstones, never deleted).",
+  )
+  decision: Mapped[SupplierInvoiceAttestationDecision] = mapped_column(TextEnum(SupplierInvoiceAttestationDecision), nullable=False)
+  comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+  source: Mapped[SupplierInvoiceAttestationSource] = mapped_column(
+    TextEnum(SupplierInvoiceAttestationSource),
+    nullable=False,
+    server_default=text("'app'::text"),
+    comment="app (signed in), email_link (the mail's Godkänn / Neka link, no login), api (an API key) or mcp (an approved agent operation).",
+  )
+  decided_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  step: Mapped[int | None] = mapped_column(
+    SmallInteger,
+    nullable=True,
+    comment="The approval's place among the counted approvals of its round (1, 2, ...) when the attest policy governed the invoice; NULL for a rejection, an approval no policy asked for and rows before 2026-10-30.",
+  )
+  limit_sek: Mapped[Decimal | None] = mapped_column(
+    Numeric,
+    nullable=True,
+    comment="The limit in SEK that applied to the approval: the person's (company_attest_limits), through a key with levels on the lower of it and the key's unattended ceiling. NULL = no limit, or no policy.",
+  )
+  amount_sek: Mapped[Decimal | None] = mapped_column(
+    Numeric, nullable=True, comment="The invoice's total in SEK when the approval was given, as the rules judged it. NULL when a foreign invoice had no rate."
+  )
+  stage: Mapped[SupplierInvoiceAttestationStage | None] = mapped_column(
+    TextEnum(SupplierInvoiceAttestationStage),
+    nullable=True,
+    comment="The step an approval was given in: 'pre' (förattest) or 'final' (the attest the policy asks for). NULL for a rejection, and rows before this migration; NULL counts as final.",
+  )
+  on_behalf_of: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("supplier_invoice_attestations_on_behalf_of_fkey"), ondelete="RESTRICT"),
+    nullable=True,
+    comment="The attester a substitute (company_attest_substitutes) acted for: the decision counts as theirs, user_id is who made it. NULL = the person made it in their own name.",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoiceAttestation.company_id], lazy="raise")
+  on_behalf_of_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [SupplierInvoiceAttestation.on_behalf_of], lazy="raise")
+  supplier_invoice: Mapped[SupplierInvoice] = relationship(
+    "SupplierInvoice", foreign_keys=lambda: [SupplierInvoiceAttestation.supplier_invoice_id], lazy="raise"
+  )
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierInvoiceAttestation.user_id], lazy="raise")
 
 
 class SupplierInvoiceItem(Model):
@@ -570,6 +900,7 @@ class SupplierInvoiceItem(Model):
 class SupplierInvoicePayment(CompanyScoped, Model):
   __tablename__ = "supplier_invoice_payments"
   __table_args__ = (
+    Index("idx_supplier_invoice_payments_company_date", "company_id", "payment_date"),
     Index("idx_supplier_invoice_payments_invoice", "supplier_invoice_id"),
     Index("idx_supplier_invoice_payments_journal_entry_id", "journal_entry_id"),
     Index("idx_supplier_invoice_payments_tx_inv_unique", "transaction_id", "supplier_invoice_id", unique=True),
@@ -600,6 +931,16 @@ class SupplierInvoicePayment(CompanyScoped, Model):
     Numeric,
     nullable=True,
     comment="Effective payment-day SEK/foreign rate, derived from v_alloc_amount / v_inv_remaining. Distinct from exchange_rate (invoicing rate). Populated by match_batch_allocate for cross-currency rows; NULL for same-currency.",
+  )
+  link_basis: Mapped[SupplierInvoicePaymentLinkBasis | None] = mapped_column(
+    TextEnum(SupplierInvoicePaymentLinkBasis),
+    nullable=True,
+    comment="Why the payment is linked to the supplier invoice (and its transaction and verifikat): src/lib/links/link-basis.ts. NULL when not recorded.",
+  )
+  link_evidence: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="What the writer of the payment link saw: rule_id, reference, score, receipt_id, pending_operation_id, source_system. NULL when not recorded.",
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierInvoicePayment.company_id], lazy="raise")

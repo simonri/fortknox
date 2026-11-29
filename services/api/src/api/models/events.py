@@ -11,7 +11,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, BigInteger, Boolean, ForeignKey, Identity, Index, Integer, PrimaryKeyConstraint, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import ARRAY, TIMESTAMP, BigInteger, Boolean, ForeignKey, Identity, Index, Integer, PrimaryKeyConstraint, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -142,6 +142,7 @@ class Webhook(CompanyScoped, Model):
   verification_last_attempt_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   verification_last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
   verification_next_attempt_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, server_default=text("now()"))
+  event_types: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Webhook.company_id], lazy="raise")
   created_by_api_key: Mapped[ApiKey | None] = relationship("ApiKey", foreign_keys=lambda: [Webhook.created_by_api_key_id], lazy="raise")
@@ -157,6 +158,7 @@ class WebhookDelivery(CompanyScoped, Model):
     Index("idx_webhook_deliveries_due", "next_attempt_at", postgresql_where=text("status = ANY (ARRAY['pending'::text, 'failed'::text])")),
     Index("idx_webhook_deliveries_in_flight_updated", "updated_at", postgresql_where=text("status = 'in_flight'::text")),
     Index("idx_webhook_deliveries_webhook_created", "webhook_id", text("created_at DESC")),
+    Index("webhook_deliveries_webhook_outbox_key", "webhook_id", "outbox_id", unique=True),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
@@ -181,6 +183,11 @@ class WebhookDelivery(CompanyScoped, Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   delivered_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  outbox_id: Mapped[int | None] = mapped_column(
+    BigInteger,
+    nullable=True,
+    comment="event_outbox.id of the event when the fan-out ran from the event outbox (EVENT_DELIVERY_WEBHOOKS=outbox); NULL for a row written inline. Unique per webhook: a rerun of the same outbox delivery inserts nothing.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [WebhookDelivery.company_id], lazy="raise")
   webhook: Mapped[Webhook | None] = relationship("Webhook", foreign_keys=lambda: [WebhookDelivery.webhook_id], back_populates="deliveries", lazy="raise")

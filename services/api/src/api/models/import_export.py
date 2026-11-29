@@ -121,6 +121,16 @@ class SieImportJobKind(StrEnum):
   DUPLICATE_REPAIR = "duplicate_repair"
 
 
+class SieImportUndoActorType(StrEnum):
+  USER = "user"
+  API_KEY = "api_key"
+  MCP_OAUTH = "mcp_oauth"
+  CRON = "cron"
+  SYSTEM = "system"
+  AGENT_CHAT = "agent_chat"
+  SERVICE_ACCOUNT = "service_account"
+
+
 class SieImportChunkPhase(StrEnum):
   PREPARE = "prepare"
   VOUCHERS = "vouchers"
@@ -268,6 +278,7 @@ class MigrationJob(CompanyScoped, Model):
     Index(
       "migration_jobs_queue", "next_attempt_at", "updated_at", postgresql_where=text("state = ANY (ARRAY['queued'::text, 'running'::text, 'retry_wait'::text])")
     ),
+    Index("migration_jobs_review_accepted_by", "review_accepted_by", postgresql_where=text("review_accepted_by IS NOT NULL")),
     Index("migration_jobs_user", "user_id"),
   )
 
@@ -293,9 +304,27 @@ class MigrationJob(CompanyScoped, Model):
   error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  review_accepted_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When a member accepted the finished import with the records still in needs_attention (accept_provider_migration_job). Those records keep their state and are listed in the result.",
+  )
+  review_accepted_by: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("migration_jobs_review_accepted_by_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The member who accepted the finished import with records in needs_attention.",
+  )
+  refused_resources: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  claim_mark: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Where the job stood at its last claim (provider_migration_progress); a lapsed lease on a job still at its mark is counted as a failure by claim_provider_migration_job.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [MigrationJob.company_id], lazy="raise")
   consent: Mapped[ProviderConsent | None] = relationship("ProviderConsent", foreign_keys=lambda: [MigrationJob.consent_id], lazy="raise")
+  review_accepted_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [MigrationJob.review_accepted_by], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [MigrationJob.user_id], lazy="raise")
   chunks: Mapped[list[MigrationJobChunk]] = relationship(
     "MigrationJobChunk", foreign_keys=lambda: [MigrationJobChunk.job_id, MigrationJobChunk.company_id], back_populates="job", viewonly=True, lazy="raise"
@@ -538,9 +567,11 @@ class SieDuplicateRepairItem(CompanyScoped, Model):
 class SieImport(CompanyScoped, Model):
   __tablename__ = "sie_imports"
   __table_args__ = (
+    ForeignKeyConstraint(["base_import_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("sie_imports_base_import_fk")),
     UniqueConstraint("id", "company_id", name=conv("sie_imports_id_company_key")),
     Index("idx_sie_imports_opening_balance_entry", "opening_balance_entry_id", postgresql_where=text("opening_balance_entry_id IS NOT NULL")),
     Index("idx_sie_imports_user_status", "user_id", "status"),
+    Index("sie_imports_base_import_idx", "base_import_id", postgresql_where=text("base_import_id IS NOT NULL")),
     Index(
       "sie_imports_company_id_file_hash_active_idx",
       "company_id",
@@ -621,7 +652,33 @@ class SieImport(CompanyScoped, Model):
     nullable=True,
     comment="Receipt of the verifikat matcher run that follows a completed SIE import (issue #2835). NULL: not run. {state: running, started_at, attempt}: claimed. {state: done, ...SieSweepSummary}: finished. Written only by claim_sie_import_bank_sweep / record_sie_import_bank_sweep.",
   )
+  undo_actor_type: Mapped[SieImportUndoActorType | None] = mapped_column(
+    TextEnum(SieImportUndoActorType),
+    nullable=True,
+    comment="WHO asked for the undo of this import (user | api_key | mcp_oauth | cron | system | agent_chat | service_account); stamped on each storno the undo posts. NULL when the undo was requested before 20261016005200 or without an actor.",
+  )
+  undo_actor_label: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Human-readable credential label of the undo requester at request time (e.g. 'SIE undo: <API key name>'). Snapshot, not a foreign key.",
+  )
+  base_import_id: Mapped[UUID | None] = mapped_column(
+    Uuid, nullable=True, comment="The import this batch appends to (issue #108): its own vouchers only, undone alone. NULL for every import and replacement."
+  )
+  undone_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When the durable job reached job_state 'undone' (the undo of an import, or the end of a reviewed duplicate repair). Stamped by the stamp_sie_undone_at trigger only. NULL on a job that is not undone and on one undone before 20261109153200.",
+  )
+  claim_mark: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Progress and attempt of the job at its last claim (sie_job_progress || '@' || job_attempt); sweep_stalled_sie_import_jobs counts a run that left it unchanged as a stall.",
+  )
 
+  base_import: Mapped[SieImport | None] = relationship(
+    "SieImport", remote_side=lambda: [SieImport.id], foreign_keys=lambda: [SieImport.base_import_id, SieImport.company_id], viewonly=True, lazy="raise"
+  )
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SieImport.company_id], lazy="raise")
   execution_actor: Mapped[User | None] = relationship("User", foreign_keys=lambda: [SieImport.execution_actor_id], lazy="raise")
   fiscal_period: Mapped[FiscalPeriod | None] = relationship("FiscalPeriod", foreign_keys=lambda: [SieImport.fiscal_period_id], post_update=True, lazy="raise")
@@ -642,6 +699,7 @@ class SieImportChunk(CompanyScoped, Model):
   __table_args__ = (
     ForeignKeyConstraint(["import_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("sie_import_chunks_import_id_company_id_fkey")),
     UniqueConstraint("import_id", "phase", "chunk_no", name=conv("sie_import_chunks_import_id_phase_chunk_no_key")),
+    Index("idx_sie_import_chunks_user_id", "user_id"),
     Index("sie_chunks_company_idx", "company_id"),
   )
 

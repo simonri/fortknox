@@ -42,6 +42,7 @@ if TYPE_CHECKING:
   from api.models.assets import Asset
   from api.models.banking import Transaction
   from api.models.bookkeeping import FiscalPeriod, JournalEntry, JournalEntryLine
+  from api.models.invoicing import Invoice
   from api.models.parties import Party
   from api.models.platform import Activity, ExtractionSchema
   from api.models.purchasing import InvoiceInboxItem, SupplierInvoice
@@ -613,12 +614,63 @@ class Ink3UnderlagInput(CompanyScoped, Model):
   updated_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [Ink3UnderlagInput.updated_by], lazy="raise")
 
 
+class InvoiceAttachment(CompanyScoped, Model):
+  """Archived documents emailed with a customer invoice after its PDF. Fixed once the invoice is issued or emailed (crm#1269)."""
+
+  __tablename__ = "invoice_attachments"
+  __table_args__ = (
+    UniqueConstraint("invoice_id", "document_id", name=conv("invoice_attachments_invoice_document_key")),
+    Index("idx_invoice_attachments_company", "company_id"),
+    Index("idx_invoice_attachments_document", "document_id"),
+    {'comment': "Archived documents emailed with a customer invoice after its PDF. Fixed once the invoice is issued or emailed (crm#1269)."},
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("invoice_attachments_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("invoice_attachments_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  document_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_attachments_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceAttachment.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [InvoiceAttachment.document_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceAttachment.invoice_id], lazy="raise")
+
+
+class InvoiceUnderlag(CompanyScoped, Model):
+  """Archived documents a customer invoice rests on (e.g. the wholesaler invoices behind invoiced material). A reference only: the document keeps its own verifikat link, and nothing here is sent to the customer (accounted#42)."""
+
+  __tablename__ = "invoice_underlag"
+  __table_args__ = (
+    UniqueConstraint("invoice_id", "document_id", name=conv("invoice_underlag_invoice_document_key")),
+    Index("idx_invoice_underlag_company", "company_id"),
+    Index("idx_invoice_underlag_document", "document_id"),
+    {
+      'comment': "Archived documents a customer invoice rests on (e.g. the wholesaler invoices behind invoiced material). A reference only: the document keeps its own verifikat link, and nothing here is sent to the customer (accounted#42)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("invoice_underlag_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  invoice_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("invoices.id", name=conv("invoice_underlag_invoice_id_fkey"), ondelete="CASCADE"), nullable=False)
+  document_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_underlag_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceUnderlag.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [InvoiceUnderlag.document_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceUnderlag.invoice_id], lazy="raise")
+
+
 class KnowledgeDocument(Model):
   __tablename__ = "knowledge_documents"
-  __table_args__ = (
-    UniqueConstraint("content_hash", name=conv("knowledge_documents_content_hash_key")),
-    Index("idx_knowledge_documents_hash", "content_hash"),
-  )
+  __table_args__ = (UniqueConstraint("content_hash", name=conv("knowledge_documents_content_hash_key")),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
   source_file: Mapped[str] = mapped_column(Text, nullable=False)

@@ -38,6 +38,11 @@ class SkatteverketApiAuditLogOutcome(StrEnum):
   INTERNAL_ERROR = "internal_error"
 
 
+class SkatteverketApiAuditLogAuthMode(StrEnum):
+  USER = "user"
+  SYSTEM = "system"
+
+
 class SkatteverketCompanyConnectionEnvironment(StrEnum):
   TEST = "test"
   PRODUCTION = "production"
@@ -107,6 +112,7 @@ class SkatteverketApiAuditLog(CompanyScoped, Model):
     Index("idx_skv_audit_company_created", "company_id", text("created_at DESC")),
     Index("idx_skv_audit_endpoint", "endpoint"),
     Index("idx_skv_audit_user", "user_id"),
+    Index("idx_skv_audit_user_proof", "company_id", "ag_registered_id", postgresql_where=text("(auth_mode = 'user'::text) AND (outcome = 'ok'::text)")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -126,6 +132,11 @@ class SkatteverketApiAuditLog(CompanyScoped, Model):
   correlation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
   error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  auth_mode: Mapped[SkatteverketApiAuditLogAuthMode | None] = mapped_column(
+    TextEnum(SkatteverketApiAuditLogAuthMode),
+    nullable=True,
+    comment="Credentials the call ran on: user (a person's own BankID session) or system (Accounted's organisation certificate, as ombud). NULL: recorded before the column existed (2026-11-08).",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SkatteverketApiAuditLog.company_id], lazy="raise")
 

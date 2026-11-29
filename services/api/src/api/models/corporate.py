@@ -12,7 +12,24 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, BigInteger, Boolean, Date, ForeignKey, ForeignKeyConstraint, Index, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  BigInteger,
+  Boolean,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  LargeBinary,
+  Numeric,
+  SmallInteger,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -21,7 +38,10 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.bookkeeping import JournalEntry
+  from api.models.closing import AnnualReportVersion, ArsredovisningSignatureRequest
+  from api.models.documents import DocumentAttachment
   from api.models.parties import Party
+  from api.models.platform import PaymentOrderBatch, ShareClass
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -65,6 +85,92 @@ class DividendStatus(StrEnum):
   BOOKED = "booked"
   PAID = "paid"
   CANCELLED = "cancelled"
+
+
+class ShareRegisterEventKind(StrEnum):
+  BILDANDE = "bildande"
+  INGAENDE = "ingaende"
+  NYEMISSION = "nyemission"
+  FONDEMISSION = "fondemission"
+  OVERLATELSE = "overlatelse"
+  INDRAGNING = "indragning"
+  OMVANDLING = "omvandling"
+  SPLIT = "split"
+  SAMMANLAGGNING = "sammanlaggning"
+  AKTIEBREV = "aktiebrev"
+  PANT = "pant"
+  NYTTJANDERATT = "nyttjanderatt"
+  ANTECKNING = "anteckning"
+  RATTELSE = "rattelse"
+
+
+class ShareRegisterEventTransferReason(StrEnum):
+  KOP = "kop"
+  GAVA = "gava"
+  ARV = "arv"
+  TESTAMENTE = "testamente"
+  BODELNING = "bodelning"
+  BYTE = "byte"
+  APPORT = "apport"
+  ANNAT = "annat"
+
+
+class ShareRegisterEventAktiebrevAction(StrEnum):
+  ISSUED = "issued"
+  RETURNED = "returned"
+
+
+class ShareRegisterEventNoteStatus(StrEnum):
+  OPEN = "open"
+  CLOSED = "closed"
+
+
+class ShareRegisterEventCreatedVia(StrEnum):
+  APP = "app"
+  API = "api"
+  MCP = "mcp"
+
+
+class ShareholderContributionKind(StrEnum):
+  CONTRIBUTION = "contribution"
+  REPAYMENT = "repayment"
+
+
+class ShareholderContributionDecidedBy(StrEnum):
+  ARSSTAMMA = "arsstamma"
+  EXTRA_STAMMA = "extra_stamma"
+  STYRELSE = "styrelse"
+
+
+class ShareholderContributionStatus(StrEnum):
+  REGISTERED = "registered"
+  BOOKED = "booked"
+  CANCELLED = "cancelled"
+
+
+class SigningRequestCreatedVia(StrEnum):
+  APP = "app"
+  API = "api"
+  MCP = "mcp"
+
+
+class SigningRequestStatus(StrEnum):
+  OPEN = "open"
+  COMPLETED = "completed"
+  DECLINED = "declined"
+  CANCELLED = "cancelled"
+
+
+class SigningRequestSignerLockKind(StrEnum):
+  NONE = "none"
+  MEMBER = "member"
+  PERSONNUMMER = "personnummer"
+
+
+class SigningRequestSignerStatus(StrEnum):
+  PENDING = "pending"
+  SIGNED = "signed"
+  DECLINED = "declined"
 
 
 class BeneficialOwnerAssessment(CompanyScoped, Model):
@@ -210,3 +316,392 @@ class DividendDistribution(CompanyScoped, Model):
   party: Mapped[Party] = relationship(
     "Party", foreign_keys=lambda: [DividendDistribution.party_id, DividendDistribution.company_id], viewonly=True, lazy="raise"
   )
+
+
+class PaymentSigningLink(CompanyScoped, Model):
+  """Signing links for prepared bank payments: the firmatecknare opens /betala/<token> without a login and signs the basket with BankID. Token hashed at rest, 72 hours, consumed when the signing finalises. Written by the server only."""
+
+  __tablename__ = "payment_signing_links"
+  __table_args__ = (
+    UniqueConstraint("token_hash", name=conv("payment_signing_links_token_hash_key")),
+    Index("payment_signing_links_company", "company_id", text("created_at DESC")),
+    Index("payment_signing_links_open", "company_id", postgresql_where=text("(consumed_at IS NULL) AND (cancelled_at IS NULL)")),
+    {
+      'comment': "Signing links for prepared bank payments: the firmatecknare opens /betala/<token> without a login and signs the basket with BankID. Token hashed at rest, 72 hours, consumed when the signing finalises. Written by the server only."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("payment_signing_links_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_by: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("payment_signing_links_created_by_fkey"), ondelete="CASCADE"), nullable=False)
+  token_hash: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="sha256 of the clear token, which exists only in the URL (and the mail that carried it). Service-role read only."
+  )
+  recipient_email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  order_ids: Mapped[list[UUID]] = mapped_column(
+    ARRAY(Uuid), nullable=False, comment="The payment orders the link covers, all approved, from one account and in one currency when the link was made."
+  )
+  total_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  currency: Mapped[str] = mapped_column(Text, nullable=False)
+  expires_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("(now() + '72:00:00'::interval)"))
+  mail_sent_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True), nullable=True, comment="When the link was mailed to recipient_email; NULL when the link was only shown to the sender."
+  )
+  batch_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("payment_order_batches.id", name=conv("payment_signing_links_batch_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The signing (payment_order_batches) the link started at the bank; a reopened link resumes it.",
+  )
+  consumed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  cancelled_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  batch: Mapped[PaymentOrderBatch | None] = relationship("PaymentOrderBatch", foreign_keys=lambda: [PaymentSigningLink.batch_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [PaymentSigningLink.company_id], lazy="raise")
+  created_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [PaymentSigningLink.created_by], lazy="raise")
+
+
+class ShareRegisterEvent(CompanyScoped, Model):
+  """The aktiebok (ABL 5 kap.): every dated entry in sequence. Append-only (ABL 5:3); a rattelse event voids an earlier one. An ingaende entry is a holding carried over from the register kept before, taken only while the register is set up. Holdings on a date: share_register_state(company, as_of)."""
+
+  __tablename__ = "share_register_events"
+  __table_args__ = (
+    ForeignKeyConstraint(["share_class_id", "company_id"], ["share_classes.id", "share_classes.company_id"], name=conv("share_register_events_class_fk")),
+    ForeignKeyConstraint(
+      ["corrects_event_id", "company_id"], ["share_register_events.id", "share_register_events.company_id"], name=conv("share_register_events_corrects_fk")
+    ),
+    ForeignKeyConstraint(["counterparty_party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("share_register_events_counterparty_fk")),
+    ForeignKeyConstraint(["from_party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("share_register_events_from_party_fk")),
+    ForeignKeyConstraint(["to_share_class_id", "company_id"], ["share_classes.id", "share_classes.company_id"], name=conv("share_register_events_to_class_fk")),
+    ForeignKeyConstraint(["to_party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("share_register_events_to_party_fk")),
+    UniqueConstraint("id", "company_id", name=conv("share_register_events_id_company_unique")),
+    UniqueConstraint("company_id", "event_number", name=conv("share_register_events_number_unique")),
+    Index("idx_share_register_events_company_date", "company_id", "event_date", "event_number"),
+    Index("idx_share_register_events_from_party", "from_party_id", postgresql_where=text("from_party_id IS NOT NULL")),
+    Index("idx_share_register_events_to_party", "to_party_id", postgresql_where=text("to_party_id IS NOT NULL")),
+    Index("share_register_events_corrects_once", "corrects_event_id", unique=True, postgresql_where=text("corrects_event_id IS NOT NULL")),
+    {
+      'comment': "The aktiebok (ABL 5 kap.): every dated entry in sequence. Append-only (ABL 5:3); a rattelse event voids an earlier one. An ingaende entry is a holding carried over from the register kept before, taken only while the register is set up. Holdings on a date: share_register_state(company, as_of)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("share_register_events_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  event_number: Mapped[int] = mapped_column(Integer, nullable=False)
+  event_date: Mapped[date] = mapped_column(
+    Date,
+    nullable=False,
+    comment="The day the entry belongs to in the register. While the register is set up: the day of the event. Once the setup is completed: the day the entry is made (ABL 4:37, 5:9, 7:2), which share_register_events_number() sets.",
+  )
+  kind: Mapped[ShareRegisterEventKind] = mapped_column(TextEnum(ShareRegisterEventKind), nullable=False)
+  share_class_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  to_share_class_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  from_party_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  to_party_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  range_start: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+  range_end: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+  transfer_reason: Mapped[ShareRegisterEventTransferReason | None] = mapped_column(TextEnum(ShareRegisterEventTransferReason), nullable=True)
+  price_total: Mapped[Decimal | None] = mapped_column(Numeric(16, 2), nullable=True)
+  ratio: Mapped[int | None] = mapped_column(Integer, nullable=True)
+  aktiebrev_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+  aktiebrev_action: Mapped[ShareRegisterEventAktiebrevAction | None] = mapped_column(TextEnum(ShareRegisterEventAktiebrevAction), nullable=True)
+  counterparty_party_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  note_status: Mapped[ShareRegisterEventNoteStatus | None] = mapped_column(TextEnum(ShareRegisterEventNoteStatus), nullable=True)
+  corrects_event_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  registered_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+  decision_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  journal_entry_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("share_register_events_created_by_fkey")), nullable=True)
+  created_via: Mapped[ShareRegisterEventCreatedVia] = mapped_column(TextEnum(ShareRegisterEventCreatedVia), nullable=False, server_default=text("'app'::text"))
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  based_on_event_number: Mapped[int | None] = mapped_column(
+    Integer,
+    nullable=True,
+    comment="The number of the last entry the writer had read when it checked this one (0 for an empty register). share_register_events_number() refuses the row when the register holds a newer entry. NULL: written without that check (a migration, the note a share class change adds).",
+  )
+  occurred_on: Mapped[date | None] = mapped_column(
+    Date,
+    nullable=True,
+    comment="The day of the event when it is earlier than event_date: an entry made after the setup was completed carries the day it is made, and the day the transfer or the decision took place is kept here.",
+  )
+
+  share_class: Mapped[ShareClass | None] = relationship(
+    "ShareClass", foreign_keys=lambda: [ShareRegisterEvent.share_class_id, ShareRegisterEvent.company_id], viewonly=True, lazy="raise"
+  )
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ShareRegisterEvent.company_id], lazy="raise")
+  corrects_event: Mapped[ShareRegisterEvent | None] = relationship(
+    "ShareRegisterEvent",
+    remote_side=lambda: [ShareRegisterEvent.id],
+    foreign_keys=lambda: [ShareRegisterEvent.corrects_event_id, ShareRegisterEvent.company_id],
+    viewonly=True,
+    lazy="raise",
+  )
+  counterparty_party: Mapped[Party | None] = relationship(
+    "Party", foreign_keys=lambda: [ShareRegisterEvent.counterparty_party_id, ShareRegisterEvent.company_id], viewonly=True, lazy="raise"
+  )
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ShareRegisterEvent.created_by], lazy="raise")
+  from_party: Mapped[Party | None] = relationship(
+    "Party", foreign_keys=lambda: [ShareRegisterEvent.from_party_id, ShareRegisterEvent.company_id], viewonly=True, lazy="raise"
+  )
+  to_share_class: Mapped[ShareClass | None] = relationship(
+    "ShareClass", foreign_keys=lambda: [ShareRegisterEvent.to_share_class_id, ShareRegisterEvent.company_id], viewonly=True, lazy="raise"
+  )
+  to_party: Mapped[Party | None] = relationship(
+    "Party", foreign_keys=lambda: [ShareRegisterEvent.to_party_id, ShareRegisterEvent.company_id], viewonly=True, lazy="raise"
+  )
+
+
+class ShareRegisterSetting(CompanyScoped, Model):
+  __tablename__ = "share_register_settings"
+  __table_args__ = (UniqueConstraint("id", name=conv("share_register_settings_id_key")),)
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("share_register_settings_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  id: Mapped[UUID] = mapped_column(Uuid, nullable=False, server_default=text("gen_random_uuid()"))
+  is_avstamningsbolag: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  roles_seeded_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  setup_completed_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When every share of the company had been entered here (ABL 5:3). NULL: the register is being set up and an entry carries the day of the event. Set once; from then on an entry carries the day it is made and no ingaende entry is taken.",
+  )
+  setup_completed_by: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("share_register_settings_setup_completed_by_fkey")),
+    nullable=True,
+    comment="Who said the register was complete (the acting user when the service role writes).",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ShareRegisterSetting.company_id], lazy="raise")
+  setup_completed_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ShareRegisterSetting.setup_completed_by], lazy="raise")
+
+
+class ShareholderContribution(CompanyScoped, Model):
+  """Aktieägartillskott (K2 15.5-15.6): who, when promised, amount, villkorat or not, and the verifikat. Never deleted."""
+
+  __tablename__ = "shareholder_contributions"
+  __table_args__ = (
+    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("shareholder_contributions_party_same_company")),
+    Index("idx_shareholder_contributions_company", "company_id", "promised_on"),
+    Index("idx_shareholder_contributions_party", "party_id"),
+    {'comment': "Aktieägartillskott (K2 15.5-15.6): who, when promised, amount, villkorat or not, and the verifikat. Never deleted."},
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("shareholder_contributions_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  party_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  kind: Mapped[ShareholderContributionKind] = mapped_column(TextEnum(ShareholderContributionKind), nullable=False)
+  repays_contribution_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("shareholder_contributions.id", name=conv("shareholder_contributions_repays_contribution_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  promised_on: Mapped[date] = mapped_column(Date, nullable=False)
+  amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  conditional: Mapped[bool] = mapped_column(Boolean, nullable=False)
+  decided_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+  decided_by: Mapped[ShareholderContributionDecidedBy | None] = mapped_column(TextEnum(ShareholderContributionDecidedBy), nullable=True)
+  decision_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  counter_account: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'1930'::text"))
+  journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("shareholder_contributions_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  status: Mapped[ShareholderContributionStatus] = mapped_column(TextEnum(ShareholderContributionStatus), nullable=False, server_default=text("'booked'::text"))
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("shareholder_contributions_created_by_fkey")), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ShareholderContribution.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ShareholderContribution.created_by], lazy="raise")
+  journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [ShareholderContribution.journal_entry_id], lazy="raise")
+  party: Mapped[Party] = relationship(
+    "Party", foreign_keys=lambda: [ShareholderContribution.party_id, ShareholderContribution.company_id], viewonly=True, lazy="raise"
+  )
+  repays_contribution: Mapped[ShareholderContribution | None] = relationship(
+    "ShareholderContribution",
+    remote_side=lambda: [ShareholderContribution.id],
+    foreign_keys=lambda: [ShareholderContribution.repays_contribution_id],
+    lazy="raise",
+  )
+
+
+class SigningRequest(CompanyScoped, Model):
+  """BankID signing requests: one archived PDF, frozen by SHA-256, and its signers (signing_request_signers). Written by the server only; a signature is recorded through record_signing_signature."""
+
+  __tablename__ = "signing_requests"
+  __table_args__ = (
+    Index("signing_requests_company", "company_id", text("created_at DESC")),
+    Index("signing_requests_completed_document_sha256", "document_sha256", postgresql_where=text("status = 'completed'::text")),
+    Index("signing_requests_document", "document_id"),
+    Index("signing_requests_evidence_document", "evidence_document_id", postgresql_where=text("evidence_document_id IS NOT NULL")),
+    Index(
+      "signing_requests_one_open_per_version",
+      "annual_report_version_id",
+      unique=True,
+      postgresql_where=text("(annual_report_version_id IS NOT NULL) AND (status = 'open'::text)"),
+    ),
+    Index("signing_requests_signed_document", "signed_document_id", postgresql_where=text("signed_document_id IS NOT NULL")),
+    {
+      'comment': "BankID signing requests: one archived PDF, frozen by SHA-256, and its signers (signing_request_signers). Written by the server only; a signature is recorded through record_signing_signature."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("signing_requests_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  created_by: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("signing_requests_created_by_fkey"), ondelete="CASCADE"), nullable=False)
+  created_via: Mapped[SigningRequestCreatedVia] = mapped_column(TextEnum(SigningRequestCreatedVia), nullable=False)
+  document_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("signing_requests_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  document_sha256: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="SHA-256 of the PDF when the request was made; every BankID signature carries it in userNonVisibleData, and the seal re-hashes the stored file against it.",
+  )
+  title: Mapped[str] = mapped_column(Text, nullable=False)
+  message: Mapped[str | None] = mapped_column(Text, nullable=True)
+  annual_report_version_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("annual_report_versions.id", name=conv("signing_requests_annual_report_version_id_fkey")), nullable=True
+  )
+  status: Mapped[SigningRequestStatus] = mapped_column(TextEnum(SigningRequestStatus), nullable=False, server_default=text("'open'::text"))
+  expires_at: Mapped[datetime] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=False,
+    comment="Links stop working after this; expiry is read lazily (no cron), an open request past it counts as expired.",
+  )
+  completed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  declined_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  cancelled_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  signed_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("signing_requests_signed_document_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  evidence_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("signing_requests_evidence_document_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  annual_report_version: Mapped[AnnualReportVersion | None] = relationship(
+    "AnnualReportVersion", foreign_keys=lambda: [SigningRequest.annual_report_version_id], lazy="raise"
+  )
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SigningRequest.company_id], lazy="raise")
+  created_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [SigningRequest.created_by], lazy="raise")
+  document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [SigningRequest.document_id], lazy="raise")
+  evidence_document: Mapped[DocumentAttachment | None] = relationship(
+    "DocumentAttachment", foreign_keys=lambda: [SigningRequest.evidence_document_id], lazy="raise"
+  )
+  signed_document: Mapped[DocumentAttachment | None] = relationship(
+    "DocumentAttachment", foreign_keys=lambda: [SigningRequest.signed_document_id], lazy="raise"
+  )
+
+
+class SigningRequestSigner(CompanyScoped, Model):
+  """One signer of a signing request: the link (token hashed), the status, and once signed the BankID name and the exact text the BankID app showed. The signature itself is in signing_signer_private."""
+
+  __tablename__ = "signing_request_signers"
+  __table_args__ = (
+    UniqueConstraint("signing_request_id", "position", name=conv("signing_request_signers_signing_request_id_position_key")),
+    UniqueConstraint("token_hash", name=conv("signing_request_signers_token_hash_key")),
+    Index("signing_request_signers_company", "company_id"),
+    Index("signing_request_signers_member_pending", "user_id", postgresql_where=text("(user_id IS NOT NULL) AND (status = 'pending'::text)")),
+    Index("signing_request_signers_request", "signing_request_id"),
+    Index("signing_request_signers_slot", "annual_report_signature_id", postgresql_where=text("annual_report_signature_id IS NOT NULL")),
+    {
+      'comment': "One signer of a signing request: the link (token hashed), the status, and once signed the BankID name and the exact text the BankID app showed. The signature itself is in signing_signer_private."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("signing_request_signers_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  signing_request_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("signing_requests.id", name=conv("signing_request_signers_signing_request_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+  name: Mapped[str] = mapped_column(Text, nullable=False)
+  email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  role_label: Mapped[str | None] = mapped_column(Text, nullable=True)
+  user_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("signing_request_signers_user_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  lock_kind: Mapped[SigningRequestSignerLockKind] = mapped_column(TextEnum(SigningRequestSignerLockKind), nullable=False, server_default=text("'none'::text"))
+  annual_report_signature_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("arsredovisning_signature_requests.id", name=conv("signing_request_signers_annual_report_signature_id_fkey"), ondelete="CASCADE"),
+    nullable=True,
+  )
+  token_hash: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="sha256 of the clear link token, which exists only in the URL (and the mail that carried it). Service-role read only."
+  )
+  link_sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  last_reminded_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  status: Mapped[SigningRequestSignerStatus] = mapped_column(TextEnum(SigningRequestSignerStatus), nullable=False, server_default=text("'pending'::text"))
+  bankid_session_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  bankid_session_started_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  poll_lease_until: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  signed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  bankid_given_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+  bankid_surname: Mapped[str | None] = mapped_column(Text, nullable=True)
+  user_visible_data: Mapped[str | None] = mapped_column(Text, nullable=True)
+  declined_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  decline_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+  last_error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  annual_report_signature: Mapped[ArsredovisningSignatureRequest | None] = relationship(
+    "ArsredovisningSignatureRequest", foreign_keys=lambda: [SigningRequestSigner.annual_report_signature_id], lazy="raise"
+  )
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SigningRequestSigner.company_id], lazy="raise")
+  signing_request: Mapped[SigningRequest] = relationship("SigningRequest", foreign_keys=lambda: [SigningRequestSigner.signing_request_id], lazy="raise")
+  user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [SigningRequestSigner.user_id], lazy="raise")
+
+
+class SigningSignerPrivate(CompanyScoped, Model):
+  """Per signer: the personnummer lock and the BankID signature (XML-DSig and OCSP, which carry the full personnummer). Service role only, never exported as a table (the evidence package in the archive carries the signatures), no audit trigger."""
+
+  __tablename__ = "signing_signer_private"
+  __table_args__ = (
+    Index("signing_signer_private_company", "company_id"),
+    {
+      'comment': "Per signer: the personnummer lock and the BankID signature (XML-DSig and OCSP, which carry the full personnummer). Service role only, never exported as a table (the evidence package in the archive carries the signatures), no audit trigger."
+    },
+  )
+
+  signer_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("signing_request_signers.id", name=conv("signing_signer_private_signer_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("signing_signer_private_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  lock_personnummer_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+  lock_personnummer_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+  bankid_personnummer_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+  personnummer_masked: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The signer's personnummer as the Signeringsbevis prints it. YYYYMMDD-XXXX (maskPersonnummer) for signatures recorded after this migration; XXXXXXXX-NNNN for the ones recorded before, which keep it: a signed row is frozen.",
+  )
+  signature_xml: Mapped[str | None] = mapped_column(Text, nullable=True)
+  ocsp_response: Mapped[str | None] = mapped_column(Text, nullable=True)
+  bankid_session_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SigningSignerPrivate.company_id], lazy="raise")
+  signer: Mapped[SigningRequestSigner] = relationship("SigningRequestSigner", foreign_keys=lambda: [SigningSignerPrivate.signer_id], lazy="raise")

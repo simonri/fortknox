@@ -92,7 +92,7 @@ class NotificationLogNotificationType(StrEnum):
   MISSING_UNDERLAG = "missing_underlag"
   SKV_KVITTENS = "skv_kvittens"
   SKV_CONNECTION_EXPIRED = "skv_connection_expired"
-  BOOKKEEPING_DIGEST = "bookkeeping_digest"
+  PAYMENT_FAILED = "payment_failed"
 
 
 class NotificationLogDeliveryStatus(StrEnum):
@@ -292,11 +292,7 @@ class NotificationLog(CompanyScoped, Model):
   __tablename__ = "notification_log"
   __table_args__ = (
     Index(
-      "idx_notification_log_bookkeeping_digest_dedup",
-      "user_id",
-      "reference_id",
-      unique=True,
-      postgresql_where=text("notification_type = 'bookkeeping_digest'::text"),
+      "idx_notification_log_payment_failed_dedup", "user_id", "reference_id", unique=True, postgresql_where=text("notification_type = 'payment_failed'::text")
     ),
     Index(
       "idx_notification_log_skv_conn_expired_dedup",
@@ -348,11 +344,11 @@ class NotificationSetting(Model):
   missing_underlag_enabled: Mapped[bool] = mapped_column(
     Boolean, nullable=False, server_default=text("true"), comment="Per-user mute switch for the weekly missing-underlag (saknade underlag) notification."
   )
-  email_digest_enabled: Mapped[bool] = mapped_column(
+  attest_request_email_enabled: Mapped[bool] = mapped_column(
     Boolean,
     nullable=False,
-    server_default=text("false"),
-    comment="Opt-in for the daily \"nytt att bokföra\" email digest (new bank transactions and inbox documents).",
+    server_default=text("true"),
+    comment="Per-user switch for the mail with Godkänn / Neka links when a supplier invoice waits for the user's attest. Default on.",
   )
 
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [NotificationSetting.user_id], lazy="raise")

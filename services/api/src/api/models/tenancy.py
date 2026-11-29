@@ -359,7 +359,6 @@ class TeamKind(StrEnum):
 
 
 class TeamInvitationRole(StrEnum):
-  OWNER = "owner"
   ADMIN = "admin"
   MEMBER = "member"
 
@@ -1877,8 +1876,9 @@ class CompanySuggestion(CompanyScoped, Model):
 class OAuthClientRegistration(Model):
   __tablename__ = "oauth_client_registrations"
   __table_args__ = (
-    Index("oauth_client_registrations_uri_active", "redirect_uri", unique=True, postgresql_where=text("revoked_at IS NULL")),
+    Index("oauth_client_registrations_uri_lookup", "redirect_uri", postgresql_where=text("revoked_at IS NULL")),
     Index("oauth_client_registrations_user_id_idx", "user_id"),
+    Index("oauth_client_registrations_user_uri_active", "user_id", "redirect_uri", unique=True, postgresql_where=text("revoked_at IS NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -1892,8 +1892,37 @@ class OAuthClientRegistration(Model):
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [OAuthClientRegistration.user_id], lazy="raise")
 
 
+class OauthPartnerClientSecret(Model):
+  """Client secrets of partner OAuth clients (oauth_partner_clients), by slug: the slug is the client_id. Only the SHA-256 of a secret is stored. A slug with any row is a confidential client for good. Written by issue_oauth_partner_client_secret; revoked, never deleted. No API role reads it."""
+
+  __tablename__ = "oauth_partner_client_secrets"
+  __table_args__ = (
+    Index("idx_oauth_partner_client_secrets_slug", "slug", "created_at"),
+    Index("uq_oauth_partner_client_secrets_hash", "secret_hash", unique=True),
+    {
+      'comment': "Client secrets of partner OAuth clients (oauth_partner_clients), by slug: the slug is the client_id. Only the SHA-256 of a secret is stored. A slug with any row is a confidential client for good. Written by issue_oauth_partner_client_secret; revoked, never deleted. No API role reads it."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  slug: Mapped[str] = mapped_column(Text, nullable=False)
+  secret_hash: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="SHA-256 (hex) of the secret, as the token route hashes the presented client_secret. The secret itself is returned once by issue_oauth_partner_client_secret and stored nowhere.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  expires_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="End of the overlap a later rotation left this secret; NULL while it is the newest. The secret authenticates until then.",
+  )
+  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, comment="Set to stop this secret at once. Final.")
+
+
 class Team(Model):
   __tablename__ = "teams"
+  __table_args__ = (Index("idx_teams_created_by", "created_by"),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -1917,7 +1946,6 @@ class TeamInvitation(Model):
     UniqueConstraint("team_id", "email", name=conv("team_invitations_team_id_email_key")),
     UniqueConstraint("token_hash", name=conv("team_invitations_token_hash_key")),
     Index("idx_team_invitations_team_id", "team_id"),
-    Index("idx_team_invitations_token_hash", "token_hash"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -1930,6 +1958,9 @@ class TeamInvitation(Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("team_invitations_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_ids: Mapped[list[UUID] | None] = mapped_column(
+    ARRAY(Uuid), nullable=True, comment="Client companies a member invitation grants on acceptance. NULL: every company of the team, including new ones."
+  )
 
   invited_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [TeamInvitation.invited_by], lazy="raise")
   team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [TeamInvitation.team_id], lazy="raise")
@@ -1950,6 +1981,12 @@ class TeamMember(Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("team_members_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  all_companies: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("true"),
+    comment="true: the member reaches every client company of the team, including new ones (team sync). false: only the companies granted through set_team_member_companies(). Always true for owners and admins.",
+  )
 
   team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [TeamMember.team_id], back_populates="members", lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [TeamMember.user_id], lazy="raise")

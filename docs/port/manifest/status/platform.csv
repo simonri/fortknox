@@ -144,7 +144,7 @@ db_objects,function:enforce_transactions_document_immutability,done,"0001_baseli
 db_objects,function:enforce_webhook_delivery_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_webshop_order_financial_freeze,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:ensure_party,done,disposition=sql_integrity helper of kept trigger link_party_on_role_write (no TS caller); auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions
-db_objects,function:erase_user_personal_data,delta,"delta b0b481b9d..f55bc8614: +54/-1; disposition=sql_integrity kept guard_bank_configuration_writer checks privilege on it; the Python erasure service calls it after deleting the Auth0 user (auth.* parts patched out); in 0001_baseline; partial in 0006_platform_schema_01: the extension_toggles delete removed and the company_formations and bank_connection_psus deletes added from the head definition (their tables landed there); rattelse_actor_names, payment_signers and payment_batch_psus remain for this row"
+db_objects,function:erase_user_personal_data,done,"ported early by platform.schema.02: restated at its head definition in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02_erasure.sql: rattelse_actor_names, payment_signers and payment_batch_psus, the rest came with 0006); services/api/src/api/models/sql/functions/public.erase_user_personal_data.sql; tests/integrity/test_pg_account_erasure.py"
 db_objects,function:fail_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 db_objects,function:flag_sie_next_period_review,delta,delta b0b481b9d..f55bc8614: +6/-2; disposition=sql_integrity trigger derives the next year's opening-balance review state and writes its audit_log row; in 0003_reviewed_functions
 db_objects,function:float4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
@@ -387,7 +387,7 @@ db_objects,function:mark_company_pays_salaries_on_booked_run,done,disposition=sq
 db_objects,function:match_booking_templates,dropped,disposition=drop pgvector similarity RPC with no TS or SQL caller (only a grant test); nothing to port
 db_objects,function:match_documents,dropped,disposition=drop pgvector similarity RPC over knowledge_documents with no TS or SQL caller (only a grant test); nothing to port
 db_objects,function:mirror_invoice_payee_defaults,done,disposition=sql_integrity helper of kept trigger trg_mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
-db_objects,function:normalize_counterparty_key,done,"disposition=python_service closed by the parties gate (the owner): services/api/src/api/parties/counterparty_key.py normalize_counterparty_key (the TS-mirror normalize_counterparty_name, '' for NULL); reports' RPC ports key with it; tests: services/api/src/api/tests/parties/test_counterparty_key_pg.py (parity with the SQL body on real Postgres, 2 pinned \\y-vs-\\b divergences in DECISIONS)"
+db_objects,function:normalize_counterparty_key,done,"disposition=python_service closed by the parties gate (the owner): services/api/src/api/parties/counterparty_key.py normalize_counterparty_key (the TS-mirror normalize_counterparty_name, '' for NULL); reports' RPC ports key with it; tests: services/api/src/api/tests/parties/test_counterparty_key_pg.py (parity with the SQL body on real Postgres, 2 pinned \\y-vs-\\b divergences in DECISIONS); also kept in SQL (disposition=sql_keep for the index): the head index idx_transactions_booked_counterparty_key calls it, so 0007_platform_schema_02 creates it from the head definition (services/api/src/api/models/sql/functions/public.normalize_counterparty_key.sql; tests/integrity/test_pg_schema_02_functions.py)"
 db_objects,function:normalize_country_code,dropped,"disposition=drop SQL twin of lib/vat/country-codes.ts normalizeCountryCode, used only by a one-time backfill migration and a parity test; no runtime caller, the Python port of normalizeCountryCode is the one implementation"
 db_objects,function:normalize_org_number,delta,delta b0b481b9d..f55bc8614: +4/-7; disposition=sql_integrity helper of kept link_party_on_role_write and ensure_party (no TS caller); in 0003_reviewed_functions
 db_objects,function:observe_cash_account_company,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
@@ -803,7 +803,7 @@ db_objects,trigger:processing_history.processing_history_no_delete,done,0001_bas
 db_objects,trigger:processing_history.processing_history_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
 db_objects,trigger:processing_history.processing_history_strip_inbound_mail_pii,done,0003_reviewed_functions (alembic_utils PGTrigger) -> strip_inbound_mail_pii_from_processing_history
 db_objects,trigger:profiles.profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
-db_objects,trigger:projects.projects_updated_at,delta,dropped upstream; 0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:projects.projects_updated_at,dropped,"dropped upstream with its table; ported early by platform.schema.02 (DROP TABLE in 0007_platform_schema_02, entity file removed)"
 db_objects,trigger:provider_consent_tokens.invoice_completion_credentials_recovered,done,0003_reviewed_functions (alembic_utils PGTrigger) -> resume_invoice_completion_credentials
 db_objects,trigger:provider_consent_tokens.provider_credentials_revision,done,0003_reviewed_functions (alembic_utils PGTrigger) -> revise_provider_credentials
 db_objects,trigger:provider_consent_tokens.update_provider_consent_tokens_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -999,21 +999,21 @@ db_objects,table:dimensions,done,"services/api/src/api/models/ledger.py, checked
 db_objects,table:dimension_values,done,"services/api/src/api/models/ledger.py, checked by test_models.py"
 db_objects,table:fiscal_periods,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 db_objects,table:fiscal_period_tax_adjustments,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-db_objects,table:journal_entries,delta,"delta b0b481b9d..f55bc8614: +24/-5; services/api/src/api/models/bookkeeping.py, checked by test_models.py"
+db_objects,table:journal_entries,done,"delta b0b481b9d..f55bc8614: +24/-5; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 db_objects,table:journal_entry_lines,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 db_objects,table:journal_entry_no_doc_required,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-db_objects,table:journal_entry_rattelse_log,delta,"delta b0b481b9d..f55bc8614: +6/-0; services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-db_objects,table:mapping_rules,delta,"delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-db_objects,table:oauth_client_registrations,delta,"delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/models/tenancy.py, checked by test_models.py"
-db_objects,table:projects,delta,"dropped upstream; services/api/src/api/models/ledger.py, checked by test_models.py"
+db_objects,table:journal_entry_rattelse_log,done,"delta b0b481b9d..f55bc8614: +6/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/bookkeeping.py, checked by test_models.py"
+db_objects,table:mapping_rules,done,"delta b0b481b9d..f55bc8614: +1/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/bookkeeping.py, checked by test_models.py"
+db_objects,table:oauth_client_registrations,done,"delta b0b481b9d..f55bc8614: +2/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tenancy.py, checked by test_models.py"
+db_objects,table:projects,dropped,"dropped upstream; DROP TABLE in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql), model removed"
 db_objects,table:sandbox_seed_attempts,done,"services/api/src/api/models/onboarding.py, checked by test_models.py"
-db_objects,table:team_invitations,delta,"delta b0b481b9d..f55bc8614: +4/-2; services/api/src/api/models/tenancy.py, checked by test_models.py"
-db_objects,table:team_members,delta,"delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/models/tenancy.py, checked by test_models.py"
-db_objects,table:teams,delta,"delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/models/tenancy.py, checked by test_models.py"
+db_objects,table:team_invitations,done,"delta b0b481b9d..f55bc8614: +4/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tenancy.py, checked by test_models.py"
+db_objects,table:team_members,done,"delta b0b481b9d..f55bc8614: +3/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tenancy.py, checked by test_models.py"
+db_objects,table:teams,done,"delta b0b481b9d..f55bc8614: +1/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tenancy.py, checked by test_models.py"
 db_objects,table:voucher_gap_explanations,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 db_objects,table:voucher_sequences,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-db_objects,table:webhook_deliveries,delta,"delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/models/events.py, checked by test_models.py"
-db_objects,table:webhooks,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/events.py, checked by test_models.py"
+db_objects,table:webhook_deliveries,done,"delta b0b481b9d..f55bc8614: +3/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/events.py, checked by test_models.py"
+db_objects,table:webhooks,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/events.py, checked by test_models.py"
 db_objects,table:activities,done,"services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:agi_declarations,done,"delta b0b481b9d..f55bc8614: +0/-2; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:ai_model_prices,done,"services/api/src/api/models/platform.py, checked by test_models.py"
@@ -1036,24 +1036,24 @@ db_objects,table:exchange_rates,done,"services/api/src/api/models/platform.py, c
 db_objects,table:extraction_schemas,done,"services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:idempotency_keys,done,"delta b0b481b9d..f55bc8614: +8/-3; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:inbox_rate_counters,done,"services/api/src/api/models/platform.py, checked by test_models.py"
-db_objects,table:kontantmetod_cutoff_entries,delta,"delta b0b481b9d..f55bc8614: +12/-1; services/api/src/api/models/platform.py, checked by test_models.py"
-db_objects,table:metered_events,delta,"dropped upstream; services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:kontantmetod_cutoff_entries,done,"delta b0b481b9d..f55bc8614: +12/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:metered_events,dropped,"dropped upstream; DROP TABLE in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql), model removed"
 db_objects,table:operations,done,"services/api/src/api/models/platform.py, checked by test_models.py"
-db_objects,table:processing_event_types,delta,"delta b0b481b9d..f55bc8614: +0/-0; services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:processing_event_types,done,"delta b0b481b9d..f55bc8614: +0/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); reference rows brought to the pin (0007_platform_schema_02_seed.sql); services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:processing_history,done,"services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:push_subscriptions,done,"services/api/src/api/models/billing.py, checked by test_models.py"
-db_objects,table:salary_absence_days,delta,"delta b0b481b9d..f55bc8614: +5/-0; services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_absence_days,done,"delta b0b481b9d..f55bc8614: +5/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:salary_absence_franvaro_audit,done,"services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:salary_line_items,delta,"delta b0b481b9d..f55bc8614: +18/-3; services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:salary_payment_files,delta,"delta b0b481b9d..f55bc8614: +6/-1; services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_line_items,done,"delta b0b481b9d..f55bc8614: +18/-3; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_payment_files,done,"delta b0b481b9d..f55bc8614: +6/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:salary_payroll_config,done,"services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:salary_payslip_deliveries,done,"services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:salary_payslip_links,done,"services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:salary_run_employees,delta,"delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:salary_runs,delta,"delta b0b481b9d..f55bc8614: +5/-0; services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:salary_worked_days,delta,"delta b0b481b9d..f55bc8614: +5/-1; services/api/src/api/models/salary.py, checked by test_models.py"
-db_objects,table:shift_premium_rules,delta,"delta b0b481b9d..f55bc8614: +16/-2; services/api/src/api/models/platform.py, checked by test_models.py"
-db_objects,table:tax_table_rates,delta,"dropped upstream; services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_run_employees,done,"delta b0b481b9d..f55bc8614: +10/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_runs,done,"delta b0b481b9d..f55bc8614: +5/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:salary_worked_days,done,"delta b0b481b9d..f55bc8614: +5/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:shift_premium_rules,done,"delta b0b481b9d..f55bc8614: +16/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:tax_table_rates,dropped,"dropped upstream; DROP TABLE in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql), model removed"
 db_objects,table:vacation_year_closures,done,"services/api/src/api/models/salary.py, checked by test_models.py"
 db_objects,table:articles,done,"services/api/src/api/models/parties.py, checked by test_models.py"
 db_objects,table:bokio_supplier_completion_entries,done,"services/api/src/api/models/parties.py, checked by test_models.py"
@@ -1067,35 +1067,35 @@ db_objects,table:customers,done,"delta b0b481b9d..f55bc8614: +15/-0; brought to 
 db_objects,table:employee_recurring_lines,done,"delta b0b481b9d..f55bc8614: +6/-2; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:expense_claims,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
 db_objects,table:expense_payout_batches,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:invoice_completion_entries,delta,"delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoice_completion_work,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoice_deliveries,delta,"delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoice_inbox_items,delta,"delta b0b481b9d..f55bc8614: +16/-2; services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:invoice_items,delta,"delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_completion_entries,done,"delta b0b481b9d..f55bc8614: +3/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_completion_work,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_deliveries,done,"delta b0b481b9d..f55bc8614: +4/-3; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_inbox_items,done,"delta b0b481b9d..f55bc8614: +16/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:invoice_items,done,"delta b0b481b9d..f55bc8614: +3/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:invoice_payee_defaults,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoice_payments,delta,"delta b0b481b9d..f55bc8614: +15/-1; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoice_reminders,delta,"delta b0b481b9d..f55bc8614: +31/-3; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:invoices,delta,"delta b0b481b9d..f55bc8614: +24/-6; services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_payments,done,"delta b0b481b9d..f55bc8614: +15/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoice_reminders,done,"delta b0b481b9d..f55bc8614: +31/-3; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:invoices,done,"delta b0b481b9d..f55bc8614: +24/-6; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:mileage_trips,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:parties,delta,"delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:parties,done,"delta b0b481b9d..f55bc8614: +2/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
 db_objects,table:party_decisions,done,"services/api/src/api/models/parties.py, checked by test_models.py"
-db_objects,table:party_facts,delta,"delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:party_facts,done,"delta b0b481b9d..f55bc8614: +1/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
 db_objects,table:party_identities,done,"services/api/src/api/models/parties.py, checked by test_models.py"
-db_objects,table:recurring_invoice_schedule_items,delta,"delta b0b481b9d..f55bc8614: +5/-0; services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:recurring_invoice_schedule_items,done,"delta b0b481b9d..f55bc8614: +5/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:recurring_invoice_schedules,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:rot_rut_payout_request_items,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:rot_rut_payout_requests,delta,"delta b0b481b9d..f55bc8614: +0/-1; services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:rot_rut_payout_requests,done,"delta b0b481b9d..f55bc8614: +0/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
 db_objects,table:sales_order_items,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:sales_orders,delta,"delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/models/invoicing.py, checked by test_models.py"
-db_objects,table:skatteverket_api_audit_log,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/skatteverket.py, checked by test_models.py"
+db_objects,table:sales_orders,done,"delta b0b481b9d..f55bc8614: +2/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:skatteverket_api_audit_log,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/skatteverket.py, checked by test_models.py"
 db_objects,table:skatteverket_company_connections,done,"services/api/src/api/models/skatteverket.py, checked by test_models.py"
 db_objects,table:skatteverket_tokens,done,"services/api/src/api/models/skatteverket.py, checked by test_models.py"
-db_objects,table:supplier_invoice_items,delta,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:supplier_invoice_payments,delta,"delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:supplier_invoices,delta,"delta b0b481b9d..f55bc8614: +38/-2; services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoice_items,done,"delta b0b481b9d..f55bc8614: +1/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoice_payments,done,"delta b0b481b9d..f55bc8614: +7/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoices,done,"delta b0b481b9d..f55bc8614: +38/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
 db_objects,table:supplier_payment_batch_items,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
 db_objects,table:supplier_payment_batches,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
-db_objects,table:suppliers,delta,"delta b0b481b9d..f55bc8614: +11/-2; services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:suppliers,done,"delta b0b481b9d..f55bc8614: +11/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
 db_objects,table:account_reconciliation_attachments,done,"services/api/src/api/models/documents.py, checked by test_models.py"
 db_objects,table:bank_connections,done,"delta b0b481b9d..f55bc8614: +16/-0; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/banking.py, checked by test_models.py"
 db_objects,table:bank_file_imports,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
@@ -1113,11 +1113,11 @@ db_objects,table:document_pages,done,"services/api/src/api/models/documents.py, 
 db_objects,table:employee_opening_balances,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:extension_data,done,"services/api/src/api/models/integrations_core.py, checked by test_models.py"
 db_objects,table:extension_toggles,dropped,"dropped upstream; DROP TABLE in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql), model removed"
-db_objects,table:knowledge_documents,delta,"delta b0b481b9d..f55bc8614: +0/-1; services/api/src/api/models/documents.py, checked by test_models.py"
+db_objects,table:knowledge_documents,done,"delta b0b481b9d..f55bc8614: +0/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/documents.py, checked by test_models.py"
 db_objects,table:migration_job_chunks,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
-db_objects,table:migration_jobs,delta,"delta b0b481b9d..f55bc8614: +11/-0; services/api/src/api/models/import_export.py, checked by test_models.py"
+db_objects,table:migration_jobs,done,"delta b0b481b9d..f55bc8614: +11/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:migration_source_records,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
-db_objects,table:payment_match_log,delta,"delta b0b481b9d..f55bc8614: +4/-1; services/api/src/api/models/banking.py, checked by test_models.py"
+db_objects,table:payment_match_log,done,"delta b0b481b9d..f55bc8614: +4/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/banking.py, checked by test_models.py"
 db_objects,table:peppol_inbound_documents,done,"services/api/src/api/models/documents.py, checked by test_models.py"
 db_objects,table:provider_consent_tokens,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:provider_consents,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
@@ -1127,15 +1127,15 @@ db_objects,table:receipts,done,"services/api/src/api/models/documents.py, checke
 db_objects,table:register_import_runs,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:sie_account_mappings,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:sie_duplicate_repair_items,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
-db_objects,table:sie_import_chunks,delta,"delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/models/import_export.py, checked by test_models.py"
-db_objects,table:sie_imports,delta,"delta b0b481b9d..f55bc8614: +15/-0; services/api/src/api/models/import_export.py, checked by test_models.py"
+db_objects,table:sie_import_chunks,done,"delta b0b481b9d..f55bc8614: +1/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/import_export.py, checked by test_models.py"
+db_objects,table:sie_imports,done,"delta b0b481b9d..f55bc8614: +15/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:sie_period_read_leases,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 db_objects,table:skattekonto_file_imports,done,"services/api/src/api/models/tax.py, checked by test_models.py"
-db_objects,table:skattekonto_rules,delta,"delta b0b481b9d..f55bc8614: +0/-0; services/api/src/api/models/tax.py, checked by test_models.py"
+db_objects,table:skattekonto_rules,done,"delta b0b481b9d..f55bc8614: +0/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); reference rows brought to the pin (0007_platform_schema_02_seed.sql); services/api/src/api/models/tax.py, checked by test_models.py"
 db_objects,table:skattekonto_transactions,done,"services/api/src/api/models/tax.py, checked by test_models.py"
-db_objects,table:transaction_assistant_reads,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/banking.py, checked by test_models.py"
-db_objects,table:transaction_voucher_links,delta,"delta b0b481b9d..f55bc8614: +6/-0; services/api/src/api/models/banking.py, checked by test_models.py"
-db_objects,table:transactions,delta,"delta b0b481b9d..f55bc8614: +38/-1; services/api/src/api/models/banking.py, checked by test_models.py"
+db_objects,table:transaction_assistant_reads,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/banking.py, checked by test_models.py"
+db_objects,table:transaction_voucher_links,done,"delta b0b481b9d..f55bc8614: +6/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/banking.py, checked by test_models.py"
+db_objects,table:transactions,done,"delta b0b481b9d..f55bc8614: +38/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/banking.py, checked by test_models.py"
 db_objects,table:agent_atom_registry,done,"delta b0b481b9d..f55bc8614: +0/-0; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/agent.py, checked by test_models.py; seed rows upserted from accounted_seed_data.sql (0006_platform_schema_01_seed.sql)"
 db_objects,table:agent_conversations,done,"services/api/src/api/models/agent.py, checked by test_models.py"
 db_objects,table:agent_memory,done,"delta b0b481b9d..f55bc8614: +5/-0; brought to the pin in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/agent.py, checked by test_models.py"
@@ -1167,7 +1167,7 @@ db_objects,table:chat_sessions,done,"services/api/src/api/models/auth.py, checke
 db_objects,table:community_feedback,done,"services/api/src/api/models/agent.py, checked by test_models.py"
 db_objects,table:notice_dismissals,done,"services/api/src/api/models/agent.py, checked by test_models.py"
 db_objects,table:oauth_used_codes,done,"services/api/src/api/models/auth.py, checked by test_models.py"
-db_objects,table:pending_operations,delta,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/models/agent.py, checked by test_models.py"
+db_objects,table:pending_operations,done,"delta b0b481b9d..f55bc8614: +18/-4; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/agent.py, checked by test_models.py"
 db_objects,table:peppol_access,done,"services/api/src/api/models/peppol.py, checked by test_models.py"
 db_objects,table:peppol_alerts,done,"services/api/src/api/models/peppol.py, checked by test_models.py"
 db_objects,table:peppol_deliveries,done,"services/api/src/api/models/peppol.py, checked by test_models.py"
@@ -1175,8 +1175,8 @@ db_objects,table:peppol_delivery_events,done,"services/api/src/api/models/peppol
 db_objects,table:peppol_delivery_evidence,done,"services/api/src/api/models/peppol.py, checked by test_models.py"
 db_objects,table:peppol_registrations,done,"services/api/src/api/models/peppol.py, checked by test_models.py"
 db_objects,table:profiles,done,"services/api/src/api/models/auth.py, checked by test_models.py"
-db_objects,table:tax_assessment_notices,delta,"delta b0b481b9d..f55bc8614: +0/-1; services/api/src/api/models/agent.py, checked by test_models.py"
-db_objects,table:user_preferences,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/auth.py, checked by test_models.py"
+db_objects,table:tax_assessment_notices,done,"delta b0b481b9d..f55bc8614: +0/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/agent.py, checked by test_models.py"
+db_objects,table:user_preferences,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/auth.py, checked by test_models.py"
 db_objects,table:whatsapp_conversations,done,"services/api/src/api/models/agent.py, checked by test_models.py"
 db_objects,table:connector_connections,dropped,"dropped upstream; DROP TABLE in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql), model removed"
 db_objects,table:connector_keys,dropped,"dropped upstream; DROP TABLE in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql), model removed"
@@ -1186,16 +1186,16 @@ db_objects,table:connector_usage_events,dropped,"dropped upstream; DROP TABLE in
 db_objects,table:email_change_requests,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:mail_connections,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:mcp_tasks,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
-db_objects,table:notification_log,delta,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/models/channels.py, checked by test_models.py"
-db_objects,table:notification_settings,delta,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/models/channels.py, checked by test_models.py"
+db_objects,table:notification_log,done,"delta b0b481b9d..f55bc8614: +2/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/channels.py, checked by test_models.py"
+db_objects,table:notification_settings,done,"delta b0b481b9d..f55bc8614: +2/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:oauth_flows,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
 db_objects,table:shopify_connections,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
-db_objects,table:stripe_connections,delta,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/models/webshops.py, checked by test_models.py"
+db_objects,table:stripe_connections,done,"delta b0b481b9d..f55bc8614: +4/-0; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/webshops.py, checked by test_models.py"
 db_objects,table:stripe_payment_events,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 db_objects,table:stripe_payouts,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 db_objects,table:stripe_webhook_events,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
-db_objects,table:webshop_orders,delta,"delta b0b481b9d..f55bc8614: +15/-2; services/api/src/api/models/webshops.py, checked by test_models.py"
-db_objects,table:webshop_store_settings,delta,"delta b0b481b9d..f55bc8614: +4/-1; services/api/src/api/models/webshops.py, checked by test_models.py"
+db_objects,table:webshop_orders,done,"delta b0b481b9d..f55bc8614: +15/-2; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/webshops.py, checked by test_models.py"
+db_objects,table:webshop_store_settings,done,"delta b0b481b9d..f55bc8614: +4/-1; brought to the pin in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/webshops.py, checked by test_models.py"
 db_objects,table:whatsapp_link_codes,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:whatsapp_messages,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:whatsapp_phone_links,done,"services/api/src/api/models/channels.py, checked by test_models.py"
@@ -1632,37 +1632,37 @@ npm_deps,framer-motion,dropped,removed upstream at f55bc8614
 npm_deps,lucide-react,dropped,removed upstream at f55bc8614
 npm_deps,three,dropped,removed upstream at f55bc8614
 npm_deps,web-push,dropped,removed upstream at f55bc8614
-db_objects,function:account_currency_balance,todo,new at f55bc8614
-db_objects,function:account_ib_in_currency,todo,new at f55bc8614
-db_objects,function:account_line_amounts_from_bank_rows,todo,new at f55bc8614
-db_objects,function:account_reconciliation_settlements_freeze,todo,new at f55bc8614
-db_objects,function:agent_client_family,todo,new at f55bc8614
-db_objects,function:agent_identities_guard,todo,new at f55bc8614
-db_objects,function:agent_identity_connector_name,todo,new at f55bc8614
-db_objects,function:agent_identity_for_key,todo,new at f55bc8614
-db_objects,function:agent_telemetry_tool_label,todo,new at f55bc8614
-db_objects,function:agi_kvittenser_append_only,todo,new at f55bc8614
-db_objects,function:api_key_is_connector,todo,new at f55bc8614
-db_objects,function:api_keys_guard_service_account,todo,new at f55bc8614
-db_objects,function:api_keys_revoke_agent_identity,todo,new at f55bc8614
-db_objects,function:api_keys_set_agent_identity,todo,new at f55bc8614
-db_objects,function:arkiv_document_rows,todo,new at f55bc8614
-db_objects,function:arrival_outputs_append_only,todo,new at f55bc8614
-db_objects,function:arrivals_append_only,todo,new at f55bc8614
-db_objects,function:asset_component_backfill_valid,todo,new at f55bc8614
-db_objects,function:asset_component_has_posted_depreciation,todo,new at f55bc8614
-db_objects,function:asset_net_impairment,todo,new at f55bc8614
-db_objects,function:assign_pending_operation_number,todo,new at f55bc8614
-db_objects,function:assign_self_billing_number,todo,new at f55bc8614
-db_objects,function:attest_pre_groups_met,todo,new at f55bc8614
+db_objects,function:account_currency_balance,replaced,"disposition=python_service helper of the python_service RPC get_bank_reconciliation_facts (reconciliation); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:account_ib_in_currency,replaced,"disposition=python_service helper of the python_service RPC get_bank_reconciliation_facts (reconciliation); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:account_line_amounts_from_bank_rows,replaced,"disposition=python_service helper of the python_service RPC get_bank_reconciliation_facts (reconciliation); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:account_reconciliation_settlements_freeze,done,"disposition=sql_integrity trigger that freezes a settlement row; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.account_reconciliation_settlements_freeze.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:agent_client_family,replaced,"disposition=python_service helper of the python_service RPC rollup_agent_telemetry (agent); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:agent_identities_guard,done,"disposition=sql_integrity trigger guarding agent_identities writes; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.agent_identities_guard.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:agent_identity_connector_name,done,"disposition=sql_keep called by the kept agent_identity_for_key (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.agent_identity_connector_name.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:agent_identity_for_key,done,"disposition=sql_keep called by the kept trigger function api_keys_set_agent_identity (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.agent_identity_for_key.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:agent_telemetry_tool_label,replaced,"disposition=python_service helper of the python_service RPC rollup_agent_telemetry (agent); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:agi_kvittenser_append_only,done,"disposition=sql_integrity append-only guard (receipts kept as received); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.agi_kvittenser_append_only.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:api_key_is_connector,done,"disposition=sql_keep called by the kept trigger function api_keys_set_agent_identity (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.api_key_is_connector.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:api_keys_guard_service_account,done,"disposition=sql_integrity guard on service-account keys; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.api_keys_guard_service_account.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:api_keys_revoke_agent_identity,done,"disposition=sql_integrity trigger that revokes an agent identity with its last key (derived state, PLAN 4.1 step 5); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.api_keys_revoke_agent_identity.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:api_keys_set_agent_identity,done,"disposition=sql_integrity trigger that derives api_keys.agent_identity_id and refuses it from a session (integrity state, PLAN 4.1 step 5); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.api_keys_set_agent_identity.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:arkiv_document_rows,replaced,"disposition=python_service helper of the python_service folder RPCs arkiv_document_page and arkiv_document_type_counts (documents.delta.03); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
+db_objects,function:arrival_outputs_append_only,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.arrival_outputs_append_only.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:arrivals_append_only,done,"disposition=sql_integrity append-only guard; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.arrivals_append_only.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:asset_component_backfill_valid,done,"disposition=sql_keep the asset_components backfill check of 20261031200101, kept with the schema (tests/pg/asset-components.pg.test.ts calls it); services/api/src/api/models/sql/functions/public.asset_component_backfill_valid.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:asset_component_has_posted_depreciation,done,"disposition=sql_keep called by the kept guard_asset_components (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.asset_component_has_posted_depreciation.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:asset_net_impairment,done,"disposition=sql_keep called by the kept guard_asset_components_impairment (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.asset_net_impairment.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:assign_pending_operation_number,done,"disposition=sql_integrity trigger that numbers pending operations per company (derived state, PLAN 4.1 step 5); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.assign_pending_operation_number.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:assign_self_billing_number,done,"disposition=sql_integrity trigger that numbers självfaktura supplier invoices (derived state, PLAN 4.1 step 5); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.assign_self_billing_number.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:attest_pre_groups_met,replaced,"disposition=python_service helper of supplier_invoice_attest_ruling, whose only SQL caller is the python_service RPC attest_supplier_invoice (purchasing); no SQL function: the Python port of that RPC carries it, and its row stays open until then"
 db_objects,function:attest_project_attesters_valid,done,"ported early by platform.schema.01; disposition=sql_keep called by the company_attest_policies_project_attesters_check CHECK, so the table needs it in SQL (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.attest_project_attesters_valid.sql, created in 0006_platform_schema_01; tests/integrity/test_pg_schema_01_helpers.py"
-db_objects,function:audit_asset_own_development,todo,new at f55bc8614
-db_objects,function:audit_collection_connection,todo,new at f55bc8614
-db_objects,function:audit_collection_settlement_decision,todo,new at f55bc8614
-db_objects,function:audit_company_attest_limits,todo,new at f55bc8614
-db_objects,function:audit_company_attest_policies,todo,new at f55bc8614
-db_objects,function:audit_company_attest_substitutes,todo,new at f55bc8614
-db_objects,function:audit_development_expenditure_model,todo,new at f55bc8614
+db_objects,function:audit_asset_own_development,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_asset_own_development.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_collection_connection,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_collection_connection.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_collection_settlement_decision,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_collection_settlement_decision.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_company_attest_limits,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_company_attest_limits.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_company_attest_policies,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_company_attest_policies.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_company_attest_substitutes,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_company_attest_substitutes.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
+db_objects,function:audit_development_expenditure_model,done,"disposition=sql_integrity audit trigger; its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.audit_development_expenditure_model.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,function:audit_employee_pay_basis,todo,new at f55bc8614
 db_objects,function:audit_service_accounts,todo,new at f55bc8614
 db_objects,function:autogiro_mandates_refresh_drafts,todo,new at f55bc8614
@@ -1805,7 +1805,7 @@ db_objects,function:inventory_count_rows_guard,todo,new at f55bc8614
 db_objects,function:inventory_counts_guard,todo,new at f55bc8614
 db_objects,function:invoice_attachments_fixed,todo,new at f55bc8614
 db_objects,function:invoice_number_series_position,todo,new at f55bc8614
-db_objects,function:invoice_number_value_key,todo,new at f55bc8614
+db_objects,function:invoice_number_value_key,done,"ported early by platform.schema.02; disposition=sql_keep called by the index idx_invoices_company_number_value_key, so the table needs it in SQL (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.invoice_number_value_key.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,function:invoice_settlement_line,todo,new at f55bc8614
 db_objects,function:invoice_voucher_books_sale,todo,new at f55bc8614
 db_objects,function:invoice_write_offs_immutable,todo,new at f55bc8614
@@ -1927,7 +1927,7 @@ db_objects,function:upsert_budget_lines,todo,new at f55bc8614
 db_objects,function:upsert_budget_lines_preview,todo,new at f55bc8614
 db_objects,function:verified_actor_disagreements,todo,new at f55bc8614
 db_objects,function:verifikat_display_amounts,todo,new at f55bc8614
-db_objects,function:webhooks_sync_event_types,todo,new at f55bc8614
+db_objects,function:webhooks_sync_event_types,done,"ported early by platform.schema.02; disposition=sql_integrity trigger that derives webhooks.event_types and event_type from each other (PLAN 4.1 step 5): event_types is NOT NULL from 0007_platform_schema_02 and only this trigger fills it; services/api/src/api/models/sql/functions/public.webhooks_sync_event_types.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,table:account_reconciliation_settlements,done,"delta b0b481b9d..f55bc8614: +35/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/reconciliation.py, checked by test_models.py"
 db_objects,table:agent_identities,done,"delta b0b481b9d..f55bc8614: +36/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/agent.py, checked by test_models.py; FK agent_identities_service_account_id_fkey -> service_accounts added by the platform.schema.02 revision that creates the target (schema_chunk.py adds inbound FKs)"
 db_objects,table:agent_telemetry_daily,done,"delta b0b481b9d..f55bc8614: +18/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/agent.py, checked by test_models.py"
@@ -2014,66 +2014,66 @@ db_objects,table:forenklat_arsbokslut_inputs,done,"delta b0b481b9d..f55bc8614: +
 db_objects,table:fortnox_terms_backfill_progress,done,"delta b0b481b9d..f55bc8614: +16/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,table:ink3_underlag_inputs,done,"delta b0b481b9d..f55bc8614: +25/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/documents.py, checked by test_models.py"
 db_objects,table:inventory_count_rows,done,"delta b0b481b9d..f55bc8614: +37/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/platform.py, checked by test_models.py; FK inventory_count_rows_inventory_count_id_fkey -> inventory_counts added by the platform.schema.02 revision that creates the target (schema_chunk.py adds inbound FKs)"
-db_objects,table:inventory_counts,todo,new at f55bc8614
-db_objects,table:invoice_attachments,todo,new at f55bc8614
-db_objects,table:invoice_underlag,todo,new at f55bc8614
-db_objects,table:invoice_write_offs,todo,new at f55bc8614
-db_objects,table:k10_owner_inputs,todo,new at f55bc8614
-db_objects,table:k3_transitions,todo,new at f55bc8614
-db_objects,table:ku20_specification_numbers,todo,new at f55bc8614
-db_objects,table:ku31_filings,todo,new at f55bc8614
-db_objects,table:ku31_specification_numbers,todo,new at f55bc8614
-db_objects,table:ledger_account_days,todo,new at f55bc8614
-db_objects,table:ledger_account_days_companies,todo,new at f55bc8614
-db_objects,table:ledger_account_entries,todo,new at f55bc8614
-db_objects,table:ledger_dimension_days,todo,new at f55bc8614
-db_objects,table:ledger_dimension_entries,todo,new at f55bc8614
-db_objects,table:ledger_tagset_days,todo,new at f55bc8614
-db_objects,table:ledger_tagset_days_companies,todo,new at f55bc8614
-db_objects,table:legal_acceptances,todo,new at f55bc8614
-db_objects,table:ne_declaration_inputs,todo,new at f55bc8614
-db_objects,table:oauth_partner_client_secrets,todo,new at f55bc8614
-db_objects,table:oauth_partner_clients,todo,new at f55bc8614
-db_objects,table:owner_loan_interest,todo,new at f55bc8614
-db_objects,table:owner_loans,todo,new at f55bc8614
-db_objects,table:party_person_private,todo,new at f55bc8614
-db_objects,table:party_person_private_history,todo,new at f55bc8614
-db_objects,table:payment_batch_psus,todo,new at f55bc8614
-db_objects,table:payment_order_batches,todo,new at f55bc8614
-db_objects,table:payment_order_events,todo,new at f55bc8614
-db_objects,table:payment_orders,todo,new at f55bc8614
-db_objects,table:payment_signers,todo,new at f55bc8614
-db_objects,table:payment_signing_links,todo,new at f55bc8614
-db_objects,table:pending_operation_sequences,todo,new at f55bc8614
-db_objects,table:permission_shadow_log,todo,new at f55bc8614
-db_objects,table:pos_connections,todo,new at f55bc8614
-db_objects,table:pos_sales_days,todo,new at f55bc8614
-db_objects,table:rattelse_actor_names,todo,new at f55bc8614
-db_objects,table:register_repair_progress,todo,new at f55bc8614
-db_objects,table:securities_and_contingencies,todo,new at f55bc8614
-db_objects,table:service_accounts,todo,new at f55bc8614
-db_objects,table:share_classes,todo,new at f55bc8614
-db_objects,table:share_register_events,todo,new at f55bc8614
-db_objects,table:share_register_settings,todo,new at f55bc8614
-db_objects,table:shareholder_contributions,todo,new at f55bc8614
-db_objects,table:signing_request_signers,todo,new at f55bc8614
-db_objects,table:signing_requests,todo,new at f55bc8614
-db_objects,table:signing_signer_private,todo,new at f55bc8614
-db_objects,table:suggestion_log,todo,new at f55bc8614
-db_objects,table:supplier_invoice_attest_batches,todo,new at f55bc8614
-db_objects,table:supplier_invoice_attest_links,todo,new at f55bc8614
-db_objects,table:supplier_invoice_attest_mail_state,todo,new at f55bc8614
-db_objects,table:supplier_invoice_attestations,todo,new at f55bc8614
-db_objects,table:supplier_payee_confirmations,todo,new at f55bc8614
-db_objects,table:tax_loss_carryforwards,todo,new at f55bc8614
-db_objects,table:usage_consents,todo,new at f55bc8614
-db_objects,table:usage_requests,todo,new at f55bc8614
-db_objects,table:usage_statements,todo,new at f55bc8614
-db_objects,table:vacation_liability_remeasurements,todo,new at f55bc8614
-db_objects,table:vat_check_reviews,todo,new at f55bc8614
-db_objects,table:vat_eu_trade_fiscal_years,todo,new at f55bc8614
-db_objects,table:vat_momsredovisning_marks,todo,new at f55bc8614
-db_objects,table:vendor_logos,todo,new at f55bc8614
+db_objects,table:inventory_counts,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:invoice_attachments,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/documents.py, checked by test_models.py"
+db_objects,table:invoice_underlag,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/documents.py, checked by test_models.py"
+db_objects,table:invoice_write_offs,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/invoicing.py, checked by test_models.py"
+db_objects,table:k10_owner_inputs,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:k3_transitions,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:ku20_specification_numbers,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:ku31_filings,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:ku31_specification_numbers,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:ledger_account_days,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/reports.py, checked by test_models.py"
+db_objects,table:ledger_account_days_companies,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/reports.py, checked by test_models.py"
+db_objects,table:ledger_account_entries,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/reports.py, checked by test_models.py"
+db_objects,table:ledger_dimension_days,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/ledger.py, checked by test_models.py"
+db_objects,table:ledger_dimension_entries,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/ledger.py, checked by test_models.py"
+db_objects,table:ledger_tagset_days,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/reports.py, checked by test_models.py"
+db_objects,table:ledger_tagset_days_companies,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/reports.py, checked by test_models.py"
+db_objects,table:legal_acceptances,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:ne_declaration_inputs,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:oauth_partner_client_secrets,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tenancy.py, checked by test_models.py"
+db_objects,table:oauth_partner_clients,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/mcp.py, checked by test_models.py"
+db_objects,table:owner_loan_interest,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:owner_loans,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:party_person_private,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:party_person_private_history,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:payment_batch_psus,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:payment_order_batches,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:payment_order_events,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:payment_orders,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:payment_signers,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:payment_signing_links,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:pending_operation_sequences,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/agent.py, checked by test_models.py"
+db_objects,table:permission_shadow_log,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:pos_connections,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:pos_sales_days,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:rattelse_actor_names,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/bookkeeping.py, checked by test_models.py"
+db_objects,table:register_repair_progress,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:securities_and_contingencies,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:service_accounts,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:share_classes,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:share_register_events,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:share_register_settings,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:shareholder_contributions,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:signing_request_signers,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:signing_requests,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:signing_signer_private,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/corporate.py, checked by test_models.py"
+db_objects,table:suggestion_log,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:supplier_invoice_attest_batches,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoice_attest_links,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoice_attest_mail_state,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_invoice_attestations,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/purchasing.py, checked by test_models.py"
+db_objects,table:supplier_payee_confirmations,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/parties.py, checked by test_models.py"
+db_objects,table:tax_loss_carryforwards,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/tax.py, checked by test_models.py"
+db_objects,table:usage_consents,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:usage_requests,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:usage_statements,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
+db_objects,table:vacation_liability_remeasurements,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/salary.py, checked by test_models.py"
+db_objects,table:vat_check_reviews,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/vat.py, checked by test_models.py"
+db_objects,table:vat_eu_trade_fiscal_years,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/vat.py, checked by test_models.py"
+db_objects,table:vat_momsredovisning_marks,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/vat.py, checked by test_models.py"
+db_objects,table:vendor_logos,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
 db_objects,trigger:account_reconciliation_attachments.guard_reconciliation_attachment_storage_path,todo,new at f55bc8614
 db_objects,trigger:account_reconciliation_settlements.trg_account_reconciliation_settlements_freeze,todo,new at f55bc8614
 db_objects,trigger:agent_identities.agent_identities_guard,todo,new at f55bc8614
@@ -2455,5 +2455,6 @@ db_objects,trigger:vat_check_reviews.audit_vat_check_reviews,todo,new at f55bc86
 db_objects,trigger:vat_momsredovisning_marks.audit_vat_momsredovisning_marks,todo,new at f55bc8614
 db_objects,trigger:vendor_logos.set_updated_at_vendor_logos,todo,new at f55bc8614
 db_objects,trigger:voucher_sequences.voucher_sequences_written_by_numbering_functions,todo,new at f55bc8614
-db_objects,trigger:webhooks.webhooks_sync_event_types,todo,new at f55bc8614
+db_objects,trigger:webhooks.webhooks_sync_event_types,done,"ported early by platform.schema.02 with its function (0007_platform_schema_02, services/api/src/api/models/sql/triggers/webhooks.sql); tests/integrity/test_pg_schema_02_functions.py"
 chunks,platform.schema.01,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
+chunks,platform.schema.02,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"
