@@ -12426,6 +12426,31 @@
         ]
       }
     },
+    "/invoices/calendar-rows": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Every invoice of the company for the payment calendar",
+        "description": "CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):\n`{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.",
+        "operationId": "list_invoice_calendar_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/register-coverage": {
       "get": {
         "tags": [
@@ -13356,6 +13381,61 @@
             "schema": {
               "type": "string",
               "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/ore-rounding": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The \u00f6re rounding a ROT/RUT payout would book",
+        "description": "Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to\npreview the \u00f6resavrundning of a payout settling a beg\u00e4ran in full ({rounding, invoiceCount}). The beg\u00e4ran's\nrequested_total is read here, scoped to the active company.",
+        "operationId": "payout_ore_rounding",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "paid_amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Paid Amount"
             }
           }
         ],

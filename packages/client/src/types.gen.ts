@@ -7917,6 +7917,20 @@ export type ListInvoiceListRowsResponses = {
   200: unknown;
 };
 
+export type ListInvoiceCalendarRowsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/calendar-rows";
+};
+
+export type ListInvoiceCalendarRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetInvoiceRegisterCoverageData = {
   body?: never;
   path?: never;
@@ -8512,6 +8526,40 @@ export type LinkVoucherErrors = {
 export type LinkVoucherError = LinkVoucherErrors[keyof LinkVoucherErrors];
 
 export type LinkVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PayoutOreRoundingData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query: {
+    /**
+     * Paid Amount
+     */
+    paid_amount: string;
+  };
+  url: "/rot-rut/payout-requests/{request_id}/ore-rounding";
+};
+
+export type PayoutOreRoundingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PayoutOreRoundingError =
+  PayoutOreRoundingErrors[keyof PayoutOreRoundingErrors];
+
+export type PayoutOreRoundingResponses = {
   /**
    * Successful Response
    */

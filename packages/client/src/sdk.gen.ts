@@ -571,6 +571,8 @@ import type {
   ListEventsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
+  ListInvoiceCalendarRowsData,
+  ListInvoiceCalendarRowsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -728,6 +730,9 @@ import type {
   PatchRuleResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
+  PayoutOreRoundingData,
+  PayoutOreRoundingErrors,
+  PayoutOreRoundingResponses,
   PeriodStatusData,
   PeriodStatusResponses,
   PipelineData,
@@ -7653,6 +7658,25 @@ export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Every invoice of the company for the payment calendar
+ *
+ * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
+ * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
+ */
+export const listInvoiceCalendarRows = <ThrowOnError extends boolean = false>(
+  options?: Options<ListInvoiceCalendarRowsData, ThrowOnError>,
+): RequestResult<ListInvoiceCalendarRowsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListInvoiceCalendarRowsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/calendar-rows",
+    ...options,
+  });
+
+/**
  * Where the invoice register starts covering the bookkeeping
  *
  * `{data: {covers_from, has_pre_register_invoices}}`; NO_INVOICE_REGISTER_COVERAGE when the lookup failed.
@@ -8173,6 +8197,30 @@ export const linkVoucher = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rot-rut/payout-requests/{request_id}/link-voucher",
+    ...options,
+  });
+
+/**
+ * The öre rounding a ROT/RUT payout would book
+ *
+ * Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to
+ * preview the öresavrundning of a payout settling a begäran in full ({rounding, invoiceCount}). The begäran's
+ * requested_total is read here, scoped to the active company.
+ */
+export const payoutOreRounding = <ThrowOnError extends boolean = false>(
+  options: Options<PayoutOreRoundingData, ThrowOnError>,
+): RequestResult<
+  PayoutOreRoundingResponses,
+  PayoutOreRoundingErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PayoutOreRoundingResponses,
+    PayoutOreRoundingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/ore-rounding",
     ...options,
   });
 

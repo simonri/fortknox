@@ -6,6 +6,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 import pytest_asyncio
 from api.invoices.rot_rut_receivable import get_payout_ore_rounding, get_request_receivable
@@ -13,8 +14,9 @@ from api.models.user import User
 from api.tests.banking.conftest import replica
 from api.tests.invoicing.conftest import insert_invoice
 from api.tests.invoicing.test_rot_rut_payout_request_routes import REQUEST_ID, insert_request
-from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
 from api.tests.tenancy.conftest import make_company
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -157,3 +159,43 @@ class TestGetPayoutOreRounding:
   async def test_returns_0_when_the_begaran_is_not_attributable(self, world: World) -> None:
     await world.invoice(671, await world.voucher(671, status="reversed"))
     assert await get_payout_ore_rounding(world.session, world.company, REQUEST, 671) == {"rounding": 0, "invoiceCount": 0}
+
+
+ORE_ROUNDING_URL = f"/rot-rut/payout-requests/{REQUEST_ID}/ore-rounding"
+
+
+class TestPayoutOreRoundingRoute:
+  """GET /rot-rut/payout-requests/{id}/ore-rounding (invoicing gate): the read RotRutPayoutMatchDialog ran over
+  supabase-js, through the API with the begäran's requested_total read from the active company."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, world: World) -> None:
+    assert (await anonymous(app, "GET", f"{ORE_ROUNDING_URL}?paid_amount=671")).status_code == 401
+
+  async def test_returns_the_remainder_for_a_payout_settling_the_begaran_in_full(self, client: httpx.AsyncClient, world: World) -> None:
+    await world.invoice(671, await world.voucher(671.25))
+    res = await client.get(ORE_ROUNDING_URL, params={"paid_amount": "671"})
+    assert res.status_code == 200
+    assert res.json() == {"data": {"rounding": 0.25, "invoiceCount": 1}}
+
+  async def test_returns_0_for_a_partial_payout(self, client: httpx.AsyncClient, world: World) -> None:
+    await world.invoice(671, await world.voucher(671.25))
+    res = await client.get(ORE_ROUNDING_URL, params={"paid_amount": "600"})
+    assert res.json() == {"data": {"rounding": 0, "invoiceCount": 0}}
+
+  async def test_returns_400_for_an_amount_that_is_not_a_number(self, client: httpx.AsyncClient, world: World) -> None:
+    res = await client.get(ORE_ROUNDING_URL, params={"paid_amount": "abc"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+
+  @pytest.mark.parametrize("request_id", ["not-a-uuid", "71111111-1111-4111-8111-111111111111"])
+  async def test_returns_404_for_an_unknown_begaran(self, client: httpx.AsyncClient, world: World, request_id: str) -> None:
+    res = await client.get(f"/rot-rut/payout-requests/{request_id}/ore-rounding", params={"paid_amount": "671"})
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "ROT_RUT_REQUEST_NOT_FOUND"
+
+  async def test_does_not_read_another_companys_begaran(self, client: httpx.AsyncClient, session: AsyncSession, world: World, other_user: User) -> None:
+    other = await make_company(session, other_user)
+    async with replica(session):
+      await session.execute(text("UPDATE rot_rut_payout_requests SET company_id = :c WHERE id = :id"), {"c": other, "id": REQUEST_ID})
+    res = await client.get(ORE_ROUNDING_URL, params={"paid_amount": "671"})
+    assert res.status_code == 404

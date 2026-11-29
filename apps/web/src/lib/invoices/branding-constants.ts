@@ -1,10 +1,9 @@
 import type { InvoiceFontFamily } from "@/types";
 
 /**
- * Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/invoices/branding-constants.ts (invoicing.api.03): the
- * logo and invoice-font limits and font lists the settings logo, brand and PDF panels (tenancy.web.01) read, copied
- * verbatim. Pinned by apps/web/src/lib/settings/owner-value-stubs.test.ts; row docs/port/manifest/stubs/tenancy.csv.
- * Invoicing replaces the file with its port.
+ * Web copy of Accounted's src/lib/invoices/branding-constants.ts (invoicing.api.03, the API port is
+ * api.invoices.pdf_parts): the logo and invoice-font limits and font lists the settings logo, brand and PDF panels
+ * read, verbatim. Pinned by apps/web/src/lib/settings/owner-value-stubs.test.ts.
  */
 
 export const LOGO_UPLOAD_MAX_MB = 10;

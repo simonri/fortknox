@@ -233,6 +233,7 @@ import {
   listEligibleInvoices,
   listEvents,
   listFiscalPeriods,
+  listInvoiceCalendarRows,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -298,6 +299,7 @@ import {
   patchPreferences,
   patchRule,
   patchSignupAccess,
+  payoutOreRounding,
   periodStatus,
   pipeline,
   postDue,
@@ -762,6 +764,7 @@ import type {
   ListEligibleInvoicesData,
   ListEventsData,
   ListFiscalPeriodsData,
+  ListInvoiceCalendarRowsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -855,6 +858,8 @@ import type {
   PatchRuleData,
   PatchRuleError,
   PatchSignupAccessData,
+  PayoutOreRoundingData,
+  PayoutOreRoundingError,
   PeriodStatusData,
   PipelineData,
   PipelineError,
@@ -11093,6 +11098,37 @@ export const listInvoiceListRowsOptions = (
     queryKey: listInvoiceListRowsQueryKey(options),
   });
 
+export const listInvoiceCalendarRowsQueryKey = (
+  options?: Options<ListInvoiceCalendarRowsData>,
+) => createQueryKey("listInvoiceCalendarRows", options);
+
+/**
+ * Every invoice of the company for the payment calendar
+ *
+ * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
+ * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
+ */
+export const listInvoiceCalendarRowsOptions = (
+  options?: Options<ListInvoiceCalendarRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listInvoiceCalendarRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoiceCalendarRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoiceCalendarRowsQueryKey(options),
+  });
+
 export const getInvoiceRegisterCoverageQueryKey = (
   options?: Options<GetInvoiceRegisterCoverageData>,
 ) => createQueryKey("getInvoiceRegisterCoverage", options);
@@ -11851,6 +11887,38 @@ export const linkVoucherMutation = (
   };
   return mutationOptions;
 };
+
+export const payoutOreRoundingQueryKey = (
+  options: Options<PayoutOreRoundingData>,
+) => createQueryKey("payoutOreRounding", options);
+
+/**
+ * The öre rounding a ROT/RUT payout would book
+ *
+ * Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to
+ * preview the öresavrundning of a payout settling a begäran in full ({rounding, invoiceCount}). The begäran's
+ * requested_total is read here, scoped to the active company.
+ */
+export const payoutOreRoundingOptions = (
+  options: Options<PayoutOreRoundingData>,
+) =>
+  queryOptions<
+    unknown,
+    PayoutOreRoundingError,
+    unknown,
+    ReturnType<typeof payoutOreRoundingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await payoutOreRounding({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: payoutOreRoundingQueryKey(options),
+  });
 
 /**
  * Book a refused ROT/RUT share back onto the customer

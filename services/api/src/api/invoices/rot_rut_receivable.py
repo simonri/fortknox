@@ -141,7 +141,7 @@ async def get_request_receivable(session: AsyncSession, company_id: Any, request
   }
 
 
-async def get_payout_ore_rounding(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: float) -> dict[str, Any]:
+async def get_payout_ore_rounding(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any) -> dict[str, Any]:
   """The öre rounding a fully paid leg books ({rounding, invoiceCount}): the request's total remainder when the payout
   equals the requested kronor and every invoice is attributable, else 0 (the voucher stays exactly as before)."""
   requested_total = round_ore_double(to_double(request["requested_total"]))

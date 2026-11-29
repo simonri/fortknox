@@ -30,7 +30,8 @@ from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
 MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
-# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (stub: JS source copied verbatim)
+# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account is in
+# build_invoice_write.py)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
 # src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
@@ -262,13 +263,12 @@ def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
 from api.invoices.numbering import generate_delivery_note_number as generate_delivery_note_number
 from api.invoices.numbering import peek_next_invoice_number as peek_next_invoice_number
 
-# ── Branding constants, invoice font files, Peppol settings (stubs for tenancy.api.01) ───────────────────────
-
-# src/lib/invoices/branding-constants.ts (stub values copied verbatim).
-LOGO_UPLOAD_MAX_MB = 10
-LOGO_UPLOAD_MAX_BYTES = LOGO_UPLOAD_MAX_MB * 1024 * 1024
-INVOICE_FONT_UPLOAD_MAX_MB = 5
-INVOICE_FONT_UPLOAD_MAX_BYTES = INVOICE_FONT_UPLOAD_MAX_MB * 1024 * 1024
+# ── Branding constants, invoice font files, Peppol settings (for tenancy.api.01) ───────────────────────
+# src/lib/invoices/branding-constants.ts is ported in api.invoices.pdf_parts; re-exported for the settings routes.
+from api.invoices.pdf_parts import INVOICE_FONT_UPLOAD_MAX_BYTES as INVOICE_FONT_UPLOAD_MAX_BYTES
+from api.invoices.pdf_parts import INVOICE_FONT_UPLOAD_MAX_MB as INVOICE_FONT_UPLOAD_MAX_MB
+from api.invoices.pdf_parts import LOGO_UPLOAD_MAX_BYTES as LOGO_UPLOAD_MAX_BYTES
+from api.invoices.pdf_parts import LOGO_UPLOAD_MAX_MB as LOGO_UPLOAD_MAX_MB
 
 type InvoiceFontFileFormat = Literal["ttf", "woff"]
 

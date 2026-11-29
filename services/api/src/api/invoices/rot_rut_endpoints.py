@@ -11,6 +11,7 @@ invoices router and mounted minus /api:
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import Request
@@ -31,6 +32,7 @@ from api.common.api_schemas.invoices import (
   RotRutSettleSchema,
 )
 from api.common.errors import error_response, error_response_from_code
+from api.common.invariants.uuid import is_uuid
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
@@ -38,6 +40,7 @@ from api.common.zod import zod_output
 from api.invoices.endpoints import router
 from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
 from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
+from api.invoices.rot_rut_receivable import get_payout_ore_rounding
 from api.invoices.rot_rut_reclaim import reclaim_rot_rut_refusal
 from api.invoices.rot_rut_rules import is_deduction_type
 from api.invoices.rot_rut_service import create_rot_rut_payout_request, list_gron_teknik_candidates, list_rot_rut_candidates
@@ -363,6 +366,35 @@ async def list_link_voucher_candidates(ctx: RouteContext, request_id: str) -> Re
   try:
     async with ctx.session.begin_nested():
       data = await list_rot_rut_payout_voucher_candidates(ctx.session, ctx.company_id, str(payout_request["created_at"])[:10])
+  except DBAPIError as e:
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return _json({"data": data})
+
+
+@router.get("/rot-rut/payout-requests/{request_id}/ore-rounding", summary="The öre rounding a ROT/RUT payout would book", response_model=None)
+@with_route_context("rot_rut.requests.ore_rounding")
+async def payout_ore_rounding(ctx: RouteContext, request_id: str, paid_amount: str) -> Response:
+  """Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to
+  preview the öresavrundning of a payout settling a begäran in full ({rounding, invoiceCount}). The begäran's
+  requested_total is read here, scoped to the active company."""
+  try:
+    paid = Decimal(paid_amount)
+  except InvalidOperation:
+    paid = Decimal("NaN")
+  if not paid.is_finite():
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"fields": {"paid_amount": ["Expected number"]}})
+  if not is_uuid(request_id):
+    return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  try:
+    async with ctx.session.begin_nested():
+      payout_request = await select_one(
+        ctx.session,
+        "SELECT id, requested_total FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
+        {"c": str(ctx.company_id), "id": request_id},
+      )
+      if payout_request is None:
+        return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+      data = await get_payout_ore_rounding(ctx.session, ctx.company_id, payout_request, paid)
   except DBAPIError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": data})
