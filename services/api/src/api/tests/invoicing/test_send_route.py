@@ -447,9 +447,7 @@ async def test_sends_the_invoice_email_issues_it_and_books_it_for_accrual(
   emitted: list[str],
   monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-  await seed(
-    session, company, user, settings={"invoice_email_cc_addresses": ["fixed-copy@test.se"], "invoice_email_bcc_addresses": ["fixed-archive@test.se"]}
-  )
+  await seed(session, company, user, settings={"invoice_email_cc_addresses": ["fixed-copy@test.se"], "invoice_email_bcc_addresses": ["fixed-archive@test.se"]})
   booked_at_send: list[int] = []
   real_send = email_service.send_email
 

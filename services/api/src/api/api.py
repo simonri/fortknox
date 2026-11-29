@@ -30,8 +30,8 @@ from api.invoices import preview_endpoints as invoice_preview_endpoints  # noqa:
 from api.invoices import recurring_endpoints as invoice_recurring_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import reminder_action_endpoints as invoice_reminder_action_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import rot_rut_endpoints as invoice_rot_rut_endpoints  # noqa: F401 - registers on the invoices router
-from api.invoices import send_endpoints as invoice_send_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import self_billed_endpoints as invoice_self_billed_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import send_endpoints as invoice_send_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices.endpoints import router as invoices_router
 from api.mcp.endpoints import router as mcp_router
 from api.open_banking.endpoints import router as open_banking_router

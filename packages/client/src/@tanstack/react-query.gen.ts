@@ -11977,31 +11977,6 @@ export const importBeslutMutation = (
 };
 
 /**
- * Email an invoice to its customer
- *
- * {success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.
- */
-export const sendInvoiceMutation = (
-  options?: Partial<Options<SendInvoiceData>>,
-): UseMutationOptions<unknown, SendInvoiceError, Options<SendInvoiceData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    SendInvoiceError,
-    Options<SendInvoiceData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await sendInvoice({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
  * Register a received self-billing invoice
  */
 export const createSelfBilledInvoiceMutation = (
@@ -12018,6 +11993,31 @@ export const createSelfBilledInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createSelfBilledInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Email an invoice to its customer
+ *
+ * {success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.
+ */
+export const sendInvoiceMutation = (
+  options?: Partial<Options<SendInvoiceData>>,
+): UseMutationOptions<unknown, SendInvoiceError, Options<SendInvoiceData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendInvoiceError,
+    Options<SendInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

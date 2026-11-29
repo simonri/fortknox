@@ -8609,6 +8609,20 @@ export type ImportBeslutResponses = {
   200: unknown;
 };
 
+export type CreateSelfBilledInvoiceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/self-billed";
+};
+
+export type CreateSelfBilledInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SendInvoiceData = {
   body?: never;
   path: {
@@ -8631,20 +8645,6 @@ export type SendInvoiceErrors = {
 export type SendInvoiceError = SendInvoiceErrors[keyof SendInvoiceErrors];
 
 export type SendInvoiceResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type CreateSelfBilledInvoiceData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/invoices/self-billed";
-};
-
-export type CreateSelfBilledInvoiceResponses = {
   /**
    * Successful Response
    */

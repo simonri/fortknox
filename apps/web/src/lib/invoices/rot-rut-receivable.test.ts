@@ -17,7 +17,11 @@ describe("getPayoutOreRounding", () => {
       json({ data: { rounding: 0.25, invoiceCount: 1 } }),
     );
     await expect(
-      getPayoutOreRounding("company-1", { id: "req-1", requested_total: 671 }, 671),
+      getPayoutOreRounding(
+        "company-1",
+        { id: "req-1", requested_total: 671 },
+        671,
+      ),
     ).resolves.toEqual({ rounding: 0.25, invoiceCount: 1 });
     expect(apiFetch).toHaveBeenCalledWith(
       "/rot-rut/payout-requests/req-1/ore-rounding?paid_amount=671",
@@ -29,7 +33,11 @@ describe("getPayoutOreRounding", () => {
       json({ error: { code: "ROT_RUT_REQUEST_NOT_FOUND" } }, 404),
     );
     await expect(
-      getPayoutOreRounding("company-1", { id: "req-1", requested_total: 671 }, 671),
+      getPayoutOreRounding(
+        "company-1",
+        { id: "req-1", requested_total: 671 },
+        671,
+      ),
     ).rejects.toThrow("HTTP 404");
   });
 });

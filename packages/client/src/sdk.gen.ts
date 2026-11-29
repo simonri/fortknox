@@ -8267,6 +8267,22 @@ export const importBeslut = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Register a received self-billing invoice
+ */
+export const createSelfBilledInvoice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSelfBilledInvoiceData, ThrowOnError>,
+): RequestResult<CreateSelfBilledInvoiceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSelfBilledInvoiceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/self-billed",
+    ...options,
+  });
+
+/**
  * Email an invoice to its customer
  *
  * {success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.
@@ -8281,22 +8297,6 @@ export const sendInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/send",
-    ...options,
-  });
-
-/**
- * Register a received self-billing invoice
- */
-export const createSelfBilledInvoice = <ThrowOnError extends boolean = false>(
-  options?: Options<CreateSelfBilledInvoiceData, ThrowOnError>,
-): RequestResult<CreateSelfBilledInvoiceResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    CreateSelfBilledInvoiceResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/self-billed",
     ...options,
   });
 

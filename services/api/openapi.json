@@ -13532,6 +13532,30 @@
         ]
       }
     },
+    "/invoices/self-billed": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Register a received self-billing invoice",
+        "operationId": "create_self_billed_invoice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/{invoice_id}/send": {
       "post": {
         "tags": [
@@ -13576,30 +13600,6 @@
             }
           }
         }
-      }
-    },
-    "/invoices/self-billed": {
-      "post": {
-        "tags": [
-          "invoices"
-        ],
-        "summary": "Register a received self-billing invoice",
-        "operationId": "create_self_billed_invoice",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/sales-orders": {

@@ -27,7 +27,9 @@ export async function getPayoutOreRounding(
     data?: PayoutOreRounding;
   } | null;
   if (!res.ok || !body?.data) {
-    throw new Error(`Failed to read the begäran's receivable: HTTP ${res.status}`);
+    throw new Error(
+      `Failed to read the begäran's receivable: HTTP ${res.status}`,
+    );
   }
   return body.data;
 }

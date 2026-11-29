@@ -33,7 +33,9 @@ export async function listCalendarInvoices(): Promise<Invoice[]> {
   if (!res.ok || !body || !Array.isArray(body.data)) {
     const error = body?.error;
     throw new Error(
-      typeof error === "string" ? error : `calendar-rows answered ${res.status}`,
+      typeof error === "string"
+        ? error
+        : `calendar-rows answered ${res.status}`,
     );
   }
   return body.data;
