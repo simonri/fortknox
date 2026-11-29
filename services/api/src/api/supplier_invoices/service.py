@@ -6,7 +6,6 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.supplier_invoices.bokio_completion_rpc import complete_bokio_supplier_invoice as complete_bokio_supplier_invoice
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
 from api.supplier_invoices.rpc_common import RpcRaise, guard_jwt_member, session_user_id
 
@@ -38,6 +37,20 @@ async def backfill_supplier_payment_details(session: AsyncSession, company_id: U
   from api.supplier_invoices.payment_details_backfill import backfill_supplier_payment_details as backfill
 
   return await backfill(session, company_id, supplier_id, details)
+
+
+def is_valid_iban(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidIban (api.supplier_invoices.payment_details_backfill)."""
+  from api.supplier_invoices.payment_details_backfill import is_valid_iban as impl
+
+  return impl(raw)
+
+
+def is_valid_bic(raw: str | None) -> bool:
+  """src/lib/supplier-invoices/payment-details-backfill.ts isValidBic (api.supplier_invoices.payment_details_backfill)."""
+  from api.supplier_invoices.payment_details_backfill import is_valid_bic as impl
+
+  return impl(raw)
 
 
 async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
@@ -192,3 +205,21 @@ async def attach_supplier_invoice_settlement_voucher(
   from api.supplier_invoices.voucher_settlement_rpc import attach_supplier_invoice_settlement_voucher as attach
 
   return await attach(session, supplier_invoice_id, journal_entry_id, user_id, company_id, notes, dry_run)
+
+
+async def complete_bokio_supplier_invoice(
+  session: AsyncSession,
+  company_id: UUID | None,
+  consent_id: UUID,
+  invoice_id: UUID | None,
+  run_id: UUID | None,
+  source: Any,
+  expected: dict[str, Any] | None,
+  plan: dict[str, Any] | None,
+  dry_run: bool | None = True,
+) -> dict[str, Any]:
+  """The `complete_bokio_supplier_invoice(...)` RPC (api.supplier_invoices.bokio_completion_rpc). Imported on call: the
+  RPC module reaches the bookkeeping engine, which imports invoicing, which imports this module."""
+  from api.supplier_invoices.bokio_completion_rpc import complete_bokio_supplier_invoice as complete
+
+  return await complete(session, company_id, consent_id, invoice_id, run_id, source, expected, plan, dry_run)

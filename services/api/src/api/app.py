@@ -38,7 +38,17 @@ log: Logger = structlog.get_logger()
 # Response headers the web app reads cross-origin: useErrorToast shows X-Request-Id as "Felreferens" for any error
 # response, as Accounted's same-origin routes (withRouteContext) did, and openApiFile (lib/bookkeeping/api-file.ts)
 # saves or opens a file route's body as its Content-Disposition says, as Accounted's same-origin links did.
-CORS_EXPOSE_HEADERS = ["X-Request-Id", "Content-Disposition"]
+# The X-Invoice-* headers are the invoice editor's live PDF preview meta (POST /invoices/preview-pdf), read by the web
+# app's readPdfPreviewMeta; a cross-origin response hides every header not listed here.
+CORS_EXPOSE_HEADERS = [
+  "X-Request-Id",
+  "Content-Disposition",
+  "X-Invoice-Page-Count",
+  "X-Invoice-Qr",
+  "X-Invoice-Missing",
+  "X-Invoice-Exchange-Rate",
+  "X-Invoice-Exchange-Rate-Date",
+]
 
 
 def configure_cors(app: FastAPI) -> None:

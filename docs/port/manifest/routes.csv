@@ -46,9 +46,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/usage,GET,src/app/api/arkiv/usage/route.ts,arkiv,,route_context,,19,todo,
 /api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,193,done,PATCH/GET/DELETE /articles/{id}
 /api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,yes,125,done,GET/POST /articles
-/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,todo,
-/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
-/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
+/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
+/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,done,"services/api/src/api/assets/endpoints.py: GET/PATCH/DELETE /assets/{asset_id} (assets.get, assets.update and assets.delete require_write)"
+/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,done,"services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
@@ -272,38 +272,38 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,145,todo,
 /api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,190,todo,
 /api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,route_context,,106,todo,
-/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,yes,36,todo,
-/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,yes,42,todo,
-/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,yes,23,todo,
-/api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,todo,
-/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,todo,
-/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,yes,82,todo,
-/api/invoices/[id]/mark-paid,POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,yes,296,todo,
-/api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,yes,310,todo,
-/api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,todo,
-/api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,yes,44,todo,
-/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,yes,96,todo,
-/api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,yes,96,todo,
-/api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,todo,
-/api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,yes,265,todo,
-/api/invoices/[id]/rot-rut,GET,src/app/api/invoices/[id]/rot-rut/route.ts,invoicing,,route_context,,56,todo,
-/api/invoices/[id],DELETE PATCH,src/app/api/invoices/[id]/route.ts,invoicing,,route_context,yes,259,todo,
-/api/invoices/[id]/send,POST,src/app/api/invoices/[id]/send/route.ts,invoicing,,route_context,yes,673,todo,
-/api/invoices/[id]/send-payment-confirmation,POST,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,invoicing,,route_context,yes,222,todo,
-/api/invoices/[id]/voucher-candidates,GET,src/app/api/invoices/[id]/voucher-candidates/route.ts,invoicing,,route_context,yes,53,todo,
-/api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,yes,36,todo,
-/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,55,todo,
-/api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,todo,
-/api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,todo,
-/api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,todo,
-/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,todo,
-/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,todo,
-/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,todo,
-/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,todo,
-/api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,todo,
-/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,todo,
-/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,todo,
-/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,yes,133,todo,
+/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,yes,36,done,POST /invoices/{invoice_id}/book
+/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,yes,42,done,POST /invoices/{invoice_id}/convert (emits invoice.created)
+/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,yes,23,done,POST /invoices/{invoice_id}/convert-to-order
+/api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
+/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,done,POST /invoices/{invoice_id}/finalize (emits invoice.created)
+/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,yes,82,done,POST /invoices/{invoice_id}/link-to-voucher
+/api/invoices/[id]/mark-paid,POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,yes,296,done,POST /invoices/{invoice_id}/mark-paid
+/api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,yes,310,done,POST /invoices/{invoice_id}/mark-sent
+/api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,done,GET /invoices/{invoice_id}/pdf
+/api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,yes,44,done,GET /invoices/{invoice_id}/peppol/deliveries
+/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,yes,96,done,GET /invoices/{invoice_id}/peppol; POST /invoices/{invoice_id}/peppol (stage_peppol_delivery_as_actor is peppol's stub)
+/api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,yes,96,done,POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
+/api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,done,POST /invoices/{invoice_id}/quote-status
+/api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,yes,265,done,POST /invoices/{invoice_id}/refresh-exchange-rate
+/api/invoices/[id]/rot-rut,GET,src/app/api/invoices/[id]/rot-rut/route.ts,invoicing,,route_context,,56,done,GET /invoices/{invoice_id}/rot-rut
+/api/invoices/[id],DELETE PATCH,src/app/api/invoices/[id]/route.ts,invoicing,,route_context,yes,259,done,PATCH /invoices/{invoice_id}; DELETE /invoices/{invoice_id} (emits invoice.draft_deleted)
+/api/invoices/[id]/send,POST,src/app/api/invoices/[id]/send/route.ts,invoicing,,route_context,yes,673,done,POST /invoices/{invoice_id}/send (services/api/src/api/invoices/send_endpoints.py)
+/api/invoices/[id]/send-payment-confirmation,POST,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,invoicing,,route_context,yes,222,done,POST /invoices/{invoice_id}/send-payment-confirmation
+/api/invoices/[id]/voucher-candidates,GET,src/app/api/invoices/[id]/voucher-candidates/route.ts,invoicing,,route_context,yes,53,done,GET /invoices/{invoice_id}/voucher-candidates
+/api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,yes,36,done,POST /invoices/bulk-book
+/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,55,done,GET /invoices/next-number
+/api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
+/api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
+/api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,done,POST /invoices/preview-pdf
+/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,yes,341,done,GET/PATCH/DELETE /invoices/recurring/{schedule_id}
+/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,yes,105,done,POST /invoices/recurring/{schedule_id}/run
+/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,yes,285,replaced,"Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
+/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,yes,182,done,GET/POST /invoices/recurring
+/api/invoices/reminders/action,GET POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,223,done,GET/POST /invoices/reminders/action
+/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,done,"Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
+/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,done,GET /invoices; POST /invoices (emits invoice.created)
+/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,yes,133,done,POST /invoices/self-billed (emits invoice.created)
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,
 /api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py)
 /api/mcp-oauth/authorize,GET POST,src/app/api/mcp-oauth/authorize/route.ts,mcp,,custom,,1489,todo,
@@ -425,14 +425,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/vat-declaration/ruta/[ruta]/sources,GET,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,reports,,route_context,,215,todo,
 /api/reports/vat-declaration/settlement-proposal,GET,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,reports,,route_context,,84,todo,
 /api/reports/vat-declaration/xlsx,GET,src/app/api/reports/vat-declaration/xlsx/route.ts,reports,,route_context,,100,todo,
-/api/rot-rut/beslut/import,POST,src/app/api/rot-rut/beslut/import/route.ts,invoicing,,route_context,,44,todo,
-/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,yes,54,todo,
-/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,yes,100,todo,
-/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,88,todo,
-/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,yes,66,todo,
-/api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,todo,
-/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,yes,77,todo,
-/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,todo,
+/api/rot-rut/beslut/import,POST,src/app/api/rot-rut/beslut/import/route.ts,invoicing,,route_context,,44,done,POST /rot-rut/beslut/import
+/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,yes,54,done,GET /rot-rut/eligible
+/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,yes,100,done,POST /rot-rut/payout-file
+/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,88,done,GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
+/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,yes,66,done,POST /rot-rut/payout-requests/{request_id}/reclaim
+/api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,done,PATCH /rot-rut/payout-requests/{request_id}
+/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,yes,77,done,POST /rot-rut/payout-requests/{request_id}/settle
+/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,done,GET /rot-rut/payout-requests
 /api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,65,done,services/api/src/api/bookkeeping/rules_endpoints.py
 /api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,18,done,services/api/src/api/bookkeeping/rules_endpoints.py
 /api/salary/employees/[id]/absence,DELETE GET POST,src/app/api/salary/employees/[id]/absence/route.ts,salary,,route_context,yes,129,todo,
@@ -474,11 +474,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,44,todo,
 /api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,todo,
 /api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,38,todo,
-/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,51,todo,
-/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,yes,24,todo,
-/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,yes,89,todo,
-/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,yes,24,todo,
-/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,todo,
+/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,51,done,POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
+/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,yes,24,done,POST /sales-orders/{order_id}/deliver
+/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,yes,89,done,GET/PATCH/DELETE /sales-orders/{order_id}
+/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,yes,24,done,POST /sales-orders/{order_id}/transition
+/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,done,GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,104,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,yes,1109,todo,
 /api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}

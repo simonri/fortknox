@@ -1,14 +1,13 @@
 """Port of src/lib/supplier-invoices/__tests__/rounding-item.test.ts (5) and display-figures.test.ts (9): the zero-VAT
 3740 adjustment item (crm#110) and the figures every supplier-invoice surface shows.
 
-display-figures runs over invoicing's getDisplayTotal, faked with its TS body while it is a PortStub (the purchasing
-conftest installs the bookkeeping invoice fakes), so the cases run the real port once invoicing lands. The rounding
-outcome keeps that port's key spelling, `rounding_delta`.
+display-figures runs over invoicing's ported getDisplayTotal (api.invoices.rounding), whose figures are Decimal, so the
+totals go in as Decimal as a database row carries them. The rounding outcome keeps that port's key spelling,
+`rounding_delta`.
 """
 
 from decimal import Decimal
 
-import pytest
 from api.supplier_invoices.display_figures import supplier_invoice_display_figures
 from api.supplier_invoices.rounding_item import is_supplier_invoice_rounding_item, supplier_invoice_rounding_item
 
@@ -51,52 +50,52 @@ class TestSupplierInvoiceRoundingItem:
     assert is_supplier_invoice_rounding_item(row, None, "SEK") is True
 
 
-def figures(total: float, currency: str, **flag: bool | None) -> dict:
-  return dict(supplier_invoice_display_figures({"total": total, "currency": currency, **flag}))
+def figures(total: str, currency: str, **flag: bool | None) -> dict:
+  return dict(supplier_invoice_display_figures({"total": Decimal(total), "currency": currency, **flag}))
 
 
 class TestSupplierInvoiceDisplayFigures:
   def test_rounds_a_sek_total_to_whole_kronor_when_the_per_invoice_flag_is_on(self) -> None:
-    f = figures(1234.37, "SEK", ore_rounding=True)
-    assert f["exactTotal"] == 1234.37
+    f = figures("1234.37", "SEK", ore_rounding=True)
+    assert f["exactTotal"] == Decimal("1234.37")
     assert f["toPay"] == 1234
-    assert f["rounding"] == {"displayed": 1234, "rounding_delta": -0.37, "applies": True}
+    assert f["rounding"] == {"displayed": 1234, "rounding_delta": Decimal("-0.37"), "applies": True}
 
   def test_rounds_up_past_the_half_krona(self) -> None:
-    f = figures(99.5, "SEK", ore_rounding=True)
+    f = figures("99.5", "SEK", ore_rounding=True)
     assert f["toPay"] == 100
-    assert f["rounding"]["rounding_delta"] == 0.5
+    assert f["rounding"]["rounding_delta"] == Decimal("0.5")
     assert f["rounding"]["applies"] is True
 
   def test_keeps_the_exact_total_untouched_by_rounding(self) -> None:
-    f = figures(1234.37, "SEK", ore_rounding=True)
-    assert f["exactTotal"] == 1234.37
-    assert f["toPay"] - f["exactTotal"] == pytest.approx(f["rounding"]["rounding_delta"], abs=0.005)
+    f = figures("1234.37", "SEK", ore_rounding=True)
+    assert f["exactTotal"] == Decimal("1234.37")
+    assert f["toPay"] - f["exactTotal"] == f["rounding"]["rounding_delta"]
 
   def test_does_not_apply_when_the_total_is_already_whole_kronor(self) -> None:
-    f = figures(500, "SEK", ore_rounding=True)
+    f = figures("500", "SEK", ore_rounding=True)
     assert f["toPay"] == 500
     assert f["rounding"] == {"displayed": 500, "rounding_delta": 0, "applies": False}
 
   def test_resolves_a_null_flag_to_off(self) -> None:
-    f = figures(1234.37, "SEK", ore_rounding=None)
-    assert f["toPay"] == 1234.37
+    f = figures("1234.37", "SEK", ore_rounding=None)
+    assert f["toPay"] == Decimal("1234.37")
     assert f["rounding"]["applies"] is False
 
   def test_resolves_an_absent_flag_to_off(self) -> None:
-    f = figures(1234.37, "SEK")
-    assert f["toPay"] == 1234.37
+    f = figures("1234.37", "SEK")
+    assert f["toPay"] == Decimal("1234.37")
     assert f["rounding"]["applies"] is False
 
   def test_is_off_when_the_flag_is_explicitly_false(self) -> None:
-    f = figures(1234.37, "SEK", ore_rounding=False)
-    assert f["toPay"] == 1234.37
+    f = figures("1234.37", "SEK", ore_rounding=False)
+    assert f["toPay"] == Decimal("1234.37")
     assert f["rounding"]["applies"] is False
 
   def test_never_rounds_a_foreign_currency_total(self) -> None:
-    f = figures(1234.37, "EUR", ore_rounding=True)
-    assert f["toPay"] == 1234.37
-    assert f["rounding"] == {"displayed": 1234.37, "rounding_delta": 0, "applies": False}
+    f = figures("1234.37", "EUR", ore_rounding=True)
+    assert f["toPay"] == Decimal("1234.37")
+    assert f["rounding"] == {"displayed": Decimal("1234.37"), "rounding_delta": 0, "applies": False}
 
   def test_keeps_the_rounding_delta_strictly_under_one_krona(self) -> None:
     for ore in range(1, 100):

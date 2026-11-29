@@ -1,8 +1,8 @@
 """Port of src/lib/email/__tests__/invoice-templates.test.ts.
 
-Every render goes through invoicing helpers that are PortStubs until invoicing is ported (getAmountToPay,
-companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows), so those cases carry needs_stub.
-The cases that touch none of them (invoiceEmailEditableTexts, the confirmation subject) run now.
+Every render goes through invoicing's helpers (getAmountToPay, companyWithInvoicePaymentAccount,
+customerGreetingName, buildInvoicePaymentRows), ported early by invoicing.api.01. The cases whose OCR reference row
+needs purchasing's luhn.ts generateOcrReference carry needs_stub until purchasing lands.
 """
 
 import re
@@ -21,8 +21,6 @@ from api.mailer.invoice_templates import (
   invoice_email_editable_texts,
 )
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
-
-NEEDS_INVOICING = pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
 
 company = make_company_settings(
   company_name="Acme AB",
@@ -50,7 +48,6 @@ def has(pattern: str, text: str) -> bool:
   return re.search(pattern, text) is not None
 
 
-@NEEDS_INVOICING
 class TestSwedishCustomerDefault:
   def test_uses_swedish_chrome_in_html(self) -> None:
     html = generate_invoice_email_html(data())
@@ -79,7 +76,6 @@ class TestSwedishCustomerDefault:
     assert "kr" not in text
 
 
-@NEEDS_INVOICING
 class TestEnglishCustomer:
   def test_uses_english_chrome_in_html(self) -> None:
     html = generate_invoice_email_html(data(customer=en_customer))
@@ -114,7 +110,6 @@ credit_invoice = make_invoice(
 )
 
 
-@NEEDS_INVOICING
 class TestCreditNote:
   def test_translates_the_credit_note_body_in_english(self) -> None:
     html = generate_invoice_email_html(data(inv=credit_invoice, customer=make_customer(language="en")))
@@ -127,7 +122,6 @@ class TestCreditNote:
     assert "Bifogat hittar du en kreditfaktura" in html
 
 
-@NEEDS_INVOICING
 class TestNonSekCurrency:
   def test_writes_eur_code_with_the_chosen_locale_grouping(self) -> None:
     eur_invoice = make_invoice(invoice_number="1044", currency="EUR", total=1000)
@@ -151,7 +145,6 @@ full_overrides = make_company_settings(
 )
 
 
-@NEEDS_INVOICING
 class TestCustomEmailTexts:
   def test_renders_sv_overrides_in_the_html_variant_keeping_structural_parts(self) -> None:
     html = generate_invoice_email_html(data(comp=full_overrides, reply_to="faktura@acme.se"))
@@ -280,7 +273,6 @@ company_texts = make_company_settings(
 send_overrides = InvoiceEmailOverrides(subject="Faktura {fakturanummer} för maj", body="Hej igen!\nHär är majfakturan, {belopp}.")
 
 
-@NEEDS_INVOICING
 class TestThisSendsOwnSubjectAndMessage:
   def test_wins_over_the_company_texts_in_the_subject_html_and_text_variants(self) -> None:
     d = data(comp=company_texts, overrides=send_overrides)
@@ -361,7 +353,6 @@ quote = make_invoice(
 )
 
 
-@NEEDS_INVOICING
 class TestQuote:
   def test_uses_the_swedish_quote_subject(self) -> None:
     assert generate_invoice_email_subject(data(inv=quote)) == "Offert OF-001 från Acme AB"
@@ -438,7 +429,6 @@ class TestQuote:
 LINK_URL = "https://buy.stripe.com/test_abc123"
 
 
-@NEEDS_INVOICING
 class TestPaymentLink:
   def test_renders_a_pay_online_button_in_html_and_the_url_in_plain_text_when_set(self) -> None:
     linked = make_invoice(invoice_number="1042", payment_link_url=LINK_URL)
@@ -468,7 +458,6 @@ class TestPaymentLink:
     assert "&quot;onmouseover=alert(1)" in html
 
 
-@NEEDS_INVOICING
 class TestOresavrundningAttBetalaMatchesThePdf:
   def test_rounds_the_sek_total_to_whole_kronor_when_rounding_is_on_company_default(self) -> None:
     ore_invoice = make_invoice(invoice_number="1042", total=1234.56)
@@ -552,7 +541,6 @@ class TestPaymentConfirmationSwedishCustomer:
   def test_subject_names_the_invoice_and_the_sender(self) -> None:
     assert generate_payment_confirmation_email_subject(self._data()) == "Betalningsbekräftelse för faktura 1042 från Acme AB"
 
-  @NEEDS_INVOICING
   def test_html_confirms_the_payment_with_date_and_amount_without_payment_details(self) -> None:
     html = generate_payment_confirmation_email_html(self._data())
     assert '<html lang="sv">' in html
@@ -564,7 +552,6 @@ class TestPaymentConfirmationSwedishCustomer:
     assert "Betalningsinformation" not in html
     assert "Att betala:" not in html
 
-  @NEEDS_INVOICING
   def test_text_mirrors_the_html(self) -> None:
     text = generate_payment_confirmation_email_text(self._data())
     assert "Betalningsbekräftelse från Acme AB" in text
@@ -572,12 +559,10 @@ class TestPaymentConfirmationSwedishCustomer:
     assert "Betalt belopp: 12\xa0500,00 SEK" in text
     assert "IBAN" not in text
 
-  @NEEDS_INVOICING
   def test_ignores_the_company_custom_invoice_texts(self) -> None:
     assert generate_payment_confirmation_email_subject(self._data(comp=custom_text)) == "Betalningsbekräftelse för faktura 1042 från Acme AB"
     assert "Egen text" not in generate_payment_confirmation_email_html(self._data(comp=custom_text))
 
-  @NEEDS_INVOICING
   def test_omits_the_paid_date_when_paid_at_was_never_recorded(self) -> None:
     text = generate_payment_confirmation_email_text(self._data(inv={**paid_invoice, "paid_at": None}))
     assert "Betald:" not in text
@@ -585,7 +570,6 @@ class TestPaymentConfirmationSwedishCustomer:
 
 
 class TestPaymentConfirmationEnglishCustomer:
-  @NEEDS_INVOICING
   def test_uses_english_chrome(self) -> None:
     customer = make_customer(name="John Smith", customer_type="individual", email="john@example.com", language="en")
     d = data(inv=paid_invoice, customer=customer)
@@ -600,7 +584,6 @@ class TestPaymentConfirmationEnglishCustomer:
     assert "Amount paid: 12,500.00 SEK" in text
 
 
-@NEEDS_INVOICING
 class TestGreetingName:
   """Issue: "Hej {förnamn}" printed the first word of the firm."""
 
@@ -621,8 +604,8 @@ class TestGreetingName:
     assert "Hejsan Anna!" in generate_invoice_email_text(data(customer=customer, comp=custom))
 
 
-@NEEDS_INVOICING
 class TestPaymentReferenceMatchesThePdfPaymentBox:
+  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_shows_the_bankgiro_and_the_ocr_reference_with_its_luhn_check_digit_exactly_like_the_pdf(self) -> None:
     bg = make_company_settings(**{**company, "bankgiro": "123-4567"})
     html = generate_invoice_email_html(data(comp=bg))
@@ -658,6 +641,7 @@ class TestPaymentReferenceMatchesThePdfPaymentBox:
     assert "Meddelande:" in html
     assert "Meddelande: 1042" in generate_invoice_email_text(data(comp=hidden))
 
+  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_keeps_the_ocr_when_the_bankgiro_is_hidden_but_a_plusgiro_prints(self) -> None:
     plusgiro = make_company_settings(**{**company, "bankgiro": "123-4567", "invoice_show_bankgiro": False, "plusgiro": "12 34 56-7"})
     html = generate_invoice_email_html(data(comp=plusgiro))
@@ -674,7 +658,6 @@ class TestPaymentReferenceMatchesThePdfPaymentBox:
     assert "10421" not in html
 
 
-@NEEDS_INVOICING
 class TestSvaraDirektOnlyWhenAReplyToIsSet:
   def test_prints_the_line_when_the_message_carries_a_reply_address(self) -> None:
     d = data(reply_to="faktura@acme.se")
@@ -693,7 +676,6 @@ class TestSvaraDirektOnlyWhenAReplyToIsSet:
     assert "Med vänliga hälsningar," in generate_invoice_email_text(d)
 
 
-@NEEDS_INVOICING
 class TestPaymentValuesAreHtmlEscapedInTheEmailBody:
   def test_never_lets_a_payment_setting_inject_markup(self) -> None:
     customer = make_customer(name="Erik Andersson", customer_type="individual", language="sv")
@@ -708,7 +690,6 @@ class TestPaymentValuesAreHtmlEscapedInTheEmailBody:
 hostile_customer = make_customer(name="<b>Evil</b> & Co AB", contact_person=None, language="sv")
 
 
-@NEEDS_INVOICING
 class TestGreetingNamesAreHtmlEscaped:
   def test_escapes_the_stock_greeting_in_the_invoice_email(self) -> None:
     html = generate_invoice_email_html(data(customer=hostile_customer))
@@ -725,7 +706,6 @@ class TestGreetingNamesAreHtmlEscaped:
     assert "<b>Evil</b>" not in generate_payment_confirmation_email_html(data(customer=hostile_customer))
 
 
-@NEEDS_INVOICING
 class TestPaymentRowsAreThePdfPaymentBoxRows:
   def test_prints_the_bank_and_the_account_as_one_bankkonto_row(self) -> None:
     text = generate_invoice_email_text(data())
@@ -733,6 +713,7 @@ class TestPaymentRowsAreThePdfPaymentBoxRows:
     assert "Kontonummer:" not in text
     assert "Bank: SEB" not in text
 
+  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_prints_no_half_account_clearing_without_account_number_is_no_row_like_on_the_pdf(self) -> None:
     half = make_company_settings(**{**company, "account_number": None, "bankgiro": "123-4567"})
     text = generate_invoice_email_text(data(comp=half))

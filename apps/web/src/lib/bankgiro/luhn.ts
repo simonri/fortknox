@@ -1,8 +1,10 @@
+// Web copy of Accounted's src/lib/bankgiro/luhn.ts (purchasing, purchasing.api.03), verbatim, made by
+// invoicing.web.04 for the editor's payment rows and QR (generateOcrReference, the bankgiro/plusgiro checks and
+// formatters) under EXECUTOR's web-copy rule; it replaces the throwing stubs of tenancy.web.01 and invoicing.web.03
+// and parties.web.01's partial copy. The row stays purchasing's (DECISIONS invoicing.web.04).
 /**
  * Luhn (modulus 10) check digit calculation and validation utilities.
  * Used for Swedish Bankgiro numbers and OCR payment references.
- *
- * Web copy of Accounted's src/lib/bankgiro/luhn.ts (purchasing.api.03; the API port is api.payment_files.luhn).
  *
  * Algorithm source: Bankgirot "Beräkning av kontrollsiffra 10-modulen"
  */
@@ -52,8 +54,8 @@ export function validateBankgiroNumber(input: string): boolean {
  */
 export function formatBankgiroNumber(input: string): string {
   const digits = input.replace(/[-\s]/g, "");
-  if (digits.length === 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-  if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  if (digits.length === 7) return digits.slice(0, 3) + "-" + digits.slice(3);
+  if (digits.length === 8) return digits.slice(0, 4) + "-" + digits.slice(4);
   return input;
 }
 
@@ -78,7 +80,7 @@ export function validatePlusgiroNumber(input: string): boolean {
 export function formatPlusgiroNumber(input: string): string {
   const digits = input.replace(/[-\s]/g, "");
   if (digits.length < 2 || digits.length > 8) return input;
-  return `${digits.slice(0, -1)}-${digits.slice(-1)}`;
+  return digits.slice(0, -1) + "-" + digits.slice(-1);
 }
 
 // -- OCR reference --

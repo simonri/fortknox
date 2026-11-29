@@ -2,7 +2,7 @@ path,schedule,module,source,status,notes
 /api/import/sie/invariants/cron,15 4 * * 1,import_export,vercel,todo,
 /api/import/sie/worker/cron,* * * * *,import_export,vercel,todo,
 /api/deadlines/status/cron,0 6 * * *,tax,vercel,todo,
-/api/invoices/recurring/cron,0 * * * *,invoicing,vercel,todo,
+/api/invoices/recurring/cron,0 * * * *,invoicing,vercel,replaced,"actor invoices.recurring, CronTrigger 0 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
 /api/tax-deadlines/cron,0 0 * * *,tax,vercel,todo,
 /api/extensions/enable-banking/sync/cron,0 * * * *,banking,vercel,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp, wave 6: every Enable Banking call of the sync goes through them) and api.invoices.service.load_open_rot_rut_payout_requests / api.invoices.service.get_best_invoice_match (invoicing, not on master: the ingest pipeline of every non-raw batch). run_bank_sync is ported (services/api/src/api/open_banking/jobs.py, cases 25/25) with its whole banking chain (sync.ts, ingest.ts, transaction-method.ts, the ingest RPCs); scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when those owners land (RULINGS 14; DECISIONS banking gate)"
@@ -42,5 +42,5 @@ path,schedule,module,source,status,notes
 /api/arkiv/derive/cron,40 4 * * *,arkiv,vercel,todo,
 /api/arkiv/lint/cron,10 5 * * *,arkiv,vercel,todo,
 /api/community/sync/cron,23 * * * *,agent,vercel,todo,
-SELECT public.redact_expired_invoice_delivery_pii(),15 3 * * *,invoicing,pg_cron,todo,
+SELECT public.redact_expired_invoice_delivery_pii(),15 3 * * *,invoicing,pg_cron,replaced,"actor invoices.redact_expired_delivery_pii, CronTrigger 15 3 * * * UTC (services/api/src/api/invoices/jobs.py)"
 SELECT public.update_overdue_supplier_invoices(),0 6 * * *,purchasing,pg_cron,replaced,"actor supplier_invoices.update_overdue, 0 6 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"

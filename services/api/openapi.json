@@ -12590,6 +12590,2684 @@
         ]
       }
     },
+    "/invoices/next-number": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Preview the next invoice number",
+        "operationId": "preview_next_invoice_number",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/peppol-failed": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Invoices whose latest Peppol delivery failed",
+        "description": "Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's\n\"Peppol misslyckades\" chip. One definition with the Att g\u00f6ra row, so the chips and the count agree.",
+        "operationId": "list_peppol_failed_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/rot-rut": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The invoice's masked ROT/RUT personnummer",
+        "description": "The display form of the invoice's ROT/RUT personnummer, `YYYYMMDD-XXXX`. The mask is computed here from the\nciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored\nvalue cannot be decrypted.",
+        "operationId": "get_invoice_rot_rut",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/deliveries": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delivery history of an invoice",
+        "description": "Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full\nrecipient addresses stay server-side; returned addresses are masked again here as defense in depth.",
+        "operationId": "list_invoice_deliveries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/quote-status": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Record the customer's decision on a quote",
+        "description": "Open, accepted or declined. Any transition between the three is allowed until the quote has been converted to\nan invoice, after which the decision is locked. \"expired\" is never written: it is derived from valid_until.\nAccepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.",
+        "operationId": "set_quote_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/finalize": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Finalize a draft invoice",
+        "description": "\"Granska och skapa\": turns an unnumbered draft into a real, issued invoice: allocates the F-series number and\nemits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,\nbecause the number now belongs to the gap-free series (ML 17 kap 24\u00a7).",
+        "operationId": "finalize_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/refresh-exchange-rate": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Refresh an unbooked invoice's exchange rate",
+        "description": "Repair path for a foreign-currency invoice whose SEK conversion is missing or was stamped from the wrong day's\nrate. Changes only exchange_rate, exchange_rate_date and the three *_sek columns; the invoice's own currency\namounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 \u00a7): delivery_date when set,\notherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 \u00a7: storno or inline r\u00e4ttelse).",
+        "operationId": "refresh_invoice_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/convert": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Convert a proforma or an accepted quote to an invoice",
+        "description": "Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new\ninvoice links back through converted_from_id.",
+        "operationId": "convert_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/voucher-candidates": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Posted verifikat that could be this invoice's payment",
+        "description": "Posted verifikat candidates that could be linked as payment for this invoice (\"Befintlig verifikation\" in\nPaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.",
+        "operationId": "list_invoice_voucher_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/link-to-voucher": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Mark an invoice paid by an existing verifikat",
+        "description": "Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no\nnew journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly\n(1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.",
+        "operationId": "link_invoice_to_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/convert-to-order": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Convert a proforma or quote to a draft sales order",
+        "description": "Proforma or offert -> draft kundorder. Sibling of /convert (-> invoice): copies the lines into a new order; the\nproforma is cancelled, the quote stays as accepted.",
+        "operationId": "convert_invoice_to_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}": {
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delete or makulera a draft invoice",
+        "description": "An unnumbered draft is hard deleted (no F-series number consumed); a numbered draft is makulerad (status\n'cancelled', number retained, ML 17 kap 24\u00a7 / BFNAR 2013:2). Only drafts: sent or paid invoices are reversed with a\ncredit note.",
+        "operationId": "delete_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Edit a draft invoice in place",
+        "description": "Edit a DRAFT invoice (or proforma / delivery note / quote): header fields AND line items. The number and status\nare preserved, and invoice.created is never emitted. Validation and computation are shared with POST /invoices\n(build_invoice_write).",
+        "operationId": "update_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "An invoice with its customer and lines",
+        "description": "`{data}`: the invoice row with `customer` (null when the customer was deleted) and `items` in display order. 404\nwhere `.single()` found no row.",
+        "operationId": "get_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a sent invoice's revenue verifikat",
+        "description": "{data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).",
+        "operationId": "book_invoice_route",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/bulk-book": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book many customer invoices",
+        "description": "{data: {results: [{id, status: booked|failed, journal_entry_id?, error_code?, error?}], summary}}.",
+        "operationId": "bulk_book_invoices_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List invoices",
+        "operationId": "list_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Create an invoice or a credit note",
+        "operationId": "create_invoice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/reminders": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The reminder history of an invoice",
+        "description": "`{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a\nuuid or an invoice outside the company.",
+        "operationId": "list_invoice_reminder_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/payments": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The payment rows of an invoice",
+        "description": "`{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,\nvoucher_number} | null}]}`, oldest first.",
+        "operationId": "list_invoice_payment_rows",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/rot-rut-payout-items": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The ROT/RUT beg\u00e4ran rows an invoice is part of",
+        "description": "`{data: [{id, requested_amount, decided_amount, request: {status, name, created_at, submitted_at,\ndecided_at}}]}` (usually 0 or 1 rows).",
+        "operationId": "list_invoice_payout_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/payment-vouchers": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Posted payment vouchers keyed on an invoice",
+        "description": "`{data: [{id, entry_date, voucher_series, voucher_number}]}`, oldest first; 500 when the lookup failed (the\npage's null: unknown must never read as \"no voucher\").",
+        "operationId": "list_invoice_payment_vouchers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/related": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The documents an invoice is related to",
+        "description": "`{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the\npage's condition on the invoice row and null when it does not apply, found nothing or failed:\n\n- credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.\n- original_invoice: the invoice a credit note credits.\n- converted_from: the proforma or quote this invoice was converted from.\n- quote_invoice / quote_order: the newest live invoice / sales order created from a quote.",
+        "operationId": "get_invoice_related_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/cancel": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Set a draft, proforma or quote to cancelled",
+        "description": "The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the\ncompany's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse\nwhat they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row\nof the company matched.",
+        "operationId": "cancel_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/count": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "How many invoices the company has (the editor's first-invoice check)",
+        "description": "`{data: {count}}`: every invoices row of the active company, drafts and every document type included.",
+        "operationId": "count_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/deduction-history": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "A customer's issued ROT/RUT/gr\u00f6n teknik invoices (the editor's yearly ceiling)",
+        "description": "`{data: [{id, currency, exchange_rate, paid_at, invoice_date, invoice_items: [{deduction_type,\ndeduction_amount}]}]}`, ordered by id. A customer id that is not a uuid answers 500, as PostgREST refused the cast.",
+        "operationId": "list_deduction_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/editor/voucher-preview": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikation the invoice editor's send confirm proposes for the form's rows",
+        "description": "`{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the\nDraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,\ndefaultDimensions?, entityType}; a body without those fields answers 400.",
+        "operationId": "preview_editor_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/payment-proposal": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikation rows the mark-paid dialog proposes for an invoice's payment",
+        "description": "`{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,\naccountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields\nanswers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init\ncaught that throw and toasted its sentence.",
+        "operationId": "propose_invoice_payment",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/send-proposal": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The verifikat rows the send dialog proposes for a saved invoice or credit note",
+        "description": "`{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note\n(credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its\nitems), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the\ndialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.",
+        "operationId": "propose_invoice_send",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/editor/credit-note-voucher-preview": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The reversal the credit page's confirm shows for the credit note of an issued invoice",
+        "description": "`{data: FormLine[]}` (proposeCreditNoteSendLines): [] when the reversal cannot be stated in kronor before the\ncredit note exists (a foreign original without its rate) or the original has no number. The body is {original (the\ninvoice row with its items), entityType, today}; a body without those fields answers 400.",
+        "operationId": "preview_credit_note_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/list-rows": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Every invoice of the company for the invoice and quote lists",
+        "description": "`{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],\ndeduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).",
+        "operationId": "list_invoice_list_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/calendar-rows": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Every invoice of the company for the payment calendar",
+        "description": "CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):\n`{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.",
+        "operationId": "list_invoice_calendar_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/register-coverage": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Where the invoice register starts covering the bookkeeping",
+        "description": "`{data: {covers_from, has_pre_register_invoices}}`; NO_INVOICE_REGISTER_COVERAGE when the lookup failed.",
+        "operationId": "get_invoice_register_coverage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/mark-sent": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Mark an invoice as sent without emailing it",
+        "description": "{success, status: 'sent', journal_entry_id, partial?, partial_failures?}.",
+        "operationId": "mark_invoice_sent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/mark-paid": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Mark an invoice as paid",
+        "operationId": "mark_invoice_paid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/pdf": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Download an invoice as PDF",
+        "description": "The invoice re-rendered from today's rows. `?disposition=inline` serves it for in-browser review (anything else\ndownloads it), `?variant=paid` asks for the betalningsbekr\u00e4ftelse (refused unless the faktura is fully paid) and\n`?probe=1` answers 204 without rendering once every refusal has been checked.",
+        "operationId": "get_invoice_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/preview-pdf": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Render an invoice draft as PDF",
+        "description": "The editor's draft (InvoicePreviewSchema) as the PDF it becomes, inline, without saving anything. Headers:\nX-Invoice-Page-Count, X-Invoice-Qr (the code it carries or none:<reason>), X-Invoice-Missing (customer, rows,\npayee; absent when nothing is missing) and, on a foreign currency, X-Invoice-Exchange-Rate(-Date).",
+        "operationId": "preview_invoice_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/send-payment-confirmation": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Email the betalningsbekr\u00e4ftelse of a paid invoice",
+        "description": "The paid re-render (BETALD stamp, no pay-again QR) attached to a short confirmation mail. Nothing is written:\nthe invoice, its verifikat and its delivery history are untouched; the send is logged.",
+        "operationId": "send_payment_confirmation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/peppol": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Download an invoice as Peppol BIS Billing 3 XML",
+        "description": "The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers\nVALIDATION_ERROR with every issue and no partial XML.",
+        "operationId": "download_peppol_xml",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Stage an invoice's Peppol BIS Billing 3 document",
+        "description": "Stage the exact XML as a delivery (201). Nothing goes to the network here: `network_submitted` is false and\n`transport` says whether an access point is switched on.",
+        "operationId": "stage_peppol_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/peppol/deliveries": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Peppol deliveries of an invoice",
+        "description": "{data: deliveries, transport, access}: minimized delivery status (never the XML), whether an access point is\nswitched on, and the company's Peppol access.",
+        "operationId": "list_peppol_deliveries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/peppol/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Send an invoice over Peppol",
+        "description": "The gates, the lifecycle events and the issuance of a draft live in api.invoices.peppol_send_service, shared\nwith the v1 operation invoices.send-peppol and gnubok_send_invoice_peppol. The response shapes are the ones the\ninvoice page has always read. Accounted's maxDuration of 90 s (the connector waits up to 25 s for the lookup and\n50 s for the submit) has no Fortknox counterpart: the API has no platform timeout to outlast.",
+        "operationId": "send_peppol",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/preview-email": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Preview the email an invoice draft would be sent with",
+        "description": "{data: {subject, html, editable, from, reply_to, to, cc, missing}}: `editable` keeps the placeholders (what the\neditor's \"Redigera text f\u00f6r den h\u00e4r fakturan\" starts from), `from` names the company's own verified sending domain\nwhen it has one (address None = the platform address), `reply_to` None leaves out the \"reply to this email\" line,\n`to` / `cc` are the customer's address and the fixed copies, `missing` what the draft still lacks.",
+        "operationId": "preview_invoice_email",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/recurring": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "List recurring invoice schedules",
+        "operationId": "list_recurring_schedules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Create a recurring invoice schedule",
+        "operationId": "create_recurring_schedule",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/recurring/{schedule_id}": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "One recurring invoice schedule",
+        "operationId": "get_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Edit a recurring invoice schedule",
+        "operationId": "update_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Delete a recurring invoice schedule",
+        "operationId": "delete_recurring_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/recurring/{schedule_id}/run": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Generate an invoice from a recurring schedule now",
+        "description": "Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is\nclicking the button themselves; next_run_date is left alone so the cadence runs independently.",
+        "operationId": "run_recurring_schedule_now",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/reminders/action": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The reminder behind a public action link",
+        "operationId": "get_reminder_action",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Record a customer's answer to a reminder",
+        "operationId": "respond_to_reminder",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/eligible": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Invoices for a ROT/RUT payout request",
+        "description": "`?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in\n`eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the\nfile generator), or counted in `other_type_counts` when it belongs to another e-tj\u00e4nst. Gr\u00f6n teknik lists invoices\nfor the request made in Skatteverkets e-tj\u00e4nst Gr\u00f6n teknik (no file is generated for them yet).",
+        "operationId": "list_eligible_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rot-rut/payout-file": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Generate a ROT/RUT payout request file",
+        "description": "The beg\u00e4ran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a\ngron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.\nThe beg\u00e4ran is recorded (one active beg\u00e4ran per invoice, DB-enforced) and the file archived as\nr\u00e4kenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema\nrequires): it only exists to be uploaded by hand on skatteverket.se.",
+        "operationId": "create_payout_file",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rot-rut/payout-requests": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "ROT/RUT payout request history",
+        "operationId": "list_payout_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}": {
+      "patch": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Advance a ROT/RUT payout request",
+        "description": "Mark the file as uploaded (submitted), or record Skatteverkets beslut (paid / partially_paid / rejected +\ndecided_total). Booking the actual payout is POST {id}/settle.",
+        "operationId": "patch_payout_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/settle": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book Skatteverket's ROT/RUT payout",
+        "description": "Books Skatteverkets utbetalning for a beg\u00e4ran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to\ndecided_total, falling back to requested_total; the requested total completes the beg\u00e4ran as paid, less records\npartially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The\njournal entry is the accounting record, so an engine failure blocks the operation.",
+        "operationId": "settle_payout_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/link-voucher": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Verifikat a ROT/RUT payout request could be linked to",
+        "description": "Posted, unreversed verifikat crediting 1513, dated on or after the beg\u00e4ran was created, not already settling\nanother beg\u00e4ran.",
+        "operationId": "list_link_voucher_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Link a ROT/RUT payout request to an existing verifikat",
+        "description": "Links the beg\u00e4ran (and any request_ids the same transfer paid) to a payout verifikat that already exists. Books\nnothing; dry_run checks without writing.",
+        "operationId": "link_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/ore-rounding": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The \u00f6re rounding a ROT/RUT payout would book",
+        "description": "Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to\npreview the \u00f6resavrundning of a payout settling a beg\u00e4ran in full ({rounding, invoiceCount}). The beg\u00e4ran's\nrequested_total is read here, scoped to the active company.",
+        "operationId": "payout_ore_rounding",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "paid_amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Paid Amount"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/payout-requests/{request_id}/reclaim": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Book a refused ROT/RUT share back onto the customer",
+        "description": "Books the share of a beg\u00e4ran that Skatteverket refused back onto the customer(s) and reopens their invoices:\nDebit 1510 / Credit 1513 per invoice. The amounts come from the recorded beslut; the body carries only the date.",
+        "operationId": "reclaim_refused_share",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rot-rut/beslut/import": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Import Skatteverkets ROT/RUT beslutsfil",
+        "description": "Record godk\u00e4nt belopp from the beslutsfil on the matching payout requests. Matching is exact-only and each beslut\napplies all-or-nothing; unmatched beslut are reported per entry. Booking the payout stays with settle.",
+        "operationId": "import_beslut",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/self-billed": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Register a received self-billing invoice",
+        "operationId": "create_self_billed_invoice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/{invoice_id}/send": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Email an invoice to its customer",
+        "description": "{success, message, messageId, deliveryId, recipient_counts: {to, cc}, partial?, partial_failures?}.",
+        "operationId": "send_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales-orders": {
+      "get": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "List sales orders",
+        "description": "The company's kundorder with customer, lines and the derived delivery/invoicing progress. Filters: status,\ncustomer_id, q (order number; customer names are matched client-side over the embedded customer).",
+        "operationId": "list_sales_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Create a sales order",
+        "operationId": "create_order",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/sales-orders/{order_id}": {
+      "get": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Get a sales order",
+        "operationId": "get_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Update a sales order",
+        "operationId": "update_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Delete a draft or cancelled sales order",
+        "description": "Orders never book and carry no sequence obligation, so nothing is lost; the RESTRICT FKs make a linked order\nundeletable at the DB level regardless.",
+        "operationId": "delete_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales-orders/{order_id}/transition": {
+      "post": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Confirm, cancel or reopen a sales order",
+        "operationId": "transition_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales-orders/{order_id}/deliver": {
+      "post": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Register delivered quantities",
+        "operationId": "deliver_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales-orders/{order_id}/create-invoice": {
+      "post": {
+        "tags": [
+          "sales-orders"
+        ],
+        "summary": "Create a draft invoice from a sales order",
+        "description": "An unnumbered DRAFT kundfaktura for the picked (or remaining / delivered) order lines. The user reviews and sends it\nthrough the normal invoice flow, which books it. Partial invoicing is the point: call again for the rest.",
+        "operationId": "create_invoice_from_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [
@@ -12998,6 +15676,229 @@
             "schema": {
               "type": "string",
               "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List the asset register",
+        "operationId": "list_assets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Create an asset",
+        "operationId": "create_asset",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assets/{asset_id}": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Get an asset",
+        "operationId": "get_asset",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Update an asset",
+        "operationId": "update_asset",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Delete a never-posted asset",
+        "description": "Remove a register row that never reached the books. The service refuses (409 ASSET_DELETE_BLOCKED) once\ndepreciation is posted or the asset is disposed: those rows are r\u00e4kenskapsinformation and leave through disposal\nor storno only. No voucher is touched either way.",
+        "operationId": "delete_asset",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/dispose": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Dispose of an asset",
+        "operationId": "dispose_asset",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
             }
           }
         ],

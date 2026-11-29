@@ -1,10 +1,9 @@
 """Port of src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts (13): POST
 /transactions/{id}/match-rot-rut-payout.
 
-The route delegates to invoicing's matchTransactionToRotRutPayout, an owner stub until invoicing lands: its TS
-behavior is installed here (`ts_match_transaction_to_rot_rut_payout`) over the seams the TS test mocked
-(settleRotRutPayoutRequest/Set, resolveSettlementAccount, hasLiveJournalEntryLink), recorded by `Seams`. The
-fetched transaction is an inserted row.
+The route delegates to invoicing's matchTransactionToRotRutPayout (api.invoices.rot_rut_match_transaction), which runs
+for real over the seams the TS test mocked (settleRotRutPayoutRequest/Set, resolveSettlementAccount,
+hasLiveJournalEntryLink), recorded by `Seams`. The fetched transaction is an inserted row.
 """
 
 from dataclasses import dataclass, field
@@ -14,12 +13,12 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.invoices import service as invoices
+from api.bookkeeping import settlement_account
+from api.invoices import rot_rut_settle
 from api.models.user import User
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.tests.ledger.owner_fakes import fake_if_stubbed
-from api.transactions.is_booked import has_bank_line_junction_row
+from api.transactions import link_journal_entry
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,74 +45,9 @@ class Seams:
   resolve_calls: list[Any] = field(default_factory=list)
 
 
-def ts_match_transaction_to_rot_rut_payout(seams: Seams) -> Any:
-  """src/lib/invoices/rot-rut-match-transaction.ts matchTransactionToRotRutPayout over the mocked seams."""
-
-  async def match(session: AsyncSession, user_id: Any, company_id: Any, params: dict[str, Any], log: Any) -> dict[str, Any]:
-    ids = list(dict.fromkeys(params["requestIds"]))
-    if not ids:
-      return {"ok": False, "kind": "code", "code": "ROT_RUT_REQUEST_NOT_FOUND"}
-    try:
-      async with session.begin_nested():
-        row = (
-          (
-            await session.execute(
-              text("""
-                SELECT t.id, t.date, t.amount, t.currency, t.journal_entry_id, t.cash_account_id,
-                       COALESCE((SELECT json_agg(json_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role))
-                                 FROM transaction_voucher_links l WHERE l.transaction_id = t.id), '[]'::json) AS links
-                FROM transactions t WHERE t.id = CAST(:id AS uuid) AND t.company_id = :c
-              """),
-              {"id": params["transactionId"], "c": company_id},
-            )
-          )
-          .mappings()
-          .one_or_none()
-        )
-    except Exception:
-      row = None
-    if row is None:
-      return {"ok": False, "kind": "code", "code": "TX_CATEGORIZE_TX_NOT_FOUND"}
-    amount = float(row["amount"])
-    if not amount > 0:
-      return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_NOT_INCOME", "details": {"amount": amount}}
-    if (row["currency"] or "SEK").upper() != "SEK":
-      return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_CURRENCY", "details": {"currency": row["currency"]}}
-    pointer = str(row["journal_entry_id"]) if row["journal_entry_id"] else None
-    if has_bank_line_junction_row(row["links"]) or (pointer and seams.live_link):
-      return {"ok": False, "kind": "code", "code": "ROT_RUT_MATCH_TX_ALREADY_LINKED", "details": {"existingJournalEntryId": pointer}}
-    seams.resolve_calls.append((str(company_id), str(row["cash_account_id"]) if row["cash_account_id"] else None))
-    settle_params = {
-      "paymentDate": row["date"].isoformat(),
-      "amount": amount,
-      "bankAccount": seams.settlement_account,
-      "transactionId": params["transactionId"],
-      "previousJournalEntryId": pointer,
-    }
-    if len(ids) == 1:
-      seams.settle_calls.append((str(user_id), str(company_id), {"requestId": ids[0], **settle_params}))
-      outcome = seams.settle_answer
-      if not outcome["ok"]:
-        return outcome
-      return {
-        "ok": True,
-        "journalEntryId": outcome["journalEntryId"],
-        "amount": outcome["amount"],
-        "fullyPaid": outcome["fullyPaid"],
-        "requests": [outcome["request"]],
-        "request": outcome["request"],
-      }
-    seams.settle_set_calls.append((str(user_id), str(company_id), {"requestIds": ids, **settle_params}))
-    outcome = seams.settle_set_answer
-    if not outcome["ok"]:
-      return outcome
-    return {"ok": True, "journalEntryId": outcome["journalEntryId"], "amount": outcome["amount"], "fullyPaid": True, "requests": outcome["requests"]}
-
-  return match
-
-
 @pytest.fixture
 def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
+  """The real match_transaction_to_rot_rut_payout (invoicing.api.11) over the seams the TS test mocked."""
   s = Seams(
     settle_answer={
       "ok": True,
@@ -123,7 +57,26 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
       "request": {"id": REQUEST_ID, "name": "ROT 2026-07", "status": "paid"},
     }
   )
-  fake_if_stubbed(monkeypatch, invoices, "match_transaction_to_rot_rut_payout", ts_match_transaction_to_rot_rut_payout(s))
+
+  async def settle(session: AsyncSession, user_id: Any, company_id: Any, params: dict[str, Any]) -> Any:
+    s.settle_calls.append((str(user_id), str(company_id), dict(params)))
+    return s.settle_answer
+
+  async def settle_set(session: AsyncSession, user_id: Any, company_id: Any, params: dict[str, Any]) -> Any:
+    s.settle_set_calls.append((str(user_id), str(company_id), dict(params)))
+    return s.settle_set_answer
+
+  async def resolve(session: AsyncSession, company_id: Any, cash_account_id: Any, log: Any, currency: Any = None) -> str:
+    s.resolve_calls.append((str(company_id), str(cash_account_id) if cash_account_id else None))
+    return s.settlement_account
+
+  async def live(session: AsyncSession, company_id: Any, journal_entry_id: Any) -> bool:
+    return bool(journal_entry_id) and s.live_link
+
+  monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request", settle)
+  monkeypatch.setattr(rot_rut_settle, "settle_rot_rut_payout_request_set", settle_set)
+  monkeypatch.setattr(settlement_account, "resolve_settlement_account", resolve)
+  monkeypatch.setattr(link_journal_entry, "has_live_journal_entry_link", live)
   return s
 
 

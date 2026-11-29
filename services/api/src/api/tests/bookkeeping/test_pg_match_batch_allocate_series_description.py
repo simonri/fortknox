@@ -33,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 needs_match_batch = pytest.mark.needs_stub("api.reconciliation.service.match_batch_allocate")
-needs_preview = pytest.mark.needs_stub("api.invoices.service.build_batch_allocation_preview")
 
 _UNSET: Any = object()
 
@@ -238,7 +237,6 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
 
 class TestMatchBatchAllocateVerifikatDescription:
   @needs_match_batch
-  @needs_preview
   async def test_names_the_one_supplier_invoice_like_the_single_invoice_route_and_the_preview_states_the_same_wording(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)
@@ -284,7 +282,6 @@ class TestMatchBatchAllocateVerifikatDescription:
     assert no_customer_entry["description"] == "Inbetalning kundfaktura F-9"
 
   @needs_match_batch
-  @needs_preview
   async def test_keeps_samlingsbetalning_date_for_two_supplier_invoices_booked_in_the_configured_series(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)

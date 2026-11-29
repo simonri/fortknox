@@ -1,0 +1,27 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.closing.service.ASSET_CATEGORIES,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:ASSET_CATEGORIES (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.DEPRECIATION_METHODS,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:DEPRECIATION_METHODS (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.ASSET_DISPOSAL_TYPES,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:ASSET_DISPOSAL_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.ASSET_DISPOSAL_VAT_TREATMENTS,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:ASSET_DISPOSAL_VAT_TREATMENTS (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.BAS_RANGES_BY_CATEGORY,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:BAS_RANGES_BY_CATEGORY (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.CreateAssetSchema,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:CreateAssetSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.UpdateAssetSchema,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:UpdateAssetSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.DisposeAssetSchema,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:DisposeAssetSchema (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.AssetNotFoundError,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:AssetNotFoundError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.AssetDeleteBlockedError,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:AssetDeleteBlockedError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.AssetOpeningDepreciationInvalidError,closing,assets.api.01,"src/lib/bokslut/assets/opening-depreciation.ts:AssetOpeningDepreciationInvalidError (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.in_bas_range,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:inBasRange (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.default_accounts_for_category,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:defaultAccountsForCategory (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.asset_delete_block_reason,closing,assets.api.01,"src/lib/bokslut/assets/asset-service.ts:assetDeleteBlockReason (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.validate_components,closing,assets.api.01,"src/lib/bokslut/assets/k3-components.ts:validateComponents (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.validate_opening_depreciation,closing,assets.api.01,"src/lib/bokslut/assets/opening-depreciation.ts:validateOpeningDepreciation (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.find_k2_excluded_account,closing,assets.api.01,"src/lib/bokslut/assets/k2-account-guard.ts:findK2ExcludedAccount (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.k2_excluded_account_messages,closing,assets.api.01,"src/lib/bokslut/assets/k2-account-guard.ts:k2ExcludedAccountMessages (pure rule; its TS body is api.tests.assets.closing_fakes, pinned by tests/parity/assets/test_parity_asset_values.py)"
+api.closing.service.create_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:createAsset
+api.closing.service.list_assets,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:listAssets
+api.closing.service.get_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:getAsset
+api.closing.service.has_posted_depreciation,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:hasPostedDepreciation
+api.closing.service.update_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:updateAsset
+api.closing.service.delete_never_posted_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:deleteNeverPostedAsset
+api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:disposeAsset
+web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)"

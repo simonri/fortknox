@@ -74,6 +74,12 @@ def decrypt_personnummer(encrypted: str) -> str:
   raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")
 
 
+def mask_personnummer(personnummer: str) -> str:
+  """src/lib/salary/personnummer-format.ts maskPersonnummer: the digits' first eight then `-XXXX` (birth date
+  visible, suffix hidden). Stub (PLAN 4.10), needed by invoicing.api.01 (lib/invoices/deduction-personnummer.ts)."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:maskPersonnummer")
+
+
 def normalize_bank_number(value: str | None) -> str:
   """src/lib/salary/payment/bank-account.ts normalizeBankNumber: spaces and hyphens stripped ("8327-9" -> "83279").
   Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
@@ -129,3 +135,21 @@ async def find_payslip_line_for_claim(session: Any, company_id: Any, claim_id: s
   `Failed to look up the claim's payslip line: <message>` on a failed read. Stub (PLAN 4.10), needed by
   purchasing.api.01 (lib/expenses/expense-claims-service.ts deleteExpenseClaim)."""
   raise PortStub("src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim")
+
+
+def validate_personnummer(personnummer: str) -> dict[str, Any]:
+  """src/lib/salary/personnummer-format.ts validatePersonnummer: {valid: True} or {valid: False, error: <Swedish
+  message>} for a 12-digit personnummer or samordningsnummer (format, year/month/day, Luhn over the last 10 digits).
+  Stub (PLAN 4.10) for invoicing.api.01 (build-invoice-write.ts)."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:validatePersonnummer")
+
+
+def expand_personnummer_to12(value: str, now: Any = None) -> str | None:
+  """src/lib/salary/personnummer-format.ts expandPersonnummerTo12: 10 or 12 digits to the 12-digit form (century the
+  most recent birth date not after `now`, minus 100 with a '+'), else None. Stub (PLAN 4.10) for invoicing.api.01."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:expandPersonnummerTo12")
+
+
+def extract_last4(personnummer: str) -> str:
+  """src/lib/salary/personnummer-format.ts extractLast4: the last four digits. Stub (PLAN 4.10) for invoicing.api.01."""
+  raise PortStub("src/lib/salary/personnummer-format.ts:extractLast4")

@@ -99,7 +99,6 @@ async def test_never_books_on_supplier_invoice_confirmed(session: AsyncSession, 
 
 
 class TestRetroactiveMatchOnRegistered:
-  @pytest.mark.needs_stub("api.invoices.service.find_supplier_invoice_match")
   async def test_writes_a_suggestion_never_an_auto_link_for_an_exact_in_window_payment(self, session: AsyncSession, bus: tuple[EventBus, Recorder]) -> None:
     bus_, recorder = bus
     s = await seed_company(session)
@@ -111,7 +110,8 @@ class TestRetroactiveMatchOnRegistered:
     assert len(recorder.match_events) == 1
     user_id, tx_id, action, opts = recorder.match_events[0]
     assert (user_id, str(tx_id), action) == (str(s.user_id), str(tx), "auto_suggested")
-    assert opts["supplierInvoiceId"] == str(invoice_id) and opts["matchMethod"] == "amount_date" and opts["matchConfidence"] == 0.85
+    # The handler hands the row's uuid; log_match_event writes it as text, as the TS string was.
+    assert str(opts["supplierInvoiceId"]) == str(invoice_id) and opts["matchMethod"] == "amount_date" and opts["matchConfidence"] == 0.85
 
   async def test_no_ops_when_the_invoice_is_already_tied_to_a_transaction(self, session: AsyncSession, bus: tuple[EventBus, Recorder]) -> None:
     bus_, recorder = bus

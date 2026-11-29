@@ -6,7 +6,8 @@ Each fake is the TS function it stands in for, translated line for line; the tab
 - vat: src/lib/vat/country-codes.ts normalizeCountryCode, defaultCountryForParty, checkCountryConsistency
   (+ eu-countries.ts), and vies-client.ts vatValidationColumns; validateVatNumber is the TS tests' own mock (never
   reach VIES from a unit test), answered by the `vies` fixture
-- invoicing: syncDraftVatHeadersForCustomer (best effort, answers 0: no drafts in these cases)
+- invoicing: syncDraftVatHeadersForCustomer, ported by invoicing.api.13: a spy that records the call and runs the
+  real sync
 - purchasing: src/lib/bankgiro/luhn.ts luhnValidate (tenancy's fake), which normalizeOrgNumber checks with
 - reports/import_export: the xlsx column builders and parseExportFormat; buildRegisterExport is NOT faked (the
   xlsx/csv byte cases are needs_stub)
@@ -290,11 +291,13 @@ class Vies:
 
 
 def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> None:
-  """Install the fakes; sync_draft_vat_headers_for_customer appends '<company>:<customer>' to `synced`."""
+  """Install the fakes; sync_draft_vat_headers_for_customer (ported by invoicing.api.13) is spied: each call appends
+  '<company>:<customer>' to `synced` and runs the real sync."""
+  real_sync = invoices_service.sync_draft_vat_headers_for_customer
 
   async def sync_draft_vat_headers_for_customer(session: Any, company_id: Any, customer_id: Any) -> int:
     synced.append(f"{company_id}:{customer_id}")
-    return 0
+    return await real_sync(session, company_id, customer_id)
 
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
@@ -304,7 +307,7 @@ def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> N
   fake_if_stubbed(monkeypatch, vat_service, "vat_validation_columns", vat_validation_columns)
   # Never reach VIES from a unit test (the TS tests mocked validateVatNumber the same way).
   monkeypatch.setattr(vat_service, "validate_vat_number", vies.validate)
-  fake_if_stubbed(monkeypatch, invoices_service, "sync_draft_vat_headers_for_customer", sync_draft_vat_headers_for_customer)
+  monkeypatch.setattr(invoices_service, "sync_draft_vat_headers_for_customer", sync_draft_vat_headers_for_customer)
   fake_if_stubbed(monkeypatch, reports_service, "text_column", _column("text"))
   fake_if_stubbed(monkeypatch, reports_service, "decimal_column", _column("decimal"))
   fake_if_stubbed(monkeypatch, reports_service, "integer_column", _column("integer"))

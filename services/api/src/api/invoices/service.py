@@ -4,24 +4,49 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the invoicing executor replaces them with the real port and closes the stub rows.
 """
 
+import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
+from api.invoices import clear_settled as _clear_settled
+from api.invoices import contrast_check as _contrast_check
+from api.invoices import customer_share as _customer_share
+from api.invoices import display as _display
+from api.invoices import email_recipients as _email_recipients
+from api.invoices import match_log as _match_log
+from api.invoices import payment_accounts as _payment_accounts
+from api.invoices import payment_rows as _payment_rows
+from api.invoices import peppol_delivery as _peppol_delivery
+from api.invoices import peppol_registration as _peppol_registration
+from api.invoices import peppol_transport as _peppol_transport
+from api.invoices import recurring_placeholders as _recurring_placeholders
+from api.invoices import rounding as _rounding
+from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
 
-# src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (stub: MAX_INVOICE_EMAIL_RECIPIENTS - 1)
-MAX_INVOICE_EMAIL_COPY_RECIPIENTS = 20 - 1
+# src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
+MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
-# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (stub: JS source copied verbatim)
+# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account is in
+# build_invoice_write.py)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
-# src/lib/invoices/invoice-vat-override.ts:INVOICE_VAT_TREATMENT_OVERRIDES (stub: value copied verbatim)
+# src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
+# dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
 type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]
 INVOICE_VAT_TREATMENT_OVERRIDES: tuple[InvoiceVatTreatmentOverride, ...] = get_args(InvoiceVatTreatmentOverride.__value__)
+
+
+class InvoiceVatOverride(TypedDict):
+  """What an invoice says about its own supply. Both None: the customer decides. `delivery_country` is the ISO 3166-1
+  alpha-2 country the goods are transported to."""
+
+  vat_treatment: InvoiceVatTreatmentOverride | None
+  delivery_country: str | None
+
 
 # src/lib/invoices/rot-rut-rules.ts (stubs: values copied verbatim)
 type DeductionType = Literal["rot", "rut", "gron_teknik"]
@@ -80,11 +105,10 @@ DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
   },
 }
 
-# src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim)
-NON_IBAN_CURRENCIES = ("USD", "GBP")
+# src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (ported early by invoicing.api.01)
+NON_IBAN_CURRENCIES = _payment_accounts.NON_IBAN_CURRENCIES
 
-# src/lib/invoices/recurring-placeholders.ts:PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE (stub: value copied verbatim)
-PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE = "Ange Periodstart för att kunna använda {periodstart}, {periodslut} och {nästa periodstart}."
+PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE = _recurring_placeholders.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,57 +118,67 @@ class DeductionLineIssue:
   code: str
 
 
-def get_vat_treatment_for_rate(rate: float) -> str:
-  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate: 25 → standard_25, 12 → reduced_12, 6 → reduced_6, 0 →
-  exempt, anything else standard_25. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
-  raise PortStub("src/lib/invoices/vat-rules.ts:getVatTreatmentForRate")
-
-
-def compute_deduction(item: Mapping[str, Any]) -> float:
-  """src/lib/invoices/rot-rut-rules.ts computeDeduction: one item's ROT/RUT/grön teknik deduction in invoice currency
-  (the kind's percent of the net line incl. VAT, capped at it, öre-rounded; 0 without a deduction or a known rate).
-  Stub (PLAN 4.10) for bookkeeping.api.06's invoice line builders."""
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:computeDeduction")
-
-
 def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> dict[str, Any] | None:
   """src/lib/invoices/supplier-invoice-matching.ts findSupplierInvoiceMatch: the best supplier invoice for an expense
-  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None. Stub (PLAN 4.10) for
-  bookkeeping.api.06's supplier-invoice retro-match handler."""
-  raise PortStub("src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch")
+  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None (invoicing.api.12)."""
+  match = _supplier_invoice_matching.find_supplier_invoice_match(transaction, unpaid_invoices)
+  return dict(match) if match is not None else None
 
 
 async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:
-  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises. Stub (PLAN 4.10) for
-  bookkeeping.api.06's supplier-invoice retro-match handler."""
-  raise PortStub("src/lib/invoices/match-log.ts:logMatchEvent")
+  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises (ported early by
+  invoicing.api.02)."""
+  await _match_log.log_match_event(session, user_id, transaction_id, action, opts)
 
 
 def to_single_line(text: str | None) -> str:
-  """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed.
-  Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
-  raise PortStub("src/lib/invoices/display.ts:toSingleLine")
+  """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed
+  (ported early by invoicing.api.01)."""
+  return _display.to_single_line(text)
 
 
-def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
-  raise PortStub("src/lib/invoices/line-amounts.ts:computeLineNet")
-
-
-def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:deductionLineIssues")
-
-
-def normalize_housework_type(value: str | None) -> str | None:
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType")
-
-
-def mentions_period_placeholder(texts: list[str | None]) -> bool:
-  raise PortStub("src/lib/invoices/recurring-placeholders.ts:mentionsPeriodPlaceholder")
+mentions_period_placeholder = _recurring_placeholders.mentions_period_placeholder
 
 
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
-  """The user-edited issuance lines of mark-sent/send: {ok: true, lines} or {ok: false, error, details}."""
-  raise PortStub("src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines")
+  """The user-edited issuance lines of mark-sent/send (src/lib/invoices/issuance-custom-lines.ts, ported early by
+  invoicing.api.01): {ok: true, lines} (lines None when none were given) or {ok: false, error: invalid_body |
+  invalid_lines | unbalanced, details}. A line on both sides and a 29xx accrual interim account are refused; the
+  rows must balance to the öre (roundOre per line, summed in doubles)."""
+  import re
+
+  from api.common.api_schemas.invoices import MarkInvoiceSentSchema
+  from api.common.zod import safe_parse, zod_output
+  from api.money import js_math_round, round_ore_double, to_double
+
+  if raw_body is None:
+    return {"ok": True, "lines": None}
+  parsed = safe_parse(MarkInvoiceSentSchema, raw_body)
+  if not parsed.success:
+    form: list[str] = []
+    fields: dict[str, list[str]] = {}
+    for issue in parsed.error.issues:
+      if issue.path:
+        fields.setdefault(str(issue.path[0]), []).append(issue.message)
+      else:
+        form.append(issue.message)
+    return {"ok": False, "error": "invalid_body", "details": {"formErrors": form, "fieldErrors": fields}}
+  lines = zod_output(parsed.data).get("lines")
+  if not lines:
+    return {"ok": True, "lines": None}
+  for index, line in enumerate(lines):
+    if to_double(line["debit_amount"]) > 0 and to_double(line["credit_amount"]) > 0:
+      return {"ok": False, "error": "invalid_lines", "details": {"reason": "both_sides", "index": index}}
+    if re.fullmatch(r"29\d{2}", line["account_number"], re.ASCII):
+      return {"ok": False, "error": "invalid_lines", "details": {"reason": "accrual_interim_account", "account": line["account_number"]}}
+  total_debit = 0.0
+  total_credit = 0.0
+  for line in lines:
+    total_debit += round_ore_double(to_double(line["debit_amount"]))
+    total_credit += round_ore_double(to_double(line["credit_amount"]))
+  if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
+    return {"ok": False, "error": "unbalanced", "details": {"totalDebit": total_debit, "totalCredit": total_credit}}
+  return {"ok": True, "lines": lines}
 
 
 def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -152,107 +186,116 @@ def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | N
   `invoice.ore_rounding ?? company.ore_rounding ?? True`; it applies to SEK only, when the total has öre: displayed is
   the total rounded half away from zero, rounding_delta `Math.round((displayed - total) * 100) / 100`. Otherwise the
   total itself with delta 0. Stub (PLAN 4.10) for bookkeeping.api.06's early port of proposePaymentLines."""
-  raise PortStub("src/lib/invoices/rounding.ts:getDisplayTotal")
+  from api.invoices.rounding import get_display_total as impl
+
+  return impl(invoice, company)
 
 
-@dataclass(frozen=True, slots=True)
-class AmountToPay:
-  """rounding.ts AmountToPay: the öre-rounded display total, whether a ROT/RUT deduction applies, and what the
-  customer owes (`to_pay`)."""
-
-  rounding: Any
-  deduction_applies: bool
-  to_pay: Any
+AmountToPay = _rounding.AmountToPay
 
 
 def get_amount_to_pay(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> AmountToPay:
   """The amount the customer is asked to pay: getDisplayTotal, then minus the ROT/RUT deduction (fakturamodellen)."""
-  raise PortStub("src/lib/invoices/rounding.ts:getAmountToPay")
+  from api.invoices.rounding import get_amount_to_pay as impl
+
+  return impl(invoice, company)
 
 
 def company_with_invoice_payment_account(company: Mapping[str, Any], currency: str | None, payment_details: Any) -> Mapping[str, Any]:
   """The company settings with the payment-account fields of the invoice's currency (a EUR invoice never prints the
   SEK account)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:companyWithInvoicePaymentAccount")
+  from api.invoices.payment_accounts import company_with_invoice_payment_account as impl
+
+  return impl(company, currency, payment_details)
 
 
 def customer_greeting_name(customer: Mapping[str, Any]) -> str:
   """The name a customer mail greets ("Hej Erik,"): a person's first name, a business's name, or ""."""
-  raise PortStub("src/lib/invoices/customer-greeting-name.ts:customerGreetingName")
+  from api.invoices.email_recipients import customer_greeting_name as impl
+
+  return impl(customer)
 
 
-@dataclass(frozen=True, slots=True)
-class InvoicePaymentRow:
-  """payment-rows.ts InvoicePaymentRow; `emphasis` marks the reference the customer copies into the bank."""
-
-  key: str
-  label: str
-  value: str
-  emphasis: bool | None = None
+InvoicePaymentRow = _payment_rows.InvoicePaymentRow
 
 
 def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[str, Any], lang: Literal["sv", "en"]) -> list[InvoicePaymentRow]:
   """The PDF payment box's rows (same order, budget and labels), shared with the invoice and reminder mails."""
-  raise PortStub("src/lib/invoices/payment-rows.ts:buildInvoicePaymentRows")
+  from api.invoices.payment_rows import build_invoice_payment_rows as impl
+
+  return impl(company=company, invoice=invoice, lang=lang)
 
 
 def is_invoice_payment_account_currency(value: Any) -> bool:
   """Whether `value` is a currency an invoice payment account can be held in (INVOICE_PAYMENT_ACCOUNT_CURRENCIES)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency")
+  from api.invoices.payment_accounts import is_invoice_payment_account_currency as impl
+
+  return impl(value)
 
 
 def normalize_invoice_payment_account(account: Mapping[str, Any]) -> dict[str, str | None]:
   """src/lib/invoices/payment-accounts.ts normalizeInvoicePaymentAccount: the ten InvoicePaymentAccount keys trimmed
   (blank is None); iban and bic also lose inner whitespace and are upper-cased, bank_code and foreign_account_number
   lose inner whitespace. Stub (PLAN 4.10) for banking.api.01's cash-account payee."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount")
+  from api.invoices.payment_accounts import normalize_invoice_payment_account as impl
+
+  return impl(account)
 
 
 def has_usable_invoice_payment_account(account: Mapping[str, Any] | None, currency: str) -> bool:
   """src/lib/invoices/payment-accounts.ts hasUsableInvoicePaymentAccount: a foreign account needs an IBAN, or for
   USD/GBP bank_code + foreign_account_number + bic; SEK needs an IBAN, bankgiro, plusgiro, Swish or clearing +
   account number. Stub (PLAN 4.10) for banking.api.01's isUsableInvoicePayee."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount")
+  from api.invoices.payment_accounts import has_usable_invoice_payment_account as impl
+
+  return impl(account, currency)
 
 
 def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
   for a foreign currency)."""
-  raise PortStub("src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount")
+  from api.invoices.payment_accounts import describe_missing_invoice_payment_account as impl
+
+  return impl(currency)
 
 
-async def peek_next_invoice_number(session: AsyncSession, company_id: UUID, document_type: str = "invoice") -> str:
-  """The `peek_next_invoice_number(p_company_id, p_document_type)` RPC (db_objects: invoicing, python_service; called by
-  src/app/api/invoices/next-number/route.ts): previews the next invoice number without consuming it ('F001' for a
-  fresh company with prefix F). A caller with a user in its context must be a member of the company (42501)."""
-  raise PortStub("function:peek_next_invoice_number")
+# The numbering RPCs are ported (api.invoices.numbering, invoicing.api.01); re-exported for their callers.
+from api.invoices.numbering import generate_delivery_note_number as generate_delivery_note_number
+from api.invoices.numbering import peek_next_invoice_number as peek_next_invoice_number
 
-
-async def generate_delivery_note_number(session: AsyncSession, company_id: UUID) -> str:
-  """The `generate_delivery_note_number(p_company_id)` RPC (db_objects: invoicing, python_service; called by
-  src/app/api/invoices/route.ts): allocates the next delivery-note number, `FS-<year>NNN`. A caller with a user in its
-  context must be a member of the company (42501)."""
-  raise PortStub("function:generate_delivery_note_number")
-
-
-# ── Branding constants, invoice font files, Peppol settings (stubs for tenancy.api.01) ───────────────────────
-
-# src/lib/invoices/branding-constants.ts (stub values copied verbatim).
-LOGO_UPLOAD_MAX_MB = 10
-LOGO_UPLOAD_MAX_BYTES = LOGO_UPLOAD_MAX_MB * 1024 * 1024
-INVOICE_FONT_UPLOAD_MAX_MB = 5
-INVOICE_FONT_UPLOAD_MAX_BYTES = INVOICE_FONT_UPLOAD_MAX_MB * 1024 * 1024
+# ── Branding constants, invoice font files, Peppol settings (for tenancy.api.01) ───────────────────────
+# src/lib/invoices/branding-constants.ts is ported in api.invoices.pdf_parts; re-exported for the settings routes.
+from api.invoices.pdf_parts import INVOICE_FONT_UPLOAD_MAX_BYTES as INVOICE_FONT_UPLOAD_MAX_BYTES
+from api.invoices.pdf_parts import INVOICE_FONT_UPLOAD_MAX_MB as INVOICE_FONT_UPLOAD_MAX_MB
+from api.invoices.pdf_parts import LOGO_UPLOAD_MAX_BYTES as LOGO_UPLOAD_MAX_BYTES
+from api.invoices.pdf_parts import LOGO_UPLOAD_MAX_MB as LOGO_UPLOAD_MAX_MB
 
 type InvoiceFontFileFormat = Literal["ttf", "woff"]
 
 
 def detect_invoice_font_file_format(content: bytes) -> InvoiceFontFileFormat | None:
-  """'ttf' or 'woff' by the file's signature, else None."""
-  raise PortStub("src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat")
+  """'ttf' or 'woff' by the file's signature, else None (src/lib/invoices/font-files.ts, ported early by
+  invoicing.api.01)."""
+  if len(content) < 4:
+    return None
+  if content[:4] == b"\x00\x01\x00\x00":
+    return "ttf"
+  signature = content[:4].decode("latin-1")
+  if signature == "true":
+    return "ttf"
+  if signature == "wOFF":
+    return "woff"
+  return None
 
 
 def get_invoice_font_content_type(file_format: InvoiceFontFileFormat) -> str:
-  raise PortStub("src/lib/invoices/font-files.ts:getInvoiceFontContentType")
+  return "font/ttf" if file_format == "ttf" else "font/woff"
+
+
+def to_invoice_font_data_url(content: bytes, file_format: InvoiceFontFileFormat) -> str:
+  import base64
+
+  return f"data:{get_invoice_font_content_type(file_format)};base64,{base64.b64encode(content).decode()}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -282,201 +325,182 @@ class OperationOutcome:
 
 
 def peppol_access_request_schema() -> Any:
-  """PeppolAccessRequestSchema: the POST /settings/peppol/access body schema."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema")
+  """PeppolAccessRequestSchema: the POST /settings/peppol/access body schema (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return peppol_settings_service.PeppolAccessRequestSchema
 
 
 async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any, *, requester_email: str | None) -> OperationOutcome:
-  """The company asks for Peppol access: writes the request row (service role) and tells the operators by mail.
-  Success data: {access, created}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany")
+  """The company asks for Peppol access: writes the request row and tells the operators by mail. Success data:
+  {access, created} (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.request_peppol_access_for_company(ctx, body, requester_email=requester_email)
 
 
 async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
   """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
-  registration (the full row or None)}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus")
+  registration (the full row or None)} (ported by invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.get_peppol_registration_status(ctx)
 
 
 async def register_peppol_participant(ctx: PeppolOperationContext) -> OperationOutcome:
   """Publish the company's Peppol identifier for receiving. Success data: {registration}; a transport verdict fails
-  with code PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED and details {reason, code}."""
-  raise PortStub("src/lib/invoices/peppol-settings-service.ts:registerPeppolParticipant")
+  with code PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED and details {reason, code} (ported by
+  invoicing.api.10)."""
+  from api.invoices import peppol_settings_service
+
+  return await peppol_settings_service.register_peppol_participant(ctx)
 
 
 def is_stale_peppol_pending(row: Mapping[str, Any]) -> bool:
-  """A pending registration row untouched for more than five minutes."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:isStalePeppolPending")
+  """A pending registration row untouched for more than five minutes (ported by invoicing.api.09)."""
+  return _peppol_registration.is_stale_peppol_pending(row)
 
 
 def can_retry_peppol_registration(row: Mapping[str, Any]) -> bool:
-  """Whether the row's stored error code is worth retrying."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration")
+  """Whether the row's stored error code is worth retrying (ported by invoicing.api.09)."""
+  return _peppol_registration.can_retry_peppol_registration(row)
 
 
-@dataclass(frozen=True, slots=True)
-class PeppolDeregistration:
-  """deregisterCompanyFromPeppolReceiving's result: ok with the closed `registration`, or a failure `code` (a
-  transport verdict, PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED, carries `reason` and `detail`)."""
-
-  ok: bool
-  registration: Mapping[str, Any] | None = None
-  code: str | None = None
-  reason: str | None = None
-  detail: str | None = None
+# deregisterCompanyFromPeppolReceiving's result: ok with the closed `registration`, or a failure `code` (a transport
+# verdict, PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED, carries `reason` and `detail`).
+PeppolDeregistration = _peppol_registration.PeppolRegistrationResult
 
 
 async def deregister_company_from_peppol_receiving(session: AsyncSession, company_id: UUID, transport: Any) -> PeppolDeregistration:
-  """Withdraw the company's identifier from the Access Point and close its registration row."""
-  raise PortStub("src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving")
+  """Withdraw the company's identifier from the Access Point and close its registration row (ported by
+  invoicing.api.09)."""
+  return await _peppol_registration.deregister_company_from_peppol_receiving(session, company_id, transport)
 
 
 def resolve_peppol_transport() -> Any | None:
   """The configured Peppol transport (getPeppolTransportAvailability + getPeppolTransport), or None when no access
-  point is switched on."""
-  raise PortStub("src/lib/invoices/peppol-transport.ts:getPeppolTransport")
+  point is switched on (ported early by invoicing.api.01)."""
+  return _peppol_transport.resolve_peppol_transport()
 
 
 def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
   """The WCAG 2.x contrast ratio of two `#rrggbb` colors, in [1, 21] (argument order does not matter). Raises
-  ValueError("Invalid hex color: <hex>") on anything else."""
-  raise PortStub("src/lib/invoices/contrast-check.ts:getContrastRatio")
+  ValueError("Invalid hex color: <hex>") on anything else. Ported by invoicing.api.04 (api.invoices.contrast_check)."""
+  return _contrast_check.get_contrast_ratio(hex_fg, hex_bg)
 
 
 # ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
 
-# src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it). Pinned, with
-# QvaliaApiError, by tests/parity/events/test_parity_events.py.
-QVALIA_PROVIDER = "qvalia"
-
-
-class QvaliaApiError(Exception):
-  """src/lib/invoices/transports/qvalia.ts:QvaliaApiError (stub class: invoicing replaces it with the real port, a
-  PeppolTransportError). `kind` 'auth' is a refused webhook authentication."""
-
-  def __init__(self, kind: str, message: str, *, http_status: int | None = None, detail: str | None = None) -> None:
-    super().__init__(message)
-    self.kind = kind
-    self.http_status = http_status
-    self.detail = detail
-
-
-def read_qvalia_config_from_env(env: Mapping[str, str | None] | None = None) -> Any:
-  """The Qvalia adapter's config (api key, partner and account numbers, base URL, `webhook_secret`,
-  `webhook_signing_secret`), or None when it is not configured. Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv")
-
-
-def create_qvalia_transport(config: Any) -> Any:
-  """The Qvalia PeppolTransport: `verify_webhook(headers=, raw_body=)` returns the verified events (each with
-  `provider_submission_id`, `event_code`, `normalized_status`) or raises QvaliaApiError('auth', ...) on refused
-  authentication; `retrieve_evidence(submission_id)` returns the provider's evidence items. Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/transports/qvalia.ts:createQvaliaTransport")
+# src/lib/invoices/transports/qvalia.ts (ported early by invoicing.api.08 as api.invoices.transports.qvalia): the values
+# events.api.01's webhook route reads from here. QVALIA_PROVIDER and QvaliaApiError are pinned by
+# tests/parity/events/test_parity_events.py.
+from api.invoices.transports.qvalia import QVALIA_PROVIDER as QVALIA_PROVIDER
+from api.invoices.transports.qvalia import QvaliaApiError as QvaliaApiError
+from api.invoices.transports.qvalia import create_qvalia_transport as create_qvalia_transport
+from api.invoices.transports.qvalia import read_qvalia_config_from_env as read_qvalia_config_from_env
 
 
 async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UUID, event: Any, idempotency_key: str) -> None:
-  """Record one verified provider event on its delivery (record_peppol_delivery_event). Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent")
+  """Record one verified provider event on its delivery (record_peppol_delivery_event), as the webhook route did with
+  `{ ...event, idempotencyKey }` (ported by invoicing.api.09)."""
+  await _peppol_delivery.persist_verified_peppol_event(session, company_id, dataclasses.replace(event, idempotency_key=idempotency_key))
 
 
 async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
-  """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
-  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
+  """Record one evidence item on its delivery (record_peppol_delivery_evidence) (ported by invoicing.api.09)."""
+  await _peppol_delivery.persist_peppol_evidence(session, company_id, idempotency_key, evidence)
 
 
-# src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
-# pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
-NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
+# src/lib/invoices/matchable-statuses.ts (ported by invoicing.api.07; service re-exports for the banking and bookkeeping
+# readers): a draft or cancelled invoice is no underlag, and the statuses a bank transaction can still be matched against.
+from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES as MATCHABLE_INVOICE_STATUSES
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES as MATCHABLE_SUPPLIER_INVOICE_STATUSES
+from api.invoices.matchable_statuses import NON_ISSUED_INVOICE_STATUSES as NON_ISSUED_INVOICE_STATUSES
 
-# src/lib/invoices/matchable-statuses.ts:MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES and
-# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stubs: values copied verbatim, RULINGS
-# ruling 1; pinned by tests/parity/banking/test_parity_banking_owner_values.py): the statuses a bank transaction can still be
-# matched against, as the transactions page filters its reads.
-MATCHABLE_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
-MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
-OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid", "partially_paid")
+# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (ported by invoicing.api.11; re-exported for
+# the transactions page reads, pinned by tests/parity/banking/test_parity_banking_owner_values.py).
+from api.invoices.rot_rut_payout_matching import OPEN_ROT_RUT_PAYOUT_STATUSES as OPEN_ROT_RUT_PAYOUT_STATUSES
 
 
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
   with backslash, % and _ escaped so an ILIKE matches them literally."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")
+  from api.invoices.duplicate_payment_guard import escape_like_pattern as impl
+
+  return impl(value)
 
 
 def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerShare: the invoice total less the ROT/RUT deduction not yet
-  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction."""
-  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerShare")
+  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction (ported early by
+  invoicing.api.02)."""
+  return _customer_share.invoice_customer_share(invoice)
 
 
 def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerOutstanding: the customer's share of the invoice (total less
-  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded."""
-  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding")
+  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded (ported early by invoicing.api.02)."""
+  return _customer_share.invoice_customer_outstanding(invoice, paid)
 
 
 async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id: Any, entry_id: Any) -> None:
   """src/lib/invoices/rot-rut-reclaim-reversal.ts syncRotRutReclaimAfterReversal: after a rot_rut_reclaim voucher is
-  reversed, close the invoices it reopened and make the begäran reclaimable again."""
-  raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")
+  reversed, close the invoices it reopened and make the begäran reclaimable again. Ported by invoicing.api.11
+  (api.invoices.rot_rut_reclaim_reversal)."""
+  from api.invoices.rot_rut_reclaim_reversal import sync_rot_rut_reclaim_after_reversal as impl
 
-
-async def link_invoice_to_voucher(
-  session: AsyncSession,
-  invoice_id: UUID | str,
-  journal_entry_id: UUID | str,
-  user_id: UUID | str | None,
-  company_id: UUID | str,
-  notes: str | None = None,
-) -> dict[str, Any]:
-  """The `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC (db_objects:
-  invoicing, python_service; SECURITY DEFINER): settle the customer invoice against a posted voucher's 1510 credit
-  (accrual) or 19xx debit (kontantmetoden) and write the invoice_payments row. Returns {ok: True, invoice_status,
-  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
-  fx_voucher_number} or {ok: False, code ('LINK_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
-  within the 10 % band, the residual booked as its own verifikat (shortfall 7960/1510, excess 1510/3960; none on
-  kontantmetoden for an invoice never booked at issue). Notes over 2000 characters give LINK_VOUCHER_NOTES_TOO_LONG.
-  The tenant guard (20260615120000): a signed-in non-member gets LINK_VOUCHER_INVOICE_NOT_FOUND; for a signed-in
-  caller the session's user, not `user_id`, is the payment row's user."""
-  raise PortStub("function:link_invoice_to_voucher")
+  await impl(session, company_id, entry_id)
 
 
 def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
   (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
-  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
-  raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
+  invoicing.api.03 (api.invoices.batch_allocation_preview)."""
+  from api.invoices.batch_allocation_preview import build_batch_allocation_preview as impl
+
+  return impl(input_)
 
 
-# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (stubs, PLAN 4.10): needed by
-# banking.api.01's invoice-match suggestion (api.transactions.invoice_match_suggestion) on the categorize route.
+# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (ported early by invoicing.api.01),
+# re-exported for banking.api.01's invoice-match suggestion; resolved on first call (import cycle).
 
 
 def duplicate_amount_tolerance_pct() -> float:
   """DUPLICATE_AMOUNT_TOLERANCE_PCT: the ± fraction a payment and an invoice amount may differ by."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT")
+  from api.invoices.duplicate_payment_guard import DUPLICATE_AMOUNT_TOLERANCE_PCT
+
+  return DUPLICATE_AMOUNT_TOLERANCE_PCT
 
 
 def duplicate_date_window_days() -> int:
   """DUPLICATE_DATE_WINDOW_DAYS: the ± days around the payment / invoice date."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS")
+  from api.invoices.duplicate_payment_guard import DUPLICATE_DATE_WINDOW_DAYS
+
+  return DUPLICATE_DATE_WINDOW_DAYS
 
 
 def normalize_ocr_reference(value: str | None) -> str:
   """normalizeOcrReference: the reference's digits only ('' for none)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference")
+  from api.invoices.duplicate_payment_guard import normalize_ocr_reference as impl
+
+  return impl(value)
 
 
 def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
   """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
   digits or its printed OCR (Luhn check digit appended)."""
-  raise PortStub("src/lib/invoices/ocr-keys.ts:matchesNormalizedReference")
+  from api.invoices.ocr_keys import matches_normalized_reference as impl
+
+  return impl(invoice_number, normalized_reference)
 
 
 def normalize_currency_code(code: str | None) -> str:
   """duplicate-guard-currency.ts normalizeCurrencyCode: upper-cased, None/'' read as SEK."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode")
+  from api.invoices.duplicate_guard_currency import normalize_currency_code as impl
+
+  return impl(code)
 
 
 def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, Any]:
@@ -484,19 +508,25 @@ def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, An
   for a ComparableAmount `{amount, currency, sek}`: the band in its own currency, plus a kronor band when it is
   foreign and has a SEK value. (The TS's `currencyFilter` is `currency` as a PostgREST or-filter: SEK matches NULL
   too.)"""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps")
+  from api.invoices.duplicate_guard_currency import plan_amount_sweeps as impl
+
+  return impl(reference, pct)
 
 
 def magnitudes_within_tolerance(reference: Mapping[str, Any], row: Mapping[str, Any], pct: float) -> bool:
   """duplicate-guard-currency.ts magnitudesWithinTolerance: same currency compares amounts, else both SEK values
   (False when either is None)."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance")
+  from api.invoices.duplicate_guard_currency import magnitudes_within_tolerance as impl
+
+  return impl(reference, row, pct)
 
 
-def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> float | None:
+def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> Any:
   """duplicate-guard-currency.ts invoiceAmountSek: an invoice amount in SEK from a stored conversion (total_sek
   pro-rated, else the rate), None when none establishes one."""
-  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek")
+  from api.invoices.duplicate_guard_currency import invoice_amount_sek as impl
+
+  return impl(amount, currency, total, total_sek, exchange_rate)
 
 
 # ── Stubs for banking.api.02 (the /transactions routes) ──
@@ -507,56 +537,58 @@ async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[
   whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
   transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
-  unverified_reason}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check, match-invoice)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher")
+  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
+
+  return cast(dict[str, Any] | None, await impl(session, args))
 
 
 async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:
   """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetForTransaction: the set of posted
   unlinked vouchers whose bank legs add up exactly to the row (an id, or the row {id, date, amount, currency,
   amount_sek, exchange_rate, cash_account_id, journal_entry_id}), as an ExplainingVoucherSet {vouchers, total,
-  bank_account_number, same_date}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction")
+  bank_account_number, same_date}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_explaining_voucher_set_for_transaction as impl
+
+  return cast(dict[str, Any] | None, await impl(session, company_id, transaction))
 
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
   """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
-  ({invoice, confidence, ...}) when its confidence reaches `min_confidence`, else None. Stub (PLAN 4.10) for
-  banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch")
+  ({invoice, confidence, matchReason}) when its confidence reaches `min_confidence`, else None. Ported by
+  invoicing.api.06 (api.invoices.invoice_matching)."""
+  from api.invoices.invoice_matching import get_best_invoice_match as impl
+
+  return cast(dict[str, Any] | None, await impl(session, company_id, transaction, min_confidence))
 
 
 async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
   """src/lib/invoices/rot-rut-payout-candidates.ts loadOpenRotRutPayoutRequests: the company's open, unsettled ROT/RUT
   payout requests {id, name, deduction_type, status, requested_total, decided_total, settlement_journal_entry_id};
-  [] on a read error. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests")
+  [] on a read error. Ported by invoicing.api.11 (api.invoices.rot_rut_payout_candidates)."""
+  from api.invoices.rot_rut_payout_candidates import load_open_rot_rut_payout_requests as impl
+
+  return await impl(session, company_id)
 
 
 def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
   """src/lib/invoices/rot-rut-payout-matching.ts findRotRutPayoutMatch: the one open begäran whose expected payout
-  equals a SEK income row ({request, ...}), or None. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")
+  equals a SEK income row ({request, confidence, matchMethod}), or None. Ported by invoicing.api.11
+  (api.invoices.rot_rut_payout_matching)."""
+  from api.invoices.rot_rut_payout_matching import find_rot_rut_payout_match as impl
+
+  return impl(transaction, open_requests)
 
 
-def find_rot_rut_payout_set_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+def find_rot_rut_payout_set_match(
+  transaction: Mapping[str, Any], open_requests: list[dict[str, Any]], options: Mapping[str, Any] | None = None
+) -> dict[str, Any] | None:
   """src/lib/invoices/rot-rut-payout-set-matching.ts findRotRutPayoutSetMatch: the exact covering set of open begäran
   whose expected payouts add up to a SEK income row Skatteverket paid as one transfer ({requests, confidence,
-  matchMethod, ...}), or None. Stub (PLAN 4.10) for banking.api.08 (ingest)."""
-  raise PortStub("src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch")
+  matchMethod, total}), or None. Ported by invoicing.api.11 (api.invoices.rot_rut_payout_set_matching)."""
+  from api.invoices.rot_rut_payout_set_matching import find_rot_rut_payout_set_match as impl
 
-
-def paid_at_from_date(payment_date: str) -> str:
-  """src/lib/invoices/paid-at.ts paidAtFromDate: the paid_at timestamp of a settlement on `payment_date`
-  (`<date>T12:00:00Z`). Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/paid-at.ts:paidAtFromDate")
-
-
-async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
-  """src/lib/invoices/paid-events.ts emitInvoicePaidIfSettled: emit invoice.paid when `params.newStatus` is 'paid'
-  ({newStatus, invoice, paymentAmount, paymentDate, userId, companyId}); 'emitted' | 'not_fully_paid' |
-  'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled")
+  return impl(transaction, open_requests, options)
 
 
 async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
@@ -565,18 +597,9 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
   journalEntryId, transactionId?, exchangeRate?, notes?}; amount = newPaidAmount minus the prior paid_amount, öre
   rounded); {ok: true, id} or {ok: false, error, code?} (code the SQLSTATE, e.g. 23505). Stub (PLAN 4.10) for
   banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow")
+  from api.invoices.invoice_payment_row import record_invoice_payment_row as impl
 
-
-async def clear_settled_invoice_suggestions(
-  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
-) -> None:
-  """src/lib/invoices/clear-settled-invoice-suggestions.ts clearSettledInvoiceSuggestions: null the suggestion
-  pointer (potential_invoice_id / potential_supplier_invoice_id / potential_rot_rut_payout_request_id by `kind`) of
-  every company transaction still naming the settled invoice, except `options.exceptTransactionId`; a failure is
-  logged, never raised. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice,
-  match-supplier-invoice)."""
-  raise PortStub("src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions")
+  return await impl(session, params)
 
 
 async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any], log: Any) -> dict[str, Any]:
@@ -584,9 +607,11 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   `params.requestIds` (one, or a Skatteverket bundle) from an income SEK bank row `params.transactionId`, linking the
   row to the one voucher (Debit the row's 19xx, Credit 1513 per begäran). {ok: true, journalEntryId, amount,
   fullyPaid, requests, request?} | {ok: false, kind: 'code', code, details?} | {ok: false, kind: 'error', error,
-  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Stub (PLAN 4.10) for banking.api.02's
-  POST /transactions/{id}/match-rot-rut-payout."""
-  raise PortStub("src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout")
+  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Ported by invoicing.api.11
+  (api.invoices.rot_rut_match_transaction)."""
+  from api.invoices.rot_rut_match_transaction import match_transaction_to_rot_rut_payout as impl
+
+  return await impl(session, user_id, company_id, params, log)
 
 
 def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_currency: Any, opts: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -595,7 +620,9 @@ def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_c
   pure-SEK whole-krona payment settle a sub-krona remainder in full. {ok: true, plan: {newPaidAmount, newRemaining,
   isFullyPaid, newStatus, oreSettled}} or {ok: false, code: 'MATCH_AMOUNT_EXCEEDS_REMAINING', details:
   {transaction_amount, remaining_amount, excess}}. Stub (PLAN 4.10) for banking.api.02 (match-invoice)."""
-  raise PortStub("src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment")
+  from api.invoices.apply_invoice_payment import plan_invoice_payment as impl
+
+  return impl(invoice, payment_amount_in_invoice_currency, opts)
 
 
 def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
@@ -607,120 +634,238 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
   {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
   'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
-  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice and its
-  preview)."""
-  raise PortStub("src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch")
+  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Ported by invoicing.api.03 (api.invoices.apply_supplier_payment)."""
+  from api.invoices.apply_supplier_payment import plan_supplier_bank_match as impl
 
-
-async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
-  """src/lib/invoices/paid-events.ts emitSupplierInvoicePaidIfSettled: emit supplier_invoice.paid when
-  `params.newStatus` is 'paid' ({newStatus, supplierInvoice, paymentAmount, userId, companyId}); 'emitted' |
-  'not_fully_paid' | 'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice, match-batch)."""
-  raise PortStub("src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled")
+  return impl(args)
 
 
 async def guard_already_explained(
   session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
-  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained: detect the posted unlinked vouchers that already
-  explain the bank row (detectExplainingVoucherSetForTransaction) and bind the caller's override {force?,
-  expected_journal_entry_ids?} to that set: {status: 'clear'} | {status: 'blocked', set, force_rejected} | {status:
-  'overridden', set} | {status: 'unverifiable', error} (force with a failed detector). A detector failure calls
-  `options.onDetectError` and fails open without force. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained")
+  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import guard_already_explained as impl
+
+  return await impl(session, company_id, transaction, override, options)
 
 
 def already_explained_details(outcome: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails: a 'blocked' outcome's details block
-  {vouchers, total, bank_account_number, same_date, force_rejected}. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails")
+  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import already_explained_details as impl
+
+  return impl(outcome)
 
 
 async def record_explained_override(
   session: AsyncSession, company_id: Any, transaction_id: str, explaining_set: Mapping[str, Any], audit: Mapping[str, Any], on_error: Any = None
 ) -> None:
-  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride: the BankTransactionDuplicateDismissed
-  behandlingshistorik record of an honoured override (dismissed_journal_entry_ids, dismissed_voucher_labels,
-  total_ore, bank_account_number, same_date, via); `audit` {actor, via}. Best-effort: a failure calls `on_error`.
-  Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/already-explained-guard.ts:recordExplainedOverride")
+  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride, ported by invoicing.api.02."""
+  from api.invoices.already_explained_guard import record_explained_override as impl
+
+  await impl(session, company_id, transaction_id, explaining_set, audit, on_error)
 
 
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
   """src/lib/invoices/batch-cash-method-guard.ts findCashMethodUnbookedAllocations: under kontantmetoden, the
   allocations whose invoice has no booking yet (clearing it off 1510/2440 would never book its revenue/cost and moms):
-  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Stub (PLAN 4.10) for
-  banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations")
+  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Ported by
+  invoicing.api.03 (api.invoices.batch_cash_method_guard)."""
+  from api.invoices.batch_cash_method_guard import find_cash_method_unbooked_allocations as impl
+
+  return await impl(session, company_id, allocations)
 
 
 async def clear_settled_batch_allocation_suggestions(session: AsyncSession, company_id: Any, allocations: list[Mapping[str, Any]], transaction_id: str) -> None:
   """src/lib/invoices/clear-settled-batch-allocations.ts clearSettledBatchAllocationSuggestions: for every allocation
   the batch settled in full (status 'paid'), clearSettledInvoiceSuggestions on its invoice ('invoice' or
-  'supplier_invoice') except the source transaction. Best effort. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
-  raise PortStub("src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions")
+  'supplier_invoice') except the source transaction. Best effort. Ported by invoicing.api.04 (api.invoices.clear_settled)."""
+  await _clear_settled.clear_settled_batch_allocation_suggestions(session, company_id, allocations, transaction_id)
 
 
 async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
   """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSets: per bank transaction id, the one set
   (up to EXPLAINING_SET_MAX_VOUCHERS) of unlinked posted verifikat whose bank legs sum exactly to it, as
-  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_number, voucher_series, entry_date, description, amount}],
-  same_date}`. `args`: {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Stub (PLAN 4.10)
-  for reconciliation.api.01 (items.ts covering-set proposals, #2293)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")
+  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_label, voucher_series, voucher_number, entry_date,
+  description, source_type, amount, bank_account_number}], total, bank_account_number, same_date}`. `args`:
+  {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Ported by invoicing.api.05
+  (api.invoices.duplicate_payment_detection)."""
+  from api.invoices.duplicate_payment_detection import detect_explaining_voucher_sets as impl
+
+  return cast(dict[str, dict[str, Any]], await impl(session, args))
+
+
+async def process_overdue_reminders() -> dict[str, Any]:
+  """src/lib/invoices/reminder-processor.ts processOverdueReminders: send the due reminder level of every overdue
+  invoice of every company with reminders on, book the påminnelseavgift and record the reminder row; the run summary
+  {processed, sent, failed, results: [{invoiceId, invoiceNumber, customerEmail, reminderLevel, success, error?}]}.
+  Ported by invoicing.api.11 (api.invoices.reminder_processor); the reminder job reaches it only once
+  REMINDERS_SENDING_ENABLED is turned on."""
+  from api.invoices.reminder_processor import process_overdue_reminders as impl
+
+  return dict(await impl())
 
 
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
-  of drafts updated and never raises."""
-  raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")
+  of drafts updated and never raises. Ported by invoicing.api.13 (api.invoices.sync_draft_vat_headers)."""
+  from api.invoices.sync_draft_vat_headers import sync_draft_vat_headers_for_customer as impl
+
+  return await impl(session, company_id, customer_id)
+
+
+# ── Ported (invoicing.api.01). The modules import the engine and other services that import this one, so the
+# re-exports resolve on first call rather than at import. ──
+
+
+def paid_at_from_date(payment_date: str) -> str:
+  from api.invoices.paid_events import paid_at_from_date as impl
+
+  return impl(payment_date)
+
+
+async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  from api.invoices.paid_events import emit_invoice_paid_if_settled as impl
+
+  return await impl(session, params)
+
+
+async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  from api.invoices.paid_events import emit_supplier_invoice_paid_if_settled as impl
+
+  return await impl(session, params)
+
+
+async def clear_settled_invoice_suggestions(
+  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
+) -> None:
+  from api.invoices.clear_settled import clear_settled_invoice_suggestions as impl
+
+  await impl(session, company_id, kind, invoice_id, options)
+
+
+async def link_invoice_to_voucher(
+  session: AsyncSession,
+  invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+) -> dict[str, Any]:
+  """The `link_invoice_to_voucher` RPC (api.invoices.voucher_matching.link_invoice_to_voucher_rpc)."""
+  from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
+
+  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)
+
+
+def get_vat_treatment_for_rate(rate: float) -> str:
+  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate (api.invoices.vat_rules)."""
+  from api.invoices.vat_rules import get_vat_treatment_for_rate as impl
+
+  return impl(rate)
+
+
+def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
+  """src/lib/invoices/line-amounts.ts computeLineNet (api.invoices.line_amounts)."""
+  from api.invoices.line_amounts import compute_line_net as impl
+
+  return impl(quantity, unit_price, discount_percent)
+
+
+def compute_deduction(item: Mapping[str, Any]) -> float:
+  """src/lib/invoices/rot-rut-rules.ts computeDeduction (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import compute_deduction as impl
+
+  return impl(item)
+
+
+def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
+  """src/lib/invoices/rot-rut-rules.ts deductionLineIssues (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import deduction_line_issues as impl
+
+  return impl(items)
+
+
+def normalize_housework_type(value: str | None) -> str | None:
+  """src/lib/invoices/rot-rut-rules.ts normalizeHouseworkType (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import normalize_housework_type as impl
+
+  return impl(value)
+
+
+# Purchasing's call surface over the invoicing ports (supplier-voucher-matching.ts, supplier-settlement-side.ts,
+# duplicate-payment-candidates.ts, duplicate-guard-history.ts), in the TS argument and result shapes its routes use.
 
 
 async def resolve_supplier_settlement_side(session: AsyncSession, company_id: Any, supplier_invoice_id: str) -> dict[str, str]:
-  """src/lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide: which voucher line settles the supplier
-  invoice, `{side: 'ap_debit' | 'bank_credit', accountPrefix: '244' | '19', entrySide: 'debit' | 'credit'}` from the
-  supplier_invoice_settlement_side RPC; a failed or unknown answer is logged and falls back to AP_DEBIT_SIDE
-  ({side: 'ap_debit', accountPrefix: '244', entrySide: 'debit'}). Stub (PLAN 4.10), needed by purchasing.api.01
-  (GET /supplier-invoices/{id}/voucher-candidates)."""
-  raise PortStub("src/lib/invoices/supplier-settlement-side.ts:resolveSupplierSettlementSide")
+  """src/lib/invoices/supplier-settlement-side.ts resolveSupplierSettlementSide as `{side, accountPrefix, entrySide}`
+  (api.invoices.supplier_settlement_side)."""
+  from api.invoices.supplier_settlement_side import resolve_supplier_settlement_side as impl
+
+  side = await impl(session, company_id, supplier_invoice_id)
+  return {"side": side.side, "accountPrefix": side.account_prefix, "entrySide": side.entry_side}
 
 
 async def find_matching_vouchers_for_supplier_invoice(
   session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-  """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice: the posted verifikat that
-  carry the invoice's settlement side and could be its payment, ranked (exact amount + supplier, exact, fuzzy ±1%
-  capped at 500 SEK, date proximity). `options` {limit?, dateWindowDays?, settlementSide?}. Stub (PLAN 4.10), needed by
-  purchasing.api.01 (GET /supplier-invoices/{id}/voucher-candidates)."""
-  raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:findMatchingVouchersForSupplierInvoice")
+  """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice, `options` {limit?,
+  dateWindowDays?, settlementSide?} (api.invoices.supplier_voucher_matching)."""
+  from api.invoices.supplier_settlement_side import SupplierSettlementSide
+  from api.invoices.supplier_voucher_matching import find_matching_vouchers_for_supplier_invoice as impl
+
+  opts = options or {}
+  side = opts.get("settlementSide")
+  settlement_side = (
+    SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
+  )
+  kwargs: dict[str, Any] = {"date_window_days": opts.get("dateWindowDays"), "settlement_side": settlement_side}
+  if opts.get("limit") is not None:
+    kwargs["limit"] = opts["limit"]
+  return [dict(c) for c in await impl(session, company_id, invoice, **kwargs)]
 
 
 async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/invoices/supplier-voucher-matching.ts linkSupplierInvoiceToVoucher: settle the supplier invoice against an
-  existing posted verifikat through the link_supplier_invoice_to_voucher RPC (`params` {supplierInvoiceId,
-  journalEntryId, notes?}), then emit supplier_invoice.paid when settled, anchor its document and auto-reconcile the
-  paying bank row. `{ok: True, result: {invoiceStatus, paidAmount, remainingAmount, paymentAmount, paymentId,
-  journalEntryId, reconciledTransactionId}}` or `{ok: False, code: 'LINK_SI_VOUCHER_*', details?}`. Stub (PLAN 4.10),
-  needed by purchasing.api.01 (POST /supplier-invoices/{id}/link-to-voucher)."""
-  raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher")
+  """src/lib/invoices/supplier-voucher-matching.ts linkSupplierInvoiceToVoucher, `params` {supplierInvoiceId,
+  journalEntryId, notes?}: `{ok: True, result}` or `{ok: False, code, details}` (api.invoices.supplier_voucher_matching)."""
+  from api.invoices.supplier_voucher_matching import link_supplier_invoice_to_voucher as impl
+
+  outcome = await impl(
+    session,
+    user_id,
+    company_id,
+    supplier_invoice_id=params["supplierInvoiceId"],
+    journal_entry_id=params["journalEntryId"],
+    notes=params.get("notes"),
+  )
+  if outcome.ok:
+    return {"ok": True, "result": outcome.result}
+  return {"ok": False, "code": outcome.code, "details": outcome.details}
 
 
 async def find_duplicate_payment_candidates_for_supplier_invoice(session: AsyncSession, params: Mapping[str, Any]) -> list[dict[str, Any]]:
-  """src/lib/invoices/duplicate-payment-candidates.ts findDuplicatePaymentCandidatesForSupplierInvoice: the outbound
-  bank rows that already look like this payment (`params` {companyId, invoice {supplier_invoice_number,
-  payment_reference, supplier_name, currency, total, total_sek, exchange_rate}, paymentAmount (invoice currency),
-  paymentDate}): the first distinctive token of the supplier name against merchant_name OR description, a ±2 % band
-  per currency, ranked. Each candidate {id, date, amount, description, merchant_name, journal_entry_id, match_reason,
-  match_confidence, ...}; [] without a usable supplier name. Stub (PLAN 4.10), needed by purchasing.api.01
-  (POST /supplier-invoices/{id}/mark-paid)."""
-  raise PortStub("src/lib/invoices/duplicate-payment-candidates.ts:findDuplicatePaymentCandidatesForSupplierInvoice")
+  """src/lib/invoices/duplicate-payment-candidates.ts findDuplicatePaymentCandidatesForSupplierInvoice, `params`
+  {companyId, invoice, paymentAmount, paymentDate} (api.invoices.duplicate_payment_candidates)."""
+  from api.invoices.duplicate_payment_candidates import find_duplicate_payment_candidates_for_supplier_invoice as impl
+
+  candidates = await impl(
+    session, company_id=params["companyId"], invoice=params["invoice"], payment_amount=params["paymentAmount"], payment_date=params["paymentDate"]
+  )
+  return [dict(c) for c in candidates]
 
 
 async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, input_: Mapping[str, Any]) -> None:
-  """src/lib/invoices/duplicate-guard-history.ts recordSupplierInvoiceDuplicateGuardBypass: re-run the detector and
-  append one GUARD_BYPASSED audit_log row naming the payment voucher and the candidates the guard would have flagged
-  (BFNAR 2013:2 p. 9.16). `input_` {companyId, invoice {id, supplier_invoice_number, payment_reference, supplier_name,
-  currency, total, total_sek, exchange_rate}, paymentAmount, paymentDate, paymentAccount, journalEntryId, actor
-  {user_id, actor_type}}. Never raises. Stub (PLAN 4.10), needed by purchasing.api.01
-  (POST /supplier-invoices/{id}/mark-paid)."""
-  raise PortStub("src/lib/invoices/duplicate-guard-history.ts:recordSupplierInvoiceDuplicateGuardBypass")
+  """src/lib/invoices/duplicate-guard-history.ts recordSupplierInvoiceDuplicateGuardBypass, `input_` {companyId,
+  invoice, paymentAmount, paymentDate, paymentAccount, journalEntryId, actor} (api.invoices.duplicate_guard_history).
+  Never raises."""
+  from api.invoices.duplicate_guard_history import record_supplier_invoice_duplicate_guard_bypass as impl
+
+  await impl(
+    session,
+    company_id=input_["companyId"],
+    invoice=input_["invoice"],
+    payment_amount=input_["paymentAmount"],
+    payment_date=input_["paymentDate"],
+    journal_entry_id=input_["journalEntryId"],
+    actor=input_["actor"],
+    payment_account=input_.get("paymentAccount"),
+  )

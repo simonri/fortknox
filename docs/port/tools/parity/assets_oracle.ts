@@ -1,0 +1,135 @@
+/**
+ * Oracle for the closing values assets.api.01 copied as stubs (RULINGS 2026-11-15 ruling 1: each stub is pinned to
+ * the TS by a parity test) and the closing rules its tests run as TS bodies while closing stubs them. Recorded by
+ * record_assets.py into services/api/src/api/tests/parity/assets/:
+ *
+ * - ownerValues: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
+ *   BAS_RANGES_BY_CATEGORY (entries in key order) and DEFAULT_ACCOUNTS_BY_CATEGORY.
+ * - assetErrors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError.
+ * - schemaIssues: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema safeParse (success, data as JSON text,
+ *   every issue's code, path and message).
+ * - rule: the pure rules (inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, validateComponents,
+ *   validateOpeningDepreciation with an explicit today, findK2ExcludedAccount + k2ExcludedAccountMessages).
+ */
+
+import {
+  ASSET_CATEGORIES,
+  ASSET_DISPOSAL_TYPES,
+  ASSET_DISPOSAL_VAT_TREATMENTS,
+  CreateAssetSchema,
+  DEPRECIATION_METHODS,
+  DisposeAssetSchema,
+  UpdateAssetSchema,
+} from "@/lib/bokslut/assets/asset-api";
+import {
+  AssetDeleteBlockedError,
+  AssetNotFoundError,
+  assetDeleteBlockReason,
+  BAS_RANGES_BY_CATEGORY,
+  DEFAULT_ACCOUNTS_BY_CATEGORY,
+  defaultAccountsForCategory,
+  inBasRange,
+} from "@/lib/bokslut/assets/asset-service";
+import {
+  findK2ExcludedAccount,
+  k2ExcludedAccountMessages,
+} from "@/lib/bokslut/assets/k2-account-guard";
+import { validateComponents } from "@/lib/bokslut/assets/k3-components";
+import {
+  AssetOpeningDepreciationInvalidError,
+  validateOpeningDepreciation,
+} from "@/lib/bokslut/assets/opening-depreciation";
+
+export function ownerValues(): Record<string, unknown> {
+  return {
+    ASSET_CATEGORIES: [...ASSET_CATEGORIES],
+    DEPRECIATION_METHODS: [...DEPRECIATION_METHODS],
+    ASSET_DISPOSAL_TYPES: [...ASSET_DISPOSAL_TYPES],
+    ASSET_DISPOSAL_VAT_TREATMENTS: [...ASSET_DISPOSAL_VAT_TREATMENTS],
+    BAS_RANGES_BY_CATEGORY: Object.entries(BAS_RANGES_BY_CATEGORY).map(
+      ([k, v]) => [k, Object.entries(v)],
+    ),
+    DEFAULT_ACCOUNTS_BY_CATEGORY: Object.entries(
+      DEFAULT_ACCOUNTS_BY_CATEGORY,
+    ).map(([k, v]) => [k, Object.entries(v)]),
+  };
+}
+
+export function assetErrors(): Record<string, unknown> {
+  const shape = (e: Error & { code?: string; reason?: string }) => ({
+    code: e.code,
+    message: e.message,
+    name: e.name,
+    reason: e.reason ?? null,
+  });
+  const issues = [
+    {
+      kind: "negative" as const,
+      path: "opening_accumulated_depreciation" as const,
+      message: "Första.",
+    },
+    {
+      kind: "date_required" as const,
+      path: "opening_depreciation_date" as const,
+      message: "Andra.",
+    },
+  ];
+  return {
+    not_found: shape(new AssetNotFoundError("Asset not found")),
+    delete_disposed: shape(new AssetDeleteBlockedError("disposed")),
+    delete_posted: shape(new AssetDeleteBlockedError("depreciation_posted")),
+    opening_invalid: shape(new AssetOpeningDepreciationInvalidError(issues)),
+  };
+}
+
+const SCHEMAS = {
+  CreateAssetSchema,
+  UpdateAssetSchema,
+  DisposeAssetSchema,
+} as const;
+
+export function schemaIssues(
+  name: keyof typeof SCHEMAS,
+  body: string,
+): unknown {
+  const result = SCHEMAS[name].safeParse(JSON.parse(body));
+  if (result.success)
+    return {
+      success: true,
+      data: JSON.stringify(result.data ?? null),
+      issues: [],
+    };
+  const issues = result.error.issues.map((i) => ({
+    code: i.code,
+    path: i.path.map((p) => (typeof p === "number" ? p : String(p))),
+    message: i.message,
+  }));
+  return { success: false, data: null, issues };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function rule(kind: string, ...args: any[]): unknown {
+  switch (kind) {
+    case "inBasRange":
+      return inBasRange(args[0], args[1]);
+    case "defaultAccountsForCategory":
+      return defaultAccountsForCategory(args[0], args[1]);
+    case "assetDeleteBlockReason":
+      return assetDeleteBlockReason(args[0], args[1]);
+    case "validateComponents":
+      return validateComponents(args[0]);
+    case "validateOpeningDepreciation":
+      return validateOpeningDepreciation(args[0], args[1]);
+    case "k2Guard": {
+      const excluded = findK2ExcludedAccount(args[0]);
+      return {
+        account: excluded ? excluded.account_number : null,
+        messages: excluded
+          ? k2ExcludedAccountMessages(excluded, args[1])
+          : null,
+      };
+    }
+    default:
+      throw new Error(`unknown rule ${kind}`);
+  }
+}
