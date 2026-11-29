@@ -7439,3 +7439,143 @@ export type EnrichCandidatesResponses = {
    */
   200: unknown;
 };
+
+export type ListAssetsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/assets";
+};
+
+export type ListAssetsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateAssetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/assets";
+};
+
+export type CreateAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteAssetData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}";
+};
+
+export type DeleteAssetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteAssetError = DeleteAssetErrors[keyof DeleteAssetErrors];
+
+export type DeleteAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAssetData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}";
+};
+
+export type GetAssetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAssetError = GetAssetErrors[keyof GetAssetErrors];
+
+export type GetAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateAssetData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}";
+};
+
+export type UpdateAssetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateAssetError = UpdateAssetErrors[keyof UpdateAssetErrors];
+
+export type UpdateAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DisposeAssetData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/dispose";
+};
+
+export type DisposeAssetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisposeAssetError = DisposeAssetErrors[keyof DisposeAssetErrors];
+
+export type DisposeAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

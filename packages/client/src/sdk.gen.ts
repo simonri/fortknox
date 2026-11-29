@@ -179,6 +179,8 @@ import type {
   CreateApiKeyResponses,
   CreateArticleData,
   CreateArticleResponses,
+  CreateAssetData,
+  CreateAssetResponses,
   CreateAttachmentData,
   CreateAttachmentErrors,
   CreateAttachmentResponses,
@@ -233,6 +235,9 @@ import type {
   DeleteArticleData,
   DeleteArticleErrors,
   DeleteArticleResponses,
+  DeleteAssetData,
+  DeleteAssetErrors,
+  DeleteAssetResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
   DeleteByraLogoData,
@@ -293,6 +298,9 @@ import type {
   DetachDocumentResponses,
   DetachErrors,
   DetachResponses,
+  DisposeAssetData,
+  DisposeAssetErrors,
+  DisposeAssetResponses,
   DispositionerAdjustmentsData,
   DispositionerAdjustmentsErrors,
   DispositionerAdjustmentsResponses,
@@ -353,6 +361,9 @@ import type {
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
+  GetAssetData,
+  GetAssetErrors,
+  GetAssetResponses,
   GetByraBrandData,
   GetByraBrandResponses,
   GetCounterpartsData,
@@ -454,6 +465,8 @@ import type {
   ListApiKeysResponses,
   ListArticlesData,
   ListArticlesResponses,
+  ListAssetsData,
+  ListAssetsResponses,
   ListAttachmentsData,
   ListAttachmentsErrors,
   ListAttachmentsResponses,
@@ -790,6 +803,9 @@ import type {
   UpdateArticleData,
   UpdateArticleErrors,
   UpdateArticleResponses,
+  UpdateAssetData,
+  UpdateAssetErrors,
+  UpdateAssetResponses,
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
@@ -7043,5 +7059,99 @@ export const enrichCandidates = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/parties/{party_id}/enrich/candidates",
+    ...options,
+  });
+
+/**
+ * List the asset register
+ */
+export const listAssets = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAssetsData, ThrowOnError>,
+): RequestResult<ListAssetsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListAssetsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets",
+    ...options,
+  });
+
+/**
+ * Create an asset
+ */
+export const createAsset = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateAssetData, ThrowOnError>,
+): RequestResult<CreateAssetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateAssetResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/assets",
+      ...options,
+    },
+  );
+
+/**
+ * Delete a never-posted asset
+ *
+ * Remove a register row that never reached the books. The service refuses (409 ASSET_DELETE_BLOCKED) once
+ * depreciation is posted or the asset is disposed: those rows are räkenskapsinformation and leave through disposal
+ * or storno only. No voucher is touched either way.
+ */
+export const deleteAsset = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteAssetData, ThrowOnError>,
+): RequestResult<DeleteAssetResponses, DeleteAssetErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteAssetResponses,
+    DeleteAssetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}",
+    ...options,
+  });
+
+/**
+ * Get an asset
+ */
+export const getAsset = <ThrowOnError extends boolean = false>(
+  options: Options<GetAssetData, ThrowOnError>,
+): RequestResult<GetAssetResponses, GetAssetErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAssetResponses,
+    GetAssetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}",
+    ...options,
+  });
+
+/**
+ * Update an asset
+ */
+export const updateAsset = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateAssetData, ThrowOnError>,
+): RequestResult<UpdateAssetResponses, UpdateAssetErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateAssetResponses,
+    UpdateAssetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}",
+    ...options,
+  });
+
+/**
+ * Dispose of an asset
+ */
+export const disposeAsset = <ThrowOnError extends boolean = false>(
+  options: Options<DisposeAssetData, ThrowOnError>,
+): RequestResult<DisposeAssetResponses, DisposeAssetErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    DisposeAssetResponses,
+    DisposeAssetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/assets/{asset_id}/dispose",
     ...options,
   });

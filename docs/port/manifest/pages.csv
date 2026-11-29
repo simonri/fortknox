@@ -16,8 +16,8 @@ url,file,module,lines,status,notes
 /arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,todo,
 /articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,377,done,apps/web/src/routes/_app/articles/$id.tsx
 /articles,src/app/(dashboard)/articles/page.tsx,parties,497,done,apps/web/src/routes/_app/articles/index.tsx
-/assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,507,todo,
-/assets,src/app/(dashboard)/assets/page.tsx,assets,269,todo,
+/assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,507,done,apps/web/src/routes/_app/assets/$id/dispose.tsx
+/assets,src/app/(dashboard)/assets/page.tsx,assets,269,done,apps/web/src/routes/_app/assets/index.tsx
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,384,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
