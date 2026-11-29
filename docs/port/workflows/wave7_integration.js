@@ -119,7 +119,7 @@ out.gates = await step(
   "completeness gates",
   "Gates",
   "port/integration-gates",
-  `Make \`python3 docs/port/tools/inventory.py --require-done\` and docs/port/tools/schema_diff.sh pass. For every row still open, port it (EXECUTOR.md) or, if it truly no longer applies, mark it dropped/replaced with a reason that PLAN.md supports. Then act as a completeness critic: compare Accounted's navigation (src/lib/navigation), settings sections, MCP tool list and /api/v1 OpenAPI against Fortknox and list anything a user of Accounted could do that a Fortknox user cannot; port each.`,
+  `Make \`python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-f55bc8614 --require-done\` (the pinned tree of docs/port/PIN) and docs/port/tools/schema_diff.sh pass, except rows with status held: they wait for the user's decision, so list them in your result and never port or close them. For every row still open, port it (EXECUTOR.md) or, if it truly no longer applies, mark it dropped/replaced with a reason that PLAN.md supports. Then act as a completeness critic: compare Accounted's navigation (src/lib/navigation), settings sections, MCP tool list and /api/v1 OpenAPI against Fortknox and list anything a user of Accounted could do that a Fortknox user cannot; port each.`,
 );
 
 phase("Ship");

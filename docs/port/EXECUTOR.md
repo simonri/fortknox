@@ -1,12 +1,15 @@
 # Executor protocol (one chunk)
 
 You are porting one chunk of Accounted into Fortknox. Read `docs/port/PLAN.md` sections 1 and 4 first; they
-are binding. The Accounted source is at `/home/simon/.cache/fortknox/accounted-src` (read-only: never edit, commit or run
-scripts against its `.env.local`).
+are binding. The Accounted source is the pinned tree `/home/simon/.cache/fortknox/accounted-f55bc8614` (docs/port/PIN
+`head`; read-only: never edit it or run scripts in it). Never fetch, pull or check out Accounted anywhere (RULINGS
+ruling 15).
 
 ## Inputs
 
 - Chunk id, e.g. `invoicing.api.03`. Its files: rows of `docs/port/manifest/files.csv` with `chunk == <id>`.
+  A delta or schema chunk (`invoicing.delta.01`, `platform.schema.01`) lists its rows in
+  `docs/port/manifest/delta.csv` instead: follow "Delta chunks" or "Schema chunks" below.
 - Its tests: rows of `docs/port/manifest/tests.csv` whose subject is in the chunk (`files.csv` rows with
   kind test and the same chunk id), plus pg tests mapped to the module.
 - Related rows in `routes.csv`, `pages.csv`, `mcp_tools.csv`, `crons.csv`, `events.csv`, `db_objects.csv`
@@ -48,13 +51,69 @@ scripts against its `.env.local`).
    - Set `status` to `done`, `replaced` or `dropped`. For `notes`, give the target path, write `cases n/m` for tests, and give a one-line reason for dropped or replaced rows.
    - Rows you could not finish stay `todo` with a note.
    - Add a `chunks,<chunk id>,done` row only if all the chunk's file rows are closed.
-   - Then run `python3 docs/port/tools/inventory.py --check`, which merges the overlay into the CSVs, and commit both.
+   - A key already in some status file is updated in that file (platform.csv holds many modules' db_objects rows);
+     add a row to your module's file only when no file holds the key. `--check` refuses a key in two files.
+   - A row with status `delta` inside a todo chunk was ported early at the previous pin: bring that port to the
+     pinned tree (as a delta chunk does) and close it with the chunk.
+   - Never port or close a row with status `held`: it waits for the user.
+   - Then run `python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-f55bc8614 --check`,
+     which merges the overlay into the CSVs, and commit both.
 7. **Check.**
    - Run `scripts/check.sh` and fix until it is green.
    - Run `FORTKNOX_ENV=testing uv run python -m pytest src/api/tests/<module> -q -n auto` (from `services/api`) and fix until green.
    - For web changes, run `node_modules/.bin/tsc --noEmit` and vitest for the touched files.
 8. **Commit and push.** Commit with message `port(<module>): <chunk id> <short summary>` and push `port/<module>`.
 9. **Return** the structured result the workflow asks for: chunk, status, files closed/total, tests cases ported/original, new stubs, open issues.
+
+## Delta chunks (`<module>.delta.NN`)
+
+A re-pin (README "Re-pinning") moved the pin from `b0b481b9d` to `f55bc8614`. A delta chunk's rows are the rows of
+`docs/port/manifest/delta.csv` with `chunk == <id>` (columns `table,key,module,change,added,removed,old_path`), not
+files.csv rows. Each was done at the old pin, or is a new test of a closed chunk. The FOLLOWUPS entry "Accounted
+re-pin" lists, per chunk, what changed upstream in invoicing, purchasing, salary and assets: use it as a head start.
+
+1. For each `files` row, read the upstream change and the file at head:
+   `git -C /home/simon/.cache/fortknox/accounted-src diff b0b481b9d f55bc8614 -- <path>` (for a rename, `-M` with the
+   old path from `old_path` too) and `/home/simon/.cache/fortknox/accounted-f55bc8614/<path>`. The row's notes name the
+   Fortknox target (after the `delta ...: +X/-Y;` prefix).
+   - `modified` / `renamed`: update the existing Fortknox port and its tests so they match head: every changed
+     function, branch, message, route and test case. A renamed file keeps its Fortknox location unless the move changes
+     its owner module; then move it and record that in the notes.
+   - `deleted`: remove the Fortknox port, or re-home it if a successor took over its code (check the head tree for a
+     renamed or moved successor and its manifest row). Never delete a port that other code still imports without
+     porting the replacement.
+   - `new`: a test added upstream whose subject chunk is closed: port it next to the subject's port.
+2. The routes, pages and tests rows keyed by the same file follow it: close them with the file.
+3. `db_objects` rows (Python-ported functions such as `python_service`, policies): port the head definition into the
+   owning service or tenancy test. `removed` rows: remove what Fortknox ported of them.
+4. Other tables (`events`, `crons`, `mcp_tools`, `env`): `removed` means gone upstream; remove the Fortknox
+   counterpart or record why it stays.
+5. Close each row: status `done` (or `dropped` with a reason for something removed upstream), notes with the target and,
+   for tests, `cases n/m`. Update the row in the status file that already holds it. Then write the
+   `chunks,<module>.delta.NN,done` row.
+
+## Schema chunks (`platform.schema.NN`)
+
+These run first, in wave 0, before any module delta. Their rows are `delta.csv` rows with `table == db_objects`:
+tables (columns, constraints, indexes, seeds), kept SQL functions (`sql_integrity`, `sql_keep`), new functions not yet
+decided (`python_or_sql_review`) and triggers, each `new`, `modified` or `removed` upstream.
+
+- The head definition is in `docs/port/schema/accounted_public_schema.sql` (and `accounted_seed_data.sql`); the
+  migrations that changed it are the files in `/home/simon/.cache/fortknox/accounted-f55bc8614/supabase/migrations`
+  that are not in `/home/simon/.cache/fortknox/accounted-b0b481b9d/supabase/migrations`. Fortknox's current version
+  is in `services/api/migrations/` and the models and alembic_utils entities under `services/api/src/api/models/`.
+- Write new Alembic revisions on master's single head, following the `/db-migration` skill. Never edit an existing
+  revision. Rewrite `auth.*`, `request.jwt.*` and `gnubok.actor_*` as PLAN 4.1 step 3 says, and leave out RLS.
+- A new table gets its model (and is `done` only with it: `tests/test_models.py` checks); a changed one gets its model
+  updated. A seed change is a data revision.
+- A new `python_or_sql_review` function is decided by the rule of PLAN 4.1 step 5, recorded as a
+  `disposition=<d> <reason>` note. One that stays SQL is created here; one that moves to Python is closed with that
+  note and ported by the chunk whose code calls it.
+- Any change to a trigger or a kept function ships with an integrity test (`services/api/src/api/tests/integrity/`).
+- Rows with status `held` (the enforcement-trigger changes of migration 20261120140000) are not in any chunk. Leave
+  them; the migration-017 enforcement triggers are not touched without the user's approval.
+- Close each row as above (rows the re-pin added sit in `status/platform.csv`), then the chunks row. Run
+  `uv run task test` (from `services/api`), not just a module suite: a schema change can break any module.
 
 ## Deciding
 

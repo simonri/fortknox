@@ -13,7 +13,8 @@ export const meta = {
 };
 
 const REPO = "/home/simon/dev/fortknox";
-const ACC = "/home/simon/.cache/fortknox/accounted-src";
+// The pinned Accounted tree: keep in step with docs/port/PIN (head). Never accounted-src (RULINGS ruling 15).
+const ACC = "/home/simon/.cache/fortknox/accounted-f55bc8614";
 const PORT_WAVE = `${REPO}/docs/port/workflows/port_wave.js`;
 
 const TASK_RESULT = {
@@ -189,7 +190,7 @@ const GROUPS = [
 ];
 for (const group of GROUPS) {
   const waveArgs = await agent(
-    `In the main checkout ${REPO} (the session's own checkout; you may fast-forward it) run \`git pull --ff-only origin master\`, then \`python3 docs/port/tools/wave_args.py 0 ${group.map((m) => `--module ${m}`).join(" ")}\`. Return its JSON output exactly, as structured data.`,
+    `In the main checkout ${REPO} (the session's own checkout; you may fast-forward it) run \`git pull --ff-only origin master\`, then \`python3 docs/port/tools/wave_args.py 0 --accounted ${ACC} ${group.map((m) => `--module ${m}`).join(" ")}\`. Return its JSON output exactly, as structured data.`,
     { label: `args ${group.join("+")}`, phase: "Foundation modules", schema: WAVE_ARGS, effort: "low" },
   );
   if (!waveArgs) return { results, stopped_at: group.join("+") };

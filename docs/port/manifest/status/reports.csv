@@ -1,0 +1,30 @@
+table,key,status,notes
+files,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+routes,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+files,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/reports/audit-trail/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/reports/audit-trail/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/reports/avgifter-basis/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/reports/avgifter-basis/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/reports/continuity-check/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/reports/continuity-check/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/reports/general-ledger/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/app/api/reports/general-ledger/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/reports/journal-register/route.ts,dropped,deleted upstream at f55bc8614
+routes,src/app/api/reports/journal-register/route.ts,dropped,deleted upstream at f55bc8614
+files,src/components/dashboard/AgentPromo.tsx,dropped,deleted upstream at f55bc8614
+files,src/components/dashboard/SidebarV2.tsx,dropped,deleted upstream at f55bc8614
+files,src/components/dashboard/__tests__/nav-row-claim.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/components/dashboard/__tests__/nav-row-claim.test.ts,dropped,deleted upstream at f55bc8614
+files,src/components/reports/VatAlreadyBookedBanner.tsx,dropped,deleted upstream at f55bc8614
+files,src/components/reports/api-error.ts,dropped,deleted upstream at f55bc8614
+files,src/components/reports/views/index.tsx,dropped,deleted upstream at f55bc8614
+files,src/lib/reports/__tests__/trial-balance-dimensions.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/reports/__tests__/trial-balance-dimensions.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/reports/__tests__/trial-balance.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/reports/__tests__/trial-balance.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/reports/avgifter-basis.ts,dropped,deleted upstream at f55bc8614
+chunks,reports.web.05,dropped,every file deleted upstream at f55bc8614

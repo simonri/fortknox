@@ -2,14 +2,23 @@
 """Generate the Accounted -> Fortknox coverage manifest.
 
 Usage:
-  python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-src [--check]
+  python3 docs/port/tools/inventory.py --accounted ~/.cache/fortknox/accounted-<head> [--check] [--require-done]
+  python3 docs/port/tools/inventory.py --repin --base-schema-sql <previous accounted_public_schema.sql>
 
-Reads the Accounted checkout and docs/port/schema/*.psv (DB objects dumped from a full migration
-replay, see docs/port/schema/README.md), assigns every item to a module from docs/port/modules.toml
-and writes docs/port/manifest/*.csv plus docs/port/modules/<id>.md briefs.
+Reads the pinned Accounted tree (docs/port/PIN `head`; always pass it with --accounted, RULINGS ruling 15) and
+docs/port/schema/*.psv (DB objects dumped from a full migration replay, see docs/port/schema/README.md), assigns
+every item to a module from docs/port/modules.toml and writes docs/port/manifest/*.csv plus
+docs/port/modules/<id>.md briefs.
 
-Status columns are preserved across regenerations: a row keeps its status/notes if its key still
-exists. --check exits non-zero if any row is UNMAPPED (or, with --require-done, not done).
+Status columns are preserved across regenerations: a row keeps its status/notes if its key still exists, and a
+row whose key is gone upstream is kept while a status overlay row holds it. Chunk ids are stable: a file that has
+a files.csv row keeps its module, layer and chunk, and new files get new chunk numbers after the highest one of
+their module and layer. --check exits non-zero if any row is UNMAPPED or a status key sits in two status files;
+--require-done if any row is still open (todo, delta, held).
+
+--repin moves the manifest from PIN `base` to PIN `head` once (tools/repin.py): it rewrites the status overlay
+(done rows changed upstream become `delta`, rows deleted upstream `delta` or `dropped`) and writes the frozen
+delta listing manifest/delta.csv, whose rows form the `<module>.delta.NN` and `platform.schema.NN` chunks.
 """
 
 from __future__ import annotations
@@ -22,6 +31,9 @@ import sys
 import tomllib
 from collections import defaultdict
 from pathlib import Path
+
+import repin
+from pin import GIT_SOURCE, read_pin, tree
 
 PORT = Path(__file__).resolve().parent.parent
 MANIFEST = PORT / "manifest"
@@ -233,10 +245,23 @@ def overlay_duplicates() -> dict[tuple[str, str], list[str]]:
 OVERLAY: dict[tuple[str, str], dict] = {}
 
 
-def write_csv(name: str, rows: list[dict], key: str, fields: list[str]) -> None:
+# Columns a row keeps from its previous generation, so a regeneration never moves a row to another module (whose
+# status file holds it) or changes a decided disposition. files.csv keeps module, layer and chunk in main().
+RETAINED = {"mcp_tools": ("module",), "crons": ("module",), "events": ("module",), "env": ("module",),
+            "db_objects": ("module", "disposition")}
+
+
+def write_csv(name: str, rows: list[dict], key: str, fields: list[str], old: dict[str, dict] | None = None) -> None:
   path = MANIFEST / name
-  old = read_existing(path, key)
+  old = read_existing(path, key) if old is None else old
   table = name.removesuffix(".csv")
+  present = {r[key] for r in rows}
+  for r in rows:
+    for col in RETAINED.get(table, ()):
+      if r[key] in old and old[r[key]].get(col):
+        r[col] = old[r[key]][col]
+  # A row whose key is gone upstream (file deleted, object dropped) stays while a status overlay row holds it.
+  rows = rows + [dict(r) for k, r in old.items() if k not in present and (table, k) in OVERLAY]
   for r in rows:
     prev = OVERLAY.get((table, r[key])) or old.get(r[key], {})
     for s in STATUS_FIELDS:
@@ -248,8 +273,8 @@ def write_csv(name: str, rows: list[dict], key: str, fields: list[str]) -> None:
     w.writerows(rows)
 
 
-def read_psv(name: str, cols: list[str]) -> list[dict]:
-  path = SCHEMA / name
+def read_psv(name: str, cols: list[str], schema: Path = SCHEMA) -> list[dict]:
+  path = schema / name
   if not path.exists():
     return []
   out = []
@@ -340,32 +365,92 @@ def test_rpc_callers(acc: Path, test_path: str, candidates: list[str]) -> list[s
   return out
 
 
+TABLE_KEYS = {"files": "path", "routes": "file", "pages": "file", "mcp_tools": "tool", "crons": "path", "events": "event",
+              "tests": "file", "db_objects": "key", "i18n": "namespace", "env": "var", "npm_deps": "package",
+              "chunks": "chunk", "stubs": "stub"}
+CLOSED = ("done", "replaced", "dropped")
+CHUNK_ID_RE = re.compile(r"^(?P<module>[a-z_]+)\.(?P<layer>[a-z]+)\.(?P<n>\d+)$")
+TEST_KINDS = ("test", "pg_test", "tool_test")
+LAYER_ORDER = {"api": 0, "script": 1, "package": 3, "web": 2, "knowledge": 4}
+
+
+def chunk_rows_for(chunk_ids: list[str], members: dict[str, list[dict]], prev_chunks: dict[str, dict],
+                   mod_by_id: dict[str, dict]) -> list[dict]:
+  """Chunk rows describing the files each existing chunk has: a src chunk counts its source files, a tests chunk its
+  test files (the tests that ride with a src chunk are not counted, as when the chunk was first cut)."""
+  out = []
+  for cid in chunk_ids:
+    old = prev_chunks[cid]
+    fs = [f for f in members.get(cid, []) if (f["kind"] in TEST_KINDS) == (old["layer"] == "tests")]
+    fs.sort(key=lambda f: f["path"])
+    out.append({"chunk": cid, "module": old["module"], "layer": old["layer"], "wave": mod_by_id.get(old["module"], {"wave": 9})["wave"],
+                "files": len(fs), "lines": sum(int(f["lines"]) for f in fs),
+                "first": fs[0]["path"] if fs else old["first"], "last": fs[-1]["path"] if fs else old["last"]})
+  return out
+
+
+def cut_chunks(module: str, layer: str, wave: int, fs: list[dict], start: int, size, key: str = "path") -> list[tuple[dict, list[dict]]]:
+  """Cut `fs` (already ordered) into chunks of at most CHUNK_LINES by `size`, numbered from `start`."""
+  out, cur, cur_lines, n = [], [], 0, start
+  for f in fs + [None]:
+    if cur and (f is None or cur_lines + size(f) > CHUNK_LINES):
+      cid = f"{module}.{layer}.{n:02d}"
+      out.append(({"chunk": cid, "module": module, "layer": layer, "wave": wave, "files": len(cur), "lines": cur_lines,
+                   "first": cur[0][key], "last": cur[-1][key]}, cur))
+      n, cur, cur_lines = n + 1, [], 0
+    if f is not None:
+      cur.append(f)
+      cur_lines += size(f)
+  return out
+
+
 def main() -> int:
+  pin = read_pin()
   ap = argparse.ArgumentParser()
-  ap.add_argument("--accounted", default="/home/simon/.cache/fortknox/accounted-src")
+  ap.add_argument("--accounted", default=str(tree(pin["head"])), help="the head tree (default: docs/port/PIN head)")
+  ap.add_argument("--base-accounted", default=str(tree(pin["base"])), help="the base tree of --repin (default: PIN base)")
+  ap.add_argument("--git", default=str(GIT_SOURCE), help="Accounted clone holding both pins, for --repin's git diff")
+  ap.add_argument("--schema", default=str(SCHEMA), help="catalog directory (*.psv, rpc_calls.txt) of the head tree")
+  ap.add_argument("--base-schema", default=str(SCHEMA / "base"), help="catalog directory of the base tree (--repin)")
+  ap.add_argument("--base-schema-sql", help="accounted_public_schema.sql of the base tree, sizes the DB deltas (--repin)")
+  ap.add_argument("--repin", action="store_true", help="move the status overlay from PIN base to PIN head (once)")
   ap.add_argument("--check", action="store_true")
   ap.add_argument("--require-done", action="store_true")
   args = ap.parse_args()
   acc = Path(args.accounted)
+  schema = Path(args.schema)
   OVERLAY.update(load_overlay())
   mods = load_modules()
   mod_by_id = {m["id"]: m for m in mods}
+  prev = {t: read_existing(MANIFEST / f"{t}.csv", k) for t, k in TABLE_KEYS.items()}
+
+  change = None
+  if args.repin:
+    if pin.get("repinned") == pin["head"]:
+      raise SystemExit(f"the manifest is already re-pinned to {pin['head']} (docs/port/PIN repinned=)")
+    change = repin.git_changes(Path(args.git), pin["base"], pin["head"])
+    editor = repin.Overlay(MANIFEST / "status")
+    repin.apply_renames(change, prev, editor, pin)
 
   files, routes, pages, tools, events, tests = [], [], [], [], [], []
   lib_deps: dict[str, set[str]] = defaultdict(set)
+  prev_files = prev["files"]
   for p in walk(acc):
     rel = p.relative_to(acc).as_posix()
     if rel.startswith(SKIP_PATH_PREFIXES):
       continue
-    module = assign_path(mods, rel)
     kind = kind_of(rel)
     text = None
     if p.suffix in {".ts", ".tsx", ".mts", ".mjs", ".js"}:
       text = p.read_text(errors="replace")
     lines = count_lines(p)
-    layer = layer_of(kind, rel, text)
-    if kind == "pg_test":
-      module = assign_name(mods, Path(rel).name.split(".pg.test")[0].replace("-", "_"), "platform")
+    if rel in prev_files:
+      module, layer = prev_files[rel]["module"], prev_files[rel]["layer"]
+    else:
+      module = assign_path(mods, rel)
+      layer = layer_of(kind, rel, text)
+      if kind == "pg_test":
+        module = assign_name(mods, Path(rel).name.split(".pg.test")[0].replace("-", "_"), "platform")
     files.append({"path": rel, "kind": kind, "layer": layer, "lines": lines, "module": module})
     if text:
       for dep in IMPORT_RE.findall(text):
@@ -383,13 +468,13 @@ def main() -> int:
       })
     if kind in ("page", "layout") and rel.endswith("page.tsx"):
       pages.append({"url": route_url(rel), "file": rel, "module": module, "lines": lines})
-    if text and kind not in ("test", "pg_test", "tool_test"):
+    if text and kind not in TEST_KINDS:
       for t in sorted(set(MCP_TOOL_RE.findall(text))):
         tools.append({"tool": t, "file": rel, "module": assign_name(mods, t.removeprefix("gnubok_").removeprefix("accounted_"), module)})
     if rel == "src/lib/events/types.ts" and text:
       for e in sorted(set(EVENT_RE.findall(text))):
         events.append({"event": e, "module": assign_name(mods, e.split(".")[0], "events")})
-    if kind in ("test", "pg_test", "tool_test") and text is not None:
+    if kind in TEST_KINDS and text is not None:
       tests.append({"file": rel, "kind": kind, "module": module, "cases": len(TEST_CASE_RE.findall(text)), "lines": lines})
 
   # dedupe MCP tools defined in several files (aliases): keep first file, list the rest
@@ -405,16 +490,16 @@ def main() -> int:
   for c in vercel.get("crons", []):
     route_file = f"src/app{c['path']}/route.ts"
     crons.append({"path": c["path"], "schedule": c["schedule"], "module": assign_path(mods, route_file), "source": "vercel"})
-  for j in read_psv("pg_cron.psv", ["name", "schedule", "command"]):
+  for j in read_psv("pg_cron.psv", ["name", "schedule", "command"], schema):
     crons.append({"path": j["command"], "schedule": j["schedule"], "module": assign_name(mods, j["name"].replace("-", "_"), "platform"), "source": "pg_cron"})
 
   # DB objects
-  rpc_names = {l.split()[-1] for l in (SCHEMA / "rpc_calls.txt").read_text().splitlines()} if (SCHEMA / "rpc_calls.txt").exists() else set()
-  fns = read_psv("functions.psv", ["name", "language", "security_definer", "is_trigger", "used_by", "uses_auth", "src_len"])
-  trigs = read_psv("triggers.psv", ["table", "trigger", "function"])
-  pols = read_psv("policies.psv", ["table", "policy", "cmd", "using"])
-  tables = read_psv("tables.psv", ["table", "columns", "seeded_rows"])
-  cron_fns = {re.sub(r".*public\.([a-z0-9_]+)\(.*", r"\1", j["command"]) for j in read_psv("pg_cron.psv", ["name", "schedule", "command"])}
+  rpc_names = {l.split()[-1] for l in (schema / "rpc_calls.txt").read_text().splitlines()} if (schema / "rpc_calls.txt").exists() else set()
+  fns = read_psv("functions.psv", ["name", "language", "security_definer", "is_trigger", "used_by", "uses_auth", "src_len", "md5"], schema)
+  trigs = read_psv("triggers.psv", ["table", "trigger", "function", "md5"], schema)
+  pols = read_psv("policies.psv", ["table", "policy", "cmd", "using", "md5"], schema)
+  tables = read_psv("tables.psv", ["table", "columns", "seeded_rows", "md5", "seed_md5"], schema)
+  cron_fns = {re.sub(r".*public\.([a-z0-9_]+)\(.*", r"\1", j["command"]) for j in read_psv("pg_cron.psv", ["name", "schedule", "command"], schema)}
   policy_fns = set()
   for p in pols:
     policy_fns.update(re.findall(r"([a-z_]+)\(", p.get("using", "")))
@@ -437,6 +522,11 @@ def main() -> int:
   for p in pols:
     db_rows.append({"key": f"policy:{p['table']}.{p['policy']}", "type": "policy", "name": f"{p['table']}.{p['policy']}",
                     "module": assign_name(mods, p["table"], "platform"), "disposition": "tenancy_scope_test", "detail": p["cmd"]})
+  # An object keeps the module and disposition it had (RETAINED): applied now, the repin reads them.
+  for r in db_rows:
+    old = prev["db_objects"].get(r["key"])
+    if old:
+      r["module"], r["disposition"] = old["module"], old["disposition"]
 
   # i18n namespaces
   msgs = []
@@ -460,37 +550,42 @@ def main() -> int:
   deps = [{"package": n, "version": v, "dev": "", "module": "platform", "replacement": REPLACEMENTS.get(n, "")} for n, v in pkg.get("dependencies", {}).items()]
   deps += [{"package": n, "version": v, "dev": "yes", "module": "tooling", "replacement": "dev tooling: pytest/ruff/pyright on api, vitest/tsc/biome on web"} for n, v in pkg.get("devDependencies", {}).items()]
 
-  # chunks: per module+layer, group files by directory, cap by lines; tests ride with their subject dir
-  src_files = [f for f in files if f["kind"] not in ("test", "pg_test", "tool_test") and f["module"] not in ("tooling",)]
-  groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
-  for f in src_files:
-    groups[(f["module"], f["layer"])].append(f)
-  layer_order = {"api": 0, "script": 1, "package": 3, "web": 2, "knowledge": 4}
-  chunks, file_chunk = [], {}
-  for (module, layer), fs in sorted(groups.items(), key=lambda kv: (mod_by_id.get(kv[0][0], {"wave": 9})["wave"], kv[0][0], layer_order.get(kv[0][1], 9))):
-    fs.sort(key=lambda f: f["path"])
-    cur, cur_lines, n = [], 0, 1
+  # Chunks. A file with a files.csv row keeps its chunk, so a chunk id (the key of its status) always names the same
+  # files. New files are cut per module+layer by directory order and size, numbered after the module+layer's highest
+  # chunk; tests ride with their subject's chunk.
+  def chunk_status(cid: str) -> str:
+    return (OVERLAY.get(("chunks", cid)) or prev["chunks"].get(cid) or {}).get("status", "todo")
 
-    def flush():
-      nonlocal cur, cur_lines, n
-      if cur:
-        cid = f"{module}.{layer}.{n:02d}"
-        chunks.append({"chunk": cid, "module": module, "layer": layer, "wave": mod_by_id.get(module, {"wave": 9})["wave"],
-                       "files": len(cur), "lines": cur_lines, "first": cur[0]["path"], "last": cur[-1]["path"]})
-        for c in cur:
-          file_chunk[c["path"]] = cid
-        n += 1
-        cur, cur_lines = [], 0
-
-    for f in fs:
-      if cur and cur_lines + f["lines"] > CHUNK_LINES:
-        flush()
-      cur.append(f)
-      cur_lines += f["lines"]
-    flush()
+  max_n: dict[tuple[str, str], int] = defaultdict(int)
+  for cid in list(prev["chunks"]) + [r.get("chunk", "") for r in prev_files.values()]:
+    m = CHUNK_ID_RE.match(cid or "")
+    if m:
+      max_n[(m["module"], m["layer"])] = max(max_n[(m["module"], m["layer"])], int(m["n"]))
+  file_chunk: dict[str, str] = {}
+  new_src: dict[tuple[str, str], list[dict]] = defaultdict(list)
   for f in files:
-    f["chunk"] = file_chunk.get(f["path"], "")
-  for t in [f for f in files if f["kind"] in ("test", "pg_test", "tool_test")]:
+    old = prev_files.get(f["path"])
+    if old is not None:
+      f["chunk"] = old["chunk"]
+      if f["kind"] not in TEST_KINDS and f["module"] != "tooling":
+        file_chunk[f["path"]] = old["chunk"]
+    elif f["kind"] not in TEST_KINDS and f["module"] != "tooling":
+      new_src[(f["module"], f["layer"])].append(f)
+  new_chunks = []
+  for (module, layer), fs in sorted(new_src.items(), key=lambda kv: (mod_by_id.get(kv[0][0], {"wave": 9})["wave"], kv[0][0], LAYER_ORDER.get(kv[0][1], 9))):
+    fs.sort(key=lambda f: f["path"])
+    for row, members in cut_chunks(module, layer, mod_by_id.get(module, {"wave": 9})["wave"], fs, max_n[(module, layer)] + 1, lambda f: int(f["lines"])):
+      new_chunks.append(row)
+      for c in members:
+        c["chunk"] = row["chunk"]
+        file_chunk[c["path"]] = row["chunk"]
+  in_done_chunk: list[dict] = []
+  # Rows held for the user (tools/repin.py HELD) are in no chunk.
+  unchunked = set(repin.HELD_FILES) if change is not None else set()
+  for t in [f for f in files if f["kind"] in TEST_KINDS and "chunk" not in f]:
+    if t["path"] in unchunked:
+      t["chunk"] = ""
+      continue
     subject = re.sub(r"/__tests__/.*$", "", t["path"])
     name = re.sub(r"\.(pg\.)?test\.tsx?$", "", t["path"].rsplit("/", 1)[-1])
     under = [p for p in file_chunk if p.startswith(subject + "/")]
@@ -513,42 +608,59 @@ def main() -> int:
     rpc_callers = [] if named or imported or t["kind"] != "pg_test" else test_rpc_callers(acc, t["path"], under)
     cands = named or imported or rpc_callers or under
     t["chunk"] = file_chunk[cands[0]] if cands else ""
+    # A new test of a subject whose chunk is done belongs to the module's delta chunks (tools/repin.py).
+    if t["chunk"] and chunk_status(t["chunk"]) in CLOSED:
+      if change is None:
+        raise SystemExit(f"{t['path']} is new and its subject's chunk {t['chunk']} is closed: the pin moved, run --repin")
+      t["chunk"] = ""
+      in_done_chunk.append(t)
+      unchunked.add(t["path"])
   # Tests whose subject file could not be located get chunks of their own (layer "tests"), scheduled after the
   # module's other chunks, so nothing is left unscheduled. Tooling tests are replaced with the tooling.
   orphans: dict[str, list[dict]] = defaultdict(list)
   for t in files:
-    if t["kind"] in ("test", "pg_test", "tool_test") and not t["chunk"] and t["module"] != "tooling":
+    if t["kind"] in TEST_KINDS and not t["chunk"] and t["path"] not in prev_files and t["path"] not in unchunked and t["module"] != "tooling":
       orphans[t["module"]].append(t)
   for module, ts in sorted(orphans.items()):
     ts.sort(key=lambda f: f["path"])
-    n, cur, cur_lines = 1, [], 0
-    for i, t in enumerate(ts + [None]):
-      if t is None or (cur and cur_lines + int(t["lines"]) > CHUNK_LINES):
-        cid = f"{module}.tests.{n:02d}"
-        chunks.append({"chunk": cid, "module": module, "layer": "tests", "wave": mod_by_id.get(module, {"wave": 9})["wave"],
-                       "files": len(cur), "lines": cur_lines, "first": cur[0]["path"], "last": cur[-1]["path"]})
-        for c in cur:
-          c["chunk"] = cid
-        n, cur, cur_lines = n + 1, [], 0
-      if t is not None:
-        cur.append(t)
-        cur_lines += int(t["lines"])
+    for row, members in cut_chunks(module, "tests", mod_by_id.get(module, {"wave": 9})["wave"], ts, max_n[(module, "tests")] + 1, lambda f: int(f["lines"])):
+      new_chunks.append(row)
+      for c in members:
+        c["chunk"] = row["chunk"]
   for t in files:
-    if t["kind"] in ("test", "pg_test", "tool_test") and not t["chunk"]:
+    if t["kind"] in TEST_KINDS and not t["chunk"] and t["path"] not in prev_files and t["path"] not in unchunked:
       t["chunk"] = f"{t['module']}.tests"
 
-  write_csv("files.csv", files, "path", ["path", "kind", "layer", "lines", "module", "chunk"])
-  write_csv("routes.csv", routes, "file", ["url", "methods", "file", "module", "public_v1", "auth", "emits_events", "lines"])
-  write_csv("pages.csv", pages, "file", ["url", "file", "module", "lines"])
-  write_csv("mcp_tools.csv", list(tool_rows.values()), "tool", ["tool", "file", "module", "also_in"])
-  write_csv("crons.csv", crons, "path", ["path", "schedule", "module", "source"])
-  write_csv("events.csv", events, "event", ["event", "module"])
-  write_csv("tests.csv", tests, "file", ["file", "kind", "module", "cases", "lines"])
-  write_csv("db_objects.csv", db_rows, "key", ["key", "type", "name", "module", "disposition", "detail"])
-  write_csv("i18n.csv", msgs, "namespace", ["namespace", "sv_keys", "en_keys", "module"])
-  write_csv("env.csv", envs, "var", ["var", "module"])
-  write_csv("npm_deps.csv", deps, "package", ["package", "version", "dev", "module", "replacement"])
-  write_csv("chunks.csv", chunks, "chunk", ["chunk", "module", "layer", "wave", "files", "lines", "first", "last"])
+  if change is not None:
+    rows = {"files": files, "routes": routes, "pages": pages, "mcp_tools": list(tool_rows.values()), "crons": crons, "events": events,
+            "tests": tests, "db_objects": db_rows, "i18n": msgs, "env": envs, "npm_deps": deps}
+    repin.repin(change, pin, prev, rows, editor, in_done_chunk, chunk_status, mod_by_id, Path(args.base_schema), schema,
+                Path(args.base_schema_sql) if args.base_schema_sql else None, Path(args.base_accounted), acc)
+    OVERLAY.clear()
+    OVERLAY.update(load_overlay())
+
+  # Delta and schema chunks are the frozen listing manifest/delta.csv (written by --repin).
+  delta_rows = repin.read_delta(MANIFEST / "delta.csv")
+  delta_chunks = repin.delta_chunk_rows(delta_rows, mod_by_id)
+  retained_files = [dict(r) for k, r in prev_files.items() if k not in {f["path"] for f in files} and ("files", k) in OVERLAY]
+  members: dict[str, list[dict]] = defaultdict(list)
+  for f in files + retained_files:
+    members[f.get("chunk", "")].append(f)
+  file_chunk_ids = [c for c in prev["chunks"] if prev["chunks"][c]["layer"] not in ("delta", "schema")]
+  chunks = chunk_rows_for(file_chunk_ids, members, prev["chunks"], mod_by_id) + new_chunks + delta_chunks
+
+  write_csv("files.csv", files, "path", ["path", "kind", "layer", "lines", "module", "chunk"], prev["files"])
+  write_csv("routes.csv", routes, "file", ["url", "methods", "file", "module", "public_v1", "auth", "emits_events", "lines"], prev["routes"])
+  write_csv("pages.csv", pages, "file", ["url", "file", "module", "lines"], prev["pages"])
+  write_csv("mcp_tools.csv", list(tool_rows.values()), "tool", ["tool", "file", "module", "also_in"], prev["mcp_tools"])
+  write_csv("crons.csv", crons, "path", ["path", "schedule", "module", "source"], prev["crons"])
+  write_csv("events.csv", events, "event", ["event", "module"], prev["events"])
+  write_csv("tests.csv", tests, "file", ["file", "kind", "module", "cases", "lines"], prev["tests"])
+  write_csv("db_objects.csv", db_rows, "key", ["key", "type", "name", "module", "disposition", "detail"], prev["db_objects"])
+  write_csv("i18n.csv", msgs, "namespace", ["namespace", "sv_keys", "en_keys", "module"], prev["i18n"])
+  write_csv("env.csv", envs, "var", ["var", "module"], prev["env"])
+  write_csv("npm_deps.csv", deps, "package", ["package", "version", "dev", "module", "replacement"], prev["npm_deps"])
+  write_csv("chunks.csv", chunks, "chunk", ["chunk", "module", "layer", "wave", "files", "lines", "first", "last"], prev["chunks"])
 
   # module dependency report (lib imports) and briefs
   BRIEFS.mkdir(parents=True, exist_ok=True)
@@ -601,7 +713,7 @@ def main() -> int:
         stubs.append(dict(r))
   for r in stubs:
     r["module"] = r.get("owner_module", "UNMAPPED")
-  write_csv("stubs.csv", stubs, "stub", ["stub", "owner_module", "needed_by_chunk", "ts_source"])
+  write_csv("stubs.csv", stubs, "stub", ["stub", "owner_module", "needed_by_chunk", "ts_source"], prev["stubs"])
 
   all_rows = files + routes + pages + list(tool_rows.values()) + crons + events + tests + db_rows
   unmapped = [r for r in all_rows if r.get("module") == "UNMAPPED"]
@@ -619,7 +731,7 @@ def main() -> int:
       return 1
   if args.require_done:
     pending = [r for name in ("files", "routes", "pages", "mcp_tools", "crons", "events", "tests", "db_objects", "stubs", "chunks")
-               for r in csv.DictReader((MANIFEST / f"{name}.csv").open()) if r["status"] not in ("done", "replaced", "dropped")]
+               for r in csv.DictReader((MANIFEST / f"{name}.csv").open()) if r["status"] not in CLOSED]
     print(f"not done: {len(pending)}")
     return 1 if pending else 0
   return 0

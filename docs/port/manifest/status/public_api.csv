@@ -1,0 +1,6 @@
+table,key,status,notes
+files,scripts/check-docs-freshness.mts,dropped,deleted upstream at f55bc8614
+files,scripts/export-docs-to-website.mts,dropped,deleted upstream at f55bc8614
+files,src/lib/api/v1/__tests__/scope-registry-parity.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/api/v1/__tests__/scope-registry-parity.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/api/v1/mask-personnummer.ts,dropped,deleted upstream at f55bc8614

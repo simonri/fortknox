@@ -1,0 +1,7 @@
+# The Accounted commits the port is pinned to. docs/port/tools/pin.py reads this file; every tool takes its
+# default source trees from it (head = what the manifest and the executors port, base = the previous pin, used only
+# for the delta of a re-pin). The trees are `git archive` extractions under ~/.cache/fortknox/accounted-<commit>
+# (docs/port/README.md, "The pin"). Only the orchestrator moves the pin (RULINGS.md ruling 15).
+base=b0b481b9d
+head=f55bc8614
+repinned=f55bc8614

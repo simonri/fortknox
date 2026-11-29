@@ -1,0 +1,4 @@
+table,key,status,notes
+files,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/bokslut/arsredovisning/registered-office.ts,dropped,deleted upstream at f55bc8614

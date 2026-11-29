@@ -14,8 +14,10 @@ import re
 import sys
 from pathlib import Path
 
+from pin import head_tree
+
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = Path(os.environ.get("ACCOUNTED_SRC", Path.home() / ".cache/fortknox/accounted-src")) / "src/lib/salary/tax-tables-fallback.ts"
+SOURCE = Path(os.environ.get("ACCOUNTED_SRC", head_tree())) / "src/lib/salary/tax-tables-fallback.ts"
 TARGET = ROOT / "services/api/src/api/salary/tax_tables_fallback.py"
 
 _YEAR = re.compile(r"^export const FALLBACK_TAX_TABLES_(\d{4}): FallbackTaxYear = \{$")

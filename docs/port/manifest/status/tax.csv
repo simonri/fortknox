@@ -1,0 +1,14 @@
+table,key,status,notes
+files,src/extensions/general/calendar/components/CalendarDayCell.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/CalendarDayView.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/CalendarGrid.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/CalendarHeader.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/CalendarWeekView.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/DayDetailModal.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/PaymentCalendar.tsx,dropped,deleted upstream at f55bc8614
+files,src/extensions/general/calendar/components/ViewModeSelector.tsx,dropped,deleted upstream at f55bc8614
+files,src/lib/calendar/__tests__/utils.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/calendar/__tests__/utils.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
+chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614

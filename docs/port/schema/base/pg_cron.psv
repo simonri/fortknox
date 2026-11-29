@@ -1,0 +1,2 @@
+redact-expired-invoice-delivery-pii|15 3 * * *|SELECT public.redact_expired_invoice_delivery_pii()
+update-overdue-supplier-invoices|0 6 * * *|SELECT public.update_overdue_supplier_invoices()

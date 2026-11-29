@@ -22,6 +22,7 @@ from api.companies import service as companies
 from api.settings import Environment, settings
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.integrity.test_pg_brands import insert_brand, insert_team
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -162,8 +163,10 @@ class TestAccountedApiPath:
     assert api_path_skips_mfa_gate_internal("/v1/companies/c1/invoices", True) is True
 
   def test_the_public_v1_segments_are_exactly_accounteds_public_api(self) -> None:
+    # A segment the last re-pin added joins the set in auth's delta chunk.
+    pending = pending_repin("routes")
     with (PORT / "manifest" / "routes.csv").open(newline="") as f:
-      public = {row["url"].split("/")[3] for row in csv.DictReader(f) if row["public_v1"] == "yes"}
+      public = {row["url"].split("/")[3] for row in csv.DictReader(f) if row["public_v1"] == "yes" and row["file"] not in pending}
     assert public == ACCOUNTED_PUBLIC_V1_SEGMENTS
 
 

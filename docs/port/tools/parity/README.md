@@ -6,7 +6,7 @@ same for every case.
 
 | File | What it does |
 | --- | --- |
-| `setup.sh` | Mirrors `~/.cache/fortknox/accounted-src` into `$XDG_CACHE_HOME/fortknox/accounted-parity` with rsync, without `.env` files or `.git`, and runs `npm ci --ignore-scripts` there when `package-lock.json` changed. |
+| `setup.sh` | Mirrors the pinned tree `~/.cache/fortknox/accounted-<head>` (docs/port/PIN) into `$XDG_CACHE_HOME/fortknox/accounted-parity` with rsync, without `.env` files or `.git`, and runs `npm ci --ignore-scripts` there when `package-lock.json` changed. |
 | `run.mjs` | The recorder. Re-executes itself under the copy's `tsx`, with the copy as working directory so `@/` imports resolve, and writes `{module, export, source_rev, cases: [{args, result}]}`. |
 | `idioms.ts` | Inline TS idioms with no Accounted export, such as `Math.round(x * 100) / 100` (`mathRound2`), recorded as their own oracle. |
 | `record_money.py` | The worked example. It generates the seeded inputs for `js_round2`, `roundOre`, `oreSettlementResidual` and `oreRoundingLine`, and records all four. |
@@ -67,7 +67,7 @@ same for every case.
 ## Recording
 
 ```bash
-docs/port/tools/parity/setup.sh        # once, and again whenever accounted-src moves; --force reruns npm ci
+docs/port/tools/parity/setup.sh        # once, and again whenever the pin moves; --force reruns npm ci
 
 node docs/port/tools/parity/run.mjs <module> <export> <fixture.json> --out <expected.json.gz>
 ```

@@ -1,0 +1,7 @@
+table,key,status,notes
+files,src/app/sandbox/journey/page.tsx,dropped,deleted upstream at f55bc8614
+pages,src/app/sandbox/journey/page.tsx,dropped,deleted upstream at f55bc8614
+files,src/components/onboarding/agent/AgentOnboarding.tsx,dropped,deleted upstream at f55bc8614
+files,src/components/onboarding/agent/ReviewCard.tsx,dropped,deleted upstream at f55bc8614
+files,src/lib/onboarding-journey/__tests__/branch.test.ts,dropped,deleted upstream at f55bc8614
+tests,src/lib/onboarding-journey/__tests__/branch.test.ts,dropped,deleted upstream at f55bc8614
