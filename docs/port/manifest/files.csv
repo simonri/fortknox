@@ -34,9 +34,9 @@ src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.0
 src/app/(dashboard)/articles/[id]/page.tsx,page,web,377,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; the housework label reads the web copy of invoicing's rot-rut-rules.ts)
 src/app/(dashboard)/articles/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx pendingComponent (ArticlesLoading, the loading.tsx skeleton verbatim)"
 src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx (the browser Supabase read is GET /articles?include_inactive=1; React.lazy + Suspense for next/dynamic; the export menu and the import button are reports' and import_export's non-throwing stubs, which render nothing)"
-src/app/(dashboard)/assets/[id]/dispose/page.tsx,page,web,507,assets,assets.web.01,todo,
-src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,todo,
-src/app/(dashboard)/assets/page.tsx,page,web,269,assets,assets.web.01,todo,
+src/app/(dashboard)/assets/[id]/dispose/page.tsx,page,web,507,assets,assets.web.01,done,"apps/web/src/routes/_app/assets/$id/dispose.tsx (apiFetch GET /assets/{id}, POST /assets/{id}/dispose); assessJamkning/assessJamkningEligibility are the closing copy in apps/web/src/lib/bokslut/assets/jamkning.ts (stubs/assets.csv)"
+src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/assets/index.tsx and assets/$id/dispose.tsx (Next applied the segment's loading.tsx to the nested page too)
+src/app/(dashboard)/assets/page.tsx,page,web,269,assets,assets.web.01,done,"apps/web/src/routes/_app/assets/index.tsx (apiFetch GET /assets, DELETE /assets/{id}; CreateAssetDialog/EditAssetDialog are bookkeeping.web.07's)"
 src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1335,bookkeeping,bookkeeping.web.01,done,"apps/web/src/routes/_app/bookkeeping/$id.tsx (keyed by id; apiFetch for the journal-entry routes). Render path: AccountNumber reads ledger's useAccounts/useBasReference stubs (web_shell's rows), so a verifikat with lines lands on the page boundary until ledger.web.01 (RULINGS 14); dimensionDisplayName (ledger stub, this chunk's row) throws for dimension-tagged lines; RetagLineDialog and useDimensions are non-throwing ledger stubs. The dialogs it opens are ported early; CorrectionEntryDialog/StrikeLinesDialog throw on open on ledger's account-search stubs that AccountCombobox (ported by bookkeeping.web.03) renders through, EditDraftEntryDialog on the JournalEntryForm stub (bookkeeping.web.05)"
 src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,31,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/index.tsx pendingComponent (BookkeepingLoading: PageHeader plus the six-row borderless table skeleton)
@@ -283,13 +283,13 @@ src/app/api/articles/[id]/route.ts,route,api,193,parties,parties.api.01,done,ser
 src/app/api/articles/__tests__/id.test.ts,test,api,205,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/route.ts,route,api,125,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/POST /articles)
-src/app/api/assets/[id]/dispose/route.ts,route,api,26,assets,assets.api.01,todo,
-src/app/api/assets/[id]/route.ts,route,api,207,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/delete.test.ts,test,api,181,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/dispose.test.ts,test,api,112,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/id.test.ts,test,api,633,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,220,assets,assets.api.01,todo,
-src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,todo,
+src/app/api/assets/[id]/dispose/route.ts,route,api,26,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (POST /assets/{id}/dispose); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+src/app/api/assets/[id]/route.ts,route,api,207,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (GET/PATCH/DELETE /assets/{id}; the route files' inline K3/K2 gates, not asset-api.ts' checkCreate/UpdateAssetGates); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+src/app/api/assets/__tests__/delete.test.ts,test,api,181,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8 (the list's depreciation_schedules read on real rows)
+src/app/api/assets/__tests__/dispose.test.ts,test,api,112,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
+src/app/api/assets/__tests__/id.test.ts,test,api,633,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23 (the it.each parametrized over its 6 accounts; the pure closing rules as TS bodies in closing_fakes.py while stubbed)
+src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,220,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9 (the it.each parametrized over its 5 bodies)
+src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (GET/POST /assets; the posted-depreciation read in services/api/src/api/assets/repository.py); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,api,37,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
@@ -3627,7 +3627,7 @@ src/lib/bokslut/arsredovisning/workflow-schemas.ts,lib,api,291,closing,closing.a
 src/lib/bokslut/arsredovisning/workflow-service.ts,lib,api,517,closing,closing.api.03,todo,
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,api,217,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,api,228,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,api,163,assets,closing.api.03,todo,
+src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,api,163,assets,closing.api.03,done,ported early by the assets gate (RULINGS 4): services/api/src/api/tests/assets/test_pg_asset_disposal.py over bookkeeping's commit_asset_disposal RPC (api.bookkeeping.journal_rpc); cases 2/2
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,api,351,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,api,225,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,api,116,closing,closing.api.04,todo,
@@ -6154,8 +6154,8 @@ tests/pg/arkiv-routing.pg.test.ts,pg_test,api,78,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,api,32,arkiv,arkiv.tests.01,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,api,326,closing,closing.tests.01,todo,
 tests/pg/articles.pg.test.ts,pg_test,api,190,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
-tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,api,741,assets,assets.tests.01,todo,
-tests/pg/assets.pg.test.ts,pg_test,api,677,assets,assets.tests.01,todo,
+tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,api,741,assets,assets.tests.01,done,"services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26 (it.each as one; the RPCs through api.assets.service, ported here; the races and the allow_delete window on a scratch database with two committing connections)"
+tests/pg/assets.pg.test.ts,pg_test,api,677,assets,assets.tests.01,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3 company-scope cases so every policy verb names a test; RLS cases as company_scope ORM statements or the kept writer-role trigger; the posted-schedule DELETE is the kept guard's 23514 where RLS filtered to 0 rows; the migration-replay cases re-run 20260923134719's DDL)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,api,363,agent,agent.tests.01,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,api,675,purchasing,purchasing.tests.01,todo,
 tests/pg/bank-account-selection.pg.test.ts,pg_test,api,464,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bank_account_selection.py
@@ -6226,7 +6226,7 @@ tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests
 tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.01,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
 tests/pg/definer-function-grants.pg.test.ts,pg_test,api,371,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_definer_function_grants.py; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,api,157,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_ib.py; cases 2/2 (engine.delete_last_voucher)
-tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,api,294,assets,assets.tests.01,todo,
+tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,api,294,assets,assets.tests.01,done,services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,api,260,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,api,56,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/dimension-retag.pg.test.ts,pg_test,api,551,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
@@ -6402,7 +6402,7 @@ tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,api,66,purchasing
 tests/pg/supplier-payment-batches.pg.test.ts,pg_test,api,846,purchasing,purchasing.tests.02,todo,
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,api,224,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,todo,
-tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,todo,
+tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py

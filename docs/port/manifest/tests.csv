@@ -54,10 +54,10 @@ src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/usage/__tests__/route.test.ts,test,arkiv,2,39,todo,
 src/app/api/articles/__tests__/id.test.ts,test,parties,10,205,done,cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
-src/app/api/assets/__tests__/delete.test.ts,test,assets,8,181,todo,
-src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,todo,
-src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
-src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo,
+src/app/api/assets/__tests__/delete.test.ts,test,assets,8,181,done,services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
+src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,done,services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
+src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,done,services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23
+src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,done,services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
@@ -1352,7 +1352,7 @@ src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,15,
 src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,182,todo,
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,8,228,todo,
-src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,todo,
+src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,done,services/api/src/api/tests/assets/test_pg_asset_disposal.py; cases 2/2
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,16,351,todo,
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,225,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,closing,8,116,todo,
@@ -2505,8 +2505,8 @@ tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
 tests/pg/articles.pg.test.ts,pg_test,parties,9,190,done,"cases 8/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id})"
-tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,todo,
-tests/pg/assets.pg.test.ts,pg_test,assets,26,677,todo,
+tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,done,services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26
+tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,675,todo,
 tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,25,464,done,"cases 25/25 (services/api/src/api/tests/banking/test_pg_bank_account_selection.py, 44 rows; the uncounted 'refuses %s' each is ported too; the anon row of 'denies %s writes' is not: no anonymous caller, DECISIONS banking.tests.01; the coordination cases on a scratch database)"
@@ -2571,7 +2571,7 @@ tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/ap
 tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
 tests/pg/definer-function-grants.pg.test.ts,pg_test,platform,9,371,done,"services/api/src/api/tests/integrity/test_pg_definer_function_grants.py; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_ib.py; cases 2/2 (engine.delete_last_voucher)
-tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,294,todo,
+tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,294,done,services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
@@ -2735,7 +2735,7 @@ tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,t
 tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,todo,
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
-tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,todo,
+tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,banking,7,367,done,"cases 7/7 (services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py; the kept SQL trigger block_contradictory_invoice_denorm and the kept SQL is_transaction_booked, on the trusted path)"

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from api.accounts.endpoints import router as accounts_router
 from api.api_keys.endpoints import router as api_keys_router
 from api.articles.endpoints import router as articles_router
+from api.assets.endpoints import router as assets_router
 from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
@@ -94,3 +95,4 @@ router.include_router(articles_router)
 router.include_router(invoices_router)
 router.include_router(sales_orders_router)
 router.include_router(parties_router)
+router.include_router(assets_router)

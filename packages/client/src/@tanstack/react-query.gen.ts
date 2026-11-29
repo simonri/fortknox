@@ -81,6 +81,7 @@ import {
   countInvoices,
   createApiKey,
   createArticle,
+  createAsset,
   createAttachment,
   createBookingTemplate,
   createCashAccount,
@@ -110,6 +111,7 @@ import {
   decideUndo,
   deleteAccount,
   deleteArticle,
+  deleteAsset,
   deleteBookingTemplate,
   deleteByraLogo,
   deleteChartAccount,
@@ -136,6 +138,7 @@ import {
   deregisterPeppol,
   detach,
   detachDocument,
+  disposeAsset,
   dispositionerAdjustments,
   dispositionerPost,
   dispositionerPreview,
@@ -161,6 +164,7 @@ import {
   extractionStatus,
   finalizeInvoice,
   getArticle,
+  getAsset,
   getByraBrand,
   getCounterparts,
   getCurrentCompany,
@@ -214,6 +218,7 @@ import {
   listAccruals,
   listApiKeys,
   listArticles,
+  listAssets,
   listAttachments,
   listAuditTrail,
   listBankConnections,
@@ -394,6 +399,7 @@ import {
   unmatchedOutgoing,
   updateApiKey,
   updateArticle,
+  updateAsset,
   updateBookingTemplate,
   updateCashAccount,
   updateChartAccount,
@@ -537,6 +543,7 @@ import type {
   CountInvoicesData,
   CreateApiKeyData,
   CreateArticleData,
+  CreateAssetData,
   CreateAttachmentData,
   CreateAttachmentError,
   CreateBookingTemplateData,
@@ -575,6 +582,8 @@ import type {
   DeleteAccountData,
   DeleteArticleData,
   DeleteArticleError,
+  DeleteAssetData,
+  DeleteAssetError,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
   DeleteChartAccountData,
@@ -621,6 +630,8 @@ import type {
   DetachDocumentData,
   DetachDocumentError,
   DetachError,
+  DisposeAssetData,
+  DisposeAssetError,
   DispositionerAdjustmentsData,
   DispositionerAdjustmentsError,
   DispositionerPostData,
@@ -662,6 +673,8 @@ import type {
   FinalizeInvoiceError,
   GetArticleData,
   GetArticleError,
+  GetAssetData,
+  GetAssetError,
   GetByraBrandData,
   GetCounterpartsData,
   GetCurrentCompanyData,
@@ -743,6 +756,7 @@ import type {
   ListAccrualsData,
   ListApiKeysData,
   ListArticlesData,
+  ListAssetsData,
   ListAttachmentsData,
   ListAttachmentsError,
   ListAuditTrailData,
@@ -1001,6 +1015,8 @@ import type {
   UpdateApiKeyError,
   UpdateArticleData,
   UpdateArticleError,
+  UpdateAssetData,
+  UpdateAssetError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateCashAccountData,
@@ -12634,3 +12650,153 @@ export const enrichCandidatesOptions = (
     },
     queryKey: enrichCandidatesQueryKey(options),
   });
+
+export const listAssetsQueryKey = (options?: Options<ListAssetsData>) =>
+  createQueryKey("listAssets", options);
+
+/**
+ * List the asset register
+ */
+export const listAssetsOptions = (options?: Options<ListAssetsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAssetsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAssets({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAssetsQueryKey(options),
+  });
+
+/**
+ * Create an asset
+ */
+export const createAssetMutation = (
+  options?: Partial<Options<CreateAssetData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateAssetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateAssetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createAsset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a never-posted asset
+ *
+ * Remove a register row that never reached the books. The service refuses (409 ASSET_DELETE_BLOCKED) once
+ * depreciation is posted or the asset is disposed: those rows are räkenskapsinformation and leave through disposal
+ * or storno only. No voucher is touched either way.
+ */
+export const deleteAssetMutation = (
+  options?: Partial<Options<DeleteAssetData>>,
+): UseMutationOptions<unknown, DeleteAssetError, Options<DeleteAssetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteAssetError,
+    Options<DeleteAssetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteAsset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAssetQueryKey = (options: Options<GetAssetData>) =>
+  createQueryKey("getAsset", options);
+
+/**
+ * Get an asset
+ */
+export const getAssetOptions = (options: Options<GetAssetData>) =>
+  queryOptions<
+    unknown,
+    GetAssetError,
+    unknown,
+    ReturnType<typeof getAssetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAsset({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAssetQueryKey(options),
+  });
+
+/**
+ * Update an asset
+ */
+export const updateAssetMutation = (
+  options?: Partial<Options<UpdateAssetData>>,
+): UseMutationOptions<unknown, UpdateAssetError, Options<UpdateAssetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateAssetError,
+    Options<UpdateAssetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateAsset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Dispose of an asset
+ */
+export const disposeAssetMutation = (
+  options?: Partial<Options<DisposeAssetData>>,
+): UseMutationOptions<
+  unknown,
+  DisposeAssetError,
+  Options<DisposeAssetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DisposeAssetError,
+    Options<DisposeAssetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disposeAsset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

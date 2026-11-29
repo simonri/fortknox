@@ -46,9 +46,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/usage,GET,src/app/api/arkiv/usage/route.ts,arkiv,,route_context,,19,todo,
 /api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,193,done,PATCH/GET/DELETE /articles/{id}
 /api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,yes,125,done,GET/POST /articles
-/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,todo,
-/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
-/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
+/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
+/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,done,"services/api/src/api/assets/endpoints.py: GET/PATCH/DELETE /assets/{asset_id} (assets.get, assets.update and assets.delete require_write)"
+/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,done,"services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat

@@ -31,6 +31,7 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
 import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
+import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppBookkeepingIndexRouteImport } from './routes/_app/bookkeeping/index'
 import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
 import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
@@ -77,6 +78,7 @@ import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
+import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
@@ -195,6 +197,11 @@ const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
 const AppArticlesIdRoute = AppArticlesIdRouteImport.update({
   id: '/articles/$id',
   path: '/articles/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
+  id: '/assets/',
+  path: '/assets/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBookkeepingIndexRoute = AppBookkeepingIndexRouteImport.update({
@@ -429,6 +436,11 @@ const ExtensionsEnableBankingCallbackRoute =
     path: '/extensions/enable-banking/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppAssetsIdDisposeRoute = AppAssetsIdDisposeRouteImport.update({
+  id: '/assets/$id/dispose',
+  path: '/assets/$id/dispose',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBookkeepingYearEndIndexRoute =
   AppBookkeepingYearEndIndexRouteImport.update({
     id: '/bookkeeping/year-end/',
@@ -539,6 +551,7 @@ export interface FileRoutesByFullPath {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
+  '/assets/': typeof AppAssetsIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
@@ -553,6 +566,7 @@ export interface FileRoutesByFullPath {
   '/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
+  '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -617,6 +631,7 @@ export interface FileRoutesByTo {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
+  '/assets': typeof AppAssetsIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
@@ -631,6 +646,7 @@ export interface FileRoutesByTo {
   '/sales-orders': typeof AppSalesOrdersIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
+  '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -698,6 +714,7 @@ export interface FileRoutesById {
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
+  '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
@@ -712,6 +729,7 @@ export interface FileRoutesById {
   '/_app/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
+  '/_app/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -779,6 +797,7 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles/'
+    | '/assets/'
     | '/bookkeeping/'
     | '/byra/'
     | '/clients/'
@@ -793,6 +812,7 @@ export interface FileRouteTypes {
     | '/sales-orders/'
     | '/settings/'
     | '/suppliers/'
+    | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
@@ -857,6 +877,7 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles'
+    | '/assets'
     | '/bookkeeping'
     | '/byra'
     | '/clients'
@@ -871,6 +892,7 @@ export interface FileRouteTypes {
     | '/sales-orders'
     | '/settings'
     | '/suppliers'
+    | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
@@ -937,6 +959,7 @@ export interface FileRouteTypes {
     | '/_app/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/_app/articles/'
+    | '/_app/assets/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
     | '/_app/clients/'
@@ -951,6 +974,7 @@ export interface FileRouteTypes {
     | '/_app/sales-orders/'
     | '/_app/settings/'
     | '/_app/suppliers/'
+    | '/_app/assets/$id/dispose'
     | '/_app/bookkeeping/year-end/arsredovisning'
     | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
@@ -1135,6 +1159,13 @@ declare module '@tanstack/react-router' {
       path: '/articles/$id'
       fullPath: '/articles/$id'
       preLoaderRoute: typeof AppArticlesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/assets/': {
+      id: '/_app/assets/'
+      path: '/assets'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AppAssetsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/bookkeeping/': {
@@ -1459,6 +1490,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/assets/$id/dispose': {
+      id: '/_app/assets/$id/dispose'
+      path: '/assets/$id/dispose'
+      fullPath: '/assets/$id/dispose'
+      preLoaderRoute: typeof AppAssetsIdDisposeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bookkeeping/year-end/': {
       id: '/_app/bookkeeping/year-end/'
       path: '/bookkeeping/year-end'
@@ -1602,6 +1640,7 @@ interface AppRouteChildren {
   AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
+  AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
@@ -1615,6 +1654,7 @@ interface AppRouteChildren {
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
+  AppAssetsIdDisposeRoute: typeof AppAssetsIdDisposeRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
@@ -1649,6 +1689,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
+  AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
@@ -1662,6 +1703,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
+  AppAssetsIdDisposeRoute: AppAssetsIdDisposeRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,
   AppBookkeepingYearEndPeriodiseringRoute:
