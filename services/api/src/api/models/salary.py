@@ -71,6 +71,11 @@ class EmployeeHousingBenefitType(StrEnum):
   EJ_SMAHUS = "ej_smahus"
 
 
+class EmployeePersonnelCategory(StrEnum):
+  ARBETARE = "arbetare"
+  TJANSTEMAN = "tjansteman"
+
+
 class EmployeeBenefitType(StrEnum):
   BIKE = "bike"
   CAR = "car"
@@ -191,11 +196,7 @@ class SalaryRunEmployeeAvgifterCategory(StrEnum):
 
 class AgiDeclaration(CompanyScoped, Model):
   __tablename__ = "agi_declarations"
-  __table_args__ = (
-    UniqueConstraint("company_id", "period_year", "period_month", name=conv("agi_declarations_company_id_period_year_period_month_key")),
-    Index("idx_agi_company", "company_id"),
-    Index("idx_agi_period", "company_id", "period_year", "period_month"),
-  )
+  __table_args__ = (UniqueConstraint("company_id", "period_year", "period_month", name=conv("agi_declarations_company_id_period_year_period_month_key")),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("agi_declarations_company_id_fkey"), ondelete="CASCADE"), nullable=False)
@@ -308,6 +309,28 @@ class Employee(CompanyScoped, Model):
     Numeric,
     nullable=True,
     comment="Kollektivavtal semesterlön rate under procentregeln/semesterersattning as a fraction (0.135 = 13.5 %). NULL = statutory 12 % (14.4 % at 30 days). Not used by sammalöneregeln.",
+  )
+  extra_tax_amount: Mapped[int | None] = mapped_column(
+    Integer,
+    nullable=True,
+    comment="Förhöjt skatteavdrag the employee asked for (SFL 11 kap. 22 §), whole kronor added to the statutory tax on every pay run. NULL = none. Exclusive with extra_tax_percentage.",
+  )
+  extra_tax_percentage: Mapped[Decimal | None] = mapped_column(
+    Numeric(5, 2),
+    nullable=True,
+    comment="Förhöjt skatteavdrag as a requested total (SFL 11 kap. 22 §): withhold the higher of the statutory tax and this percentage of the taxable income. NULL = none. Exclusive with extra_tax_amount.",
+  )
+  personnel_category: Mapped[EmployeePersonnelCategory] = mapped_column(
+    TextEnum(EmployeePersonnelCategory),
+    nullable=False,
+    server_default=text("'tjansteman'::text"),
+    comment="BAS wage series for employment_type employee: arbetare books 70xx (7010/7018/7081/7082/7090), tjansteman 72xx. Ignored for owners and board members.",
+  )
+  fora_fok_id: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Fora uppmärkning (FOK code, e.g. FOK306834) the employee is reported to Fora under every month. Null: not reported to Fora."
+  )
+  fora_fok_start_date: Mapped[date | None] = mapped_column(
+    Date, nullable=True, comment="The date the FOK code applies from (Fora markups[].startDate). Set together with fora_fok_id."
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Employee.company_id], lazy="raise")

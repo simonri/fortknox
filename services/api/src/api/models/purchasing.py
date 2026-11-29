@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 class CompanyInboxStatus(StrEnum):
   ACTIVE = "active"
+  PREVIOUS = "previous"
   DEPRECATED = "deprecated"
   BLOCKED = "blocked"
 

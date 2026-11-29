@@ -31,6 +31,14 @@ class AgentKind(StrEnum):
   SOFTWARE = "software"
 
 
+class AgentIdentityKind(StrEnum):
+  CONNECTOR = "connector"
+  API_KEY = "api_key"
+  SERVICE_ACCOUNT = "service_account"
+  ASSISTANT = "assistant"
+  ROUTINE = "routine"
+
+
 class AgentMemoryKind(StrEnum):
   FACT = "fact"
   PREFERENCE = "preference"
@@ -43,6 +51,12 @@ class AgentMemorySource(StrEnum):
   USER_TAUGHT = "user_taught"
   AGENT_LEARNED = "agent_learned"
   DERIVED = "derived"
+
+
+class AgentMemoryOrigin(StrEnum):
+  CONVERSATION = "conversation"
+  SESSION_SYNC = "session_sync"
+  ONBOARDING_IMPORT = "onboarding_import"
 
 
 class AgentMessageRole(StrEnum):
@@ -338,6 +352,63 @@ class AgentConversation(CompanyScoped, Model):
   )
 
 
+class AgentIdentity(Model):
+  """A named agent with one human sponsor who answers for it: an OAuth connector (one per sponsor and client, every reconnect attaches to it), a manual API key, a service account, and later the assistant and routines. api_keys.agent_identity_id links each key to it. Written only by SECURITY DEFINER functions; never deleted by the application, only with its sponsor's account."""
+
+  __tablename__ = "agent_identities"
+  __table_args__ = (
+    UniqueConstraint("service_account_id", name=conv("agent_identities_service_account_id_key")),
+    Index("agent_identities_live_assistant_key", "sponsor_user_id", unique=True, postgresql_where=text("(kind = 'assistant'::text) AND (revoked_at IS NULL)")),
+    Index(
+      "agent_identities_live_connector_key",
+      "sponsor_user_id",
+      text("COALESCE(client, ''::text)"),
+      unique=True,
+      postgresql_where=text("(kind = 'connector'::text) AND (revoked_at IS NULL)"),
+    ),
+    Index("idx_agent_identities_sponsor_user_id", "sponsor_user_id"),
+    {
+      'comment': "A named agent with one human sponsor who answers for it: an OAuth connector (one per sponsor and client, every reconnect attaches to it), a manual API key, a service account, and later the assistant and routines. api_keys.agent_identity_id links each key to it. Written only by SECURITY DEFINER functions; never deleted by the application, only with its sponsor's account."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  sponsor_user_id: Mapped[UUID] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("agent_identities_sponsor_user_id_fkey"), ondelete="CASCADE"),
+    nullable=False,
+    comment="The person the agent acts for and who answers for it: the key's user, or the service account's sponsor. Fixed for the life of the identity.",
+  )
+  kind: Mapped[AgentIdentityKind] = mapped_column(TextEnum(AgentIdentityKind), nullable=False)
+  client: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="For a connector: the api_keys.client value of its keys (a built-in provider such as claude, or registered:<oauth_client_registrations.id>), NULL for OAuth keys older than that column. Part of the connector's identity.",
+  )
+  display_name: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="What attribution shows for the agent: the client's name for a connector, the key's name for a manual key, the account's name for a service account.",
+  )
+  service_account_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  paused_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Set while the sponsor has paused the agent: every key of the identity is refused (403 AGENT_PAUSED) and its refresh tokens do not rotate. pause_agent_identity / resume_agent_identity only.",
+  )
+  paused_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("agent_identities_paused_by_fkey"), ondelete="SET NULL"), nullable=True)
+  revoked_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Final. A connector identity is revoked only by the backfill (all its keys were revoked); a manual key's identity with its key; a service account's identity with the account.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  paused_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AgentIdentity.paused_by], lazy="raise")
+  sponsor_user: Mapped[User] = relationship("User", foreign_keys=lambda: [AgentIdentity.sponsor_user_id], lazy="raise")
+
+
 class AgentMemory(CompanyScoped, Model):
   __tablename__ = "agent_memory"
   __table_args__ = (
@@ -371,6 +442,14 @@ class AgentMemory(CompanyScoped, Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  origin: Mapped[AgentMemoryOrigin | None] = mapped_column(
+    TextEnum(AgentMemoryOrigin),
+    nullable=True,
+    comment="How the fact reached remember_fact: conversation, session_sync (offered from the AI's own memory at session start) or onboarding_import. NULL before 2026-10-29 and for the in-app agent.",
+  )
+  client: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="MCP client label of the connection that wrote the fact (claude, chatgpt, ...). NULL outside MCP."
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AgentMemory.company_id], lazy="raise")
   created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AgentMemory.created_by_user_id], lazy="raise")
@@ -410,6 +489,58 @@ class AgentRateCounter(Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [AgentRateCounter.user_id], lazy="raise")
+
+
+class AgentTelemetryDaily(Model):
+  """Anonymous daily counts of agent telemetry (event_log mcp.*/agent.*), kept after the raw rows are purged. No company, user, key, session or free text. Written only by rollup_agent_telemetry."""
+
+  __tablename__ = "agent_telemetry_daily"
+  __table_args__ = {
+    'comment': "Anonymous daily counts of agent telemetry (event_log mcp.*/agent.*), kept after the raw rows are purged. No company, user, key, session or free text. Written only by rollup_agent_telemetry."
+  }
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  event_type: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  name: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  client: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  actor_type: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  error_kind: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  error_code: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  events: Mapped[int] = mapped_column(Integer, nullable=False)
+  actors: Mapped[int] = mapped_column(Integer, nullable=False)
+  companies: Mapped[int] = mapped_column(Integer, nullable=False)
+  latency_ms_p50: Mapped[int | None] = mapped_column(Integer, nullable=True)
+  latency_ms_p95: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AgentTelemetryRollupDay(Model):
+  """UTC days already rolled into agent_telemetry_daily and agent_tool_transitions_daily; a day is rolled once."""
+
+  __tablename__ = "agent_telemetry_rollup_days"
+  __table_args__ = {'comment': "UTC days already rolled into agent_telemetry_daily and agent_tool_transitions_daily; a day is rolled once."}
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  rolled_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AgentToolTransitionsDaily(Model):
+  """Anonymous daily counts of which MCP tool call followed which for the same agent (from_tool '(start)' after 30 minutes of silence). Written only by rollup_agent_telemetry."""
+
+  __tablename__ = "agent_tool_transitions_daily"
+  __table_args__ = {
+    'comment': "Anonymous daily counts of which MCP tool call followed which for the same agent (from_tool '(start)' after 30 minutes of silence). Written only by rollup_agent_telemetry."
+  }
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  client: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  from_tool: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  from_outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  to_tool: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  to_outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  transitions: Mapped[int] = mapped_column(Integer, nullable=False)
+  actors: Mapped[int] = mapped_column(Integer, nullable=False)
+  companies: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class CategorizeCalibrationSample(Model):

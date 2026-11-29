@@ -92,6 +92,16 @@ class Account(CompanyScoped, Model):
   vat_box: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="Momsruta override for a 26xx VAT account: box code (10-12, 30-32, 60-62, 48), or NULL for the BAS mapping by account number."
   )
+  oss_country: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="OSS (unionsordningen): the other EU country this account is for, ISO 3166-1 alpha-2. A class 3 account places its sales there in the OSS underlag; a 26xx account holds OSS output VAT for it. NULL: the account names no country.",
+  )
+  oss_vat_rate: Mapped[Decimal | None] = mapped_column(
+    Numeric(5, 2),
+    nullable=True,
+    comment="OSS (unionsordningen): the VAT rate in percent of the country in oss_country, for a class 3 account. NULL without a country and on VAT accounts.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Account.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Account.user_id], lazy="raise")
@@ -143,26 +153,6 @@ class AccountDimensionRule(CompanyScoped, Model):
     viewonly=True,
     lazy="raise",
   )
-
-
-class CostCenter(CompanyScoped, Model):
-  __tablename__ = "cost_centers"
-  __table_args__ = (
-    UniqueConstraint("company_id", "code", name=conv("cost_centers_company_id_code_key")),
-    Index("idx_cost_centers_user_id", "user_id"),
-  )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
-  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("cost_centers_user_id_fkey"), ondelete="CASCADE"), nullable=False)
-  code: Mapped[str] = mapped_column(Text, nullable=False)
-  name: Mapped[str] = mapped_column(Text, nullable=False)
-  is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("cost_centers_company_id_fkey"), ondelete="CASCADE"), nullable=False)
-
-  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CostCenter.company_id], lazy="raise")
-  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CostCenter.user_id], lazy="raise")
 
 
 class Dimension(CompanyScoped, Model):

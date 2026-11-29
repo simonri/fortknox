@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Boolean, ForeignKey, Index, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import TIMESTAMP, ForeignKey, Index, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -39,22 +39,3 @@ class ExtensionData(CompanyScoped, Model):
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ExtensionData.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [ExtensionData.user_id], lazy="raise")
-
-
-class ExtensionToggle(Model):
-  __tablename__ = "extension_toggles"
-  __table_args__ = (
-    UniqueConstraint("user_id", "sector_slug", "extension_slug", name=conv("extension_toggles_unique")),
-    Index("extension_toggles_user_idx", "user_id"),
-    Index("extension_toggles_user_sector_idx", "user_id", "sector_slug", "extension_slug"),
-  )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("extension_toggles_user_id_fkey"), ondelete="CASCADE"), nullable=False)
-  sector_slug: Mapped[str] = mapped_column(Text, nullable=False)
-  extension_slug: Mapped[str] = mapped_column(Text, nullable=False)
-  enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-
-  user: Mapped[User] = relationship("User", foreign_keys=lambda: [ExtensionToggle.user_id], lazy="raise")

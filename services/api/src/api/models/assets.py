@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Date, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -21,6 +21,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.bookkeeping import FiscalPeriod, JournalEntry
+  from api.models.salary import EmployeeBenefit
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 class AssetCategory(StrEnum):
   IMMATERIAL = "immaterial"
   BUILDING = "building"
+  LAND = "land"
   LAND_IMPROVEMENT = "land_improvement"
   MACHINERY = "machinery"
   EQUIPMENT = "equipment"
@@ -65,12 +67,25 @@ class AssetJamkningDirection(StrEnum):
   TRANSFERRED = "transferred"
 
 
+class AssetAcquisitionType(StrEnum):
+  PURCHASE = "purchase"
+  BUSINESS_ACQUISITION = "business_acquisition"
+  MERGER = "merger"
+  RECLASSIFICATION = "reclassification"
+
+
+class AssetValueAdjustmentKind(StrEnum):
+  IMPAIRMENT = "impairment"
+  IMPAIRMENT_REVERSAL = "impairment_reversal"
+
+
 class Asset(CompanyScoped, Model):
   __tablename__ = "assets"
   __table_args__ = (
     Index("idx_assets_acquisition_date", "company_id", "acquisition_date"),
     Index("idx_assets_company", "company_id"),
     Index("idx_assets_company_active", "company_id", postgresql_where=text("disposed_at IS NULL")),
+    Index("idx_assets_employee_benefit", "employee_benefit_id", postgresql_where=text("employee_benefit_id IS NOT NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -91,7 +106,7 @@ class Asset(CompanyScoped, Model):
   k3_components: Mapped[Any | None] = mapped_column(
     JSONB,
     nullable=True,
-    comment="K3 BFNAR 2012:1 ch 17.4 components. When non-null, asset is depreciated per-component instead of by depreciation_method. Shape: [{ name: string, cost: number, useful_life_months: number, salvage_value?: number }]. Only meaningful for companies with accounting_framework=k3. Sum of component costs must equal acquisition_cost; enforced in application code (Zod) because the cross-column constraint cannot be expressed in a CHECK on JSONB.",
+    comment="Read-only projection of the active public.asset_components rows (component_id, name, cost, useful_life_months, salvage_value), maintained by sync_asset_components_projection. Write the components, never this column.",
   )
   notes: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
@@ -123,13 +138,187 @@ class Asset(CompanyScoped, Model):
   opening_depreciation_date: Mapped[date | None] = mapped_column(
     Date, nullable=True, comment="Date the opening accumulated depreciation is stated per. Required when the amount is above 0."
   )
+  fastighetsbeteckning: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Building: the property designation in the fastighetsregister.")
+  taxeringsvarde: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True, comment="Building: the latest taxeringsvärde, SEK.")
+  registration_number: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Vehicle: the registration number.")
+  employee_benefit_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("employee_benefits.id", name=conv("assets_employee_benefit_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="Vehicle: the bilförmån (employee_benefits) the car is used for.",
+  )
+  depreciation_start_date: Mapped[date | None] = mapped_column(
+    Date,
+    nullable=True,
+    comment="K3 17.18: the day depreciation starts (the asset can be used). NULL: the acquisition date. Locked once the asset's plan has driven a posting.",
+  )
+  own_development: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="The company's own development capitalised under the K3 aktiveringsmodell (18.7, 18.12), on BAS 101x: what the fond för utvecklingsutgifter follows (ÅRL 4 kap. 2 §). False for anything else on 101x, a purchased licence included.",
+  )
+  tax_depreciation_rate: Mapped[Decimal | None] = mapped_column(
+    Numeric(6, 3),
+    nullable=True,
+    comment="IL 19 kap. 5 § / 20 kap. 5 §: tax depreciation in percent a year of the acquisition value (building or markanläggning); NULL: no tax plan stated.",
+  )
+  tax_depreciation_from: Mapped[date | None] = mapped_column(
+    Date, nullable=True, comment="The day the tax plan starts (the building färdigställd or förvärvad); NULL: the acquisition date."
+  )
+  tax_primary_allowance: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="IL 19 kap. 5 a §: primäravdrag on a newly built, extended or rebuilt hyreshus, two percentage points a year for six years.",
+  )
+  tax_plan_applies_from: Mapped[date | None] = mapped_column(
+    Date,
+    nullable=True,
+    comment="Set by the database when a tax plan is stated: the first day after the last fiscal year that was closed, locked or behind the lock date. The plan applies only to fiscal years starting on or after it, so a declared year never moves.",
+  )
+  acquisition_type: Mapped[AssetAcquisitionType] = mapped_column(
+    TextEnum(AssetAcquisitionType),
+    nullable=False,
+    server_default=text("'purchase'::text"),
+    comment="How the asset came onto the books: purchase, business_acquisition (rörelseförvärv), merger (fusion) or reclassification (moved in from another balance sheet post). Decides the row of the note on anläggningstillgångar; nothing is booked from it.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Asset.company_id], lazy="raise")
   disposal_journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [Asset.disposal_journal_entry_id], lazy="raise")
+  employee_benefit: Mapped[EmployeeBenefit | None] = relationship("EmployeeBenefit", foreign_keys=lambda: [Asset.employee_benefit_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Asset.user_id], lazy="raise")
   depreciation_schedules: Mapped[list[DepreciationSchedule]] = relationship(
     "DepreciationSchedule", foreign_keys=lambda: [DepreciationSchedule.asset_id], back_populates="asset", lazy="raise"
   )
+
+
+class AssetComponent(CompanyScoped, Model):
+  """K3 components of a fixed asset (BFNAR 2012:1 17.4-17.5A, 17.13, 17.21A): cost, life, salvage, depreciation start, opening accumulated depreciation and derecognition per component. assets.k3_components, acquisition_cost and the asset-level opening are a trigger-maintained projection of the active rows."""
+
+  __tablename__ = "asset_components"
+  __table_args__ = (
+    Index("idx_asset_components_asset", "asset_id", "sort_order"),
+    Index("idx_asset_components_company", "company_id"),
+    Index("idx_asset_components_derecognition_entry", "derecognition_journal_entry_id", postgresql_where=text("derecognition_journal_entry_id IS NOT NULL")),
+    Index("idx_asset_components_replaces", "replaces_component_id", postgresql_where=text("replaces_component_id IS NOT NULL")),
+    {
+      'comment': "K3 components of a fixed asset (BFNAR 2012:1 17.4-17.5A, 17.13, 17.21A): cost, life, salvage, depreciation start, opening accumulated depreciation and derecognition per component. assets.k3_components, acquisition_cost and the asset-level opening are a trigger-maintained projection of the active rows."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("asset_components_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("asset_components_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  asset_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("assets.id", name=conv("asset_components_asset_id_fkey"), ondelete="CASCADE"), nullable=False)
+  name: Mapped[str] = mapped_column(Text, nullable=False)
+  cost: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  useful_life_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+  salvage_value: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  acquisition_date: Mapped[date] = mapped_column(Date, nullable=False)
+  depreciation_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  opening_accumulated_depreciation: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  opening_depreciation_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  replaces_component_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("asset_components.id", name=conv("asset_components_replaces_component_id_fkey")), nullable=True
+  )
+  derecognised_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+  derecognition_journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("asset_components_derecognition_journal_entry_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  derecognition_depreciation: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
+  sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  asset: Mapped[Asset] = relationship("Asset", foreign_keys=lambda: [AssetComponent.asset_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AssetComponent.company_id], lazy="raise")
+  derecognition_journal_entry: Mapped[JournalEntry | None] = relationship(
+    "JournalEntry", foreign_keys=lambda: [AssetComponent.derecognition_journal_entry_id], lazy="raise"
+  )
+  replaces_component: Mapped[AssetComponent | None] = relationship(
+    "AssetComponent", remote_side=lambda: [AssetComponent.id], foreign_keys=lambda: [AssetComponent.replaces_component_id], lazy="raise"
+  )
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [AssetComponent.user_id], lazy="raise")
+
+
+class AssetTransitionSplit(CompanyScoped, Model):
+  """Assets split on significant components at the transition to K3 (BFNAR 2012:1 35.18): the carrying amount at the transition date carried into the components, and the plain asset before the split. Written only by split_asset_at_k3_transition."""
+
+  __tablename__ = "asset_transition_splits"
+  __table_args__ = (
+    Index("idx_asset_transition_splits_company", "company_id"),
+    Index("idx_asset_transition_splits_transition", "transition_id"),
+    {
+      'comment': "Assets split on significant components at the transition to K3 (BFNAR 2012:1 35.18): the carrying amount at the transition date carried into the components, and the plain asset before the split. Written only by split_asset_at_k3_transition."
+    },
+  )
+
+  asset_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("assets.id", name=conv("asset_transition_splits_asset_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("asset_transition_splits_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  transition_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  split_date: Mapped[date] = mapped_column(Date, nullable=False)
+  carried_accumulated: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  original_cost: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  original_salvage: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  original_opening: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  original_opening_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  asset: Mapped[Asset] = relationship("Asset", foreign_keys=lambda: [AssetTransitionSplit.asset_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AssetTransitionSplit.company_id], lazy="raise")
+
+
+class AssetValueAdjustment(CompanyScoped, Model):
+  """Posted nedskrivningar and their reversals per asset (per component for a component asset), ÅRL 4:5 and K3 27. Written only by commit_asset_value_adjustment in the voucher transaction. A row counts while its voucher is posted (journal_entries.status = posted)."""
+
+  __tablename__ = "asset_value_adjustments"
+  __table_args__ = (
+    UniqueConstraint("journal_entry_id", "component_id", name=conv("asset_value_adjustments_entry_component_unique"), postgresql_nulls_not_distinct=True),
+    Index("idx_asset_value_adjustments_asset", "asset_id", "adjustment_date"),
+    Index("idx_asset_value_adjustments_company", "company_id"),
+    Index("idx_asset_value_adjustments_component", "component_id", postgresql_where=text("component_id IS NOT NULL")),
+    Index("idx_asset_value_adjustments_entry", "journal_entry_id"),
+    Index("idx_asset_value_adjustments_period", "fiscal_period_id"),
+    {
+      'comment': "Posted nedskrivningar and their reversals per asset (per component for a component asset), ÅRL 4:5 and K3 27. Written only by commit_asset_value_adjustment in the voucher transaction. A row counts while its voucher is posted (journal_entries.status = posted)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("asset_value_adjustments_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("asset_value_adjustments_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  asset_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("assets.id", name=conv("asset_value_adjustments_asset_id_fkey"), ondelete="CASCADE"), nullable=False)
+  component_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("asset_components.id", name=conv("asset_value_adjustments_component_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  kind: Mapped[AssetValueAdjustmentKind] = mapped_column(TextEnum(AssetValueAdjustmentKind), nullable=False)
+  adjustment_date: Mapped[date] = mapped_column(Date, nullable=False)
+  fiscal_period_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("fiscal_periods.id", name=conv("asset_value_adjustments_fiscal_period_id_fkey"), ondelete="RESTRICT"), nullable=False
+  )
+  amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  recoverable_amount: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+  reason: Mapped[str] = mapped_column(Text, nullable=False)
+  expense_account: Mapped[str] = mapped_column(Text, nullable=False)
+  accumulated_account: Mapped[str] = mapped_column(Text, nullable=False)
+  journal_entry_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("asset_value_adjustments_journal_entry_id_fkey"), ondelete="RESTRICT"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  asset: Mapped[Asset] = relationship("Asset", foreign_keys=lambda: [AssetValueAdjustment.asset_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AssetValueAdjustment.company_id], lazy="raise")
+  component: Mapped[AssetComponent | None] = relationship("AssetComponent", foreign_keys=lambda: [AssetValueAdjustment.component_id], lazy="raise")
+  fiscal_period: Mapped[FiscalPeriod] = relationship("FiscalPeriod", foreign_keys=lambda: [AssetValueAdjustment.fiscal_period_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry] = relationship("JournalEntry", foreign_keys=lambda: [AssetValueAdjustment.journal_entry_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [AssetValueAdjustment.user_id], lazy="raise")
 
 
 class DepreciationSchedule(CompanyScoped, Model):
@@ -163,3 +352,34 @@ class DepreciationSchedule(CompanyScoped, Model):
   fiscal_period: Mapped[FiscalPeriod] = relationship("FiscalPeriod", foreign_keys=lambda: [DepreciationSchedule.fiscal_period_id], lazy="raise")
   journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [DepreciationSchedule.journal_entry_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [DepreciationSchedule.user_id], lazy="raise")
+
+
+class DepreciationScheduleComponent(CompanyScoped, Model):
+  """Per-component split of a posted planenlig avskrivning (depreciation_schedules row). Written only by commit_asset_depreciation and commit_asset_disposal in the voucher transaction; the split sums to the voucher. Rows of a posted schedule are immutable."""
+
+  __tablename__ = "depreciation_schedule_components"
+  __table_args__ = (
+    UniqueConstraint("schedule_id", "component_id", name=conv("depreciation_schedule_components_unique")),
+    Index("idx_depreciation_schedule_components_company", "company_id"),
+    Index("idx_depreciation_schedule_components_component", "component_id"),
+    {
+      'comment': "Per-component split of a posted planenlig avskrivning (depreciation_schedules row). Written only by commit_asset_depreciation and commit_asset_disposal in the voucher transaction; the split sums to the voucher. Rows of a posted schedule are immutable."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  schedule_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("depreciation_schedules.id", name=conv("depreciation_schedule_components_schedule_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  component_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("asset_components.id", name=conv("depreciation_schedule_components_component_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("depreciation_schedule_components_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DepreciationScheduleComponent.company_id], lazy="raise")
+  component: Mapped[AssetComponent] = relationship("AssetComponent", foreign_keys=lambda: [DepreciationScheduleComponent.component_id], lazy="raise")
+  schedule: Mapped[DepreciationSchedule] = relationship("DepreciationSchedule", foreign_keys=lambda: [DepreciationScheduleComponent.schedule_id], lazy="raise")

@@ -13,7 +13,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import ARRAY, CHAR, TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -44,10 +44,33 @@ class BankConnectionPsuType(StrEnum):
   BUSINESS = "business"
 
 
+class BankConnectionAggregator(StrEnum):
+  ENABLE_BANKING = "enable_banking"
+  OPEN_PAYMENTS = "open_payments"
+
+
+class BankConnectionPsuSource(StrEnum):
+  TYPED = "typed"
+  ON_FILE = "on_file"
+  SIGNATORY_LINK = "signatory_link"
+
+
+class BankTransactionPartSuggestionReason(StrEnum):
+  OCR_EXACT = "ocr_exact"
+  INVOICE_NUMBER = "invoice_number"
+  AMOUNT_ONLY = "amount_only"
+
+
 class CashAccountSource(StrEnum):
   ENABLE_BANKING = "enable_banking"
+  OPEN_PAYMENTS = "open_payments"
   MANUAL = "manual"
   SIE_IMPORT = "sie_import"
+
+
+class CashAccountKind(StrEnum):
+  BANK = "bank"
+  CARD = "card"
 
 
 class PaymentMatchLogAction(StrEnum):
@@ -93,6 +116,13 @@ class TransactionVoucherLinkRole(StrEnum):
 class BankConnection(CompanyScoped, Model):
   __tablename__ = "bank_connections"
   __table_args__ = (
+    Index(
+      "bank_connections_open_payments_consent_key",
+      "session_id",
+      unique=True,
+      postgresql_where=text("(aggregator = 'open_payments'::text) AND (session_id IS NOT NULL)"),
+    ),
+    Index("idx_bank_connections_company_id", "company_id", "id"),
     Index("idx_bank_connections_oauth_state", "oauth_state", postgresql_where=text("oauth_state IS NOT NULL")),
     Index("idx_bank_connections_superseded_by", "superseded_by", postgresql_where=text("superseded_by IS NOT NULL")),
     Index("idx_bank_connections_user_id", "user_id"),
@@ -139,12 +169,163 @@ class BankConnection(CompanyScoped, Model):
     Text, nullable=True, comment="Allowlist-validated app origin the OAuth flow was started from; null = canonical app URL."
   )
   sync_result_started_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  aggregator: Mapped[BankConnectionAggregator] = mapped_column(
+    TextEnum(BankConnectionAggregator),
+    nullable=False,
+    server_default=text("'enable_banking'::text"),
+    comment="The service that reaches the bank: enable_banking or open_payments. provider names the bank. Never changes.",
+  )
+  bic: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="BIC of the bank an Open Payments consent is bound to (X-BicFi on every call). Null for Enable Banking."
+  )
+  affiliated_aspsp_id: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Open Payments X-AffiliatedASPSP-ID: the sparbank behind a shared BIC (SWEDSESS). Null when the bank has none."
+  )
+  consent_attempt: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="Open Payments only: the BankID consent attempt in flight {method, state, sca_status, failure_code, started_at, listing_only, replace_connection_id, extended_history_days}. Cleared when the consent is finalized.",
+  )
+  last_enriched_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="The bank's enrichment time for the connection's accounts as the last sync's account details reported it (the latest across the accounts). Null until a sync reports one.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankConnection.company_id], lazy="raise")
   superseded_by_connection: Mapped[BankConnection | None] = relationship(
     "BankConnection", remote_side=lambda: [BankConnection.id], foreign_keys=lambda: [BankConnection.superseded_by], lazy="raise"
   )
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [BankConnection.user_id], lazy="raise")
+
+
+class BankConnectionPsu(CompanyScoped, Model):
+  """The PSU-ID (personnummer, encrypted) the bank consent of an Open Payments connection was created with, sent again on every later call to the consent. Service-role only; never exported."""
+
+  __tablename__ = "bank_connection_psus"
+  __table_args__ = (
+    Index("bank_connection_psus_company", "company_id"),
+    {
+      'comment': "The PSU-ID (personnummer, encrypted) the bank consent of an Open Payments connection was created with, sent again on every later call to the consent. Service-role only; never exported."
+    },
+  )
+
+  connection_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("bank_connections.id", name=conv("bank_connection_psus_connection_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("bank_connection_psus_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  psu_id_enc: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="The personnummer, AES-256-GCM under the BankID key, as encryptPersonalNumberForStorage writes it."
+  )
+  source: Mapped[BankConnectionPsuSource] = mapped_column(
+    TextEnum(BankConnectionPsuSource),
+    nullable=False,
+    comment="Where the number came from when the consent was created: typed in the dialog, on file for the person (BankID login or remembered signer), or typed by the firmatecknare on the signatory link.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankConnectionPsu.company_id], lazy="raise")
+  connection: Mapped[BankConnection] = relationship("BankConnection", foreign_keys=lambda: [BankConnectionPsu.connection_id], lazy="raise")
+
+
+class BankPaymentAllowanceRequest(CompanyScoped, Model):
+  """A person asking for more included bank payments a month. Written by the server (POST /api/payments/allowance-requests), which mails support; members read their own company's requests."""
+
+  __tablename__ = "bank_payment_allowance_requests"
+  __table_args__ = (
+    Index("bank_payment_allowance_requests_company", "company_id", text("created_at DESC")),
+    {
+      'comment': "A person asking for more included bank payments a month. Written by the server (POST /api/payments/allowance-requests), which mails support; members read their own company's requests."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("bank_payment_allowance_requests_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  requested_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("bank_payment_allowance_requests_requested_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  monthly_payments_wanted: Mapped[int | None] = mapped_column(
+    Integer, nullable=True, comment="How many payments a month the company says it needs; NULL when not given."
+  )
+  message: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  handled_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True), nullable=True, comment="When a founder answered the request; an open request (NULL) less than 24 hours old stops a second one."
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankPaymentAllowanceRequest.company_id], lazy="raise")
+  requested_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [BankPaymentAllowanceRequest.requested_by], lazy="raise")
+
+
+class BankTransactionPart(CompanyScoped, Model):
+  """The Bankgirot split of a bank transaction (Open Payments enrichment): one row per payer or payee with amount, reference and the open invoice ingest suggests. Räkenskapsinformation beside the row it explains; never changes the parent amount."""
+
+  __tablename__ = "bank_transaction_parts"
+  __table_args__ = (
+    UniqueConstraint("transaction_id", "seq", name=conv("bank_transaction_parts_transaction_id_seq_key")),
+    Index("bank_transaction_parts_company_transaction", "company_id", "transaction_id"),
+    {
+      'comment': "The Bankgirot split of a bank transaction (Open Payments enrichment): one row per payer or payee with amount, reference and the open invoice ingest suggests. Räkenskapsinformation beside the row it explains; never changes the parent amount."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("bank_transaction_parts_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  transaction_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("bank_transaction_parts_transaction_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  seq: Mapped[int] = mapped_column(Integer, nullable=False, comment="Position in the bank's order, from 1; unique per transaction.")
+  amount: Mapped[Decimal] = mapped_column(
+    Numeric(14, 2), nullable=False, comment="The part's amount, signed like the parent transaction. The parts of a row sum to its amount."
+  )
+  currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
+  counterparty_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+  counterparty_org_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+  counterparty_account: Mapped[str | None] = mapped_column(Text, nullable=True)
+  reference: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="The structured payment reference the payer quoted (OCR first), as the bank gives it."
+  )
+  invoice_numbers: Mapped[list[str]] = mapped_column(
+    ARRAY(Text),
+    nullable=False,
+    server_default=text("'{}'::text[]"),
+    comment="Invoice numbers the payer named (referredDocumentInformation), deduped; empty when none.",
+  )
+  message: Mapped[str | None] = mapped_column(Text, nullable=True)
+  provider_part_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  suggested_invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("invoices.id", name=conv("bank_transaction_parts_suggested_invoice_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The open customer invoice ingest suggests this part pays (a deposit). A suggestion only: the batch allocation books it.",
+  )
+  suggested_supplier_invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("supplier_invoices.id", name=conv("bank_transaction_parts_suggested_supplier_invoice_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The open supplier invoice ingest suggests this part pays (a payout). A suggestion only: the batch allocation books it.",
+  )
+  suggestion_reason: Mapped[BankTransactionPartSuggestionReason | None] = mapped_column(
+    TextEnum(BankTransactionPartSuggestionReason),
+    nullable=True,
+    comment="Why the invoice was suggested: ocr_exact (the reference matched), invoice_number (the payer named the invoice), amount_only (the counterparty's one open invoice for this amount).",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankTransactionPart.company_id], lazy="raise")
+  suggested_invoice: Mapped[Invoice | None] = relationship("Invoice", foreign_keys=lambda: [BankTransactionPart.suggested_invoice_id], lazy="raise")
+  suggested_supplier_invoice: Mapped[SupplierInvoice | None] = relationship(
+    "SupplierInvoice", foreign_keys=lambda: [BankTransactionPart.suggested_supplier_invoice_id], lazy="raise"
+  )
+  transaction: Mapped[Transaction] = relationship("Transaction", foreign_keys=lambda: [BankTransactionPart.transaction_id], lazy="raise")
 
 
 class CashAccount(CompanyScoped, Model):
@@ -199,7 +380,7 @@ class CashAccount(CompanyScoped, Model):
   payee_iban: Mapped[str | None] = mapped_column(
     Text,
     nullable=True,
-    comment="IBAN printed on customer invoices. Separate from iban (the bank identity written by sync) so a sync never rewrites an invoice instruction.",
+    comment="IBAN printed on customer invoices. Separate from iban (the bank identity written by sync): a sync never rewrites a printed IBAN the company chose, but a copy of the identity follows it when the identity changes (trigger cash_accounts_identity_carries_payee_iban, owner/admin and system writers only).",
   )
   bic: Mapped[str | None] = mapped_column(Text, nullable=True)
   bank_code: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -209,6 +390,21 @@ class CashAccount(CompanyScoped, Model):
     nullable=False,
     server_default=text("false"),
     comment="True when this account may be printed as the payee on customer invoices. Payee columns are owner/admin-only (trigger cash_accounts_payee_admin_only).",
+  )
+  kind: Mapped[CashAccountKind] = mapped_column(
+    TextEnum(CashAccountKind),
+    nullable=False,
+    server_default=text("'bank'::text"),
+    comment="bank: a bank, till or payment-provider clearing account (told apart by ledger range). card: a company card whose statement rows book against a liability account (2480-2489, 2890, 2894, 2896, 2899).",
+  )
+  card_issuer: Mapped[str | None] = mapped_column(Text, nullable=True)
+  card_last4: Mapped[list[str] | None] = mapped_column(
+    ARRAY(Text), nullable=True, comment="Card rows only: the last four digits of the cards billed on this statement."
+  )
+  balance_reference: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="The bank's own day and type for balance: {date, type, fetched_at}. Belongs to balance only while fetched_at equals balance_updated_at. Written by persist_bank_sync_result.",
   )
 
   bank_connection: Mapped[BankConnection | None] = relationship("BankConnection", foreign_keys=lambda: [CashAccount.bank_connection_id], lazy="raise")

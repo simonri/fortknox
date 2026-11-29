@@ -52,6 +52,7 @@ class EmployeeRecurringLineItemType(StrEnum):
   NET_DEDUCTION_UNION = "net_deduction_union"
   NET_DEDUCTION_BENEFIT_PAYMENT = "net_deduction_benefit_payment"
   NET_DEDUCTION_OTHER = "net_deduction_other"
+  TEXT = "text"
 
 
 class InvoiceStatus(StrEnum):
@@ -214,6 +215,11 @@ class EmployeeRecurringLine(CompanyScoped, Model):
   is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  benefit_type: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="On a net_deduction_benefit_payment line: the benefit the payment is for, as employee_benefits.benefit_type. NULL = the payslip's only benefit type. Copied onto every derived payslip row.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [EmployeeRecurringLine.company_id], lazy="raise")
   employee: Mapped[Employee] = relationship(

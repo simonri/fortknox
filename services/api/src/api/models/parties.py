@@ -20,7 +20,9 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.bookkeeping import JournalEntry
   from api.models.import_export import ProviderConsent
+  from api.models.invoicing import Invoice
   from api.models.platform import Currency
   from api.models.purchasing import SupplierInvoice
   from api.models.tenancy import Company
@@ -78,6 +80,11 @@ class CounterpartyDirectorySource(StrEnum):
   PROMOTED = "promoted"
 
 
+class CounterpartySetoffStatus(StrEnum):
+  BOOKED = "booked"
+  REVERSED = "reversed"
+
+
 class CustomerType(StrEnum):
   INDIVIDUAL = "individual"
   SWEDISH_BUSINESS = "swedish_business"
@@ -88,6 +95,13 @@ class CustomerType(StrEnum):
 class CustomerLanguage(StrEnum):
   SV = "sv"
   EN = "en"
+
+
+class CustomerInvoiceSendWay(StrEnum):
+  PEPPOL = "peppol"
+  KIVRA = "kivra"
+  BILLO = "billo"
+  EMAIL = "email"
 
 
 class PartyKind(StrEnum):
@@ -328,6 +342,61 @@ class CounterpartyDirectory(Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
 
+class CounterpartySetoff(CompanyScoped, Model):
+  """Kvittning: a customer invoice settled against a supplier invoice of the same counterparty, with its voucher (source_type counterparty_setoff) and the two payment rows it wrote. Written only by book_counterparty_setoff, reversed only by reverse_counterparty_setoff after a storno of the voucher; never deleted (crm#1367)."""
+
+  __tablename__ = "counterparty_setoffs"
+  __table_args__ = (
+    Index("counterparty_setoffs_company_party", "company_id", "party_id", "setoff_date"),
+    Index("counterparty_setoffs_invoice", "invoice_id"),
+    Index("counterparty_setoffs_reversal", "reversal_journal_entry_id", postgresql_where=text("reversal_journal_entry_id IS NOT NULL")),
+    Index("counterparty_setoffs_supplier_invoice", "supplier_invoice_id"),
+    Index("counterparty_setoffs_user", "user_id"),
+    Index("counterparty_setoffs_voucher_unique", "journal_entry_id", unique=True),
+    {
+      'comment': "Kvittning: a customer invoice settled against a supplier invoice of the same counterparty, with its voucher (source_type counterparty_setoff) and the two payment rows it wrote. Written only by book_counterparty_setoff, reversed only by reverse_counterparty_setoff after a storno of the voucher; never deleted (crm#1367)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("counterparty_setoffs_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("counterparty_setoffs_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  party_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("counterparty_setoffs_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  supplier_invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("supplier_invoices.id", name=conv("counterparty_setoffs_supplier_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'SEK'::text"))
+  setoff_date: Mapped[date] = mapped_column(Date, nullable=False)
+  journal_entry_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("counterparty_setoffs_journal_entry_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  invoice_payment_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  supplier_invoice_payment_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  status: Mapped[CounterpartySetoffStatus] = mapped_column(TextEnum(CounterpartySetoffStatus), nullable=False, server_default=text("'booked'::text"))
+  reversed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reversal_journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("counterparty_setoffs_reversal_journal_entry_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CounterpartySetoff.company_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [CounterpartySetoff.invoice_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry] = relationship("JournalEntry", foreign_keys=lambda: [CounterpartySetoff.journal_entry_id], lazy="raise")
+  reversal_journal_entry: Mapped[JournalEntry | None] = relationship(
+    "JournalEntry", foreign_keys=lambda: [CounterpartySetoff.reversal_journal_entry_id], lazy="raise"
+  )
+  supplier_invoice: Mapped[SupplierInvoice] = relationship("SupplierInvoice", foreign_keys=lambda: [CounterpartySetoff.supplier_invoice_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CounterpartySetoff.user_id], lazy="raise")
+
+
 class Customer(CompanyScoped, Model):
   __tablename__ = "customers"
   __table_args__ = (
@@ -390,10 +459,71 @@ class Customer(CompanyScoped, Model):
     nullable=True,
     comment="The free-text country the row held before the 2026-09 ISO backfill, kept for rollback; null for rows the backfill did not touch.",
   )
+  collections_excluded: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Skicka aldrig till inkasso: the daily collections batch never proposes this customer's invoices.",
+  )
+  invoice_reference: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Fakturareferens: copied into invoices.your_reference (Er referens, Peppol BT-10) on a new invoice to this customer when the caller states none. Never read back by an issued invoice.",
+  )
+  reminders_excluded: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="\"Skicka aldrig påminnelser\": the reminder sender skips every invoice of this customer. Separate from collections_excluded.",
+  )
+  invoice_marking: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Märkning: copied into invoices.invoice_marking (Peppol BT-13 OrderReference) on a new invoice to this customer when the caller states none. Never read back by an issued invoice.",
+  )
+  address_state: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="State or province of a US or Canadian address (e.g. WA). Printed \"City, ST ZIP\" on the invoice (src/lib/invoices/postal-address.ts).",
+  )
+  invoice_send_way: Mapped[CustomerInvoiceSendWay | None] = mapped_column(
+    TextEnum(CustomerInvoiceSendWay),
+    nullable=True,
+    comment="Skickas som: the way this customer's invoices go out first (peppol, kivra, billo, email), tried before company_settings.invoice_send_order and passed over when the invoice cannot use it. Null = the company's order.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Customer.company_id], lazy="raise")
   party: Mapped[Party | None] = relationship("Party", foreign_keys=lambda: [Customer.party_id, Customer.company_id], viewonly=True, lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Customer.user_id], lazy="raise")
+
+
+class CustomerMerge(CompanyScoped, Model):
+  """One row per customer card merged into another (merge_customers): who, when, and the ids of every row moved to the survivor, for undo_customer_merge and the behandlingshistorik."""
+
+  __tablename__ = "customer_merges"
+  __table_args__ = (
+    Index("customer_merges_company", "company_id", text("created_at DESC")),
+    Index("customer_merges_merged", "merged_id"),
+    Index("customer_merges_survivor", "survivor_id"),
+    {
+      'comment': "One row per customer card merged into another (merge_customers): who, when, and the ids of every row moved to the survivor, for undo_customer_merge and the behandlingshistorik."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("customer_merges_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  user_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  survivor_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("customers.id", name=conv("customer_merges_survivor_id_fkey")), nullable=False)
+  merged_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("customers.id", name=conv("customer_merges_merged_id_fkey")), nullable=False)
+  moved: Mapped[Any] = mapped_column(JSONB, nullable=False)
+  merged_archived_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  undone_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  undone_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CustomerMerge.company_id], lazy="raise")
+  merged: Mapped[Customer] = relationship("Customer", foreign_keys=lambda: [CustomerMerge.merged_id], lazy="raise")
+  survivor: Mapped[Customer] = relationship("Customer", foreign_keys=lambda: [CustomerMerge.survivor_id], lazy="raise")
 
 
 class Party(CompanyScoped, Model):

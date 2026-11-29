@@ -12,7 +12,23 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Computed, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  Boolean,
+  Computed,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  Numeric,
+  SmallInteger,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -39,6 +55,11 @@ class AccrualScheduleStatus(StrEnum):
   CANCELLED = "cancelled"
 
 
+class AccrualScheduleSourceKind(StrEnum):
+  INVOICE = "invoice"
+  MANUAL = "manual"
+
+
 class AccrualScheduleInstallmentStatus(StrEnum):
   PENDING = "pending"
   POSTED = "posted"
@@ -63,6 +84,7 @@ class BookingTemplateEntityType(StrEnum):
   AKTIEBOLAG = "aktiebolag"
   IDEELL_FORENING = "ideell_forening"
   EKONOMISK_FORENING = "ekonomisk_forening"
+  BOSTADSRATTSFORENING = "bostadsrattsforening"
 
 
 class CategorizationTemplateSource(StrEnum):
@@ -83,6 +105,29 @@ class CategorizationTemplateMode(StrEnum):
 class FiscalPeriodOpeningBalanceReviewReason(StrEnum):
   IMPORT = "import"
   UNDO = "undo"
+
+
+class FiscalPeriodFrameworkFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+
+
+class FiscalPeriodFrameworkSource(StrEnum):
+  COMPANY_DEFAULT = "company_default"
+  ANNUAL_REPORT = "annual_report"
+  PREVIOUS_YEAR = "previous_year"
+  ELECTION = "election"
+
+
+class FiscalPeriodFrameworkPreviousFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+
+
+class FiscalPeriodFrameworkStatedPreviousYearFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+  NONE = "none"
 
 
 class FiscalPeriodTaxAdjustmentType(StrEnum):
@@ -189,9 +234,13 @@ class MappingRuleSource(StrEnum):
 class AccrualSchedule(CompanyScoped, Model):
   __tablename__ = "accrual_schedules"
   __table_args__ = (
-    Index("idx_accrual_schedules_company", "company_id"),
     Index("idx_accrual_schedules_company_status", "company_id", "status"),
     Index("idx_accrual_schedules_invoice", "invoice_id", postgresql_where=text("invoice_id IS NOT NULL")),
+    Index(
+      "idx_accrual_schedules_manual_origin",
+      "origin_journal_entry_id",
+      postgresql_where=text("(source_kind = 'manual'::text) AND (origin_journal_entry_id IS NOT NULL)"),
+    ),
     Index("idx_accrual_schedules_supplier_invoice", "supplier_invoice_id", postgresql_where=text("supplier_invoice_id IS NOT NULL")),
   )
 
@@ -220,12 +269,28 @@ class AccrualSchedule(CompanyScoped, Model):
   origin_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("accrual_schedules_origin_journal_entry_id_fkey"), ondelete="RESTRICT"), nullable=True
   )
-  posting_floor_date: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+  posting_floor_date: Mapped[date] = mapped_column(
+    Date,
+    nullable=False,
+    server_default=text("CURRENT_DATE"),
+    comment="The origin entry's entry_date. Floors the dissolution dates of a deferral (17xx expense, 29xx revenue) so the interim account never goes negative. An upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx) ignores it: its months lie before the invoice and each posts on its own last day.",
+  )
   status: Mapped[AccrualScheduleStatus] = mapped_column(TextEnum(AccrualScheduleStatus), nullable=False, server_default=text("'active'::text"))
   description: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   dimensions: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  release_day: Mapped[int | None] = mapped_column(
+    SmallInteger,
+    nullable=True,
+    comment="Day of the month each deferral month dissolves on (1-31, clamped to the month's last day); NULL = the first of the month. Never set on an upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx).",
+  )
+  source_kind: Mapped[AccrualScheduleSourceKind] = mapped_column(
+    TextEnum(AccrualScheduleSourceKind),
+    nullable=False,
+    server_default=text("'invoice'::text"),
+    comment="invoice for a plan created from an invoice line; manual for a plan created from a posted verifikat or an opening balance. accounted#164.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AccrualSchedule.company_id], lazy="raise")
   invoice: Mapped[Invoice | None] = relationship("Invoice", foreign_keys=lambda: [AccrualSchedule.invoice_id], lazy="raise")
@@ -327,7 +392,6 @@ class BookingTemplateEmbedding(Model):
   __table_args__ = (
     UniqueConstraint("template_id", name=conv("booking_template_embeddings_template_id_key")),
     Index("idx_booking_template_embeddings_embedding", "embedding", postgresql_using="hnsw", postgresql_ops={"embedding": "extensions.vector_cosine_ops"}),
-    Index("idx_booking_template_embeddings_template_id", "template_id"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
@@ -393,6 +457,7 @@ class CategorizationTemplate(CompanyScoped, Model):
     Index("idx_categorization_templates_aliases", "counterparty_aliases", postgresql_using="gin"),
     Index("idx_categorization_templates_company_active", "company_id", "is_active", postgresql_where=text("is_active = true")),
     Index("idx_categorization_templates_company_mode", "company_id", "mode"),
+    Index("idx_categorization_templates_user_id", "user_id", postgresql_where=text("user_id IS NOT NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -442,6 +507,18 @@ class CategorizationTemplate(CompanyScoped, Model):
     comment="Times the user changed the accounts this template proposed. Shown on the Regler pages; a high number next to a high occurrence_count is a rule worth looking at.",
   )
   paused_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  always_review: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="A person set this rule to ask for a review on every booking: its suggestion never books with one click, on the bank rows or in the Inkorg. Set through PATCH /api/rules/[id]; audited by audit_categorization_templates_update.",
+  )
+  version: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="How many times what the rule books has changed, from 1. Raised by categorization_templates_bump_version() when a column other than its state and learning counters changes; never written by a caller.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CategorizationTemplate.company_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CategorizationTemplate.user_id], lazy="raise")
@@ -527,6 +604,60 @@ class FiscalPeriod(CompanyScoped, Model):
     "FiscalPeriod", remote_side=lambda: [FiscalPeriod.id], foreign_keys=lambda: [FiscalPeriod.previous_period_id], lazy="raise"
   )
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [FiscalPeriod.user_id], lazy="raise")
+
+
+class FiscalPeriodFramework(CompanyScoped, Model):
+  """The K2/K3 framework per räkenskapsår (BFNAR 2012:4). Written by set_fiscal_period_framework and by the fiscal_periods insert trigger; read through lib/company/accounting-framework.ts."""
+
+  __tablename__ = "fiscal_period_frameworks"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["fiscal_period_id", "company_id"],
+      ["fiscal_periods.id", "fiscal_periods.company_id"],
+      name=conv("fiscal_period_frameworks_fiscal_period_fkey"),
+      ondelete="CASCADE",
+    ),
+    UniqueConstraint("fiscal_period_id", name=conv("fiscal_period_frameworks_period_key")),
+    Index("idx_fiscal_period_frameworks_company", "company_id"),
+    {
+      'comment': "The K2/K3 framework per räkenskapsår (BFNAR 2012:4). Written by set_fiscal_period_framework and by the fiscal_periods insert trigger; read through lib/company/accounting-framework.ts."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("fiscal_period_frameworks_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  framework: Mapped[FiscalPeriodFrameworkFramework] = mapped_column(TextEnum(FiscalPeriodFrameworkFramework), nullable=False)
+  source: Mapped[FiscalPeriodFrameworkSource] = mapped_column(
+    TextEnum(FiscalPeriodFrameworkSource),
+    nullable=False,
+    comment="company_default: copied from companies.accounting_framework (not proof of the framework the year was prepared under); annual_report: from the year's locked årsredovisning version; previous_year: followed a previous year whose value was reliable; election: chosen for this year.",
+  )
+  previous_framework: Mapped[FiscalPeriodFrameworkPreviousFramework | None] = mapped_column(TextEnum(FiscalPeriodFrameworkPreviousFramework), nullable=True)
+  change_reason: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="BFNAR 2012:4 punkt 3: reasons for a switch from K3 to K2, printed in a note of that year's K2 årsredovisning."
+  )
+  previously_applied_k2: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  special_reasons_confirmed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  stated_previous_year_framework: Mapped[FiscalPeriodFrameworkStatedPreviousYearFramework | None] = mapped_column(
+    TextEnum(FiscalPeriodFrameworkStatedPreviousYearFramework),
+    nullable=True,
+    comment="The previous årsredovisning's framework (k2, k3, none) as the user stated it at the latest election, when no reliable record existed.",
+  )
+  user_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("fiscal_period_frameworks_user_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [FiscalPeriodFramework.company_id], lazy="raise")
+  fiscal_period: Mapped[FiscalPeriod] = relationship(
+    "FiscalPeriod", foreign_keys=lambda: [FiscalPeriodFramework.fiscal_period_id, FiscalPeriodFramework.company_id], viewonly=True, lazy="raise"
+  )
+  user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [FiscalPeriodFramework.user_id], lazy="raise")
 
 
 class FiscalPeriodTaxAdjustment(CompanyScoped, Model):

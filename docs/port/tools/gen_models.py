@@ -41,6 +41,9 @@ HANDWRITTEN = {"users": ("user", "User")}
 
 CLASS_NAMES = {
   "agent_atom_registry": "AgentAtom",
+  "agi_kvittenser": "AgiKvittens",
+  "collection_cases": "CollectionCase",
+  "company_grant_uses": "CompanyGrantUse",
   "booking_template_hidden": "BookingTemplateHidden",
   "booking_template_library": "BookingTemplate",
   "booking_template_usage": "BookingTemplateUsage",

@@ -22,6 +22,20 @@ BEGIN
   DELETE FROM public.bankid_identities WHERE user_id = target_user_id;
   DELETE FROM public.bankid_enrichment WHERE user_id = target_user_id;
 
+  -- Company formation drafts (company_formations): the founders' answers,
+  -- personnummer sealed, before any company exists. A company already set up
+  -- from one keeps its own records; the draft itself goes.
+  DELETE FROM public.company_formations WHERE user_id = target_user_id;
+
+  -- The PSU-ID a bank consent or a payment signing was created with
+  -- (bank_connection_psus, payment_batch_psus): the personnummer, encrypted,
+  -- kept for the connections the person owns and the signings they submitted
+  -- or signed. Their consents are revoked below; nothing reads these again.
+  DELETE FROM public.bank_connection_psus p
+   USING public.bank_connections b
+   WHERE b.id = p.connection_id
+     AND b.user_id = target_user_id;
+
   -- Personal settings and per-user operational state.
   DELETE FROM public.user_preferences      WHERE user_id = target_user_id;
   DELETE FROM public.notification_settings WHERE user_id = target_user_id;
@@ -29,7 +43,6 @@ BEGIN
   DELETE FROM public.push_subscriptions    WHERE user_id = target_user_id;
   DELETE FROM public.notice_dismissals     WHERE user_id = target_user_id;
   DELETE FROM public.email_change_requests WHERE user_id = target_user_id;
-  DELETE FROM public.extension_toggles     WHERE user_id = target_user_id;
   DELETE FROM public.idempotency_keys      WHERE user_id = target_user_id;
   DELETE FROM public.mcp_tasks             WHERE user_id = target_user_id;
   DELETE FROM public.agent_rate_counters   WHERE user_id = target_user_id;
