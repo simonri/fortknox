@@ -33,11 +33,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.dimensions.resolver import coerce_dimensions_bag
 from api.invoices.service import link_invoice_to_voucher
 from api.reconciliation.service import match_batch_allocate
 from api.supplier_invoices.service import link_supplier_invoice_to_voucher
-from api.tests.fixtures.pg import Line, Seeded, as_user, insert_posted_journal_entry, seed_company
+from api.tests.fixtures.pg import Line, Seeded, as_user, insert_draft_journal_entry, insert_lines, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -152,15 +153,12 @@ async def seed_transaction(session: AsyncSession, seeded: Seeded, amount: int) -
 
 
 async def seed_sek_voucher(session: AsyncSession, seeded: Seeded, *, debit_account: str, credit_account: str, amount: int) -> UUID:
-  """A posted two-line payment voucher in plain SEK, as a bank import books it."""
-  return await insert_posted_journal_entry(
-    session,
-    seeded,
-    voucher_number=1,
-    entry_date=date(2026, 5, 5),
-    description="Betalning",
-    lines=(Line(debit_account, debit_amount=Decimal(amount)), Line(credit_account, credit_amount=Decimal(amount))),
-  )
+  """A posted two-line payment voucher in plain SEK, as a bank import books it: a draft committed through
+  commit_journal_entry, so the voucher number comes from the sequence (as seedSekVoucher did)."""
+  entry_id = await insert_draft_journal_entry(session, seeded, entry_date=date(2026, 5, 5), description="Betalning")
+  await insert_lines(session, entry_id, (Line(debit_account, debit_amount=Decimal(amount)), Line(credit_account, credit_amount=Decimal(amount))))
+  await commit_journal_entry(session, seeded.company_id, entry_id)
+  return entry_id
 
 
 async def allocate_as_member(session: AsyncSession, seeded: Seeded, tx_id: UUID, allocations: list[dict[str, Any]]) -> dict[str, Any]:
@@ -381,7 +379,6 @@ class TestMatchBatchAllocateSettlementLinesCarryTheSettledDocumentDimensions:
     assert [line["dimensions"] for line in lines] == [{}, {}]
 
 
-@pytest.mark.needs_stub("api.invoices.service.link_invoice_to_voucher")
 class TestLinkInvoiceToVoucherFxResidualCarriesTheInvoiceDimensions:
   @pytest.mark.parametrize(
     ("dims", "bank_sek", "expected"),

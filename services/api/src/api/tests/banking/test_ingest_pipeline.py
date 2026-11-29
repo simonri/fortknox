@@ -91,9 +91,16 @@ async def test_auto_matches_invoices_for_income_transactions(world: IngestWorld)
   assert min_confidence == 0.50
 
 
-@pytest.mark.needs_stub("api.invoices.service.find_rot_rut_payout_match")
 async def test_suggests_the_open_rot_rut_payout_request_for_a_matching_skatteverket_income_row(world: IngestWorld) -> None:
   request_id = str(uuid4())
+  # The hint column references the begäran: a real row, as the TS's mocked Supabase never checked.
+  await world.session.execute(
+    text("""
+      INSERT INTO rot_rut_payout_requests (id, company_id, user_id, deduction_type, name, status, requested_total, file_name)
+      VALUES (CAST(:id AS uuid), :c, :u, 'rot', 'ROT 2026-07', 'submitted', 3000, 'rot.xml')
+    """),
+    {"id": request_id, "c": world.company, "u": world.user.id},
+  )
   world.rot_rut_pool = [
     {"id": request_id, "name": "ROT 2026-07", "deduction_type": "rot", "status": "submitted", "requested_total": 3000, "decided_total": None,
      "settlement_journal_entry_id": None},
@@ -106,7 +113,6 @@ async def test_suggests_the_open_rot_rut_payout_request_for_a_matching_skattever
   assert not world.called("evaluate_mapping_rules")
 
 
-@pytest.mark.needs_stub("api.invoices.service.find_rot_rut_payout_set_match")
 async def test_recognises_a_bundled_rot_rut_payout_sum_of_several_begaran_without_persisting_a_hint(world: IngestWorld) -> None:
   def request(name: str, requested_total: int) -> dict:
     return {"id": str(uuid4()), "name": name, "deduction_type": "rot", "status": "submitted", "requested_total": requested_total,
@@ -121,7 +127,6 @@ async def test_recognises_a_bundled_rot_rut_payout_sum_of_several_begaran_withou
   assert not world.called("evaluate_mapping_rules")
 
 
-@pytest.mark.needs_stub("api.invoices.service.find_supplier_invoice_match")
 async def test_demotes_a_high_confidence_supplier_invoice_match_to_potential_supplier_invoice_id(world: IngestWorld) -> None:
   si = await insert_supplier_invoice(
     world.session, world.company, world.user.id, total=29890, invoice_date=date(2026, 6, 5), due_date=date(2026, 7, 5), payment_reference=None,

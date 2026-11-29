@@ -1,0 +1,30 @@
+"""The schema half of src/lib/invoices/editor/__tests__/preview-request.test.ts ("passes the preview schema, also for a
+half-filled form" and "survives a cleared number field"): Accounted parsed buildEditorPreviewRequest's bodies with
+the route's InvoicePreviewSchema. The builder is the web port (apps/web/src/lib/invoices/editor/preview-request.ts),
+whose vitest pins the bodies as apps/web/src/lib/invoices/editor/preview-request.bodies.json; the schema is the API's.
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from api.common.api_schemas.invoices import InvoicePreviewSchema
+from api.common.zod import safe_parse, zod_output
+
+BODIES: dict[str, Any] = json.loads(
+  (Path(__file__).resolve().parents[6] / "apps/web/src/lib/invoices/editor/preview-request.bodies.json").read_text(encoding="utf-8")
+)
+
+
+class TestEditorPreviewBodiesPassThePreviewSchema:
+  def test_passes_the_preview_schema_also_for_a_half_filled_form(self) -> None:
+    assert safe_parse(InvoicePreviewSchema, BODIES["full"]).success is True
+    parsed = safe_parse(InvoicePreviewSchema, BODIES["half_filled"])
+    assert parsed.success is True
+    data = zod_output(parsed.data)
+    assert data["customer_id"] is None
+    assert data["items"] == []
+
+  def test_survives_a_cleared_number_field_nan_serializes_as_null(self) -> None:
+    assert BODIES["cleared_number"]["items"][0]["quantity"] is None
+    assert safe_parse(InvoicePreviewSchema, BODIES["cleared_number"]).success is True

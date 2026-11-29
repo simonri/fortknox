@@ -302,8 +302,8 @@ class TestFxResidual:
     inv = await invoice(si.session, si.company, si.user, currency="EUR", exchange_rate=10.6254, remaining=225)
     await post(client, t, inv)
     args = si.payment_entries[0]
-    assert args[4] == pytest.approx(2390.72, abs=0.005)
-    assert args[6] == pytest.approx(-9.28, abs=0.005)
+    assert float(args[4]) == pytest.approx(2390.72, abs=0.005)
+    assert float(args[6]) == pytest.approx(-9.28, abs=0.005)
 
   async def test_computes_a_gain_when_the_sek_paid_is_less_than_the_ap_booked_sek(self, client: httpx.AsyncClient, si: SI) -> None:
     t = await tx(si.session, si.company, si.user, -1080)
@@ -377,7 +377,7 @@ class TestSettlementAccountOnFxAndCashBranches:
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text
     [args] = si.payment_entries
-    assert args[6] == pytest.approx(-9.28, abs=0.005)
+    assert float(args[6]) == pytest.approx(-9.28, abs=0.005)
     assert args[8] == "1940"
 
   async def test_fx_branch_falls_back_to_1930_when_the_transaction_has_no_linked_cash_account(self, client: httpx.AsyncClient, si: SI) -> None:
@@ -512,7 +512,7 @@ class TestCashMethodAndFx:
     await set_settings(si.session, si.company, accounting_method="cash")
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text
-    assert si.cash_entries[0][9] == 175.28
+    assert si.cash_entries[0][9] == Decimal("175.28")
 
   async def test_foreign_tx_with_no_amount_sek_books_at_the_invoice_rate_not_the_raw_foreign_amount(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
@@ -569,8 +569,8 @@ class TestCashMethodAndFx:
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text
     args = si.cash_entries[0]
-    assert args[9] == 1234.56  # settledBankSek: the invoice part
-    assert args[11] == 1.44  # bankFeeSek
+    assert args[9] == Decimal("1234.56")  # settledBankSek: the invoice part
+    assert args[11] == Decimal("1.44")  # bankFeeSek
 
   async def test_a_previously_part_paid_kontantmetoden_invoice_stays_blocked_even_when_the_row_is_within_the_ore_band(
     self, client: httpx.AsyncClient, si: SI
@@ -662,7 +662,7 @@ class TestBankFeeOnTop:
     body = res.json()
     assert (body["invoice_status"], body["paid_amount"], body["remaining_amount"]) == ("paid", 1739.43, 0)
     args = si.payment_entries[0]
-    assert (args[4], args[6], args[10]) == (19229.4, -39.13, 113.77)
+    assert (args[4], args[6], args[10]) == (Decimal("19229.4"), Decimal("-39.13"), Decimal("113.77"))
     assert [p["amount"] for p in await payment_rows(session, inv)] == [Decimal("1739.43")]
 
   async def test_books_a_sek_overpayment_as_2440_in_full_the_whole_bank_row_on_1930_and_the_excess_on_6570(

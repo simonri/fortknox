@@ -21,6 +21,7 @@ from api.integrations.types import Extension
 FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
   "enable-banking": "api.open_banking.extension:enable_banking_extension",
+  "invoice-inbox": "api.supplier_invoices.inbox_extension:invoice_inbox_extension",
 }
 """Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""
 

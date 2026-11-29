@@ -1,8 +1,8 @@
 """Port of src/lib/email/__tests__/reminder-templates.test.ts.
 
-The renders and reminderPrincipal go through invoicing helpers that are PortStubs until invoicing is ported
-(getAmountToPay, companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows): those cases carry
-needs_stub. The amount math (calculateReminderAmounts, formatReminderTotalDue) runs now.
+The renders and reminderPrincipal go through invoicing's helpers (getAmountToPay, companyWithInvoicePaymentAccount,
+customerGreetingName, buildInvoicePaymentRows), ported early by invoicing.api.01. The case whose OCR reference row
+needs purchasing's luhn.ts generateOcrReference carries needs_stub until purchasing lands.
 """
 
 import dataclasses
@@ -24,8 +24,6 @@ from api.mailer.reminder_templates import (
   reminder_principal,
 )
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
-
-NEEDS_INVOICING = pytest.mark.needs_stub("api.invoices.service.get_amount_to_pay")
 
 company = make_company_settings(company_name="Acme AB")
 customer = make_customer(name="Erik Andersson", customer_type="individual", email="erik@example.se")
@@ -49,7 +47,6 @@ def reminder(**kw: Any) -> ReminderEmailData:
   return ReminderEmailData(**kw)
 
 
-@NEEDS_INVOICING
 class TestSurcharges:
   def test_renders_drojsmalsranta_and_paminnelseavgift_in_html_when_set(self) -> None:
     html = generate_reminder_email_html(reminder(**BASE, **SURCHARGES))
@@ -118,14 +115,12 @@ class TestStatutoryFeeCurrency:
   def test_the_fee_is_a_sek_statute_not_the_invoice_currency(self) -> None:
     assert REMINDER_FEE_CURRENCY == "SEK"
 
-  @NEEDS_INVOICING
   def test_never_labels_the_60_kr_fee_with_the_invoice_currency_in_html(self) -> None:
     html = generate_reminder_email_html(reminder(**EUR_BASE, **EUR_SURCHARGES))
     # The påminnelseavgift is capped at 60 kr by Lag 1981:739; rendering it as 60 EUR demands roughly 690 kr.
     assert format_currency(60, "EUR") not in html
     assert format_currency(60, "SEK") in html
 
-  @NEEDS_INVOICING
   def test_never_sums_a_sek_fee_into_a_eur_total_in_html(self) -> None:
     html = generate_reminder_email_html(reminder(**EUR_BASE, **EUR_SURCHARGES))
     # 1000 EUR invoice + 10 EUR interest = 1010 EUR, plus 60 kr alongside.
@@ -133,20 +128,17 @@ class TestStatutoryFeeCurrency:
     assert format_currency(1_070, "EUR") not in html
     assert "Lag 1981:739" in html
 
-  @NEEDS_INVOICING
   def test_never_labels_the_fee_with_the_invoice_currency_in_plain_text(self) -> None:
     text = generate_reminder_email_text(reminder(**EUR_BASE, **EUR_SURCHARGES))
     assert f"Påminnelseavgift: {format_currency(60, 'SEK')}" in text
     assert format_currency(60, "EUR") not in text
     assert f"Att betala: {format_currency(1_010, 'EUR')} + {format_currency(60, 'SEK')}" in text
 
-  @NEEDS_INVOICING
   def test_never_quotes_a_mixed_currency_amount_in_the_subject(self) -> None:
     subject = generate_reminder_email_subject(reminder(**EUR_BASE, **EUR_SURCHARGES))
     assert format_currency(1_070, "EUR") not in subject
     assert f"{format_currency(1_010, 'EUR')} + {format_currency(60, 'SEK')}" in subject
 
-  @NEEDS_INVOICING
   def test_leaves_a_sek_invoice_untouched_one_currency_one_total_no_split_note(self) -> None:
     data = reminder(**BASE, **SURCHARGES)
     html = generate_reminder_email_html(data)
@@ -160,7 +152,6 @@ class TestStatutoryFeeCurrency:
     assert " + " not in text
     assert format_currency(10_146.3, "SEK") in subject
 
-  @NEEDS_INVOICING
   def test_does_not_append_a_sek_note_when_the_fee_is_disabled_on_a_eur_invoice(self) -> None:
     html = generate_reminder_email_html(reminder(**EUR_BASE, **{**EUR_SURCHARGES, "reminder_fee": 0}))
     assert "Lag 1981:739" not in html
@@ -181,7 +172,6 @@ ROT_DATA: dict[str, Any] = {
 }
 
 
-@NEEDS_INVOICING
 class TestRotRutAvdragFakturamodellen:
   def test_reminder_principal_is_the_customer_share(self) -> None:
     assert reminder_principal(rot_invoice, company) == 8_750
@@ -213,7 +203,6 @@ multi_currency_company = make_company_settings(
 )
 
 
-@NEEDS_INVOICING
 class TestPaymentDetailsFollowTheInvoiceCurrency:
   def test_prints_the_eur_account_on_a_eur_reminder_never_the_sek_iban(self) -> None:
     data = reminder(**{**BASE, **NO_SURCHARGES, "company": multi_currency_company, "invoice": eur_invoice})
@@ -244,7 +233,6 @@ def with_overrides(overrides: Any) -> ReminderEmailData:
   return reminder(**{**BASE, **ZERO_SURCHARGES, "company": make_company_settings(company_name="Acme AB", reminder_text_overrides=overrides)})
 
 
-@NEEDS_INVOICING
 class TestPerCompanyOverrides:
   def test_renders_the_stock_texts_when_no_overrides_are_stored(self) -> None:
     data = with_overrides(None)
@@ -322,8 +310,8 @@ class TestPerCompanyOverrides:
     assert "Trots vår tidigare påminnelse" not in level2
 
 
-@NEEDS_INVOICING
 class TestReminderPaymentReferenceMatchesThePdf:
+  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_prints_the_ocr_reference_with_check_digit_when_the_invoice_is_paid_to_a_bankgiro(self) -> None:
     bg_company = make_company_settings(**{**company, "bankgiro": "123-4567"})
     data = reminder(**{**BASE, **NO_SURCHARGES, "company": bg_company})
@@ -336,7 +324,6 @@ class TestReminderPaymentReferenceMatchesThePdf:
     assert re.search(r"OCR/Referens: \d+", text)
 
 
-@NEEDS_INVOICING
 class TestReminderGreetingIsHtmlEscaped:
   def test_never_lets_a_customer_name_inject_markup(self) -> None:
     hostile = make_customer(name="<img src=x onerror=alert(1)> AB", contact_person=None)

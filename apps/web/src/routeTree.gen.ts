@@ -17,6 +17,8 @@ import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppMileageRouteImport } from './routes/_app/mileage'
+import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
@@ -26,11 +28,13 @@ import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
 import { Route as CompaniesNewRouteImport } from './routes/companies/new'
 import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-client'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
+import { Route as InvoiceActionTokenRouteImport } from './routes/invoice-action/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
 import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
+import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppBookkeepingIndexRouteImport } from './routes/_app/bookkeeping/index'
 import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
 import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
@@ -43,11 +47,21 @@ import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/i
 import { Route as AppCustomersIdRouteImport } from './routes/_app/customers/$id'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
+import { Route as AppExpensesIndexRouteImport } from './routes/_app/expenses/index'
+import { Route as AppExpensesNewRouteImport } from './routes/_app/expenses/new'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppInvoicesIndexRouteImport } from './routes/_app/invoices/index'
+import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices/new'
+import { Route as AppInvoicesRecurringRouteImport } from './routes/_app/invoices/recurring'
+import { Route as AppInvoicesRotRutRouteImport } from './routes/_app/invoices/rot-rut'
+import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
+import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
 import { Route as AppSalaryIndexRouteImport } from './routes/_app/salary/index'
+import { Route as AppSalesOrdersIndexRouteImport } from './routes/_app/sales-orders/index'
+import { Route as AppSalesOrdersNewRouteImport } from './routes/_app/sales-orders/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
@@ -67,16 +81,26 @@ import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/setti
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppSupplierInvoicesIndexRouteImport } from './routes/_app/supplier-invoices/index'
+import { Route as AppSupplierInvoicesIdRouteImport } from './routes/_app/supplier-invoices/$id'
+import { Route as AppSupplierInvoicesNewRouteImport } from './routes/_app/supplier-invoices/new'
+import { Route as AppSupplierInvoicesPaymentFilesRouteImport } from './routes/_app/supplier-invoices/payment-files'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
+import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
+import { Route as AppInvoicesIdIndexRouteImport } from './routes/_app/invoices/$id/index'
+import { Route as AppInvoicesIdCreditRouteImport } from './routes/_app/invoices/$id/credit'
+import { Route as AppInvoicesIdEditRouteImport } from './routes/_app/invoices/$id/edit'
 import { Route as AppSalaryEmployeesIndexRouteImport } from './routes/_app/salary/employees/index'
 import { Route as AppSalaryEmployeesIdRouteImport } from './routes/_app/salary/employees/$id'
+import { Route as AppSalesOrdersIdIndexRouteImport } from './routes/_app/sales-orders/$id/index'
+import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
 
@@ -117,6 +141,16 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMileageRoute = AppMileageRouteImport.update({
+  id: '/mileage',
+  path: '/mileage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPurchasesRoute = AppPurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReconciliationRoute = AppReconciliationRouteImport.update({
@@ -164,6 +198,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvoiceActionTokenRoute = InvoiceActionTokenRouteImport.update({
+  id: '/invoice-action/$token',
+  path: '/invoice-action/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
   id: '/mfa/enroll',
   path: '/mfa/enroll',
@@ -187,6 +226,11 @@ const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
 const AppArticlesIdRoute = AppArticlesIdRouteImport.update({
   id: '/articles/$id',
   path: '/articles/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
+  id: '/assets/',
+  path: '/assets/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBookkeepingIndexRoute = AppBookkeepingIndexRouteImport.update({
@@ -250,14 +294,54 @@ const AppDimensionsTaggingRoute = AppDimensionsTaggingRouteImport.update({
   path: '/dimensions/tagging',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExpensesIndexRoute = AppExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExpensesNewRoute = AppExpensesNewRouteImport.update({
+  id: '/expenses/new',
+  path: '/expenses/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   id: '/extensions/',
   path: '/extensions/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvoicesIndexRoute = AppInvoicesIndexRouteImport.update({
+  id: '/invoices/',
+  path: '/invoices/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesNewRoute = AppInvoicesNewRouteImport.update({
+  id: '/invoices/new',
+  path: '/invoices/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesRecurringRoute = AppInvoicesRecurringRouteImport.update({
+  id: '/invoices/recurring',
+  path: '/invoices/recurring',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesRotRutRoute = AppInvoicesRotRutRouteImport.update({
+  id: '/invoices/rot-rut',
+  path: '/invoices/rot-rut',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPartiesIndexRoute = AppPartiesIndexRouteImport.update({
   id: '/parties/',
   path: '/parties/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuotesIndexRoute = AppQuotesIndexRouteImport.update({
+  id: '/quotes/',
+  path: '/quotes/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
@@ -273,6 +357,16 @@ const AppRulesIdRoute = AppRulesIdRouteImport.update({
 const AppSalaryIndexRoute = AppSalaryIndexRouteImport.update({
   id: '/salary/',
   path: '/salary/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersIndexRoute = AppSalesOrdersIndexRouteImport.update({
+  id: '/sales-orders/',
+  path: '/sales-orders/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersNewRoute = AppSalesOrdersNewRouteImport.update({
+  id: '/sales-orders/new',
+  path: '/sales-orders/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
@@ -370,6 +464,28 @@ const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSupplierInvoicesIndexRoute =
+  AppSupplierInvoicesIndexRouteImport.update({
+    id: '/supplier-invoices/',
+    path: '/supplier-invoices/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSupplierInvoicesIdRoute = AppSupplierInvoicesIdRouteImport.update({
+  id: '/supplier-invoices/$id',
+  path: '/supplier-invoices/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupplierInvoicesNewRoute = AppSupplierInvoicesNewRouteImport.update({
+  id: '/supplier-invoices/new',
+  path: '/supplier-invoices/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupplierInvoicesPaymentFilesRoute =
+  AppSupplierInvoicesPaymentFilesRouteImport.update({
+    id: '/supplier-invoices/payment-files',
+    path: '/supplier-invoices/payment-files',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
   id: '/suppliers/',
   path: '/suppliers/',
@@ -386,6 +502,11 @@ const ExtensionsEnableBankingCallbackRoute =
     path: '/extensions/enable-banking/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppAssetsIdDisposeRoute = AppAssetsIdDisposeRouteImport.update({
+  id: '/assets/$id/dispose',
+  path: '/assets/$id/dispose',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBookkeepingYearEndIndexRoute =
   AppBookkeepingYearEndIndexRouteImport.update({
     id: '/bookkeeping/year-end/',
@@ -416,6 +537,21 @@ const AppExtensionsSectorExtensionRoute =
     path: '/extensions/$sector/$extension',
     getParentRoute: () => AppRoute,
   } as any)
+const AppInvoicesIdIndexRoute = AppInvoicesIdIndexRouteImport.update({
+  id: '/invoices/$id/',
+  path: '/invoices/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesIdCreditRoute = AppInvoicesIdCreditRouteImport.update({
+  id: '/invoices/$id/credit',
+  path: '/invoices/$id/credit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesIdEditRoute = AppInvoicesIdEditRouteImport.update({
+  id: '/invoices/$id/edit',
+  path: '/invoices/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSalaryEmployeesIndexRoute = AppSalaryEmployeesIndexRouteImport.update({
   id: '/salary/employees/',
   path: '/salary/employees/',
@@ -424,6 +560,16 @@ const AppSalaryEmployeesIndexRoute = AppSalaryEmployeesIndexRouteImport.update({
 const AppSalaryEmployeesIdRoute = AppSalaryEmployeesIdRouteImport.update({
   id: '/salary/employees/$id',
   path: '/salary/employees/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersIdIndexRoute = AppSalesOrdersIdIndexRouteImport.update({
+  id: '/sales-orders/$id/',
+  path: '/sales-orders/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
+  id: '/sales-orders/$id/edit',
+  path: '/sales-orders/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSalaryRunsIdIndexRoute = AppSalaryRunsIdIndexRouteImport.update({
@@ -446,6 +592,8 @@ export interface FileRoutesByFullPath {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/mileage': typeof AppMileageRoute
+  '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/transactions': typeof AppTransactionsRoute
@@ -455,6 +603,7 @@ export interface FileRoutesByFullPath {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -466,7 +615,12 @@ export interface FileRoutesByFullPath {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/expenses/new': typeof AppExpensesNewRoute
+  '/invoices/new': typeof AppInvoicesNewRoute
+  '/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
+  '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -485,27 +639,43 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
+  '/assets/': typeof AppAssetsIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
+  '/expenses/': typeof AppExpensesIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
+  '/invoices/': typeof AppInvoicesIndexRoute
+  '/orders/': typeof AppOrdersIndexRoute
   '/parties/': typeof AppPartiesIndexRoute
+  '/quotes/': typeof AppQuotesIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/salary/': typeof AppSalaryIndexRoute
+  '/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
+  '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
+  '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
+  '/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/salary/employees/': typeof AppSalaryEmployeesIndexRoute
+  '/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
   '/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
 }
@@ -516,6 +686,8 @@ export interface FileRoutesByTo {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/mileage': typeof AppMileageRoute
+  '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
@@ -524,6 +696,7 @@ export interface FileRoutesByTo {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -536,7 +709,12 @@ export interface FileRoutesByTo {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/expenses/new': typeof AppExpensesNewRoute
+  '/invoices/new': typeof AppInvoicesNewRoute
+  '/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/rules/$id': typeof AppRulesIdRoute
+  '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -555,27 +733,43 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
+  '/assets': typeof AppAssetsIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
+  '/expenses': typeof AppExpensesIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
+  '/invoices': typeof AppInvoicesIndexRoute
+  '/orders': typeof AppOrdersIndexRoute
   '/parties': typeof AppPartiesIndexRoute
+  '/quotes': typeof AppQuotesIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/salary': typeof AppSalaryIndexRoute
+  '/sales-orders': typeof AppSalesOrdersIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/supplier-invoices': typeof AppSupplierInvoicesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
+  '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
+  '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
+  '/invoices/$id': typeof AppInvoicesIdIndexRoute
   '/salary/employees': typeof AppSalaryEmployeesIndexRoute
+  '/sales-orders/$id': typeof AppSalesOrdersIdIndexRoute
   '/salary/runs/$id': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
 }
@@ -588,6 +782,8 @@ export interface FileRoutesById {
   '/select-company': typeof SelectCompanyRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/mileage': typeof AppMileageRoute
+  '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/transactions': typeof AppTransactionsRoute
@@ -597,6 +793,7 @@ export interface FileRoutesById {
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/invoice-action/$token': typeof InvoiceActionTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
@@ -609,7 +806,12 @@ export interface FileRoutesById {
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/_app/expenses/new': typeof AppExpensesNewRoute
+  '/_app/invoices/new': typeof AppInvoicesNewRoute
+  '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
+  '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
+  '/_app/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
@@ -628,27 +830,43 @@ export interface FileRoutesById {
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
+  '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
+  '/_app/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
+  '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
+  '/_app/expenses/': typeof AppExpensesIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/invoices/': typeof AppInvoicesIndexRoute
+  '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/parties/': typeof AppPartiesIndexRoute
+  '/_app/quotes/': typeof AppQuotesIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/salary/': typeof AppSalaryIndexRoute
+  '/_app/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
+  '/_app/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
+  '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/_app/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
+  '/_app/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
+  '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/_app/salary/employees/': typeof AppSalaryEmployeesIndexRoute
+  '/_app/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
   '/_app/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/_app/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
 }
@@ -662,6 +880,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/mileage'
+    | '/purchases'
     | '/reconciliation'
     | '/settings'
     | '/transactions'
@@ -671,6 +891,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -682,7 +903,12 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/expenses/new'
+    | '/invoices/new'
+    | '/invoices/recurring'
+    | '/invoices/rot-rut'
     | '/rules/$id'
+    | '/sales-orders/new'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -701,27 +927,43 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/supplier-invoices/$id'
+    | '/supplier-invoices/new'
+    | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles/'
+    | '/assets/'
     | '/bookkeeping/'
     | '/byra/'
     | '/clients/'
     | '/customers/'
     | '/dimensions/'
+    | '/expenses/'
     | '/extensions/'
+    | '/invoices/'
+    | '/orders/'
     | '/parties/'
+    | '/quotes/'
     | '/rules/'
     | '/salary/'
+    | '/sales-orders/'
     | '/settings/'
+    | '/supplier-invoices/'
     | '/suppliers/'
+    | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/invoices/$id/credit'
+    | '/invoices/$id/edit'
     | '/salary/employees/$id'
+    | '/sales-orders/$id/edit'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
+    | '/invoices/$id/'
     | '/salary/employees/'
+    | '/sales-orders/$id/'
     | '/salary/runs/$id/'
     | '/salary/runs/$id/employees/$employeeId'
   fileRoutesByTo: FileRoutesByTo
@@ -732,6 +974,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/mileage'
+    | '/purchases'
     | '/reconciliation'
     | '/transactions'
     | '/account/set-password'
@@ -740,6 +984,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -752,7 +997,12 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/expenses/new'
+    | '/invoices/new'
+    | '/invoices/recurring'
+    | '/invoices/rot-rut'
     | '/rules/$id'
+    | '/sales-orders/new'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -771,27 +1021,43 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/supplier-invoices/$id'
+    | '/supplier-invoices/new'
+    | '/supplier-invoices/payment-files'
     | '/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/articles'
+    | '/assets'
     | '/bookkeeping'
     | '/byra'
     | '/clients'
     | '/customers'
     | '/dimensions'
+    | '/expenses'
     | '/extensions'
+    | '/invoices'
+    | '/orders'
     | '/parties'
+    | '/quotes'
     | '/rules'
     | '/salary'
+    | '/sales-orders'
     | '/settings'
+    | '/supplier-invoices'
     | '/suppliers'
+    | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/invoices/$id/credit'
+    | '/invoices/$id/edit'
     | '/salary/employees/$id'
+    | '/sales-orders/$id/edit'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
+    | '/invoices/$id'
     | '/salary/employees'
+    | '/sales-orders/$id'
     | '/salary/runs/$id'
     | '/salary/runs/$id/employees/$employeeId'
   id:
@@ -803,6 +1069,8 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/_app/accounts'
     | '/_app/chart-of-accounts'
+    | '/_app/mileage'
+    | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
     | '/_app/transactions'
@@ -812,6 +1080,7 @@ export interface FileRouteTypes {
     | '/companies/new'
     | '/companies/new-client'
     | '/invite/$token'
+    | '/invoice-action/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
@@ -824,7 +1093,12 @@ export interface FileRouteTypes {
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
+    | '/_app/expenses/new'
+    | '/_app/invoices/new'
+    | '/_app/invoices/recurring'
+    | '/_app/invoices/rot-rut'
     | '/_app/rules/$id'
+    | '/_app/sales-orders/new'
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
@@ -843,27 +1117,43 @@ export interface FileRouteTypes {
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/supplier-invoices/$id'
+    | '/_app/supplier-invoices/new'
+    | '/_app/supplier-invoices/payment-files'
     | '/_app/suppliers/$id'
     | '/extensions/enable-banking/callback'
     | '/_app/articles/'
+    | '/_app/assets/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
     | '/_app/clients/'
     | '/_app/customers/'
     | '/_app/dimensions/'
+    | '/_app/expenses/'
     | '/_app/extensions/'
+    | '/_app/invoices/'
+    | '/_app/orders/'
     | '/_app/parties/'
+    | '/_app/quotes/'
     | '/_app/rules/'
     | '/_app/salary/'
+    | '/_app/sales-orders/'
     | '/_app/settings/'
+    | '/_app/supplier-invoices/'
     | '/_app/suppliers/'
+    | '/_app/assets/$id/dispose'
     | '/_app/bookkeeping/year-end/arsredovisning'
     | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
+    | '/_app/invoices/$id/credit'
+    | '/_app/invoices/$id/edit'
     | '/_app/salary/employees/$id'
+    | '/_app/sales-orders/$id/edit'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
+    | '/_app/invoices/$id/'
     | '/_app/salary/employees/'
+    | '/_app/sales-orders/$id/'
     | '/_app/salary/runs/$id/'
     | '/_app/salary/runs/$id/employees/$employeeId'
   fileRoutesById: FileRoutesById
@@ -880,6 +1170,7 @@ export interface RootRouteChildren {
   CompaniesNewRoute: typeof CompaniesNewRoute
   CompaniesNewClientRoute: typeof CompaniesNewClientRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  InvoiceActionTokenRoute: typeof InvoiceActionTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
@@ -942,6 +1233,20 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mileage': {
+      id: '/_app/mileage'
+      path: '/mileage'
+      fullPath: '/mileage'
+      preLoaderRoute: typeof AppMileageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchases': {
+      id: '/_app/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof AppPurchasesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reconciliation': {
@@ -1007,6 +1312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invoice-action/$token': {
+      id: '/invoice-action/$token'
+      path: '/invoice-action/$token'
+      fullPath: '/invoice-action/$token'
+      preLoaderRoute: typeof InvoiceActionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mfa/enroll': {
       id: '/mfa/enroll'
       path: '/mfa/enroll'
@@ -1040,6 +1352,13 @@ declare module '@tanstack/react-router' {
       path: '/articles/$id'
       fullPath: '/articles/$id'
       preLoaderRoute: typeof AppArticlesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/assets/': {
+      id: '/_app/assets/'
+      path: '/assets'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AppAssetsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/bookkeeping/': {
@@ -1126,6 +1445,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDimensionsTaggingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/expenses/': {
+      id: '/_app/expenses/'
+      path: '/expenses'
+      fullPath: '/expenses/'
+      preLoaderRoute: typeof AppExpensesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/expenses/new': {
+      id: '/_app/expenses/new'
+      path: '/expenses/new'
+      fullPath: '/expenses/new'
+      preLoaderRoute: typeof AppExpensesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/': {
       id: '/_app/extensions/'
       path: '/extensions'
@@ -1133,11 +1466,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/': {
+      id: '/_app/invoices/'
+      path: '/invoices'
+      fullPath: '/invoices/'
+      preLoaderRoute: typeof AppInvoicesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/new': {
+      id: '/_app/invoices/new'
+      path: '/invoices/new'
+      fullPath: '/invoices/new'
+      preLoaderRoute: typeof AppInvoicesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/recurring': {
+      id: '/_app/invoices/recurring'
+      path: '/invoices/recurring'
+      fullPath: '/invoices/recurring'
+      preLoaderRoute: typeof AppInvoicesRecurringRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/rot-rut': {
+      id: '/_app/invoices/rot-rut'
+      path: '/invoices/rot-rut'
+      fullPath: '/invoices/rot-rut'
+      preLoaderRoute: typeof AppInvoicesRotRutRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/orders/': {
+      id: '/_app/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/parties/': {
       id: '/_app/parties/'
       path: '/parties'
       fullPath: '/parties/'
       preLoaderRoute: typeof AppPartiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/quotes/': {
+      id: '/_app/quotes/'
+      path: '/quotes'
+      fullPath: '/quotes/'
+      preLoaderRoute: typeof AppQuotesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rules/': {
@@ -1159,6 +1534,20 @@ declare module '@tanstack/react-router' {
       path: '/salary'
       fullPath: '/salary/'
       preLoaderRoute: typeof AppSalaryIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/': {
+      id: '/_app/sales-orders/'
+      path: '/sales-orders'
+      fullPath: '/sales-orders/'
+      preLoaderRoute: typeof AppSalesOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/new': {
+      id: '/_app/sales-orders/new'
+      path: '/sales-orders/new'
+      fullPath: '/sales-orders/new'
+      preLoaderRoute: typeof AppSalesOrdersNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/': {
@@ -1294,6 +1683,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/supplier-invoices/': {
+      id: '/_app/supplier-invoices/'
+      path: '/supplier-invoices'
+      fullPath: '/supplier-invoices/'
+      preLoaderRoute: typeof AppSupplierInvoicesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/$id': {
+      id: '/_app/supplier-invoices/$id'
+      path: '/supplier-invoices/$id'
+      fullPath: '/supplier-invoices/$id'
+      preLoaderRoute: typeof AppSupplierInvoicesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/new': {
+      id: '/_app/supplier-invoices/new'
+      path: '/supplier-invoices/new'
+      fullPath: '/supplier-invoices/new'
+      preLoaderRoute: typeof AppSupplierInvoicesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supplier-invoices/payment-files': {
+      id: '/_app/supplier-invoices/payment-files'
+      path: '/supplier-invoices/payment-files'
+      fullPath: '/supplier-invoices/payment-files'
+      preLoaderRoute: typeof AppSupplierInvoicesPaymentFilesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers/': {
       id: '/_app/suppliers/'
       path: '/suppliers'
@@ -1314,6 +1731,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/extensions/enable-banking/callback'
       preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/assets/$id/dispose': {
+      id: '/_app/assets/$id/dispose'
+      path: '/assets/$id/dispose'
+      fullPath: '/assets/$id/dispose'
+      preLoaderRoute: typeof AppAssetsIdDisposeRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/bookkeeping/year-end/': {
       id: '/_app/bookkeeping/year-end/'
@@ -1350,6 +1774,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsSectorExtensionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/$id/': {
+      id: '/_app/invoices/$id/'
+      path: '/invoices/$id'
+      fullPath: '/invoices/$id/'
+      preLoaderRoute: typeof AppInvoicesIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/$id/credit': {
+      id: '/_app/invoices/$id/credit'
+      path: '/invoices/$id/credit'
+      fullPath: '/invoices/$id/credit'
+      preLoaderRoute: typeof AppInvoicesIdCreditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/$id/edit': {
+      id: '/_app/invoices/$id/edit'
+      path: '/invoices/$id/edit'
+      fullPath: '/invoices/$id/edit'
+      preLoaderRoute: typeof AppInvoicesIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/salary/employees/': {
       id: '/_app/salary/employees/'
       path: '/salary/employees'
@@ -1362,6 +1807,20 @@ declare module '@tanstack/react-router' {
       path: '/salary/employees/$id'
       fullPath: '/salary/employees/$id'
       preLoaderRoute: typeof AppSalaryEmployeesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/$id/': {
+      id: '/_app/sales-orders/$id/'
+      path: '/sales-orders/$id'
+      fullPath: '/sales-orders/$id/'
+      preLoaderRoute: typeof AppSalesOrdersIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-orders/$id/edit': {
+      id: '/_app/sales-orders/$id/edit'
+      path: '/sales-orders/$id/edit'
+      fullPath: '/sales-orders/$id/edit'
+      preLoaderRoute: typeof AppSalesOrdersIdEditRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/salary/runs/$id/': {
@@ -1432,6 +1891,8 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppMileageRoute: typeof AppMileageRoute
+  AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -1444,26 +1905,47 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
+  AppExpensesNewRoute: typeof AppExpensesNewRoute
+  AppInvoicesNewRoute: typeof AppInvoicesNewRoute
+  AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
+  AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
+  AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
+  AppSupplierInvoicesIdRoute: typeof AppSupplierInvoicesIdRoute
+  AppSupplierInvoicesNewRoute: typeof AppSupplierInvoicesNewRoute
+  AppSupplierInvoicesPaymentFilesRoute: typeof AppSupplierInvoicesPaymentFilesRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
+  AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
+  AppExpensesIndexRoute: typeof AppExpensesIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppInvoicesIndexRoute: typeof AppInvoicesIndexRoute
+  AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
+  AppQuotesIndexRoute: typeof AppQuotesIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppSalaryIndexRoute: typeof AppSalaryIndexRoute
+  AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
+  AppSupplierInvoicesIndexRoute: typeof AppSupplierInvoicesIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
+  AppAssetsIdDisposeRoute: typeof AppAssetsIdDisposeRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppInvoicesIdCreditRoute: typeof AppInvoicesIdCreditRoute
+  AppInvoicesIdEditRoute: typeof AppInvoicesIdEditRoute
   AppSalaryEmployeesIdRoute: typeof AppSalaryEmployeesIdRoute
+  AppSalesOrdersIdEditRoute: typeof AppSalesOrdersIdEditRoute
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
+  AppInvoicesIdIndexRoute: typeof AppInvoicesIdIndexRoute
   AppSalaryEmployeesIndexRoute: typeof AppSalaryEmployeesIndexRoute
+  AppSalesOrdersIdIndexRoute: typeof AppSalesOrdersIdIndexRoute
   AppSalaryRunsIdIndexRoute: typeof AppSalaryRunsIdIndexRoute
   AppSalaryRunsIdEmployeesEmployeeIdRoute: typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
 }
@@ -1471,6 +1953,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppMileageRoute: AppMileageRoute,
+  AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppTransactionsRoute: AppTransactionsRoute,
@@ -1483,28 +1967,49 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
+  AppExpensesNewRoute: AppExpensesNewRoute,
+  AppInvoicesNewRoute: AppInvoicesNewRoute,
+  AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
+  AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,
   AppRulesIdRoute: AppRulesIdRoute,
+  AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
+  AppSupplierInvoicesIdRoute: AppSupplierInvoicesIdRoute,
+  AppSupplierInvoicesNewRoute: AppSupplierInvoicesNewRoute,
+  AppSupplierInvoicesPaymentFilesRoute: AppSupplierInvoicesPaymentFilesRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
+  AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDimensionsIndexRoute: AppDimensionsIndexRoute,
+  AppExpensesIndexRoute: AppExpensesIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppInvoicesIndexRoute: AppInvoicesIndexRoute,
+  AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppPartiesIndexRoute: AppPartiesIndexRoute,
+  AppQuotesIndexRoute: AppQuotesIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppSalaryIndexRoute: AppSalaryIndexRoute,
+  AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,
+  AppSupplierInvoicesIndexRoute: AppSupplierInvoicesIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
+  AppAssetsIdDisposeRoute: AppAssetsIdDisposeRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,
   AppBookkeepingYearEndPeriodiseringRoute:
     AppBookkeepingYearEndPeriodiseringRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppInvoicesIdCreditRoute: AppInvoicesIdCreditRoute,
+  AppInvoicesIdEditRoute: AppInvoicesIdEditRoute,
   AppSalaryEmployeesIdRoute: AppSalaryEmployeesIdRoute,
+  AppSalesOrdersIdEditRoute: AppSalesOrdersIdEditRoute,
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
+  AppInvoicesIdIndexRoute: AppInvoicesIdIndexRoute,
   AppSalaryEmployeesIndexRoute: AppSalaryEmployeesIndexRoute,
+  AppSalesOrdersIdIndexRoute: AppSalesOrdersIdIndexRoute,
   AppSalaryRunsIdIndexRoute: AppSalaryRunsIdIndexRoute,
   AppSalaryRunsIdEmployeesEmployeeIdRoute:
     AppSalaryRunsIdEmployeesEmployeeIdRoute,
@@ -1524,6 +2029,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesNewRoute: CompaniesNewRoute,
   CompaniesNewClientRoute: CompaniesNewClientRoute,
   InviteTokenRoute: InviteTokenRoute,
+  InvoiceActionTokenRoute: InvoiceActionTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,

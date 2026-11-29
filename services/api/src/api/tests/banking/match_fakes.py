@@ -19,6 +19,7 @@ from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.ore_rounding import ore_settlement_residual
 from api.events.bus import event_bus
 from api.events.types import InvoicePaid, SupplierInvoicePaid, event
+from api.invoices import clear_settled as clear_settled_module
 from api.invoices import service as invoices_service
 from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, js_math_round, round_ore, round_ore_double, to_double
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -408,6 +409,8 @@ def recorder(monkeypatch: pytest.MonkeyPatch) -> Recorder:
 
   monkeypatch.setattr(invoices_service, "log_match_event", log_event)
   monkeypatch.setattr(invoices_service, "clear_settled_invoice_suggestions", clear)
+  # clear_settled_batch_allocation_suggestions (ported by invoicing.api.04) calls the helper inside its own module.
+  monkeypatch.setattr(clear_settled_module, "clear_settled_invoice_suggestions", clear)
   monkeypatch.setattr(event_bus, "emit", emit)
   return r
 

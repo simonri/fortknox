@@ -80,3 +80,37 @@ async def release_email_change_request(session: AsyncSession, user_id: UUID | No
 async def sync_profile_email(session: AsyncSession, user_id: UUID, email: str | None) -> None:
   """profiles.email follows the account's login address (sync_profile_email, Accounted's trigger on auth.users)."""
   raise PortStub("function:sync_profile_email")
+
+
+# --- The mail-search service the receipt hunt reads (src/lib/mail-search/service.ts getMailSearchService(), channels).
+# The TS service was a registered object with a no-op default (isConfigured() false); these are its methods. Stubs
+# (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts and ingest.ts, behind POST /receipt-hunt/run).
+
+
+def mail_search_is_configured() -> bool:
+  """getMailSearchService().isConfigured(): whether a mail-search provider is registered (the channels extension);
+  the default service answers False and the hunt's mail leg is then an empty summary."""
+  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.isConfigured")
+
+
+async def search_mail(company_id: str, query: dict[str, Any]) -> list[dict[str, Any]]:
+  """getMailSearchService().search(companyId, query): search every healthy mailbox connection of the company,
+  read-only. `query` {merchant, amount, currency, date, aliases?, useDateWindow?, requireAttachment?, limit?}; each hit
+  a MailCandidate {connectionId, mailbox, provider, messageId, subject, from, receivedAt, attachmentIds,
+  attachmentNames?, snippet?, bodyText?, bodyIsReceipt}."""
+  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.search")
+
+
+def mail_search_failure_count() -> int:
+  """getMailSearchService().searchFailureCount?.() ?? 0: the connections that refused the most recent search."""
+  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.searchFailureCount")
+
+
+def release_mail_search_cache() -> None:
+  """getMailSearchService().releaseCache?.(): drop the cached messages (they carry their bodies) at the end of a run."""
+  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.releaseCache")
+
+
+async def fetch_mail_attachment(company_id: str, connection_id: str, message_id: str, attachment_id: str) -> dict[str, Any] | None:
+  """getMailSearchService().fetchAttachment(...): one attachment's {filename, mimeType, bytes}, or None."""
+  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.fetchAttachment")

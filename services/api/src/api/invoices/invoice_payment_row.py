@@ -1,0 +1,95 @@
+"""src/lib/invoices/invoice-payment-row.ts (ported early by invoicing.api.01): the single writer of invoice_payments
+rows, the customer AR sub-ledger.
+
+Every settlement path records its payment here. Without the row the payment has no DATE anywhere: the kontantmetod
+bokslut cut-off, the Betalningar view and the voucher -> invoice reference map all read this table. `amount` is the
+amount APPLIED to the invoice (new paid_amount minus the prior one), in INVOICE currency, never the cash received.
+
+Params keep the TS's camelCase keys ({userId, companyId, invoice, paymentDate, newPaidAmount, journalEntryId,
+transactionId?, exchangeRate?, notes?}), as the callers ported against the stub pass them; the result is
+{ok: True, id} or {ok: False, error, code?} with `code` the SQLSTATE ('23505' = unique violation).
+"""
+
+from collections.abc import Mapping
+from typing import Any
+
+import structlog
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.bookkeeping.rows import pg_error_code, pg_error_message
+from api.money import from_double, round_ore, to_double
+
+log = structlog.get_logger("invoice-payment-row")
+
+
+def _applied_payment_amount(invoice: Mapping[str, Any], new_paid_amount: Any) -> Any:
+  paid = invoice.get("paid_amount")
+  return round_ore(to_double(new_paid_amount) - (to_double(paid) if paid is not None else 0.0))
+
+
+async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
+  invoice = params["invoice"]
+  amount = _applied_payment_amount(invoice, params["newPaidAmount"])
+  exchange_rate = params["exchangeRate"] if "exchangeRate" in params else invoice.get("exchange_rate")
+  if isinstance(exchange_rate, float):
+    # The JSON number PostgREST wrote (10.45), not the double's binary expansion.
+    exchange_rate = from_double(exchange_rate)
+  try:
+    async with session.begin_nested():
+      row_id = (
+        await session.execute(
+          text("""
+            INSERT INTO invoice_payments (
+              user_id, company_id, invoice_id, payment_date, amount, currency, exchange_rate, journal_entry_id, transaction_id, notes
+            )
+            VALUES (
+              CAST(:u AS uuid), CAST(:c AS uuid), CAST(:inv AS uuid), CAST(CAST(:d AS text) AS date), :amount, :cur, :rate,
+              CAST(:je AS uuid), CAST(:tx AS uuid), :notes
+            )
+            RETURNING id
+          """),
+          {
+            "u": str(params["userId"]),
+            "c": str(params["companyId"]),
+            "inv": str(invoice["id"]),
+            "d": str(params["paymentDate"]),
+            "amount": amount,
+            "cur": invoice.get("currency") or "SEK",
+            "rate": exchange_rate,
+            "je": str(params["journalEntryId"]) if params.get("journalEntryId") else None,
+            "tx": str(params["transactionId"]) if params.get("transactionId") else None,
+            "notes": params.get("notes"),
+          },
+        )
+      ).scalar_one_or_none()
+  except DBAPIError as e:
+    out: dict[str, Any] = {"ok": False, "error": pg_error_message(e)}
+    code = pg_error_code(e)
+    if code:
+      out["code"] = code
+    return out
+  if row_id is None:
+    return {"ok": False, "error": "no_row_returned"}
+  return {"ok": True, "id": str(row_id)}
+
+
+async def remove_invoice_payment_row(session: AsyncSession, company_id: Any, payment_row_id: str | None) -> bool:
+  """Undo the row on a failed settlement. Best-effort: never raises, but a row that may be stranded is logged at
+  error level. True when the row is gone."""
+  if not payment_row_id:
+    return True
+  ctx = {"companyId": str(company_id), "invoicePaymentId": payment_row_id}
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("DELETE FROM invoice_payments WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"), {"id": payment_row_id, "c": str(company_id)}
+      )
+  except DBAPIError as e:
+    log.error("invoice_payments rollback failed (row may be stranded)", error=pg_error_message(e), **ctx)  # noqa: TRY400
+    return False
+  except Exception as e:
+    log.error("invoice_payments rollback threw (row may be stranded)", error=repr(e), **ctx)  # noqa: TRY400
+    return False
+  return True

@@ -89,6 +89,12 @@ def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
 
 
+def normalize_vat_rate_to_fraction(rate: Any) -> float:
+  """src/lib/vat/vat-rate-unit.ts normalizeVatRateToFraction: a VAT rate as a fraction (25 -> 0.25, 0.25 stays), 0 for
+  anything not finite, negative or above 100 %. Stub (PLAN 4.10), needed by purchasing.api.01 (credit.ts)."""
+  raise PortStub("src/lib/vat/vat-rate-unit.ts:normalizeVatRateToFraction")
+
+
 def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat")
 
@@ -99,6 +105,12 @@ def is_assigned_country_code(code: str | None) -> bool:
 
 def normalize_country_code(raw: str | None) -> str | None:
   raise PortStub("src/lib/vat/country-codes.ts:normalizeCountryCode")
+
+
+def get_country_name(code: str | None, locale: str = "sv") -> str:
+  """The country's name in `locale` ('' for no code; the normalised code, else the raw value, when unknown). Stub
+  (PLAN 4.10), needed by invoicing.api.01 (lib/invoices/pdf-template.tsx)."""
+  raise PortStub("src/lib/vat/country-codes.ts:getCountryName")
 
 
 def default_country_for_party(party_type: str, vat_number: str | None = None) -> str | None:
@@ -187,3 +199,27 @@ def vat_validation_columns(result: dict[str, Any], previous_vat_number: str | No
   """The {vat_number_validated, vat_number_validated_at} columns to write after re-validating a customer's VAT number
   on update, or None to leave them untouched (a VIES outage keeps an earlier check of the same number)."""
   raise PortStub("src/lib/vat/vies-client.ts:vatValidationColumns")
+
+
+def country_permits_reverse_charge(country: str | None) -> bool:
+  """src/lib/vat/country-codes.ts countryPermitsReverseCharge: normalizeCountryCode(country) !== 'SE'. Stub (PLAN 4.10)
+  for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:countryPermitsReverseCharge")
+
+
+def is_eu_goods_destination(code: str) -> bool:
+  """src/lib/vat/country-codes.ts isEuGoodsDestination: the EU VAT area (members and their territories) plus XI.
+  Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:isEuGoodsDestination")
+
+
+def is_eu_trade_vat_prefix(prefix: str | None) -> bool:
+  """src/lib/vat/country-codes.ts isEuTradeVatPrefix: a VAT-number prefix of a member state other than SE (EL, XI
+  included). Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:isEuTradeVatPrefix")
+
+
+def vat_number_country_prefix(vat_number: str | None) -> str | None:
+  """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
+  dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")

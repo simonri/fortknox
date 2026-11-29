@@ -1,7 +1,7 @@
 /**
- * Type-only stub of Accounted's src/lib/supplier-invoices/credit-target.ts (purchasing.api.06): the shape of the
- * credit-target answer the credit-note rail (InboxCreditNotePanel, integrations_core.web.03) renders, copied as the TS
- * wrote it. Purchasing replaces this file with the port of the module.
+ * The web half of Accounted's src/lib/supplier-invoices/credit-target.ts: the shape of the credit-target answer that
+ * the credit-note rail (InboxCreditNotePanel) renders, as the TS wrote it. The resolution itself runs on the API
+ * (services/api/src/api/supplier_invoices/credit_target.py, purchasing.api.02); the browser never imported it.
  */
 
 export interface CreditTargetCandidate {

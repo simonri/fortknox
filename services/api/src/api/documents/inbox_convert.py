@@ -46,7 +46,7 @@ from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.events import bus
 from api.events.types import CoreEvent, SupplierInvoiceConfirmed, SupplierInvoiceRegistered, event
-from api.money import Number, round_ore, to_double
+from api.money import Number, from_double, round_ore, to_double
 from api.supplier_invoices import service as supplier_invoices
 from api.vat import service as vat
 
@@ -100,6 +100,21 @@ def price_line(amount: Number | None, quantity: Number | None, unit_price: Numbe
   else:
     line_total = round_ore(to_double(quantity if quantity is not None else 1) * to_double(unit_price if unit_price is not None else 0))
   return line_total, round_ore(to_double(line_total) * to_double(vat_rate))
+
+
+_FOLDED_FIELDS = ("line_total", "unit_price", "vat_rate", "vat_amount")
+
+
+def _fold_seller_vat_into_cost(priced_items: list[dict[str, Any]]) -> dict[str, Any]:
+  """bookkeeping's foldSellerVatIntoCost computes on the TS's doubles: the priced lines go in as those numbers, and the
+  lines it rewrote come back as Decimals (an untouched line is returned as it was)."""
+  as_doubles = [{**i, **{k: to_double(i[k]) for k in _FOLDED_FIELDS}} for i in priced_items]
+  fold = bookkeeping.fold_seller_vat_into_cost(as_doubles)
+  lines = [
+    original if out is doubles else {**out, **{k: from_double(float(out[k])) for k in _FOLDED_FIELDS}}
+    for original, doubles, out in zip(priced_items, as_doubles, fold["lines"], strict=True)
+  ]
+  return {"lines": lines, "sellerVat": from_double(fold["sellerVat"])}
 
 
 def invoice_totals(items: list[dict[str, Any]]) -> tuple[Decimal, Decimal, Decimal]:
@@ -224,9 +239,7 @@ async def convert_inbox_item_to_supplier_invoice(
   # Icke momsregistrerad: a company with no avdragsrätt owes the seller the VAT as part of the cost, so a line never
   # books 2641 the company can never reclaim.
   seller_vat_fold = (
-    bookkeeping.fold_seller_vat_into_cost(priced_items)
-    if bookkeeping.seller_vat_is_cost((settings or {}).get("vat_registered"), body.reverse_charge is True)
-    else None
+    _fold_seller_vat_into_cost(priced_items) if bookkeeping.seller_vat_is_cost((settings or {}).get("vat_registered"), body.reverse_charge is True) else None
   )
   items: list[dict[str, Any]] = seller_vat_fold["lines"] if seller_vat_fold else priced_items
 
@@ -263,7 +276,7 @@ async def convert_inbox_item_to_supplier_invoice(
       preview["vat_registration"] = {
         "vat_registered": False,
         "seller_vat_added_to_cost": seller_vat_fold["sellerVat"],
-        "note": bookkeeping.seller_vat_as_cost_note(seller_vat_fold["sellerVat"], total),
+        "note": bookkeeping.seller_vat_as_cost_note(to_double(seller_vat_fold["sellerVat"]), to_double(total)),
       }
     preview["would_create_registration_journal_entry"] = bookkeeping.books_invoices_on_issue(settings)
     return ConvertOutcome(ok=True, dry_run=True, preview=preview)

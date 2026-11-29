@@ -198,6 +198,13 @@ class Settings(BaseSettings):
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
+  # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
+  # mail and manages custom inbound domains, and the Svix secret the /inbound webhook is signed with (Accounted's
+  # RESEND_API_KEY and RESEND_INBOUND_WEBHOOK_SECRET). Custom inbound domains stay off unless exactly "true"
+  # (INBOX_CUSTOM_DOMAINS_ENABLED, a product decision of 2026-07-02).
+  RESEND_API_KEY: str = ""
+  RESEND_INBOUND_WEBHOOK_SECRET: str = ""
+  INBOX_CUSTOM_DOMAINS_ENABLED: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a
@@ -275,6 +282,22 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
+  # The rest of the Qvalia Access Point adapter's environment (api.invoices.transports.qvalia.read_qvalia_config_from_env),
+  # Accounted's unprefixed names: base URL (https only), sending account (defaults to the partner number), auth scheme
+  # ('apikey' or the bare key), the webhook shared secret and its header, and the HMAC webhook signing secret.
+  QVALIA_BASE_URL: str = ""
+  QVALIA_ACCOUNT_REG_NO: str = ""
+  QVALIA_AUTH_SCHEME: str = ""
+  QVALIA_WEBHOOK_SECRET: str = ""
+  QVALIA_WEBHOOK_HEADER: str = ""
+  QVALIA_WEBHOOK_SIGNING_SECRET: str = ""
+  # The registered Peppol Access Point adapter the product may send through (Accounted's PEPPOL_TRANSPORT_PROVIDER,
+  # api.invoices.peppol_transport): unset lets only a registered connector transport through.
+  PEPPOL_TRANSPORT_PROVIDER: str = ""
+  # How many companies may publish a receiving identifier through our provider account (Accounted's
+  # PEPPOL_RECEIVING_MAX_REGISTRATIONS, read at call time by api.invoices.peppol_registration): unset or not a
+  # non-negative integer means no cap (self-hosted with an own provider account).
+  PEPPOL_RECEIVING_MAX_REGISTRATIONS: str = ""
 
   # Documents crons (api.documents.jobs), read at call time as Accounted read process.env: the integrity verify
   # batch (DOCUMENT_VERIFY_BATCH_SIZE, default 200 when unset or not a number) and the vision pages per company and
@@ -284,6 +307,16 @@ class Settings(BaseSettings):
   # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
+
+  # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
+  # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
+  # (RECEIPT_HUNT_MODEL_ID; unset falls back to AI_MODEL, then claude-sonnet-5, where Accounted fell back to
+  # BEDROCK_MODEL_ID) and the per-run caps on receipts fetched and mails read (RECEIPT_HUNT_MAX_RECEIPTS, default 25;
+  # RECEIPT_HUNT_MAX_MAILS, default 40; a value that is not a positive number keeps the default).
+  RECEIPT_HUNT_COMPANY_IDS: str = ""
+  RECEIPT_HUNT_MODEL_ID: str = ""
+  RECEIPT_HUNT_MAX_RECEIPTS: str = ""
+  RECEIPT_HUNT_MAX_MAILS: str = ""
 
   # SCB:s företagsregister (api.parties.scb.config), Accounted's SCB_API_CERT_PFX_BASE64 / SCB_API_CERT_PASSWORD /
   # SCB_API_BASE_URL: the client certificate SCB issues, base64, and its password; empty means not configured.

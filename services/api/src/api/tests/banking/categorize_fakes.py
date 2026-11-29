@@ -19,6 +19,7 @@ from api.events.bus import event_bus
 from api.invoices import service as invoices_service
 from api.models.user import User
 from api.money import round_ore_double
+from api.payment_files import service as payment_files_service
 from api.public_v1 import service as public_v1
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.conftest import insert_entry, insert_period
@@ -144,6 +145,8 @@ def install_invoicing_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, invoices_service, "magnitudes_within_tolerance", _magnitudes_within_tolerance)
   fake_if_stubbed(monkeypatch, invoices_service, "invoice_amount_sek", _invoice_amount_sek)
   fake_if_stubbed(monkeypatch, invoices_service, "escape_like_pattern", escape_like_pattern)
+  # Purchasing's luhn.ts generateOcrReference, which the ported ocr-keys.ts reaches (invoicing.api.01).
+  fake_if_stubbed(monkeypatch, payment_files_service, "generate_ocr_reference", generate_ocr_reference)
 
 
 @dataclass

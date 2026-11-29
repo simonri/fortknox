@@ -1,0 +1,375 @@
+"""Ports of the invoice inbox's lib tests that read and write rows (purchasing.api.03): sweep.test.ts (7 cases),
+inbox-provisioning.test.ts (7), mirror-extraction.test.ts (4) and duplicate-kind-hint.test.ts (9).
+
+The TS fed a queued Supabase mock and asserted the payloads and filters it saw. Here the rows are real and each case
+asserts what they hold afterwards. A queued `{ error }` is the database refusing (a BEFORE trigger, a failed cast or a
+renamed column for a SELECT); the race cases ("a worker finished between the scan and the flip", "a concurrent
+booking wins") change the row between the read and the guarded write. What the TS mocked outright stays faked:
+route-from-arkiv in the sweep's requeue-failure case, and the processing-history append of the duplicate branch,
+whose payload is the assertion.
+"""
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from api.audit.processing_history import AppendEventInput
+from api.models.user import User
+from api.supplier_invoices import route_from_arkiv, upload_and_extract
+from api.supplier_invoices.extract_invoice_fields import empty_result
+from api.supplier_invoices.inbox_provisioning import compose_inbox_address, get_active_inbox, rotate_company_inbox
+from api.supplier_invoices.inbox_sweep import PROCESSING_STUCK_MS, run_inbox_sweep
+from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
+from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, refuse, replica
+from api.tests.fixtures.pg import as_user
+from api.tests.purchasing.conftest import set_role
+from api.tests.tenancy.conftest import make_company
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+STALE = timedelta(milliseconds=PROCESSING_STUCK_MS + 60_000)
+
+
+async def row_of(session: AsyncSession, table: str, row_id: Any) -> dict[str, Any]:
+  return dict((await session.execute(text(f"SELECT * FROM {table} WHERE id = CAST(:id AS uuid)"), {"id": str(row_id)})).mappings().one())
+
+
+async def processing(session: AsyncSession, company: UUID, user: User, *, age: timedelta = STALE, **columns: Any) -> UUID:
+  return await insert_inbox_item(session, company, user.id, status="processing", created_at=datetime.now(UTC) - age, **columns)
+
+
+async def agreement_item(session: AsyncSession, company: UUID, user: User) -> UUID:
+  """A queue row whose document Arkiv typed as an agreement: the catch-up routes it."""
+  document = await insert_document(session, company, user.id)
+  await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement.loan', admission_state = 'admitted' WHERE id = :id"), {"id": document})
+  return await insert_inbox_item(session, company, user.id, document_id=document)
+
+
+# ── sweep.test.ts ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestRunInboxSweep:
+  @pytest.fixture(autouse=True)
+  def _no_section(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ARKIV_COMPANY_IDS", raising=False)
+
+  async def test_flips_stale_processing_rows_to_received_with_the_empty_skeleton(self, session: AsyncSession, company: UUID, user: User) -> None:
+    stale = [await processing(session, company, user), await processing(session, company, user)]
+    # The stale scan targets processing rows older than the threshold.
+    fresh = await processing(session, company, user, age=timedelta(milliseconds=PROCESSING_STUCK_MS - 60_000))
+    assert await run_inbox_sweep(session) == {"flipped": 2, "routed": 0, "requeued": 0}
+    for item in stale:
+      row = await row_of(session, "invoice_inbox_items", item)
+      assert (row["status"], row["extracted_data"], row["extraction_skipped"]) == ("received", empty_result(), False)
+    assert (await row_of(session, "invoice_inbox_items", fresh))["status"] == "processing"
+
+  async def test_counts_only_the_rows_the_guarded_update_actually_claimed(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # A worker finished i2 between the scan and the flip: it carries its reading, so the guard leaves it, and its
+    # result wins.
+    await processing(session, company, user)
+    finished = await processing(session, company, user, extracted_data=json.dumps({"documentKind": "receipt"}))
+    assert await run_inbox_sweep(session) == {"flipped": 1, "routed": 0, "requeued": 0}
+    row = await row_of(session, "invoice_inbox_items", finished)
+    assert (row["status"], row["extracted_data"]) == ("processing", {"documentKind": "receipt"})
+
+  async def test_does_nothing_when_no_processing_row_is_stale(self, session: AsyncSession, company: UUID, user: User) -> None:
+    fresh = await processing(session, company, user, age=timedelta(0))
+    assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 0, "requeued": 0}
+    assert (await row_of(session, "invoice_inbox_items", fresh))["status"] == "processing"
+
+  async def test_never_throws_a_failed_select_reports_zero_flips(self, session: AsyncSession, company: UUID, user: User) -> None:
+    stale = await processing(session, company, user)
+    # A SELECT cannot be refused by a trigger: a column the scan names that the table lost is the real failure.
+    await session.execute(text("ALTER TABLE invoice_inbox_items RENAME COLUMN created_at TO created_at_gone"))
+    try:
+      assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 0, "requeued": 0}
+    finally:
+      await session.execute(text("ALTER TABLE invoice_inbox_items RENAME COLUMN created_at_gone TO created_at"))
+    assert (await row_of(session, "invoice_inbox_items", stale))["status"] == "processing"
+
+  async def test_never_throws_a_failed_update_reports_zero_flips(self, session: AsyncSession, company: UUID, user: User) -> None:
+    stale = await processing(session, company, user)
+    async with refuse(session, "invoice_inbox_items", "UPDATE"):
+      assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 0, "requeued": 0}
+    assert (await row_of(session, "invoice_inbox_items", stale))["status"] == "processing"
+
+  async def test_brings_routed_rows_back_to_underlag_and_routes_stale_ones_on_every_pass(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    hidden = await make_company(session, user, name="Dold AB", active=False)
+    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+    routed = [await insert_inbox_item(session, hidden, user.id, routed_to_arkiv_at=datetime.now(UTC), routed_doc_type="agreement") for _ in range(3)]
+    stale = await agreement_item(session, company, user)
+    assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 1, "requeued": 3}
+    for item in routed:
+      assert (await row_of(session, "invoice_inbox_items", item))["routed_to_arkiv_at"] is None
+    assert (await row_of(session, "invoice_inbox_items", stale))["routed_doc_type"] == "agreement.loan"
+
+  async def test_never_throws_a_failed_requeue_still_lets_the_routing_run(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+
+    async def boom(_: AsyncSession) -> int:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(route_from_arkiv, "requeue_hidden_routed_items", boom)
+    for _ in range(2):
+      await agreement_item(session, company, user)
+    assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 2, "requeued": 0}
+
+
+# ── inbox-provisioning.test.ts ────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestComposeInboxAddress:
+  async def test_joins_local_part_and_domain_with_at(self) -> None:
+    assert compose_inbox_address("acme-ab-x7f2", "arcim.io") == "acme-ab-x7f2@arcim.io"
+
+
+class TestGetActiveInbox:
+  async def test_returns_the_active_inbox_row(self, session: AsyncSession, company: UUID) -> None:
+    # The kept auto_provision_company_inbox trigger gave the company its first address.
+    row = await get_active_inbox(session, company)
+    assert row is not None
+    assert (row["company_id"], row["status"]) == (str(company), "active")
+    stored = (await session.execute(text("SELECT local_part FROM company_inboxes WHERE company_id = :c AND status = 'active'"), {"c": company})).scalar_one()
+    assert row["local_part"] == stored
+
+  async def test_returns_null_when_no_active_inbox_exists(self, session: AsyncSession, company: UUID) -> None:
+    await session.execute(text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = :c"), {"c": company})
+    assert await get_active_inbox(session, company) is None
+
+  async def test_throws_on_database_error(self, session: AsyncSession) -> None:
+    with pytest.raises(RuntimeError, match="Failed to load inbox"):
+      await get_active_inbox(session, "company-1")
+
+
+class TestRotateCompanyInbox:
+  async def test_delegates_to_the_rotate_company_inbox_rpc_and_returns_the_new_row(self, session: AsyncSession, company: UUID, user: User) -> None:
+    before = await get_active_inbox(session, company)
+    assert before is not None
+    async with as_user(session, user.id, company):
+      result = await rotate_company_inbox(session, company)
+    assert result["status"] == "active"
+    assert result["local_part"] != before["local_part"]
+    assert (await get_active_inbox(session, company) or {})["id"] == result["id"]
+
+  async def test_returns_the_one_new_row_on_every_rotation(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # The TS accepted the RPC's SETOF shape (the row wrapped in an array); the port's RPC returns the row itself.
+    async with as_user(session, user.id, company):
+      first = await rotate_company_inbox(session, company)
+      second = await rotate_company_inbox(session, company)
+    assert isinstance(second, dict)
+    assert second["local_part"] != first["local_part"]
+    statuses = dict((await session.execute(text("SELECT local_part, status FROM company_inboxes WHERE company_id = :c"), {"c": company})).all())
+    assert (statuses[first["local_part"]], statuses[second["local_part"]]) == ("deprecated", "active")
+
+  async def test_surfaces_rpc_errors(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await set_role(session, company, user.id, "member")
+    async with as_user(session, user.id, company):
+      with pytest.raises(RuntimeError, match="Not authorized"):
+        await rotate_company_inbox(session, company)
+
+
+# ── mirror-extraction.test.ts ─────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestMirrorExtractionToDocument:
+  async def test_writes_a_successful_extraction_with_the_model_that_answered(self, session: AsyncSession, company: UUID, user: User) -> None:
+    document = await insert_document(session, company, user.id)
+    await mirror_extraction_to_document(
+      session, str(document), {"data": {"supplier": {"name": "x"}}, "rawText": '{"supplier":{"name":"x"}}', "model": "google/gemma-4-31B-it"}
+    )
+    row = await row_of(session, "document_attachments", document)
+    assert row["extracted_data"] == {"supplier": {"name": "x"}}
+    assert row["extraction_model"] == "google/gemma-4-31B-it"
+    assert row["extracted_at"] is not None
+
+  async def test_writes_skipped_reason_with_no_data_for_inbox_and_ai_skip_reasons_alike(self, session: AsyncSession, company: UUID, user: User) -> None:
+    document = await insert_document(session, company, user.id)
+    for reason in ("no_ai_entitlement", "ai_no_vision"):
+      await mirror_extraction_to_document(session, str(document), {"data": {}, "rawText": None, "skipped": reason})
+      row = await row_of(session, "document_attachments", document)
+      assert (row["extracted_data"], row["extraction_model"]) == (None, f"skipped:{reason}")
+
+  async def test_writes_failed_no_raw_text_when_the_call_yielded_nothing_parseable(self, session: AsyncSession, company: UUID, user: User) -> None:
+    document = await insert_document(session, company, user.id)
+    await mirror_extraction_to_document(session, str(document), {"data": {}, "rawText": None})
+    row = await row_of(session, "document_attachments", document)
+    assert (row["extracted_data"], row["extraction_model"]) == (None, "failed:no_raw_text")
+
+  async def test_never_throws_a_failed_update_is_logged_and_swallowed(self, session: AsyncSession, company: UUID, user: User) -> None:
+    document = await insert_document(session, company, user.id)
+    async with refuse(session, "document_attachments", "UPDATE", message="rls says no"):
+      assert await mirror_extraction_to_document(session, str(document), {"data": {}, "rawText": None}) is None
+    assert (await row_of(session, "document_attachments", document))["extraction_model"] is None
+
+
+# ── duplicate-kind-hint.test.ts ───────────────────────────────────────────────────────────────────────────────────
+
+FILE = {"name": "faktura.pdf", "buffer": bytes(8), "type": "application/pdf"}
+
+
+@pytest.fixture
+def history(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+  """The processing-history append, mocked as the TS mocked it: the payloads it was handed."""
+  payloads: list[dict[str, Any]] = []
+
+  async def append(_session: AsyncSession, event: AppendEventInput) -> None:
+    payloads.append(dict(event.payload))
+
+  monkeypatch.setattr(upload_and_extract, "append_processing_history_with_session", append)
+  return payloads
+
+
+async def adopted(session: AsyncSession, company: UUID, user: User, **columns: Any) -> tuple[str, UUID]:
+  """The open item of an already-archived document, read as a receipt; `columns` override."""
+  document = await insert_document(session, company, user.id)
+  values: dict[str, Any] = {"extracted_data": json.dumps({"documentKind": "receipt"}), "kind_hint": None, **columns}
+  async with replica(session):
+    item = await insert_inbox_item(session, company, user.id, document_id=document, **values)
+  return str(document), item
+
+
+async def deliver_again(
+  session: AsyncSession, company: UUID, user: User, document: str, source: str = "email", email_meta: dict[str, Any] | None = None
+) -> Any:
+  return await upload_and_extract.process_archived_document(
+    session, user.id, company, {"id": document, "mime_type": "application/pdf", "deduplicated": True}, FILE, source, email_meta
+  )  # type: ignore[arg-type]
+
+
+async def hint_of(session: AsyncSession, item: UUID) -> Any:
+  return (await row_of(session, "invoice_inbox_items", item))["kind_hint"]
+
+
+class TestDuplicateDeliveryKeepsTheSenderKindHint:
+  async def test_adopts_an_incoming_supplier_invoice_hint_on_an_unhinted_open_item(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    document, item = await adopted(session, company, user)
+    result = await deliver_again(session, company, user, document, email_meta={"from": "sender@example.com", "kindHint": "supplier_invoice"})
+    assert (result["duplicate"], result["inbox_item_id"]) == (True, str(item))
+    assert await hint_of(session, item) == "supplier_invoice"
+    keys = ("reason", "kind_hint_incoming", "kind_hint_before", "kind_hint_after", "kind_hint_skipped")
+    assert {k: history[0][k] for k in keys} == {
+      "reason": "duplicate_content",
+      "kind_hint_incoming": "supplier_invoice",
+      "kind_hint_before": None,
+      "kind_hint_after": "supplier_invoice",
+      "kind_hint_skipped": None,
+    }
+
+  async def test_guards_the_update_on_the_item_itself_not_just_the_document(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    # The TS pinned the guard's filters. Here: the write names the adopted (first) item by id, and a second item of the
+    # same document keeps its hint.
+    document, first = await adopted(session, company, user)
+    await session.execute(text("UPDATE invoice_inbox_items SET created_at = now() - interval '1 hour' WHERE id = :id"), {"id": first})
+    async with replica(session):
+      second = await insert_inbox_item(session, company, user.id, document_id=UUID(document), kind_hint=None)
+    await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert (await hint_of(session, first), await hint_of(session, second)) == ("supplier_invoice", None)
+
+  async def test_does_not_re_badge_when_a_concurrent_booking_wins_the_race(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    document, item = await adopted(session, company, user, kind_hint="receipt")
+    fetch = upload_and_extract.repository.fetch
+
+    async def booked_meanwhile(s: AsyncSession, sql: str, params: dict[str, Any] | None = None) -> Any:
+      # The lookup saw an open item; by the time the UPDATE runs another request has booked it.
+      if sql.lstrip().startswith("UPDATE invoice_inbox_items SET kind_hint"):
+        async with replica(s):
+          await s.execute(text("UPDATE invoice_inbox_items SET created_supplier_invoice_id = :si WHERE id = :id"), {"si": uuid4(), "id": item})
+      return await fetch(s, sql, params)
+
+    monkeypatch.setattr(upload_and_extract.repository, "fetch", booked_meanwhile)
+    await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert await hint_of(session, item) == "receipt"
+    assert {k: history[0][k] for k in ("kind_hint_incoming", "kind_hint_before", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_incoming": "supplier_invoice",
+      "kind_hint_before": "receipt",
+      "kind_hint_after": "receipt",
+      "kind_hint_skipped": "consumed",
+    }
+
+  async def test_lets_the_newer_tag_win_over_an_older_one_ver_first_then_lev(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    document, item = await adopted(session, company, user, kind_hint="receipt")
+    await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert await hint_of(session, item) == "supplier_invoice"
+    assert {k: history[0][k] for k in ("kind_hint_before", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_before": "receipt",
+      "kind_hint_after": "supplier_invoice",
+      "kind_hint_skipped": None,
+    }
+
+  async def test_leaves_a_consumed_item_alone_history_records_the_hint_that_was_not_applied(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    document, item = await adopted(session, company, user, kind_hint="receipt", created_supplier_invoice_id=uuid4())
+    await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert await hint_of(session, item) == "receipt"
+    assert {k: history[0][k] for k in ("kind_hint_incoming", "kind_hint_before", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_incoming": "supplier_invoice",
+      "kind_hint_before": "receipt",
+      "kind_hint_after": "receipt",
+      "kind_hint_skipped": "consumed",
+    }
+
+  async def test_leaves_an_item_alone_once_it_is_booked_directly_or_matched_to_a_transaction(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    for consumed in ({"created_journal_entry_id": uuid4()}, {"matched_transaction_id": await insert_transaction(session, company, user.id)}):
+      history.clear()
+      document, item = await adopted(session, company, user, **consumed)
+      await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+      assert await hint_of(session, item) is None
+      assert (history[0]["kind_hint_after"], history[0]["kind_hint_skipped"]) == (None, "consumed")
+
+  async def test_does_not_write_when_the_hint_is_unchanged(self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]) -> None:
+    document, item = await adopted(session, company, user, kind_hint="supplier_invoice")
+    async with refuse(session, "invoice_inbox_items", "UPDATE"):
+      # Any write would be refused and reported as write_failed.
+      await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert await hint_of(session, item) == "supplier_invoice"
+    assert {k: history[0][k] for k in ("kind_hint_before", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_before": "supplier_invoice",
+      "kind_hint_after": "supplier_invoice",
+      "kind_hint_skipped": None,
+    }
+
+  async def test_does_not_clear_an_existing_hint_when_the_duplicate_carries_none(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    document, item = await adopted(session, company, user, kind_hint="receipt")
+    await deliver_again(session, company, user, document, source="upload")
+    assert await hint_of(session, item) == "receipt"
+    assert {k: history[0][k] for k in ("kind_hint_incoming", "kind_hint_before", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_incoming": None,
+      "kind_hint_before": "receipt",
+      "kind_hint_after": "receipt",
+      "kind_hint_skipped": None,
+    }
+
+  async def test_reports_the_unchanged_hint_when_the_update_fails(
+    self, session: AsyncSession, company: UUID, user: User, history: list[dict[str, Any]]
+  ) -> None:
+    document, item = await adopted(session, company, user)
+    async with refuse(session, "invoice_inbox_items", "UPDATE"):
+      result = await deliver_again(session, company, user, document, email_meta={"kindHint": "supplier_invoice"})
+    assert result["duplicate"] is True
+    assert await hint_of(session, item) is None
+    assert {k: history[0][k] for k in ("kind_hint_incoming", "kind_hint_after", "kind_hint_skipped")} == {
+      "kind_hint_incoming": "supplier_invoice",
+      "kind_hint_after": None,
+      "kind_hint_skipped": "write_failed",
+    }

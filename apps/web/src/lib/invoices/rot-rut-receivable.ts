@@ -1,11 +1,13 @@
-import { PortStub } from "@/lib/port-stub";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
- * Stub of Accounted's src/lib/invoices/rot-rut-receivable.ts (invoicing.api.11): getPayoutOreRounding, which
- * RotRutPayoutMatchDialog (banking.web.05, ported early by banking.web.02) calls to preview the öresavrundning a
- * payout that settles a begäran in full books. It read the begäran's 1513 receivable through supabase-js; the
- * owner ports the read to the API and replaces this. Until then it throws, and the dialog's preview catch shows no
- * rounding line (the settle route recomputes it at booking, as before). The signature drops the SupabaseClient.
+ * Web side of Accounted's src/lib/invoices/rot-rut-receivable.ts getPayoutOreRounding (invoicing.api.11), which
+ * RotRutPayoutMatchDialog calls to preview the öresavrundning a payout that settles a begäran in full books. It read
+ * the begäran's 1513 receivable through supabase-js; the read now runs in the API (GET
+ * /rot-rut/payout-requests/{id}/ore-rounding, over api.invoices.rot_rut_receivable.get_payout_ore_rounding), which
+ * reads the begäran's requested_total from the active company. A failed read rejects, as a failed supabase-js read
+ * threw in getRequestReceivable; the dialog's preview catch then shows no rounding line. The signature drops the
+ * SupabaseClient.
  */
 export interface PayoutOreRounding {
   rounding: number;
@@ -14,10 +16,20 @@ export interface PayoutOreRounding {
 
 export async function getPayoutOreRounding(
   _companyId: string,
-  _request: { id: string; requested_total: number | string },
-  _paidAmount: number,
+  request: { id: string; requested_total: number | string },
+  paidAmount: number,
 ): Promise<PayoutOreRounding> {
-  throw new PortStub(
-    "src/lib/invoices/rot-rut-receivable.ts:getPayoutOreRounding",
+  const params = new URLSearchParams({ paid_amount: String(paidAmount) });
+  const res = await apiFetch(
+    `/rot-rut/payout-requests/${encodeURIComponent(request.id)}/ore-rounding?${params.toString()}`,
   );
+  const body = (await res.json().catch(() => null)) as {
+    data?: PayoutOreRounding;
+  } | null;
+  if (!res.ok || !body?.data) {
+    throw new Error(
+      `Failed to read the begäran's receivable: HTTP ${res.status}`,
+    );
+  }
+  return body.data;
 }

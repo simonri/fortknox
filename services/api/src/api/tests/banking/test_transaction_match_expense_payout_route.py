@@ -113,8 +113,31 @@ def ts_match_expense_payout(seams: Seams) -> Any:
 
 @pytest.fixture
 def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
+  """The TS test's mocks on the seams of purchasing's matchExpensePayout (ported by purchasing.api.01: the route runs
+  the real api.expenses.claim_actions.match_expense_payout): createPayoutBatch, resolveSettlementAccount and
+  hasLiveJournalEntryLink. While the owner was a stub its whole TS behavior was installed instead
+  (ts_match_expense_payout, kept for fake_if_stubbed)."""
   s = Seams()
   fake_if_stubbed(monkeypatch, expenses, "match_expense_payout", ts_match_expense_payout(s))
+  from api.expenses import claim_actions, claims_service
+
+  async def create_payout_batch(_session: Any, company_id: Any, user_id: Any, input_: dict[str, Any]) -> Any:
+    s.batch_calls.append((str(company_id), str(user_id), input_))
+    answer = s.batch_answer
+    if not answer["ok"]:
+      return claims_service.Failure(answer["code"])
+    return {k: v for k, v in answer.items() if k != "ok"}
+
+  async def resolve_settlement_account(_session: Any, company_id: Any, cash_account_id: Any, _log: Any) -> str:
+    s.resolve_calls.append((str(company_id), str(cash_account_id)))
+    return s.settlement_account
+
+  async def has_live_journal_entry_link(_session: Any, _company_id: Any, journal_entry_id: Any) -> bool:
+    return bool(journal_entry_id) and s.live_link
+
+  monkeypatch.setattr(claims_service, "create_payout_batch", create_payout_batch)
+  monkeypatch.setattr(claim_actions, "resolve_settlement_account", resolve_settlement_account)
+  monkeypatch.setattr(claim_actions, "has_live_journal_entry_link", has_live_journal_entry_link)
   return s
 
 
