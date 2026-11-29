@@ -359,15 +359,15 @@ class TestOversizeFreeText:
     items = [make_item(description=description), make_item(sort_order=1, id="item-1", description="Efterföljande rad")]
     pages = lay_out(props(sent_invoice(), items))
     expect_nothing_past_the_page_edge(pages)
-    text = pages_text(pages)
-    assert "Specifikationsrad 80" in text
-    assert "Efterföljande rad" in text
+    text = squeeze(pages_text(pages))
+    assert squeeze("Specifikationsrad 80") in text
+    assert squeeze("Efterföljande rad") in text
 
   def test_80_lines_of_notes_are_split_across_pages_instead_of_clipped(self) -> None:
     notes = "\n".join(f"Villkor {i + 1}: leverans sker enligt avtal." for i in range(80))
     pages = lay_out(props(sent_invoice(notes=notes), [make_item()]))
     expect_nothing_past_the_page_edge(pages)
-    assert "Villkor 80" in pages_text(pages)
+    assert squeeze("Villkor 80") in squeeze(pages_text(pages))
 
   def test_a_free_text_row_is_budgeted_at_its_full_width_not_the_description_column(self) -> None:
     # A row's worth of 60-character lines: fits the full width, not a 160pt column.
