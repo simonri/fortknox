@@ -2692,9 +2692,9 @@ tests/pg/rls-role-gate.pg.test.ts,pg_test,platform,6,113,done,"services/api/src/
 tests/pg/rot-rut-apply-beslut-rpc.pg.test.ts,pg_test,invoicing,5,223,done,cases 5/5 (services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestApplyRotRutBeslut; the port gained the plpgsql's non-array guard and the SECURITY INVOKER membership filter)
 tests/pg/rot-rut-avdrag.pg.test.ts,pg_test,invoicing,7,180,done,cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRotRutAvdragSchema)
 tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,invoicing,10,296,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestLinkRotRutPayoutVoucher and the parallel case on a scratch database; the port gained the SECURITY INVOKER membership check)
-tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,todo,
-tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,todo,
-tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,7,255,todo,
+tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,invoicing,10,248,done,"cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4))"
+tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,invoicing,2,59,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database)
+tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,invoicing,7,255,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line))"
 tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,salary,7,249,todo,
 tests/pg/salary-payment-files.pg.test.ts,pg_test,salary,9,247,todo,
 tests/pg/salary-payslip-links.pg.test.ts,pg_test,salary,5,108,todo,
@@ -2702,7 +2702,7 @@ tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,salary,5,81,todo,
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,salary,10,296,todo,
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,todo,
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,todo,
-tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,todo,
+tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,done,"cases 19/20 (services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01))"
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1305,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,284,todo,
@@ -2727,7 +2727,7 @@ tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,todo,
-tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,todo,
+tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,done,cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)
 tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,todo,
 tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,todo,
 tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,13,342,todo,

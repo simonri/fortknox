@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.db import current_db_context
 from api.customers.protect_personal_number import mask_embedded_customer
 from api.money import to_double
 from api.sales_orders.progress import delivery_progress, invoicing_progress, with_invoiced_quantities
@@ -17,7 +18,12 @@ from api.sales_orders.result import ServiceResult, fail, fail_db
 
 
 async def sales_order_invoiced_quantities(session: AsyncSession, order_ids: Sequence[str]) -> list[dict[str, Any]]:
-  """Invoiced quantity per order line: invoice lines of live invoices (not cancelled, not credited, not a credit note)."""
+  """Invoiced quantity per order line: invoice lines of live invoices (not cancelled, not credited, not a credit note).
+
+  The SQL function was SECURITY INVOKER, so RLS (`company_id IN (SELECT user_company_ids())`) hid another company's
+  lines from a signed-in caller; a session with an acting user keeps that filter, a trusted one reads every line."""
+  ctx = current_db_context(session)
+  user_id = str(ctx.user_id) if ctx is not None and ctx.user_id is not None else None
   rows = await session.execute(
     text("""
       SELECT soi.sales_order_id, soi.id AS sales_order_item_id,
@@ -28,9 +34,10 @@ async def sales_order_invoiced_quantities(session: AsyncSession, order_ids: Sequ
         LEFT JOIN public.invoice_items ii ON ii.sales_order_item_id = soi.id
         LEFT JOIN public.invoices i ON i.id = ii.invoice_id
        WHERE soi.sales_order_id = ANY (CAST(:ids AS uuid[]))
+         AND (CAST(:u AS uuid) IS NULL OR soi.company_id IN (SELECT public.user_company_ids()))
        GROUP BY soi.sales_order_id, soi.id
     """),
-    {"ids": [str(i) for i in order_ids]},
+    {"ids": [str(i) for i in order_ids], "u": user_id},
   )
   return [dict(r) for r in rows.mappings()]
 

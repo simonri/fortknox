@@ -6349,9 +6349,9 @@ tests/pg/rls-role-gate.pg.test.ts,pg_test,api,113,platform,platform.tests.02,don
 tests/pg/rot-rut-apply-beslut-rpc.pg.test.ts,pg_test,api,223,invoicing,invoicing.tests.01,done,services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestApplyRotRutBeslut; the port gained the plpgsql's non-array guard and the SECURITY INVOKER membership filter
 tests/pg/rot-rut-avdrag.pg.test.ts,pg_test,api,180,invoicing,invoicing.tests.01,done,services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRotRutAvdragSchema
 tests/pg/rot-rut-link-payout-voucher.pg.test.ts,pg_test,api,296,invoicing,invoicing.tests.01,done,services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestLinkRotRutPayoutVoucher and the parallel case on a scratch database; the port gained the SECURITY INVOKER membership check
-tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,api,248,invoicing,invoicing.tests.02,todo,
-tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,api,59,invoicing,invoicing.tests.02,todo,
-tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,api,255,invoicing,invoicing.tests.02,todo,
+tests/pg/rot-rut-payout-requests.pg.test.ts,pg_test,api,248,invoicing,invoicing.tests.02,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4)"
+tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,pg_test,api,59,invoicing,invoicing.tests.02,done,services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database
+tests/pg/rot-rut-reclaim.pg.test.ts,pg_test,api,255,invoicing,invoicing.tests.02,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line)"
 tests/pg/salary-benefit-source-fk.pg.test.ts,pg_test,api,249,salary,salary.tests.01,todo,
 tests/pg/salary-payment-files.pg.test.ts,pg_test,api,247,salary,salary.tests.01,todo,
 tests/pg/salary-payslip-links.pg.test.ts,pg_test,api,108,salary,salary.tests.01,todo,
@@ -6359,7 +6359,7 @@ tests/pg/salary-run-booked-marks-employer.pg.test.ts,pg_test,api,81,salary,salar
 tests/pg/salary-run-booking-claim.pg.test.ts,pg_test,api,296,salary,salary.tests.01,todo,
 tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,api,244,salary,salary.tests.01,todo,
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,api,75,salary,salary.tests.01,todo,
-tests/pg/sales-orders.pg.test.ts,pg_test,api,510,invoicing,invoicing.tests.02,todo,
+tests/pg/sales-orders.pg.test.ts,pg_test,api,510,invoicing,invoicing.tests.02,done,"services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01)"
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,api,1305,onboarding,onboarding.tests.01,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,api,16,onboarding,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-seed-attempts.sql,doc,knowledge,71,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py (the scenario of tests/pg/sandbox-seed-attempts.pg.test.ts)
@@ -6394,7 +6394,7 @@ tests/pg/sql/provider-migration-credit-note-counts.sql,doc,knowledge,125,platfor
 tests/pg/sql/provider-migration-jobs.sql,doc,knowledge,228,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/provider-migration-jobs.pg.test.ts (import_export, import_export.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
 tests/pg/stripe-integration.pg.test.ts,pg_test,api,246,webshops,webshops.tests.01,todo,
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,api,146,purchasing,purchasing.tests.01,todo,
-tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,api,99,invoicing,invoicing.tests.02,todo,
+tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,api,99,invoicing,invoicing.tests.02,done,services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py
 tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,api,197,purchasing,purchasing.tests.01,todo,
 tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,api,378,purchasing,purchasing.tests.01,todo,
 tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,api,342,purchasing,purchasing.tests.01,todo,

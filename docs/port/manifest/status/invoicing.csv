@@ -108,7 +108,7 @@ files,src/lib/sales-orders/respond.ts,done,services/api/src/api/sales_orders/res
 files,src/lib/sales-orders/ensure-order-number.ts,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
 files,src/lib/invoices/line-amounts.ts,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/line-amounts.ts (invoicing.api.05; editor/rows.ts imports hasLineDiscount)
 db_objects,function:generate_sales_order_number,done,services/api/src/api/sales_orders/numbering.py generate_sales_order_number
-db_objects,function:sales_order_invoiced_quantities,done,services/api/src/api/sales_orders/load.py sales_order_invoiced_quantities
+db_objects,function:sales_order_invoiced_quantities,done,services/api/src/api/sales_orders/load.py sales_order_invoiced_quantities; invoicing.tests.02 added the SECURITY INVOKER membership filter (user_company_ids()) for a signed-in caller
 stubs,api.invoices.service.compute_line_net,done,ported: services/api/src/api/invoices/line_amounts.py (service re-export); needs_stub marker removed in platform/test_api_schemas_gron_teknik.py
 stubs,api.invoices.service.get_vat_treatment_for_rate,done,ported: services/api/src/api/invoices/vat_rules.py (service re-export)
 files,src/app/api/invoices/[id]/route.ts,done,services/api/src/api/invoices/endpoints.py (PATCH and DELETE /invoices/{invoice_id})
@@ -1018,3 +1018,14 @@ db_objects,function:retry_invoice_completion_work,done,services/api/src/api/invo
 db_objects,function:invoice_completion_block_status,done,services/api/src/api/invoices/completion_work.py invoice_completion_block_status (ported early by invoicing.tests.01 for the completion pg scenarios)
 db_objects,function:list_invoice_delivery_summaries_for_service,done,services/api/src/api/invoices/delivery_summaries.py list_invoice_delivery_summaries_for_service (ported by invoicing.tests.01)
 chunks,invoicing.tests.01,done,"19/19 file rows closed (complete-invoice-rows-rpc ported early by api.04; 2 dropped: the snapshot lockdown and the journal_entry_id data backfill); cases 90/109, ported at the pin b0b481b9d (DECISIONS invoicing.tests.01); the 8 completion queue RPCs and list_invoice_delivery_summaries_for_service ported; new stub provider_migration_counts (import_export)"
+files,tests/pg/rot-rut-payout-requests.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4)"
+tests,tests/pg/rot-rut-payout-requests.pg.test.ts,done,"cases 10/10 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutRequestSchema; the RLS-enabled case keeps its existence half (no RLS, PLAN 4.1 step 4))"
+files,tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database"
+tests,tests/pg/rot-rut-payout-voucher-unique.pg.test.ts,done,"cases 2/2 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutPayoutVoucherUniqueness; the race on a scratch database)"
+files,tests/pg/rot-rut-reclaim.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line)"
+tests,tests/pg/rot-rut-reclaim.pg.test.ts,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_rot_rut_requests_reclaim.py TestRotRutReclaimSchema and TestApplyRevertRotRutReclaim, at the pin b0b481b9d (the 2 later it.each revert cases are in the FOLLOWUPS re-pin line))"
+files,tests/pg/sales-orders.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01)"
+tests,tests/pg/sales-orders.pg.test.ts,done,"cases 19/20 (services/api/src/api/tests/invoicing/test_pg_sales_orders.py; the anon-shaped caller case not ported (no anonymous database caller, DECISIONS banking.tests.01))"
+files,tests/pg/supplier-credit-note-not-payable.pg.test.ts,done,"services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py"
+tests,tests/pg/supplier-credit-note-not-payable.pg.test.ts,done,"cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)"
+chunks,invoicing.tests.02,done,"5/5 file rows closed; cases 42/43 (the sales-orders anon-shaped caller not ported), ported at the pin b0b481b9d (DECISIONS invoicing.tests.02); sales_order_invoiced_quantities gained its SECURITY INVOKER membership filter; no new stubs"
