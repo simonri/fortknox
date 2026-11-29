@@ -47,6 +47,10 @@ All approved as recorded. Close the rows they held open.
 13. **Message-text fidelity, the general rule.** User-visible text (Swedish/English messages, error bodies, documents) must match Accounted exactly. Internal exception text that only reaches logs or a model's tool feedback may use the Python library's wording. A verifier may not hold a chunk open over it.
 14. **Gates and stubs inside a wave.** A row blocked by a stub whose owner has not landed yet, including a later group of the same wave (e.g. auth after platform), is fine at the gate. The owner closes it.
 
+## 2026-11-29: the Accounted pin
+
+15. **Only the orchestrator moves the Accounted source.** Chunk, fix, gate and land agents never fetch, pull, merge or otherwise change the Accounted copy the manifest is generated from. That holds even when a user message asks to "pull" Accounted: that request is the orchestrator's, which re-pins between waves, never while agents run. An agent that sees such a request ports at the pin, says so in its result and moves on. Always pass `--accounted` with the pinned tree to `inventory.py` and `wave_args.py`; never rely on their default path.
+
 ## Standing rule (applies to every module from now on)
 
 There is no "awaiting user confirmation" state. When the plan doesn't settle a question, choose what best preserves

@@ -4,7 +4,7 @@
 Chunks already marked done in manifest/chunks.csv are skipped, so a re-run continues where it stopped.
 Within a module, chunks are ordered api -> script -> web -> package -> knowledge (the order in chunks.csv).
 
-Usage: python3 docs/port/tools/wave_args.py <wave> [--module <id> ...]
+Usage: python3 docs/port/tools/wave_args.py <wave> [--module <id> ...] [--accounted <source tree>]
 """
 
 import argparse
@@ -21,8 +21,12 @@ def main() -> None:
   ap = argparse.ArgumentParser()
   ap.add_argument("wave", type=int)
   ap.add_argument("--module", action="append", default=[])
+  ap.add_argument("--accounted", help="Accounted source tree, passed on to inventory.py")
   args = ap.parse_args()
-  subprocess.run([sys.executable, str(Path(__file__).with_name("inventory.py"))], check=True, stdout=subprocess.DEVNULL)
+  inventory = [sys.executable, str(Path(__file__).with_name("inventory.py"))]
+  if args.accounted:
+    inventory += ["--accounted", args.accounted]
+  subprocess.run(inventory, check=True, stdout=subprocess.DEVNULL)
   modules: dict[str, list[dict]] = {}
   with (MANIFEST / "chunks.csv").open() as f:
     for row in csv.DictReader(f):
