@@ -1242,6 +1242,43 @@ class TestPortedDeltas:
     claimed = await queue.claim_invoice_completion_work(session, uuid4(), others)
     assert claimed is not None and claimed["company_id"] == company_id and claimed["idle_until"] is None and claimed["idle_since"] is None
 
+  async def test_a_new_provider_account_restarts_the_entries_retry_schedule(self, session: AsyncSession) -> None:
+    user_id = await insert_user(session)
+    company_id = await insert_company(session, user_id)
+    await insert_company_member(session, company_id, user_id)
+    s = Seeded(user_id, company_id, uuid4())
+    consent = await scalar(
+      session,
+      "INSERT INTO provider_consents (company_id, name, status, provider, org_number) VALUES (:c, 'c', 1, 'fortnox', 'org-1') RETURNING id",
+      c=company_id,
+    )
+    await run(session, "INSERT INTO provider_consent_tokens (consent_id, provider, access_token) VALUES (:c, 'fortnox', 't')", c=consent)
+    customer_id = await insert_customer(session, s)
+    invoice = "INSERT INTO invoices (user_id, company_id, customer_id, invoice_number, document_type, invoice_date, due_date, status, total) VALUES (:u, :c, :k, :n, 'invoice', '2026-01-01', '2026-02-01', 'sent', 100) RETURNING id"
+    await scalar(session, invoice, u=user_id, c=company_id, k=customer_id, n="open")
+    retried = await scalar(session, invoice, u=user_id, c=company_id, k=customer_id, n="retried")
+    await queue.enqueue_invoice_completion_work(session)
+    others = [r[0] for r in await session.execute(text("SELECT company_id FROM invoice_completion_work WHERE company_id <> :c"), {"c": company_id})]
+    assert await queue.claim_invoice_completion_work(session, uuid4(), others) is not None
+    await run(
+      session,
+      "INSERT INTO invoice_completion_entries (company_id, invoice_id, outcome, attempts, next_attempt_at) VALUES (:c, :i, 'failed', 3, now() + interval '2 hours')",
+      c=company_id,
+      i=retried,
+    )
+    entry = "SELECT attempts, next_attempt_at <= now() FROM invoice_completion_entries WHERE invoice_id = :i"
+    release = "UPDATE invoice_completion_work SET lease_until = NULL, worker_id = NULL WHERE company_id = :c"
+
+    await run(session, release, c=company_id)
+    assert await queue.claim_invoice_completion_work(session, uuid4(), others) is not None
+    assert tuple((await session.execute(text(entry), {"i": retried})).one()) == (3, False)
+
+    await run(session, release, c=company_id)
+    await run(session, "UPDATE provider_consents SET org_number = 'org-2' WHERE id = :c", c=consent)
+    claimed = await queue.claim_invoice_completion_work(session, uuid4(), others)
+    assert claimed is not None and claimed["account_key"] == "org2"
+    assert tuple((await session.execute(text(entry), {"i": retried})).one()) == (0, True)
+
 
 async def insert_correction(session: AsyncSession, s: Seeded, corrects: UUID, voucher_number: int, lines: tuple[Line, ...]) -> UUID:
   """A posted verifikat whose correction_of_id names `corrects` (the third step of a storno-and-correct)."""
