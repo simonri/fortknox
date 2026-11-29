@@ -1,0 +1,575 @@
+account_dimension_rules|delete own-company account_dimension_rules|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+account_dimension_rules|insert own-company account_dimension_rules|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+account_dimension_rules|update own-company account_dimension_rules|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+account_dimension_rules|view own-company account_dimension_rules|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+account_reconciliation_attachments|account_reconciliation_attachments_insert|INSERT| ((uploaded_by = auth.uid()) AND (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))))|86d312897f3717bc7aaf99548b9d3c88
+account_reconciliation_attachments|account_reconciliation_attachments_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+account_reconciliation_attachments|account_reconciliation_attachments_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|eedd9d9cb5b6d99c8763ca228e05ccc0
+account_reconciliations|account_reconciliations_insert|INSERT| ((signed_by = auth.uid()) AND (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))))|5ff5988ad28524289c92f28f6d5e6c16
+account_reconciliations|account_reconciliations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+account_reconciliations|account_reconciliations_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|eedd9d9cb5b6d99c8763ca228e05ccc0
+accrual_schedule_installments|delete own-company accrual_installments|DELETE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (journal_entry_id IS NULL)) |22b07be29cbe66feef502c239a8fdc18
+accrual_schedule_installments|insert own-company accrual_installments|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+accrual_schedule_installments|update own-company accrual_installments|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+accrual_schedule_installments|view own-company accrual_installments|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+accrual_schedules|delete own-company accrual_schedules|DELETE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (NOT (EXISTS ( SELECT 1    FROM accrual_schedule_installments i   WHERE ((i.schedule_id = accrual_schedules.id) AND (i.journal_entry_id IS NOT NULL)))))) |a7c63585cb2ac33524dc8196769e83f6
+accrual_schedules|insert own-company accrual_schedules|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+accrual_schedules|update own-company accrual_schedules|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+accrual_schedules|view own-company accrual_schedules|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+activities|view own-company activities|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agent_atom_registry|agent_atom_registry_select_authenticated|SELECT|true |5d77ef3bff1c6705849f415da82005fd
+agent_conversations|agent_conversations_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+agent_conversations|agent_conversations_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+agent_conversations|agent_conversations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agent_conversations|agent_conversations_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+agent_memory|agent_memory_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+agent_memory|agent_memory_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agent_memory|agent_memory_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+agent_messages|agent_messages_insert|INSERT| (conversation_id IN ( SELECT agent_conversations.id    FROM agent_conversations   WHERE (agent_conversations.company_id IN ( SELECT user_company_ids() AS user_company_ids))))|7c04d2ab8946d471dd2b1613352f14e3
+agent_messages|agent_messages_select|SELECT|(conversation_id IN ( SELECT agent_conversations.id    FROM agent_conversations   WHERE (agent_conversations.company_id IN ( SELECT user_company_ids() AS user_company_ids)))) |9fc4bafaa017be2b61f2a5ddacc2fef5
+agent_profiles|agent_profiles_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+agent_profiles|agent_profiles_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agent_profiles|agent_profiles_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+agent_rate_counters|agent_rate_counters_no_delete|DELETE|false |928f81348bae36e6e609216269267a81
+agent_rate_counters|agent_rate_counters_no_insert|INSERT| false|2267c4c2c04387c89638ee1c44e1cd57
+agent_rate_counters|agent_rate_counters_no_select|SELECT|false |105a62414d60445401f5402b72535318
+agent_rate_counters|agent_rate_counters_no_update|UPDATE|false |4eadd9d146e617eea6855b6a6a311028
+agents|view software agents and your own|SELECT|((kind = 'software'::text) OR (user_id = ( SELECT auth.uid() AS uid))) |85cebf3cdbef41adfd35281b2e5cb2f0
+agi_declarations|agi_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+agi_declarations|agi_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agi_declarations|agi_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+agreement_obligations|view own-company agreement obligations|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+agreements|view own-company agreements|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+annual_report_profiles|annual_report_profiles_delete|DELETE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_profiles.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |56f52f96a11619500db5835fa112d477
+annual_report_profiles|annual_report_profiles_insert|INSERT| ((EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_profiles.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) AND ((user_id IS NULL) OR (user_id = auth.uid())))|545c1b264cb9895822b99460d4a70451
+annual_report_profiles|annual_report_profiles_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+annual_report_profiles|annual_report_profiles_update|UPDATE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_profiles.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_profiles.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|d7d12e56251cb3af8fd3aaddb4f5a769
+annual_report_validation_runs|annual_report_validation_runs_insert|INSERT| ((EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_validation_runs.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) AND ((user_id IS NULL) OR (user_id = auth.uid())))|55c668b60f26774b76014384bfcfe7ad
+annual_report_validation_runs|annual_report_validation_runs_no_delete|DELETE|false |928f81348bae36e6e609216269267a81
+annual_report_validation_runs|annual_report_validation_runs_no_update|UPDATE|false false|8f6e3d170d9b36b7853a0d3d46326226
+annual_report_validation_runs|annual_report_validation_runs_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+annual_report_versions|annual_report_versions_insert|INSERT| ((EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_versions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) AND ((user_id IS NULL) OR (user_id = auth.uid())) AND (status = 'draft'::text) AND (finalized_at IS NULL) AND (finalized_by IS NULL))|b8789c3c9ee69e0e53c562e751e1d576
+annual_report_versions|annual_report_versions_no_delete|DELETE|false |928f81348bae36e6e609216269267a81
+annual_report_versions|annual_report_versions_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+annual_report_versions|annual_report_versions_update|UPDATE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_versions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) ((EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = annual_report_versions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) AND (status = ANY (ARRAY['signed'::text, 'filed'::text])))|aef72b2d9159844d2f7945a93f737562
+api_keys|api_keys_delete|DELETE|user_is_company_admin(company_id) |5f36a4e80041ed87a81ef99c031343f1
+api_keys|api_keys_insert|INSERT| ((user_id = auth.uid()) AND user_is_company_admin(company_id))|8377d058f8eb15ab818437b33483111a
+api_keys|api_keys_select|SELECT|((user_id = auth.uid()) OR user_is_company_admin(company_id)) |09900d51f7577c7cd3992465d6cae232
+api_keys|api_keys_update|UPDATE|user_is_company_admin(company_id) user_is_company_admin(company_id)|1e4f21f51aba127b386a62a91ff700c4
+app_releases|app_releases_select|SELECT|true |5d77ef3bff1c6705849f415da82005fd
+arkiv_autonomy|view own-company arkiv autonomy|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+arkiv_findings|close own-company arkiv findings|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+arkiv_findings|view own-company arkiv findings|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+arkiv_usage_daily|view own-company arkiv usage|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+arsredovisning_narratives|arsredovisning_narratives_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+arsredovisning_narratives|arsredovisning_narratives_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+arsredovisning_narratives|arsredovisning_narratives_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+arsredovisning_narratives|arsredovisning_narratives_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+arsredovisning_signature_requests|arsredovisning_sigreq_delete|DELETE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (status = 'pending'::text) AND (annual_report_version_id IS NULL) AND (EXISTS ( SELECT 1    FROM fiscal_periods fp   WHERE ((fp.id = arsredovisning_signature_requests.fiscal_period_id) AND (fp.company_id = arsredovisning_signature_requests.company_id))))) |e6ce8864fa54f72004932b574ea36a40
+arsredovisning_signature_requests|arsredovisning_sigreq_insert|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text) AND (annual_report_version_id IS NULL) AND (signing_method IS NULL) AND (evidence_reference IS NULL) AND (evidence_recorded_by IS NULL) AND (evidence_recorded_at IS NULL) AND (signed_at IS NULL) AND (bankid_signature_data IS NULL) AND (signer_personnummer_encrypted IS NULL) AND (signer_personnummer_hash IS NULL) AND (EXISTS ( SELECT 1    FROM fiscal_periods fp   WHERE ((fp.id = arsredovisning_signature_requests.fiscal_period_id) AND (fp.company_id = arsredovisning_signature_requests.company_id)))))|3fe3f4c18fcca07157fd906476a433c6
+arsredovisning_signature_requests|arsredovisning_sigreq_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+arsredovisning_submissions|insert own-company arsredovisning submissions|INSERT| (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = arsredovisning_submissions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|17011a4351df8a27992de9c4250581dd
+arsredovisning_submissions|update own-company arsredovisning submissions|UPDATE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = arsredovisning_submissions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = arsredovisning_submissions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|85bc7626a4a2122c4d7dcf5d5149b8a6
+arsredovisning_submissions|view own-company arsredovisning submissions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+articles|delete own-company articles|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+articles|insert own-company articles|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+articles|update own-company articles|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+articles|view own-company articles|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+assets|assets_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+assets|assets_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+assets|assets_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+assets|assets_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+audit_log|audit_log_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+bank_connections|bank_connections_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+bank_connections|bank_connections_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+bank_connections|bank_connections_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+bank_connections|bank_connections_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+bank_file_imports|bank_file_imports_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+bank_file_imports|bank_file_imports_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+bank_file_imports|bank_file_imports_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+bank_file_imports|bank_file_imports_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+bankid_enrichment|Users read own enrichment|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+bankid_identities|bankid_identities_delete|DELETE|(auth.uid() = user_id) |5d3d8e44eed67346cdc9e97c2082691c
+bankid_identities|bankid_identities_insert|INSERT| (auth.uid() = user_id)|3f21c9e2711b8b5428283e774e6510fa
+bankid_identities|bankid_identities_select|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+bokio_supplier_completion_entries|bokio_supplier_entries_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+bokio_supplier_completion_work|bokio_supplier_work_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+bokslut_checklist_items|bokslut_checklist_items_insert|INSERT| ((updated_by = auth.uid()) AND (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))))|a27c29330d7babac402e02cbd614bfea
+bokslut_checklist_items|bokslut_checklist_items_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+bokslut_checklist_items|bokslut_checklist_items_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) ((updated_by = auth.uid()) AND (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))))|f599d220fb7d10b9e090327b795cac8d
+bolagsverket_avtal_acceptances|insert own-company avtal acceptances|INSERT| ((user_id = auth.uid()) AND (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = bolagsverket_avtal_acceptances.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))))|55bf502311b0fd3042434489b27f5b65
+bolagsverket_avtal_acceptances|view own-company avtal acceptances|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+bolagsverket_subscriptions|delete own-company bolagsverket subscriptions|DELETE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = bolagsverket_subscriptions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |a5c43335a22b70953cf24994771a7948
+bolagsverket_subscriptions|insert own-company bolagsverket subscriptions|INSERT| (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = bolagsverket_subscriptions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|5ccd210b174c5c88121e2834a75b3da2
+bolagsverket_subscriptions|update own-company bolagsverket subscriptions|UPDATE|(EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = bolagsverket_subscriptions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (EXISTS ( SELECT 1    FROM company_members   WHERE ((company_members.company_id = bolagsverket_subscriptions.company_id) AND (company_members.user_id = auth.uid()) AND (company_members.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|d4598485879e86c1839e57e60a451d1f
+bolagsverket_subscriptions|view own-company bolagsverket subscriptions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+booking_template_embeddings|booking_template_embeddings_select|SELECT|true |31e0605b72a2e27ebaa770fb0fa9670b
+booking_template_hidden|bth_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+booking_template_hidden|bth_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write() AND (EXISTS ( SELECT 1    FROM booking_template_library t   WHERE ((t.id = booking_template_hidden.template_id) AND t.is_system AND t.is_active))))|882ec692f12414139351d9c3bcd328ce
+booking_template_hidden|bth_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+booking_template_library|btl_delete|DELETE|((NOT is_system) AND current_user_can_write() AND ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR ((company_id IS NULL) AND (team_id IN ( SELECT user_team_ids() AS user_team_ids))))) |0ca03f0748bc94d8bb76a460129294f5
+booking_template_library|btl_insert|INSERT| ((NOT is_system) AND current_user_can_write() AND ((company_id = current_active_company_id()) OR ((company_id IS NULL) AND (team_id IN ( SELECT user_team_ids() AS user_team_ids)))))|4431fcca4c274319dc722f523f455746
+booking_template_library|btl_select|SELECT|(is_system OR (company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR (team_id IN ( SELECT user_team_ids() AS user_team_ids))) |1322b2c14c1dcde81e262346a5867dc1
+booking_template_library|btl_update|UPDATE|((NOT is_system) AND current_user_can_write() AND ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR ((company_id IS NULL) AND (team_id IN ( SELECT user_team_ids() AS user_team_ids))))) |b6bf100c0c18d5691eaa506458c2ccb0
+booking_template_usage|btu_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+booking_template_usage|btu_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+booking_template_usage|btu_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+booking_template_usage|btu_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+brand_signup_allowlist|brand_signup_allowlist_delete|DELETE|(EXISTS ( SELECT 1    FROM (brands b      JOIN team_members tm ON ((tm.team_id = b.team_id)))   WHERE ((b.id = brand_signup_allowlist.brand_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |6c709bae90e3fb51b70f4173b30ed2a8
+brand_signup_allowlist|brand_signup_allowlist_insert|INSERT| (EXISTS ( SELECT 1    FROM (brands b      JOIN team_members tm ON ((tm.team_id = b.team_id)))   WHERE ((b.id = brand_signup_allowlist.brand_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))|1617f06b7cf0dc3e8613739120b4566f
+brand_signup_allowlist|brand_signup_allowlist_select|SELECT|(brand_id IN ( SELECT b.id    FROM brands b   WHERE (b.team_id IN ( SELECT user_team_ids() AS user_team_ids)))) |871f8c36d709fb89a957c32993046477
+brands|brands_select|SELECT|(team_id IN ( SELECT user_team_ids() AS user_team_ids)) |3807e9b634a4bba1028efa551d936885
+calendar_feeds|calendar_feeds_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+calendar_feeds|calendar_feeds_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+calendar_feeds|calendar_feeds_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+calendar_feeds|calendar_feeds_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+capability_grants|members read capability_grants|SELECT|(((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids))) OR ((team_id IS NOT NULL) AND (team_id IN ( SELECT user_team_ids() AS user_team_ids)))) |6a7f94eee214e7bf47c36126b1daa7d9
+cash_accounts|cash_accounts_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+cash_accounts|cash_accounts_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+cash_accounts|cash_accounts_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+cash_accounts|cash_accounts_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+categorization_templates|categorization_templates_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+categorization_templates|categorization_templates_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+categorization_templates|categorization_templates_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+categorization_templates|categorization_templates_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+categorize_calibration_samples|categorize_calibration_samples_insert|INSERT| true|c8e812ad2d8cee96ca129d66d080537c
+chart_of_accounts|chart_of_accounts_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+chart_of_accounts|chart_of_accounts_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+chart_of_accounts|chart_of_accounts_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+chart_of_accounts|chart_of_accounts_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+chat_messages|chat_messages_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+chat_messages|chat_messages_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+chat_messages|chat_messages_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+chat_messages|chat_messages_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+chat_sessions|chat_sessions_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+chat_sessions|chat_sessions_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+chat_sessions|chat_sessions_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+chat_sessions|chat_sessions_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+community_feedback|community_feedback_delete|DELETE|(user_id = auth.uid()) |dc950512914983aead69618c29096534
+community_feedback|community_feedback_insert|INSERT| ((user_id = auth.uid()) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids)))|b7430f8c8c74f0872927ec1b7fcf7530
+community_feedback|community_feedback_read|SELECT|(user_id = auth.uid()) |ea2cbac9457d7b8eda70427cd0d17750
+community_feedback|community_feedback_update|UPDATE|(user_id = auth.uid()) ((user_id = auth.uid()) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids)))|97f23b4d58b62883beb0e8a25558c43b
+companies|companies_insert|INSERT| ((created_by = auth.uid()) AND ((team_id IS NULL) OR (team_id IN ( SELECT user_team_ids() AS user_team_ids))))|cd3028483d83e0843aca3115a2ca468d
+companies|companies_select|SELECT|(id IN ( SELECT user_company_ids() AS user_company_ids)) |76dd71ae4942a192add4ddd9ac12fba9
+companies|companies_update|UPDATE|user_is_company_admin(id) user_is_company_admin(id)|10410c7e34f4388e05ec8bbe2bc5bcfe
+company_agent_knowledge|company_agent_knowledge_delete|DELETE|(EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_agent_knowledge.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |dae056d04b54afe47f037bf662dbf1f8
+company_agent_knowledge|company_agent_knowledge_insert|INSERT| (EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_agent_knowledge.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|139ef079b0c222c9957b6099a28f5789
+company_agent_knowledge|company_agent_knowledge_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+company_agent_knowledge|company_agent_knowledge_update|UPDATE|(EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_agent_knowledge.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) (EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_agent_knowledge.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|861ce69ebbcb3e7bf661000c2f02bf2c
+company_capability_config|members read company_capability_config|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_facts|view own-company facts|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_inbound_domains|company_inbound_domains_delete|DELETE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |cd4cacd7c082be6b3ab880b0a13ef725
+company_inbound_domains|company_inbound_domains_insert|INSERT| (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))|8bbf8460266e13721a78aa9a8758c73d
+company_inbound_domains|company_inbound_domains_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_inbound_domains|company_inbound_domains_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |09756a570c54681ceecda580538a3393
+company_inboxes|company_inboxes_insert|INSERT| (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))|8bbf8460266e13721a78aa9a8758c73d
+company_inboxes|company_inboxes_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_inboxes|company_inboxes_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |09756a570c54681ceecda580538a3393
+company_invitations|company_invitations_delete|DELETE|user_is_company_admin(company_id) |5f36a4e80041ed87a81ef99c031343f1
+company_invitations|company_invitations_insert|INSERT| user_is_company_admin(company_id)|a88161609c58c21f69fe37f441287059
+company_invitations|company_invitations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_invitations|company_invitations_update|UPDATE|user_is_company_admin(company_id) user_is_company_admin(company_id)|1e4f21f51aba127b386a62a91ff700c4
+company_members|company_members_delete|DELETE|user_is_company_admin(company_id) |5f36a4e80041ed87a81ef99c031343f1
+company_members|company_members_insert|INSERT| user_is_company_admin(company_id)|a88161609c58c21f69fe37f441287059
+company_members|company_members_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_members|company_members_update|UPDATE|user_is_company_admin(company_id) user_is_company_admin(company_id)|1e4f21f51aba127b386a62a91ff700c4
+company_migration_resets|company_migration_resets_select|SELECT|(replacement_company_id IN ( SELECT user_company_ids() AS user_company_ids)) |0a2c849c6793101b7d8806ab2a1d406c
+company_sending_domains|company_sending_domains_delete|DELETE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |cd4cacd7c082be6b3ab880b0a13ef725
+company_sending_domains|company_sending_domains_insert|INSERT| (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))|8bbf8460266e13721a78aa9a8758c73d
+company_sending_domains|company_sending_domains_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_sending_domains|company_sending_domains_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) |09756a570c54681ceecda580538a3393
+company_settings|company_settings_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+company_settings|company_settings_insert|INSERT| user_is_company_admin(company_id)|a88161609c58c21f69fe37f441287059
+company_settings|company_settings_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+company_settings|company_settings_update|UPDATE|user_is_company_admin(company_id) user_is_company_admin(company_id)|1e4f21f51aba127b386a62a91ff700c4
+company_skills|company_skills_delete|DELETE|((share_status = 'private'::text) AND ((EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_skills.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) OR (EXISTS ( SELECT 1    FROM team_members tm   WHERE ((tm.team_id = company_skills.team_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))) |83c580c093ecb2ce0a7ab57aec61f002
+company_skills|company_skills_insert|INSERT| ((created_by = auth.uid()) AND (((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_skills.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))) OR (EXISTS ( SELECT 1    FROM team_members tm   WHERE ((tm.team_id = company_skills.team_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))))|64511bf2af0e5f1a23b1eb6f42149c04
+company_skills|company_skills_read|SELECT|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR (team_id IN ( SELECT tm.team_id    FROM team_members tm   WHERE (tm.user_id = auth.uid()))) OR (team_id IN ( SELECT c.team_id    FROM companies c   WHERE (c.id IN ( SELECT user_company_ids() AS user_company_ids))))) |f2a3f16508c90f85a1b799d01a94a9fe
+company_skills|company_skills_update|UPDATE|((EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_skills.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) OR (EXISTS ( SELECT 1    FROM team_members tm   WHERE ((tm.team_id = company_skills.team_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))) ((EXISTS ( SELECT 1    FROM company_members cm   WHERE ((cm.company_id = company_skills.company_id) AND (cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) OR (EXISTS ( SELECT 1    FROM team_members tm   WHERE ((tm.team_id = company_skills.team_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))|d0b86fbf585e4c433bd82c4a0ffa16d2
+company_subscriptions|members read company_subscriptions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+connector_upstream_counters|connector_upstream_counters_no_select|SELECT|false |105a62414d60445401f5402b72535318
+cost_centers|cost_centers_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+cost_centers|cost_centers_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+cost_centers|cost_centers_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+cost_centers|cost_centers_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+counterparty_aliases|delete own-company counterparty_aliases|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+counterparty_aliases|insert own-company counterparty_aliases|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+counterparty_aliases|update own-company counterparty_aliases|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+counterparty_aliases|view own-company counterparty_aliases|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+currencies|authenticated read currencies|SELECT|true |5d77ef3bff1c6705849f415da82005fd
+customers|customers_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+customers|customers_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+customers|customers_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+customers|customers_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+deadlines|deadlines_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+deadlines|deadlines_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+deadlines|deadlines_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+deadlines|deadlines_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+depreciation_schedules|depreciation_schedules_delete|DELETE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (journal_entry_id IS NULL)) |22b07be29cbe66feef502c239a8fdc18
+depreciation_schedules|depreciation_schedules_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+depreciation_schedules|depreciation_schedules_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+depreciation_schedules|depreciation_schedules_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+dimension_retag_log|view own-company dimension_retag_log|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+dimension_values|delete own-company dimension_values|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+dimension_values|insert own-company dimension_values|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+dimension_values|update own-company dimension_values|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+dimension_values|view own-company dimension_values|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+dimensions|delete own-company dimensions|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+dimensions|insert own-company dimensions|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+dimensions|update own-company dimensions|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+dimensions|view own-company dimensions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_attachments|document_attachments_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+document_attachments|document_attachments_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+document_attachments|document_attachments_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_attachments|document_attachments_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+document_classifications|view own-company document classifications|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_extractions|view own-company document extractions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_integrity_checks|document_integrity_checks_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_links|view own-company document links|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+document_pages|view own-company document pages|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employee_benefits|employee_benefits_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+employee_benefits|employee_benefits_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+employee_benefits|employee_benefits_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employee_benefits|employee_benefits_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+employee_opening_balances|employee_opening_balances_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+employee_opening_balances|employee_opening_balances_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+employee_opening_balances|employee_opening_balances_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employee_opening_balances|employee_opening_balances_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+employee_recurring_lines|delete own-company employee_recurring_lines|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+employee_recurring_lines|insert own-company employee_recurring_lines|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+employee_recurring_lines|update own-company employee_recurring_lines|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+employee_recurring_lines|view own-company employee_recurring_lines|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employee_vacation_balances|employee_vacation_balances_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+employee_vacation_balances|employee_vacation_balances_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+employee_vacation_balances|employee_vacation_balances_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employee_vacation_balances|employee_vacation_balances_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+employees|employees_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+employees|employees_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+employees|employees_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+employees|employees_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+event_log|event_log_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+exchange_rates|exchange_rates_select|SELECT|true |5d77ef3bff1c6705849f415da82005fd
+expense_claims|expense_claims_delete|DELETE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |1cc9202643e6e922bfad6a9326ce78d1
+expense_claims|expense_claims_insert|INSERT| (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|d3220c663377793c0b6489870251be83
+expense_claims|expense_claims_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+expense_claims|expense_claims_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |e5e94884db3fd3e4e355b8df34896da0
+expense_payout_batches|expense_payout_batches_delete|DELETE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |1cc9202643e6e922bfad6a9326ce78d1
+expense_payout_batches|expense_payout_batches_insert|INSERT| (company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))))|d3220c663377793c0b6489870251be83
+expense_payout_batches|expense_payout_batches_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+expense_payout_batches|expense_payout_batches_update|UPDATE|(company_id IN ( SELECT cm.company_id    FROM company_members cm   WHERE ((cm.user_id = auth.uid()) AND (cm.role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))))) |e5e94884db3fd3e4e355b8df34896da0
+extension_data|extension_data_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+extension_data|extension_data_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+extension_data|extension_data_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+extension_data|extension_data_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+extension_toggles|extension_toggles_delete|DELETE|(auth.uid() = user_id) |5d3d8e44eed67346cdc9e97c2082691c
+extension_toggles|extension_toggles_insert|INSERT| (auth.uid() = user_id)|3f21c9e2711b8b5428283e774e6510fa
+extension_toggles|extension_toggles_select|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+extension_toggles|extension_toggles_update|UPDATE|(auth.uid() = user_id) |e84780ea155c78dd674fe00ada9ce1b1
+extraction_schemas|view extraction schemas|SELECT|true |5d77ef3bff1c6705849f415da82005fd
+fiscal_period_tax_adjustments|delete own-company fiscal period tax adjustments|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+fiscal_period_tax_adjustments|insert own-company fiscal period tax adjustments|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write() AND (user_id = auth.uid()))|10d1302c57bbc25e0f7fb268274daf40
+fiscal_period_tax_adjustments|update own-company fiscal period tax adjustments|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) ((company_id = current_active_company_id()) AND current_user_can_write() AND (user_id = auth.uid()))|21b859a9ee3e552e380f79d83d5fc876
+fiscal_period_tax_adjustments|view own-company fiscal period tax adjustments|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+fiscal_periods|fiscal_periods_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+fiscal_periods|fiscal_periods_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+fiscal_periods|fiscal_periods_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+fiscal_periods|fiscal_periods_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+idempotency_keys|idempotency_keys_select_own|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+inbox_rate_counters|inbox_rate_counters_no_delete|DELETE|false |928f81348bae36e6e609216269267a81
+inbox_rate_counters|inbox_rate_counters_no_insert|INSERT| false|2267c4c2c04387c89638ee1c44e1cd57
+inbox_rate_counters|inbox_rate_counters_no_select|SELECT|false |105a62414d60445401f5402b72535318
+inbox_rate_counters|inbox_rate_counters_no_update|UPDATE|false |4eadd9d146e617eea6855b6a6a311028
+invoice_completion_entries|invoice_completion_entries_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+invoice_completion_work|invoice_completion_work_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+invoice_deliveries|invoice_deliveries_select|SELECT|((company_id = current_active_company_id()) AND (user_id = auth.uid())) |d06d36c6c56143480e2f7dbd5ce3ae90
+invoice_inbox_items|invoice_inbox_items_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+invoice_inbox_items|invoice_inbox_items_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+invoice_inbox_items|invoice_inbox_items_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+invoice_inbox_items|invoice_inbox_items_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+invoice_items|invoice_items_delete|DELETE|((EXISTS ( SELECT 1    FROM invoices i   WHERE ((i.id = invoice_items.invoice_id) AND (i.company_id = current_active_company_id())))) AND current_user_can_write()) |38316f4e4e4f34395775aaddfdce0ec2
+invoice_items|invoice_items_insert|INSERT| ((EXISTS ( SELECT 1    FROM invoices i   WHERE ((i.id = invoice_items.invoice_id) AND (i.company_id = current_active_company_id())))) AND current_user_can_write())|e9cfde5cc51e281a3ce4d0073e715e02
+invoice_items|invoice_items_select|SELECT|(EXISTS ( SELECT 1    FROM invoices i   WHERE ((i.id = invoice_items.invoice_id) AND (i.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |465279bdcbbec486335959cd41f30cb1
+invoice_items|invoice_items_update|UPDATE|((EXISTS ( SELECT 1    FROM invoices i   WHERE ((i.id = invoice_items.invoice_id) AND (i.company_id = current_active_company_id())))) AND current_user_can_write()) |fac5eb8f1e6c506fe2a507e703b8e897
+invoice_payee_defaults|invoice_payee_defaults_delete|DELETE|user_is_company_admin(company_id) |5f36a4e80041ed87a81ef99c031343f1
+invoice_payee_defaults|invoice_payee_defaults_insert|INSERT| user_is_company_admin(company_id)|a88161609c58c21f69fe37f441287059
+invoice_payee_defaults|invoice_payee_defaults_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+invoice_payee_defaults|invoice_payee_defaults_update|UPDATE|user_is_company_admin(company_id) user_is_company_admin(company_id)|1e4f21f51aba127b386a62a91ff700c4
+invoice_payments|invoice_payments_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+invoice_payments|invoice_payments_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+invoice_payments|invoice_payments_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+invoice_payments|invoice_payments_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+invoice_reminders|invoice_reminders_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+invoice_reminders|invoice_reminders_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+invoice_reminders|invoice_reminders_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+invoice_reminders|invoice_reminders_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+invoices|invoices_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+invoices|invoices_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+invoices|invoices_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+invoices|invoices_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+journal_entries|journal_entries_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+journal_entries|journal_entries_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+journal_entries|journal_entries_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+journal_entries|journal_entries_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+journal_entry_lines|journal_entry_lines_delete|DELETE|((EXISTS ( SELECT 1    FROM journal_entries je   WHERE ((je.id = journal_entry_lines.journal_entry_id) AND (je.company_id = current_active_company_id())))) AND current_user_can_write()) |c8b0b3cb9c898ee720bf0d39aa011d42
+journal_entry_lines|journal_entry_lines_insert|INSERT| ((EXISTS ( SELECT 1    FROM journal_entries je   WHERE ((je.id = journal_entry_lines.journal_entry_id) AND (je.company_id = current_active_company_id())))) AND current_user_can_write())|13394629e3610faa29e53a3142d80f39
+journal_entry_lines|journal_entry_lines_select|SELECT|(EXISTS ( SELECT 1    FROM journal_entries je   WHERE ((je.id = journal_entry_lines.journal_entry_id) AND (je.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |8bef14a650d64746cf1029f57a018937
+journal_entry_lines|journal_entry_lines_update|UPDATE|((EXISTS ( SELECT 1    FROM journal_entries je   WHERE ((je.id = journal_entry_lines.journal_entry_id) AND (je.company_id = current_active_company_id())))) AND current_user_can_write()) |fe5ef4f57f19fbef00a881a7fee31d01
+journal_entry_no_doc_required|jenodoc_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+journal_entry_no_doc_required|jenodoc_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+journal_entry_no_doc_required|jenodoc_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+journal_entry_no_doc_required|jenodoc_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+journal_entry_rattelse_log|view own-company journal_entry_rattelse_log|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+knowledge_documents|knowledge_documents_select|SELECT|true |31e0605b72a2e27ebaa770fb0fa9670b
+kontantmetod_cutoff_entries|kontantmetod_cutoff_entries_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+kontantmetod_cutoff_entries|kontantmetod_cutoff_entries_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+mapping_rules|mapping_rules_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+mapping_rules|mapping_rules_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+mapping_rules|mapping_rules_select|SELECT|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR (company_id IS NULL)) |4f2f98e94860381aba66ce00fea04e82
+mapping_rules|mapping_rules_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+mcp_tasks|mcp_tasks_select_own|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+metered_events|members read metered_events|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+migration_job_chunks|migration_job_chunks_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+migration_jobs|migration_jobs_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+migration_source_records|migration_source_records_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+mileage_trips|delete own-company mileage_trips|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+mileage_trips|insert own-company mileage_trips|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+mileage_trips|update own-company mileage_trips|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+mileage_trips|view own-company mileage_trips|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+notice_dismissals|Users delete their own notice dismissals|DELETE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid())) |78b4fb51d091b092e94aaf849c385202
+notice_dismissals|Users insert their own notice dismissals|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+notice_dismissals|Users see their own notice dismissals|SELECT|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid())) |849667d1aed575c61a8ef584eb402644
+notice_dismissals|Users update their own notice dismissals|UPDATE|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid())) ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|6152afca41aa802250d1a6f4359c314a
+notification_log|notification_log_select|SELECT|((company_id IN ( SELECT user_company_ids() AS user_company_ids)) OR (company_id IS NULL)) |4f2f98e94860381aba66ce00fea04e82
+notification_settings|notification_settings_delete|DELETE|(auth.uid() = user_id) |5d3d8e44eed67346cdc9e97c2082691c
+notification_settings|notification_settings_insert|INSERT| (auth.uid() = user_id)|3f21c9e2711b8b5428283e774e6510fa
+notification_settings|notification_settings_select|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+notification_settings|notification_settings_update|UPDATE|(auth.uid() = user_id) |e84780ea155c78dd674fe00ada9ce1b1
+oauth_client_registrations|oauth_client_registrations_delete_own|DELETE|(user_id = auth.uid()) |1561c2deb4f777a8254d527c2a844d11
+oauth_client_registrations|oauth_client_registrations_insert_own|INSERT| (user_id = auth.uid())|3ff8bdb7e18dd6d63dceab2dd61adf46
+oauth_client_registrations|oauth_client_registrations_select_own|SELECT|(user_id = auth.uid()) |c8974672556b96a0130e24a48d96348d
+oauth_client_registrations|oauth_client_registrations_update_own|UPDATE|(user_id = auth.uid()) (user_id = auth.uid())|f02102c6bf5ed5c52df56cbc6dfbc46e
+operations|operations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+parties|delete own-company parties|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+parties|insert own-company parties|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+parties|update own-company parties|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+parties|view own-company parties|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+party_decisions|delete own-company party_decisions|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+party_decisions|insert own-company party_decisions|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+party_decisions|update own-company party_decisions|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+party_decisions|view own-company party_decisions|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+party_facts|delete own-company party_facts|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+party_facts|insert own-company party_facts|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+party_facts|update own-company party_facts|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+party_facts|view own-company party_facts|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+party_identities|delete own-company party_identities|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+party_identities|insert own-company party_identities|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+party_identities|update own-company party_identities|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+party_identities|view own-company party_identities|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+payment_match_log|payment_match_log_insert|INSERT| (((company_id = current_active_company_id()) OR (company_id IS NULL)) AND current_user_can_write())|3e3aed0775a4a9d55659609a45504585
+payment_match_log|payment_match_log_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+pending_operations|pending_operations_chat_insert|INSERT| ((actor_type = 'agent_chat'::text) AND (auth.uid() = user_id) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids)))|ac5b36a02a3f36c70e0b155d2a4b3725
+pending_operations|pending_operations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+pending_operations|pending_operations_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+peppol_access|view own-company peppol access|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+peppol_deliveries|view own-company peppol deliveries|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+peppol_delivery_events|view own-company peppol delivery events|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+peppol_delivery_evidence|view own-company peppol delivery evidence|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+peppol_inbound_documents|view own-company peppol inbound documents|SELECT|((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids))) |ed1a6f3f9db83e62dbe2415f4469da6f
+peppol_registrations|view own-company peppol registrations|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+processing_event_types|processing_event_types_select|SELECT|true |31e0605b72a2e27ebaa770fb0fa9670b
+processing_history|processing_history_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+profiles|profiles_insert|INSERT| (auth.uid() = id)|b0a3da27831628be5fcc822f8895f510
+profiles|profiles_select|SELECT|(auth.uid() = id) |9f08b6ca3b59bd7a71a0060cd284980b
+profiles|profiles_update|UPDATE|(auth.uid() = id) |5d07c19ad1fa97340dd859d67521ec10
+projects|projects_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+projects|projects_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+projects|projects_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+projects|projects_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+provider_consents|provider_consents_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+provider_consents|provider_consents_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+provider_consents|provider_consents_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+provider_consents|provider_consents_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+push_subscriptions|push_subscriptions_delete|DELETE|(auth.uid() = user_id) |5d3d8e44eed67346cdc9e97c2082691c
+push_subscriptions|push_subscriptions_insert|INSERT| (auth.uid() = user_id)|3f21c9e2711b8b5428283e774e6510fa
+push_subscriptions|push_subscriptions_select|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+push_subscriptions|push_subscriptions_update|UPDATE|(auth.uid() = user_id) |e84780ea155c78dd674fe00ada9ce1b1
+receipt_line_items|receipt_line_items_delete|DELETE|((EXISTS ( SELECT 1    FROM receipts r   WHERE ((r.id = receipt_line_items.receipt_id) AND (r.company_id = current_active_company_id())))) AND current_user_can_write()) |b624bd21f55814b9368d9984c8c5b5bd
+receipt_line_items|receipt_line_items_insert|INSERT| ((EXISTS ( SELECT 1    FROM receipts r   WHERE ((r.id = receipt_line_items.receipt_id) AND (r.company_id = current_active_company_id())))) AND current_user_can_write())|f14c6764f0209eace6d0af428c06083b
+receipt_line_items|receipt_line_items_select|SELECT|(EXISTS ( SELECT 1    FROM receipts r   WHERE ((r.id = receipt_line_items.receipt_id) AND (r.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |7aea176240a1a37c0040bc68c8729723
+receipt_line_items|receipt_line_items_update|UPDATE|((EXISTS ( SELECT 1    FROM receipts r   WHERE ((r.id = receipt_line_items.receipt_id) AND (r.company_id = current_active_company_id())))) AND current_user_can_write()) |876a599091c7e2b9ed21c65e54d3ec84
+receipts|receipts_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+receipts|receipts_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+receipts|receipts_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+receipts|receipts_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+recurring_invoice_schedule_items|recurring_invoice_schedule_items_delete|DELETE|(EXISTS ( SELECT 1    FROM recurring_invoice_schedules s   WHERE ((s.id = recurring_invoice_schedule_items.schedule_id) AND (s.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |9d9f2de8e97895dd94e4e4fd9d27eef6
+recurring_invoice_schedule_items|recurring_invoice_schedule_items_insert|INSERT| (EXISTS ( SELECT 1    FROM recurring_invoice_schedules s   WHERE ((s.id = recurring_invoice_schedule_items.schedule_id) AND (s.company_id IN ( SELECT user_company_ids() AS user_company_ids)))))|795009d34f1348cb86f102ab044ef5c2
+recurring_invoice_schedule_items|recurring_invoice_schedule_items_select|SELECT|(EXISTS ( SELECT 1    FROM recurring_invoice_schedules s   WHERE ((s.id = recurring_invoice_schedule_items.schedule_id) AND (s.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |359068c42e4adfb1567057bc57b99597
+recurring_invoice_schedule_items|recurring_invoice_schedule_items_update|UPDATE|(EXISTS ( SELECT 1    FROM recurring_invoice_schedules s   WHERE ((s.id = recurring_invoice_schedule_items.schedule_id) AND (s.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |c1ecfc53c6285ab324aa2f70334b602b
+recurring_invoice_schedules|recurring_invoice_schedules_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+recurring_invoice_schedules|recurring_invoice_schedules_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+recurring_invoice_schedules|recurring_invoice_schedules_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+recurring_invoice_schedules|recurring_invoice_schedules_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+register_import_runs|insert own register_import_runs|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND caller_can_write_company(company_id) AND (user_id = auth.uid()) AND (undone_at IS NULL))|2fee8a891ea7f52e4ff1278a523ff2f3
+register_import_runs|view own-company register_import_runs|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+rot_rut_payout_request_items|delete own-company rot_rut_payout_request_items|DELETE|(EXISTS ( SELECT 1    FROM rot_rut_payout_requests r   WHERE ((r.id = rot_rut_payout_request_items.request_id) AND (r.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |0a58683293cf3e70f35748e36b62216a
+rot_rut_payout_request_items|insert own-company rot_rut_payout_request_items|INSERT| (EXISTS ( SELECT 1    FROM rot_rut_payout_requests r   WHERE ((r.id = rot_rut_payout_request_items.request_id) AND (r.company_id IN ( SELECT user_company_ids() AS user_company_ids)))))|b631b1ac345c08b12cce537b84400045
+rot_rut_payout_request_items|update own-company rot_rut_payout_request_items|UPDATE|(EXISTS ( SELECT 1    FROM rot_rut_payout_requests r   WHERE ((r.id = rot_rut_payout_request_items.request_id) AND (r.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |077370f61907d0e1170a746f8293e7eb
+rot_rut_payout_request_items|view own-company rot_rut_payout_request_items|SELECT|(EXISTS ( SELECT 1    FROM rot_rut_payout_requests r   WHERE ((r.id = rot_rut_payout_request_items.request_id) AND (r.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |857efd6f0a9a69d4921d924932f3b908
+rot_rut_payout_requests|delete own-company rot_rut_payout_requests|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+rot_rut_payout_requests|insert own-company rot_rut_payout_requests|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+rot_rut_payout_requests|update own-company rot_rut_payout_requests|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+rot_rut_payout_requests|view own-company rot_rut_payout_requests|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_absence_days|salary_absence_days_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+salary_absence_days|salary_absence_days_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_absence_days|salary_absence_days_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_absence_days|salary_absence_days_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+salary_line_items|sli_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+salary_line_items|sli_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_line_items|sli_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_line_items|sli_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+salary_payment_files|insert own-company salary_payment_files|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_payment_files|view own-company salary_payment_files|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_payroll_config|payroll_config_select|SELECT|(auth.role() = 'authenticated'::text) |296947088006bc55bebe5bf655b7e655
+salary_payslip_deliveries|salary_payslip_deliveries_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_payslip_deliveries|salary_payslip_deliveries_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_payslip_deliveries|salary_payslip_deliveries_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+salary_payslip_links|salary_payslip_links_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_payslip_links|salary_payslip_links_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_payslip_links|salary_payslip_links_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+salary_run_employees|sre_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+salary_run_employees|sre_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_run_employees|sre_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_run_employees|sre_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+salary_runs|salary_runs_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+salary_runs|salary_runs_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_runs|salary_runs_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_runs|salary_runs_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+salary_worked_days|salary_worked_days_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+salary_worked_days|salary_worked_days_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+salary_worked_days|salary_worked_days_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+salary_worked_days|salary_worked_days_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+sales_order_items|delete own-company sales_order_items|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+sales_order_items|insert own-company sales_order_items|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+sales_order_items|update own-company sales_order_items|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+sales_order_items|view own-company sales_order_items|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+sales_orders|delete own-company sales_orders|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+sales_orders|insert own-company sales_orders|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+sales_orders|update own-company sales_orders|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+sales_orders|view own-company sales_orders|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+sandbox_seed_attempts|sandbox_seed_attempts_read_own|SELECT|(user_id = ( SELECT auth.uid() AS uid)) |27b6204bdac9c8423728635df0fde026
+shift_premium_rules|shift_premium_rules_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+shift_premium_rules|shift_premium_rules_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+shift_premium_rules|shift_premium_rules_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+shift_premium_rules|shift_premium_rules_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+shopify_connections|members insert shopify_connections|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+shopify_connections|members read shopify_connections|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+shopify_connections|members update shopify_connections|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+sie_account_mappings|sie_account_mappings_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+sie_account_mappings|sie_account_mappings_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+sie_account_mappings|sie_account_mappings_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+sie_account_mappings|sie_account_mappings_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+sie_import_chunks|sie_chunks_read|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |f5c1d32e264b01c5d6d193986d7e238f
+sie_imports|sie_imports_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+sie_imports|sie_imports_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+sie_imports|sie_imports_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+sie_imports|sie_imports_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+skattekonto_file_imports|Users delete skattekonto file imports for their companies|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+skattekonto_file_imports|Users insert skattekonto file imports for their companies|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+skattekonto_file_imports|Users see skattekonto file imports for their companies|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+skattekonto_file_imports|Users update skattekonto file imports for their companies|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+skattekonto_rules|skattekonto_rules_delete|DELETE|((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids))) |a5fdf3b76384200508166ef2313107e7
+skattekonto_rules|skattekonto_rules_insert|INSERT| ((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids)))|fdcb03c271084efa9d11a2a8bc2be948
+skattekonto_rules|skattekonto_rules_select|SELECT|((company_id IS NULL) OR (company_id IN ( SELECT user_company_ids() AS user_company_ids))) |36d4b95b7f7eacc7aacc25263d7c4746
+skattekonto_rules|skattekonto_rules_update|UPDATE|((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids))) ((company_id IS NOT NULL) AND (company_id IN ( SELECT user_company_ids() AS user_company_ids)))|a5e10c4db97435a221415a47d9099b25
+skattekonto_transactions|Users delete skattekonto transactions for their companies|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+skattekonto_transactions|Users insert skattekonto transactions for their companies|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+skattekonto_transactions|Users see skattekonto transactions for their companies|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+skattekonto_transactions|Users update skattekonto transactions for their companies|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+skatteverket_api_audit_log|skatteverket_api_audit_log_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+skatteverket_company_connections|Members can view skv company connections|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+skatteverket_tokens|skatteverket_tokens_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+skatteverket_tokens|skatteverket_tokens_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+skatteverket_tokens|skatteverket_tokens_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+skatteverket_tokens|skatteverket_tokens_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+stripe_connections|members insert stripe_connections|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+stripe_connections|members read stripe_connections|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+stripe_connections|members update stripe_connections|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+stripe_payment_events|members read stripe_payment_events|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+stripe_payouts|members read stripe_payouts|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+supplier_invoice_items|supplier_invoice_items_delete|DELETE|((EXISTS ( SELECT 1    FROM supplier_invoices si   WHERE ((si.id = supplier_invoice_items.supplier_invoice_id) AND (si.company_id = current_active_company_id())))) AND current_user_can_write()) |45cd3eb14102b6a504239267cf5f7ae9
+supplier_invoice_items|supplier_invoice_items_insert|INSERT| ((EXISTS ( SELECT 1    FROM supplier_invoices si   WHERE ((si.id = supplier_invoice_items.supplier_invoice_id) AND (si.company_id = current_active_company_id())))) AND current_user_can_write())|f554167c0249e773947ab3ce239f68f3
+supplier_invoice_items|supplier_invoice_items_select|SELECT|(EXISTS ( SELECT 1    FROM supplier_invoices si   WHERE ((si.id = supplier_invoice_items.supplier_invoice_id) AND (si.company_id IN ( SELECT user_company_ids() AS user_company_ids))))) |9086135803bc3b3a130f1c6e60c1590c
+supplier_invoice_items|supplier_invoice_items_update|UPDATE|((EXISTS ( SELECT 1    FROM supplier_invoices si   WHERE ((si.id = supplier_invoice_items.supplier_invoice_id) AND (si.company_id = current_active_company_id())))) AND current_user_can_write()) |5a94ca9f8d239435a79e00de58353caa
+supplier_invoice_payments|supplier_invoice_payments_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+supplier_invoice_payments|supplier_invoice_payments_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+supplier_invoice_payments|supplier_invoice_payments_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+supplier_invoice_payments|supplier_invoice_payments_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+supplier_invoices|supplier_invoices_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+supplier_invoices|supplier_invoices_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+supplier_invoices|supplier_invoices_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+supplier_invoices|supplier_invoices_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+supplier_payment_batch_items|view own-company supplier_payment_batch_items|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+supplier_payment_batches|update own-company supplier_payment_batches|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+supplier_payment_batches|view own-company supplier_payment_batches|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+suppliers|suppliers_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+suppliers|suppliers_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+suppliers|suppliers_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+suppliers|suppliers_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+tax_assessment_notices|tax_assessment_notices_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+tax_assessment_notices|tax_assessment_notices_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write() AND (user_id = auth.uid()))|10d1302c57bbc25e0f7fb268274daf40
+tax_assessment_notices|tax_assessment_notices_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) ((company_id = current_active_company_id()) AND current_user_can_write())|a22b1525945ae76b4d6214e4ae6d5a0c
+tax_assessment_notices|view own-company tax_assessment_notices|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+tax_table_rates|tax_tables_select|SELECT|(auth.role() = 'authenticated'::text) |296947088006bc55bebe5bf655b7e655
+team_invitations|team_invitations_delete|DELETE|user_is_team_admin(team_id) |7e07d9acd1b61f31af17be4e4a59290a
+team_invitations|team_invitations_insert|INSERT| user_is_team_admin(team_id)|be3ac9f0764d3c13e64a90da11424224
+team_invitations|team_invitations_select|SELECT|(team_id IN ( SELECT user_team_ids() AS user_team_ids)) |3807e9b634a4bba1028efa551d936885
+team_invitations|team_invitations_update|UPDATE|user_is_team_admin(team_id) user_is_team_admin(team_id)|37351612f884b2324335608ff8f60cc2
+team_members|team_members_delete|DELETE|user_is_team_admin(team_id) |7e07d9acd1b61f31af17be4e4a59290a
+team_members|team_members_insert|INSERT| user_is_team_admin(team_id)|be3ac9f0764d3c13e64a90da11424224
+team_members|team_members_select|SELECT|(team_id IN ( SELECT user_team_ids() AS user_team_ids)) |3807e9b634a4bba1028efa551d936885
+team_members|team_members_update|UPDATE|user_is_team_admin(team_id) user_is_team_admin(team_id)|37351612f884b2324335608ff8f60cc2
+teams|teams_insert|INSERT| (created_by = auth.uid())|ff6177437efe0f660bc3c1d63d81c911
+teams|teams_select|SELECT|(id IN ( SELECT user_team_ids() AS user_team_ids)) |92c198b910fb1d42947155f263893a36
+teams|teams_update|UPDATE|user_is_team_admin(id) user_is_team_admin(id)|98718e6373946385fd17eef25d58a622
+transaction_assistant_reads|delete own-company transaction_assistant_reads|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+transaction_assistant_reads|insert own-company transaction_assistant_reads|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+transaction_assistant_reads|update own-company transaction_assistant_reads|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |91fdd6104b0ac833e75a52c1017162e4
+transaction_assistant_reads|view own-company transaction_assistant_reads|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+transaction_voucher_links|transaction_voucher_links_delete|DELETE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |b318595ef05fe81c75708ec27d5d27e1
+transaction_voucher_links|transaction_voucher_links_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+transaction_voucher_links|transaction_voucher_links_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+transaction_voucher_links|transaction_voucher_links_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+transactions|transactions_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+transactions|transactions_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+transactions|transactions_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+transactions|transactions_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+user_preferences|user_preferences_insert|INSERT| (auth.uid() = user_id)|3f21c9e2711b8b5428283e774e6510fa
+user_preferences|user_preferences_select|SELECT|(auth.uid() = user_id) |03afa87a9247bacc60cbf0838c0f7991
+user_preferences|user_preferences_update|UPDATE|(auth.uid() = user_id) |e84780ea155c78dd674fe00ada9ce1b1
+vacation_year_closures|vacation_year_closures_insert|INSERT| (company_id IN ( SELECT user_company_ids() AS user_company_ids))|d4945782810d620eaff9292e05601dad
+vacation_year_closures|vacation_year_closures_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+vacation_year_closures|vacation_year_closures_update|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+voucher_gap_explanations|voucher_gap_explanations_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write() AND (EXISTS ( SELECT 1    FROM (team_members tm      JOIN companies c ON ((c.team_id = tm.team_id)))   WHERE ((c.id = voucher_gap_explanations.company_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))|2f77ec66734ede739afbf8cd2b331ee6
+voucher_gap_explanations|voucher_gap_explanations_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+voucher_gap_explanations|voucher_gap_explanations_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write() AND (EXISTS ( SELECT 1    FROM (team_members tm      JOIN companies c ON ((c.team_id = tm.team_id)))   WHERE ((c.id = voucher_gap_explanations.company_id) AND (tm.user_id = auth.uid()) AND (tm.role = ANY (ARRAY['owner'::text, 'admin'::text])))))) |7c8ce0efba3af38ea021d3bd51b4417f
+voucher_sequences|voucher_sequences_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+voucher_sequences|voucher_sequences_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+voucher_sequences|voucher_sequences_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+webhook_deliveries|webhook_deliveries_select|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+webhooks|Members can view company webhooks|SELECT|(company_id IN ( SELECT company_members.company_id    FROM company_members   WHERE (company_members.user_id = auth.uid()))) |fb987a0e9074f886d1b4fdf6093142b9
+webhooks|webhooks_delete|DELETE|((company_id = current_active_company_id()) AND current_user_can_write()) |dee78924b34f8c99deb64e311cc210e1
+webhooks|webhooks_insert|INSERT| ((company_id = current_active_company_id()) AND current_user_can_write())|8366c1fa2ebe596593da588f55b6f1aa
+webhooks|webhooks_update|UPDATE|((company_id = current_active_company_id()) AND current_user_can_write()) |79ee9f6baf8b8b27b47b7f19036717ef
+webshop_orders|members read webshop_orders|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+webshop_orders|members update webshop_orders|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+webshop_store_settings|members insert webshop_store_settings|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+webshop_store_settings|members read webshop_store_settings|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+webshop_store_settings|members update webshop_store_settings|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+whatsapp_phone_links|whatsapp_phone_links_select_own|SELECT|(user_id = auth.uid()) |c8974672556b96a0130e24a48d96348d
+whatsapp_phone_links|whatsapp_phone_links_update_own|UPDATE|(user_id = auth.uid()) (user_id = auth.uid())|f02102c6bf5ed5c52df56cbc6dfbc46e
+woocommerce_connections|members insert woocommerce_connections|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+woocommerce_connections|members read woocommerce_connections|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+woocommerce_connections|members update woocommerce_connections|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
+zettle_connections|members insert zettle_connections|INSERT| ((company_id IN ( SELECT user_company_ids() AS user_company_ids)) AND (user_id = auth.uid()))|2a6271bd3fe8e2e4be69ee49e4cefca8
+zettle_connections|members read zettle_connections|SELECT|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) |283b2dbb775655f5928df287b5b3656c
+zettle_connections|members update zettle_connections|UPDATE|(company_id IN ( SELECT user_company_ids() AS user_company_ids)) (company_id IN ( SELECT user_company_ids() AS user_company_ids))|3926e4130d348a35960617ec29adf3d7
