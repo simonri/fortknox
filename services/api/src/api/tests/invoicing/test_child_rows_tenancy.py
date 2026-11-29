@@ -57,8 +57,16 @@ class TestInvoiceItems:
   async def test_another_companys_lines_are_not_replaced(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, other_user: User) -> None:
     invoice = await self._foreign_draft(session, other_user)
     before = await self._lines(session, invoice)
-    res = await client.patch(f"/invoices/{invoice}", json={"items": [{"description": "Kapad", "quantity": 9, "unit": "st", "unit_price": 1, "vat_rate": 25}]})
-    assert res.status_code in (400, 404)
+    customer = (await session.execute(text("SELECT customer_id FROM invoices WHERE id = :i"), {"i": invoice})).scalar_one()
+    body = {
+      "customer_id": str(customer),
+      "invoice_date": "2026-06-01",
+      "due_date": "2026-07-01",
+      "currency": "SEK",
+      "items": [{"description": "Kapad", "quantity": 9, "unit": "st", "unit_price": 1, "vat_rate": 25}],
+    }
+    res = await client.patch(f"/invoices/{invoice}", json=body)
+    assert res.status_code == 404, res.text
     assert await self._lines(session, invoice) == before
 
   async def test_another_companys_lines_are_not_deleted(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, other_user: User) -> None:
@@ -91,7 +99,7 @@ class TestRecurringScheduleItems:
     res = await client.patch(
       f"/invoices/recurring/{schedule}", json={"items": [{"description": "Kapad", "quantity": 9, "unit": "st", "unit_price": 1, "vat_rate": 25}]}
     )
-    assert res.status_code in (400, 404)
+    assert res.status_code == 404, res.text
     assert await self._lines(session, schedule) == before
 
   async def test_another_companys_schedule_lines_are_not_deleted(
