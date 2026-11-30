@@ -30,9 +30,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-# src/lib/entitlements/keys.ts PAID_CAPABILITIES (tenancy's to port with lib/entitlements); the trigger's hardcoded
-# list must equal it.
-PAID_CAPABILITIES = ("ai", "bank_sync", "skatteverket", "email_send", "stripe_payments", "woocommerce_sync", "shopify_sync", "zettle_sync", "multi_user")
+# src/lib/entitlements/keys.ts TRIAL_CAPABILITIES (tenancy's to port with lib/entitlements); the trigger's hardcoded
+# list must equal it (20261028130000 at the pin added collections and signing).
+PAID_CAPABILITIES = (
+  "ai",
+  "bank_sync",
+  "skatteverket",
+  "email_send",
+  "stripe_payments",
+  "woocommerce_sync",
+  "shopify_sync",
+  "zettle_sync",
+  "multi_user",
+  "collections",
+  "signing",
+)
 
 
 def _future() -> datetime:

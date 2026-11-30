@@ -21,6 +21,7 @@ from api.tests.fixtures.pg import (
   insert_cash_account,
   insert_company,
   insert_company_member,
+  insert_document,
   insert_draft_journal_entry,
   insert_fiscal_period,
   insert_posted_bank_journal_entry,
@@ -707,3 +708,23 @@ class TestSigning:
     await run(session, "SELECT set_config('gnubok.sandbox_cleanup', 'true', true)")
     assert await scalar(session, teardown, c=s.company_id) is True
     assert await scalar(session, teardown, c=uuid4()) is False
+
+  async def test_a_signing_request_keeps_what_it_is_and_a_closed_one_only_takes_its_sealed_copies(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await attach(session, "signing_requests", "signing_requests_guard")
+    document = await insert_document(session, s, None)
+    request = await scalar(
+      session,
+      "INSERT INTO signing_requests (company_id, created_by, created_via, document_id, document_sha256, title, expires_at) VALUES (:c, :u, 'app', :d, :h, 'Årsredovisning', now() + interval '30 days') RETURNING id",
+      c=s.company_id,
+      u=s.user_id,
+      d=document,
+      h="c" * 64,
+    )
+    async with refused(session, "SIGNING_REQUEST_FROZEN") as r:
+      await run(session, "UPDATE signing_requests SET title = 'Annat' WHERE id = :r", r=request)
+    assert r.sqlstate == "23001"
+    await run(session, "UPDATE signing_requests SET status = 'cancelled', cancelled_at = now() WHERE id = :r", r=request)
+    async with refused(session, "SIGNING_REQUEST_CLOSED"):
+      await run(session, "UPDATE signing_requests SET status = 'open', cancelled_at = NULL WHERE id = :r", r=request)
+    assert (await session.execute(text("DELETE FROM signing_requests WHERE id = :r"), {"r": request})).rowcount == 1
