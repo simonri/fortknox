@@ -837,6 +837,7 @@ api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:
 api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,done,implemented by auth.api.01
 api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,done,implemented by auth.api.01
 api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,done,implemented by auth.api.01
+api.notifications.service.join_byra_teams_on_confirmed_email,channels,platform.schema.04,"function:join_byra_teams_on_confirmed_email (triggers on auth.users, supabase/migrations/20261103231023_allowlist_team_role_auto_join.sql; db_objects python_service)",todo,
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py),todo,
