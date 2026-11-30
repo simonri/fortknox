@@ -120,7 +120,7 @@ class TestAttach:
     tx = await tx_row(session, company, user)
     doc = await insert_document(session, company, user.id)
     await session.execute(
-      text("INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount) VALUES (:u, :c, :t, :je, 100)"),
+      text("INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount) VALUES (:u, :c, :t, :je, -100)"),
       {"u": user.id, "c": company, "t": tx, "je": je},
     )
     item = await insert_inbox_item(session, company, user.id, document_id=doc)

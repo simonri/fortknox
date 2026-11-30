@@ -119,7 +119,7 @@ async def junction(session: AsyncSession, s: Seeded, tx: str, je: str, role: str
   await session.execute(
     text("""
       INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
-      VALUES (:u, :c, :t, :je, -100, :role)
+      VALUES (:u, :c, :t, :je, 100, :role)
     """),
     {"u": s.user_id, "c": s.company_id, "t": tx, "je": je, "role": role},
   )

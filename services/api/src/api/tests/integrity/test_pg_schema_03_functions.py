@@ -1031,7 +1031,7 @@ class TestBankLinks:
     tx = await insert_transaction(session, s.company_id, s.user_id, amount=-100)
     await attach(session, "transaction_voucher_links", "bank_split_balance_guard")
     first = await insert_posted_journal_entry(session, s, voucher_number=1, lines=PAID_OUT)
-    second = await insert_posted_journal_entry(session, s, voucher_number=2, lines=PAID_OUT)
+    second = await insert_posted_journal_entry(session, s, voucher_number=2, lines=(Line("1930", debit_amount=50), Line("3001", credit_amount=50)))
     await self.link(session, s, tx, first, -150)
     await self.link(session, s, tx, second, 40)
     async with refused(session, "BANK_ANCHOR_SPLIT_UNBALANCED"):

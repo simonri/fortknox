@@ -333,7 +333,7 @@ class TestDeleteDimensionValue:
     assert error["code"] == "DIMENSION_VALUE_REFERENCED"
     # The trigger's message (naming the code) is surfaced verbatim for the toast (the TS mocked its text; this is the
     # trigger's own).
-    assert error["message"] == 'Värdet "BUTIK" används på bokförda verifikat och kan inte tas bort — arkivera det istället.'
+    assert error["message"] == 'Värdet "BUTIK" används på bokförda verifikat och kan inte tas bort: arkivera det istället.'
     assert "arkivera det istället" in error["message"]
 
   async def test_returns_404_when_nothing_was_deleted(self, client: httpx.AsyncClient, company: UUID) -> None:
