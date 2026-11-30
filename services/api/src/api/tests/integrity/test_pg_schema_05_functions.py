@@ -538,6 +538,75 @@ async def bank_row_and_its_voucher(session: AsyncSession, s: Seeded) -> tuple[UU
   return transaction, await insert_posted_bank_journal_entry(session, s, transaction_id=transaction, voucher_number=1, lines=PAID_OUT)
 
 
+async def supplier_invoice_order(session: AsyncSession, s: Seeded, *, status: str = "executed", e2e: str = "e1") -> tuple[UUID, UUID]:
+  supplier = await scalar(
+    session,
+    "INSERT INTO suppliers (user_id, company_id, name, supplier_type, country) VALUES (:u, :c, 'Lev AB', 'swedish_business', 'SE') RETURNING id",
+    u=s.user_id,
+    c=s.company_id,
+  )
+  invoice = await scalar(
+    session,
+    "INSERT INTO supplier_invoices (user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, currency, "
+    + "subtotal, vat_amount, total, paid_amount, remaining_amount) "
+    + "VALUES (:u, :c, :s, 1, 'LF-1', '2026-06-01', '2026-07-01', 'approved', 'SEK', 1000, 0, 1000, 0, 1000) RETURNING id",
+    u=s.user_id,
+    c=s.company_id,
+    s=supplier,
+  )
+  cash = await insert_cash_account(session, s.company_id, "1930")
+  order = await scalar(
+    session,
+    "INSERT INTO payment_orders (company_id, user_id, purpose, amount, requested_execution_date, cash_account_id, debtor_snapshot, payee_type, payee_name, "
+    + "payee_bankgiro, payee_source, reference_type, reference, idempotency_key, supplier_invoice_id, status, provider, end_to_end_id) "
+    + "VALUES (:c, :u, 'supplier_invoice', 1000, '2026-06-30', :ca, '{}'::jsonb, 'bankgiro', 'Lev AB', '1234567', 'invoice', 'message', 'LF-1', 'k1', :i, :st, 'open_payments', :e) RETURNING id",
+    c=s.company_id,
+    u=s.user_id,
+    ca=cash,
+    i=invoice,
+    st=status,
+    e=e2e,
+  )
+  return invoice, order
+
+
+async def supplier_payment(session: AsyncSession, s: Seeded, invoice: UUID, amount: str, transaction: UUID | None = None) -> UUID:
+  return await scalar(
+    session,
+    "INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount, currency, transaction_id) VALUES (:u, :c, :i, '2026-06-30', CAST(:a AS numeric), 'SEK', :t) RETURNING id",
+    u=s.user_id,
+    c=s.company_id,
+    i=invoice,
+    a=amount,
+    t=transaction,
+  )
+
+
+class TestPaymentOrderSettlement:
+  async def test_an_executed_order_is_settled_by_a_payment_within_an_ore(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await attach(session, "supplier_invoice_payments", "settle_payment_order_on_supplier_payment", "unsettle_payment_order_on_supplier_payment_delete")
+    invoice, order = await supplier_invoice_order(session, s)
+    settled = "SELECT supplier_invoice_payment_id FROM payment_orders WHERE id = :o"
+    await supplier_payment(session, s, invoice, "999.98")
+    assert await scalar(session, settled, o=order) is None
+    payment = await supplier_payment(session, s, invoice, "999.99")
+    assert await scalar(session, settled, o=order) == payment
+    assert await rows(session, "SELECT event_type, detail->>'by' FROM payment_order_events WHERE payment_order_id = :o", o=order) == [("matched", "amount")]
+    await run(session, "DELETE FROM supplier_invoice_payments WHERE id = :p", p=payment)
+    assert await rows(session, "SELECT supplier_invoice_payment_id, matched_at FROM payment_orders WHERE id = :o", o=order) == [(None, None)]
+    assert await scalar(session, "SELECT count(*) FROM payment_order_events WHERE payment_order_id = :o AND event_type = 'unmatched'", o=order) == 1
+
+  async def test_a_bank_row_naming_another_of_our_orders_does_not_settle_by_amount(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await attach(session, "supplier_invoice_payments", "settle_payment_order_on_supplier_payment")
+    invoice, order = await supplier_invoice_order(session, s)
+    transaction = await insert_transaction(session, s.company_id, s.user_id, amount=-1000)
+    await run(session, "UPDATE transactions SET end_to_end_id = :e WHERE id = :t", e="ACC" + "0" * 32, t=transaction)
+    await supplier_payment(session, s, invoice, "1000", transaction)
+    assert await scalar(session, "SELECT supplier_invoice_payment_id FROM payment_orders WHERE id = :o", o=order) is None
+
+
 class TestTransactions:
   async def test_the_rows_own_booking_clears_the_reconciliation_method(self, session: AsyncSession) -> None:
     s = await seed_company(session)
