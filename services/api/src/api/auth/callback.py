@@ -225,7 +225,7 @@ async def resolve_stock_email_change_status(session: AsyncSession, body: Callbac
 async def _signed_in_user(session: AsyncSession, info: UserInfo | None) -> User | None:
   if info is None or await user_service.is_anonymized_sub(session, info.sub):
     return None
-  return await user_service.get_or_create_by_sub(session, info.sub, info.email)
+  return await user_service.get_or_create_by_sub(session, info.sub, info.email, email_verified=info.email_verified)
 
 
 async def _accept_company_invite(session: AsyncSession, user: User, email: str | None, invite_token: str) -> str | None:

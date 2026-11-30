@@ -14,7 +14,7 @@ async def get_current_db_user(
   user_info: Annotated[UserInfo, Depends(verify_token)],
   session: DBSession,
 ) -> User:
-  user = await user_service.get_or_create_by_sub(session, user_info.sub, user_info.email)
+  user = await user_service.get_or_create_by_sub(session, user_info.sub, user_info.email, email_verified=user_info.email_verified)
   if await user_service.is_anonymized(session, user.id):
     # An erased account's token is dead (as require_auth refuses it).
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})

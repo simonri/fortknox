@@ -857,6 +857,12 @@ class TestDeferredTax:
     assert (await session.execute(text("DELETE FROM deferred_tax_items WHERE id = :i"), {"i": item})).rowcount == 1
 
 
+ROLE_GATED = pytest.mark.xfail(
+  strict=True,
+  reason="the guard refuses only Supabase's client roles (current_user IN ('anon', 'authenticated', 'service_role')), which Fortknox does not have (PLAN 4.1 step 4; FOLLOWUPS)",
+)
+
+
 CARRY = (Line("1510", debit_amount=1000), Line("3001", credit_amount=1000))
 
 
@@ -934,6 +940,56 @@ class TestKontantmetodCarry:
     )
     async with refused(session, "kontantmetod per-invoice carry: the invoice is already linked to verifikat"):
       await mark_carry(session, s, other, second)
+
+  async def test_a_carry_marker_is_anchored_to_the_companys_year_end_and_carries_an_invoice_of_the_closed_year(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    invoice = await insert_invoice(session, s, await insert_customer(session, s))
+    not_year_end = await insert_posted_journal_entry(session, s, voucher_number=1, lines=CARRY, entry_date=date(2026, 12, 31))
+    async with refused(session, "kontantmetod cut-off marker must reference a year_end journal entry in the same company, anchored to the closed period"):
+      await mark_carry(session, s, invoice, not_year_end)
+    carry = await insert_carry_entry(session, s, 2)
+    elsewhere = await seed_company(session)
+    foreign = await insert_invoice(session, elsewhere, await insert_customer(session, elsewhere))
+    async with refused(session, "kontantmetod per-invoice carry must reference an invoice in the same company"):
+      await mark_carry(session, s, foreign, carry)
+    next_year = await insert_invoice(session, s, await insert_customer(session, s), status="draft")
+    await run(session, "UPDATE invoices SET invoice_date = '2027-01-05', due_date = '2027-02-05' WHERE id = :i", i=next_year)
+    async with refused(session, "kontantmetod per-invoice carry: the invoice is dated 2027-01-05, after the closed period ending 2026-12-31"):
+      await mark_carry(session, s, next_year, carry)
+    await mark_carry(session, s, invoice, carry)
+
+  async def test_a_supplier_invoice_carry_holds_its_244x_leg_and_its_own_registration_link(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    mark = "INSERT INTO kontantmetod_cutoff_entries (company_id, fiscal_period_id, kind, journal_entry_id, supplier_invoice_id) VALUES (:c, :fp, 'payable_invoice', :e, :i)"
+    purchase = (Line("5410", debit_amount=1000), Line("2440", credit_amount=1000))
+    invoice = await insert_supplier_invoice(session, s)
+    no_payable = await insert_carry_entry(session, s, 1, lines=(Line("5410", debit_amount=1000), Line("1930", credit_amount=1000)))
+    async with refused(session, "kontantmetod per-invoice carry of a supplier invoice must hold its 244x credit leg"):
+      await run(session, mark, c=s.company_id, fp=s.fiscal_period_id, e=no_payable, i=invoice)
+    credit_note = await insert_supplier_invoice(session, s, is_credit_note=True, status="credited")
+    async with refused(session, "kontantmetod per-invoice carry of a supplier invoice must hold its 244x debit leg"):
+      await run(session, mark, c=s.company_id, fp=s.fiscal_period_id, e=await insert_carry_entry(session, s, 2, lines=purchase), i=credit_note)
+    registered = await insert_supplier_invoice(
+      session, s, registration_journal_entry_id=await insert_posted_journal_entry(session, s, voucher_number=3, lines=purchase)
+    )
+    carry = await insert_carry_entry(session, s, 4, lines=purchase)
+    async with refused(session, "kontantmetod per-invoice carry: the invoice is already linked to verifikat"):
+      await run(session, mark, c=s.company_id, fp=s.fiscal_period_id, e=carry, i=registered)
+    await run(session, mark, c=s.company_id, fp=s.fiscal_period_id, e=carry, i=invoice)
+    assert await scalar(session, "SELECT count(*) FROM kontantmetod_cutoff_entries WHERE supplier_invoice_id = :i", i=invoice) == 1
+
+  @ROLE_GATED
+  async def test_a_vandning_marker_is_retired(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    carry = await insert_carry_entry(session, s, 1)
+    async with refused(session, "kontantmetod vändning markers are retired: the year-end cut-off is carried per invoice"):
+      await run(
+        session,
+        "INSERT INTO kontantmetod_cutoff_entries (company_id, fiscal_period_id, kind, journal_entry_id) VALUES (:c, :fp, 'receivable_reversal', :e)",
+        c=s.company_id,
+        fp=s.fiscal_period_id,
+        e=carry,
+      )
 
   async def test_the_live_carry_is_the_posted_linked_one(self, session: AsyncSession) -> None:
     c = await carried_invoice(session)
@@ -1210,12 +1266,6 @@ class TestSupplierInvoices:
       n=arrival,
     )
     assert await scalar(session, "SELECT auto_debit FROM supplier_invoices WHERE id = :i", i=second) is True
-
-
-ROLE_GATED = pytest.mark.xfail(
-  strict=True,
-  reason="the guard refuses only Supabase's client roles (current_user IN ('anon', 'authenticated', 'service_role')), which Fortknox does not have (PLAN 4.1 step 4; FOLLOWUPS)",
-)
 
 
 class TestEventLog:
