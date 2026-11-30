@@ -963,12 +963,9 @@ class TestKontantmetodCarry:
     async with refused(session, "KONTANTMETOD_CARRY_LINK_LOCKED"):
       await run(session, "UPDATE invoices SET journal_entry_id = NULL WHERE id = :i", i=c.invoice_id)
     await attach(session, "journal_entries", "guard_kontantmetod_carry_delete")
-    await run(session, "ALTER TABLE journal_entries DISABLE TRIGGER enforce_journal_entry_immutability")
-    await run(session, "ALTER TABLE journal_entries DISABLE TRIGGER enforce_retention_journal_entries")
+    await run(session, "SELECT set_config('gnubok.allow_delete', 'true', true)")
     async with refused(session, "KONTANTMETOD_CARRY_DELETE_REFUSED"):
       await run(session, "DELETE FROM journal_entries WHERE id = :e", e=c.entry_id)
-    await run(session, "ALTER TABLE journal_entries ENABLE TRIGGER enforce_journal_entry_immutability")
-    await run(session, "ALTER TABLE journal_entries ENABLE TRIGGER enforce_retention_journal_entries")
 
   async def test_a_carry_is_stornoed_on_its_own_date_and_that_releases_the_link(self, session: AsyncSession) -> None:
     c = await carried_invoice(session)
@@ -1252,8 +1249,9 @@ class TestEventLog:
   async def test_an_event_row_changes_only_by_removing_its_personal_details(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await attach(session, "event_log", "event_log_append_only")
-    await run(session, "ALTER TABLE event_log DISABLE TRIGGER USER")
-    await run(session, "ALTER TABLE event_log ENABLE TRIGGER event_log_append_only")
+    # event_log_no_update (audit_log_immutable) is the trigger the pin replaced with event_log_append_only;
+    # platform.schema.06 drops it (its `removed` row), so it is off for this transaction.
+    await run(session, "ALTER TABLE event_log DISABLE TRIGGER event_log_no_update")
     event = await scalar(
       session,
       "INSERT INTO event_log (user_id, company_id, event_type, data) VALUES (:u, :c, 'invoice.sent', '{\"status\": \"sent\", \"customer_name\": \"Anna\"}') RETURNING sequence",
@@ -1266,7 +1264,7 @@ class TestEventLog:
       await run(session, "UPDATE event_log SET personal_details_removed_at = now(), event_type = 'x' WHERE sequence = :e", e=event)
     await run(session, "UPDATE event_log SET personal_details_removed_at = now() WHERE sequence = :e", e=event)
     assert await scalar(session, "SELECT data FROM event_log WHERE sequence = :e", e=event) == {"status": "sent", "customer_name": None}
-    await run(session, "ALTER TABLE event_log ENABLE TRIGGER USER")
+    await run(session, "ALTER TABLE event_log ENABLE TRIGGER event_log_no_update")
 
 
 async def insert_event(session: AsyncSession, s: Seeded, event_type: str, created: str) -> UUID:
