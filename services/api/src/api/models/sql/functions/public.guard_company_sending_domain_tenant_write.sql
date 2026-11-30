@@ -31,6 +31,26 @@ BEGIN
   END IF;
 
   -- UPDATE
+  -- The one company_id change a tenant request may carry: the migration
+  -- reset moving the row from its archived source to the replacement that
+  -- company_migration_resets records (tenants cannot write that table), with
+  -- domain and verification state unchanged.
+  IF NEW.company_id IS DISTINCT FROM OLD.company_id
+     AND NEW.domain IS NOT DISTINCT FROM OLD.domain
+     AND NEW.status IS NOT DISTINCT FROM OLD.status
+     AND NEW.resend_domain_id IS NOT DISTINCT FROM OLD.resend_domain_id
+     AND NEW.dns_records IS NOT DISTINCT FROM OLD.dns_records
+     AND NEW.verified_at IS NOT DISTINCT FROM OLD.verified_at
+     AND NEW.last_checked_at IS NOT DISTINCT FROM OLD.last_checked_at
+     AND EXISTS (
+       SELECT 1
+       FROM public.company_migration_resets r
+       WHERE r.source_company_id = OLD.company_id
+         AND r.replacement_company_id = NEW.company_id
+     ) THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW.company_id IS DISTINCT FROM OLD.company_id
      OR NEW.domain IS DISTINCT FROM OLD.domain
      OR NEW.status IS DISTINCT FROM OLD.status

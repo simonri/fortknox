@@ -160,6 +160,9 @@ PATCHES: dict[str, list[tuple[str, str]]] = {
    WHERE id = target_user_id;""",
     ),
   ],
+  # GoTrue's email_confirmed_at is Fortknox's email_verified (Auth0's verified address).
+  "join_byra_team_on_allowlist_role": [("      AND u.email_confirmed_at IS NOT NULL\n", "      AND u.email_verified\n")],
+  "join_byra_teams_for_user": [("    AND u.email_confirmed_at IS NOT NULL;", "    AND u.email_verified;")],
 }
 
 FORBIDDEN = re.compile(r"\bauth\.[a-z_]+|request\.jwt|gnubok\.actor_")

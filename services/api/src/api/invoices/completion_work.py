@@ -62,7 +62,10 @@ def _text(record: dict[str, Any], key: str) -> str | None:
 
 @as_rpc
 async def enqueue_invoice_completion_work(session: AsyncSession) -> int:
-  """One work row for each company with a live provider consent that has none yet (at most 500 per call)."""
+  """One work row for each company with a live provider consent that has none yet (at most 500 per call), then the
+  due companies with no candidate at all marked idle (20261028042247) until their earliest entry falls due, at most
+  24 hours; the claim then looks only at invoices created since idle_since. next_attempt_at, and so the queue order,
+  is left as it is, and so are rows a live worker holds or a claim has locked."""
   async with _function_timeouts(session):
     result = await session.execute(
       text(f"""
@@ -73,6 +76,29 @@ async def enqueue_invoice_completion_work(session: AsyncSession) -> int:
           AND NOT EXISTS (SELECT 1 FROM invoice_completion_work w WHERE w.company_id = c.company_id)
         ORDER BY c.company_id, c.created_at DESC, c.id LIMIT 500
         ON CONFLICT DO NOTHING
+      """)
+    )
+    await session.execute(
+      text("""
+        UPDATE invoice_completion_work w
+          SET idle_until = LEAST(clock_timestamp() + interval '24 hours', COALESCE(idle.next_due, 'infinity'::timestamptz)),
+            idle_since = now() - interval '15 minutes'
+          FROM (
+            SELECT q.company_id,
+              (SELECT min(e.next_attempt_at) FROM invoice_completion_entries e
+                WHERE e.company_id = q.company_id AND e.next_attempt_at > clock_timestamp()) AS next_due
+            FROM invoice_completion_work q
+            WHERE q.next_attempt_at <= clock_timestamp()
+              AND (q.idle_until IS NULL OR q.idle_until <= clock_timestamp())
+              AND (q.lease_until IS NULL OR q.lease_until < clock_timestamp())
+              AND NOT EXISTS (SELECT 1 FROM invoices i LEFT JOIN invoice_completion_entries e
+                ON e.company_id = i.company_id AND e.invoice_id = i.id
+                WHERE i.company_id = q.company_id AND i.document_type = 'invoice' AND (i.status <> 'draft' OR i.total <> 0)
+                  AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id)
+                  AND (e.next_attempt_at IS NULL OR e.next_attempt_at <= clock_timestamp()))
+            FOR UPDATE OF q SKIP LOCKED
+          ) idle
+          WHERE w.company_id = idle.company_id
       """)
     )
     return result.rowcount

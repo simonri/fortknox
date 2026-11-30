@@ -3,6 +3,7 @@
 
   schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--late-functions <name>,...]
                   [--replace-functions <name>,...] [--views <name>,...] [--seed <table>:<key>,...]
+                  [--drop-triggers <table>.<trigger>,...] [--drop-functions <name>,...]
 
 Reads the chunk's `table:` rows from docs/port/manifest/delta.csv and brings each table from what Fortknox's earlier
 revisions created (the statement files under services/api/migrations/baseline/) to its definition in
@@ -23,7 +24,9 @@ given, so a LANGUAGE sql function (validated when created) can follow the functi
 to their own rows, except the triggers named with --triggers (a later chunk's rows a table of this chunk cannot work
 without), created last and added to services/api/src/api/models/sql/triggers/<table>.sql. A foreign key whose target
 table does not exist yet at this revision (it is created by a later schema chunk) is left out and printed, so the
-chunk that creates the target can add it. Writes services/api/migrations/baseline/<revision>.sql.
+chunk that creates the target can add it. The triggers and functions named with --drop-triggers and --drop-functions
+(removed by the pin) are dropped first and taken out of their live entity files. Writes
+services/api/migrations/baseline/<revision>.sql.
 """
 
 from __future__ import annotations
@@ -259,7 +262,7 @@ def function_statements(dump: list[dict], names: list[str], kind: str = "functio
   for name in names:
     for b in dump:
       if b["type"] == "FUNCTION" and b["name"].split("(")[0] == name:
-        sql = rewrite(b["sql"], b["name"])
+        sql = rewrite(b["sql"], name)
         out.append(statement(kind, name, sql))
         bodies[name].append(sql.strip())
   for b in dump:
@@ -301,6 +304,24 @@ def trigger_statements(dump: list[dict], names: list[str]) -> list[str]:
   return out
 
 
+def drop_statements(triggers: list[str], functions: list[str]) -> list[str]:
+  """DROP statements for the triggers and functions the pin removed, each also taken out of its live entity file."""
+  out = []
+  for name in triggers:
+    table, trigger = name.split(".", 1)
+    out.append(statement("sql", f"drop.{name}", f"DROP TRIGGER {trigger} ON public.{table}"))
+    path = build_baseline.LIVE_DIR / "triggers" / f"{table}.sql"
+    kept = [s.strip() for s in path.read_text().strip().split("\n\n") if not s.startswith(f"CREATE TRIGGER {trigger} ")]
+    if kept:
+      path.write_text("\n\n".join(kept) + "\n")
+    else:
+      path.unlink()
+  for name in functions:
+    out.append(statement("sql", f"drop.{name}", f"DROP FUNCTION public.{name}"))
+    (build_baseline.LIVE_DIR / "functions" / f"public.{name}.sql").unlink(missing_ok=True)
+  return out
+
+
 def main() -> None:
   parser = argparse.ArgumentParser()
   parser.add_argument("chunk")
@@ -311,6 +332,8 @@ def main() -> None:
   parser.add_argument("--views", default="", help="views kept SQL needs, created after the early functions")
   parser.add_argument("--triggers", default="", help="<table>.<trigger>,... a later chunk's triggers the chunk's tables need, created last")
   parser.add_argument("--seed", default="", help="<table>:<key>,... whose reference rows the chunk upserts")
+  parser.add_argument("--drop-triggers", default="", help="<table>.<trigger>,... an earlier revision created that the pin removed, dropped first")
+  parser.add_argument("--drop-functions", default="", help="functions an earlier revision created that the pin removed, dropped after the triggers")
   args = parser.parse_args()
   if args.seed:
     seed(args.revision, args.seed.split(","))
@@ -416,6 +439,7 @@ def main() -> None:
     "",
   ]
   dump = parse_dump(build_baseline.SCHEMA_SQL.read_text())
+  lines += drop_statements([t for t in args.drop_triggers.split(",") if t], [f for f in args.drop_functions.split(",") if f])
   early = [f for f in args.functions.split(",") if f]
   late = [f for f in args.late_functions.split(",") if f]
   lines += function_statements(dump, early)

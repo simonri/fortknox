@@ -276,7 +276,6 @@ MOVED_TO_PYTHON = [
   "commit_accrual_installment",
   "commit_provider_migration_source_rate_links",
   "compact_ledger_tagset_days",
-  "contract_revenue_entry_ids",
   "customer_merge_preview",
   "delete_empty_fiscal_period",
   "delete_empty_fiscal_period_preview",
