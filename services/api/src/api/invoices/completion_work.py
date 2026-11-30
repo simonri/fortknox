@@ -233,7 +233,7 @@ async def save_invoice_completion_page(
         text("""
           INSERT INTO invoice_completion_entries (company_id, invoice_id, scan_id, source_id, source_ref)
           SELECT i.company_id, i.id, CAST(:scan AS uuid), CAST(:r AS jsonb) ->> 'id', CAST(:r AS jsonb)
-          FROM invoices i WHERE i.company_id = CAST(:c AS uuid) AND i.document_type = 'invoice' AND i.status <> 'draft'
+          FROM invoices i WHERE i.company_id = CAST(:c AS uuid) AND i.document_type = 'invoice' AND (i.status <> 'draft' OR i.total <> 0)
             AND i.invoice_number = CAST(:r AS jsonb) ->> 'invoiceNumber' AND i.invoice_date = CAST(CAST(:r AS jsonb) ->> 'issueDate' AS date)
             AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id)
           ON CONFLICT (company_id, invoice_id) DO UPDATE SET
@@ -284,7 +284,7 @@ async def load_invoice_completion_candidates(session: AsyncSession, company_id: 
                 AND m.provider = :provider AND m.account_key = :account AND m.resource = 'salesInvoices'
                 AND :provider IN ('fortnox', 'visma') HAVING count(*) = 1
             ) mapping ON true
-            WHERE i.company_id = CAST(:c AS uuid) AND i.document_type = 'invoice' AND i.status <> 'draft'
+            WHERE i.company_id = CAST(:c AS uuid) AND i.document_type = 'invoice' AND (i.status <> 'draft' OR i.total <> 0)
               AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id)
               AND (e.next_attempt_at IS NULL OR e.next_attempt_at <= clock_timestamp())
               AND (NOT :mapped_only OR mapping.ref IS NOT NULL)

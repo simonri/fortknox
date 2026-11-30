@@ -3,7 +3,7 @@
 
   schema_chunk.py <chunk id> <revision> [--functions <name>,...] [--late-functions <name>,...]
                   [--replace-functions <name>,...] [--views <name>,...] [--seed <table>:<key>,...]
-                  [--drop-triggers <table>.<trigger>,...] [--drop-functions <name>,...]
+                  [--drop-triggers <table>.<trigger>,...] [--drop-functions <name>,...] [--types <name>,...]
 
 Reads the chunk's `table:` rows from docs/port/manifest/delta.csv and brings each table from what Fortknox's earlier
 revisions created (the statement files under services/api/migrations/baseline/) to its definition in
@@ -25,7 +25,9 @@ to their own rows, except the triggers named with --triggers (a later chunk's ro
 without), created last and added to services/api/src/api/models/sql/triggers/<table>.sql. A foreign key whose target
 table does not exist yet at this revision (it is created by a later schema chunk) is left out and printed, so the
 chunk that creates the target can add it. The triggers and functions named with --drop-triggers and --drop-functions
-(removed by the pin) are dropped first and taken out of their live entity files. Writes
+(removed by the pin) are dropped first and taken out of their live entity files. The composite types named with
+--types (the manifest has no type rows), which a function's signature or body names, are created before the
+functions. Writes
 services/api/migrations/baseline/<revision>.sql.
 """
 
@@ -286,6 +288,17 @@ def view_statements(dump: list[dict], names: list[str]) -> list[str]:
   return out
 
 
+def type_statements(dump: list[dict], names: list[str]) -> list[str]:
+  """The composite types and their comments as statements, in the order named."""
+  out = []
+  for name in names:
+    blocks = [b for b in dump if (b["type"] == "TYPE" and b["name"] == name) or (b["type"] == "COMMENT" and b["name"] == f"TYPE {name}")]
+    if not any(b["type"] == "TYPE" for b in blocks):
+      raise SystemExit(f"no type {name} in the head dump")
+    out += [statement("sql", b["name"].replace(" ", "_"), rewrite(b["sql"], name)) for b in blocks]
+  return out
+
+
 def trigger_statements(dump: list[dict], names: list[str]) -> list[str]:
   """The triggers as statements, each also added to its table's live alembic_utils entity file (kept in name order)."""
   out = []
@@ -334,6 +347,7 @@ def main() -> None:
   parser.add_argument("--seed", default="", help="<table>:<key>,... whose reference rows the chunk upserts")
   parser.add_argument("--drop-triggers", default="", help="<table>.<trigger>,... an earlier revision created that the pin removed, dropped first")
   parser.add_argument("--drop-functions", default="", help="functions an earlier revision created that the pin removed, dropped after the triggers")
+  parser.add_argument("--types", default="", help="composite types the chunk's functions name, created before the functions")
   args = parser.parse_args()
   if args.seed:
     seed(args.revision, args.seed.split(","))
@@ -440,6 +454,7 @@ def main() -> None:
   ]
   dump = parse_dump(build_baseline.SCHEMA_SQL.read_text())
   lines += drop_statements([t for t in args.drop_triggers.split(",") if t], [f for f in args.drop_functions.split(",") if f])
+  lines += type_statements(dump, [t for t in args.types.split(",") if t])
   early = [f for f in args.functions.split(",") if f]
   late = [f for f in args.late_functions.split(",") if f]
   lines += function_statements(dump, early)

@@ -12,9 +12,8 @@ BEGIN
   ) THEN
     RETURN NEW;
   END IF;
-
-  -- Full PAID set as of 20260909100300; keep this VALUES list in step with
-  -- lib/entitlements/keys.ts PAID_CAPABILITIES whenever a key is added.
+  -- Full PAID set as of 20261028130000; keep this VALUES list in step with
+  -- lib/entitlements/keys.ts TRIAL_CAPABILITIES whenever a key is added.
   INSERT INTO public.capability_grants (company_id, capability_key, source, expires_at)
   SELECT NEW.id, k.key, 'trial', NEW.created_at + interval '30 days'
   FROM (VALUES
@@ -26,7 +25,9 @@ BEGIN
     ('woocommerce_sync'),
     ('shopify_sync'),
     ('zettle_sync'),
-    ('multi_user')
+    ('multi_user'),
+    ('collections'),
+    ('signing')
   ) AS k(key)
   ON CONFLICT (company_id, team_id, capability_key, source) DO NOTHING;
   RETURN NEW;

@@ -65,13 +65,14 @@ async def insert_invoice(
   subtotal: int = 1000,
   vat: int = 250,
   total: int = 1250,
+  status: str = "sent",
 ) -> UUID:
   invoice_id = invoice_id or uuid4()
   await run(
     session,
     """
     INSERT INTO invoices (id, user_id, company_id, customer_id, invoice_number, document_type, invoice_date, due_date, currency, subtotal, vat_amount, total, vat_treatment, vat_rate, status)
-    VALUES (:id, :u, :c, :cu, :n, 'invoice', '2026-09-01', '2026-10-01', 'SEK', :sub, :vat, :tot, 'standard_25', 25, 'sent')
+    VALUES (:id, :u, :c, :cu, :n, 'invoice', '2026-09-01', '2026-10-01', 'SEK', :sub, :vat, :tot, 'standard_25', 25, :st)
     """,
     id=invoice_id,
     u=u,
@@ -81,6 +82,7 @@ async def insert_invoice(
     sub=subtotal,
     vat=vat,
     tot=total,
+    st=status,
   )
   return invoice_id
 
@@ -330,6 +332,41 @@ async def test_save_page_cursor_null_next_part(session: AsyncSession) -> None:
   await queue.save_invoice_completion_page(session, co, worker, scan, "invoices", 1, [], 2, None)
   row = (await session.execute(text("SELECT next_page, part FROM invoice_completion_work WHERE company_id = :c"), {"c": co})).one()
   assert (row.next_page, row.part) == (2, "invoices"), "a NULL next part keeps the part"
+
+
+async def test_row_less_imported_draft_is_completed(session: AsyncSession) -> None:
+  """Fortknox (20261015233500 at the pin): a row-less draft with a non-zero total is an untouched import, so the scan
+  matches it and it is a candidate; the empty in-app draft (total 0) is still left alone."""
+  u = await insert_user(session)
+  co = await insert_company(session, u, name="Synthetic completion drafts")
+  await insert_company_member(session, co, u)
+  consent = await insert_consent(session, co, "synthetic-drafts")
+  await run(session, "INSERT INTO provider_consent_tokens (consent_id, provider, access_token) VALUES (:c, 'fortnox', 'synthetic-token')", c=consent)
+  customer = await insert_customer(session, u, co)
+  imported = await insert_invoice(session, u, co, customer, "imported-draft", status="draft")
+  await insert_invoice(session, u, co, customer, "empty-draft", subtotal=0, vat=0, total=0, status="draft")
+  worker = uuid4()
+  await queue.enqueue_invoice_completion_work(session)
+  w = await queue.claim_invoice_completion_work(session, worker, await excluded(session, co))
+  assert w is not None
+  await queue.save_invoice_completion_page(
+    session,
+    co,
+    worker,
+    w["scan_id"],
+    "invoices",
+    1,
+    [
+      {"id": "imported-id", "detailId": "imported-id", "invoiceNumber": "imported-draft", "issueDate": "2026-09-01", "creditNote": False},
+      {"id": "empty-id", "detailId": "empty-id", "invoiceNumber": "empty-draft", "issueDate": "2026-09-01", "creditNote": False},
+    ],
+    None,
+    "invoices",
+  )
+  sources = await session.execute(text("SELECT source_id FROM invoice_completion_entries WHERE company_id = :c"), {"c": co})
+  assert [r[0] for r in sources] == ["imported-id"], "the scan matches the imported draft only"
+  candidates = await queue.load_invoice_completion_candidates(session, co, worker, False)
+  assert [(c["id"], (c["source_ref"] or {}).get("id")) for c in candidates] == [(str(imported), "imported-id")], "only the imported draft is a candidate"
 
 
 async def test_invoice_completion_recovery_script(session: AsyncSession) -> None:

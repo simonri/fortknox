@@ -50,6 +50,18 @@ BEGIN
       RETURN NEW;
     ELSIF v_org IS NOT NULL AND v_party_org <> v_org THEN
       NEW.party_id := NULL;
+    ELSIF v_is_person AND v_party_org IS NOT NULL THEN
+      -- A private person has no org number: the party drops the one it got
+      -- while the card was a business, unless a business card or a supplier
+      -- still uses it. Before an UPDATE this row still reads as it was, so
+      -- it is left out of the check.
+      UPDATE public.parties p SET org_number = NULL, kind = 'person'
+      WHERE p.id = NEW.party_id
+        AND NOT EXISTS (SELECT 1 FROM public.customers c
+                        WHERE c.party_id = NEW.party_id AND c.id <> NEW.id
+                          AND c.customer_type IS DISTINCT FROM 'individual')
+        AND NOT EXISTS (SELECT 1 FROM public.suppliers s WHERE s.party_id = NEW.party_id);
+      RETURN NEW;
     ELSE
       RETURN NEW;
     END IF;

@@ -5,6 +5,12 @@ CREATE FUNCTION public.sync_team_member_to_companies() RETURNS trigger
 DECLARE
   v_company_role text;
 BEGIN
+  -- A member limited to chosen companies gets them from
+  -- set_team_member_companies(), never from the team as a whole.
+  IF NOT NEW.all_companies THEN
+    RETURN NEW;
+  END IF;
+
   v_company_role := CASE
     WHEN NEW.role IN ('owner', 'admin') THEN 'admin'
     ELSE 'member'

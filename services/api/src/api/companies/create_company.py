@@ -57,13 +57,14 @@ class CompanyCreationRefused(Exception):
 
 
 async def sync_team_to_company(session: AsyncSession, company_id: UUID | str, team_id: UUID | str) -> None:
-  """`sync_team_to_company(p_company_id, p_team_id)`: every team member joins the company (owner/admin as admin,
-  others as member, source 'team'); existing memberships are left alone."""
+  """`sync_team_to_company(p_company_id, p_team_id)`: every team member on all the team's companies joins the company
+  (owner/admin as admin, others as member, source 'team'); a member limited to chosen companies gets them from
+  set_team_member_companies, and existing memberships are left alone."""
   await session.execute(
     text("""
       INSERT INTO company_members (company_id, user_id, role, source)
       SELECT :c, tm.user_id, CASE WHEN tm.role IN ('owner', 'admin') THEN 'admin' ELSE 'member' END, 'team'
-      FROM team_members tm WHERE tm.team_id = :t
+      FROM team_members tm WHERE tm.team_id = :t AND tm.all_companies
       ON CONFLICT (company_id, user_id) DO NOTHING
     """),
     {"c": company_id, "t": team_id},
