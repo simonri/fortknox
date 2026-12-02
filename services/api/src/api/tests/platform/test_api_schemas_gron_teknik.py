@@ -1,5 +1,6 @@
 """Port of src/lib/api/__tests__/schemas-gron-teknik.test.ts: the invoice wire schemas accept gron_teknik, refuse
-unknown kinds and carry the grön teknik completeness rules; the HUS payout file stays ROT/RUT only."""
+unknown kinds and carry the grön teknik completeness rules; the payout file takes every kind (the HUS file for ROT/RUT,
+the Begaran file for grön teknik)."""
 
 from typing import Any
 
@@ -7,6 +8,7 @@ from api.common.api_schemas.invoices import CreateInvoiceItemSchema, CreateInvoi
 from api.common.zod import parse, safe_parse
 from api.invoices.service import DEDUCTION_LINE_ERRORS
 from api.tests.platform.api_schemas_helpers import ok
+from api.tests.port_manifest import behind_pin
 
 UUID = "00000000-0000-4000-8000-000000000001"
 DEDUCTION_STUB = "api.invoices.service.deduction_line_issues"
@@ -75,12 +77,16 @@ class TestCreateInvoiceSchemaGronTeknik:
     assert ok(UpdateInvoiceSchema, invoice([gron_line()]))
 
 
-class TestRotRutPayoutFileSchema:
-  def test_refuses_gron_teknik_and_keeps_rot_and_rut(self) -> None:
+class TestRotRutPayoutFileSchemaOneFilePerKind:
+  """The payout file takes every kind: the HUS file for ROT/RUT, the Begaran file for grön teknik."""
+
+  @behind_pin("files", "src/lib/api/schemas.ts", "RotRutPayoutFileSchema takes gron_teknik")
+  def test_takes_rot_rut_and_gron_teknik_and_refuses_anything_else(self) -> None:
     def body(deduction_type: str) -> dict[str, Any]:
       return {"deduction_type": deduction_type, "invoice_ids": [UUID]}
 
-    assert not ok(RotRutPayoutFileSchema, body("gron_teknik"))
+    assert ok(RotRutPayoutFileSchema, body("gron_teknik"))
+    assert not ok(RotRutPayoutFileSchema, body("green"))
     assert ok(RotRutPayoutFileSchema, body("rot"))
     assert ok(RotRutPayoutFileSchema, body("rut"))
 

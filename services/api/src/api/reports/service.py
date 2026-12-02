@@ -16,6 +16,13 @@ async def record_app_release(raw_version: str | None) -> str | None:
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
 
 
+async def report_to_workbook(sheets: list[dict[str, Any]]) -> bytes:
+  """src/lib/reports/xlsx-export.ts reportToWorkbook: the xlsx bytes of a report's sheets ({name, columns, rows,
+  map_row}), loading the workbook library only when one is built. Stub (PLAN 4.10), needed by platform.delta.01
+  (heavy-libraries-on-demand.test.ts)."""
+  raise PortStub("src/lib/reports/xlsx-export.ts:reportToWorkbook")
+
+
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
   """The get_ledger_key_evidence RPC (python_service, reports): hard keys (org, VAT, bankgiro, plusgiro, printed name)
   per ledger_key from documents linked to posted vouchers, as its JSON array of {key, docs, self_docs, orgs,
