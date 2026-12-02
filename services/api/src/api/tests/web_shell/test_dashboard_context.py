@@ -13,6 +13,7 @@ booking-screen and send-order switches and the "Lägg till företag" link.
 
 from collections.abc import Iterator
 from datetime import date
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -428,11 +429,15 @@ class TestDashboardContext:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await make_company(session, user)
-    monkeypatch.setattr(dashboard, "is_invoicer_role", lambda role: role == "owner")
+    # An installation with an AI backend, and the support assistant switched on for the company.
+    monkeypatch.setattr(dashboard, "get_ai_status", lambda: SimpleNamespace(assistant_available=True, configured=True))
     monkeypatch.setattr(dashboard.agent_rollouts, "is_support_assistant_enabled", lambda _cid: True)
     ctx = (await client.get(URL)).json()["companyContext"]
-    assert ctx["assistantAvailable"] is False
-    assert ctx["supportAssistant"] is False
+    assert (ctx["assistantAvailable"], ctx["supportAssistant"]) == (True, True)
+    # The same company for the invoicing-only role: the assistant reads the whole company, so neither is offered.
+    monkeypatch.setattr(dashboard, "is_invoicer_role", lambda role: role == "owner")
+    ctx = (await client.get(URL)).json()["companyContext"]
+    assert (ctx["assistantAvailable"], ctx["supportAssistant"]) == (False, False)
 
   async def test_capability_surface_composition(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     await make_company(session, user)
