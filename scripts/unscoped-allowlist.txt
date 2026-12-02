@@ -3,3 +3,4 @@
 # sandbox cleanup, the storage proxy. Tests under services/api/src/api/tests/ are always allowed.
 services/api/src/api/companies/scoping.py
 services/api/src/api/storage/repository.py
+services/api/src/api/idempotency/service.py

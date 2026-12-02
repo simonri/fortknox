@@ -26,8 +26,8 @@ holds until the request commits, so an overlapping repeat waits for the first ca
 Keys are scoped per (user, company): the same key across two companies cannot collide, and a multi-company user
 replaying a key in the wrong company can never receive the other company's cached response. A company create, which
 has no company until it runs, is keyed per (user, scope) instead. The table's policy was per user
-(idempotency_keys_select_own), so the claim's statements read the table itself, filtered by user, past the
-CompanyScoped hook: a company-create row has no company, or the company the write created.
+(idempotency_keys_select_own), so the claim's statements run unscoped and filter by user: a company-create row has
+no company, or the company the write created, which the CompanyScoped hook of the caller's request would hide.
 
 The 24-hour TTL is the `expires_at` column plus the cleanup cron (`api.idempotency.jobs`). After 24h the same key
 may be reused: agents that retry that long after the original request are not retrying, they're starting over.
@@ -40,12 +40,13 @@ from typing import Any, Literal, Protocol
 from uuid import UUID
 
 import structlog
-from sqlalchemy import Table, bindparam, delete, func, insert, select, text, update
+from sqlalchemy import bindparam, delete, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_string, js_stringify, utf16_sort_key
 from api.common.utils import utc_now
+from api.companies.scoping import unscoped
 from api.logging import Logger
 from api.models.platform import IdempotencyKey
 
@@ -71,9 +72,9 @@ IDEMPOTENCY_IN_PROGRESS_RETRY_AFTER_SECONDS = 2
 # How long a stored response replays: 24 h, the table's default for an inserted row.
 _RESPONSE_TTL = timedelta(hours=24)
 
-# The table itself, for the statements that must see a company-create row whatever company the session is scoped to;
-# each filters by user, as the table's policy did.
-_KEYS: Table = IdempotencyKey.__table__  # type: ignore[assignment]
+# The reason the claim's statements run unscoped: each filters by user, as the table's policy did, and must see a
+# company-create row whatever company the request is scoped to.
+_PER_USER = "idempotency keys are per user (idempotency_keys_select_own)"
 
 
 class IdempotencyKeyReuseError(Exception):
@@ -206,19 +207,19 @@ async def _claim_in_database(session: AsyncSession, target: IdempotencyClaimTarg
 
   # The RPC ran in a transaction of its own, so its now() was the call's time; the caller's transaction began earlier.
   now = func.clock_timestamp()
-  async with session.begin_nested():
+  async with unscoped(reason=_PER_USER), session.begin_nested():
     # One claim decision at a time per key: a concurrent call with the same key waits here until this transaction
     # ends, and its next statement then sees the row this one wrote. Released at commit or rollback.
     lock_key = f"idempotency_keys:{target.user_id}:{target.company_id if target.company_id is not None else target.scope}:{target.key}"
     await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").bindparams(bindparam("k", lock_key)))
 
-    live = select(_KEYS.c.request_hash, _KEYS.c.state, _KEYS.c.response_status, _KEYS.c.response_body).where(
-      _KEYS.c.user_id == target.user_id, _KEYS.c.key == target.key, _KEYS.c.expires_at > now
+    live = select(IdempotencyKey.request_hash, IdempotencyKey.state, IdempotencyKey.response_status, IdempotencyKey.response_body).where(
+      IdempotencyKey.user_id == target.user_id, IdempotencyKey.key == target.key, IdempotencyKey.expires_at > now
     )
     if target.company_id is not None:
-      live = live.where(_KEYS.c.company_id == target.company_id)
+      live = live.where(IdempotencyKey.company_id == target.company_id)
     else:
-      live = live.where(_KEYS.c.scope == target.scope).order_by(_KEYS.c.created_at.desc()).limit(1)
+      live = live.where(IdempotencyKey.scope == target.scope).order_by(IdempotencyKey.created_at.desc()).limit(1)
     row = (await session.execute(live)).one_or_none()
 
     if row is not None:
@@ -229,16 +230,16 @@ async def _claim_in_database(session: AsyncSession, target: IdempotencyClaimTarg
       return {"outcome": "in_progress"}
 
     # No live row: take the key. A dead row for it (a claim past its TTL, a response past its 24 h) gives way.
-    dead = delete(_KEYS).where(_KEYS.c.user_id == target.user_id, _KEYS.c.key == target.key, _KEYS.c.expires_at <= now)
+    dead = delete(IdempotencyKey).where(IdempotencyKey.user_id == target.user_id, IdempotencyKey.key == target.key, IdempotencyKey.expires_at <= now)
     if target.company_id is not None:
-      dead = dead.where(_KEYS.c.company_id == target.company_id)
+      dead = dead.where(IdempotencyKey.company_id == target.company_id)
     else:
-      dead = dead.where(_KEYS.c.scope == target.scope, _KEYS.c.company_id.is_(None))
+      dead = dead.where(IdempotencyKey.scope == target.scope, IdempotencyKey.company_id.is_(None))
     await session.execute(dead)
 
     claim_id = (
       await session.execute(
-        insert(_KEYS)
+        insert(IdempotencyKey)
         .values(
           user_id=target.user_id,
           company_id=target.company_id,
@@ -248,7 +249,7 @@ async def _claim_in_database(session: AsyncSession, target: IdempotencyClaimTarg
           state="in_progress",
           expires_at=now + func.make_interval(0, 0, 0, 0, 0, 0, IDEMPOTENCY_CLAIM_TTL_SECONDS),
         )
-        .returning(_KEYS.c.id)
+        .returning(IdempotencyKey.id)
       )
     ).scalar_one()
   return {"outcome": "claimed", "claim_id": str(claim_id)}
@@ -300,15 +301,15 @@ class _HeldClaim:
     if company_id is not None:
       values["company_id"] = company_id
     try:
-      async with self._session.begin_nested():
-        await self._session.execute(update(_KEYS).where(_KEYS.c.id == self._claim_id, _KEYS.c.state == "in_progress").values(**values))
+      async with unscoped(reason=_PER_USER), self._session.begin_nested():
+        await self._session.execute(update(IdempotencyKey).where(IdempotencyKey.id == self._claim_id, IdempotencyKey.state == "in_progress").values(**values))
     except Exception as e:
       log.warning("failed to store the response of a claimed key", claimId=str(self._claim_id), error=repr(e))
 
   async def release(self) -> None:
     try:
-      async with self._session.begin_nested():
-        await self._session.execute(delete(_KEYS).where(_KEYS.c.id == self._claim_id, _KEYS.c.state == "in_progress"))
+      async with unscoped(reason=_PER_USER), self._session.begin_nested():
+        await self._session.execute(delete(IdempotencyKey).where(IdempotencyKey.id == self._claim_id, IdempotencyKey.state == "in_progress"))
     except Exception as e:
       log.warning("failed to release a claimed key", claimId=str(self._claim_id), error=repr(e))
 
@@ -360,12 +361,12 @@ async def check_user_scoped_idempotency_key(
   Same contract as check_idempotency_key: None on a miss (or an expired row), the cached response on a match,
   IdempotencyKeyReuseError for a different hash, IdempotencyKeyInProgressError for a claim with the same hash."""
   try:
-    async with session.begin_nested():
+    async with unscoped(reason=_PER_USER), session.begin_nested():
       row = (
         await session.execute(
-          select(_KEYS.c.request_hash, _KEYS.c.response_status, _KEYS.c.response_body, _KEYS.c.state)
-          .where(_KEYS.c.user_id == user_id, _KEYS.c.scope == scope, _KEYS.c.key == key, _KEYS.c.expires_at > utc_now())
-          .order_by(_KEYS.c.created_at.desc())
+          select(IdempotencyKey.request_hash, IdempotencyKey.response_status, IdempotencyKey.response_body, IdempotencyKey.state)
+          .where(IdempotencyKey.user_id == user_id, IdempotencyKey.scope == scope, IdempotencyKey.key == key, IdempotencyKey.expires_at > utc_now())
+          .order_by(IdempotencyKey.created_at.desc())
           .limit(1)
         )
       ).one_or_none()
