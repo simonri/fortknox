@@ -18,6 +18,7 @@ import { subjectSource, waitingFor } from "@/routes/_app/-source-pins";
  * a portaled companion panel (the account list) is open, since that Escape
  * is meant for the panel.
  */
+// biome-ignore lint/suspicious/noShadowRestrictedNames: Accounted's helper name, kept as ported
 function escape(): KeyboardEvent {
   return { preventDefault: vi.fn() } as unknown as KeyboardEvent;
 }

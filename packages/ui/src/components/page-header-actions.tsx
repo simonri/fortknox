@@ -1,5 +1,3 @@
-import * as React from "react";
-import { useTranslations } from "use-intl";
 import { Button } from "@fortknox/ui/components/button";
 import {
   DropdownMenu,
@@ -10,6 +8,8 @@ import {
 } from "@fortknox/ui/components/dropdown-menu";
 import { EllipsisHorizontalIcon } from "@fortknox/ui/icons";
 import { pickFolded } from "@fortknox/ui/lib/page-header-fold";
+import * as React from "react";
+import { useTranslations } from "use-intl";
 
 /** The same edge as the phone rules for .page-header in globals.css. */
 const PHONE_QUERY = "(max-width: 767.98px)";
@@ -118,6 +118,7 @@ function iconOf(el: HTMLElement): Element | null {
 }
 
 function clearMarks(scope: HTMLElement, attr: string) {
+  // biome-ignore lint/suspicious/useIterableCallbackReturn: Accounted's loop, kept as ported
   scope.querySelectorAll(`[${attr}]`).forEach((el) => el.removeAttribute(attr));
 }
 

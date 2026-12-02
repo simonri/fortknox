@@ -313,7 +313,11 @@ function fakeWindow() {
     },
   };
   win.top = win;
-  return { win, runTimers: () => timers.splice(0).forEach((run) => run()) };
+  return {
+    win,
+    // biome-ignore lint/suspicious/useIterableCallbackReturn: Accounted's helper, kept as ported
+    runTimers: () => timers.splice(0).forEach((run) => run()),
+  };
 }
 
 function clickOn(link: ReturnType<typeof fakeAnchor> | null) {

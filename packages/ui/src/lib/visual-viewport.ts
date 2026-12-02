@@ -1,7 +1,7 @@
 import {
+  type CSSProperties,
   useLayoutEffect,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 
 /**

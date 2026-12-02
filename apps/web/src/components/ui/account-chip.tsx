@@ -23,7 +23,7 @@ export function AccountChip({
   // accounts included); the BAS name otherwise; nothing when the map only
   // echoes the number back, so the chip never reads "6540 6540".
   const bas = getAccountName(account);
-  const shown = (name && name.trim()) || (bas !== account ? bas : "");
+  const shown = name?.trim() || (bas !== account ? bas : "");
   return (
     <span
       className={cn(

@@ -2,6 +2,27 @@
 // support libraries it reads are workspace's (src/lib/support/*, components/support/*) and documents' (image
 // shrinking), stubbed in apps/web until those modules land: with conversations unavailable and the assistant off the
 // dialog is the mail form, Accounted's own path for an install without PostHog.
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  DIALOG_DESCRIPTION_CLASS,
+  DIALOG_TITLE_CLASS,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@fortknox/ui/components/dialog";
+import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { Textarea } from "@fortknox/ui/components/textarea";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { POPOVER_ENTER_UP_CLASS } from "@fortknox/ui/lib/popover-surface";
+import {
+  dialogViewportStyle,
+  useVisualViewport,
+} from "@fortknox/ui/lib/visual-viewport";
 import {
   type ComponentProps,
   lazy,
@@ -14,7 +35,6 @@ import {
   useState,
 } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { cn } from "@/lib/utils";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -26,38 +46,22 @@ import {
   XMarkIcon,
 } from "@/components/icons";
 import {
-  DIALOG_DESCRIPTION_CLASS,
-  DIALOG_TITLE_CLASS,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@fortknox/ui/components/dialog";
-import { POPOVER_ENTER_UP_CLASS } from "@fortknox/ui/lib/popover-surface";
-import { Button } from "@fortknox/ui/components/button";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { Textarea } from "@fortknox/ui/components/textarea";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { submitFeedback } from "@/lib/support/submit-feedback";
-import {
-  clearSupportDraft,
-  readSupportDraft,
-  writeSupportDraft,
-} from "@/lib/support/draft";
+  dialogMaxHeight,
+  fitTextarea,
+} from "@/components/support/composer-fit";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
 import type { ShellCompanyContextValue } from "@/lib/dashboard/company-switches";
-import {
-  SUPPORT_ATTACHMENT_ACCEPT,
-  SUPPORT_MAX_ATTACHMENTS,
-  SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES,
-  SUPPORT_MAX_ATTACHMENT_TOTAL_MB,
-  isSupportedAttachmentType,
-} from "@/lib/support/attachments";
+import { stockholmYearMonth } from "@/lib/dates/iso";
 import { shrinkImageForUpload } from "@/lib/documents/shrink-image";
 import { isShrinkableImage } from "@/lib/documents/upload-size";
+import { mergeIntoDraft } from "@/lib/support/assistant-handoff";
+import {
+  isSupportedAttachmentType,
+  SUPPORT_ATTACHMENT_ACCEPT,
+  SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES,
+  SUPPORT_MAX_ATTACHMENT_TOTAL_MB,
+  SUPPORT_MAX_ATTACHMENTS,
+} from "@/lib/support/attachments";
 import {
   currentTicketId,
   displayStatus,
@@ -69,23 +73,20 @@ import {
   sortByActivity,
   splitByStatus,
   startView,
-  totalUnread,
   type Thread,
   type TicketStatus,
   type TicketSummary,
+  totalUnread,
   whenConversationsReady,
 } from "@/lib/support/conversations";
-import {
-  dialogMaxHeight,
-  fitTextarea,
-} from "@/components/support/composer-fit";
-import {
-  dialogViewportStyle,
-  useVisualViewport,
-} from "@fortknox/ui/lib/visual-viewport";
-import { mergeIntoDraft } from "@/lib/support/assistant-handoff";
 import { openSupportDock } from "@/lib/support/dock";
-import { stockholmYearMonth } from "@/lib/dates/iso";
+import {
+  clearSupportDraft,
+  readSupportDraft,
+  writeSupportDraft,
+} from "@/lib/support/draft";
+import { submitFeedback } from "@/lib/support/submit-feedback";
+import { cn } from "@/lib/utils";
 
 // The AI assistant's panel is fetched when the dialog first shows it: this
 // dialog is part of every page's shell (the user menu), and a page should not

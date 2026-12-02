@@ -28,7 +28,7 @@ export interface SuggestedPeriod {
 
 /** Add `days` to a `YYYY-MM-DD` string in pure UTC (lib/dates/iso.ts addDaysIso). */
 function addDays(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
+  const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
@@ -114,7 +114,7 @@ export function computeSuggestedPeriod(
   if (entryDate < earliest.period_start) {
     // Backward: end = day before earliest start, start = 12 months back, 1st of month.
     const endStr = addDays(earliest.period_start, -1);
-    const start = new Date(endStr + "T00:00:00Z");
+    const start = new Date(`${endStr}T00:00:00Z`);
     start.setUTCMonth(start.getUTCMonth() - 11);
     start.setUTCDate(1);
     const startStr = start.toISOString().split("T")[0];
@@ -139,7 +139,7 @@ export function computeSuggestedPeriod(
     const startStr = addDays(leftNeighbour.period_end, 1);
 
     // Tentative end: 12 months after start, last day of the prior month.
-    const end = new Date(startStr + "T00:00:00Z");
+    const end = new Date(`${startStr}T00:00:00Z`);
     end.setUTCMonth(end.getUTCMonth() + 12);
     end.setUTCDate(0);
     let endStr = end.toISOString().split("T")[0];
@@ -157,7 +157,7 @@ export function computeSuggestedPeriod(
 
   // Forward: start = day after latest end, end = 12 months later (last day of month).
   const startStr = addDays(latest.period_end, 1);
-  const end = new Date(startStr + "T00:00:00Z");
+  const end = new Date(`${startStr}T00:00:00Z`);
   end.setUTCMonth(end.getUTCMonth() + 12);
   end.setUTCDate(0);
   const endStr = end.toISOString().split("T")[0];

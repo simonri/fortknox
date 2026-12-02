@@ -102,8 +102,8 @@ export function SplitButton({
       const target = e.target as HTMLElement;
       if (!target.isConnected) return;
       if (
-        (!caretRef.current || !caretRef.current.contains(target)) &&
-        (!menuRef.current || !menuRef.current.contains(target))
+        !caretRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
       ) {
         setOpen(false);
       }

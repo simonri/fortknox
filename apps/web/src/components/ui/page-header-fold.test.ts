@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { pickFolded } from "@fortknox/ui/lib/page-header-fold";
+import { describe, expect, it } from "vitest";
 
 const outline = { filled: false, stays: false };
 const primary = { filled: true, stays: false };

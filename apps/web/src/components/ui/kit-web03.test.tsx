@@ -36,6 +36,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { useState } from "react";
+import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "./toaster";
 
@@ -148,21 +149,24 @@ describe("Toaster", () => {
 describe("SlideOver", () => {
   it("renders the panel with its header, body and footer when open", () => {
     render(
-      <SlideOver open>
-        <SlideOverContent aria-describedby={undefined}>
-          <SlideOverHeader
-            kicker="Agent"
-            title="Granskning"
-            closeLabel="Stäng"
-          />
-          <SlideOverBody>Innehåll</SlideOverBody>
-          <SlideOverFooter>Fot</SlideOverFooter>
-        </SlideOverContent>
-      </SlideOver>,
+      <IntlProvider locale="sv" messages={{ common: { close: "Stäng" } }}>
+        <SlideOver open>
+          <SlideOverContent aria-describedby={undefined}>
+            <SlideOverHeader
+              kicker="Agent"
+              title="Granskning"
+              closeLabel="Stäng"
+            />
+            <SlideOverBody>Innehåll</SlideOverBody>
+            <SlideOverFooter>Fot</SlideOverFooter>
+          </SlideOverContent>
+        </SlideOver>
+      </IntlProvider>,
     );
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).toContain("w-[480px]");
-    expect(screen.getByText("Granskning").className).toContain("font-display");
+    // Stil v3 (web_shell.delta.02): the panel title is 15px/500 in the strong ink, not the display face.
+    expect(screen.getByText("Granskning").className).toContain("text-strong");
     expect(screen.getByText("Agent")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Stäng" })).toBeTruthy();
     expect(screen.getByText("Innehåll").className).toContain("overflow-y-auto");
@@ -218,7 +222,9 @@ describe("Table", () => {
     );
     const table = screen.getByRole("table");
     expect(table.parentElement?.className).toContain("overflow-auto");
-    expect(screen.getByText("Konto").className).toContain("uppercase");
+    // Stil v3 (web_shell.delta.02): a 12px/500 header in sentence case, never small caps.
+    expect(screen.getByText("Konto").className).toContain("text-[12px]");
+    expect(screen.getByText("Konto").className).not.toContain("uppercase");
   });
 });
 

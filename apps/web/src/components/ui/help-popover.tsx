@@ -66,8 +66,8 @@ export function HelpPopover({ children, className }: HelpPopoverProps) {
       const target = e.target as HTMLElement;
       if (!target.isConnected) return;
       if (
-        (!triggerRef.current || !triggerRef.current.contains(target)) &&
-        (!panelRef.current || !panelRef.current.contains(target))
+        !triggerRef.current?.contains(target) &&
+        !panelRef.current?.contains(target)
       ) {
         setOpen(false);
       }

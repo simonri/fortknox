@@ -4,19 +4,23 @@
  * key or a broken ICU argument failing the test. renderInLocale below does the same with use-intl's IntlProvider.
  */
 import { Input, type InputProps } from "@fortknox/ui/components/input";
-import { createElement, type ReactElement } from "react";
+import { type ComponentProps, createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { IntlProvider } from "use-intl";
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import sv from "@/messages/sv.json";
 
+const Provider = IntlProvider as (
+  props: Omit<ComponentProps<typeof IntlProvider>, "children">,
+) => ReturnType<typeof IntlProvider>;
+
 const CATALOGUES = { sv, en } as const;
 
 function renderInLocale(element: ReactElement, locale: "sv" | "en"): string {
   return renderToString(
     createElement(
-      IntlProvider,
+      Provider,
       {
         locale,
         messages: CATALOGUES[locale],

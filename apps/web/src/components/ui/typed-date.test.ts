@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   dateRangeIssue,
   dateTarget,
@@ -8,6 +7,7 @@ import {
   settleTypedDate,
   splitDateFieldClassName,
 } from "@fortknox/ui/lib/typed-date";
+import { describe, expect, it } from "vitest";
 
 const TODAY = new Date(2026, 10, 20);
 

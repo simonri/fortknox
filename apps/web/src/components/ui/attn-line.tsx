@@ -1,9 +1,9 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
 import {
   StatusGlyph,
   type StatusTone,
 } from "@fortknox/ui/components/status-glyph";
+import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 
 interface AttnLineProps {
   children: React.ReactNode;

@@ -125,6 +125,7 @@ function InfoTooltip({
           // nothing to activate. Focus IS the interaction, and Radix already
           // wires aria-describedby to the content while it is open.
           <span
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: focus opens the tooltip (see above)
             tabIndex={0}
             className={cn(
               "inline-flex items-center gap-1.5 cursor-help rounded-sm",

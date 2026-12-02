@@ -10,7 +10,7 @@
 
 /** Add `days` to a `YYYY-MM-DD` string in pure UTC and return `YYYY-MM-DD`. */
 export function addDaysIso(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
+  const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
@@ -18,8 +18,8 @@ export function addDaysIso(iso: string, days: number): string {
 /** Whole days from `from` to `to` (both `YYYY-MM-DD`); negative when `to` is earlier. */
 export function daysBetweenIso(from: string, to: string): number {
   const ms =
-    new Date(to + "T00:00:00Z").getTime() -
-    new Date(from + "T00:00:00Z").getTime();
+    new Date(`${to}T00:00:00Z`).getTime() -
+    new Date(`${from}T00:00:00Z`).getTime();
   return Math.round(ms / 86_400_000);
 }
 

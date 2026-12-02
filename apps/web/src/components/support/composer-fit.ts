@@ -95,6 +95,6 @@ export function dialogMaxHeight(
   fallback: number,
 ): number {
   if (!panel) return fallback;
-  const max = parseFloat(getComputedStyle(panel).maxHeight);
+  const max = Number.parseFloat(getComputedStyle(panel).maxHeight);
   return Number.isFinite(max) ? max : fallback;
 }

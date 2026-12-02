@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import { cn } from "@fortknox/ui/lib/utils";
+import type { CSSProperties } from "react";
 
 // A size utility (size-*, h-*, w-*, with or without variants such as md:)
 // in the caller's className; without one the icon falls back to 24px.

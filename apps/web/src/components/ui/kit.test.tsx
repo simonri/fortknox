@@ -19,7 +19,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "./confirm-dialog";
 import { DialogLoadingSkeleton } from "./dialog-loading-skeleton";
 
-// Render checks of the Accounted kit as web_shell.web.02 ported it (no Accounted test covers these files).
+// Render checks of the Accounted kit as web_shell.web.02 ported it and web_shell.delta.02 brought it to f55bc8614 (no
+// Accounted test covers these files).
 
 afterEach(cleanup);
 
@@ -30,13 +31,17 @@ describe("Button", () => {
     expect(button).toHaveProperty("disabled", true);
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(button.getAttribute("data-ph-unmask")).toBe("");
-    expect(button.querySelector("svg.animate-spin")).not.toBeNull();
+    // The spinner is the icon module's box, shown while loading (hidden, still mounted, while idle).
+    const spinner = button.querySelector("[data-icon].animate-spin");
+    expect(spinner).not.toBeNull();
+    expect(spinner?.className).not.toMatch(/\bhidden\b/);
   });
 
-  it("is a pill with the shared toolbar height at size sm", () => {
-    render(<Button size="sm">Ny</Button>);
+  it("is a Stil v3 rectangle with the shared toolbar height at size toolbar", () => {
+    render(<Button size="toolbar">Ny</Button>);
     const button = screen.getByRole("button", { name: "Ny" });
-    expect(button.className).toContain("rounded-full");
+    expect(button.className).toContain("rounded-md");
+    expect(button.className).not.toContain("rounded-full");
     expect(button.className).toContain("h-8");
   });
 
@@ -107,11 +112,19 @@ function ConfirmHarness({
   );
 }
 
+const confirmMessages = {
+  common: { cancel: "Avbryt", close: "Stäng", confirm: "Bekräfta" },
+};
+
 describe("useDestructiveConfirm", () => {
   it("resolves true once the action inside the confirm has completed", async () => {
     const onResult = vi.fn();
     const action = vi.fn(async () => {});
-    render(<ConfirmHarness action={action} onResult={onResult} />);
+    render(
+      <IntlProvider locale="sv" messages={confirmMessages}>
+        <ConfirmHarness action={action} onResult={onResult} />
+      </IntlProvider>,
+    );
     fireEvent.click(screen.getByText("Öppna"));
     fireEvent.click(await screen.findByRole("button", { name: "Bekräfta" }));
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
@@ -121,12 +134,14 @@ describe("useDestructiveConfirm", () => {
   it("resolves false when the action throws", async () => {
     const onResult = vi.fn();
     render(
-      <ConfirmHarness
-        action={async () => {
-          throw new Error("nope");
-        }}
-        onResult={onResult}
-      />,
+      <IntlProvider locale="sv" messages={confirmMessages}>
+        <ConfirmHarness
+          action={async () => {
+            throw new Error("nope");
+          }}
+          onResult={onResult}
+        />
+      </IntlProvider>,
     );
     fireEvent.click(screen.getByText("Öppna"));
     fireEvent.click(await screen.findByRole("button", { name: "Bekräfta" }));
@@ -135,7 +150,11 @@ describe("useDestructiveConfirm", () => {
 
   it("resolves false on cancel", async () => {
     const onResult = vi.fn();
-    render(<ConfirmHarness onResult={onResult} />);
+    render(
+      <IntlProvider locale="sv" messages={confirmMessages}>
+        <ConfirmHarness onResult={onResult} />
+      </IntlProvider>,
+    );
     fireEvent.click(screen.getByText("Öppna"));
     fireEvent.click(await screen.findByRole("button", { name: "Avbryt" }));
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(false));

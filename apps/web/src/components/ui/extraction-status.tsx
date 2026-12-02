@@ -7,11 +7,11 @@ import {
   ExclamationTriangleIcon,
   SpinnerIcon,
 } from "@/components/icons";
-import type { ExtractionStatus } from "@/lib/hooks/use-document-extraction";
+import type { ExtractionStatus as ExtractionState } from "@/lib/hooks/use-document-extraction";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  status: ExtractionStatus;
+  status: ExtractionState;
   elapsedMs?: number;
   className?: string;
 }

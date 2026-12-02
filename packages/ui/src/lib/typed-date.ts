@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noAssignInExpressions: parseTypedDate's regex chain, kept as ported (PLAN 1)
 /**
  * The typed date field behind `<Input type="date">` (crm#1954).
  *

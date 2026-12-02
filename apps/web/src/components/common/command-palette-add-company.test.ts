@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import sv from "@/messages/sv.json";
 import en from "@/messages/en.json";
+import sv from "@/messages/sv.json";
 import { actionEntries, localizeEntry, matches } from "./CommandPalette";
 
 /**

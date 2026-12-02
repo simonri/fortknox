@@ -41,6 +41,7 @@ export function DetailPageSkeleton({
       <Skeleton className="h-3.5 w-80" />
       <div className="space-y-8">
         {Array.from({ length: cards }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton rows that never reorder
           <div key={i} className="space-y-0">
             <Skeleton className="mb-3 h-3 w-24" />
             {[0, 1, 2].map((j) => (

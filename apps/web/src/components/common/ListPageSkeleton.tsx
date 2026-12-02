@@ -36,6 +36,7 @@ export function ListPageSkeleton({
         </div>
         {Array.from({ length: rows }, (_, i) => (
           <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton rows that never reorder
             key={i}
             className="flex h-11 items-center justify-between gap-4 border-b-hairline px-2"
           >

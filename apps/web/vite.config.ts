@@ -46,6 +46,9 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  test: {
+    setupFiles: ["./src/test-setup.ts"],
+  },
   // PostHog's same-origin path (posthog api_host '/rl', lib/analytics/instrumentation-client.ts), Accounted's
   // next.config rewrites: assets first, then everything else. Production serves the same three from the edge
   // (docs/port/FOLLOWUPS.md).

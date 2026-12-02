@@ -3,8 +3,8 @@
 // its port and closes the row in stubs/web_shell.csv.
 import { isSaneDateString } from "@/lib/invariants/iso-date";
 import {
-  windowFitsPeriod,
   type DrilldownWindow,
+  windowFitsPeriod,
 } from "@/lib/reports/report-drilldown";
 
 /**

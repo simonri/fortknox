@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { Button } from "@fortknox/ui/components/button";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Button } from "@fortknox/ui/components/button";
+import { describe, expect, it } from "vitest";
 
 /**
  * crm#1046: a refused booking dropped the transactions page into the error

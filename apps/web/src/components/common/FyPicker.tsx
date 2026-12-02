@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "use-intl";
-import { fiscalYearShortName } from "@/lib/bookkeeping/suggest-fiscal-period";
 import { ContextPicker } from "@/components/common/ContextPicker";
 import {
   ALL_YEARS_VALUE,
   STORAGE_KEY_PREFIX,
 } from "@/components/common/fiscal-year-storage";
 import { useCompany } from "@/contexts/CompanyContext";
+import { fiscalYearShortName } from "@/lib/bookkeeping/suggest-fiscal-period";
 import type { FiscalPeriod } from "@/lib/reference-data/fiscal-scope";
 import {
   prepareFiscalPeriods,
