@@ -123,11 +123,11 @@ export function SettingsTopBarProvider({
     id && !inAgents && Object.hasOwn(SETTINGS_SECTION_PARENT, id)
       ? SETTINGS_SECTION_PARENT[id]
       : undefined;
-  const sectionGroup = id && !inAgents && !hub ? SECTION_GROUP.get(id) : undefined;
+  const sectionGroup =
+    id && !inAgents && !hub ? SECTION_GROUP.get(id) : undefined;
   // A section named as its group (Kopplingar in Kopplingar) is not said twice.
   const group =
-    sectionGroup &&
-    t(GROUP_MESSAGE_KEY[sectionGroup] as never) !== title
+    sectionGroup && t(GROUP_MESSAGE_KEY[sectionGroup] as never) !== title
       ? sectionGroup
       : undefined;
   const hubLabel = hub ? t(settingsMessageKey(hub) as never) : null;
@@ -140,7 +140,9 @@ export function SettingsTopBarProvider({
             {hub && hubLabel ? (
               <span className="flex shrink-0 items-center gap-1">
                 <Link
-                  to={`/settings/${hub}${byraScope ? "?ctx=byra" : ""}` as string}
+                  to={
+                    `/settings/${hub}${byraScope ? "?ctx=byra" : ""}` as string
+                  }
                   aria-label={hubLabel}
                   className="-ml-2 inline-flex h-8 w-8 items-center justify-center whitespace-nowrap text-[13px] text-muted-foreground transition-colors duration-150 hover:text-foreground md:ml-0 md:inline md:h-auto md:w-auto"
                 >

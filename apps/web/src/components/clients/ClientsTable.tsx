@@ -182,7 +182,9 @@ export default function ClientsTable({
       throw new Error("nudge failed");
     }
     if (target.kind === "one") {
-      toast({ title: t("bank_switch_nudge_sent", { client: target.row.name }) });
+      toast({
+        title: t("bank_switch_nudge_sent", { client: target.row.name }),
+      });
     } else {
       toast({
         title: t("bank_switch_bulk_sent", {
@@ -250,9 +252,7 @@ export default function ClientsTable({
           <Button
             variant="outline"
             size="sm"
-            onClick={() =>
-              setNudge({ kind: "all", count: notSwitched.length })
-            }
+            onClick={() => setNudge({ kind: "all", count: notSwitched.length })}
           >
             <Send className="h-4 w-4" />
             {t("bank_switch_bulk", { count: notSwitched.length })}

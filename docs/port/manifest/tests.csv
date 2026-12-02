@@ -236,8 +236,8 @@ src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
 src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,banking,6,168,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)
-src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,tenancy,7,118,todo,
-src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,142,todo,
+src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,tenancy,7,118,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 7/7
+src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,142,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 9/9 (BANK_SWITCH_* statuses behind_pin)
 src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,todo,
@@ -2696,7 +2696,7 @@ src/lib/categories/__tests__/propose-purchase-category.test.ts,test,purchasing,7
 src/lib/categories/__tests__/purchase-categories.test.ts,test,purchasing,22,275,todo,
 src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,5,45,todo,
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,purchasing,11,101,todo,
-src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,delta,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
+src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19
 src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,todo,
 src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,todo,
 src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,todo,
@@ -5158,7 +5158,7 @@ tests/pg/company-suggestions.pg.test.ts,pg_test,tenancy,11,232,todo,
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
 tests/pg/contract-revenue.pg.test.ts,pg_test,platform,19,686,todo,
 tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,todo,
-tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,todo,
+tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,todo,its budget case (accounted#134) ported early by tenancy.delta.01 in services/api/src/api/tests/tenancy/test_entity_type_change.py; the other 10 cases remain for tenancy.tests.02
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,banking,4,408,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/counterparty-setoff.pg.test.ts,pg_test,parties,20,867,todo,

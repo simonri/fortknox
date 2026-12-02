@@ -7,6 +7,8 @@ import type { WikiCompany } from "./wiki-views";
  * server from the environment, so agent's port answers it from the API (the dashboard context or a route of its
  * own) and the SPA reads it from there; this stub only names the shape. Row: docs/port/manifest/stubs/tenancy.csv.
  */
-export function wikiCompany(_companyId: string | null | undefined): WikiCompany {
+export function wikiCompany(
+  _companyId: string | null | undefined,
+): WikiCompany {
   throw new PortStub("src/lib/agent-context/wiki-company.ts:wikiCompany");
 }

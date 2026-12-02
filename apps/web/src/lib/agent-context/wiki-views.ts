@@ -7,7 +7,13 @@ import { PortStub } from "@/lib/port-stub";
  * Rows: docs/port/manifest/stubs/tenancy.csv.
  */
 
-export const WIKI_VIEWS = ["context", "map", "facts", "memory", "skills"] as const;
+export const WIKI_VIEWS = [
+  "context",
+  "map",
+  "facts",
+  "memory",
+  "skills",
+] as const;
 export type WikiView = (typeof WIKI_VIEWS)[number];
 
 export interface WikiCompany {

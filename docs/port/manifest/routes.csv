@@ -264,8 +264,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/cash-accounts/ledger-suggestions,GET,src/app/api/cash-accounts/ledger-suggestions/route.ts,banking,,route_context,,37,todo,
 /api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,done,GET/PUT /cash-accounts/payee-defaults
 /api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,61,delta,delta b0b481b9d..f55bc8614: +13/-5; GET/POST /cash-accounts
-/api/clients/[companyId]/client-number,PUT,src/app/api/clients/[companyId]/client-number/route.ts,tenancy,,route_context,,85,todo,
-/api/clients/bank-switch/remind,POST,src/app/api/clients/bank-switch/remind/route.ts,tenancy,,route_context,,140,todo,
+/api/clients/[companyId]/client-number,PUT,src/app/api/clients/[companyId]/client-number/route.ts,tenancy,,route_context,,85,done,"services/api/src/api/teams/endpoints.py (PUT /clients/{company_id}/client-number), ported early by tenancy.delta.01"
+/api/clients/bank-switch/remind,POST,src/app/api/clients/bank-switch/remind/route.ts,tenancy,,route_context,,140,done,"services/api/src/api/teams/endpoints.py (POST /clients/bank-switch/remind), ported early by tenancy.delta.01"
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,32,done,services/api/src/api/teams/endpoints.py (GET /clients/landing) at f55bc8614 by tenancy.delta.01: comment only
 /api/clients/signup-access,DELETE GET PATCH POST,src/app/api/clients/signup-access/route.ts,tenancy,,route_context,,220,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
 /api/collections/availability,GET,src/app/api/collections/availability/route.ts,invoicing,,route_context,,17,todo,

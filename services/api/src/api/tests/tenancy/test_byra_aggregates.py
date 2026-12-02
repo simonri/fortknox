@@ -1,7 +1,6 @@
 """Ports of the byrå cockpit aggregation tests:
 
-- src/lib/clients/__tests__/aggregate.test.ts (15; its customer number and clientBankSwitchFrom cases of the
-  f55bc8614 pin ported early by tenancy.delta.01)
+- src/lib/clients/__tests__/aggregate.test.ts (19, at the f55bc8614 pin by tenancy.delta.01)
 - src/lib/byra/__tests__/kpi-aggregate.test.ts (20)
 
 daysUntilDeadline is a tax stub; while it is one, a copy of its day arithmetic (whole days from today to the due
@@ -14,6 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.deadlines import service as deadlines
 from api.teams.aggregate import (
   client_bank_switch_from,
@@ -46,13 +46,15 @@ def plain_compare(a: str, b: str) -> int:
 @pytest.fixture(autouse=True)
 def days_until(monkeypatch: pytest.MonkeyPatch) -> None:
   def days(due_date: str) -> int:
-    return (date.fromisoformat(due_date) - date.today()).days
+    return (date.fromisoformat(due_date) - date.fromisoformat(today_iso_stockholm())).days
 
   fake_while_stubbed(monkeypatch, deadlines, "days_until_deadline", days, "2026-01-01")
 
 
+# Same calendar the code under test counts on: the Swedish day, plus whole calendar days, so neither the runner's time
+# zone nor a DST change in the window can shift the expected day.
 def iso_days_from_now(days: int) -> str:
-  return (date.today() + timedelta(days=days)).isoformat()
+  return (date.fromisoformat(today_iso_stockholm()) + timedelta(days=days)).isoformat()
 
 
 def make_row(**overrides: Any) -> dict[str, Any]:

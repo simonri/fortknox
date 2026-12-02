@@ -23,7 +23,11 @@ function LateReveal({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div aria-busy="true" className={cn("animate-late", className)} {...props} />
+    <div
+      aria-busy="true"
+      className={cn("animate-late", className)}
+      {...props}
+    />
   );
 }
 

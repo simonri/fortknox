@@ -20,7 +20,11 @@ export interface ClientDeadline {
  * passed with the switch not made), uncovered (banks Open Payments does not
  * reach: file import), done (switched, or connected anew).
  */
-export type ClientBankSwitchState = "pending" | "stopped" | "uncovered" | "done";
+export type ClientBankSwitchState =
+  | "pending"
+  | "stopped"
+  | "uncovered"
+  | "done";
 
 export interface ClientBankSwitch {
   state: ClientBankSwitchState;

@@ -42,7 +42,10 @@ function AssistantSettingsPage() {
   return null;
 }
 
-function forwardOf(context: DashboardContext, view: string | undefined): string {
+function forwardOf(
+  context: DashboardContext,
+  view: string | undefined,
+): string {
   const companyId = context.companyId;
   const agentsEnabled =
     context.shell === "company" ? context.nav.agentsEnabled : false;

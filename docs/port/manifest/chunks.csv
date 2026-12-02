@@ -611,7 +611,7 @@ platform.delta.05,platform,delta,0,3,881,src/lib/errors/get-error-message.ts,src
 platform.delta.06,platform,delta,0,1,8563,src/lib/errors/structured-errors.ts,src/lib/errors/structured-errors.ts,todo,
 platform.delta.07,platform,delta,0,24,1781,src/lib/errors/user-facing.ts,src/lib/xml/escape.ts,todo,
 platform.delta.08,platform,delta,0,24,3302,src/types/index.ts,policy:metered_events.members read metered_events,todo,
-tenancy.delta.01,tenancy,delta,0,37,3300,src/app/(dashboard)/byra/automations/page.tsx,src/app/api/settings/__tests__/route-lock-date.test.ts,todo,
+tenancy.delta.01,tenancy,delta,0,37,3300,src/app/(dashboard)/byra/automations/page.tsx,src/app/api/settings/__tests__/route-lock-date.test.ts,done,all 37 rows closed (fix round: the five open web rows brought to head over early ports and stubs)
 tenancy.delta.02,tenancy,delta,0,35,3452,src/app/api/settings/__tests__/route.test.ts,src/app/api/team/members/[id]/__tests__/route.test.ts,todo,
 tenancy.delta.03,tenancy,delta,0,44,3426,src/app/api/team/members/[id]/route.ts,src/components/settings/InvoiceEmailTextsSettings.tsx,todo,
 tenancy.delta.04,tenancy,delta,0,25,2910,src/components/settings/InvoicePaymentAccountsSettings.tsx,src/components/settings/SettingsShell.tsx,todo,
