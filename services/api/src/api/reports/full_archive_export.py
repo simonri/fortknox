@@ -10,6 +10,7 @@ ARCHIVE_EXCLUDED_TABLES (with the reason), so a migration adding a company-scope
 its author decides its place in the backup.
 """
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal
@@ -533,3 +534,12 @@ async def generate_full_archive(
   reports, receipts, audit log and voucher gaps for one fiscal period (scope 'period') or everything (scope 'all'),
   under a SIE period-read lease."""
   raise PortStub("src/lib/reports/full-archive-export.ts:generateFullArchive")
+
+
+async def stream_full_archive(
+  session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True
+) -> AsyncIterator[bytes]:
+  """generate_full_archive streamed as it is written (src/lib/reports/full-archive-export.ts:streamFullArchive): built
+  under a SIE period-read lease, its zip handed out chunk by chunk, bounded by time rather than memory."""
+  raise PortStub("src/lib/reports/full-archive-export.ts:streamFullArchive")
+  yield b""  # makes this an async generator, as the TS is

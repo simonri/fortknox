@@ -24,6 +24,11 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
+# src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
+# (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
+COMPANY_ADMIN_ROLES: tuple[str, ...] = ("owner", "admin")
+
+
 class ExpensePayoutDue(TypedDict):
   """src/lib/worklist/types.ts ExpensePayoutDue (type stub, RULINGS ruling 1; keys pinned by
   tests/parity/purchasing/test_parity_purchasing_api04.py): one person's registered utlägg, summed for a payout."""

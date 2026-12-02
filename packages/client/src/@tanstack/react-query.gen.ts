@@ -282,7 +282,6 @@ import {
   listCashAccounts,
   listCashMismatch,
   listChartAccounts,
-  listClients,
   listCompanies,
   listCounterpartyTemplates,
   listCurrencies,
@@ -498,11 +497,13 @@ import {
   updateEmployee,
   updateExtensionSettings,
   updateFiscalPeriod,
+  updateInviteRole,
   updateInvoice,
   updateJournalEntry,
   updateJournalEntryNotes,
   updateLine,
   updateMe,
+  updateMemberRole,
   updateOrder,
   updateRecurringLine,
   updateRecurringSchedule,
@@ -965,7 +966,6 @@ import type {
   ListCashAccountsData,
   ListCashMismatchData,
   ListChartAccountsData,
-  ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
   ListCurrenciesData,
@@ -1284,6 +1284,8 @@ import type {
   UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
+  UpdateInviteRoleData,
+  UpdateInviteRoleError,
   UpdateInvoiceData,
   UpdateInvoiceError,
   UpdateJournalEntryData,
@@ -1294,6 +1296,8 @@ import type {
   UpdateLineError,
   UpdateMeData,
   UpdateMeError,
+  UpdateMemberRoleData,
+  UpdateMemberRoleError,
   UpdateMeResponse,
   UpdateOrderData,
   UpdateOrderError,
@@ -1752,6 +1756,38 @@ export const removeMemberMutation = (
 };
 
 /**
+ * Change the role of a member of the active company
+ *
+ * Change a member's role to one an invitation can grant (api.companies.member_roles). Only the company's owner may
+ * change a role, the rule the trigger enforce_company_member_role_transitions holds for a user's own session; the
+ * route holds it itself. Refused: a role outside the grantable ones (400), the caller's own row (400), the owner's row
+ * (400), a team-sourced row (400: its role follows the team role), and demoting the last owner or admin (409).
+ */
+export const updateMemberRoleMutation = (
+  options?: Partial<Options<UpdateMemberRoleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateMemberRoleError,
+  Options<UpdateMemberRoleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateMemberRoleError,
+    Options<UpdateMemberRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMemberRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Invite someone to the active company
  */
 export const inviteMemberMutation = (
@@ -1791,6 +1827,38 @@ export const revokeInviteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await revokeInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change the role a pending invitation grants
+ *
+ * Change the role a pending invitation grants, to one the invite form offers (never owner, which the invitation
+ * trigger enforce_company_invitation_role refuses too). Same gates as POST and DELETE. The link stays as it is: the
+ * role is read when the invitation is accepted, so nothing is mailed again and no seat is added. The write is
+ * conditional on the invitation still being pending: one accepted or revoked in the meantime answers 409.
+ */
+export const updateInviteRoleMutation = (
+  options?: Partial<Options<UpdateInviteRoleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateInviteRoleError,
+  Options<UpdateInviteRoleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateInviteRoleError,
+    Options<UpdateInviteRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateInviteRole({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -2557,30 +2625,34 @@ export const listCompaniesOptions = (options?: Options<ListCompaniesData>) =>
     queryKey: listCompaniesQueryKey(options),
   });
 
-export const checkOrgNumberQueryKey = (options?: Options<CheckOrgNumberData>) =>
-  createQueryKey("checkOrgNumber", options);
-
 /**
  * Check whether the caller already has a company with an org number
+ *
+ * A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into
+ * request logs. Returns the live companies with that org number the caller is a member of, as
+ * `{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several
+ * copies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the
+ * server. A soft "you already have it" note, not a uniqueness gate.
  */
-export const checkOrgNumberOptions = (options?: Options<CheckOrgNumberData>) =>
-  queryOptions<
+export const checkOrgNumberMutation = (
+  options?: Partial<Options<CheckOrgNumberData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CheckOrgNumberData>> => {
+  const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    unknown,
-    ReturnType<typeof checkOrgNumberQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
+    Options<CheckOrgNumberData>
+  > = {
+    mutationFn: async (fnOptions) => {
       const { data } = await checkOrgNumber({
         ...options,
-        ...queryKey[0],
-        signal,
+        ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    queryKey: checkOrgNumberQueryKey(options),
-  });
+  };
+  return mutationOptions;
+};
 
 export const searchCompaniesQueryKey = (
   options?: Options<SearchCompaniesData>,
@@ -3501,31 +3573,6 @@ export const uploadByraLogoMutation = (
   };
   return mutationOptions;
 };
-
-export const listClientsQueryKey = (options?: Options<ListClientsData>) =>
-  createQueryKey("listClients", options);
-
-/**
- * The byrå cockpit's client list
- */
-export const listClientsOptions = (options?: Options<ListClientsData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listClientsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listClients({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listClientsQueryKey(options),
-  });
 
 export const clientsLandingQueryKey = (options?: Options<ClientsLandingData>) =>
   createQueryKey("clientsLanding", options);

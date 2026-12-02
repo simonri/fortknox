@@ -1,4 +1,4 @@
-"""Core event types (port of src/lib/events/types.ts): the 84 events of the in-process bus, one pydantic payload model
+"""Core event types (port of src/lib/events/types.ts): the 85 events of the in-process bus, one pydantic payload model
 per event type (PLAN 4.5).
 
 Field names are Python's; the wire names (what event_log stores and webhook receivers get) are the TS camelCase
@@ -625,6 +625,20 @@ class CompanyDeleted(EventPayload):
   wire_tail = ("companyId", "userId", "archivedAt")
 
   archived_at: str
+
+
+@_event("company.accounting_framework_changed")
+class CompanyAccountingFrameworkChanged(EventPayload):
+  """A räkenskapsår's K2/K3 framework changed (api.companies.accounting_framework_change); added at the f55bc8614 pin
+  by tenancy.delta.01, which emits it."""
+
+  wire_tail = ("companyId", "userId", "fiscalPeriodId", "framework", "previousFramework", "cascadedPeriodIds", "k3ToK2")
+
+  fiscal_period_id: IdStr | None
+  framework: Literal["k2", "k3"]
+  previous_framework: Literal["k2", "k3"] | None
+  cascaded_period_ids: list[str]
+  k3_to_k2: bool
 
 
 @_event("account.deleted")

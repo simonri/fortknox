@@ -229,7 +229,7 @@ def test_classify_address(address: str, expected: str) -> None:
 
 class TestPayloads:
   def test_every_core_event_type_has_a_payload_model(self) -> None:
-    assert len(CORE_EVENT_TYPES) == 84
+    assert len(CORE_EVENT_TYPES) == 85
     assert all(EVENT_PAYLOADS[t].event_type == t for t in CORE_EVENT_TYPES)
 
   def test_ids_held_as_uuids_by_emit_sites_are_carried_as_strings(self) -> None:

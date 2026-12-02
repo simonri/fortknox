@@ -2,8 +2,7 @@
 
   GET/PATCH         /byra/brand            the byrå's brand profile; owner/admin edit the app name
   POST/DELETE       /byra/brand/logo       the byrå's brand logo (owner/admin)
-  GET               /clients               the byrå cockpit: one row per client company
-  GET               /clients/landing       post-login landing decision
+  GET               /clients/landing       post-login landing decision (the byrå cockpit, else the start page)
   GET/PATCH/POST/DELETE /clients/signup-access  invite-only signup on the byrå's brand domain
 
 Team-scoped, not company-scoped: these routes authenticate the user (requireAuth) without an active company, because
@@ -15,7 +14,6 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
@@ -25,8 +23,6 @@ from starlette.responses import Response
 from api.bookkeeping import service as bookkeeping
 from api.common.api_schemas.tail import BrandAllowlistAddSchema, BrandAllowlistRemoveSchema, BrandSignupModeSchema, ByraBrandUpdateSchema
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response_from_code
-from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.companies import branding, landing, public_files
 from api.companies.http import RouteUser, require_auth
@@ -183,23 +179,7 @@ async def delete_byra_logo(route_session: DBSession, route_user: RouteUser) -> R
   return JSONResponse({"data": {"logo_url": None}})
 
 
-# ── /clients ─────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-@router.get("/clients", summary="The byrå cockpit's client list", response_model=None)
-@with_route_context("clients.list")
-async def list_clients(ctx: RouteContext) -> Response:
-  overview = await byra.fetch_client_overview(ctx.session, ctx.user.id)
-  if overview is None:
-    return error_response_from_code(
-      "FORBIDDEN",
-      ctx.log,
-      request_id=ctx.request_id,
-      reason="not a byrå team member",
-      message_sv="Klientlistan är endast tillgänglig för byråteam.",
-      message_en="The client list is only available to byrå team members.",
-    )
-  return JSONResponse(jsonable_encoder({"data": {"team": overview.team, "role": overview.role, "clients": overview.clients}}))
+# ── /clients/landing ─────────────────────────────────────────────────────────────────────────────────────────
 
 
 @router.get("/clients/landing", summary="Where the user lands after login", response_model=None)

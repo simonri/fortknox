@@ -357,6 +357,50 @@
       }
     },
     "/company/members/{id}": {
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the role of a member of the active company",
+        "description": "Change a member's role to one an invitation can grant (api.companies.member_roles). Only the company's owner may\nchange a role, the rule the trigger enforce_company_member_role_transitions holds for a user's own session; the\nroute holds it itself. Refused: a role outside the grantable ones (400), the caller's own row (400), the owner's row\n(400), a team-sourced row (400: its role follows the team role), and demoting the last owner or admin (409).",
+        "operationId": "update_member_role",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "companies"
@@ -432,6 +476,50 @@
         ],
         "summary": "Re-send a pending invitation",
         "operationId": "resend_invite",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the role a pending invitation grants",
+        "description": "Change the role a pending invitation grants, to one the invite form offers (never owner, which the invitation\ntrigger enforce_company_invitation_role refuses too). Same gates as POST and DELETE. The link stays as it is: the\nrole is read when the invitation is accepted, so nothing is mailed again and no seat is added. The write is\nconditional on the invitation still being pending: one accepted or revoked in the meantime answers 409.",
+        "operationId": "update_invite_role",
         "security": [
           {
             "HTTPBearer": []
@@ -1232,11 +1320,12 @@
       }
     },
     "/company/check-org-number": {
-      "get": {
+      "post": {
         "tags": [
           "companies"
         ],
         "summary": "Check whether the caller already has a company with an org number",
+        "description": "A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into\nrequest logs. Returns the live companies with that org number the caller is a member of, as\n`{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several\ncopies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the\nserver. A soft \"you already have it\" note, not a uniqueness gate.",
         "operationId": "check_org_number",
         "responses": {
           "200": {
@@ -2500,30 +2589,6 @@
             }
           }
         }
-      }
-    },
-    "/clients": {
-      "get": {
-        "tags": [
-          "teams"
-        ],
-        "summary": "The byr\u00e5 cockpit's client list",
-        "operationId": "list_clients",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/clients/landing": {

@@ -128,3 +128,10 @@ web:apps/web/src/lib/extensions/settings-panel-registry.tsx ShopifySettingsPanel
 web:apps/web/src/lib/extensions/settings-panel-registry.tsx ZettleSettingsPanel,webshops,tenancy.web.06,"src/extensions/general/zettle/components/ZettleSettingsPanel.tsx:default (registry placeholder, renders nothing)"
 web:apps/web/src/components/extensions/general/MailConnectionsPanel.tsx,integrations_core,tenancy.web.07,"src/components/extensions/general/MailConnectionsPanel.tsx:MailConnectionsPanel (renders nothing, markPortStub; MailSettingsContent). The owner's port is already on port/integrations_core at the same path and replaces this file on merge"
 web:apps/web/src/components/extensions/general/WhatsAppLinkPanel.tsx,integrations_core,tenancy.web.07,"src/components/extensions/general/WhatsAppLinkPanel.tsx:WhatsAppLinkPanel (renders nothing, markPortStub; WhatsAppSettingsContent). The owner's port is already on port/integrations_core at the same path and replaces this file on merge"
+api.agent.service.COMPANY_ADMIN_ROLES,agent,tenancy.delta.01,"src/lib/operations/access.ts:COMPANY_ADMIN_ROLES (value stub, RULINGS 1; pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.common.api_schemas.tail.CheckOrgNumberBodySchema,platform,tenancy.delta.01,"src/lib/api/schemas.ts:CheckOrgNumberBodySchema (value stub ahead of platform's schemas.ts delta, RULINGS 1; pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.billing.service.get_stripe,billing,tenancy.delta.01,src/lib/stripe/client.ts:getStripe
+api.billing.service.end_company_subscriptions,billing,tenancy.delta.01,"src/lib/stripe/company-subscription.ts:endCompanySubscriptions (readCompanyStripeRef of the same file is ported ahead in api.billing.service; billing closes the file)"
+api.company_lookup.service.own_personal_number_hash,company_lookup,tenancy.delta.01,src/lib/company-lookup/own-firm.ts:ownPersonalNumberHash
+api.company_lookup.service.offerable_search_hits,company_lookup,tenancy.delta.01,src/lib/company-lookup/own-firm.ts:offerableSearchHits
+api.reports.full_archive_export.stream_full_archive,reports,tenancy.delta.01,src/lib/reports/full-archive-export.ts:streamFullArchive

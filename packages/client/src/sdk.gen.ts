@@ -717,8 +717,6 @@ import type {
   ListCashMismatchResponses,
   ListChartAccountsData,
   ListChartAccountsResponses,
-  ListClientsData,
-  ListClientsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
@@ -1251,6 +1249,9 @@ import type {
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
+  UpdateInviteRoleData,
+  UpdateInviteRoleErrors,
+  UpdateInviteRoleResponses,
   UpdateInvoiceData,
   UpdateInvoiceErrors,
   UpdateInvoiceResponses,
@@ -1265,6 +1266,9 @@ import type {
   UpdateLineResponses,
   UpdateMeData,
   UpdateMeErrors,
+  UpdateMemberRoleData,
+  UpdateMemberRoleErrors,
+  UpdateMemberRoleResponses,
   UpdateMeResponses,
   UpdateOrderData,
   UpdateOrderErrors,
@@ -1557,6 +1561,31 @@ export const removeMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Change the role of a member of the active company
+ *
+ * Change a member's role to one an invitation can grant (api.companies.member_roles). Only the company's owner may
+ * change a role, the rule the trigger enforce_company_member_role_transitions holds for a user's own session; the
+ * route holds it itself. Refused: a role outside the grantable ones (400), the caller's own row (400), the owner's row
+ * (400), a team-sourced row (400: its role follows the team role), and demoting the last owner or admin (409).
+ */
+export const updateMemberRole = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMemberRoleData, ThrowOnError>,
+): RequestResult<
+  UpdateMemberRoleResponses,
+  UpdateMemberRoleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateMemberRoleResponses,
+    UpdateMemberRoleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/members/{id}",
+    ...options,
+  });
+
+/**
  * Invite someone to the active company
  */
 export const inviteMember = <ThrowOnError extends boolean = false>(
@@ -1581,6 +1610,31 @@ export const revokeInvite = <ThrowOnError extends boolean = false>(
   (options.client ?? client).delete<
     RevokeInviteResponses,
     RevokeInviteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/members/invite/{id}",
+    ...options,
+  });
+
+/**
+ * Change the role a pending invitation grants
+ *
+ * Change the role a pending invitation grants, to one the invite form offers (never owner, which the invitation
+ * trigger enforce_company_invitation_role refuses too). Same gates as POST and DELETE. The link stays as it is: the
+ * role is read when the invitation is accepted, so nothing is mailed again and no seat is added. The write is
+ * conditional on the invitation still being pending: one accepted or revoked in the meantime answers 409.
+ */
+export const updateInviteRole = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateInviteRoleData, ThrowOnError>,
+): RequestResult<
+  UpdateInviteRoleResponses,
+  UpdateInviteRoleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateInviteRoleResponses,
+    UpdateInviteRoleErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -2046,11 +2100,17 @@ export const listCompanies = <ThrowOnError extends boolean = false>(
 
 /**
  * Check whether the caller already has a company with an org number
+ *
+ * A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into
+ * request logs. Returns the live companies with that org number the caller is a member of, as
+ * `{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several
+ * copies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the
+ * server. A soft "you already have it" note, not a uniqueness gate.
  */
 export const checkOrgNumber = <ThrowOnError extends boolean = false>(
   options?: Options<CheckOrgNumberData, ThrowOnError>,
 ): RequestResult<CheckOrgNumberResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
+  (options?.client ?? client).post<
     CheckOrgNumberResponses,
     unknown,
     ThrowOnError
@@ -2633,18 +2693,6 @@ export const uploadByraLogo = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/byra/brand/logo", ...options });
-
-/**
- * The byrå cockpit's client list
- */
-export const listClients = <ThrowOnError extends boolean = false>(
-  options?: Options<ListClientsData, ThrowOnError>,
-): RequestResult<ListClientsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ListClientsResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients",
-    ...options,
-  });
 
 /**
  * Where the user lands after login

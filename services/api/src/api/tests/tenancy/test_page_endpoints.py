@@ -6,9 +6,9 @@ render what these answer.
 """
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -16,7 +16,16 @@ from api.companies import page_endpoints as company_pages
 from api.models.user import User
 from api.settings import settings
 from api.teams import page_endpoints as team_pages
-from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
+from api.tests.fixtures.pg import (
+  Seeded,
+  insert_company,
+  insert_company_member,
+  insert_document,
+  insert_fiscal_period,
+  insert_posted_journal_entry,
+  insert_transaction,
+  insert_user,
+)
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
 from api.tests.tenancy.test_byra_routes import anonymous
 from fastapi import FastAPI
@@ -204,6 +213,17 @@ class TestNewClientContext:
     }
 
 
+@pytest.fixture
+def deadline_days(monkeypatch: pytest.MonkeyPatch) -> None:
+  """status-engine.ts daysUntilDeadline (tax's stub): whole days from today to the due date, rounded up."""
+  from api.deadlines import service as deadlines
+
+  def days(due_date: str) -> int:
+    return (date.fromisoformat(due_date) - date.today()).days
+
+  fake_while_stubbed(monkeypatch, deadlines, "days_until_deadline", days, "2026-01-01")
+
+
 # ── GET /byra/overview ───────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -219,6 +239,59 @@ class TestByraOverview:
     team_id = await new_team(session, user, kind="byra", role="member", name="Siffra")
     assert (await client.get("/byra/overview")).json() == {
       "data": {"redirect": None, "team": {"id": str(team_id), "name": "Siffra"}, "role": "member", "clients": []}
+    }
+
+  async def test_aggregates_one_urgency_sorted_row_per_client_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, deadline_days: None
+  ) -> None:
+    # Moved here from GET /clients (gone upstream at f55bc8614): the same fetchClientOverview behind the cockpit.
+    team_id = await new_team(session, user, kind="byra", role="admin", name="Siffra")
+    c1 = await make_company(session, user, name="Alpha AB", active=False, team_id=team_id)
+    c2 = await make_company(session, user, name="Beta AB", active=False, team_id=team_id)
+    await session.execute(text("UPDATE companies SET org_number = '5560125790' WHERE id = :c"), {"c": c1})
+    await session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Alpha Redovisning AB')"), {"c": c1, "u": user.id}
+    )
+    # Unbooked transactions (the canonical predicate): three for c1, one for c2.
+    for company_id, count in ((c1, 3), (c2, 1)):
+      for _ in range(count):
+        await insert_transaction(session, company_id, user.id)
+    # An inbox item whose document became nothing yet, and that document still unlinked.
+    seeded_c1 = Seeded(user.id, c1, await insert_fiscal_period(session, user.id, c1))
+    document_id = await insert_document(session, seeded_c1, None)
+    await session.execute(
+      text("INSERT INTO invoice_inbox_items (company_id, user_id, document_id) VALUES (:c, :u, :d)"), {"c": c1, "u": user.id, "d": document_id}
+    )
+    # c2 has an overdue deadline; c1 a posted verifikat.
+    due = (date.today() - timedelta(days=5)).isoformat()
+    await session.execute(
+      text("""
+        INSERT INTO deadlines (company_id, user_id, title, due_date, tax_deadline_type, status, is_completed)
+        VALUES (:c, :u, 'Momsdeklaration', CAST(CAST(:d AS text) AS date), 'vat_declaration', 'overdue', false)
+      """),
+      {"c": c2, "u": user.id, "d": due},
+    )
+    await insert_posted_journal_entry(session, seeded_c1, voucher_number=1, entry_date=date(2026, 7, 15))
+
+    response = await client.get("/byra/overview")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["team"] == {"id": str(team_id), "name": "Siffra"}
+    assert data["role"] == "admin"
+    # Urgency sort: c2 (overdue deadline) before c1 (bigger unbooked pile).
+    assert [c["companyId"] for c in data["clients"]] == [str(c2), str(c1)]
+    first, second = data["clients"]
+    assert (first["name"], first["unbookedCount"], first["inboxCount"], first["lastBookedDate"]) == ("Beta AB", 1, 0, None)
+    assert (first["nextDeadline"]["urgency"], first["nextDeadline"]["dueDate"]) == ("overdue", due)
+    # The company_settings display name wins over the frozen companies.name.
+    assert second == {
+      "companyId": str(c1),
+      "name": "Alpha Redovisning AB",
+      "orgNumber": "5560125790",
+      "unbookedCount": 3,
+      "inboxCount": 1,
+      "nextDeadline": None,
+      "lastBookedDate": "2026-07-15",
     }
 
 

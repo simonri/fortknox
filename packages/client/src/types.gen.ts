@@ -395,6 +395,35 @@ export type RemoveMemberResponses = {
   200: unknown;
 };
 
+export type UpdateMemberRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/{id}";
+};
+
+export type UpdateMemberRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMemberRoleError =
+  UpdateMemberRoleErrors[keyof UpdateMemberRoleErrors];
+
+export type UpdateMemberRoleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type InviteMemberData = {
   body?: never;
   path?: never;
@@ -431,6 +460,35 @@ export type RevokeInviteErrors = {
 export type RevokeInviteError = RevokeInviteErrors[keyof RevokeInviteErrors];
 
 export type RevokeInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateInviteRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/invite/{id}";
+};
+
+export type UpdateInviteRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateInviteRoleError =
+  UpdateInviteRoleErrors[keyof UpdateInviteRoleErrors];
+
+export type UpdateInviteRoleResponses = {
   /**
    * Successful Response
    */
@@ -1720,20 +1778,6 @@ export type UploadByraLogoData = {
 };
 
 export type UploadByraLogoResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListClientsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/clients";
-};
-
-export type ListClientsResponses = {
   /**
    * Successful Response
    */
