@@ -35,12 +35,9 @@ This directory explains how to understand, develop, operate and extend Fortknox.
 
 ## Security and policies
 
-- [Company authorization policy](../.compliance/authorization-policy.md): membership and shared-resource decisions.
 - [Privileged operations](security/authorization-policy.md): the actor, gate and retention contracts of the SIE and migration-reset operations.
 - [Logging and observability](security/logging-and-observability.md): the redaction contract for anything sent to a third party.
 - [Auth bot protection](security/auth-abuse-protection.md): the Turnstile rollout and rollback order.
-- [Data classification and handling](../.compliance/Data_Classification_Handling.md), [DSAR runbook](../.compliance/dsar_runbook.md), [records of processing](../.compliance/ropa.yaml).
-- [Compliance configuration](../.compliance/config.yml).
 
 ## Project history
 

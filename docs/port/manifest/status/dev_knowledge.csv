@@ -109,42 +109,42 @@ files,.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md,dr
 chunks,dev_knowledge.package.04,done,
 files,.claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md removed"
 files,.claude/skills/soc2-cicd-compliance/SKILL.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/SKILL.md removed"
-files,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .claude/skills/soc2-cicd-compliance/references/canonical-documents.md (verbatim copy)
-files,.claude/skills/soc2-cicd-compliance/references/common-criteria.md,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .claude/skills/soc2-cicd-compliance/references/common-criteria.md (verbatim copy)
-files,.claude/skills/soc2-cicd-compliance/references/cross-framework.md,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .claude/skills/soc2-cicd-compliance/references/cross-framework.md (verbatim copy)
-files,.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .claude/skills/soc2-cicd-compliance/references/optional-tsc.md (verbatim copy)
-files,.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .claude/skills/soc2-cicd-compliance/references/violations-and-tools.md (verbatim copy)
+files,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/canonical-documents.md removed"
+files,.claude/skills/soc2-cicd-compliance/references/common-criteria.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/common-criteria.md removed"
+files,.claude/skills/soc2-cicd-compliance/references/cross-framework.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/cross-framework.md removed"
+files,.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/optional-tsc.md removed"
+files,.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/violations-and-tools.md removed"
 files,.claude/skills/supabase-migration/SKILL.md,replaced,deleted upstream at f55bc8614; .claude/skills/db-migration/SKILL.md: rewritten for Alembic + alembic_utils entities + CompanyScoped tenancy (no RLS/GRANTs/PostgREST per PLAN §4.1); kept the source_type CHECK rule and protected-trigger list
 files,.claude/skills/supportmail-to-ticket/SKILL.md,dropped,"Triages [Accounted support] Gmail threads into erp-mafia/accounted GitHub issues; targets Accounted's support infra"
-files,.claude/skills/swedish-accounting-compliance/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-accounting-compliance/SKILL.md (copied; rättelse RPC line -> Fortknox api.bookkeeping)
+files,.claude/skills/swedish-accounting-compliance/SKILL.md,done,".claude/skills/swedish-accounting-compliance/SKILL.md (copied at f55bc8614; Accounted -> Fortknox, rättelse RPC line -> Fortknox api.bookkeeping; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))"
 files,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,done,".claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)"
 files,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,done,".claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)"
-files,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,delta,delta b0b481b9d..f55bc8614: +18/-4; .claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,done,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md (copied at f55bc8614; Accounted branding -> Fortknox)
 files,.claude/skills/swedish-accounting-compliance/references/sie4.md,done,".claude/skills/swedish-accounting-compliance/references/sie4.md (verbatim copy)"
 files,.claude/skills/swedish-accounting-compliance/references/skatteverket.md,done,".claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)"
-files,.claude/skills/swedish-asset-accounting/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-asset-accounting/SKILL.md,done,.claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
 files,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,done,".claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)"
 chunks,dev_knowledge.package.05,done,
-files,.claude/skills/swedish-asset-accounting/references/depreciation.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-asset-accounting/references/depreciation.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-asset-accounting/references/depreciation.md,done,.claude/skills/swedish-asset-accounting/references/depreciation.md (copied at f55bc8614; Accounted branding -> Fortknox)
 files,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,done,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md (verbatim copy)
 files,.claude/skills/swedish-cash-register/SKILL.md,done,.claude/skills/swedish-cash-register/SKILL.md (verbatim copy)
 files,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md,done,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md (verbatim copy)
 files,.claude/skills/swedish-cash-register/references/kassaregister.md,done,.claude/skills/swedish-cash-register/references/kassaregister.md (verbatim copy)
-files,.claude/skills/swedish-daily-bookkeeping/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-daily-bookkeeping/SKILL.md (verbatim copy)
-files,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,delta,delta b0b481b9d..f55bc8614: +7/-4; .claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md (verbatim copy)
-files,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md (verbatim copy)
-files,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,delta,delta b0b481b9d..f55bc8614: +10/-4; .claude/skills/swedish-daily-bookkeeping/references/payment-providers.md (verbatim copy)
-files,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,delta,delta b0b481b9d..f55bc8614: +15/-7; .claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/SKILL.md,delta,delta b0b481b9d..f55bc8614: +3/-3; .claude/skills/swedish-e-invoicing/SKILL.md (copied; Accounted branding -> Fortknox)
-files,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,delta,delta b0b481b9d..f55bc8614: +10/-0; .claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/references/european-mandates.md,delta,delta b0b481b9d..f55bc8614: +8/-0; .claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/references/implementation-guide.md,delta,delta b0b481b9d..f55bc8614: +10/-97; .claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/SKILL.md,done,.claude/skills/swedish-daily-bookkeeping/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
+files,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,done,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,done,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,done,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,done,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/SKILL.md,done,.claude/skills/swedish-e-invoicing/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
+files,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,done,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/european-mandates.md,done,.claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/implementation-guide.md,done,.claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy at f55bc8614)
 chunks,dev_knowledge.package.06,done,
-files,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,delta,delta b0b481b9d..f55bc8614: +9/-0; .claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,delta,delta b0b481b9d..f55bc8614: +10/-16; .claude/skills/swedish-e-invoicing/references/market-provider-pricing.md (copied; Accounted branding -> Fortknox)
-files,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,delta,delta b0b481b9d..f55bc8614: +15/-0; .claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/references/peppol-network.md,delta,delta b0b481b9d..f55bc8614: +12/-0; .claude/skills/swedish-e-invoicing/references/peppol-network.md (verbatim copy)
-files,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md,delta,delta b0b481b9d..f55bc8614: +20/-4; .claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,done,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,done,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,done,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/peppol-network.md,done,.claude/skills/swedish-e-invoicing/references/peppol-network.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md,done,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md (verbatim copy at f55bc8614)
 files,.claude/skills/swedish-ef-skatteplanering/SKILL.md,done,.claude/skills/swedish-ef-skatteplanering/SKILL.md (verbatim copy)
 files,.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md,done,.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md (verbatim copy)
 files,.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md,done,.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md (verbatim copy)
@@ -158,18 +158,18 @@ files,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-ex
 chunks,dev_knowledge.package.07,done,
 files,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,done,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md (verbatim copy)
 files,.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md,done,.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md (verbatim copy)
-files,.claude/skills/swedish-financial-reporting/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-financial-reporting/SKILL.md (verbatim copy)
-files,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md,delta,delta b0b481b9d..f55bc8614: +23/-13; .claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md (verbatim copy)
-files,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md,delta,delta b0b481b9d..f55bc8614: +4/-3; .claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md (verbatim copy)
-files,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md,delta,delta b0b481b9d..f55bc8614: +8/-3; .claude/skills/swedish-financial-reporting/references/ink2-form-logic.md (verbatim copy)
+files,.claude/skills/swedish-financial-reporting/SKILL.md,done,.claude/skills/swedish-financial-reporting/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
+files,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md,done,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md,done,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md,done,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md (verbatim copy at f55bc8614)
 files,.claude/skills/swedish-inventory/SKILL.md,done,.claude/skills/swedish-inventory/SKILL.md (verbatim copy)
 files,.claude/skills/swedish-inventory/references/stock-bookkeeping.md,done,.claude/skills/swedish-inventory/references/stock-bookkeeping.md (verbatim copy)
 files,.claude/skills/swedish-inventory/references/valuation.md,done,.claude/skills/swedish-inventory/references/valuation.md (verbatim copy)
-files,.claude/skills/swedish-invoice-compliance/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-invoice-compliance/SKILL.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-invoice-compliance/SKILL.md,done,.claude/skills/swedish-invoice-compliance/SKILL.md (copied at f55bc8614; Accounted branding -> Fortknox; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
 files,.claude/skills/swedish-invoice-compliance/references/decision-trees.md,done,.claude/skills/swedish-invoice-compliance/references/decision-trees.md (copied; Accounted branding -> Fortknox)
-files,.claude/skills/swedish-invoice-compliance/references/invoice-rules.md,delta,delta b0b481b9d..f55bc8614: +16/-0; .claude/skills/swedish-invoice-compliance/references/invoice-rules.md (verbatim copy)
-files,.claude/skills/swedish-payroll/SKILL.md,delta,delta b0b481b9d..f55bc8614: +3/-3; .claude/skills/swedish-payroll/SKILL.md (verbatim copy)
-files,.claude/skills/swedish-payroll/references/agi-filing.md,delta,delta b0b481b9d..f55bc8614: +5/-1; .claude/skills/swedish-payroll/references/agi-filing.md (verbatim copy)
+files,.claude/skills/swedish-invoice-compliance/references/invoice-rules.md,done,".claude/skills/swedish-invoice-compliance/references/invoice-rules.md (copied at f55bc8614; new head line branded: Fortknox refuses, services/api/src/api/invoices/ (consumer-credit.ts lands with invoicing.api.22))"
+files,.claude/skills/swedish-payroll/SKILL.md,done,.claude/skills/swedish-payroll/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
+files,.claude/skills/swedish-payroll/references/agi-filing.md,done,.claude/skills/swedish-payroll/references/agi-filing.md (verbatim copy at f55bc8614)
 files,.claude/skills/swedish-payroll/references/bas-7xxx.md,done,.claude/skills/swedish-payroll/references/bas-7xxx.md (verbatim copy)
 files,.claude/skills/swedish-payroll/references/benefits.md,done,.claude/skills/swedish-payroll/references/benefits.md (verbatim copy)
 files,.claude/skills/swedish-payroll/references/deductions-lonevaxling.md,done,.claude/skills/swedish-payroll/references/deductions-lonevaxling.md (verbatim copy)
@@ -179,15 +179,15 @@ files,.claude/skills/swedish-payroll/references/sick-pay.md,done,.claude/skills/
 files,.claude/skills/swedish-payroll/references/social-charges.md,done,.claude/skills/swedish-payroll/references/social-charges.md (verbatim copy)
 files,.claude/skills/swedish-payroll/references/tax-tables.md,done,.claude/skills/swedish-payroll/references/tax-tables.md (verbatim copy)
 files,.claude/skills/swedish-payroll/references/travel-expenses.md,done,.claude/skills/swedish-payroll/references/travel-expenses.md (verbatim copy)
-files,.claude/skills/swedish-payroll/references/vacation-pay.md,delta,delta b0b481b9d..f55bc8614: +16/-1; .claude/skills/swedish-payroll/references/vacation-pay.md (verbatim copy)
-files,.claude/skills/swedish-project-accounting/SKILL.md,delta,delta b0b481b9d..f55bc8614: +2/-1; .claude/skills/swedish-project-accounting/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/vacation-pay.md,done,".claude/skills/swedish-payroll/references/vacation-pay.md (copied at f55bc8614; new head line branded: In Fortknox, services/api/src/api/salary/ (vacation-net-days.ts lands with salary.api.13))"
+files,.claude/skills/swedish-project-accounting/SKILL.md,done,.claude/skills/swedish-project-accounting/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
 chunks,dev_knowledge.package.08,done,
 files,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md,done,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md (verbatim copy)
 files,.claude/skills/swedish-project-accounting/references/implementation-patterns.md,done,.claude/skills/swedish-project-accounting/references/implementation-patterns.md (verbatim copy)
 files,.claude/skills/swedish-project-accounting/references/k2-k3-revenue-recognition.md,done,.claude/skills/swedish-project-accounting/references/k2-k3-revenue-recognition.md (verbatim copy)
 files,.claude/skills/swedish-project-accounting/references/sie4-project-dimensions.md,done,.claude/skills/swedish-project-accounting/references/sie4-project-dimensions.md (verbatim copy)
 files,.claude/skills/swedish-project-accounting/references/tax-and-grants.md,done,.claude/skills/swedish-project-accounting/references/tax-and-grants.md (verbatim copy)
-files,.claude/skills/swedish-sie-import-export/SKILL.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-sie-import-export/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/SKILL.md,done,.claude/skills/swedish-sie-import-export/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
 files,.claude/skills/swedish-sie-import-export/references/bas-sru.md,done,.claude/skills/swedish-sie-import-export/references/bas-sru.md (verbatim copy)
 files,.claude/skills/swedish-sie-import-export/references/encoding.md,done,.claude/skills/swedish-sie-import-export/references/encoding.md (verbatim copy)
 files,.claude/skills/swedish-sie-import-export/references/migration-and-audit-trail.md,done,.claude/skills/swedish-sie-import-export/references/migration-and-audit-trail.md (verbatim copy)
@@ -206,14 +206,14 @@ files,.claude/skills/swedish-tax-planning/references/periodiseringsfond.md,done,
 files,.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md,done,.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md (verbatim copy)
 files,.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md,done,.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md (verbatim copy)
 files,.claude/skills/swedish-vat/SKILL.md,done,.claude/skills/swedish-vat/SKILL.md (verbatim copy)
-files,.claude/skills/swedish-vat/references/vat-compliance-reference.md,delta,delta b0b481b9d..f55bc8614: +17/-6; .claude/skills/swedish-vat/references/vat-compliance-reference.md (verbatim copy)
+files,.claude/skills/swedish-vat/references/vat-compliance-reference.md,done,.claude/skills/swedish-vat/references/vat-compliance-reference.md (verbatim copy at f55bc8614)
 files,.claude/skills/swedish-year-end-closing/SKILL.md,done,.claude/skills/swedish-year-end-closing/SKILL.md (verbatim copy)
 files,.claude/skills/swedish-year-end-closing/references/closing-process.md,done,.claude/skills/swedish-year-end-closing/references/closing-process.md (copied; Accounted -> Fortknox in 2013 owner-tax note)
 files,.claude/skills/swedish-year-end-closing/references/journal-entries.md,done,.claude/skills/swedish-year-end-closing/references/journal-entries.md (verbatim copy)
 files,.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md,done,.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md (verbatim copy)
-files,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md,delta,delta b0b481b9d..f55bc8614: +3/-3; .claude/skills/swedish-year-end-closing/references/k2-vs-k3.md (verbatim copy)
-files,.claude/skills/swedish-year-end-closing/references/legal-framework.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-year-end-closing/references/legal-framework.md (verbatim copy)
-files,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,delta,delta b0b481b9d..f55bc8614: +1/-1; .claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md,done,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-year-end-closing/references/legal-framework.md,done,.claude/skills/swedish-year-end-closing/references/legal-framework.md (verbatim copy at f55bc8614)
+files,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,done,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md (verbatim copy at f55bc8614)
 files,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
 files,.claude/skills/swedish-year-end-closing/references/tax-calculations.md,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
 chunks,dev_knowledge.package.10,done,
@@ -226,20 +226,20 @@ files,.claude/rules/i18n.md,replaced,"deleted upstream in d1fdf1559 without a su
 files,.claude/rules/legal-forms.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/legal-forms.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/rules/mcp-server.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/mcp-server.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/workflows/design-scan.js,dropped,"Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra"
-files,.compliance/Data_Classification_Handling.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/Data_Classification_Handling.md (copied; product name -> Fortknox, carried-from note, dashes -> colons)"
-files,.compliance/authorization-policy.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/authorization-policy.md (copied; product name -> Fortknox, owner -> placeholder, carried-from note)"
-files,.compliance/config.yml,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/config.yml (copied; product name -> Fortknox)
-files,.compliance/customer-agreement-data-use-clause.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/customer-agreement-data-use-clause.md (copied; product name -> Fortknox, carried-from note)"
-files,.compliance/dpia-invoice-delivery-history.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/dpia-invoice-delivery-history.md (copied; product name -> Fortknox, carried-from note)"
-files,.compliance/dsar_runbook.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/dsar_runbook.md (copied, carried-from note)"
+files,.compliance/Data_Classification_Handling.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/Data_Classification_Handling.md removed"
+files,.compliance/authorization-policy.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/authorization-policy.md removed"
+files,.compliance/config.yml,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/config.yml removed"
+files,.compliance/customer-agreement-data-use-clause.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/customer-agreement-data-use-clause.md removed"
+files,.compliance/dpia-invoice-delivery-history.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/dpia-invoice-delivery-history.md removed"
+files,.compliance/dsar_runbook.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/dsar_runbook.md removed"
 files,.compliance/evidence/supabase-staging-2026-07-22.md,dropped,"Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox"
-files,.compliance/ropa.yaml,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); .compliance/ropa.yaml (copied; product/controller -> Fortknox, header note: vendors to re-review before switch-on)"
-files,CLAUDE.md,delta,"delta b0b481b9d..f55bc8614: +53/-75; CLAUDE.md (merged: hard rules 1-7 verbatim with Python paths, prohibitions, When Uncertain, First Principles, Definition of Done, Domain architecture, rules index, Decision Log)"
-files,AGENTS.md,delta,delta b0b481b9d..f55bc8614: +7/-24; AGENTS.md (pointer file with Fortknox rule paths; Accounted operator-specific Codex constraints dropped: one person's Supabase/Docker environment)
+files,.compliance/ropa.yaml,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/ropa.yaml removed"
+files,CLAUDE.md,done,"CLAUDE.md (head rule changes carried: hard rule 1 filed declarations freeze nothing, hard rule 6 round_ore, one-definition prohibition as prose, When Uncertain skill list; Fortknox process sections kept, Supabase/Next-specific additions dropped; docs/port/DECISIONS.md 2026-12-02)"
+files,AGENTS.md,done,"AGENTS.md (checked at f55bc8614, no change: the drift sentence and dropped operator constraints already match; head drops the .claude/rules list because Accounted deleted its rules, which Fortknox keeps (delta.01); the CONTRIBUTING.md section has no Fortknox target)"
 chunks,dev_knowledge.knowledge.01,done,
 files,docs/LEGAL-FORMS.md,delta,"delta b0b481b9d..f55bc8614: +13/-33; docs/LEGAL-FORMS.md (contract, rules, non-goals verbatim; carried-from note with Accounted -> Fortknox path map; supported-surfaces table rewritten to the owning modules' api packages)"
 files,docs/PEPPOL_FOUNDATION.md,delta,"delta b0b481b9d..f55bc8614: +11/-39; docs/PEPPOL_FOUNDATION.md (verbatim below a carried-from note mapping paths/routes/crons to invoicing, peppol, tenancy and events; Qvalia contract stays Accounted's)"
-files,docs/README.md,delta,delta b0b481b9d..f55bc8614: +4/-9; docs/README.md (rewritten as the Fortknox documentation index; links only docs that exist)
+files,docs/README.md,delta,"delta b0b481b9d..f55bc8614: +4/-9; docs/README.md (rewritten as the Fortknox documentation index; links only docs that exist); links to .compliance/ removed early by dev_knowledge.delta.03 (directory deleted upstream), the row stays for delta.04"
 files,docs/DOCKER.md,delta,"delta b0b481b9d..f55bc8614: +8/-18; docs/DEPLOYMENT.md: Accounted's Supabase + Next.js image + supercronic/Caddy guide replaced by the Bessel VPS pattern (docker-compose.prod.yml, Traefik, GHCR, deploy.yml); still-true habits carried; container hardening (digest-pinned bases, cap_drop ALL, read_only, no-new-privileges, digest image pin) recorded in DEPLOYMENT.md as deferred to tooling: FOLLOWUPS"
 files,docs/SELF-HOSTING.md,delta,"delta b0b481b9d..f55bc8614: +102/-35; docs/DEPLOYMENT.md: Supabase/Synology/Caddy sections dropped; preserved behaviors with owners (invites without mail and with AUTH_SIGNUPS_DISABLED, ai_unconfigured, session timeouts, SMTP TLS-required + LAN escapes, From header/sending domain, VAPID+HTTPS push, private WORM 50 MB documents store, no-op crons, DB health check), Enable Banking/Skatteverket own-credential facts and connector behavior incl. SKV canary token refresh carried; single-provider AI/Resend/Sentry/signup notes listed as dropped; mailer STARTTLS gap in FOLLOWUPS"
 files,docs/EXTENSIONS.md,delta,"delta b0b481b9d..f55bc8614: +20/-20; PLAN §1 (Extensions: flatten into modules) and §4.8: no build-time extension registry or generator (static-import rule dropped); per-company extension_data flags (integrations_core). Core boundary carried as a CLAUDE.md rule (no imports from former-extension packages incl. api.mcp, only via api.integrations, correct with nothing enabled); the FORTKNOX_INTEGRATIONS_ENABLED= CI run and the check.sh import guard do not exist yet: FOLLOWUPS (integrations_core, tooling)"
@@ -312,3 +312,4 @@ files,registry/entries/swedish-year-end-closing.mdx,done,registry/entries/swedis
 chunks,dev_knowledge.knowledge.03,done,
 chunks,dev_knowledge.delta.01,done,"34/34 rows: 7 industry skill files at head, 20 gdpr/iso skill files removed, 7 .claude/rules kept as Fortknox rules"
 chunks,dev_knowledge.delta.02,done,"20/20 rows: 2 modifier skill files at head, 18 deleted skill files (iso-27001 rest, openapi-to-skill pointer, oss-license, owasp-asvs, soc2 SKILL.md) removed"
+chunks,dev_knowledge.delta.03,done,"47/47 rows: 33 swedish-* skill files at head, 5 soc2 references and 7 .compliance files removed, CLAUDE.md rule changes carried, AGENTS.md unchanged"

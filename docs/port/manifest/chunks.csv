@@ -593,7 +593,7 @@ auth.delta.03,auth,delta,0,30,3358,src/lib/auth/oauth-allowlist.ts,function:fini
 auth.delta.04,auth,delta,0,9,176,function:validate_and_increment_api_key,policy:user_preferences.user_preferences_update,todo,
 dev_knowledge.delta.01,dev_knowledge,delta,0,34,3238,.claude/rules/api-routes.md,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,done,"34/34 rows: 7 industry skill files at head, 20 gdpr/iso skill files removed, 7 .claude/rules kept as Fortknox rules"
 dev_knowledge.delta.02,dev_knowledge,delta,0,20,3377,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,.claude/skills/soc2-cicd-compliance/SKILL.md,done,"20/20 rows: 2 modifier skill files at head, 18 deleted skill files (iso-27001 rest, openapi-to-skill pointer, oss-license, owasp-asvs, soc2 SKILL.md) removed"
-dev_knowledge.delta.03,dev_knowledge,delta,0,47,2931,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,CLAUDE.md,todo,
+dev_knowledge.delta.03,dev_knowledge,delta,0,47,2931,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,CLAUDE.md,done,"47/47 rows: 33 swedish-* skill files at head, 5 soc2 references and 7 .compliance files removed, CLAUDE.md rule changes carried, AGENTS.md unchanged"
 dev_knowledge.delta.04,dev_knowledge,delta,0,29,3357,DECISIONS.md,docs/skills-v2-implementation.md,todo,
 dev_knowledge.delta.05,dev_knowledge,delta,0,8,292,docs/support/company-migration-reset.md,registry/entries/revisorpaket-sie.mdx,todo,
 events.delta.01,events,delta,0,19,3443,src/app/api/events/__tests__/route.test.ts,src/lib/events/handlers/event-log-handler.ts,todo,
