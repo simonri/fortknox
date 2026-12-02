@@ -116,10 +116,13 @@ function SetPasswordContent() {
         const body = (await res.json().catch(() => ({}))) as {
           error?: unknown;
         };
+        // Head's `fallback` option (platform.delta.05): the page's sentence
+        // in place of the generic one.
+        const message = getErrorMessage(body);
         setFormError(
-          body.error
-            ? getErrorMessage(body)
-            : "Kunde inte spara lösenord. Försök igen senare.",
+          message === getErrorMessage(null)
+            ? "Kunde inte spara lösenord. Försök igen senare."
+            : message,
         );
         if (passwordSavedDespiteFailure(body)) setSavedUnconfirmed(true);
         return;

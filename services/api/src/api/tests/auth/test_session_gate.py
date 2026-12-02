@@ -162,9 +162,16 @@ def gate() -> Gate:
 
 
 async def run(
-  gate: Gate, user: GateUser | None, path: str, *, headers: dict[str, str] | None = None, cookies: dict[str, str] | None = None, origin: str = ORIGIN
+  gate: Gate,
+  user: GateUser | None,
+  path: str,
+  *,
+  headers: dict[str, str] | None = None,
+  cookies: dict[str, str] | None = None,
+  origin: str = ORIGIN,
+  method: str = "GET",
 ) -> ProxyResponse:
-  return await update_session(ProxyRequest(url=f"{origin}{path}", headers=headers or {}, cookies=cookies or {}), user, gate)
+  return await update_session(ProxyRequest(url=f"{origin}{path}", headers=headers or {}, cookies=cookies or {}, method=method), user, gate)
 
 
 def url_of(response: ProxyResponse) -> tuple[str, dict[str, str], list[str]]:
@@ -582,6 +589,14 @@ class TestApiMfaGate:
   async def test_keeps_the_aal1_escape_hatches_and_the_oauth_endpoints_open(self, gate: Gate) -> None:
     for path in ("/api/account/delete", "/api/company/current", "/api/mcp-oauth/token"):
       assert (await run(gate, self.USER, path)).status == 200
+
+  async def test_keeps_the_aal1_session_routes_open_and_auth_me_only_for_reads(self, gate: Gate) -> None:
+    for path in ("/api/auth/logout", "/api/auth/mfa/verify", "/api/auth/me"):
+      assert (await run(gate, self.USER, path)).status == 200
+    assert (await run(gate, self.USER, "/api/auth/logout", method="POST")).status == 200
+    assert (await run(gate, self.USER, "/api/auth/me", method="HEAD")).status == 200
+    # Accounted's /api/auth/me was a GET-only read; Fortknox's PATCH /v1/auth/me writes users.timezone.
+    assert (await run(gate, self.USER, "/api/auth/me", method="PATCH")).status == 403
 
   async def test_skips_bearer_auth_surfaces_by_path_and_only_with_the_header_present(self, gate: Gate) -> None:
     headers = {"authorization": "Bearer key"}

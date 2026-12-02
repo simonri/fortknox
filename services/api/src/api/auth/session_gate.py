@@ -311,6 +311,7 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
     url=f"{request.url.scheme}://{request.url.netloc}{accounted_api_path(path)}{query}",
     headers=dict(request.headers),
     cookies=dict(request.cookies),
+    method=request.method,
   )
   # The user row is only needed when the session-timeout state is read (it is keyed by our user id); a path where
   # only the MFA gate applies is decided from the verified token, once the account is known not to be erased (an
@@ -326,7 +327,9 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   elif config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, has_authorization):
     user = await timed(timing, "authMs", lambda: gate_user(session, info))
   else:
-    mfa_gate_could_refuse = not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization) and mfa_step_up_applies(info) and info.aal != "aal2"
+    mfa_gate_could_refuse = (
+      not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization, proxy_request.method) and mfa_step_up_applies(info) and info.aal != "aal2"
+    )
     erased = mfa_gate_could_refuse and await timed(timing, "authMs", lambda: _is_erased(session, info.sub))
     user = None if erased else GateUser(id=info.sub, email=info.email, info=info)
   # No user (an erased account) passes the /api branch; the route's own auth answers 401.

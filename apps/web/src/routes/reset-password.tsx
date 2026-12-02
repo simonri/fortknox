@@ -131,10 +131,13 @@ function ResetPasswordPage() {
         const body = (await res.json().catch(() => ({}))) as {
           error?: unknown;
         };
+        // Head's `fallback` option (platform.delta.05): the page's sentence
+        // in place of the generic one.
+        const message = getErrorMessage(body, { locale: errorLocale });
         setFormError(
-          body.error
-            ? getErrorMessage(body, { locale: errorLocale })
-            : `${t("save_failed_title")}. ${t("save_failed_description")}`,
+          message === getErrorMessage(null, { locale: errorLocale })
+            ? `${t("save_failed_title")}. ${t("save_failed_description")}`
+            : message,
         );
         if (passwordSavedDespiteFailure(body)) setSavedUnconfirmed(true);
         return;

@@ -106,11 +106,12 @@ def _normalise_path(path: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ProxyRequest:
-  """The request as the gate reads it: the full URL (origin, path and query), the headers and the cookies."""
+  """The request as the gate reads it: the full URL (origin, path and query), the headers, the cookies and the method."""
 
   url: str
   headers: Mapping[str, str] = field(default_factory=dict)
   cookies: Mapping[str, str] = field(default_factory=dict)
+  method: str = "GET"
 
   @property
   def origin(self) -> str:
@@ -339,7 +340,7 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
   # Routes authenticate themselves; the gate closes the MFA gap for web sessions. Bearer-auth surfaces (/api/v1,
   # the MCP endpoint) and the AAL1 escape hatches / OAuth routes pass straight through (api_path_skips_mfa_gate).
   if pathname.startswith("/api"):
-    skip_mfa_gate = api_path_skips_mfa_gate(pathname, has_authorization_header)
+    skip_mfa_gate = api_path_skips_mfa_gate(pathname, has_authorization_header, request.method)
     if not skip_mfa_gate and user is not None and mfa_step_up_applies(user.info):
       has_factor = await timed(timing, "mfaMs", lambda: deps.has_verified_factor(user))
       if has_factor is not False and _verified_aal(user) != "aal2":

@@ -161,6 +161,15 @@ function RegisterClient() {
   const tAuth = useTranslations("auth");
   const tInvite = useTranslations("invite");
   const errorLocale = useLocale() as ErrorLocale;
+  // Head passes `fallback: t("register_failed_default")`; until
+  // getErrorMessage takes that option (platform.delta.05), the page's own
+  // sentence replaces the generic one, last in the same chain.
+  const signupFailureMessage = (json: unknown) => {
+    const message = getErrorMessage(json, { locale: errorLocale });
+    return message === getErrorMessage(null, { locale: errorLocale })
+      ? t("register_failed_default")
+      : message;
+  };
 
   // Which method owns the panel (mirrors the login page): BankID is the
   // Swedish default for a fresh signup; the email form is one chip away.
@@ -309,7 +318,7 @@ function RegisterClient() {
         } else {
           setFormError({
             kind: "unknown",
-            message: json.message || json.error || t("register_failed_default"),
+            message: signupFailureMessage(json),
           });
         }
         return;
@@ -426,7 +435,7 @@ function RegisterClient() {
       if (!res.ok) {
         const error = {
           code: json?.error?.code,
-          message: json?.error?.message ?? t("register_failed_default"),
+          message: signupFailureMessage(json),
           status: res.status,
         };
         if (error.code === "signup_not_allowed") {

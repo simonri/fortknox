@@ -10,7 +10,7 @@ as FastAPI sees it.
 - The AAL1 escape hatch: `/api/account/*` and `/api/company*` (onboarding, MFA enrolment, a first password).
 - The MCP OAuth endpoints (`/api/mcp-oauth/*`) carry their own PKCE security.
 - The session routes that exist to reach AAL2 or to leave the session (AAL1_SESSION_ROUTES): signing in, MFA
-  status/enrol/verify/unenrol, the user's own `/api/auth/me`, and logout. Each authenticates itself (or needs no
+  status/enrol/verify/unenrol, the user's own `/api/auth/me` (read only), and logout. Each authenticates itself (or needs no
   session at all). `/api/auth/session-token` is deliberately not here: it hands out a data-access token.
 """
 
@@ -30,14 +30,21 @@ AAL1_SESSION_ROUTES = (
 )
 
 
-def _is_aal1_session_route(pathname: str) -> bool:
+# Accounted's /api/auth/me is a GET-only read (requireSessionAllowingAal1). Fortknox's /v1/auth/me, spelled as it,
+# also takes PATCH (users.timezone): only the read is the AAL1 session route, a write stays behind the gate.
+READ_ONLY_AAL1_SESSION_ROUTES = frozenset({"/api/auth/me"})
+
+
+def _is_aal1_session_route(pathname: str, method: str) -> bool:
+  if pathname in READ_ONLY_AAL1_SESSION_ROUTES and method.upper() not in ("GET", "HEAD"):
+    return False
   return any(pathname == route or (route == "/api/auth/mfa" and pathname.startswith(f"{route}/")) for route in AAL1_SESSION_ROUTES)
 
 
-def api_path_skips_mfa_gate(pathname: str, has_authorization_header: bool) -> bool:
+def api_path_skips_mfa_gate(pathname: str, has_authorization_header: bool, method: str = "GET") -> bool:
   if has_authorization_header and any(pathname.startswith(prefix) for prefix in BEARER_AUTH_PREFIXES):
     return True
-  return pathname.startswith(("/api/account/", "/api/company", "/api/mcp-oauth/")) or _is_aal1_session_route(pathname)
+  return pathname.startswith(("/api/account/", "/api/company", "/api/mcp-oauth/")) or _is_aal1_session_route(pathname, method)
 
 
 # The first path segments of Accounted's public API (src/app/api/v1/*, the routes.csv rows with public_v1 == yes).
@@ -60,6 +67,6 @@ def accounted_internal_path(pathname: str) -> str:
   return f"/api{pathname}"
 
 
-def api_path_skips_mfa_gate_internal(pathname: str, has_authorization_header: bool) -> bool:
+def api_path_skips_mfa_gate_internal(pathname: str, has_authorization_header: bool, method: str = "GET") -> bool:
   """The same rule for a path as the FastAPI app sees it (accounted_internal_path)."""
-  return api_path_skips_mfa_gate(accounted_internal_path(pathname), has_authorization_header)
+  return api_path_skips_mfa_gate(accounted_internal_path(pathname), has_authorization_header, method)
