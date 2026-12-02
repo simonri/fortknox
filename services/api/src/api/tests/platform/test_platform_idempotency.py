@@ -187,7 +187,9 @@ def idem(name: str) -> Any:
 
 
 async def _rows(session: AsyncSession, user_id: Any) -> list[IdempotencyKey]:
-  return list((await session.execute(select(IdempotencyKey).where(IdempotencyKey.user_id == user_id))).scalars())
+  # populate_existing: the claim settles its row with Core statements, which the session's identity map never sees.
+  statement = select(IdempotencyKey).where(IdempotencyKey.user_id == user_id).execution_options(populate_existing=True)
+  return list((await session.execute(statement)).scalars())
 
 
 @IDEMPOTENCY_AT_PIN
@@ -302,6 +304,25 @@ class TestClaimIdempotencyKey:
     assert await self.replay_of(session, self.create_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": str(created.company_id)}})
     with pytest.raises(IdempotencyKeyReuseError):
       await idem("claim_idempotency_key")(session, self.create_key(seeded, request_hash="other"))
+
+  @pytest.mark.asyncio
+  async def test_sees_a_company_create_row_from_a_session_scoped_to_another_company(self, session: AsyncSession) -> None:
+    # Fortknox's own: the table's policy was per user, so the CompanyScoped hook of a request scoped to the caller's
+    # active company must not hide the row a company create stores without a company, or under the one it created.
+    from api.companies.scoping import clear_scope, scope_session
+
+    seeded = await seed_company(session)
+    created = await seed_company(session)
+    scope_session(session, seeded.company_id)
+    try:
+      claim = await self.holding(session, self.create_key(seeded))
+      with pytest.raises(idem("IdempotencyKeyInProgressError")):
+        await idem("claim_idempotency_key")(session, self.create_key(seeded))
+      await claim.complete("success", {"data": {"id": str(created.company_id)}}, company_id=created.company_id)
+      assert await self.replay_of(session, self.create_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": str(created.company_id)}})
+      assert await idem("check_user_scoped_idempotency_key")(session, seeded.user_id, "company_create", "k", "h") is not None
+    finally:
+      clear_scope(session)
 
   @pytest.mark.asyncio
   async def test_never_matches_a_company_create_to_a_key_spent_on_a_company_scoped_write_nor_another_user(self, session: AsyncSession) -> None:
