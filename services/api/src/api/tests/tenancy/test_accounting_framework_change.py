@@ -160,6 +160,27 @@ class TestChangeAccountingFramework:
     ).one()
     assert (row.change_reason, row.previously_applied_k2, row.special_reasons_confirmed) == ("Verksamheten har minskat.", False, False)
 
+  async def test_trims_the_reason_as_javascript_trim_does(self, session: AsyncSession, user: User) -> None:
+    company = await make_company(session, user)
+    periods = await three_years(session, user, company)
+    await change_accounting_framework(session, company, user.id, AccountingFrameworkChangeInput(framework="k3", fiscal_period_id=periods[0]))
+    with pytest.raises(Exception) as refused:
+      await change_accounting_framework(
+        session,
+        company,
+        user.id,
+        AccountingFrameworkChangeInput(framework="k2", fiscal_period_id=periods[1], change_reason="\ufeff", previously_applied_k2=False),
+      )
+    assert refused.value.code == "ACCOUNTING_FRAMEWORK_REASON_REQUIRED"  # type: ignore[attr-defined]
+    await change_accounting_framework(
+      session,
+      company,
+      user.id,
+      AccountingFrameworkChangeInput(framework="k2", fiscal_period_id=periods[1], change_reason="\u0085Skäl\t", previously_applied_k2=False),
+    )
+    reason = (await session.execute(text("SELECT change_reason FROM fiscal_period_frameworks WHERE fiscal_period_id = :p"), {"p": periods[1]})).scalar_one()
+    assert reason == "\u0085Skäl"
+
   async def test_refuses_anyone_who_is_not_owner_or_admin(self, session: AsyncSession, user: User) -> None:
     company = await make_company(session, user, role="member")
     period = await insert_fiscal_period(session, user.id, company)

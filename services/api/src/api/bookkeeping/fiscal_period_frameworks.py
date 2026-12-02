@@ -74,7 +74,7 @@ async def set_fiscal_period_framework(
     return _refused("FRAMEWORK_INVALID")
   if previous_year_framework is not None and previous_year_framework not in ("k2", "k3", "none"):
     return _refused("FRAMEWORK_INVALID")
-  reason = (change_reason or "").strip() or None
+  reason = (change_reason or "").strip(" ") or None
 
   entity_type = (await session.execute(text("SELECT entity_type FROM companies WHERE id = :c"), {"c": company_id})).scalar_one_or_none()
   if framework == "k3" and entity_type not in ("aktiebolag", "bostadsrattsforening"):

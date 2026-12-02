@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.fiscal_period_frameworks import set_fiscal_period_framework
 from api.common.dates import today_iso_stockholm
 from api.common.refusal import coded_refusal
+from api.common.zod import js_trim
 from api.companies.accounting_framework import list_fiscal_years, pick_current_fiscal_year
 from api.companies.entity_type import is_entity_type, supports_accounting_framework
 from api.events import bus as events
@@ -141,7 +142,7 @@ async def change_accounting_framework(
     company_id=company_id,
     fiscal_period_id=fiscal_period_id,
     framework=change.framework,
-    change_reason=(change.change_reason or "").strip() or None,
+    change_reason=js_trim(change.change_reason or "") or None,
     previously_applied_k2=change.previously_applied_k2,
     special_reasons_confirmed=change.special_reasons_confirmed,
     user_id=user_id,
