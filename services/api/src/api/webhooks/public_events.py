@@ -10,7 +10,9 @@ flows are deliberately excluded. Adding an event type here is a public-API chang
 a leaf.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,3 +105,51 @@ PUBLIC_WEBHOOK_EVENT_GROUPS: tuple[PublicWebhookEventGroup, ...] = (
 
 PUBLIC_WEBHOOK_EVENTS: tuple[str, ...] = tuple(event.type for group in PUBLIC_WEBHOOK_EVENT_GROUPS for event in group.events)
 """Flat, ordered list of every deliverable event type."""
+
+type ScopedEventFamilyScope = Literal["payroll:read", "agent:read"]
+
+
+@dataclass(frozen=True, slots=True)
+class ScopedEventFamily:
+  """An event family that is read from outside only with a scope of its own, on top of the surface's scope
+  (`webhooks:manage` or `events:read`)."""
+
+  scope: ScopedEventFamilyScope
+  """The scope the caller needs in addition to the surface's own."""
+  prefixes: tuple[str, ...]
+  """An event type belongs to the family when it starts with one of these."""
+
+
+SCOPED_EVENT_FAMILIES: tuple[ScopedEventFamily, ...] = (
+  ScopedEventFamily(scope="payroll:read", prefixes=("salary_run.", "agi.")),
+  ScopedEventFamily(scope="agent:read", prefixes=("company_question.",)),
+)
+"""The scoped families, asked by every door that hands an event out: pushed (webhook create, update and delivery retry)
+or polled (GET /events). salary_run.* and agi.* describe lönesummor and skatteavdrag, so they need `payroll:read`;
+company_question.* announce the question list, which is read with `agent:read`. A new family is a line here; no door
+keeps a list of its own."""
+
+
+@dataclass(frozen=True, slots=True)
+class RefusedEventFamily:
+  scope: ScopedEventFamilyScope
+  event_types: list[str]
+
+
+def is_event_of_family(family: ScopedEventFamily, event_type: str) -> bool:
+  return event_type.startswith(family.prefixes)
+
+
+def closed_event_families(holds_scope: Callable[[ScopedEventFamilyScope], bool]) -> list[ScopedEventFamily]:
+  """The families whose scope the caller does not hold."""
+  return [family for family in SCOPED_EVENT_FAMILIES if not holds_scope(family.scope)]
+
+
+def refused_event_family(event_types: Sequence[str], holds_scope: Callable[[ScopedEventFamilyScope], bool]) -> RefusedEventFamily | None:
+  """The first family that has a type among `event_types` and whose scope the caller does not hold, with those types;
+  None when the caller may read every listed type."""
+  for family in closed_event_families(holds_scope):
+    refused = [event_type for event_type in event_types if is_event_of_family(family, event_type)]
+    if refused:
+      return RefusedEventFamily(scope=family.scope, event_types=refused)
+  return None

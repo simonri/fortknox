@@ -2,6 +2,7 @@
 (PLAN 4.10)."""
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -26,6 +27,8 @@ class V1RouteContext(Protocol):
   scopes: list[str]
   user_id: UUID
   api_key_id: UUID | None
+  idempotency_key: str | None
+  """The request's Idempotency-Key header, for a handler that claims the key itself (`handlerIdempotency`)."""
 
   async def check_company_access(self, company_id: UUID) -> Response | None:
     """The wrapper's company gate for a company the route resolved itself: membership, the key's company allowlist,
@@ -35,6 +38,52 @@ class V1RouteContext(Protocol):
 
 
 type V1Handler = Callable[..., Awaitable[Response]]
+
+
+class IdempotencyClaim(Protocol):
+  """src/lib/api/idempotency.ts IdempotencyClaim: a held Idempotency-Key, settled once the handler answered."""
+
+  async def complete(self, status: str, body: dict[str, Any]) -> None:
+    """Store the answer, replayed to a repeat with the same key."""
+    ...
+
+  async def release(self) -> None:
+    """Give the key up without an answer: a repeat is judged again."""
+    ...
+
+
+@dataclass(frozen=True, slots=True)
+class IdempotencyClaimed:
+  claim: IdempotencyClaim
+
+
+@dataclass(frozen=True, slots=True)
+class IdempotencyAnswered:
+  """A replay of the first answer, or the 409 for a key in progress or reused with another request."""
+
+  response: Response
+
+
+async def claim_v1_idempotency_key(
+  session: AsyncSession,
+  *,
+  user_id: UUID,
+  company_id: UUID,
+  scope: str,
+  key: str,
+  request_hash: str,
+  request_id: str,
+  log: Logger,
+) -> IdempotencyClaimed | IdempotencyAnswered:
+  """src/lib/api/v1/with-api-v1.ts claimV1IdempotencyKey: claim the key for a handler that claims it itself. Stub
+  (PLAN 4.10), needed by events.delta.01 (the delivery retry)."""
+  raise PortStub("src/lib/api/v1/with-api-v1.ts:claimV1IdempotencyKey")
+
+
+def v1_request_hash(request: Request, body: Any, dry_run: bool) -> str:
+  """src/lib/api/v1/with-api-v1.ts v1RequestHash: the idempotency hash of method, path, body and dry-run. Stub
+  (PLAN 4.10), needed by events.delta.01."""
+  raise PortStub("src/lib/api/v1/with-api-v1.ts:v1RequestHash")
 
 
 async def run_v1(request: Request, operation: str, handler: V1Handler, **params: Any) -> Response:

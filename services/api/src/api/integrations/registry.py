@@ -66,7 +66,7 @@ class ExtensionRegistry:
 
     unsubs: list[Callable[[], None]] = []
     for registration in extension.event_handlers or ():
-      unsubs.append(event_bus.on(registration.event_type, _wrap(extension.id, registration.handler)))
+      unsubs.append(event_bus.on(registration.event_type, _wrap(extension.id, registration.handler), consumer_id=f"ext:{extension.id}"))
     self._unsubscribers[extension.id] = unsubs
 
   def unregister(self, extension_id: str) -> None:

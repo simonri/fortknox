@@ -230,6 +230,11 @@ class Settings(BaseSettings):
   # Former extensions (api.integrations, PLAN 4.8), Accounted's extensions.config.json: a comma-separated list of the
   # enabled integration ids. Unset: the 16 Accounted's config enabled; empty: none (the core-only build CI also runs).
   INTEGRATIONS_ENABLED: str | None = None
+  # The event outbox (api.events.consumer_index), read at call time as Accounted read process.env: EVENT_OUTBOX_MODE
+  # "shadow" also enqueues each event for its outbox consumers (anything else is off), and EVENT_DELIVERY_WEBHOOKS
+  # "outbox" moves the webhook fan-out from the emitting request to the outbox dispatcher (only with the mode shadow).
+  EVENT_OUTBOX_MODE: str = ""
+  EVENT_DELIVERY_WEBHOOKS: str = ""
   # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
   # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
   SKATTEVERKET_ENABLED: str = ""

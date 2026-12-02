@@ -1,10 +1,11 @@
 """Background jobs of the event bus.
 
-- `events.cleanup`: the event_log retention cron (replaces GET /api/events/cleanup/cron, PLAN 4.5). Daily at 02:00
-  UTC, as the TS route's schedule (`0 2 * * *`, Vercel crons run in UTC).
+- `events.cleanup`: the nightly event cleanup (replaces GET /api/events/cleanup/cron, PLAN 4.5; api.events.service).
+  Daily at 02:00 UTC, as the TS route's schedule (`0 2 * * *`, Vercel crons run in UTC).
 - `events.run_handler`: runs one `run_async=True` subscriber in the worker (api.events.bus).
 """
 
+import time
 from datetime import UTC
 from typing import Any
 from uuid import UUID
@@ -18,20 +19,38 @@ from api.events.types import EVENT_PAYLOADS
 from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
 
 
+class EventsCleanupFailed(RuntimeError):
+  """A step of the cleanup failed (the TS route's errorResponse): the run raises after committing what it did."""
+
+
 @with_cron_context("cron.events_cleanup")
 async def _events_cleanup(ctx: CronContext) -> dict[str, Any]:
+  started_at = time.monotonic()
   async with AsyncSessionMaker() as session:
-    result = await service.cleanup_event_log(session)
+    result = await service.cleanup_event_log(session, ctx.log, started_at=started_at)
     await session.commit()
   ctx.log.info(
     "event log cleanup summary",
-    deleted=result.deleted,
-    deletedDelivery=result.deleted_delivery,
+    removedPersonalDetails=result.removed_personal_details,
     deletedTelemetry=result.deleted_telemetry,
-    deliveryCutoff=result.delivery_cutoff.isoformat(),
+    rolledUpDays=result.rolled_up_days,
     telemetryCutoff=result.telemetry_cutoff.isoformat(),
   )
-  return {"success": True, "deleted": result.deleted, "deletedDelivery": result.deleted_delivery, "deletedTelemetry": result.deleted_telemetry}
+  if result.deferred:
+    ctx.log.error(
+      "event log cleanup ran out of time; the steps left wait for the next run",
+      deferred=result.deferred,
+      durationMs=round((time.monotonic() - started_at) * 1000),
+    )
+  if result.failure is not None:
+    raise EventsCleanupFailed(str(result.failure)) from result.failure
+  return {
+    "success": True,
+    "removedPersonalDetails": result.removed_personal_details,
+    "deletedTelemetry": result.deleted_telemetry,
+    "rolledUpDays": result.rolled_up_days,
+    **({"deferred": result.deferred} if result.deferred else {}),
+  }
 
 
 @actor(actor_name="events.cleanup", priority=TaskPriority.LOW, cron_trigger=CronTrigger.from_crontab("0 2 * * *", timezone=UTC))

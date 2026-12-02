@@ -10,6 +10,9 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import structlog
+from api.agent import service as agent_service
+from api.common import event_personal_details
 from api.documents import service as documents_service
 from api.events import bus as bus_module
 from api.events import service as events_service
@@ -17,20 +20,22 @@ from api.events.bus import EventBus
 from api.events.handlers import event_log
 from api.events.handlers.document_read import register_document_read_handler
 from api.events.types import (
+  EVENT_PAYLOADS,
   CustomerCreated,
   DocumentUploaded,
   InvoiceCreated,
   JournalEntryCommitted,
   JournalEntryDrafted,
+  JournalEntryReversed,
   McpToolCalled,
   PeriodLocked,
-  ReceiptExtracted,
-  SupplierInvoiceExtracted,
-  SupplierInvoiceReceived,
+  ReconciliationMatched,
+  SalaryRunCreated,
   TransactionSynced,
   event,
 )
 from api.tests.events.conftest import Tenant, capture_log
+from api.webhooks.public_events import PUBLIC_WEBHOOK_EVENTS
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -82,6 +87,38 @@ class TestEventBus:
     [record] = logs.at("error")
     assert record["msg"] == "handler failed"
     assert (record["eventType"], record["companyId"], record["userId"]) == ("journal_entry.committed", "company-1", "u1")
+
+  @pytest.mark.asyncio
+  async def test_a_failing_handler_is_logged_as_an_error_with_the_event_type_and_the_handler_name(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    logs = capture_log(monkeypatch, bus_module)
+    bus = EventBus()
+    bus.on("journal_entry.committed", Spy(RuntimeError("boom")), consumer_id="attest-notify")
+    await bus.emit(committed(), session=None)
+    [record] = logs.at("error")
+    assert (record["msg"], record["eventType"], record["handler"], record["companyId"]) == (
+      "handler failed",
+      "journal_entry.committed",
+      "attest-notify",
+      "company-1",
+    )
+
+  @pytest.mark.asyncio
+  async def test_a_handler_that_raises_before_awaiting_neither_reaches_the_emitter_nor_skips_the_handlers_after_it(
+    self, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    logs = capture_log(monkeypatch, bus_module)
+
+    def throwing(payload: Any, session: Any) -> None:
+      raise RuntimeError("sync boom")
+
+    after = Spy()
+    bus = EventBus()
+    bus.on("journal_entry.committed", throwing, consumer_id="sync-consumer")
+    bus.on("journal_entry.committed", after)
+    assert await bus.emit(committed(), session=None) is None
+    assert len(after.calls) == 1
+    [record] = logs.at("error")
+    assert (record["msg"], record["eventType"], record["handler"]) == ("handler failed", "journal_entry.committed", "sync-consumer")
 
   @pytest.mark.asyncio
   async def test_a_failing_handler_does_not_abort_the_emitters_transaction(self, session: AsyncSession) -> None:
@@ -211,18 +248,8 @@ class TestEventLogHandler:
     assert stored[0].data == {"transaction": {"id": ids[0]}}
 
   @pytest.mark.asyncio
-  @pytest.mark.parametrize(
-    "noise",
-    [
-      lambda u, c: JournalEntryDrafted(entry={}, user_id=u, company_id=c),
-      lambda u, c: ReceiptExtracted(receipt={}, document_id=None, confidence=0.9, user_id=u, company_id=c),
-      lambda u, c: SupplierInvoiceReceived(inbox_item={}, user_id=u, company_id=c),
-      lambda u, c: SupplierInvoiceExtracted(inbox_item={}, confidence=0.9, user_id=u, company_id=c),
-    ],
-    ids=["journal_entry.drafted", "receipt.extracted", "supplier_invoice.received", "supplier_invoice.extracted"],
-  )
-  async def test_does_not_persist_excluded_noise_events(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, noise: Any) -> None:
-    await log_bus.emit(event(noise(str(tenant.user_id), str(tenant.company_id))), session=session)
+  async def test_does_not_persist_journal_entry_drafted(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
+    await log_bus.emit(event(JournalEntryDrafted(entry={}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     assert await rows(session, tenant.company_id) == []
 
   @pytest.mark.asyncio
@@ -308,14 +335,143 @@ class TestEventLogHandler:
     await log_bus.emit(event(TransactionSynced.model_construct(transactions=[{"id": str(uuid4())}], user_id=str(tenant.user_id))), session=session)
     assert spy.calls == []
 
+  @pytest.mark.asyncio
+  async def test_records_a_payroll_event_under_its_salary_run_id(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
+    salary_run_id = "4b8f1f9e-2c3d-4e5f-8a9b-0c1d2e3f4a5b"
+    await log_bus.emit(
+      event(SalaryRunCreated(salary_run_id=salary_run_id, period_year=2026, period_month=10, user_id=str(tenant.user_id), company_id=str(tenant.company_id))),
+      session=session,
+    )
+    [row] = await rows(session, tenant.company_id)
+    assert (row.event_type, str(row.entity_id)) == ("salary_run.created", salary_run_id)
+
+  @pytest.mark.asyncio
+  @pytest.mark.skipif("company_question.closed" not in EVENT_PAYLOADS, reason="the company_question.* payloads come with events.delta.02 (types.ts)")
+  async def test_records_a_question_list_event_under_its_question_id_with_the_state_and_without_the_actor(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus
+  ) -> None:
+    question_id = "e0000000-0000-4000-8000-000000000001"
+    state = {"questionId": question_id, "status": "closed", "closeReason": "dont_know", "answeredVia": "app", "answeredAt": "2026-11-19T09:00:00.000Z"}
+    payload = EVENT_PAYLOADS["company_question.closed"].model_validate({**state, "userId": str(tenant.user_id), "companyId": str(tenant.company_id)})
+    await log_bus.emit(event(payload), session=session)
+    [row] = await rows(session, tenant.company_id)
+    assert (row.user_id, row.company_id, row.event_type, str(row.entity_id)) == (tenant.user_id, tenant.company_id, "company_question.closed", question_id)
+    assert row.data == state
+
+  @pytest.mark.asyncio
+  async def test_persists_an_event_whose_flat_id_is_not_a_uuid_with_a_null_entity_id(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
+    await log_bus.emit(
+      event(
+        ReconciliationMatched(
+          account_key="bank:1930",
+          external_id="skv-row-17",
+          journal_entry_id="je-1",
+          method="manual",
+          user_id=str(tenant.user_id),
+          company_id=str(tenant.company_id),
+        )
+      ),
+      session=session,
+    )
+    [row] = await rows(session, tenant.company_id)
+    assert (row.event_type, row.entity_id) == ("reconciliation.matched", None)
+
+  @pytest.mark.asyncio
+  async def test_writes_journal_entry_committed_idempotently_on_its_natural_key(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
+    entry_id = str(uuid4())
+    # The engine's own write of the row (same natural key) makes the bus write a no-op; an entry posted another way
+    # still gets its row.
+    await session.execute(
+      text(
+        "INSERT INTO event_log (user_id, company_id, event_type, entity_id, data, dedupe_key) VALUES (:u, :c, 'journal_entry.committed', :e, '{}'::jsonb, :k)"
+      ),
+      {"u": tenant.user_id, "c": tenant.company_id, "e": entry_id, "k": f"journal_entry.committed:{entry_id}"},
+    )
+    other_id = str(uuid4())
+    for entity in (entry_id, other_id):
+      await log_bus.emit(event(JournalEntryCommitted(entry={"id": entity}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
+    stored = await rows(session, tenant.company_id)
+    assert [(str(r.entity_id), r.dedupe_key, r.data) for r in stored] == [
+      (entry_id, f"journal_entry.committed:{entry_id}", {}),
+      (other_id, f"journal_entry.committed:{other_id}", {"entry": {"id": other_id}}),
+    ]
+
+  @pytest.mark.asyncio
+  async def test_retries_the_idempotent_write_once_on_a_network_class_failure(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    logs = capture_log(monkeypatch, event_log)
+    failing = FailingInsert(network_error(), None)
+    monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
+    monkeypatch.setattr(event_log, "RETRY_DELAY_S", 0)
+    entry_id = str(uuid4())
+    await log_bus.emit(event(JournalEntryCommitted(entry={"id": entry_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
+    assert [call[0]["dedupe_key"] for call in failing.calls] == [f"journal_entry.committed:{entry_id}"] * 2
+    assert logs.at("error") == []
+    assert len(await rows(session, tenant.company_id)) == 1
+
+  @pytest.mark.asyncio
+  async def test_writes_other_journal_events_with_a_plain_insert_and_no_dedupe_key(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
+    await log_bus.emit(
+      event(
+        JournalEntryReversed(
+          original_entry={"id": str(uuid4())}, reversal_entry={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id)
+        )
+      ),
+      session=session,
+    )
+    [row] = await rows(session, tenant.company_id)
+    assert (row.event_type, row.dedupe_key) == ("journal_entry.reversed", None)
+
   def test_extract_entity_id_prefers_entities_then_flat_ids_then_corrected_and_reversal(self) -> None:
-    assert event_log.extract_entity_id({"entry": {"id": "a"}, "connectionId": "b"}) == "a"
+    c, d, x = (str(uuid4()) for _ in range(3))
+    assert event_log.extract_entity_id({"entry": {"id": "a"}, "connectionId": c}) == "a"
     assert event_log.extract_entity_id({"entry": {"id": 7}, "invoice": {"id": "i"}}) == "i"
-    assert event_log.extract_entity_id({"connectionId": "c", "invoiceId": "d"}) == "c"
-    assert event_log.extract_entity_id({"articleId": "x"}) == "x"
+    assert event_log.extract_entity_id({"dimensionValue": {"id": "dv"}}) == "dv"
+    assert event_log.extract_entity_id({"connectionId": c, "invoiceId": d}) == c
+    assert event_log.extract_entity_id({"articleId": x}) == x
+    assert event_log.extract_entity_id({"questionId": x.upper()}) == x.upper()
+    # entity_id is a uuid column: a flat id that is not one is skipped (a trailing newline too, as the JS regex).
+    assert event_log.extract_entity_id({"connectionId": "c", "invoiceId": d}) == d
+    assert event_log.extract_entity_id({"externalId": f"{x}\n"}) is None
     assert event_log.extract_entity_id({"original": {"id": "o"}, "corrected": {"id": "k"}}) == "k"
     assert event_log.extract_entity_id({"originalEntry": {"id": "o"}, "reversalEntry": {"id": "r"}}) == "r"
     assert event_log.extract_entity_id({"tool": "x"}) is None
+
+
+class TestEventLogPublicCatalogueCoverage:
+  """GET /events is how a receiver that missed a webhook catches up, so every event the public catalogue can push must
+  also be pollable."""
+
+  def test_lists_every_public_webhook_event_as_persisted(self) -> None:
+    assert [t for t in PUBLIC_WEBHOOK_EVENTS if t not in event_log.PERSISTED_EVENT_TYPES] == []
+
+  def test_subscribes_every_persisted_type_whose_payload_is_ported(self) -> None:
+    # The internal persisted types whose payloads come with events.delta.02 (types.ts); the list shrinks to nothing then.
+    pending = {
+      "signing.requested",
+      "signing.cancelled",
+      "invoice.cancelled",
+      "invoice.uncredited",
+      "mcp.skill_not_found",
+      "mcp.tool_searched",
+      "company.accounting_framework_changed",
+    }
+    assert {t for t in event_log.PERSISTED_EVENT_TYPES if t not in EVENT_PAYLOADS} == {t for t in pending if t not in EVENT_PAYLOADS}
+    bus = EventBus()
+    event_log.register_event_log_handler(bus)
+    assert [t for t in event_log.PERSISTED_EVENT_TYPES if t in EVENT_PAYLOADS and not bus.handlers_for(t)] == []
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("event_type", PUBLIC_WEBHOOK_EVENTS)
+  async def test_writes_each_public_event_to_event_log_when_it_is_emitted(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, event_type: str
+  ) -> None:
+    # The minimal payload every variant shares; entity extraction tolerates the missing entity (entity_id is then null).
+    payload = EVENT_PAYLOADS[event_type].model_construct(user_id=str(tenant.user_id), company_id=str(tenant.company_id))
+    await log_bus.emit(event(payload), session=session)
+    [row] = await rows(session, tenant.company_id)
+    assert (row.event_type, row.company_id, row.user_id) == (event_type, tenant.company_id, tenant.user_id)
 
 
 # ── document read handler ────────────────────────────────────────────────────────────────────────────────────────
@@ -375,13 +531,27 @@ class TestDocumentReadHandler:
     assert len(queue.calls) == 2
 
   @pytest.mark.asyncio
-  async def test_never_fails_the_upload_when_queueing_fails(self, read_bus: tuple[EventBus, FakeQueue]) -> None:
+  async def test_never_fails_the_upload_when_queueing_fails_and_the_failure_reaches_the_bus_as_an_error(
+    self, read_bus: tuple[EventBus, FakeQueue], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    logs = capture_log(monkeypatch, bus_module)
     bus, queue = read_bus
     queue.error = RuntimeError("database unavailable")
     assert await upload(bus, "co-1") is None
+    # The subscription is named after its consumer (Accounted named a bare registerDocumentReadHandler subscription
+    # after the function, enqueueDocumentRead).
+    [record] = logs.at("error")
+    assert (record["msg"], record["eventType"], record["handler"]) == ("handler failed", "document.uploaded", "document-read")
 
 
-# ── event_log cleanup cron ───────────────────────────────────────────────────────────────────────────────────────
+# ── event cleanup cron ───────────────────────────────────────────────────────────────────────────────────────────
+#
+# The TS mocked the service client's rpc and delete chains. Here remove_event_personal_details and
+# rollup_agent_telemetry (python_service ports of other modules, stubs for now) are replaced per test, the telemetry
+# deletes run on real event_log rows, and a session proxy records the order of the calls.
+
+REMOVE = "remove_event_personal_details"
+ROLLUP = "rollup_agent_telemetry"
 
 
 async def insert_event(session: AsyncSession, tenant: Tenant, event_type: str, days_ago: float, now: datetime) -> None:
@@ -391,35 +561,255 @@ async def insert_event(session: AsyncSession, tenant: Tenant, event_type: str, d
   )
 
 
+class Clock:
+  def __init__(self) -> None:
+    self.now = 1000.0
+
+  def __call__(self) -> float:
+    return self.now
+
+
+class Cleanup:
+  """The cleanup's collaborators: queued RPC results (an int, or an exception to raise), the delete hooks, the clock
+  and the timeline of calls."""
+
+  def __init__(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.session = session
+    self.timeline: list[str] = []
+    self.rpc_calls: list[tuple[str, dict[str, Any]]] = []
+    self.remove_results: list[int | Exception] = []
+    self.rollup_results: list[int | Exception] = []
+    self.delete_errors: list[Exception | None] = []
+    self.delete_params: list[dict[str, Any]] = []
+    self.on_rpc: dict[str, Any] = {}
+    self.on_delete: Any = None
+    self.clock = Clock()
+    cleanup = self
+
+    async def remove(session: Any, *, p_limit: int) -> int:
+      return cleanup._rpc(REMOVE, {"p_limit": p_limit}, cleanup.remove_results)
+
+    async def rollup(session: Any, *, p_since: datetime, p_max_days: int) -> int:
+      return cleanup._rpc(ROLLUP, {"p_since": p_since, "p_max_days": p_max_days}, cleanup.rollup_results)
+
+    monkeypatch.setattr(event_personal_details, "remove_event_personal_details", remove)
+    monkeypatch.setattr(agent_service, "rollup_agent_telemetry", rollup)
+
+  def _rpc(self, name: str, args: dict[str, Any], results: list[int | Exception]) -> int:
+    self.timeline.append(name)
+    self.rpc_calls.append((name, args))
+    hook = self.on_rpc.get(name)
+    if hook is not None:
+      hook()
+    result = results.pop(0) if results else 0
+    if isinstance(result, Exception):
+      raise result
+    return result
+
+  async def execute(self, statement: Any, params: Any = None) -> Any:
+    if statement is events_service._DELETE_TELEMETRY:
+      self.timeline.append("delete")
+      self.delete_params.append(params)
+      if self.on_delete is not None:
+        self.on_delete()
+      error = self.delete_errors.pop(0) if self.delete_errors else None
+      if error is not None:
+        raise error
+    return await self.session.execute(statement, params)
+
+  def begin_nested(self) -> Any:
+    return self.session.begin_nested()
+
+  def calls_to(self, name: str) -> list[dict[str, Any]]:
+    return [args for n, args in self.rpc_calls if n == name]
+
+  async def run(self, now: datetime | None = None) -> events_service.CleanupResult:
+    current = now or datetime.now(UTC)
+    return await events_service.cleanup_event_log(
+      self,  # type: ignore[arg-type]
+      structlog.get_logger("test"),
+      now=lambda: current,
+      clock=self.clock,
+    )
+
+
+@pytest.fixture
+def cleanup(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Cleanup:
+  return Cleanup(session, monkeypatch)
+
+
+def days_before(now: datetime, moment: datetime) -> float:
+  return (now - moment).total_seconds() / 86_400
+
+
 class TestEventLogCleanup:
   @pytest.mark.asyncio
-  async def test_runs_two_passes_delivery_at_30_days_telemetry_excluded_everything_at_180(self, session: AsyncSession, tenant: Tenant) -> None:
+  async def test_rolls_up_then_deletes_mcp_and_agent_telemetry_past_180_days_and_nothing_else(
+    self, session: AsyncSession, tenant: Tenant, cleanup: Cleanup
+  ) -> None:
     now = datetime.now(UTC)
-    await insert_event(session, tenant, "invoice.created", 31, now)  # pass 1
-    await insert_event(session, tenant, "invoice.created", 29, now)  # kept
-    await insert_event(session, tenant, "mcp.tool_called", 31, now)  # kept: telemetry lives 180 days
-    await insert_event(session, tenant, "agent.feedback", 100, now)  # kept
-    await insert_event(session, tenant, "mcp.tool_called", 181, now)  # pass 2
-    await insert_event(session, tenant, "agent.feedback", 200, now)  # pass 2
+    for event_type, days in (
+      ("mcp.tool_called", 181),  # deleted
+      ("mcp.tool_called", 190),  # deleted
+      ("mcp.tool_called", 179),  # kept: inside 180 days
+      ("agent.feedback", 200),  # deleted
+      ("invoice.created", 400),  # kept: business events are never deleted
+      ("mcp_other", 400),  # kept: inside the index range, outside the prefix
+    ):
+      await insert_event(session, tenant, event_type, days, now)
+    cleanup.rollup_results = [1, 0]
 
-    result = await events_service.cleanup_event_log(session, now)
+    result = await cleanup.run(now)
 
-    assert (result.deleted, result.deleted_delivery, result.deleted_telemetry) == (3, 1, 2)
-    assert result.delivery_cutoff == now - timedelta(days=30)
-    assert result.telemetry_cutoff == now - timedelta(days=180)
+    assert (result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred, result.failure) == (0, 3, 1, [], None)
+    assert cleanup.timeline == [REMOVE, ROLLUP, ROLLUP, "delete", "delete"]
+    rollup = cleanup.calls_to(ROLLUP)[0]
+    assert rollup["p_max_days"] == 1
+    assert round(days_before(now, rollup["p_since"])) == 181
+    # Each delete is held to one telemetry prefix and to the 180-day cutoff.
+    assert [(p["from_"], p["to"], p["like"]) for p in cleanup.delete_params] == [("mcp", "mcq", "mcp.%"), ("agent", "agenu", "agent.%")]
+    assert all(round(days_before(now, p["cutoff"])) == 180 for p in cleanup.delete_params)
     left = (await session.execute(text("SELECT event_type FROM event_log WHERE company_id = :c ORDER BY event_type"), {"c": tenant.company_id})).scalars().all()
-    assert left == ["agent.feedback", "invoice.created", "mcp.tool_called"]
+    assert sorted(left) == ["invoice.created", "mcp.tool_called", "mcp_other"]
 
   @pytest.mark.asyncio
-  async def test_short_circuits_when_the_delivery_pass_fails(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    statements: list[str] = []
+  async def test_never_calls_the_business_event_or_outbox_prunes(self, cleanup: Cleanup) -> None:
+    cleanup.rollup_results = [1, 0]
+    await cleanup.run()
+    assert [name for name, _ in cleanup.rpc_calls] == [REMOVE, ROLLUP, ROLLUP]
+    assert "prune" not in str(events_service._DELETE_TELEMETRY)
 
-    class Boom:
-      async def execute(self, statement: Any, params: Any = None) -> Any:
-        statements.append(str(statement))
-        raise RuntimeError("boom")
+  @pytest.mark.asyncio
+  async def test_catches_up_at_most_seven_telemetry_days_a_night(self, cleanup: Cleanup) -> None:
+    cleanup.rollup_results = [1] * 10
+    result = await cleanup.run()
+    assert (result.rolled_up_days, result.failure) == (7, None)
+    assert len(cleanup.calls_to(ROLLUP)) == 7
 
-    with pytest.raises(RuntimeError, match="boom"):
-      await events_service.cleanup_event_log(Boom())  # type: ignore[arg-type]
-    # The 180-day pass never ran; the cron actor raises, so the worker records the failed run.
-    assert len(statements) == 1
+  @pytest.mark.asyncio
+  async def test_skips_the_telemetry_purge_when_the_rollup_fails_and_answers_with_an_error(self, cleanup: Cleanup) -> None:
+    cleanup.rollup_results = [RuntimeError("canceling statement due to statement timeout")]
+    result = await cleanup.run()
+    assert result.failure is not None
+    # No telemetry row was deleted uncounted.
+    assert cleanup.timeline == [REMOVE, ROLLUP]
+
+  @pytest.mark.asyncio
+  async def test_still_purges_the_other_prefix_when_one_delete_fails_and_answers_with_an_error(
+    self, session: AsyncSession, tenant: Tenant, cleanup: Cleanup
+  ) -> None:
+    now = datetime.now(UTC)
+    await insert_event(session, tenant, "agent.feedback", 200, now)
+    await insert_event(session, tenant, "agent.feedback", 300, now)
+    cleanup.delete_errors = [RuntimeError("boom"), None]
+    result = await cleanup.run(now)
+    assert str(result.failure) == "boom"
+    assert result.deleted_telemetry == 2
+    assert cleanup.timeline == [REMOVE, ROLLUP, "delete", "delete"]
+
+  @pytest.mark.asyncio
+  async def test_starts_no_rollup_after_250_s_names_it_for_the_next_run_and_purges_nothing_uncounted(self, cleanup: Cleanup) -> None:
+    # Every rollup counts a day and takes 60 s: the sixth would start at 300 s.
+    def slow() -> None:
+      cleanup.clock.now += 60
+
+    cleanup.on_rpc[ROLLUP] = slow
+    cleanup.rollup_results = [1] * 10
+    result = await cleanup.run()
+    assert (result.failure, result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred) == (None, 0, 0, 5, ["rollup"])
+    assert cleanup.timeline == [REMOVE, *[ROLLUP] * 5]
+
+  @pytest.mark.asyncio
+  async def test_starts_no_delete_after_250_s_and_names_the_purge_for_the_next_run(self, session: AsyncSession, tenant: Tenant, cleanup: Cleanup) -> None:
+    now = datetime.now(UTC)
+    for days in range(181, 187):
+      await insert_event(session, tenant, "mcp.tool_called", days, now)
+
+    def slow() -> None:
+      cleanup.clock.now += 260
+
+    # The first delete takes 260 s: the second would start past the budget.
+    cleanup.on_delete = slow
+    result = await cleanup.run(now)
+    assert (result.failure, result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred) == (
+      None,
+      0,
+      6,
+      0,
+      ["telemetry_purge"],
+    )
+    assert cleanup.timeline == [REMOVE, ROLLUP, "delete"]
+
+  @pytest.mark.asyncio
+  async def test_takes_the_personal_details_out_a_batch_per_call_until_none_is_left(self, cleanup: Cleanup) -> None:
+    cleanup.remove_results = [4000, 1200, 0]
+    result = await cleanup.run()
+    assert (result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred, result.failure) == (5200, 0, 0, [], None)
+    assert cleanup.timeline == [REMOVE, REMOVE, REMOVE, ROLLUP, "delete", "delete"]
+    # The database defines the 30 days; the cron only sizes the batch.
+    assert cleanup.calls_to(REMOVE) == [{"p_limit": 2000}] * 3
+
+  @pytest.mark.asyncio
+  async def test_stops_after_forty_batches_names_the_step_and_still_runs_the_telemetry_steps(self, cleanup: Cleanup) -> None:
+    cleanup.remove_results = [4000] * 50
+    result = await cleanup.run()
+    assert (result.failure, result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred) == (
+      None,
+      160_000,
+      0,
+      0,
+      ["personal_details"],
+    )
+    assert len(cleanup.calls_to(REMOVE)) == 40
+    assert cleanup.timeline[40:] == [ROLLUP, "delete", "delete"]
+
+  @pytest.mark.asyncio
+  async def test_ends_the_step_at_a_failed_batch_still_runs_the_telemetry_steps_and_answers_with_an_error(self, cleanup: Cleanup) -> None:
+    cleanup.remove_results = [RuntimeError("canceling statement due to statement timeout")]
+    result = await cleanup.run()
+    assert result.failure is not None
+    assert cleanup.timeline == [REMOVE, ROLLUP, "delete", "delete"]
+
+
+class TestEventsCleanupActor:
+  """The actor's answer: the TS route's JSON on success (with `deferred` only when a step waits), and a raise (the
+  route's 5xx) after committing what the run did."""
+
+  @pytest.fixture
+  def actor_world(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    from api.events import jobs
+
+    state: dict[str, Any] = {"commits": 0}
+
+    class FakeSession:
+      async def __aenter__(self) -> "FakeSession":
+        return self
+
+      async def __aexit__(self, *exc: Any) -> None:
+        return None
+
+      async def commit(self) -> None:
+        state["commits"] += 1
+
+    async def fake_cleanup(session: Any, log: Any, **kwargs: Any) -> events_service.CleanupResult:
+      return state["result"]
+
+    monkeypatch.setattr(jobs, "AsyncSessionMaker", FakeSession)
+    monkeypatch.setattr(jobs.service, "cleanup_event_log", fake_cleanup)
+    state["jobs"] = jobs
+    return state
+
+  @pytest.mark.asyncio
+  async def test_answers_the_summary_with_deferred_only_when_a_step_waits(self, actor_world: dict[str, Any]) -> None:
+    cutoff = datetime.now(UTC)
+    actor_world["result"] = events_service.CleanupResult(telemetry_cutoff=cutoff, removed_personal_details=2, deleted_telemetry=3, rolled_up_days=1)
+    assert await actor_world["jobs"]._events_cleanup() == {"success": True, "removedPersonalDetails": 2, "deletedTelemetry": 3, "rolledUpDays": 1}
+    actor_world["result"] = events_service.CleanupResult(telemetry_cutoff=cutoff, deferred=["rollup"])
+    assert (await actor_world["jobs"]._events_cleanup())["deferred"] == ["rollup"]
+
+  @pytest.mark.asyncio
+  async def test_raises_after_committing_when_a_step_failed(self, actor_world: dict[str, Any]) -> None:
+    actor_world["result"] = events_service.CleanupResult(telemetry_cutoff=datetime.now(UTC), failure=RuntimeError("rollup down"))
+    with pytest.raises(actor_world["jobs"].EventsCleanupFailed, match="rollup down"):
+      await actor_world["jobs"]._events_cleanup()
+    assert actor_world["commits"] == 1

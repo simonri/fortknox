@@ -217,6 +217,100 @@ class TestRetry:
     assert endpoints.RETRY_ENDPOINT["scope"] == "webhooks:manage"
     assert endpoints.RETRY_ENDPOINT["path"] == "/api/v1/webhook-deliveries/:id/retry"
 
+  @pytest.mark.asyncio
+  async def test_requires_agent_read_for_company_question_retries_as_create_does(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    webhook_id, delivery_id = await dead_delivery(session, tenant, event_type="company_question.answered")
+    # The default key holds webhooks:manage only.
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    body = json.loads(response.body)
+    assert response.status_code == 403
+    assert body["error"]["code"] == "INSUFFICIENT_SCOPE" and body["error"]["details"]["required_scope"] == "agent:read"
+    assert len(await deliveries(session, webhook_id)) == 1
+
+  @pytest.mark.asyncio
+  async def test_retries_a_company_question_delivery_for_a_key_holding_agent_read(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    webhook_id, delivery_id = await dead_delivery(session, tenant, event_type="company_question.filed")
+    response = await endpoints.retry_delivery(Ctx(session, scopes=["webhooks:manage", "agent:read"]), str(delivery_id))
+    assert response.status_code == 200
+    assert len(await deliveries(session, webhook_id)) == 2
+
+
+class FakeIdempotency:
+  """public_api's claimV1IdempotencyKey over an in-memory idempotency_keys table (the TS createIdempotencyKeysFake):
+  a completed key replays its answer with Idempotent-Replayed: true; a released key is gone."""
+
+  def __init__(self) -> None:
+    self.rows: list[dict[str, Any]] = []
+
+  async def claim(self, session: Any, *, user_id: Any, company_id: Any, scope: str, key: str, request_hash: str, request_id: str, log: Any) -> Any:
+    existing = next((row for row in self.rows if (row["company_id"], row["key"]) == (company_id, key)), None)
+    if existing is not None and existing["state"] == "completed":
+      replay = JSONResponse(existing["body"], status_code=200)
+      replay.headers["Idempotent-Replayed"] = "true"
+      return public_v1.IdempotencyAnswered(response=replay)
+    row = {"company_id": company_id, "key": key, "scope": scope, "request_hash": request_hash, "state": "claimed", "body": None}
+    self.rows.append(row)
+    fake = self
+
+    class Claim:
+      async def complete(self, status: str, body: dict[str, Any]) -> None:
+        row.update(state="completed", status=status, body=body)
+
+      async def release(self) -> None:
+        fake.rows.remove(row)
+
+    return public_v1.IdempotencyClaimed(claim=Claim())
+
+
+@pytest.fixture
+def idempotency(monkeypatch: pytest.MonkeyPatch) -> FakeIdempotency:
+  fake = FakeIdempotency()
+  monkeypatch.setattr(public_v1, "claim_v1_idempotency_key", fake.claim)
+  monkeypatch.setattr(public_v1, "v1_request_hash", lambda request, body, dry_run: "POST /api/v1/webhook-deliveries/x/retry")
+  return fake
+
+
+class TestRetryIdempotencyKey:
+  """The wrapper cannot replay here (no :companyId in the URL): the handler claims the key, keyed by the delivery's
+  company once the company gate passed, and stores only a queued delivery."""
+
+  @pytest.mark.asyncio
+  async def test_a_repeat_answers_the_first_retry_and_queues_no_second_delivery(
+    self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any], idempotency: FakeIdempotency
+  ) -> None:
+    import json
+
+    webhook_id, delivery_id = await dead_delivery(session, tenant)
+    ctx = Ctx(session)
+    ctx.idempotency_key = "retry-once"  # type: ignore[attr-defined]
+
+    first = await endpoints.retry_delivery(ctx, str(delivery_id))
+    assert first.status_code == 200
+    second = await endpoints.retry_delivery(ctx, str(delivery_id))
+    assert second.status_code == 200 and second.headers.get("Idempotent-Replayed") == "true"
+    assert json.loads(second.body)["data"]["webhook_delivery_id"] == json.loads(first.body)["data"]["webhook_delivery_id"]
+
+    assert len(await deliveries(session, webhook_id)) == 2  # the dead row and one replay
+    assert [(r["company_id"], r["key"], r["scope"]) for r in idempotency.rows] == [(tenant.company_id, "retry-once", "api_route")]
+
+  @pytest.mark.asyncio
+  async def test_stores_no_refusal_under_the_key_a_retry_after_the_delivery_became_retryable_is_judged_again(
+    self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any], idempotency: FakeIdempotency
+  ) -> None:
+    webhook_id, delivery_id = await dead_delivery(session, tenant, status="pending")
+    ctx = Ctx(session)
+    ctx.idempotency_key = "retry-later"  # type: ignore[attr-defined]
+
+    assert (await endpoints.retry_delivery(ctx, str(delivery_id))).status_code == 400
+    assert idempotency.rows == []
+
+    _, retryable = await dead_delivery(session, tenant)
+    second = await endpoints.retry_delivery(ctx, str(retryable))
+    assert second.status_code == 200 and second.headers.get("Idempotent-Replayed") is None
+    assert [(r["key"], r["state"]) for r in idempotency.rows] == [("retry-later", "completed")]
+
 
 STUB = "api.public_v1.service.run_v1"
 

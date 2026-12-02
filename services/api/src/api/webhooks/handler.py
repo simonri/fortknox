@@ -60,7 +60,7 @@ def register_webhook_handler(bus: EventBus = event_bus) -> None:
   if _registered:
     return
   for event_type in PUBLIC_WEBHOOK_EVENTS:
-    _registered.append(bus.on(event_type, deliver_to_webhooks))
+    _registered.append(bus.on(event_type, deliver_to_webhooks, consumer_id="webhooks"))
   log.info("webhook handler registered", {"eventCount": len(set(PUBLIC_WEBHOOK_EVENTS))})
 
 
