@@ -39,6 +39,9 @@ const buttonVariants = cva(
       size: {
         default: "h-9 px-4 text-[13px]",
         sm: "h-8 px-3.5 text-[13px]",
+        // Accounted's Stil v3 name for the 32px toolbar height (web_shell.delta.01); web_shell.delta.02 brings the
+        // rest of the Stil v3 button.
+        toolbar: "h-8 px-3 text-[13px]",
         lg: "h-11 px-6 text-[13px]",
         icon: "h-10 w-10",
         "icon-sm": "h-8 w-8 pointer-coarse:min-w-10",
