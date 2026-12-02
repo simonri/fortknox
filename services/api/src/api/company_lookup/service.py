@@ -29,3 +29,11 @@ def offerable_search_hits[T](rows: Sequence[T], describe: Callable[[T], tuple[st
   (its org number is the owner's personnummer) only when it is the caller's own; `describe` gives each row's
   (orgNumber, legalForm)."""
   raise PortStub("src/lib/company-lookup/own-firm.ts:offerableSearchHits")
+
+
+def addable_engagements(roles: Any, member_org_numbers: Sequence[str | None]) -> list[dict[str, Any]]:
+  """src/lib/company-lookup/engagements.ts addableEngagements: the BankID engagements worth offering under "Lägg till
+  företag": positions still held (positionEnd == null), in companies that still exist (not a ceased companyStatus),
+  that are not among the member companies yet (compared through the shared org-number key). Anything that is not a
+  list is no engagements."""
+  raise PortStub("src/lib/company-lookup/engagements.ts:addableEngagements")

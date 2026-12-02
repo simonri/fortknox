@@ -249,18 +249,18 @@ src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
 src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
-src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,delta,delta b0b481b9d..f55bc8614: +214/-3; services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 24/24
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
-src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,delta,delta b0b481b9d..f55bc8614: +62/-53; services/api/src/api/tests/tenancy/test_company_routes.py; cases 12/12
+src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
 src/app/api/company/accounting-framework/__tests__/route.test.ts,test,tenancy,2,67,todo,
 src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,todo,
-src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,10,183,delta,delta b0b481b9d..f55bc8614: +105/-27; services/api/src/api/tests/tenancy/test_company_routes.py; cases 6/6 (Luhn via a test copy of purchasing's luhn_validate stub)
-src/app/api/company/current/__tests__/route.test.ts,test,tenancy,20,372,delta,delta b0b481b9d..f55bc8614: +130/-5; services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
-src/app/api/company/members/[id]/__tests__/route.test.ts,test,tenancy,19,290,todo,
-src/app/api/company/members/__tests__/route.test.ts,test,tenancy,5,109,todo,
-src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,23,466,delta,delta b0b481b9d..f55bc8614: +126/-2; services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
-src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,30,731,delta,delta b0b481b9d..f55bc8614: +123/-0; services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
-src/app/api/company/search/__tests__/route.test.ts,test,tenancy,11,174,delta,delta b0b481b9d..f55bc8614: +43/-2; services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
+src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,10,183,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
+src/app/api/company/current/__tests__/route.test.ts,test,tenancy,20,372,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
+src/app/api/company/members/[id]/__tests__/route.test.ts,test,tenancy,19,290,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 18/19 (n/a: the read without the source column, which always exists here)"
+src/app/api/company/members/__tests__/route.test.ts,test,tenancy,5,109,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 5/5"
+src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,23,466,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 23/23
+src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,30,731,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 30/30
+src/app/api/company/search/__tests__/route.test.ts,test,tenancy,11,174,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 11/11 (3 needs_stub on company_lookup's to_company_suggestion and own-firm stubs)
 src/app/api/company/switch/__tests__/route.test.ts,test,tenancy,11,183,todo,
 src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
@@ -666,7 +666,7 @@ src/app/api/sandbox/seed/__tests__/salary-vouchers.test.ts,test,onboarding,11,12
 src/app/api/sandbox/seed/__tests__/salary.test.ts,test,onboarding,30,745,todo,
 src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
-src/app/api/settings/__tests__/route-lock-date.test.ts,test,tenancy,14,264,todo,
+src/app/api/settings/__tests__/route-lock-date.test.ts,test,tenancy,14,264,done,"services/api/src/api/tests/tenancy/test_settings_lock_date.py (new at the pin, tenancy.delta.01); cases 14/14 (6 behind_pin on src/app/api/settings/route.ts, tenancy.delta.02; 7 needs_stub on tax's has_tax_relevant_fields)"
 src/app/api/settings/__tests__/route.test.ts,test,tenancy,92,1940,delta,"delta b0b481b9d..f55bc8614: +790/-1; services/api/src/api/tests/auth/test_settings_route.py; cases 50/50 over tenancy's api.companies.settings_service (PUT /settings, tenancy.api.02): 26 run, the 24 whose save reaches tax's deadline helpers are needs_stub api.deadlines.service.has_tax_relevant_fields (RULINGS 14); seams api.deadlines.service.regenerate_tax_deadlines_for_user (recorder) and api.companies.settings_service.count_open_vacation_balances"
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,42,671,delta,delta b0b481b9d..f55bc8614: +202/-49; services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,46,1128,delta,"delta b0b481b9d..f55bc8614: +356/-0; services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
@@ -5692,7 +5692,7 @@ src/app/api/arkiv/usage/__tests__/route.test.ts,test,arkiv,2,39,dropped,deleted 
 src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,bookkeeping,5,216,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_fix_cash_mismatch_routes.py; cases 5/5
 src/app/api/bookkeeping/no-doc-required/__tests__/route.test.ts,test,bookkeeping,2,74,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 2/2
-src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
+src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,dropped,deleted upstream with GET /clients (tenancy.delta.01): its 4 cases removed from test_byra_routes.py; the aggregation case moved to test_page_endpoints.py over GET /byra/overview
 src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,banking,18,236,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 18/18 (test_connect_bank_proxy.py; the wrapper, JWT, budget, ledger and state signer are faked as in the TS)"
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,billing,6,127,dropped,deleted upstream at f55bc8614
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,skatteverket,9,123,dropped,deleted upstream at f55bc8614

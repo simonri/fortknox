@@ -81,7 +81,9 @@ async def set_fiscal_period_framework(
     return _refused("FRAMEWORK_FORM_UNSUPPORTED")
 
   # One change per company at a time: the cascade and the company default read the other years.
-  await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('fiscal_period_frameworks:' || CAST(CAST(:c AS uuid) AS text), 0))"), {"c": company_id})
+  await session.execute(
+    text("SELECT pg_advisory_xact_lock(hashtextextended('fiscal_period_frameworks:' || CAST(CAST(:c AS uuid) AS text), 0))"), {"c": company_id}
+  )
 
   period = (
     await session.execute(

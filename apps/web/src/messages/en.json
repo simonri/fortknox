@@ -7336,6 +7336,14 @@
     "access_no_brand": "The byrå has no white-label domain yet."
   },
   "byra": {
+    "automations_col_name": "Automation",
+    "automations_col_what": "What it does",
+    "automations_col_status": "Status",
+    "automations_status_coming": "Coming",
+    "home_summary_attention": "{count, plural, =0 {No clients need you} one {# client needs you} other {# clients need you}}",
+    "home_summary_deadlines": "{count, plural, =0 {no urgent deadlines} one {# urgent deadline} other {# urgent deadlines}}",
+    "home_summary_clients": "{count, plural, one {# client company} other {# client companies}}",
+    "home_empty_description": "The overview fills in once the firm has client companies.",
     "home_title": "Home",
     "stats_clients": "Client companies",
     "stats_attention": "Needs action",

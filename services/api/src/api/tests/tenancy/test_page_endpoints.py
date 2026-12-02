@@ -97,6 +97,24 @@ async def set_enrichment(session: AsyncSession, user: User, roles: list[dict[str
   )
 
 
+@pytest.fixture(autouse=True)
+def engagements(monkeypatch: pytest.MonkeyPatch) -> None:
+  """company_lookup's addableEngagements (a stub until it lands), faked with its TS body less the ceased-company
+  status check, which is company_lookup's own rule."""
+  from api.common.invariants.org_number import org_number_key, registration_number_key
+  from api.company_lookup import service as company_lookup
+
+  def addable(roles: Any, member_org_numbers: list[str | None]) -> list[dict[str, Any]]:
+    if not isinstance(roles, list):
+      return []
+    member_keys = {key for key in (org_number_key(n) for n in member_org_numbers) if key}
+    return [
+      r for r in roles if r.get("positionEnd") is None and (not (key := registration_number_key(r.get("companyRegistrationNumber"))) or key not in member_keys)
+    ]
+
+  fake_while_stubbed(monkeypatch, company_lookup, "addable_engagements", addable, [], [])
+
+
 class TestSelectCompany:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/select-company", json={})).status_code == 401

@@ -19,7 +19,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.responses import Response
 
-from api.common.invariants.org_number import org_number_key, registration_number_key
 from api.common.js_json import json_parse
 from api.common.validate import ValidationFailed, validate_json
 from api.common.zod import OMIT, ZodModel, ZString, uuid
@@ -27,6 +26,7 @@ from api.companies.create_company import switch_company
 from api.companies.http import RouteUser, require_auth
 from api.companies.pending_invites import accept_pending_invite_by_token, has_pending_invite_for_email
 from api.companies.router import router
+from api.company_lookup import service as company_lookup
 from api.parties import service as parties
 from api.postgres import DBSession
 from api.teams.service import ensure_user_team
@@ -122,22 +122,14 @@ async def select_company(request: Request, route_session: DBSession, route_user:
   has_pending_invite = await has_pending_invite_for_email(route_session, user.email) if user.email else False
 
   member_companies = [m for m in memberships if m.archived_at is None]
-  # Both sides keyed the same way: a sole trader's CompanyRoles entry is the 16-digit TIC registration number, the
-  # stored firm the 10-digit personnummer, and only the shared key sees them as one company.
-  member_org_numbers = {key for key in (org_number_key(c.org_number) for c in member_companies) if key}
 
   # profile?.full_name?.split(' ')[0] ?? null
   first_name = full_name.full_name.split(" ")[0] if full_name is not None and full_name.full_name is not None else None
 
-  company_roles: list[Any] = enrichment.company_roles if enrichment is not None and isinstance(enrichment.company_roles, list) else []
-  # "Currently a director" = no position end date (loose == null: TIC has returned undefined for open positions).
-  active_roles = [r for r in company_roles if isinstance(r, dict) and r.get("positionEnd") is None]
-
-  def not_already_mine(role: dict[str, Any]) -> bool:
-    key = registration_number_key(role.get("companyRegistrationNumber"))
-    return not key or key not in member_org_numbers
-
-  candidates = [r for r in active_roles if not_already_mine(r)]
+  # Engagements in companies that still exist and are not the user's yet. Struck-off, merged and dissolved companies
+  # keep their last board in the register for good, so they are dropped on the company's status (crm#1034). Other
+  # accounts can independently use the same organisation number.
+  candidates = company_lookup.addable_engagements(enrichment.company_roles if enrichment is not None else None, [c.org_number for c in member_companies])
 
   enrichment_timestamp = (enrichment.updated_at or enrichment.created_at) if enrichment is not None else None
   enrichment_stale = _is_stale(enrichment_timestamp, datetime.now(UTC))

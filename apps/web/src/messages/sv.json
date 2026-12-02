@@ -7336,6 +7336,14 @@
     "access_no_brand": "Byrån har ingen egen domän ännu."
   },
   "byra": {
+    "automations_col_name": "Automation",
+    "automations_col_what": "Vad den gör",
+    "automations_col_status": "Status",
+    "automations_status_coming": "Kommer",
+    "home_summary_attention": "{count, plural, =0 {Inga klienter behöver dig} one {# klient behöver dig} other {# klienter behöver dig}}",
+    "home_summary_deadlines": "{count, plural, =0 {inga brådskande deadlines} one {# brådskande deadline} other {# brådskande deadlines}}",
+    "home_summary_clients": "{count, plural, other {# klientbolag}}",
+    "home_empty_description": "Översikten fylls i när byrån har klientbolag.",
     "home_title": "Hem",
     "stats_clients": "Klientbolag",
     "stats_attention": "Behöver åtgärd",

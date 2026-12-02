@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { DashboardLoading } from "@/components/shell/DashboardLoading";
+import { EmptyByraClients } from "@/components/ui/empty-state";
 import { byraOverviewQuery } from "@/lib/clients/query";
 import { useReplaceRedirect } from "@/lib/navigation/redirect";
 import { cn, formatDate } from "@/lib/utils";
@@ -16,7 +17,8 @@ import { cn, formatDate } from "@/lib/utils";
  * client. Byrå team members only, like the rest of the cockpit.
  *
  * Fortknox: the server component's fetchClientOverview is GET /byra/overview; the dashboard layout already sends a
- * signed-out visitor to /login.
+ * signed-out visitor to /login. EmptyByraClients takes canCreate and the home description once web_shell's
+ * empty-state.tsx is at the pin (FOLLOWUPS tenancy.delta.01 kit gaps).
  */
 export const Route = createFileRoute("/_app/byra/")({
   component: ByraHomePage,
@@ -34,6 +36,15 @@ function ByraHomePage() {
   if (overview.redirect !== null) return null;
 
   const clients = overview.clients;
+  if (clients.length === 0) {
+    // No clients yet: the way to the first one, not a line of zeros.
+    return (
+      <div className="space-y-8">
+        <PageHeader title={overview.team.name || t("home_title")} />
+        <EmptyByraClients />
+      </div>
+    );
+  }
   const needsAction = clients.filter(
     (c) => c.unbookedCount > 0 || c.inboxCount > 0,
   ).length;
@@ -54,29 +65,23 @@ function ByraHomePage() {
     })
     .slice(0, 5);
 
-  const stats = [
-    { label: t("stats_clients"), value: clients.length },
-    { label: t("stats_attention"), value: needsAction },
-    { label: t("stats_deadlines"), value: urgentDeadlines },
-  ];
-
   return (
     <div className="space-y-8">
       <PageHeader title={overview.team.name || t("home_title")} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-lg border border-border p-4">
-            <div className="text-xs text-muted-foreground">{stat.label}</div>
-            <div className="mt-1 font-display text-xl tabular-nums">
-              {stat.value}
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* One line from the counts, where a strip of number cards stood: what waits first, in the strong ink. */}
+      <p className="text-base text-muted-foreground">
+        <span className="font-medium text-foreground">
+          {t("home_summary_attention", { count: needsAction })}
+        </span>
+        {" · "}
+        {t("home_summary_deadlines", { count: urgentDeadlines })}
+        {" · "}
+        {t("home_summary_clients", { count: clients.length })}
+      </p>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-sm font-medium text-muted-foreground">
           {t("deadlines_title")}
         </h2>
         {deadlineRows.length === 0 ? (
@@ -84,7 +89,7 @@ function ByraHomePage() {
             {t("deadlines_empty")}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="-mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
@@ -100,10 +105,10 @@ function ByraHomePage() {
                       key={row.companyId}
                       className="transition-colors duration-150 hover:bg-secondary/35"
                     >
-                      <td
-                        className={cn(TD_CLASS, "font-medium text-foreground")}
-                      >
-                        {row.name}
+                      <td className={TD_CLASS}>
+                        <span className="whitespace-nowrap font-medium text-foreground">
+                          {row.name}
+                        </span>
                       </td>
                       <td className={TD_CLASS}>
                         <span className="flex items-center gap-2">
@@ -126,7 +131,7 @@ function ByraHomePage() {
                           >
                             {deadline.title}
                           </span>
-                          <span className="text-muted-foreground tabular-nums">
+                          <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                             {formatDate(deadline.dueDate)}
                           </span>
                         </span>

@@ -83,9 +83,9 @@ src/app/(dashboard)/bookkeeping/year-end/page.tsx,page,web,527,bookkeeping,bookk
 src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,page,web,846,bookkeeping,bookkeeping.web.02,delta,"delta b0b481b9d..f55bc8614: +119/-349; apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx (apiFetch for the accruals route; the router-state useSearchParams for ?period=). It reads ledger's useFiscalPeriods stub, so the page lands on the page boundary until ledger.web.01, and the manual rows render ledger's LineDimensionFields stub (RULINGS 14); the templates come from closing's owner-value stub"
 src/app/(dashboard)/budget/loading.tsx,layout,web,14,reports,reports.web.06,todo,
 src/app/(dashboard)/budget/page.tsx,page,web,10,reports,reports.web.06,todo,
-src/app/(dashboard)/byra/automations/page.tsx,page,web,67,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +30/-23; apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
-src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
-src/app/(dashboard)/byra/page.tsx,page,web,127,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +29/-19; apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)
+src/app/(dashboard)/byra/automations/page.tsx,page,web,67,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/automations.tsx at f55bc8614 by tenancy.delta.01: the planned automations as flat table rows; kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)
+src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi at f55bc8614 by tenancy.delta.01: only EmptyByraClients canCreate changed, a kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
+src/app/(dashboard)/byra/page.tsx,page,web,127,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview at f55bc8614 by tenancy.delta.01: the empty cockpit, the one-line summary (new byra keys copied from the pin); kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/byra/tasks/page.tsx,page,web,33,tenancy,tenancy.web.08,todo,
 src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
@@ -98,11 +98,11 @@ src/app/(dashboard)/chat/layout.tsx,layout,web,61,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/loading.tsx,layout,web,5,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/new/page.tsx,page,web,47,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/page.tsx,page,web,20,agent,agent.web.01,todo,
-src/app/(dashboard)/clients/ClientsTable.tsx,component,web,537,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +403/-29; apps/web/src/components/clients/ClientsTable.tsx
-src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +3/-3; apps/web/src/components/clients/NewClientCompanyButton.tsx (the confirm dialog is a reports stub)
-src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,310,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +50/-22; apps/web/src/components/clients/SignupAccessManager.tsx
-src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/routes/_app/clients/access.tsx (getByraMembership is the dashboard context's byraTeam)
-src/app/(dashboard)/clients/page.tsx,page,web,57,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview
+src/app/(dashboard)/clients/ClientsTable.tsx,component,web,537,tenancy,tenancy.web.01,delta,"delta b0b481b9d..f55bc8614: +403/-29; apps/web/src/components/clients/ClientsTable.tsx; tenancy.delta.01 left open: the head table needs PUT /clients/{companyId}/client-number and POST /clients/bank-switch/remind (tenancy.api.05), the clientNumber/bankSwitch/attest overview fields (fetch-client-overview, tenancy.delta.06), purchasing's attest-queues and banking's switch-campaign"
+src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,tenancy.web.01,done,"apps/web/src/components/clients/NewClientCompanyButton.tsx at f55bc8614 by tenancy.delta.01: PlusIcon and size toolbar only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
+src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,310,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +50/-22; apps/web/src/components/clients/SignupAccessManager.tsx; tenancy.delta.01 left open: the head refusal texts need getErrorMessage's fallback option (platform's get-error-message.ts delta) and LoadError/LateReveal (web_shell's empty-state/skeleton delta)
+src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
+src/app/(dashboard)/clients/page.tsx,page,web,57,tenancy,tenancy.web.01,delta,"delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview; tenancy.delta.01 left open: passes includeAttest and the bank switch campaign to ClientsTable (see its row: tenancy.api.05, tenancy.delta.06, banking switch-campaign)"
 src/app/(dashboard)/commitments/page.tsx,page,web,14,corporate,corporate.web.01,todo,
 src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/customers/[id]/page.tsx,page,web,553,parties,parties.web.01,delta,delta b0b481b9d..f55bc8614: +235/-180; apps/web/src/routes/_app/customers/$id.tsx (keyed by id; apiFetch for the customer and personal-number routes; invoice links go to the not yet routed /invoices/$id; getCountryName and invoiceNumberDisplay are web copies of vat's and invoicing's helpers)
@@ -196,9 +196,9 @@ src/app/(dashboard)/sales-orders/page.tsx,page,web,275,invoicing,invoicing.web.0
 src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/anpassa/page.tsx,page,web,48,tenancy,tenancy.web.08,todo,
 src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
-src/app/(dashboard)/settings/assistant/page.tsx,page,web,29,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +24/-5; apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14)
+src/app/(dashboard)/settings/assistant/page.tsx,page,web,29,tenancy,tenancy.web.01,delta,"delta b0b481b9d..f55bc8614: +24/-5; apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14); tenancy.delta.01 left open: at the pin a pure redirect through agent's wikiCompany/wikiDestination/pictureHrefOfView (agent.api.16) to the /wiki page, neither ported"
 src/app/(dashboard)/settings/attest/page.tsx,page,web,6,tenancy,tenancy.web.08,todo,
-src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) over apps/web/src/lib/settings/backup-redirect.ts
+src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) at f55bc8614 by tenancy.delta.01: comment only
 src/app/(dashboard)/settings/bank-payments/page.tsx,page,web,6,tenancy,tenancy.web.08,todo,
 src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; the Suspense boundary is dropped (router-state useSearchParams never suspends); test apps/web/src/components/transactions/banking-web01.test.tsx
 src/app/(dashboard)/settings/billing/page.tsx,page,web,16,billing,billing.web.01,todo,
@@ -210,7 +210,7 @@ src/app/(dashboard)/settings/connections/page.tsx,page,web,5,tenancy,tenancy.web
 src/app/(dashboard)/settings/data-sharing/page.tsx,page,web,16,tenancy,tenancy.web.08,todo,
 src/app/(dashboard)/settings/fiscal-years/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/fiscal-years.tsx renders FiscalYearsSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods lands (then bookkeeping's suggest-fiscal-period, validate-period-duration and FiscalPeriodDateFields stubs) (RULINGS 14)"
 src/app/(dashboard)/settings/invoicing/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/invoicing.tsx renders InvoicingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until invoicing's isInvoiceTypeEnabled and printedLegacySekAccount stubs land (RULINGS 14)
-src/app/(dashboard)/settings/layout.tsx,layout,web,13,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +5/-38; apps/web/src/routes/_app/settings.tsx (layout route; the legacy ?tab= map kept)
+src/app/(dashboard)/settings/layout.tsx,layout,web,13,tenancy,tenancy.web.01,delta,"delta b0b481b9d..f55bc8614: +5/-38; apps/web/src/routes/_app/settings.tsx (layout route; the legacy ?tab= map kept); tenancy.delta.01 left open: the head layout drops the ?tab= map and the page header for SettingsTopBarProvider (src/components/settings/SettingsTopBar.tsx, tenancy.web.08)"
 src/app/(dashboard)/settings/loading.tsx,layout,web,21,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings.tsx pendingComponent SettingsLoading
 src/app/(dashboard)/settings/mail/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/settings/members/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/members.tsx renders MembersSettingsContent (ported early by tenancy.web.01); renders fully (sections-render.test.tsx) (RULINGS 14)
@@ -256,7 +256,7 @@ src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,api,203,onboarding,o
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,api,64,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/onboarding/agent/page.tsx,page,web,10,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/onboarding/page.tsx,page,web,226,onboarding,onboarding.web.01,todo,
-src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01,delta,delta b0b481b9d..f55bc8614: +21/-53; apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py); the picker is an onboarding stub
+src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01,done,"apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (stub, faked while stubbed in tests/tenancy/test_page_endpoints.py)"
 src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,todo,
 src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,component,web,161,invoicing,invoicing.web.08,todo,
 src/app/(public)/invoice-action/[token]/page.tsx,page,web,176,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx (top-level public route; GET/POST /invoices/reminders/action through apiFetch)
@@ -739,7 +739,7 @@ src/app/api/clients/[companyId]/client-number/route.ts,route,api,85,tenancy,tena
 src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,api,142,tenancy,tenancy.api.05,todo,
 src/app/api/clients/bank-switch/remind/route.ts,route,api,140,tenancy,tenancy.api.05,todo,
 src/app/api/clients/landing/__tests__/route.test.ts,test,api,61,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
-src/app/api/clients/landing/route.ts,route,api,32,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +4/-2; services/api/src/api/teams/endpoints.py (GET /clients/landing)
+src/app/api/clients/landing/route.ts,route,api,32,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (GET /clients/landing) at f55bc8614 by tenancy.delta.01: comment only
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,api,171,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/clients/signup-access/route.ts,route,api,220,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
 src/app/api/collections/availability/__tests__/route.test.ts,test,api,137,invoicing,invoicing.api.15,todo,
@@ -775,31 +775,31 @@ src/app/api/community/submissions/__tests__/route.test.ts,test,api,120,agent,age
 src/app/api/community/submissions/route.ts,route,api,18,agent,agent.api.01,todo,
 src/app/api/community/sync/cron/__tests__/route.test.ts,test,api,40,agent,agent.api.01,todo,
 src/app/api/community/sync/cron/route.ts,route,api,22,agent,agent.api.01,todo,
-src/app/api/company/[id]/delete/__tests__/route.test.ts,test,api,672,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +214/-3; services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
-src/app/api/company/[id]/delete/route.ts,route,api,341,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +58/-16; services/api/src/api/companies/endpoints.py (POST /company/{id}/delete)
+src/app/api/company/[id]/delete/__tests__/route.test.ts,test,api,672,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 24/24
+src/app/api/company/[id]/delete/route.ts,route,api,341,tenancy,tenancy.api.01,done,"services/api/src/api/companies/endpoints.py (POST /company/{id}/delete) at f55bc8614 by tenancy.delta.01: Stripe subscription ended first (502 fail closed; billing stubs, read_company_stripe_ref ported ahead), nextCompanyId, expired cookie options"
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,api,242,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
-src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,api,289,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +62/-53; services/api/src/api/tests/tenancy/test_company_routes.py; cases 12/12
-src/app/api/company/[id]/migration-reset/archive/route.ts,route,api,168,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +43/-68; services/api/src/api/companies/endpoints.py; full-archive export is a reports stub (GET /company/{id}/migration-reset/archive)
-src/app/api/company/[id]/migration-reset/route.ts,route,api,128,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +6/-7; services/api/src/api/companies/endpoints.py; the reset RPCs are import_export stubs (GET/POST /company/{id}/migration-reset)
+src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,api,289,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
+src/app/api/company/[id]/migration-reset/archive/route.ts,route,api,168,tenancy,tenancy.api.01,done,"services/api/src/api/companies/endpoints.py (GET /company/{id}/migration-reset/archive) at f55bc8614 by tenancy.delta.01: streamed, no size limit; stream_full_archive is a reports stub"
+src/app/api/company/[id]/migration-reset/route.ts,route,api,128,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET/POST /company/{id}/migration-reset) at f55bc8614 by tenancy.delta.01: httpOnly cookie options
 src/app/api/company/accounting-framework/__tests__/route.test.ts,test,api,67,tenancy,tenancy.api.05,todo,
 src/app/api/company/accounting-framework/route.ts,route,api,31,tenancy,tenancy.api.05,todo,
 src/app/api/company/accounting-policies/__tests__/route.test.ts,test,api,104,tenancy,tenancy.api.05,todo,
 src/app/api/company/accounting-policies/route.ts,route,api,46,tenancy,tenancy.api.05,todo,
-src/app/api/company/check-org-number/__tests__/route.test.ts,test,api,183,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +105/-27; services/api/src/api/tests/tenancy/test_company_routes.py; cases 6/6 (Luhn via a test copy of purchasing's luhn_validate stub)
-src/app/api/company/check-org-number/route.ts,route,api,100,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +62/-27; services/api/src/api/companies/endpoints.py (GET /company/check-org-number)
-src/app/api/company/current/__tests__/route.test.ts,test,api,372,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +130/-5; services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
-src/app/api/company/current/route.ts,route,api,236,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +64/-27; services/api/src/api/companies/endpoints.py; correct_company_entity_type ported to services/api/src/api/companies/entity_type_change.py (GET/PATCH /company/current)
-src/app/api/company/members/[id]/__tests__/route.test.ts,test,api,290,tenancy,tenancy.delta.01,todo,
-src/app/api/company/members/[id]/route.ts,route,api,212,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +147/-18; services/api/src/api/companies/members_endpoints.py (DELETE /company/members/{id})
-src/app/api/company/members/__tests__/route.test.ts,test,api,109,tenancy,tenancy.delta.01,todo,
-src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,api,466,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +126/-2; services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
-src/app/api/company/members/invite/[id]/route.ts,route,api,247,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +61/-8; services/api/src/api/companies/members_endpoints.py (POST/DELETE /company/members/invite/{id})
-src/app/api/company/members/invite/__tests__/route.test.ts,test,api,731,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +123/-0; services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
-src/app/api/company/members/invite/route.ts,route,api,300,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +47/-12; services/api/src/api/companies/members_endpoints.py (POST /company/members/invite)
-src/app/api/company/members/route.ts,route,api,98,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +16/-5; services/api/src/api/companies/members_endpoints.py (GET /company/members)
-src/app/api/company/route.ts,route,api,54,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/companies/endpoints.py (GET /company)
-src/app/api/company/search/__tests__/route.test.ts,test,api,174,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +43/-2; services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
-src/app/api/company/search/route.ts,route,api,67,tenancy,tenancy.api.01,delta,delta b0b481b9d..f55bc8614: +17/-7; services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
+src/app/api/company/check-org-number/__tests__/route.test.ts,test,api,183,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
+src/app/api/company/check-org-number/route.ts,route,api,100,tenancy,tenancy.api.01,done,"services/api/src/api/companies/endpoints.py (POST /company/check-org-number) at f55bc8614 by tenancy.delta.01: body schema (CheckOrgNumberBodySchema value stub), role and created_at, oldest copy first (order_company_copies)"
+src/app/api/company/current/__tests__/route.test.ts,test,api,372,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
+src/app/api/company/current/route.ts,route,api,236,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET/PATCH /company/current) at f55bc8614 by tenancy.delta.01: the framework of one rakenskapsar through services/api/src/api/companies/accounting_framework_change.py over set_fiscal_period_framework (api/bookkeeping/fiscal_period_frameworks.py)
+src/app/api/company/members/[id]/__tests__/route.test.ts,test,api,290,tenancy,tenancy.delta.01,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 18/19 (n/a: the read without the source column, which always exists here)"
+src/app/api/company/members/[id]/route.ts,route,api,212,tenancy,tenancy.api.01,done,"services/api/src/api/companies/members_endpoints.py (PATCH/DELETE /company/members/{id}) at f55bc8614 by tenancy.delta.01: owner-only role change (member_roles.py), shared gate"
+src/app/api/company/members/__tests__/route.test.ts,test,api,109,tenancy,tenancy.delta.01,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 5/5"
+src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,api,466,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 23/23
+src/app/api/company/members/invite/[id]/route.ts,route,api,247,tenancy,tenancy.api.01,done,services/api/src/api/companies/members_endpoints.py (POST/PATCH/DELETE /company/members/invite/{id}) at f55bc8614 by tenancy.delta.01
+src/app/api/company/members/invite/__tests__/route.test.ts,test,api,731,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 30/30
+src/app/api/company/members/invite/route.ts,route,api,300,tenancy,tenancy.api.01,done,"services/api/src/api/companies/members_endpoints.py (POST /company/members/invite) at f55bc8614 by tenancy.delta.01: grantable roles, the byra's client profile (client_profile.py), an expired pending invitation re-issued"
+src/app/api/company/members/route.ts,route,api,98,tenancy,tenancy.api.01,done,"services/api/src/api/companies/members_endpoints.py (GET /company/members) at f55bc8614 by tenancy.delta.01: full_name, profileChoice"
+src/app/api/company/route.ts,route,api,54,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET /company) at f55bc8614 by tenancy.delta.01: comment only
+src/app/api/company/search/__tests__/route.test.ts,test,api,174,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 11/11 (3 needs_stub on company_lookup's to_company_suggestion and own-firm stubs)
+src/app/api/company/search/route.ts,route,api,67,tenancy,tenancy.api.01,done,"services/api/src/api/companies/endpoints.py (GET /company/search) at f55bc8614 by tenancy.delta.01: own-firm filter (company_lookup stubs own_personal_number_hash, offerable_search_hits)"
 src/app/api/company/switch/__tests__/route.test.ts,test,api,183,tenancy,tenancy.api.05,todo,
 src/app/api/company/switch/route.ts,route,api,67,tenancy,tenancy.api.05,todo,
 src/app/api/connector/status/__tests__/route.test.ts,test,api,70,mcp,mcp.api.01,todo,
@@ -1680,7 +1680,7 @@ src/app/api/sandbox/seed/route.ts,route,api,1224,onboarding,onboarding.api.01,to
 src/app/api/sandbox/seed/salary-vouchers.ts,lib,api,258,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/salary.ts,lib,api,658,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/vat-deadline.ts,lib,api,34,onboarding,onboarding.api.01,todo,
-src/app/api/settings/__tests__/route-lock-date.test.ts,test,api,264,tenancy,tenancy.delta.01,todo,
+src/app/api/settings/__tests__/route-lock-date.test.ts,test,api,264,tenancy,tenancy.delta.01,done,"services/api/src/api/tests/tenancy/test_settings_lock_date.py (new at the pin, tenancy.delta.01); cases 14/14 (6 behind_pin on src/app/api/settings/route.ts, tenancy.delta.02; 7 needs_stub on tax's has_tax_relevant_fields)"
 src/app/api/settings/__tests__/route.test.ts,test,api,1940,tenancy,tenancy.api.02,delta,"delta b0b481b9d..f55bc8614: +790/-1; services/api/src/api/tests/auth/test_settings_route.py; cases 50/50 over tenancy's api.companies.settings_service (PUT /settings, tenancy.api.02): 26 run, the 24 whose save reaches tax's deadline helpers are needs_stub api.deadlines.service.has_tax_relevant_fields (RULINGS 14); seams api.deadlines.service.regenerate_tax_deadlines_for_user (recorder) and api.companies.settings_service.count_open_vacation_balances"
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,671,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +202/-49; services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/[id]/route.ts,route,api,334,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +90/-35; services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
@@ -6854,16 +6854,16 @@ src/lib/company/__tests__/start-page.test.ts,test,api,101,tenancy,tenancy.api.06
 src/lib/company/__tests__/switch-client.test.ts,test,api,172,tenancy,tenancy.delta.07,todo,
 src/lib/company/__tests__/tab-guard.test.ts,test,api,465,tenancy,tenancy.api.04,delta,delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest); cases 25/25
 src/lib/company/__tests__/tic-refresh.test.ts,test,api,156,tenancy,tenancy.delta.07,todo,
-src/lib/company/accounting-framework-change.ts,lib,api,207,tenancy,tenancy.api.05,todo,
-src/lib/company/accounting-framework.ts,lib,api,306,tenancy,tenancy.api.05,todo,
+src/lib/company/accounting-framework-change.ts,lib,api,207,tenancy,tenancy.api.05,done,services/api/src/api/companies/accounting_framework_change.py (ported early by tenancy.delta.01); tests/tenancy/test_accounting_framework_change.py
+src/lib/company/accounting-framework.ts,lib,api,306,tenancy,tenancy.api.05,todo,listFiscalYears and pickCurrentFiscalYear ported early by tenancy.delta.01 (services/api/src/api/companies/accounting_framework.py); the per-year readers remain
 src/lib/company/accounting-method-change.ts,lib,api,276,tenancy,tenancy.api.06,todo,
 src/lib/company/accounting-method.ts,lib,api,111,tenancy,tenancy.api.06,todo,
 src/lib/company/actions.ts,lib,api,242,tenancy,tenancy.api.03,delta,"delta b0b481b9d..f55bc8614: +16/-48; services/api/src/api/companies/create_company.py switch_company, create_company_from_onboarding (services returning the action shapes; the web chunk mounts them as mutations; arm_books_gate instead of the cookie)"
 src/lib/company/active-company.ts,lib,api,318,tenancy,tenancy.api.03,delta,delta b0b481b9d..f55bc8614: +30/-3; services/api/src/api/companies/active_company.py (getActiveCompanyId by tenancy.api.01; resolve_dormant_company_ids)
 src/lib/company/auto-lock.ts,lib,api,49,tenancy,tenancy.api.06,todo,
-src/lib/company/client-profile.ts,lib,api,120,tenancy,tenancy.api.06,todo,
+src/lib/company/client-profile.ts,lib,api,120,tenancy,tenancy.api.06,done,services/api/src/api/companies/client_profile.py (ported early by tenancy.delta.01); tests/tenancy/test_client_profile.py
 src/lib/company/company-access.ts,lib,api,59,tenancy,tenancy.api.06,todo,
-src/lib/company/company-copies.ts,lib,api,120,tenancy,tenancy.api.06,todo,
+src/lib/company/company-copies.ts,lib,api,120,tenancy,tenancy.api.06,todo,orderCompanyCopies ported early by tenancy.delta.01 (services/api/src/api/companies/company_copies.py); the created-line formatters are the web's
 src/lib/company/company-picker.ts,lib,api,198,tenancy,tenancy.api.03,done,services/api/src/api/companies/company_picker.py
 src/lib/company/compute-fiscal-period.ts,lib,api,91,tenancy,tenancy.api.03,delta,"delta b0b481b9d..f55bc8614: +34/-12; services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub); parity tests/parity/tenancy/test_parity_company_helpers.py (compute_fiscal_period.expected.json.gz, needs_stub)"
 src/lib/company/connection-iban.ts,lib,api,36,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups; parity tests/parity/tenancy/test_parity_company_helpers.py; also web: apps/web/src/lib/company/connection-iban.ts (tenancy.web.01)"
@@ -6885,7 +6885,7 @@ src/lib/company/home-domain.ts,lib,api,154,tenancy,tenancy.api.03,delta,delta b0
 src/lib/company/invoice-number-series.ts,lib,api,105,tenancy,tenancy.api.06,todo,
 src/lib/company/landing-server.ts,lib,api,77,tenancy,tenancy.api.03,delta,delta b0b481b9d..f55bc8614: +23/-5; services/api/src/api/companies/landing.py resolve_landing_destination (ported early by tenancy.api.01)
 src/lib/company/member-company-access.ts,lib,api,57,tenancy,tenancy.api.06,todo,
-src/lib/company/member-roles.ts,lib,api,20,tenancy,tenancy.api.06,todo,
+src/lib/company/member-roles.ts,lib,api,20,tenancy,tenancy.api.06,done,services/api/src/api/companies/member_roles.py (ported early by tenancy.delta.01)
 src/lib/company/no-company-routes.ts,lib,api,56,tenancy,tenancy.api.06,todo,
 src/lib/company/offers-payroll.ts,lib,api,20,tenancy,tenancy.api.03,done,services/api/src/api/companies/company_helpers.py offers_payroll
 src/lib/company/onboarding-input.ts,lib,api,194,tenancy,tenancy.api.03,delta,"delta b0b481b9d..f55bc8614: +10/-6; services/api/src/api/companies/onboarding_input.py CompanySetupSchema, plan_company_setup"
@@ -8706,7 +8706,7 @@ src/lib/modules/package-doors.ts,lib,api,831,tenancy,tenancy.api.07,todo,
 src/lib/modules/package-gate.ts,lib,api,130,tenancy,tenancy.api.07,todo,
 src/lib/modules/packages-off.ts,lib,api,80,tenancy,tenancy.api.07,todo,
 src/lib/modules/packages.ts,lib,api,141,tenancy,tenancy.api.07,todo,
-src/lib/modules/profiles.ts,lib,api,243,tenancy,tenancy.api.07,todo,
+src/lib/modules/profiles.ts,lib,api,243,tenancy,tenancy.api.07,todo,"the profile ids, versions and names ported early by tenancy.delta.01 (services/api/src/api/companies/profiles.py); the package states and resolvers remain"
 src/lib/modules/resolve.ts,lib,api,134,tenancy,tenancy.api.07,todo,
 src/lib/modules/signup-profile.ts,lib,api,46,tenancy,tenancy.api.07,todo,
 src/lib/modules/stored-profile.ts,lib,api,31,tenancy,tenancy.api.07,todo,
@@ -12713,7 +12713,7 @@ NOTICE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,delta,"delta b0b
 README.md,doc,knowledge,219,dev_knowledge,dev_knowledge.knowledge.02,delta,"delta b0b481b9d..f55bc8614: +141/-30; README.md (Fortknox README from wave 0, b5b88f74; Accounted's Supabase/Vercel self-host, badges and contribution sections not carried; links docs/README.md and docs/DEPLOYMENT.md)"
 src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/routes/_app/expenses/new.tsx (beforeLoad redirect, replace; allowlist pinned by apps/web/src/routes/_app/-purchasing-web01-routes.test.ts)"
 src/app/(dashboard)/purchases/page.tsx,page,web,10,purchasing,purchasing.web.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/routes/_app/purchases.tsx (beforeLoad redirect to /supplier-invoices)
-src/app/(dashboard)/settings/page.tsx,page,web,5,tenancy,tenancy.web.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/routes/_app/settings/index.tsx (beforeLoad redirect to /settings/company)
+src/app/(dashboard)/settings/page.tsx,page,web,5,tenancy,tenancy.web.01,done,deleted upstream; successor is next.config's redirect /settings -> /settings/company (query forwarded): apps/web/src/routes/_app/settings/index.tsx re-homed to it and forwards the search string (tenancy.delta.01)
 src/app/(dashboard)/settings/payments/page.tsx,page,web,7,webshops,webshops.web.01,dropped,deleted upstream at f55bc8614
 src/app/api/agent/__tests__/onboarding-stream.test.ts,test,api,93,agent,agent.api.01,dropped,deleted upstream at f55bc8614
 src/app/api/agent/__tests__/profile.test.ts,test,api,149,agent,agent.api.01,dropped,deleted upstream at f55bc8614
@@ -12732,8 +12732,8 @@ src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,api,216,b
 src/app/api/bookkeeping/fix-cash-mismatch/route.ts,route,api,264,bookkeeping,bookkeeping.api.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/bookkeeping/fix_cash_mismatch_endpoints.py
 src/app/api/bookkeeping/no-doc-required/__tests__/route.test.ts,test,api,74,bookkeeping,bookkeeping.api.02,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 2/2
 src/app/api/bookkeeping/no-doc-required/route.ts,route,api,27,bookkeeping,bookkeeping.api.02,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/bookkeeping/journal_entry_endpoints.py
-src/app/api/clients/__tests__/route.test.ts,test,api,201,tenancy,tenancy.api.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
-src/app/api/clients/route.ts,route,api,35,tenancy,tenancy.api.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
+src/app/api/clients/__tests__/route.test.ts,test,api,201,tenancy,tenancy.api.01,dropped,deleted upstream with GET /clients (tenancy.delta.01): its 4 cases removed from test_byra_routes.py; the aggregation case moved to test_page_endpoints.py over GET /byra/overview
+src/app/api/clients/route.ts,route,api,35,tenancy,tenancy.api.01,dropped,deleted upstream (tenancy.delta.01): GET /clients removed from services/api/src/api/teams/endpoints.py; fetch_client_overview stays for GET /byra/overview
 src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,api,236,banking,banking.api.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_connect_bank_proxy.py
 src/app/api/connect/bank/[...path]/route.ts,route,api,359,banking,banking.api.01,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/open_banking/connect_proxy.py (GET/POST/DELETE /connect/bank/{path}); lib/connect/hosted/* are api.mcp.service stubs
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,api,127,billing,billing.api.01,dropped,deleted upstream at f55bc8614

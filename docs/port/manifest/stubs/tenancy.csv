@@ -135,3 +135,4 @@ api.billing.service.end_company_subscriptions,billing,tenancy.delta.01,"src/lib/
 api.company_lookup.service.own_personal_number_hash,company_lookup,tenancy.delta.01,src/lib/company-lookup/own-firm.ts:ownPersonalNumberHash
 api.company_lookup.service.offerable_search_hits,company_lookup,tenancy.delta.01,src/lib/company-lookup/own-firm.ts:offerableSearchHits
 api.reports.full_archive_export.stream_full_archive,reports,tenancy.delta.01,src/lib/reports/full-archive-export.ts:streamFullArchive
+api.company_lookup.service.addable_engagements,company_lookup,tenancy.delta.01,src/lib/company-lookup/engagements.ts:addableEngagements (POST /select-company)
