@@ -9,13 +9,15 @@ to set or clear, which the web page applies:
 
 - the email-change status page (`/auth/email-change?status=partial|done|failed`), both for the API's own
   token_hash links (the DB-held change, api.auth.email_change_request; no session needed, a click from a logged-out
-  mailbox counts) and for the stock-link shapes (?message= / ?error= / ?code= with flow=email_change);
+  mailbox counts), spent only by the confirm click the web page's hold-then-click sends (`confirm_click`), and for
+  the stock-link shapes (?message= / ?error= / ?code= with flow=email_change);
 - pending BankID promotion or revocation (security audit 2026-09);
 - has_password for a password reset finished at Auth0 (adopt_provider_password), with `refresh_session` so the
   page re-reads its token;
 - recovery and admin invites to /reset-password (an invite token in `next` becomes the pre-auth invite cookie);
 - an MFA step-up owed (AAL1 with a verified factor) to /mfa/verify, carrying an MCP OAuth consent resume;
-- company-invite acceptance from the invite cookie, then byrå-team invite acceptance (tenancy), the silent personal
+- company-invite redemption from the invite cookie (tenancy's single-use claim), then byrå-team invite acceptance
+  (tenancy), the silent personal
   team, and the WL-14 landing (tenancy) or the consent resume;
 - a failed sign-in (no session) to /login?error=auth_error&flow=oauth|recovery|signup.
 
@@ -38,11 +40,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.auth.email_change_request import EmailChangeStatus, confirm_email_change, pending_email_change
 from api.auth.identity import IdentityUser, identity_provider
 from api.auth.invite_tokens import hash_invite_token
+from api.auth.invite_ttl import INVITE_TTL_SECONDS
 from api.auth.require_auth import OptionalUserInfo, has_verified_factor
 from api.auth.safe_return_to import safe_return_to
 from api.auth.schemas import UserInfo
 from api.common.zod import ZodModel, ZString
 from api.companies import service as companies_service
+from api.companies.pending_invites import redeem_company_invitation
 from api.models.user import User
 from api.postgres import DBSession
 from api.users.account import account_email
@@ -71,6 +75,9 @@ class CallbackBody(ZodModel):
   invite_token: ZString | None = None
   # The host the browser addressed (the web origin's host), for the WL-14 landing rule.
   host: ZString | None = None
+  # The confirm click from /auth/confirm (apps/web lib/auth/confirm-link.ts): the page opened from an emailed link
+  # only held its token_hash, and this request carries the held token (token_hash; none when it is gone).
+  confirm_click: bool | None = None
 
 
 @dataclass
@@ -229,8 +236,10 @@ async def _signed_in_user(session: AsyncSession, info: UserInfo | None) -> User 
 
 
 async def _accept_company_invite(session: AsyncSession, user: User, email: str | None, invite_token: str) -> str | None:
-  """The company invitation behind the invite cookie, accepted when pending, unexpired and addressed to the user:
-  membership, active company, invite marked accepted. Returns the company id, or None."""
+  """The company invitation behind the invite cookie, redeemed when pending, unexpired and addressed to the user:
+  the same single-use claim as POST /team/accept (tenancy's redeem_company_invitation), where an existing membership
+  fulfils the invitation too, then the active company. Returns the company id, or None when nothing was joined (a
+  lost claim or a failed insert created nothing, and the cookie survives for the /onboarding retry)."""
   invite = (
     await session.execute(
       text("SELECT id, company_id, email, role, status, expires_at FROM company_invitations WHERE token_hash = :h"),
@@ -239,20 +248,9 @@ async def _accept_company_invite(session: AsyncSession, user: User, email: str |
   ).one_or_none()
   if invite is None or invite.status != "pending" or invite.expires_at <= datetime.now(UTC) or (email or "").lower() != invite.email.lower():
     return None
-  # The TS read no error from the membership insert or the invitation update: a failed write (a user who is already a
-  # member, above all) still marks the invite accepted and lands on the company. Both writes are non-fatal here, and
-  # an existing membership is left as it is.
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("""
-          INSERT INTO company_members (company_id, user_id, role, source) VALUES (:c, :u, :r, 'direct')
-          ON CONFLICT DO NOTHING
-        """),
-        {"c": invite.company_id, "u": user.id, "r": invite.role},
-      )
-  except Exception as e:
-    log.error("[auth/callback] invite membership insert failed", error=repr(e))  # noqa: TRY400 - logged, as the write's error went unread
+  redeemed = await redeem_company_invitation(session, user.id, invite)
+  if redeemed not in ("accepted", "already_member"):
+    return None
   try:
     async with session.begin_nested():
       await session.execute(
@@ -265,11 +263,6 @@ async def _accept_company_invite(session: AsyncSession, user: User, email: str |
   except Exception as e:
     # Non-fatal: the active company falls back to the membership created above.
     log.error("[auth/callback] failed to set active company", error=repr(e))  # noqa: TRY400 - the TS console.error
-  try:
-    async with session.begin_nested():
-      await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :i"), {"i": invite.id})
-  except Exception as e:
-    log.error("[auth/callback] invite status update failed", error=repr(e))  # noqa: TRY400 - logged, as the write's error went unread
   return str(invite.company_id)
 
 
@@ -288,7 +281,9 @@ async def _ensure_silent_team(session: AsyncSession, user: User) -> None:
 
 
 def _invite_cookie(value: str) -> dict[str, Any]:
-  return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": _secure(), "same_site": "lax", "max_age": 7 * 24 * 60 * 60}
+  """Readable by the web auth surfaces (consumeInviteCookie posts it to /team/accept), living exactly as long as the
+  invitation it carries (INVITE_TTL_SECONDS): an invitation token bound to the invitee's address, not a session."""
+  return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": _secure(), "same_site": "lax", "max_age": INVITE_TTL_SECONDS}
 
 
 async def _signed_in_result(
@@ -370,18 +365,22 @@ async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserI
   next_value = body.next if body.next is not None else "/"
   resume_oauth = oauth_resume_path(next_value)
   user = await _signed_in_user(session, info)
+  click = body.confirm_click is True
 
-  # Stock-shaped email-change landings (no token_hash): the status page, never the login bounce.
-  if body.flow == "email_change" and not body.token_hash:
+  # Stock-shaped email-change landings (no confirm click): the status page, never the login bounce.
+  if not click and body.flow == "email_change":
     status = await resolve_stock_email_change_status(session, body, user)
     return CallbackResult(redirect=f"/auth/email-change?status={status}")
 
-  # The API's own email-change links: a click from either mailbox, signed in or not.
-  if body.token_hash and body.type == "email_change":
-    status = await confirm_email_change(session, body.token_hash)
+  # The confirm click of an emailed token link. The API's own email-change tokens are spent here: a click from
+  # either mailbox, signed in or not; a click whose held token is gone is a dead link, never read from the pending
+  # state. Every other token is an identity-provider ticket the browser forwards, so a click reaching the API with
+  # another type had its token gone: a rejected link.
+  if click and body.type == "email_change":
+    status: EmailChangeStatus = await confirm_email_change(session, body.token_hash) if body.token_hash else "failed"
     return CallbackResult(redirect=f"/auth/email-change?status={status}")
 
-  authenticated = user is not None and info is not None
+  authenticated = not click and user is not None and info is not None
 
   if authenticated and info is not None and info.app_metadata.get("bankid_pending") is True:
     # Every sign-in of an account with a pending BankID identity settles it, before the recovery and invite exits:

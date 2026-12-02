@@ -24,6 +24,7 @@ import structlog
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BeforeValidator
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth import rate_limit_http
 from api.auth.brand_signup_gate import evaluate_brand_signup_gate, read_invite_token_from_cookie_header
@@ -38,6 +39,8 @@ from api.common.zod import ZodModel, ZString, email, max_len, min_len, trim
 from api.companies import service as companies_service
 from api.companies.service import BrandLookupFailedError
 from api.postgres import DBSession
+from api.users.service import user_service
+from api.workspace.legal import record_signup_acceptances
 
 signup_log = structlog.get_logger("auth-signup")
 reset_log = structlog.get_logger("auth-password-reset")
@@ -131,12 +134,29 @@ async def signup(request: Request, session: DBSession) -> JSONResponse:
 
   try:
     await verify_turnstile(body.captchaToken, _client_ip(request))
-    status = await identity_provider().signup(body.email, body.password, redirect_to=callback)
+    outcome = await identity_provider().signup(body.email, body.password, redirect_to=callback)
   except IdentityError as error:
     signup_log.warning("signUp rejected", status=error.status, code=error.code)
     return _auth_error(error)
 
-  return JSONResponse({"data": {"status": status}})
+  # The register page says creating an account accepts the terms and the DPA: record it for a new account (a
+  # duplicate created nothing). There is no session before the mail is clicked, so the account's users row (where
+  # GoTrue's signUp had written auth.users) is created here for the acceptance rows to point at. Never fails the
+  # signup; a failed write is logged with the user id.
+  if outcome.status != "duplicate" and outcome.sub:
+    await _record_signup_acceptances(session, outcome.sub, body.email)
+
+  return JSONResponse({"data": {"status": outcome.status}})
+
+
+async def _record_signup_acceptances(session: AsyncSession, sub: str, address: str) -> None:
+  user_id = None
+  try:
+    async with session.begin_nested():
+      user_id = (await user_service.get_or_create_by_sub(session, sub, address, email_verified=False)).id
+      await record_signup_acceptances(session, user_id)
+  except Exception as e:
+    signup_log.error("signup acceptance not recorded", userId=str(user_id) if user_id else None, reason=repr(e))
 
 
 @router.post("/auth/password-reset", summary="Request a password recovery mail")

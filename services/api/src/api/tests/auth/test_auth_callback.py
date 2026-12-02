@@ -12,7 +12,10 @@ completes Auth0's redirect and posts the callback's query here (DECISIONS 2026-1
   `delete_cookies`;
 - the bankid_identities rows, memberships and teams are real rows; GoTrue's admin user is the in-memory identity
   provider; tenancy's landing and byrå-team acceptance are the doubles the TS mocked;
-- the email-change links are the API's own DB-held change (two tokens on the users row).
+- the email-change links are the API's own DB-held change (two tokens on the users row);
+- an emailed link's click (click-email-link.ts: GET holds the token, the /auth/confirm button POSTs it) is the web
+  page's hold-then-click (apps/web lib/auth/auth-callback.test.ts), whose request here is `confirm_click` with the
+  held token, or without one when it is gone.
 """
 
 import hashlib
@@ -25,6 +28,7 @@ import pytest
 import pytest_asyncio
 from api.auth import callback as callback_module
 from api.auth.identity import Identity, InMemoryIdentityProvider
+from api.auth.invite_ttl import INVITE_TTL_SECONDS
 from api.auth.schemas import UserInfo
 from api.common.route_context import request_user
 from api.companies.service import TeamInviteAcceptOutcome
@@ -74,6 +78,14 @@ async def callback(client: httpx.AsyncClient, **query: str) -> dict[str, Any]:
   return res.json()
 
 
+async def click(client: httpx.AsyncClient, **query: str) -> dict[str, Any]:
+  """The confirm click of an emailed link (click-email-link.ts): the query the link carried, the held token as
+  token_hash (left out when the hold is gone)."""
+  res = await client.post("/auth/callback", json={**query, "confirm_click": True})
+  assert res.status_code == 200, res.text
+  return res.json()
+
+
 def location(answer: dict[str, Any]) -> str:
   return answer["redirect"]
 
@@ -112,6 +124,23 @@ class TestRecoveryFlow:
     assert location(await callback(client, flow="oauth", error="access_denied")) == "/login?error=auth_error&flow=oauth"
 
 
+class TestEmailedLinkClick:
+  """route.test.ts 'an emailed token link waits for the click': the hold itself (the token in the tab, the redirect
+  to /auth/confirm, nothing spent on a fetch) is the web page's; this is the click's half."""
+
+  async def test_treats_a_click_without_a_held_token_as_a_dead_link(self, client: httpx.AsyncClient, as_user: Any, user: User) -> None:
+    # Another browser, an hour later, or the back button after the token was spent: a token_hash in the query of a
+    # click that holds none is no held token, and a session the browser still has does not make the link good.
+    signed_in(as_user)
+    assert location(await click(client, next="/reset-password", type="recovery")) == "/login?error=auth_error&flow=recovery"
+
+  async def test_never_spends_an_email_change_token_without_the_click(self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession) -> None:
+    signed_out(as_user)
+    await callback(client, token_hash="tok-current", type="email_change")
+    still = (await session.execute(text("SELECT email_change_token_current FROM users WHERE id = :u"), {"u": change_pending.id})).scalar_one()
+    assert still == digest("tok-current")
+
+
 class TestAdminInvite:
   async def test_routes_a_verified_invite_to_reset_password_and_preserves_the_invite_token_from_next(
     self, client: httpx.AsyncClient, as_user: Any, user: User
@@ -126,7 +155,7 @@ class TestAdminInvite:
       "/",
       False,
       "lax",
-      7 * 24 * 60 * 60,
+      INVITE_TTL_SECONDS,
     )
 
   async def test_routes_a_verified_invite_without_an_invite_path_in_next_without_the_cookie(self, client: httpx.AsyncClient, as_user: Any, user: User) -> None:
@@ -391,14 +420,14 @@ class TestEmailChangeStatus:
     self, client: httpx.AsyncClient, as_user: Any, change_pending: User
   ) -> None:
     signed_out(as_user)
-    assert location(await callback(client, token_hash="tok-current", type="email_change")) == "/auth/email-change?status=partial"
+    assert location(await click(client, token_hash="tok-current", type="email_change")) == "/auth/email-change?status=partial"
 
   async def test_redirects_the_completing_confirmation_to_the_done_status_page(
     self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
     signed_out(as_user)
-    await callback(client, token_hash="tok-current", type="email_change")
-    assert location(await callback(client, token_hash="tok-new", type="email_change")) == "/auth/email-change?status=done"
+    await click(client, token_hash="tok-current", type="email_change")
+    assert location(await click(client, token_hash="tok-new", type="email_change")) == "/auth/email-change?status=done"
     row = (
       await session.execute(
         text("SELECT u.email, u.email_change, p.email AS pemail FROM users u JOIN profiles p ON p.id = u.id WHERE u.id = :u"), {"u": change_pending.id}
@@ -411,13 +440,13 @@ class TestEmailChangeStatus:
     self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession
   ) -> None:
     signed_out(as_user)
-    assert location(await callback(client, token_hash="nope", type="email_change")) == "/auth/email-change?status=failed"
+    assert location(await click(client, token_hash="nope", type="email_change")) == "/auth/email-change?status=failed"
     await session.execute(text("UPDATE users SET email_change_sent_at = now() - interval '2 days' WHERE id = :u"), {"u": change_pending.id})
-    assert location(await callback(client, token_hash="tok-current", type="email_change")) == "/auth/email-change?status=failed"
+    assert location(await click(client, token_hash="tok-current", type="email_change")) == "/auth/email-change?status=failed"
 
   async def test_keeps_the_generic_login_error_redirect_for_other_failed_types(self, client: httpx.AsyncClient, as_user: Any) -> None:
     signed_out(as_user)
-    assert location(await callback(client, token_hash="th", type="signup")) == "/login?error=auth_error&flow=signup"
+    assert location(await click(client, token_hash="th", type="signup")) == "/login?error=auth_error&flow=signup"
 
 
 STOCK = "/auth/email-change?status="
@@ -453,72 +482,107 @@ class TestEmailChangeStockLinks:
 
   async def test_leaves_hook_style_token_hash_links_to_the_verify_branch(self, client: httpx.AsyncClient, as_user: Any, change_pending: User) -> None:
     signed_out(as_user)
-    assert location(await callback(client, flow="email_change", token_hash="tok-new", type="email_change")) == f"{STOCK}partial"
+    assert location(await click(client, flow="email_change", token_hash="tok-new", type="email_change")) == f"{STOCK}partial"
+
+  async def test_reports_a_confirm_click_whose_held_token_is_gone_as_failed_never_from_the_pending_state(
+    self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession
+  ) -> None:
+    # The stock fallback reads the account: with a change still pending it would say one click remains.
+    signed_in(as_user)
+    assert location(await click(client, flow="email_change", type="email_change")) == f"{STOCK}failed"
+    pending = (await session.execute(text("SELECT email_change FROM users WHERE id = :u"), {"u": change_pending.id})).scalar_one()
+    assert pending == "new@testbrand.example"
 
   async def test_does_not_hijack_other_flows_that_carry_a_message_or_code(self, client: httpx.AsyncClient, as_user: Any, user: User) -> None:
     signed_in(as_user)
     assert "/auth/email-change" not in location(await callback(client, code="pkce-code"))
 
 
-class TestCompanyInviteWithoutAnEmailClaim:
-  async def test_accepts_the_company_invite_when_the_token_carries_no_email(
-    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider
-  ) -> None:
-    # Auth0 access tokens carry no email unless the post-login Action adds it, and users.email is then NULL too:
-    # the invitee's address comes from the identity provider.
-    from api.auth.invite_tokens import hash_invite_token
-    from api.tests.fixtures.pg import insert_company, insert_user
+async def company_invite(session: AsyncSession, *, email: str = EMAIL, token: str = "gnubok_inv_company", **overrides: Any) -> tuple[Any, Any]:
+  """A company invitation (company-1's `invite` of the TS) behind the invite cookie `token`."""
+  from api.auth.invite_tokens import hash_invite_token
+  from api.tests.fixtures.pg import insert_company, insert_user
 
-    await session.execute(text("UPDATE users SET email = NULL WHERE id = :u"), {"u": user.id})
-    idp.add_user(SUB, "invitee@example.com")
-    inviter = await insert_user(session)
-    company = await insert_company(session, inviter)
+  inviter = await insert_user(session)
+  company = await insert_company(session, inviter)
+  values = {"status": "pending", "expires_at": datetime.now(UTC) + timedelta(hours=1), "email": email, **overrides}
+  invite_id = (
     await session.execute(
       text("""
         INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, status, expires_at)
-        VALUES (:c, 'Invitee@Example.com', 'member', :h, :u, 'pending', now() + interval '1 day')
+        VALUES (:c, :e, 'member', :h, :u, :s, :x) RETURNING id
       """),
-      {"c": company, "h": hash_invite_token("gnubok_inv_company"), "u": inviter},
+      {"c": company, "e": values["email"], "h": hash_invite_token(token), "u": inviter, "s": values["status"], "x": values["expires_at"]},
     )
+  ).scalar_one()
+  return company, invite_id
+
+
+class TestCompanyInvite:
+  """route.test.ts 'company invite acceptance': the invitation in the pre-auth cookie is spent through the same
+  single-use claim as POST /team/accept (tenancy's redeem_company_invitation, a recorder here as the TS mocked it)."""
+
+  async def test_claims_the_invitation_lands_the_invitee_in_the_company_and_clears_the_cookie(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy
+  ) -> None:
+    company, invite_id = await company_invite(session, email="Invitee@Example.com")
+    signed_in(as_user, email="invitee@example.com")
+    await session.execute(text("UPDATE users SET email = 'invitee@example.com' WHERE id = :u"), {"u": user.id})
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
+    assert [(uid, inv.id) for uid, inv in tenancy.redeem_calls] == [(user.id, invite_id)]
+    assert location(answer) == "/"
+    assert [(c["name"], c["value"]) for c in answer["set_cookies"]] == [("gnubok-company-id", str(company))]
+    assert answer["delete_cookies"] == ["gnubok-invite-token"]
+
+  async def test_treats_an_existing_membership_as_joined(self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy) -> None:
+    tenancy.redeem = "already_member"
+    company, _ = await company_invite(session)
+    signed_in(as_user)
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
+    assert [(c["name"], c["value"]) for c in answer["set_cookies"]] == [("gnubok-company-id", str(company))]
+    assert answer["delete_cookies"] == ["gnubok-invite-token"]
+
+  @pytest.mark.parametrize("outcome", ["gone", "error"])
+  async def test_does_not_treat_the_invitee_as_joined_when_the_claim_came_to_nothing(
+    self, outcome: str, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy
+  ) -> None:
+    # No company context is handed out, and the cookie is left for the /onboarding retry.
+    tenancy.redeem = outcome
+    await company_invite(session)
+    signed_in(as_user)
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
+    assert "gnubok-company-id" not in [c["name"] for c in answer["set_cookies"]]
+    assert "gnubok-invite-token" not in answer["delete_cookies"]
+
+  @pytest.mark.parametrize(
+    "overrides",
+    [
+      pytest.param({"status": "accepted"}, id="no longer pending"),
+      pytest.param({"expires_at": datetime.now(UTC) - timedelta(hours=1)}, id="expired"),
+      pytest.param({"email": "someone-else@test.se"}, id="sent to another address"),
+    ],
+  )
+  async def test_never_tries_to_claim_an_invitation_that_cannot_be_redeemed(
+    self, overrides: dict[str, Any], client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy
+  ) -> None:
+    await company_invite(session, **overrides)
+    signed_in(as_user)
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
+    assert tenancy.redeem_calls == []
+    assert "gnubok-company-id" not in [c["name"] for c in answer["set_cookies"]]
+
+  async def test_redeems_the_company_invite_when_the_token_carries_no_email(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider, tenancy: Tenancy
+  ) -> None:
+    # Auth0 access tokens carry no email unless the post-login Action adds it, and users.email is then NULL too:
+    # the invitee's address comes from the identity provider.
+    await session.execute(text("UPDATE users SET email = NULL WHERE id = :u"), {"u": user.id})
+    idp.add_user(SUB, "invitee@example.com")
+    company, invite_id = await company_invite(session, email="Invitee@Example.com")
     signed_in(as_user, email=None)
     answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
-    assert location(answer) == "/"
-    assert answer["delete_cookies"] == ["gnubok-invite-token"]
-    assert [c["name"] for c in answer["set_cookies"]] == ["gnubok-company-id"]
-    role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
-    assert role == "member"
-
-  async def test_accepts_an_invite_to_a_company_the_user_already_belongs_to_as_the_ts_did(
-    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider
-  ) -> None:
-    # The TS never read the insert's error: an invitee who is already a member still gets the invite marked accepted,
-    # the company cookie and the invite cookie cleared. The existing membership is left as it was.
-    from api.auth.invite_tokens import hash_invite_token
-    from api.tests.fixtures.pg import insert_company, insert_user
-
-    inviter = await insert_user(session)
-    company = await insert_company(session, inviter)
-    await session.execute(
-      text("INSERT INTO company_members (company_id, user_id, role, source) VALUES (:c, :u, 'admin', 'direct')"), {"c": company, "u": user.id}
-    )
-    invite_id = (
-      await session.execute(
-        text("""
-          INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, status, expires_at)
-          VALUES (:c, :e, 'member', :h, :u, 'pending', now() + interval '1 day') RETURNING id
-        """),
-        {"c": company, "e": EMAIL, "h": hash_invite_token("gnubok_inv_member"), "u": inviter},
-      )
-    ).scalar_one()
-    signed_in(as_user)
-    answer = await callback(client, code="xyz", invite_token="gnubok_inv_member")
-    assert location(answer) == "/"
-    assert answer["delete_cookies"] == ["gnubok-invite-token"]
+    assert [inv.id for _, inv in tenancy.redeem_calls] == [invite_id]
     assert [(c["name"], c["value"]) for c in answer["set_cookies"]] == [("gnubok-company-id", str(company))]
-    status = (await session.execute(text("SELECT status FROM company_invitations WHERE id = :i"), {"i": invite_id})).scalar_one()
-    assert status == "accepted"
-    role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
-    assert role == "admin"
 
 
 async def users_has_password(session: AsyncSession, sub: str) -> bool | None:

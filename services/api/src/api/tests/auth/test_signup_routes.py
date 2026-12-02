@@ -168,6 +168,69 @@ class TestSignup:
     assert res.json()["data"]["status"] == "session"
 
 
+class Acceptances:
+  """workspace's recordSignupAcceptances, a recorder in place of its stub as the TS mocked the service client's
+  legal_acceptances upsert."""
+
+  def __init__(self) -> None:
+    self.user_ids: list[Any] = []
+    self.fail: BaseException | None = None
+
+  async def __call__(self, session: Any, user_id: Any) -> bool:
+    self.user_ids.append(user_id)
+    if self.fail is not None:
+      raise self.fail
+    return True
+
+
+@pytest.fixture
+def acceptances(monkeypatch: pytest.MonkeyPatch) -> Acceptances:
+  recorder = Acceptances()
+  monkeypatch.setattr(signup_module, "record_signup_acceptances", recorder)
+  return recorder
+
+
+class TestSignupAcceptance:
+  """route.test.ts 'acceptance of the terms at signup'. The rows themselves (every accepted document at its current
+  version, company_id null, method 'signup') are workspace's to write; the route hands it the new account."""
+
+  async def test_records_the_acceptance_for_a_new_account(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider, acceptances: Acceptances, session: Any
+  ) -> None:
+    from sqlalchemy import text
+
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.status_code == 200
+    [user_id] = acceptances.user_ids
+    [sub] = [u.sub for u in idp.users.values() if u.email == VALID["email"]]
+    row = (await session.execute(text("SELECT id, email FROM users WHERE auth0_sub = :s"), {"s": sub})).one()
+    assert (row.id, row.email) == (user_id, VALID["email"])
+
+  async def test_records_nothing_for_the_duplicate_which_created_no_account(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider, acceptances: Acceptances
+  ) -> None:
+    idp.add_user("auth0|existing", VALID["email"])
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.json()["data"]["status"] == "duplicate"
+    assert acceptances.user_ids == []
+
+  async def test_records_nothing_when_the_provider_refuses_the_signup(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider, acceptances: Acceptances
+  ) -> None:
+    idp.fail["signup"] = IdentityError("weak", code="weak_password", status=422)
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.status_code == 422
+    assert acceptances.user_ids == []
+
+  async def test_still_answers_the_signup_when_the_acceptance_cannot_be_stored(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider, acceptances: Acceptances
+  ) -> None:
+    acceptances.fail = RuntimeError("down")
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "confirmation_sent"
+
+
 class RecoveryWindow:
   """The per-address recovery-mail stamp on the test Redis, under a fresh key prefix per test."""
 
@@ -360,3 +423,16 @@ class TestAuth0SignupAnswers:
     assert limited is not None and (limited.code, limited.status) == ("over_request_rate_limit", 429)
     invalid = _auth0_signup_error(httpx.Response(400, json={"code": "bad.email", "description": "Invalid email"}))
     assert invalid is not None and invalid.code == "email_address_invalid"
+
+  async def test_names_the_new_account_from_auth0_s_signup_answer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.auth.identity import Auth0ManagementProvider, SignupOutcome
+
+    provider = Auth0ManagementProvider("tenant.example", "id", "secret")
+    answers = iter([httpx.Response(200, json={"_id": "abc123", "email": "kund@example.com", "email_verified": False}), httpx.Response(400, json={"code": "invalid_signup"})])
+
+    async def authentication(path: str, body: dict[str, Any]) -> httpx.Response:
+      return next(answers)
+
+    monkeypatch.setattr(provider, "_authentication", authentication)
+    assert await provider.signup("kund@example.com", "x", redirect_to="/") == SignupOutcome("confirmation_sent", "auth0|abc123")
+    assert await provider.signup("kund@example.com", "x", redirect_to="/") == SignupOutcome("duplicate")

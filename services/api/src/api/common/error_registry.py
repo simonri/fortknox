@@ -3718,6 +3718,16 @@ REGISTRY: dict[str, E] = {
     "The account already has an outside truth (bank, Skatteverket, ledger or calculation). Do not state a balance; sign with a note if something differs.",
     thrown_message_sv=True,
   ),
+  # Owner value of auth.delta.01 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
+  "PASSWORD_CHANGED_REVOCATION_UNCONFIRMED": E(
+    500,
+    "Lösenordet är sparat, men vi kunde inte bekräfta att dina andra enheter loggades ut. Logga ut från alla enheter och logga in igen med det nya lösenordet.",
+    "The password was saved, but your other devices could not be confirmed signed out. Sign out of all devices and sign in again with the new password.",
+    remediation={
+      "description": "Do not send the same password again: it is already set (details.passwordChanged is true) and an unchanged password is refused. Sign the user out of all devices, then sign in with the new password."
+    },
+    retryable=False,
+  ),
   "ECONNREFUSED": E(
     503,
     "Kunde inte nå en extern tjänst. Försök igen om en stund.",
