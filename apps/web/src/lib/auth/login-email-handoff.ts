@@ -11,12 +11,12 @@
  * submitted, and the person can change it before signing in. A link opened
  * in a new tab has its own sessionStorage, so the field is just empty there.
  */
-export const LOGIN_EMAIL_HANDOFF_KEY = 'accounted-login-email'
+export const LOGIN_EMAIL_HANDOFF_KEY = "accounted-login-email";
 
 /** The longest address SMTP can deliver to (RFC 5321 path limit). */
-export const LOGIN_EMAIL_MAX_LENGTH = 254
+export const LOGIN_EMAIL_MAX_LENGTH = 254;
 
-type HandoffStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+type HandoffStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /**
  * The address worth filling in, or null. One `@` with text on both sides, no
@@ -24,46 +24,51 @@ type HandoffStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
  * address, not a verdict on it (the sign-in itself decides).
  */
 export function normalizeLoginEmail(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const email = value.trim()
-  if (email.length === 0 || email.length > LOGIN_EMAIL_MAX_LENGTH) return null
-  if (/\p{Cc}/u.test(email)) return null
-  if (!/^[^\s@]+@[^\s@]+$/.test(email)) return null
-  return email
+  if (typeof value !== "string") return null;
+  const email = value.trim();
+  if (email.length === 0 || email.length > LOGIN_EMAIL_MAX_LENGTH) return null;
+  if (/\p{Cc}/u.test(email)) return null;
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) return null;
+  return email;
 }
 
 function tabStorage(): HandoffStorage | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage
+    return window.sessionStorage;
   } catch {
     // Blocked storage (private mode, policy): the form opens empty.
-    return null
+    return null;
   }
 }
 
 /** Leave `email` for the login form in this tab. Ignores what is not an address. */
-export function handOffLoginEmail(email: string, storage: HandoffStorage | null = tabStorage()): void {
-  const value = normalizeLoginEmail(email)
-  if (!value || !storage) return
+export function handOffLoginEmail(
+  email: string,
+  storage: HandoffStorage | null = tabStorage(),
+): void {
+  const value = normalizeLoginEmail(email);
+  if (!value || !storage) return;
   try {
-    storage.setItem(LOGIN_EMAIL_HANDOFF_KEY, value)
+    storage.setItem(LOGIN_EMAIL_HANDOFF_KEY, value);
   } catch {
     // Full or blocked storage: the form opens empty.
   }
 }
 
 /** Take the address left for the login form, once: it is removed as it is read. */
-export function takeLoginEmailHandoff(storage: HandoffStorage | null = tabStorage()): string | null {
-  if (!storage) return null
+export function takeLoginEmailHandoff(
+  storage: HandoffStorage | null = tabStorage(),
+): string | null {
+  if (!storage) return null;
   try {
-    const value = storage.getItem(LOGIN_EMAIL_HANDOFF_KEY)
-    if (value === null) return null
-    storage.removeItem(LOGIN_EMAIL_HANDOFF_KEY)
-    return normalizeLoginEmail(value)
+    const value = storage.getItem(LOGIN_EMAIL_HANDOFF_KEY);
+    if (value === null) return null;
+    storage.removeItem(LOGIN_EMAIL_HANDOFF_KEY);
+    return normalizeLoginEmail(value);
   } catch {
     // Blocked storage: safe to ignore, the form opens empty and the person
     // types the address, as without a hand-off.
-    return null
+    return null;
   }
 }

@@ -14,8 +14,8 @@ import { auth0TicketUrl, bearerHeaders } from "@/lib/auth/auth-callback";
 import { INVITE_PROBLEM_MESSAGE_KEYS } from "@/lib/auth/consume-invite-cookie";
 import { handoffPendingInvite } from "@/lib/auth/invite-handoff";
 import { passwordSavedDespiteFailure } from "@/lib/auth/password-change-result";
-import { signOutEverywhereAndLeave } from "@/lib/auth/session-client";
 import { assuranceLevel, readSessionClaims } from "@/lib/auth/session-claims";
+import { signOutEverywhereAndLeave } from "@/lib/auth/session-client";
 import { refreshAccessToken } from "@/lib/auth-token";
 import {
   type ErrorLocale,

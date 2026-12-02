@@ -155,6 +155,7 @@ class InMemoryIdentityProvider:
   signup_status: SignupStatus | None = None
   # Live session ids per subject.
   sessions: dict[str, list[str]] = field(default_factory=dict)
+
   def add_user(self, sub: str, email: str | None = None, **kwargs: Any) -> IdentityUser:
     user = IdentityUser(sub=sub, email=email, **kwargs)
     if not user.identities and email is not None:

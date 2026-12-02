@@ -1,14 +1,14 @@
 url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
-/auth/callback,GET POST,src/app/(auth)/auth/callback/route.ts,auth,,custom,,622,delta,delta b0b481b9d..f55bc8614: +135/-38; services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
+/auth/callback,GET POST,src/app/(auth)/auth/callback/route.ts,auth,,custom,,622,done,"delta b0b481b9d..f55bc8614: +135/-38; services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback, holds emailed tokens and continues on the /auth/confirm click)"
 /.well-known/oauth-authorization-server,GET,src/app/.well-known/oauth-authorization-server/route.ts,mcp,,custom,,54,todo,
 /.well-known/oauth-protected-resource/[...path],GET,src/app/.well-known/oauth-protected-resource/[...path]/route.ts,mcp,,custom,,27,todo,
 /.well-known/oauth-protected-resource,GET,src/app/.well-known/oauth-protected-resource/route.ts,mcp,,custom,,12,todo,
 /.well-known/skills/index.json,GET,src/app/.well-known/skills/index.json/route.ts,public_api,,custom,,40,todo,
-/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,151,delta,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/users/account.py POST /account/delete
+/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,151,done,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/users/account.py POST /account/delete
 /api/account/deleted-companies/[id]/archive,GET,src/app/api/account/deleted-companies/[id]/archive/route.ts,auth,,route_context,,90,todo,
 /api/account/deleted-companies,GET,src/app/api/account/deleted-companies/route.ts,auth,,custom,,33,todo,
 /api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,done,services/api/src/api/users/account_email.py POST /account/email
-/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,306,delta,delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py POST /account/password
+/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,306,done,delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py POST /account/password
 /api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,,234,todo,
 /api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,,62,todo,
 /api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,95,todo,
@@ -60,7 +60,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/attest/lista/[token]/document/[invoiceId],GET,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,purchasing,,custom,,18,todo,
 /api/attest/lista/[token],GET,src/app/api/attest/lista/[token]/route.ts,purchasing,,custom,,12,todo,
 /api/auth/anonymous,POST,src/app/api/auth/anonymous/route.ts,auth,,custom,,49,todo,
-/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,delta,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
+/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,done,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
 /api/auth/login,POST,src/app/api/auth/login/route.ts,auth,,custom,,68,todo,
 /api/auth/logout,POST,src/app/api/auth/logout/route.ts,auth,,custom,,119,todo,
@@ -76,7 +76,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/auth/otp,POST,src/app/api/auth/otp/route.ts,auth,,custom,,75,todo,
 /api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,done,services/api/src/api/auth/signup.py POST /auth/password-reset
 /api/auth/session-token,GET,src/app/api/auth/session-token/route.ts,auth,,route_context,,59,todo,
-/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,delta,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
+/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,done,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
 /api/auth/sso,POST,src/app/api/auth/sso/route.ts,auth,,custom,,88,todo,
 /api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,todo,
 /api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,todo,

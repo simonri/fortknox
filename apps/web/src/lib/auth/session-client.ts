@@ -1,5 +1,5 @@
-import { markPortStub } from "@/lib/port-stub";
 import { SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON } from "@/lib/auth/session-timeout-shared";
+import { markPortStub } from "@/lib/port-stub";
 
 /**
  * Browser half of Accounted's server-held session (src/lib/auth/session-client.ts, auth.api.05). Only what the

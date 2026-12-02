@@ -1,15 +1,15 @@
 file,kind,module,cases,lines,status,notes
 src/__tests__/instrumentation.test.ts,test,platform,2,47,todo,
 src/__tests__/proxy.test.ts,test,platform,11,249,delta,"delta b0b481b9d..f55bc8614: +44/-6; services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases run over api.auth.service.proxy_csp_headers, which auth.api.03 implemented and wires on every API response through api.auth.proxy_csp.ProxyCspMiddleware)"
-src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,delta,"delta b0b481b9d..f55bc8614: +15/-15; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
-src/app/(auth)/auth/callback/__tests__/click-email-link.ts,test,auth,0,30,todo,
-src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,107,delta,delta b0b481b9d..f55bc8614: +17/-9; services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
-src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,9,176,delta,delta b0b481b9d..f55bc8614: +32/-3; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,32,691,delta,"delta b0b481b9d..f55bc8614: +342/-39; services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+2 for an invite accepted without an email claim and one to a company the user already belongs to; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
-src/app/(auth)/login/__tests__/bankid-landing.test.ts,test,auth,2,33,todo,
-src/app/(auth)/login/__tests__/login-method-param.test.ts,test,auth,5,68,todo,
+src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,done,"delta b0b481b9d..f55bc8614: +15/-15; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, so the 303 of the click is the web page's navigation)"
+src/app/(auth)/auth/callback/__tests__/click-email-link.ts,test,auth,0,30,done,test helper; cases 0/0; services/api/src/api/tests/auth/test_auth_callback.py click() and apps/web/src/lib/auth/auth-callback.test.ts click()
+src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,107,done,delta b0b481b9d..f55bc8614: +17/-9; services/api/src/api/tests/auth/test_auth_callback.py TestEmailChangeStatus; cases 4/4 (the confirm click as confirm_click with the held token)
+src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,9,176,done,delta b0b481b9d..f55bc8614: +32/-3; services/api/src/api/tests/auth/test_auth_callback.py TestEmailChangeStockLinks; cases 9/9
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,32,691,done,"delta b0b481b9d..f55bc8614: +342/-39; services/api/src/api/tests/auth/test_auth_callback.py and apps/web/src/lib/auth/auth-callback.test.ts; cases 26/40 (the 14 redirect-origin cases have no counterpart: same-origin paths, relative navigation)"
+src/app/(auth)/login/__tests__/bankid-landing.test.ts,test,auth,2,33,done,apps/web/src/routes/-login-method-param.test.ts; cases 1/2 (the landing case waits on the PLAN 9 BankID exchange)
+src/app/(auth)/login/__tests__/login-method-param.test.ts,test,auth,5,68,done,apps/web/src/routes/-login-method-param.test.ts; cases 5/5
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,done,apps/web/src/routes/-login-password-reset-redirect.test.ts; cases 1/1
-src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,19,234,delta,delta b0b481b9d..f55bc8614: +49/-14; apps/web/src/routes/-register-invite-email-prefill.test.ts; cases 16/16
+src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,19,234,done,delta b0b481b9d..f55bc8614: +49/-14; apps/web/src/routes/-register-invite-email-prefill.test.ts; cases 19/19
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 19/19 (the page-wiring and wording cases read apps/web/src/routes/reset-password.tsx and the catalogues, un-skipped by auth.web.01)"
 src/app/(dashboard)/__tests__/agent-pages-lead-to-picture.test.ts,test,web_shell,14,294,todo,
 src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,todo,
@@ -48,7 +48,7 @@ src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,service
 src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,auth,8,126,todo,
 src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,todo,
 src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,done,services/api/src/api/tests/auth/test_account_email_route.py; cases 17/17 (updateUser as the DB-held change and its two mails; the claim RPCs as recorders)
-src/app/api/account/password/__tests__/route.test.ts,test,auth,28,698,delta,delta b0b481b9d..f55bc8614: +412/-18; services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
+src/app/api/account/password/__tests__/route.test.ts,test,auth,28,698,done,delta b0b481b9d..f55bc8614: +412/-18; services/api/src/api/tests/auth/test_account_routes.py; cases 25/28 (the three magic-link minting cases have no counterpart)
 src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
 src/app/api/agent/__tests__/feedback.test.ts,test,agent,8,184,todo,
 src/app/api/agent/__tests__/invoke.test.ts,test,agent,23,482,todo,
@@ -109,7 +109,7 @@ src/app/api/auth/oauth/__tests__/route.test.ts,test,auth,4,82,todo,
 src/app/api/auth/otp/__tests__/route.test.ts,test,auth,5,82,todo,
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+5 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a linked email identity, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
 src/app/api/auth/session-token/__tests__/route.test.ts,test,auth,4,88,todo,
-src/app/api/auth/signup/__tests__/route.test.ts,test,auth,14,256,delta,delta b0b481b9d..f55bc8614: +65/-0; services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
+src/app/api/auth/signup/__tests__/route.test.ts,test,auth,14,256,done,delta b0b481b9d..f55bc8614: +65/-0; services/api/src/api/tests/auth/test_signup_routes.py; cases 14/14
 src/app/api/auth/sso/__tests__/route.test.ts,test,auth,4,77,todo,
 src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,test,banking,10,162,todo,
 src/app/api/bank/open-payments/__tests__/invites.test.ts,test,banking,8,138,todo,
@@ -1028,7 +1028,7 @@ src/components/bank-feed/__tests__/poll-loop.test.ts,test,banking,10,152,todo,
 src/components/bank-feed/__tests__/return-link.test.ts,test,banking,9,90,todo,
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,todo,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,todo,
-src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,todo,
+src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
 src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo,
 src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
@@ -2145,7 +2145,7 @@ src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,todo,"ren
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/clear-browser-storage.test.ts,test,auth,4,90,todo,
 src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,todo,
-src/lib/auth/__tests__/confirm-link.test.ts,test,auth,4,26,todo,
+src/lib/auth/__tests__/confirm-link.test.ts,test,auth,4,26,done,apps/web/src/lib/auth/confirm-link.test.ts; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
@@ -2156,8 +2156,8 @@ src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src
 src/lib/auth/__tests__/invite-gone.test.ts,test,auth,2,17,todo,
 src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,delta,delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
 src/lib/auth/__tests__/invoicer-role.test.ts,test,auth,18,281,todo,
-src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,todo,
-src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,delta,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 4/4
+src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,done,apps/web/src/lib/auth/login-email-handoff.test.ts; cases 11/11; ported early by auth.delta.01
+src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,done,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 18/18; brought to f55bc8614 early by auth.delta.01
 src/lib/auth/__tests__/mfa-assurance.test.ts,test,auth,6,50,todo,
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,todo,
@@ -2167,7 +2167,7 @@ src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/sr
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
 src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,28,508,delta,delta b0b481b9d..f55bc8614: +140/-0; services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
 src/lib/auth/__tests__/oauth-partner-clients.test.ts,test,auth,14,200,todo,
-src/lib/auth/__tests__/password-change-result.test.ts,test,auth,4,52,todo,
+src/lib/auth/__tests__/password-change-result.test.ts,test,auth,4,52,done,services/api/src/api/tests/auth/test_password_change_result.py; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
 src/lib/auth/__tests__/require-auth.test.ts,test,auth,28,479,delta,"delta b0b481b9d..f55bc8614: +52/-0; services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
 src/lib/auth/__tests__/require-write.test.ts,test,auth,22,280,delta,delta b0b481b9d..f55bc8614: +20/-1; services/api/src/api/tests/auth/test_require_write.py; cases 20/20

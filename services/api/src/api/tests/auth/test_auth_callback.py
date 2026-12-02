@@ -134,7 +134,9 @@ class TestEmailedLinkClick:
     signed_in(as_user)
     assert location(await click(client, next="/reset-password", type="recovery")) == "/login?error=auth_error&flow=recovery"
 
-  async def test_never_spends_an_email_change_token_without_the_click(self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession) -> None:
+  async def test_never_spends_an_email_change_token_without_the_click(
+    self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession
+  ) -> None:
     signed_out(as_user)
     await callback(client, token_hash="tok-current", type="email_change")
     still = (await session.execute(text("SELECT email_change_token_current FROM users WHERE id = :u"), {"u": change_pending.id})).scalar_one()
@@ -534,7 +536,9 @@ class TestCompanyInvite:
     assert [(c["name"], c["value"]) for c in answer["set_cookies"]] == [("gnubok-company-id", str(company))]
     assert answer["delete_cookies"] == ["gnubok-invite-token"]
 
-  async def test_treats_an_existing_membership_as_joined(self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy) -> None:
+  async def test_treats_an_existing_membership_as_joined(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, tenancy: Tenancy
+  ) -> None:
     tenancy.redeem = "already_member"
     company, _ = await company_invite(session)
     signed_in(as_user)

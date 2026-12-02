@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  LOGIN_METHOD_COOKIE,
-  LOGIN_METHOD_PARAM,
   buildLoginHref,
   isLoginMethod,
+  LOGIN_METHOD_COOKIE,
+  LOGIN_METHOD_PARAM,
   loginMethodFromParam,
   persistLoginMethodHint,
   resolveInitialLoginMethod,

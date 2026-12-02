@@ -36,8 +36,8 @@ from api.auth.passwords import user_has_password
 from api.auth.require_auth import OptionalUserInfo, factors_include_verified, require_auth
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import session_timeout_store
-from api.common.analytics.delete_person import delete_posthog_person
 from api.common.account_erasure import AccountErasureError, anonymize_user_account
+from api.common.analytics.delete_person import delete_posthog_person
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.utils import sleep

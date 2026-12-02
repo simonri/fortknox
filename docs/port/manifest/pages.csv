@@ -1,12 +1,12 @@
 url,file,module,lines,status,notes
-/account/set-password,src/app/(auth)/account/set-password/page.tsx,auth,180,delta,delta b0b481b9d..f55bc8614: +82/-82; apps/web/src/routes/account/set-password.tsx
-/auth/confirm,src/app/(auth)/auth/confirm/page.tsx,auth,86,todo,
-/auth/email-change,src/app/(auth)/auth/email-change/page.tsx,auth,88,delta,delta b0b481b9d..f55bc8614: +8/-17; apps/web/src/routes/auth/email-change.tsx
+/account/set-password,src/app/(auth)/account/set-password/page.tsx,auth,180,done,delta b0b481b9d..f55bc8614: +82/-82; apps/web/src/routes/account/set-password.tsx
+/auth/confirm,src/app/(auth)/auth/confirm/page.tsx,auth,86,done,apps/web/src/routes/auth/confirm.tsx; ported early by auth.delta.01
+/auth/email-change,src/app/(auth)/auth/email-change/page.tsx,auth,88,done,delta b0b481b9d..f55bc8614: +8/-17; apps/web/src/routes/auth/email-change.tsx
 /login,src/app/(auth)/login/page.tsx,auth,29,done,apps/web/src/routes/login.tsx
-/mfa/enroll,src/app/(auth)/mfa/enroll/page.tsx,auth,237,delta,delta b0b481b9d..f55bc8614: +89/-190; apps/web/src/routes/mfa/enroll.tsx
-/mfa/verify,src/app/(auth)/mfa/verify/page.tsx,auth,296,delta,delta b0b481b9d..f55bc8614: +142/-97; apps/web/src/routes/mfa/verify.tsx
+/mfa/enroll,src/app/(auth)/mfa/enroll/page.tsx,auth,237,done,delta b0b481b9d..f55bc8614: +89/-190; apps/web/src/routes/mfa/enroll.tsx (Auth0 Universal Login)
+/mfa/verify,src/app/(auth)/mfa/verify/page.tsx,auth,296,done,delta b0b481b9d..f55bc8614: +142/-97; apps/web/src/routes/mfa/verify.tsx (Auth0 Universal Login)
 /register,src/app/(auth)/register/page.tsx,auth,14,done,apps/web/src/routes/register.tsx
-/reset-password,src/app/(auth)/reset-password/page.tsx,auth,366,delta,delta b0b481b9d..f55bc8614: +74/-59; apps/web/src/routes/reset-password.tsx
+/reset-password,src/app/(auth)/reset-password/page.tsx,auth,366,done,delta b0b481b9d..f55bc8614: +74/-59; apps/web/src/routes/reset-password.tsx
 /accounts,src/app/(dashboard)/accounts/page.tsx,ledger,24,delta,delta b0b481b9d..f55bc8614: +8/-6; apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14)
 /agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,19,todo,
 /arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,todo,

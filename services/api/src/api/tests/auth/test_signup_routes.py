@@ -428,7 +428,9 @@ class TestAuth0SignupAnswers:
     from api.auth.identity import Auth0ManagementProvider, SignupOutcome
 
     provider = Auth0ManagementProvider("tenant.example", "id", "secret")
-    answers = iter([httpx.Response(200, json={"_id": "abc123", "email": "kund@example.com", "email_verified": False}), httpx.Response(400, json={"code": "invalid_signup"})])
+    answers = iter(
+      [httpx.Response(200, json={"_id": "abc123", "email": "kund@example.com", "email_verified": False}), httpx.Response(400, json={"code": "invalid_signup"})]
+    )
 
     async def authentication(path: str, body: dict[str, Any]) -> httpx.Response:
       return next(answers)

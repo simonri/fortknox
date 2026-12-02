@@ -16,16 +16,16 @@
 import { apiUrl } from "@/lib/api-base-url";
 import { MFA_VERIFY_RETURN } from "@/lib/auth/auth-settings";
 import {
+  confirmPageQuery,
+  holdConfirmLinkToken,
+  takeConfirmLinkToken,
+} from "@/lib/auth/confirm-link";
+import {
   consumeInviteCookie,
   INVITE_COOKIE_NAME,
   type InviteAcceptPost,
   readInviteCookie,
 } from "@/lib/auth/consume-invite-cookie";
-import {
-  confirmPageQuery,
-  holdConfirmLinkToken,
-  takeConfirmLinkToken,
-} from "@/lib/auth/confirm-link";
 import { stashInviteProblem } from "@/lib/auth/invite-problem-flash";
 import { persistLoginMethodHint } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
