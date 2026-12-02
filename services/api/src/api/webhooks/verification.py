@@ -273,7 +273,8 @@ class CronActor:
 
 @dataclass(frozen=True, slots=True)
 class ApiKeyActor:
-  """A key's `credential` is credential_actor's answer, the same name it signs every other record with."""
+  """A key's `credential` is what credentialActor (src/lib/auth/api-keys.ts, not ported yet: FOLLOWUPS events.delta.02)
+  answers for it, the same name it signs every other record with."""
 
   user_id: UUID
   api_key_id: UUID | None

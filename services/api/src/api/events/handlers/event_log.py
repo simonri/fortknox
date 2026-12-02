@@ -18,7 +18,7 @@ from api.common.js_json import js_stringify
 from api.common.logger import create_logger
 from api.events.bus import EventBus, event_bus
 from api.events.dedupe_key import event_dedupe_key
-from api.events.types import EVENT_PAYLOADS, EventPayload
+from api.events.types import EventPayload
 from api.webhooks.public_events import PUBLIC_WEBHOOK_EVENTS
 
 log = create_logger("event-log")
@@ -253,7 +253,6 @@ def _persister(event_type: str) -> Callable[[EventPayload, AsyncSession | None],
 
 
 def register_event_log_handler(bus: EventBus = event_bus) -> list[Callable[[], None]]:
-  """Subscribe the event_log persister, consumer `event-log`, to every persisted event type the bus knows; returns the
-  unsubscribe functions. A persisted type whose payload is not ported yet is subscribed once it is
-  (PENDING_PERSISTED_EVENT_TYPES in the tests names them)."""
-  return [bus.on(event_type, _persister(event_type), consumer_id="event-log") for event_type in PERSISTED_EVENT_TYPES if event_type in EVENT_PAYLOADS]
+  """Subscribe the event_log persister, consumer `event-log`, to every persisted event type; returns the unsubscribe
+  functions."""
+  return [bus.on(event_type, _persister(event_type), consumer_id="event-log") for event_type in PERSISTED_EVENT_TYPES]

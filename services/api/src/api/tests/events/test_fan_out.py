@@ -17,6 +17,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.zod import safe_parse
 from api.events.bus import EventBus
 from api.events.consumers import OutboxDeliveryContext
 from api.events.handlers.event_log import register_event_log_handler
@@ -34,6 +35,7 @@ from api.tests.events.conftest import Tenant, capture_log, insert_webhook
 from api.webhooks import dispatch_kick, handler
 from api.webhooks.handler import STRIPPED_PAYLOAD_KEYS, WebhookFanOutError, fan_out_event, minimise_payload
 from api.webhooks.public_events import PUBLIC_WEBHOOK_EVENTS, SCOPED_EVENT_FAMILIES, is_event_of_family
+from api.webhooks.subscription_event_types import WebhookEventTypeListSchema
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -403,9 +405,9 @@ def question_event(model: type[EventPayload], state: dict[str, Any], tenant: Ten
 
 class TestQuestionListEventsAsPublicEvents:
   def test_are_in_the_public_catalogue(self) -> None:
-    # The WebhookEventTypeListSchema half of this case (subscription-event-types.ts) lands with events.api.03.
     for event_type in QUESTION_TYPES:
       assert event_type in PUBLIC_WEBHOOK_EVENTS
+    assert safe_parse(WebhookEventTypeListSchema, [*QUESTION_TYPES]).success is True
 
   def test_belong_to_the_event_family_that_needs_agent_read(self) -> None:
     for event_type in QUESTION_TYPES:

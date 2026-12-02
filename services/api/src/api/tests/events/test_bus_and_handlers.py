@@ -345,7 +345,6 @@ class TestEventLogHandler:
     assert (row.event_type, str(row.entity_id)) == ("salary_run.created", salary_run_id)
 
   @pytest.mark.asyncio
-  @pytest.mark.skipif("company_question.closed" not in EVENT_PAYLOADS, reason="the company_question.* payloads come with events.delta.02 (types.ts)")
   async def test_records_a_question_list_event_under_its_question_id_with_the_state_and_without_the_actor(
     self, session: AsyncSession, tenant: Tenant, log_bus: EventBus
   ) -> None:
@@ -445,21 +444,11 @@ class TestEventLogPublicCatalogueCoverage:
   def test_lists_every_public_webhook_event_as_persisted(self) -> None:
     assert [t for t in PUBLIC_WEBHOOK_EVENTS if t not in event_log.PERSISTED_EVENT_TYPES] == []
 
-  def test_subscribes_every_persisted_type_whose_payload_is_ported(self) -> None:
-    # The internal persisted types whose payloads come with events.delta.02 (types.ts); the list shrinks to nothing then.
-    pending = {
-      "signing.requested",
-      "signing.cancelled",
-      "invoice.cancelled",
-      "invoice.uncredited",
-      "mcp.skill_not_found",
-      "mcp.tool_searched",
-      "company.accounting_framework_changed",
-    }
-    assert {t for t in event_log.PERSISTED_EVENT_TYPES if t not in EVENT_PAYLOADS} == {t for t in pending if t not in EVENT_PAYLOADS}
+  def test_subscribes_every_persisted_type(self) -> None:
+    assert [t for t in event_log.PERSISTED_EVENT_TYPES if t not in EVENT_PAYLOADS] == []
     bus = EventBus()
     event_log.register_event_log_handler(bus)
-    assert [t for t in event_log.PERSISTED_EVENT_TYPES if t in EVENT_PAYLOADS and not bus.handlers_for(t)] == []
+    assert [t for t in event_log.PERSISTED_EVENT_TYPES if not bus.handlers_for(t)] == []
 
   @pytest.mark.asyncio
   @pytest.mark.parametrize("event_type", PUBLIC_WEBHOOK_EVENTS)
