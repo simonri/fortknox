@@ -4811,24 +4811,24 @@ src/lib/vendor-logos/__tests__/resolve.test.ts,test,parties,13,93,todo,
 src/lib/vendor-logos/__tests__/run.test.ts,test,parties,11,177,todo,
 src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,todo,
 src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,events,9,284,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
-src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,events,2,97,todo,
+src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,events,2,97,done,"services/api/src/api/tests/events/test_fan_out.py (TestDimensionValueWebhooks); cases 2/2 (the rename is emitted onto the bus as emitDimensionValueEvents emits it: the door, lib/dimensions/value-events.ts, is ledger.api.09's)"
 src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,events,7,126,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py; cases 7/7 (in-process path) plus the per-JobQueueManager coalescing
 src/lib/webhooks/__tests__/dispatcher-auto-disable.test.ts,test,events,4,234,done,services/api/src/api/tests/events/test_dispatcher.py (TestAutoDisable); cases 4/4
-src/lib/webhooks/__tests__/dispatcher-dead-deliveries.test.ts,test,events,9,217,todo,
-src/lib/webhooks/__tests__/dispatcher-stuck-recovery.test.ts,test,events,10,501,delta,"delta b0b481b9d..f55bc8614: +28/-0; services/api/src/api/tests/events/test_dispatcher.py (TestStuckRecoveryWindow, TestPerRowRestamp, TestCycleBudget); cases 9/9"
-src/lib/webhooks/__tests__/fan-out-outbox.test.ts,test,events,8,164,todo,
+src/lib/webhooks/__tests__/dispatcher-dead-deliveries.test.ts,test,events,9,217,done,services/api/src/api/tests/events/test_dispatcher.py (TestGivenUp); cases 9/9 (real rows; the look-back and the swept-row read run against webhook_deliveries)
+src/lib/webhooks/__tests__/dispatcher-stuck-recovery.test.ts,test,events,10,501,done,"delta b0b481b9d..f55bc8614: +28/-0; services/api/src/api/tests/events/test_dispatcher.py (TestStuckRecoveryWindow, TestPerRowRestamp, TestCycleBudget, TestWebhookLookupFailure); cases 10/10"
+src/lib/webhooks/__tests__/fan-out-outbox.test.ts,test,events,8,164,done,"services/api/src/api/tests/events/test_fan_out.py (TestFanOutInline, TestFanOutFromTheOutbox); cases 8/8 (the rerun no-op is the real unique key)"
 src/lib/webhooks/__tests__/handler-subscriptions.test.ts,test,events,1,29,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 1/1
-src/lib/webhooks/__tests__/minimise-payload.test.ts,test,events,6,114,todo,
+src/lib/webhooks/__tests__/minimise-payload.test.ts,test,events,6,114,done,services/api/src/api/tests/events/test_fan_out.py (TestMinimisePayload); cases 6/6 plus the stripped-key list pinned to the TS
 src/lib/webhooks/__tests__/pinned-fetch.test.ts,test,events,8,271,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py (TestPinnedHttpsFetch); cases 8/8 (httpx.MockTransport for node:https)
-src/lib/webhooks/__tests__/public-events.test.ts,test,events,13,190,delta,delta b0b481b9d..f55bc8614: +144/-1; services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 2/4; 2 needs_stub (public_api's OpenAPI registry and docs content)
-src/lib/webhooks/__tests__/question-event-delivery.test.ts,test,events,4,266,todo,
+src/lib/webhooks/__tests__/public-events.test.ts,test,events,13,190,done,"delta b0b481b9d..f55bc8614: +144/-1; services/api/src/api/tests/events/test_signing_and_catalogue.py (TestPublicCatalogue, TestScopedEventFamilies); cases 10/13; 3 needs_stub (api.public_v1.service.generate_open_api_spec twice, api.public_v1.service.webhooks_md), plus the WEBHOOKS_MD halves of the lock date, payment reference and question cases in one needs_stub test"
+src/lib/webhooks/__tests__/question-event-delivery.test.ts,test,events,4,266,done,"services/api/src/api/tests/events/test_fan_out.py (TestQuestionListEventsAsPublicEvents); cases 4/4 (it.each over the 5 events; each emits the payload its door emits onto the bus with the event-log and webhooks consumers: the doors, lib/questions, are agent.api.25's; the WebhookEventTypeListSchema assertion lands with subscription-event-types.ts, events.api.03)"
 src/lib/webhooks/__tests__/recover-stuck-webhook-deliveries.pg.test.ts,pg_test,events,14,547,done,"services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 13/14; dropped 1 (requires the service role: no database roles, PLAN 4.1 step 4)"
 src/lib/webhooks/__tests__/signing.test.ts,test,events,10,96,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 10/10 (fixed vectors)
 src/lib/webhooks/__tests__/subscription-event-types.test.ts,test,events,7,60,todo,
-src/lib/webhooks/__tests__/verification-gates.test.ts,test,events,5,206,delta,"delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/events/test_dispatcher.py (TestFanOutGate, TestDispatchGate); cases 5/5"
-src/lib/webhooks/__tests__/verification.test.ts,test,events,25,546,delta,delta b0b481b9d..f55bc8614: +27/-2; services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows)
+src/lib/webhooks/__tests__/verification-gates.test.ts,test,events,5,206,done,"delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/events/test_dispatcher.py (TestFanOutGate: a webhook listing the type after its first gets the delivery, TestDispatchGate); cases 5/5"
+src/lib/webhooks/__tests__/verification.test.ts,test,events,25,546,done,delta b0b481b9d..f55bc8614: +27/-2; services/api/src/api/tests/events/test_verification.py; cases 25/25 (real webhooks rows; the credential names the audit row)
 src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,pg_test,events,13,261,done,services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 13/13
-src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,events,10,288,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 7/10; dropped 3 (client-role grants and the guard's role branch: no client database roles, PLAN 4.1 step 4)"
+src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,events,10,288,done,"delta b0b481b9d..f55bc8614: +1/-10 (setActiveCompany moved to tests/pg/fixtures, no behavior change); services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 7/10; dropped 3 (client-role grants and the guard's role branch: no client database roles, PLAN 4.1 step 4)"
 src/lib/webshop-orders/__tests__/book-day.test.ts,test,webshops,24,485,todo,
 src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,test,webshops,4,271,todo,
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,webshops,53,821,todo,

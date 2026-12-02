@@ -597,7 +597,7 @@ dev_knowledge.delta.03,dev_knowledge,delta,0,47,2931,.claude/skills/soc2-cicd-co
 dev_knowledge.delta.04,dev_knowledge,delta,0,29,3357,DECISIONS.md,docs/skills-v2-implementation.md,todo,
 dev_knowledge.delta.05,dev_knowledge,delta,0,8,292,docs/support/company-migration-reset.md,registry/entries/revisorpaket-sie.mdx,todo,
 events.delta.01,events,delta,0,19,3443,src/app/api/events/__tests__/route.test.ts,src/lib/events/handlers/event-log-handler.ts,done,
-events.delta.02,events,delta,0,15,1850,src/lib/events/types.ts,src/lib/webhooks/verification.ts,todo,
+events.delta.02,events,delta,0,15,1850,src/lib/events/types.ts,src/lib/webhooks/verification.ts,done,
 integrations_core.delta.01,integrations_core,delta,0,19,1550,src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,src/components/extensions/general/ArcimMigrationTheater.tsx,todo,
 integrations_core.delta.02,integrations_core,delta,0,1,2242,src/components/extensions/general/ArcimMigrationWorkspace.tsx,src/components/extensions/general/ArcimMigrationWorkspace.tsx,todo,
 integrations_core.delta.03,integrations_core,delta,0,16,3338,src/components/extensions/general/BookDirectlyDialog.tsx,src/components/extensions/general/RegisterExpenseDialog.tsx,todo,

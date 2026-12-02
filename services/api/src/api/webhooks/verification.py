@@ -34,6 +34,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.actor_context import CommitActor
 from api.common.js_json import js_stringify, json_parse
 from api.common.logger import create_logger
 from api.common.zod import ZInt, ZodModel, ZString
@@ -272,8 +273,11 @@ class CronActor:
 
 @dataclass(frozen=True, slots=True)
 class ApiKeyActor:
+  """A key's `credential` is credential_actor's answer, the same name it signs every other record with."""
+
   user_id: UUID
   api_key_id: UUID | None
+  credential: CommitActor
   kind: Literal["api_key"] = "api_key"
 
 
@@ -401,8 +405,8 @@ async def _write_verified_audit(session: AsyncSession, webhook: VerifiableWebhoo
           "company_id": webhook.company_id,
           "record_id": webhook.id,
           "actor_id": actor.api_key_id if is_key else None,  # type: ignore[union-attr]
-          "actor_type": "api_key" if is_key else "cron",
-          "actor_label": None if is_key else "webhook-verification",
+          "actor_type": actor.credential.type if is_key else "cron",  # type: ignore[union-attr]
+          "actor_label": (actor.credential.label or None) if is_key else "webhook-verification",  # type: ignore[union-attr]
           "description": f"Webhook endpoint verified by challenge-response: {webhook.webhook_url}",
           "new_state": js_stringify({"webhook_url": webhook.webhook_url, "verified_at": iso(verified_at)}),
         },
@@ -531,6 +535,7 @@ async def verify_webhook_now(
   webhook_id: UUID,
   user_id: UUID,
   api_key_id: UUID | None,
+  credential: CommitActor,
   now: datetime | None = None,
   pinned_fetch_impl: PinnedFetch | None = None,
 ) -> ManualVerificationResult:
@@ -580,7 +585,7 @@ async def verify_webhook_now(
   await session.commit()
 
   outcome = await attempt_webhook_verification(
-    session, webhook, ApiKeyActor(user_id=user_id, api_key_id=api_key_id), now=now, pinned_fetch_impl=pinned_fetch_impl
+    session, webhook, ApiKeyActor(user_id=user_id, api_key_id=api_key_id, credential=credential), now=now, pinned_fetch_impl=pinned_fetch_impl
   )
   if isinstance(outcome, OutcomeVerified):
     return ManualVerificationResult("verified")

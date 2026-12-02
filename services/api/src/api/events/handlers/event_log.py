@@ -169,7 +169,7 @@ async def insert_event_log_rows(session: AsyncSession, rows: list[dict[str, Any]
     await session.execute(_INSERT_DEDUPED if deduped else _INSERT, [{**row, "data": js_stringify(row["data"])} for row in rows])
 
 
-async def persist_event(session: AsyncSession, event_type: str, user_id: str, company_id: str, entity_id: str | None, data: dict[str, Any]) -> None:
+async def persist_event(session: AsyncSession, event_type: str, user_id: str | None, company_id: str, entity_id: str | None, data: dict[str, Any]) -> None:
   """Persist one event, retrying once on a network-class failure after a short delay.
 
   A deduped type (api.events.dedupe_key) is written with its natural key and ON CONFLICT DO NOTHING: a
@@ -238,7 +238,9 @@ async def write_event_log(event_type: str, payload: EventPayload, session: Async
         log.error("Failed to persist batch transaction.synced:", str(e))  # noqa: TRY400 (create_logger, not logging)
       return
 
-    await persist_event(session, event_type, str(user_id), company_id, extract_entity_id(raw), strip_meta_fields(raw))
+    # userId may be null (the question list events of a write nobody is behind): passed through as the TS did, never as
+    # the text "None".
+    await persist_event(session, event_type, None if user_id is None else str(user_id), company_id, extract_entity_id(raw), strip_meta_fields(raw))
   except Exception as err:
     log.error(f"Event log handler error for {event_type}:", err)  # noqa: TRY400 (create_logger, not logging)
 
