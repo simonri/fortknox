@@ -1,5 +1,5 @@
 # ruff: noqa: E501 (the SQL statements are kept on single lines)
-"""The triggers revision 0011_platform_schema_06 creates, and the kept functions it replaces.
+"""The triggers revision 0011_platform_schema_06 creates (with the comments 0012 adds), and the kept functions it replaces.
 
 Every `new` trigger row of chunk platform.schema.06 (docs/port/manifest/delta.csv) exists at its head definition
 (docs/port/schema/accounted_public_schema.sql), and the removed event_log_no_update is gone. Each trigger's function is
@@ -85,6 +85,22 @@ class TestTheChunksTriggers:
   async def test_event_log_no_update_is_gone(self, session: AsyncSession) -> None:
     assert await scalar(session, "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.event_log'::regclass AND tgname = 'event_log_no_update'") == 0
     assert await scalar(session, "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.event_log'::regclass AND tgname = 'event_log_append_only'") == 1
+
+  @pytest.mark.parametrize(
+    ("table", "name"),
+    [
+      ("skattekonto_transactions", "audit_skattekonto_transactions_link"),
+      ("transaction_voucher_links", "audit_transaction_voucher_links_moved"),
+      ("transaction_voucher_links", "audit_transaction_voucher_links_removed"),
+      ("transactions", "audit_transactions_anchor"),
+    ],
+  )
+  async def test_has_its_head_comment(self, session: AsyncSession, table: str, name: str) -> None:
+    comment = re.search(rf"^COMMENT ON TRIGGER {name} ON public\.{table} IS '(.*)';$", HEAD_SCHEMA.read_text(), re.M).group(1).replace("''", "'")
+    live = await scalar(
+      session, "SELECT obj_description(oid, 'pg_trigger') FROM pg_trigger WHERE tgrelid = to_regclass(:t) AND tgname = :n", t=f"public.{table}", n=name
+    )
+    assert live == comment
 
   @pytest.mark.parametrize("name", ["verified_actor_disagreements", "validate_journal_bank_anchors", "write_audit_log", "write_sie_header_audit"])
   async def test_is_kept_in_sql(self, session: AsyncSession, name: str) -> None:
