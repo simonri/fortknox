@@ -4,12 +4,13 @@
  * withoutPostcode, countryOfLastPart), with their TS bodies, for lib/expenses/expense-claim-vat.ts. vat takes the
  * file over, with sellerCountry, countryFromAddress and looksForeign, when its web side lands.
  */
+
+import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
 import {
   COUNTRY_OPTIONS,
   countryCodeOfPrintedName,
   vatNumberCountryPrefix,
 } from "./country-codes";
-import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
 
 /** What the reading says about the seller, as far as the country goes (the extraction's supplier block fits). */
 export interface SellerIdentity {
@@ -276,13 +277,17 @@ function countryOfLastPart(text: string): string | null {
  * "..., Nederland", "..., Malaysia"). A wrong country here only makes the
  * caller ask; a missed one lets Swedish VAT be deducted.
  */
-function countryEndingAddress(address: string | null | undefined): string | null {
+function countryEndingAddress(
+  address: string | null | undefined,
+): string | null {
   const text = withoutTrailingContact(address?.trim() ?? "");
   if (!text) return null;
   const named = namedCountries(text);
   if (named.some((one) => one.code === SWEDEN)) return null;
   if (named.length > 0) {
-    const last = named.reduce((latest, one) => (one.at > latest.at ? one : latest));
+    const last = named.reduce((latest, one) =>
+      one.at > latest.at ? one : latest,
+    );
     if (AFTER_COUNTRY.test(text.slice(last.end))) return last.code;
   }
   const printed = countryOfLastPart(text);

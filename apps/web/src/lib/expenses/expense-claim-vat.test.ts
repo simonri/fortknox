@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import {
   EXPENSE_VAT_CASES,
   expenseClaimReverseChargeLines,
@@ -7,6 +6,7 @@ import {
   reverseChargeForVatCase,
   vatCaseFromReceipt,
 } from "@/lib/expenses/expense-claim-vat";
+import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 
 /**
  * Pins the stub's copied functions to Accounted's src/lib/expenses/__tests__/expense-claim-vat.test.ts at the pin

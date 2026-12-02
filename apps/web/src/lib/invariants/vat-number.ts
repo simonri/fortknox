@@ -45,7 +45,7 @@ export const VAT_FORMAT_PATTERNS: Readonly<Record<string, RegExp>> = {
  * once: "SE 5560-1257 9001" and "SESE556012579001" are "SE556012579001".
  */
 export function compactVatNumber(value: string): string {
-  const compact = value.replace(/[\s.\-]/g, "").toUpperCase();
+  const compact = value.replace(/[\s.-]/g, "").toUpperCase();
   return compact.replace(/^([A-Z]{2})\1(?=\d)/, "$1");
 }
 

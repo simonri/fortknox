@@ -245,7 +245,17 @@ function printedNameToCode(): Map<string, string> {
     const codes = [...ASSIGNED_COUNTRY_CODES];
     // English and Swedish first, then each country's own main language, then the
     // other languages of the many countries that print more than one (Belgique, Suisse).
-    for (const locale of ["en", "sv", null, "de", "fr", "it", "es", "nl", "pt"]) {
+    for (const locale of [
+      "en",
+      "sv",
+      null,
+      "de",
+      "fr",
+      "it",
+      "es",
+      "nl",
+      "pt",
+    ]) {
       for (const code of codes) {
         const language = locale ?? ownLanguage(code);
         if (!language || language === "und") continue;

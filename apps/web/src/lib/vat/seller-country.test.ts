@@ -83,7 +83,10 @@ describe("a Swedish VAT number beside an address abroad", () => {
       }),
     ).toBeNull();
     expect(
-      swedishVatNumberAbroad({ vatNumber: HOME, address: "Kina 5 12345 Ankeby" }),
+      swedishVatNumberAbroad({
+        vatNumber: HOME,
+        address: "Kina 5 12345 Ankeby",
+      }),
     ).toBeNull();
   });
 
@@ -125,7 +128,10 @@ describe("a Swedish VAT number beside an address abroad", () => {
   it.each([
     ["Example Ltd, Tel: +44 20 7946 0000, London, UK", "GB"],
     ["1 Example Road, Singapore 123456, Ph. +65 6123 4567", "SG"],
-    ["1 Example Road, Kuala Lumpur, Malaysia, Email: billing@example.com", "MY"],
+    [
+      "1 Example Road, Kuala Lumpur, Malaysia, Email: billing@example.com",
+      "MY",
+    ],
     ["1 Example Road, Kuala Lumpur, Malaysia\nVAT: SE502012345601", "MY"],
     ["10 Example Street, London, U.K.", "GB"],
     ["Office 1, Dubai, U.A.E.", "AE"],

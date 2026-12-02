@@ -1196,7 +1196,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         // are served as Content-Disposition: attachment, which Chrome blocks in
         // iframe/img with "Det här innehållet har blockerats".
         // Fortknox: the proxy is GET /documents/{id}/inline on the API's origin,
-        // which takes the bearer token an <img>/<iframe>/<embed> src cannot
+        // which takes the bearer token an img, iframe or embed src cannot
         // send, so its bytes are read here and shown from an object URL.
         const inline = await apiFetch(`/documents/${documentId}/inline`);
         if (docRequestRef.current !== request) return;
