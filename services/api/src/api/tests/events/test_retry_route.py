@@ -306,10 +306,32 @@ class TestRetryIdempotencyKey:
     assert (await endpoints.retry_delivery(ctx, str(delivery_id))).status_code == 400
     assert idempotency.rows == []
 
-    _, retryable = await dead_delivery(session, tenant)
-    second = await endpoints.retry_delivery(ctx, str(retryable))
+    # The same delivery dies (pending to dead is allowed; only delivered and dead rows are immutable) and is retried
+    # with the same key: the earlier 400 was not stored, so this call is judged again.
+    await session.execute(text("UPDATE webhook_deliveries SET status = 'dead' WHERE id = :id"), {"id": delivery_id})
+    second = await endpoints.retry_delivery(ctx, str(delivery_id))
     assert second.status_code == 200 and second.headers.get("Idempotent-Replayed") is None
     assert [(r["key"], r["state"]) for r in idempotency.rows] == [("retry-later", "completed")]
+    assert len(await deliveries(session, webhook_id)) == 2  # the delivery and one replay
+
+  @pytest.mark.asyncio
+  async def test_the_route_tells_the_wrapper_that_it_replays_the_key_itself(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # withApiV1(..., { handlerIdempotency: true }): the wrapper must neither claim nor replay the key for this route.
+    seen: dict[str, Any] = {}
+
+    async def run_v1(request: Any, operation: str, handler: Any, /, *, handler_idempotency: bool = False, **params: Any) -> Response:
+      seen.update(operation=operation, handler=handler, handler_idempotency=handler_idempotency, params=params)
+      return Response(status_code=204)
+
+    monkeypatch.setattr(public_v1, "run_v1", run_v1)
+    request = object()
+    await endpoints.retry_webhook_delivery(request, "d-1")  # type: ignore[arg-type]
+    assert seen == {
+      "operation": "webhook_deliveries.retry",
+      "handler": endpoints.retry_delivery,
+      "handler_idempotency": True,
+      "params": {"id": "d-1", "request": request},
+    }
 
 
 STUB = "api.public_v1.service.run_v1"

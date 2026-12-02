@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
@@ -72,13 +71,6 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
   submission's kind and author win over the atom's trigger_signals."""
   raise PortStub("function:community_item_stats")
-
-
-async def rollup_agent_telemetry(session: AsyncSession, *, p_since: datetime, p_max_days: int) -> int:
-  """The `rollup_agent_telemetry` RPC (db_objects: agent, python_service): roll whole days of event_log agent
-  telemetry (mcp.*, agent.*) from p_since, at most p_max_days, into the anonymous daily count tables; answers the days
-  rolled (0 when none is left)."""
-  raise PortStub("function:rollup_agent_telemetry")
 
 
 # src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned

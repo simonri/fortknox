@@ -11,10 +11,9 @@ from uuid import UUID, uuid4
 
 import pytest
 import structlog
-from api.agent import service as agent_service
-from api.common import event_personal_details
 from api.documents import service as documents_service
 from api.events import bus as bus_module
+from api.events import retention
 from api.events import service as events_service
 from api.events.bus import EventBus
 from api.events.handlers import event_log
@@ -547,8 +546,8 @@ class TestDocumentReadHandler:
 # ── event cleanup cron ───────────────────────────────────────────────────────────────────────────────────────────
 #
 # The TS mocked the service client's rpc and delete chains. Here remove_event_personal_details and
-# rollup_agent_telemetry (python_service ports of other modules, stubs for now) are replaced per test, the telemetry
-# deletes run on real event_log rows, and a session proxy records the order of the calls.
+# rollup_agent_telemetry (api.events.retention, tested on their own in test_retention.py) are replaced per test, the
+# telemetry deletes run on real event_log rows, and a session proxy records the order of the calls.
 
 REMOVE = "remove_event_personal_details"
 ROLLUP = "rollup_agent_telemetry"
@@ -592,8 +591,8 @@ class Cleanup:
     async def rollup(session: Any, *, p_since: datetime, p_max_days: int) -> int:
       return cleanup._rpc(ROLLUP, {"p_since": p_since, "p_max_days": p_max_days}, cleanup.rollup_results)
 
-    monkeypatch.setattr(event_personal_details, "remove_event_personal_details", remove)
-    monkeypatch.setattr(agent_service, "rollup_agent_telemetry", rollup)
+    monkeypatch.setattr(retention, "remove_event_personal_details", remove)
+    monkeypatch.setattr(retention, "rollup_agent_telemetry", rollup)
 
   def _rpc(self, name: str, args: dict[str, Any], results: list[int | Exception]) -> int:
     self.timeline.append(name)

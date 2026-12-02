@@ -62,8 +62,6 @@ api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/li
 api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET
 api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii
 api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices
-api.common.event_personal_details.remove_event_personal_details,platform,events.delta.01,function:remove_event_personal_details
-api.agent.service.rollup_agent_telemetry,agent,events.delta.01,function:rollup_agent_telemetry
 api.public_v1.service.claim_v1_idempotency_key,public_api,events.delta.01,src/lib/api/v1/with-api-v1.ts:claimV1IdempotencyKey
 api.public_v1.service.v1_request_hash,public_api,events.delta.01,src/lib/api/v1/with-api-v1.ts:v1RequestHash
 api.public_v1.service.IdempotencyClaim,public_api,events.delta.01,src/lib/api/idempotency.ts:IdempotencyClaim (Protocol stub; with IdempotencyClaimed and IdempotencyAnswered for claimV1IdempotencyKey's two outcomes)

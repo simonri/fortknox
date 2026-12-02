@@ -86,10 +86,13 @@ def v1_request_hash(request: Request, body: Any, dry_run: bool) -> str:
   raise PortStub("src/lib/api/v1/with-api-v1.ts:v1RequestHash")
 
 
-async def run_v1(request: Request, operation: str, handler: V1Handler, **params: Any) -> Response:
+async def run_v1(request: Request, operation: str, handler: V1Handler, /, *, handler_idempotency: bool = False, **params: Any) -> Response:
   """Run `handler(ctx, **params)` behind withApiV1 for `operation`: API-key auth, the registered scope, idempotency,
-  rate limit, test-key handling and the v1 error envelope. Stub (PLAN 4.10), needed by events.api.01 (POST
-  /api/v1/webhook-deliveries/{id}/retry)."""
+  rate limit, test-key handling and the v1 error envelope. `handler_idempotency` is withApiV1's
+  `{ handlerIdempotency: true }` option: the handler replays the Idempotency-Key itself (claim_v1_idempotency_key),
+  because the wrapper's cache is keyed by the URL's :companyId and the route has none; withApiV1 records it in the
+  handler contract that the v1 write-idempotency contract test reads. Stub (PLAN 4.10), needed by events.api.01 (POST
+  /api/v1/webhook-deliveries/{id}/retry, which passes handler_idempotency=True)."""
   raise PortStub("src/lib/api/v1/with-api-v1.ts:withApiV1")
 
 

@@ -27,8 +27,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent import service as agent_service
-from api.common import event_personal_details
+from api.events import retention
 from api.logging import Logger
 
 TIME_BUDGET_S = 250.0
@@ -106,7 +105,7 @@ async def cleanup_event_log(
       break
     try:
       async with session.begin_nested():
-        removed = await event_personal_details.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
+        removed = await retention.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
     except Exception as error:
       personal_details_error = error
       log.exception("removing personal details from events failed")
@@ -125,7 +124,7 @@ async def cleanup_event_log(
       break
     try:
       async with session.begin_nested():
-        rolled = await agent_service.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
+        rolled = await retention.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
     except Exception as error:
       rollup_error = error
       log.exception("agent telemetry rollup failed; telemetry purge skipped")

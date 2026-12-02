@@ -329,7 +329,7 @@ async def _queue_redelivery(ctx: public_v1.V1RouteContext, original: Any) -> Res
 
 @router.post("/v1/webhook-deliveries/{id}/retry", summary="Retry a webhook delivery.", response_model=None)
 async def retry_webhook_delivery(request: Request, id: str) -> Response:  # noqa: A002 (the v1 path parameter)
-  return await public_v1.run_v1(request, RETRY_OPERATION, retry_delivery, id=id, request=request)
+  return await public_v1.run_v1(request, RETRY_OPERATION, retry_delivery, handler_idempotency=True, id=id, request=request)
 
 
 api_v1_alias = APIRouter(tags=["webhooks"])
