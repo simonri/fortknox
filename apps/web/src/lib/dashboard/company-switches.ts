@@ -26,7 +26,7 @@ export interface ShellCompanyFields {
 
 export type ShellCompanyContextValue = CompanyContextValue & ShellCompanyFields;
 
-function shellContext(): ShellCompanyContextValue | null {
+function useShellContext(): ShellCompanyContextValue | null {
   return useCompanyOptional() as ShellCompanyContextValue | null;
 }
 
@@ -36,7 +36,7 @@ function shellContext(): ShellCompanyContextValue | null {
  */
 export function useBookingScreenEnabled(): boolean {
   markPortStub("src/contexts/CompanyContext.tsx:useBookingScreenEnabled");
-  return shellContext()?.bookingScreen === true;
+  return useShellContext()?.bookingScreen === true;
 }
 
 /**
@@ -45,5 +45,5 @@ export function useBookingScreenEnabled(): boolean {
  */
 export function useAssistantChatEnabled(): boolean {
   markPortStub("src/contexts/CompanyContext.tsx:useAssistantChatEnabled");
-  return shellContext()?.assistantChatEnabled !== false;
+  return useShellContext()?.assistantChatEnabled !== false;
 }

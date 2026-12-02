@@ -160,7 +160,6 @@ function looksSwedish(text: string): boolean {
   return SWEDISH_LETTERS.test(trimmed) || SWEDISH_WORDS.test(trimmed);
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: the surfaces' modules are other modules' components, loaded by path.
 type AnyModule = Record<string, any>;
 const MODULES = import.meta.glob<AnyModule>(
   [
@@ -201,23 +200,24 @@ type Surface = [
   (mod: AnyModule, renderLocale: "sv" | "en") => ReactElement,
 ];
 
-function RegisterColumnsFrom(mod: AnyModule) {
-  return function RegisterColumns({
-    entity,
-  }: {
-    entity: "customers" | "suppliers" | "articles";
-  }) {
-    const config = mod.useRegisterImportConfig(entity) as {
-      columnSpecs: { key: string; label: string }[];
-    };
-    return createElement(
-      "ul",
-      null,
-      config.columnSpecs.map((spec) =>
-        createElement("li", { key: spec.key }, spec.label),
-      ),
-    );
+const REGISTER_IMPORT_CONFIG = "./import/register-import-config.ts";
+
+function RegisterColumns({
+  entity,
+}: {
+  entity: "customers" | "suppliers" | "articles";
+}) {
+  const { useRegisterImportConfig } = MODULES[REGISTER_IMPORT_CONFIG];
+  const config = useRegisterImportConfig(entity) as {
+    columnSpecs: { key: string; label: string }[];
   };
+  return createElement(
+    "ul",
+    null,
+    config.columnSpecs.map((spec) =>
+      createElement("li", { key: spec.key }, spec.label),
+    ),
+  );
 }
 
 // Fixtures with English-neutral names, so whatever reads as Swedish is the UI's.
@@ -344,8 +344,8 @@ const SURFACES: Surface[] = [
   ...(["customers", "suppliers", "articles"] as const).map(
     (entity): Surface => [
       `the file columns to map for ${entity}`,
-      "./import/register-import-config.ts",
-      (mod) => createElement(RegisterColumnsFrom(mod), { entity }),
+      REGISTER_IMPORT_CONFIG,
+      () => createElement(RegisterColumns, { entity }),
     ],
   ),
 ];

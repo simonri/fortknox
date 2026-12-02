@@ -148,6 +148,7 @@ describe("component fetches", () => {
         const segments = toSegments(fetched);
         if (!ROUTES.some((route) => routeMatches(route, segments))) {
           missing.push(
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: the text a template literal shows, as a string, is the point.
             `${path.relative(SRC, file)}: ${fetched.replaceAll(WILDCARD, "${...}")}`,
           );
         }
@@ -162,10 +163,12 @@ describe("component fetches", () => {
     expect(ROUTES.length).toBeGreaterThan(100);
     expect(
       fetchedPaths(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: the text a template literal shows, as a string, is the point.
         'fetch(`/api/invoices/${id}/send?x=${a ? `b` : "c"}`, { method: "POST" })',
       ),
     ).toEqual([`/invoices/${WILDCARD}/send?x=${WILDCARD}`]);
     expect(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the text a template literal shows, as a string, is the point.
       fetchedPaths('apiFetch(`/parties/${id}/enrich`, { method: "POST" })'),
     ).toEqual([`/parties/${WILDCARD}/enrich`]);
     expect(

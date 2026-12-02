@@ -24,39 +24,100 @@
  *     above the reports for every "rapport". "kassa" finds it.
  */
 export interface PaletteWordAlias {
-  id: string
+  id: string;
   /** The name people type: a row's former menu name, or the page's own name. */
-  label: string
-  href: string
+  label: string;
+  href: string;
   /** More words for the same page, space-separated. */
-  keywords?: string
+  keywords?: string;
 }
 
 export const PALETTE_WORD_ALIASES: readonly PaletteWordAlias[] = [
   // Former names of rows that are still in the menu.
-  { id: 'transaktioner', label: 'Transaktioner', href: '/transactions', keywords: 'banktransaktioner transactions' },
-  { id: 'assistent', label: 'Assistent', href: '/chat', keywords: 'fråga ai assistant' },
-  { id: 'viktiga-datum', label: 'Viktiga datum', href: '/deadlines', keywords: 'deadlines förfallodagar important dates' },
-  { id: 'wiki', label: 'Wiki', href: '/wiki' },
-  { id: 'alla-dokument', label: 'Alla dokument', href: '/arkiv', keywords: 'all documents' },
-  { id: 'bolaget', label: 'Bolaget', href: '/bolaget' },
+  {
+    id: "transaktioner",
+    label: "Transaktioner",
+    href: "/transactions",
+    keywords: "banktransaktioner transactions",
+  },
+  {
+    id: "assistent",
+    label: "Assistent",
+    href: "/chat",
+    keywords: "fråga ai assistant",
+  },
+  {
+    id: "viktiga-datum",
+    label: "Viktiga datum",
+    href: "/deadlines",
+    keywords: "deadlines förfallodagar important dates",
+  },
+  { id: "wiki", label: "Wiki", href: "/wiki" },
+  {
+    id: "alla-dokument",
+    label: "Alla dokument",
+    href: "/arkiv",
+    keywords: "all documents",
+  },
+  { id: "bolaget", label: "Bolaget", href: "/bolaget" },
   // The import page also exports (the row was "Importera/Exportera") and is where a move from another system starts.
-  { id: 'exportera', label: 'Exportera', href: '/import', keywords: 'sie flytta byta' },
+  {
+    id: "exportera",
+    label: "Exportera",
+    href: "/import",
+    keywords: "sie flytta byta",
+  },
   // Rows the menu no longer has: Årsbokslut is the Bokslut page; the
   // årsredovisning is reached from it and listed under Fler rapporter, where
   // the income declarations (INK2, INK3, NE) are too.
-  { id: 'årsbokslut', label: 'Årsbokslut', href: '/bookkeeping/year-end', keywords: 'årsredovisning' },
-  { id: 'inkomstdeklaration', label: 'Inkomstdeklaration', href: '/reports', keywords: 'ink2 ink3 ne-bilaga årsredovisning' },
+  {
+    id: "årsbokslut",
+    label: "Årsbokslut",
+    href: "/bookkeeping/year-end",
+    keywords: "årsredovisning",
+  },
+  {
+    id: "inkomstdeklaration",
+    label: "Inkomstdeklaration",
+    href: "/reports",
+    keywords: "ink2 ink3 ne-bilaga årsredovisning",
+  },
   // Absence has no page of its own: it is entered per day in the calendar of
   // a salary run (sjukfrånvaro, VAB, föräldraledighet, tjänstledighet), so
   // the words for it lead to Lönekörningar.
-  { id: 'frånvaro', label: 'Frånvaro', href: '/salary', keywords: 'vab sjukfrånvaro sjukdom föräldraledighet tjänstledighet ledighet absence sick leave' },
+  {
+    id: "frånvaro",
+    label: "Frånvaro",
+    href: "/salary",
+    keywords:
+      "vab sjukfrånvaro sjukdom föräldraledighet tjänstledighet ledighet absence sick leave",
+  },
   // Koppla en agent was "API och MCP" under Inställningar.
-  { id: 'api', label: 'API och MCP', href: '/settings/api', keywords: 'nyckel nycklar api-nyckel api-nycklar claude chatgpt' },
+  {
+    id: "api",
+    label: "API och MCP",
+    href: "/settings/api",
+    keywords: "nyckel nycklar api-nyckel api-nycklar claude chatgpt",
+  },
   // Settings pages by the name their section has. No row in the tree: each is
   // an entry under Inställningar, offered while a company is open.
-  { id: 'bank', label: 'Bank', href: '/settings/banking', keywords: 'bankkoppling koppla' },
-  { id: 'kopplingar', label: 'Kopplingar', href: '/settings/connections' },
-  { id: 'abonnemang', label: 'Abonnemang', href: '/settings/billing', keywords: 'plan pris betalning' },
-  { id: 'användare', label: 'Användare', href: '/settings/members', keywords: 'medlemmar bjud in' },
-]
+  {
+    id: "bank",
+    label: "Bank",
+    href: "/settings/banking",
+    keywords: "bankkoppling koppla",
+  },
+  { id: "kopplingar", label: "Kopplingar", href: "/settings/connections" },
+  {
+    id: "abonnemang",
+    label: "Abonnemang",
+    href: "/settings/billing",
+    keywords: "plan pris betalning",
+  },
+  {
+    id: "användare",
+    label: "Användare",
+    href: "/settings/members",
+    keywords: "medlemmar bjud in",
+  },
+];

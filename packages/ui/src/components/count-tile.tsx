@@ -38,6 +38,7 @@ export function Kbd({
   className?: string;
 }) {
   return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a kbd is not focusable; the key hint beside a label is decoration, as in Accounted.
     <kbd
       aria-hidden="true"
       className={cn(

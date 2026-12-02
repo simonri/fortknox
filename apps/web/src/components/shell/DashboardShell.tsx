@@ -108,6 +108,7 @@ export function DashboardShell({
               <Suspense fallback={null}>
                 <SupportDialogHost />
               </Suspense>
+              {/* biome-ignore lint/a11y/useValidAriaRole: the company role LegalAcceptanceGate takes, not an ARIA role. */}
               <LegalAcceptanceGate
                 state={context.acceptance}
                 pathname={pathname}
