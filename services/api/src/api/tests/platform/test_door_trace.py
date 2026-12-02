@@ -33,7 +33,7 @@ def get_trace_id() -> str | None:
 
 
 class TestWithRouteContextTrace:
-  async def test_runs_the_handler_in_the_trace_of_a_valid_traceparent_header_and_names_it_in_x_trace_id(self, make_client: Any) -> None:
+  async def test_runs_the_handler_in_the_trace_of_a_valid_traceparent_header_and_names_it_in_x_trace_id(self, make_client: Any) -> None:  # noqa: F811 (fixture)
     seen: list[str | None] = []
 
     async def handler(request: Request, ctx: RouteContext) -> Response:
@@ -47,7 +47,7 @@ class TestWithRouteContextTrace:
     assert res.headers["x-request-id"].startswith("req_")
     assert get_trace_id() is None
 
-  async def test_mints_a_trace_when_the_header_is_missing_or_invalid(self, make_client: Any) -> None:
+  async def test_mints_a_trace_when_the_header_is_missing_or_invalid(self, make_client: Any) -> None:  # noqa: F811 (fixture)
     seen: list[str | None] = []
 
     async def handler(request: Request, ctx: RouteContext) -> Response:
@@ -62,7 +62,7 @@ class TestWithRouteContextTrace:
     assert missing.headers["x-trace-id"] == seen[0]
     assert invalid.headers["x-trace-id"] == seen[1]
 
-  async def test_names_the_trace_on_a_refusal_before_the_handler(self, collab: Collaborators, make_client: Any) -> None:
+  async def test_names_the_trace_on_a_refusal_before_the_handler(self, collab: Collaborators, make_client: Any) -> None:  # noqa: F811 (fixtures)
     collab.user = None
     calls: list[RouteContext] = []
 

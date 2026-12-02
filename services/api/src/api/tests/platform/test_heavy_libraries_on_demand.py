@@ -22,10 +22,7 @@ REACHED_BY_EVERY_ROUTE = ["api.ai", "api.invoices.payment_qr", "api.invoices.ren
 
 def loaded_after_importing(modules: list[str]) -> list[str]:
   script = (
-    "import importlib, json, sys\n"
-    f"for name in {modules!r}:\n"
-    "  importlib.import_module(name)\n"
-    f"print(json.dumps([h for h in {HEAVY!r} if h in sys.modules]))\n"
+    f"import importlib, json, sys\nfor name in {modules!r}:\n  importlib.import_module(name)\nprint(json.dumps([h for h in {HEAVY!r} if h in sys.modules]))\n"
   )
   out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
   return json.loads(out.stdout.strip().splitlines()[-1])

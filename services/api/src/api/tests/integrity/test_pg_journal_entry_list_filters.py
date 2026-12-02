@@ -340,9 +340,7 @@ async def test_lists_a_payment_booked_in_another_year_under_the_year_of_its_invo
 async def test_cuts_the_page_out_of_the_sorted_set_and_reports_the_whole_set_on_every_page(session: AsyncSession) -> None:
   s = await seed_company(session)
   for n in (1, 2, 3, 4, 5):
-    await _insert_entry(
-      session, s, status="posted", source_type="manual", voucher_number=n, entry_date=date(2026, 6, n), with_lines=True, description=f"A{n}"
-    )
+    await _insert_entry(session, s, status="posted", source_type="manual", voucher_number=n, entry_date=date(2026, 6, n), with_lines=True, description=f"A{n}")
   # A draft is outside the committed list and its total.
   await _insert_entry(session, s, status="draft", source_type="manual", voucher_number=0, description="Draft")
 

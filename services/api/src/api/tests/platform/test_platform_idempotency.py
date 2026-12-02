@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -17,6 +18,7 @@ from api.idempotency import (
 from api.idempotency import service as idempotency_service
 from api.models.platform import IdempotencyKey
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_user, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -162,3 +164,192 @@ class TestCleanupExpiredIdempotencyKeys:
     await session.execute(update(IdempotencyKey).where(IdempotencyKey.key.like("old-%")).values(expires_at=utc_now() - timedelta(hours=1)))
     assert await cleanup_expired_idempotency_keys(session) == 5
     assert await scalar(session, "SELECT count(*) FROM idempotency_keys") == 1
+
+
+# ── At the pin: claims and user-scoped keys (lib/api/idempotency.ts at f55bc8614) ─────────────────────────────────
+#
+# The claim (claim_idempotency_key, a python_service the delta chunk of idempotency.ts ports), the in-progress refusal
+# and the per-(user, scope) company-create keys arrive with platform.delta.02. Every case below is behind_pin until
+# then; its executor brings api.idempotency (and these names, if it spells them otherwise) to the pin. The TS pinned
+# them against a fake of the table and the RPC; these run on the migrated database. Accounted's three fallback cases
+# (the RPC missing, unreachable, or answering nothing) have no counterpart: the claim is Python against Fortknox's own
+# schema, so there is no older database without the function to fall back from.
+
+IDEMPOTENCY_AT_PIN = behind_pin("files", "src/lib/api/idempotency.ts", "claims, the in-progress refusal and user-scoped company-create keys")
+
+
+def idem(name: str) -> Any:
+  from api.idempotency import service as module
+
+  return getattr(module, name)
+
+
+async def _rows(session: AsyncSession, user_id: Any) -> list[IdempotencyKey]:
+  return list((await session.execute(select(IdempotencyKey).where(IdempotencyKey.user_id == user_id))).scalars())
+
+
+@IDEMPOTENCY_AT_PIN
+class TestCheckIdempotencyKeyInProgress:
+  @pytest.mark.asyncio
+  async def test_refuses_a_claim_in_progress_with_the_same_hash_never_replaying_it(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await session.execute(
+      insert(IdempotencyKey).values(
+        user_id=seeded.user_id,
+        company_id=seeded.company_id,
+        key="key-1",
+        request_hash="hash-1",
+        response_status=None,
+        response_body={},
+        state="in_progress",
+        expires_at=utc_now() + timedelta(minutes=1),
+      )
+    )
+    with pytest.raises(idem("IdempotencyKeyInProgressError")):
+      await check_idempotency_key(session, seeded.user_id, seeded.company_id, "key-1", "hash-1")
+
+
+@IDEMPOTENCY_AT_PIN
+class TestClaimIdempotencyKey:
+  @staticmethod
+  def company_key(seeded: Seeded, **over: Any) -> Any:
+    values = {"user_id": seeded.user_id, "company_id": seeded.company_id, "scope": "api_route", "key": "k", "request_hash": "h", **over}
+    return idem("IdempotencyClaimTarget")(**values)
+
+  @classmethod
+  def create_key(cls, seeded: Seeded, **over: Any) -> Any:
+    return cls.company_key(seeded, **{"company_id": None, "scope": "company_create", **over})
+
+  @staticmethod
+  async def holding(session: AsyncSession, target: Any) -> Any:
+    outcome = await idem("claim_idempotency_key")(session, target)
+    assert outcome.claim is not None, "expected to hold the claim"
+    return outcome.claim
+
+  @staticmethod
+  async def replay_of(session: AsyncSession, target: Any) -> Any:
+    outcome = await idem("claim_idempotency_key")(session, target)
+    return outcome.replay
+
+  @pytest.mark.asyncio
+  async def test_claims_a_key_never_seen_with_the_claim_ttl_and_marks_the_row_in_progress(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await self.holding(session, self.company_key(seeded))
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.company_id, row.state, row.response_status) == (seeded.company_id, "in_progress", None)
+    ttl = (row.expires_at - utc_now()).total_seconds()
+    assert 0 < ttl <= idem("IDEMPOTENCY_CLAIM_TTL_SECONDS")
+
+  @pytest.mark.asyncio
+  async def test_refuses_the_same_key_and_request_while_the_claim_is_held_with_a_2_s_retry_hint(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await self.holding(session, self.company_key(seeded))
+    with pytest.raises(idem("IdempotencyKeyInProgressError")) as raised:
+      await idem("claim_idempotency_key")(session, self.company_key(seeded))
+    assert raised.value.code == "IDEMPOTENCY_KEY_IN_PROGRESS"
+    assert raised.value.retry_after_seconds == 2
+
+  @pytest.mark.asyncio
+  async def test_replays_the_completed_response_24_h_from_completion_and_refuses_another_hash_as_key_reuse(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    claim = await self.holding(session, self.company_key(seeded))
+    await claim.complete("success", {"data": {"id": "inv-1"}})
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.state, row.response_status, row.response_body) == ("completed", "success", {"data": {"id": "inv-1"}})
+    assert (row.expires_at - utc_now()).total_seconds() / 3600 > 23.9
+    assert await self.replay_of(session, self.company_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": "inv-1"}})
+    with pytest.raises(IdempotencyKeyReuseError):
+      await idem("claim_idempotency_key")(session, self.company_key(seeded, request_hash="other"))
+
+  @pytest.mark.asyncio
+  async def test_gives_the_key_back_on_release_so_a_retry_claims_it_again(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    claim = await self.holding(session, self.company_key(seeded))
+    await claim.release()
+    assert await _rows(session, seeded.user_id) == []
+    await self.holding(session, self.company_key(seeded))
+
+  @pytest.mark.asyncio
+  async def test_takes_over_a_claim_past_its_ttl_whatever_body_it_carried(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    abandoned = await self.holding(session, self.company_key(seeded))
+    await session.execute(update(IdempotencyKey).where(IdempotencyKey.user_id == seeded.user_id).values(expires_at=utc_now() - timedelta(seconds=1)))
+    fresh = await self.holding(session, self.company_key(seeded, request_hash="another body"))
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.request_hash, row.state) == ("another body", "in_progress")
+
+    # The overtaken request settling late touches nothing of the new claim.
+    await abandoned.complete("success", {"late": True})
+    await abandoned.release()
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.request_hash, row.state) == ("another body", "in_progress")
+    await fresh.complete("success", {"fresh": True})
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.state, row.response_body) == ("completed", {"fresh": True})
+
+  @pytest.mark.asyncio
+  async def test_replays_a_company_create_stored_under_the_created_company_whatever_company_it_names(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    created = await seed_company(session)
+    claim = await self.holding(session, self.create_key(seeded))
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.company_id, row.scope, row.state) == (None, "company_create", "in_progress")
+    await claim.complete("success", {"data": {"id": str(created.company_id)}}, company_id=created.company_id)
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.company_id, row.state) == (created.company_id, "completed")
+    assert await self.replay_of(session, self.create_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": str(created.company_id)}})
+    with pytest.raises(IdempotencyKeyReuseError):
+      await idem("claim_idempotency_key")(session, self.create_key(seeded, request_hash="other"))
+
+  @pytest.mark.asyncio
+  async def test_never_matches_a_company_create_to_a_key_spent_on_a_company_scoped_write_nor_another_user(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    other = await seed_company(session)
+    await (await self.holding(session, self.company_key(seeded))).complete("success", {})
+    await (await self.holding(session, self.create_key(other))).complete("success", {}, company_id=other.company_id)
+    await self.holding(session, self.create_key(seeded))
+
+  @pytest.mark.asyncio
+  async def test_settles_without_raising_when_the_database_refuses(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    seeded = await seed_company(session)
+    claim = await self.holding(session, self.company_key(seeded))
+
+    async def refused(*args: Any, **kwargs: Any) -> Any:
+      raise ConnectionResetError("connection reset")
+
+    monkeypatch.setattr(session, "execute", refused)
+    assert await claim.complete("success", {}) is None
+    assert await claim.release() is None
+
+
+@IDEMPOTENCY_AT_PIN
+class TestCheckUserScopedIdempotencyKey:
+  """A company create has no company until it runs: the key is looked up per (user, scope) and the row is stored
+  under the company the write created."""
+
+  @pytest.mark.asyncio
+  async def test_misses_for_a_key_never_stored(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    assert await idem("check_user_scoped_idempotency_key")(session, seeded.user_id, "company_create", "k", "h") is None
+
+  @pytest.mark.asyncio
+  async def test_replays_the_row_stored_under_the_created_company_whatever_company_it_names(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await store_idempotency_response(session, seeded.user_id, seeded.company_id, "k", "h", "success", {"data": {"id": "company-new"}}, "company_create")
+    hit = await idem("check_user_scoped_idempotency_key")(session, seeded.user_id, "company_create", "k", "h")
+    assert hit == IdempotencyHit(status="success", body={"data": {"id": "company-new"}})
+
+  @pytest.mark.asyncio
+  async def test_raises_idempotency_key_reuse_error_for_the_same_key_with_another_hash(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await store_idempotency_response(session, seeded.user_id, seeded.company_id, "k", "h", "success", {}, "company_create")
+    with pytest.raises(IdempotencyKeyReuseError):
+      await idem("check_user_scoped_idempotency_key")(session, seeded.user_id, "company_create", "k", "other")
+
+  @pytest.mark.asyncio
+  async def test_never_matches_a_key_spent_on_a_company_scoped_write_nor_another_user(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    other = await seed_company(session)
+    await store_idempotency_response(session, seeded.user_id, seeded.company_id, "k", "h", "success", {}, "api_route")
+    await store_idempotency_response(session, other.user_id, other.company_id, "k", "h", "success", {}, "company_create")
+    assert await idem("check_user_scoped_idempotency_key")(session, seeded.user_id, "company_create", "k", "h") is None

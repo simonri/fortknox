@@ -1,6 +1,6 @@
 file,kind,module,cases,lines,status,notes
-src/__tests__/instrumentation.test.ts,test,platform,2,47,todo,
-src/__tests__/proxy.test.ts,test,platform,11,249,delta,"delta b0b481b9d..f55bc8614: +44/-6; services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases run over api.auth.service.proxy_csp_headers, which auth.api.03 implemented and wires on every API response through api.auth.proxy_csp.ProxyCspMiddleware)"
+src/__tests__/instrumentation.test.ts,test,platform,2,47,done,services/api/src/api/tests/platform/test_instrumentation.py; cases 2/2
+src/__tests__/proxy.test.ts,test,platform,11,249,done,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_proxy_csp.py; cases 8/8 (+the signing-PDF and crawler-file paths); the cases needing csp.ts at the pin (robots.txt/sitemap.xml exclusions, signing document routes) are behind_pin on src/lib/security/csp.ts (platform.delta.07)"
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,delta,"delta b0b481b9d..f55bc8614: +15/-15; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
 src/app/(auth)/auth/callback/__tests__/click-email-link.ts,test,auth,0,30,todo,
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,107,delta,delta b0b481b9d..f55bc8614: +17/-9; services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
@@ -203,7 +203,7 @@ src/app/api/bookkeeping/journal-entries/[id]/retag-log/__tests__/route.test.ts,t
 src/app/api/bookkeeping/journal-entries/[id]/reverse/__tests__/route.test.ts,test,bookkeeping,8,190,delta,delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
 src/app/api/bookkeeping/journal-entries/[id]/strike-lines/__tests__/route.test.ts,test,bookkeeping,8,209,delta,"delta b0b481b9d..f55bc8614: +36/-0; services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 7/7, run against the ported correct_entry_lines_inline on real rows (the BAS backfill, ledger stub, faked)"
 src/app/api/bookkeeping/journal-entries/[id]/transactions/__tests__/route.test.ts,test,bookkeeping,4,94,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 4/4
-src/app/api/bookkeeping/journal-entries/__tests__/list-filters.pg.test.ts,pg_test,platform,9,410,delta,"delta b0b481b9d..f55bc8614: +185/-6; services/api/src/api/tests/integrity/test_pg_journal_entry_list_filters.py; cases 5/5, run against api.bookkeeping.journal_list_rpc.list_fiscal_period_entries_with_related (re-exported by api.bookkeeping.service) on real rows"
+src/app/api/bookkeeping/journal-entries/__tests__/list-filters.pg.test.ts,pg_test,platform,9,410,done,services/api/src/api/tests/integrity/test_pg_journal_entry_list_filters.py; cases 9/9 against api.bookkeeping.journal_list_rpc (the RLS read as member is the company-scoped call: no RLS in Fortknox)
 src/app/api/bookkeeping/journal-entries/__tests__/route.bank-link.test.ts,test,bookkeeping,3,112,todo,
 src/app/api/bookkeeping/journal-entries/__tests__/route.engine-input.test.ts,test,bookkeeping,5,409,todo,
 src/app/api/bookkeeping/journal-entries/__tests__/route.no-document-required.test.ts,test,bookkeeping,10,201,todo,
@@ -700,7 +700,7 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.payi
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
-src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,delta,"delta b0b481b9d..f55bc8614: +212/-64; services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
+src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,delta,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; waits on bookkeeping.delta.28 (storage-proxy.ts head: storageTokenFromAuthorization, resolveUpstreamStorageUrl(path, search, token), token_in_url/api_key_as_token) and platform.delta.06 (STORAGE_PROXY_TOKEN_IN_URL/API_KEY_REFUSED entries); the route and its test move to the header token together with them"
 src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,delta,delta b0b481b9d..f55bc8614: +23/-0; cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,delta,delta b0b481b9d..f55bc8614: +108/-7; cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
@@ -1916,17 +1916,17 @@ src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,todo,
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
-src/lib/__tests__/cron-reporting.test.ts,test,platform,18,268,delta,"delta b0b481b9d..f55bc8614: +10/-13; services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
-src/lib/__tests__/format.test.ts,test,platform,14,98,delta,delta b0b481b9d..f55bc8614: +19/-1; services/api/src/api/tests/platform/test_format.py; cases 12/12
+src/lib/__tests__/cron-reporting.test.ts,test,platform,18,268,done,services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18 (the change is the shared createCronRequest test helper)
+src/lib/__tests__/format.test.ts,test,platform,14,98,done,"services/api/src/api/tests/platform/test_format.py; cases 14/14 (formatRowAmount cases behind_pin on src/lib/utils.ts, platform.delta.07)"
 src/lib/__tests__/global-singleton.test.ts,test,platform,9,205,todo,
-src/lib/__tests__/heavy-libraries-on-demand.test.ts,test,platform,2,58,todo,
+src/lib/__tests__/heavy-libraries-on-demand.test.ts,test,platform,2,58,done,services/api/src/api/tests/platform/test_heavy_libraries_on_demand.py; cases 2/2 (openpyxl/segno/WeasyPrint/tax-table fallback in a fresh interpreter; behind_pin on src/lib/salary/tax-tables.ts; the workbook case needs_stub api.reports.service.report_to_workbook; xlsx-export and workbook-reader not ported yet)
 src/lib/__tests__/initialized.test.ts,test,platform,9,152,todo,
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
-src/lib/__tests__/money.test.ts,test,platform,59,523,delta,"delta b0b481b9d..f55bc8614: +339/-1; services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: api.closing.service.round_ore, api.accounts.service.get_bas_reference)"
-src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,delta,delta b0b481b9d..f55bc8614: +23/-0; services/api/src/api/tests/platform/test_resolve_account.py; cases 6/6
+src/lib/__tests__/money.test.ts,test,platform,59,523,done,"services/api/src/api/tests/platform/test_money.py; cases 59/59 (the 32 new parser/multiplyOre/roundToWholeKronor cases behind_pin on src/lib/money.ts, platform.delta.07; the 5 web call-site source checks are non-strict xfail until the web modules land, wave 7 makes them strict)"
+src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
 src/lib/__tests__/status-display.test.ts,test,platform,9,110,todo,
-src/lib/__tests__/utils.test.ts,test,platform,14,101,delta,delta b0b481b9d..f55bc8614: +27/-0; services/api/src/api/tests/platform/test_format.py; cases 10/10
+src/lib/__tests__/utils.test.ts,test,platform,14,101,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts)
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,delta,"delta b0b481b9d..f55bc8614: +18/-28; services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
 src/lib/agent/__tests__/reply-language.test.ts,test,agent,3,34,todo,
@@ -2021,13 +2021,13 @@ src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,agent,4,36,todo,
 src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,todo,
 src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,agent,3,52,todo,
 src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,agent,2,22,todo,
-src/lib/ai/__tests__/anthropic-family-progress.test.ts,test,platform,8,204,todo,
-src/lib/ai/__tests__/anthropic-family.test.ts,test,platform,30,626,delta,delta b0b481b9d..f55bc8614: +205/-9; services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20
-src/lib/ai/__tests__/call-limit.test.ts,test,platform,17,249,todo,
-src/lib/ai/__tests__/config.test.ts,test,platform,23,250,delta,delta b0b481b9d..f55bc8614: +19/-5; services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22
-src/lib/ai/__tests__/meter.test.ts,test,platform,6,81,delta,delta b0b481b9d..f55bc8614: +39/-1; services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3
-src/lib/ai/__tests__/openai-compatible.test.ts,test,platform,15,289,delta,delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15
-src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,delta,delta b0b481b9d..f55bc8614: +6/-6; services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23
+src/lib/ai/__tests__/anthropic-family-progress.test.ts,test,platform,8,204,done,"services/api/src/api/tests/platform/test_ai_openrouter_progress.py; cases 8/8 (effort as OpenRouter verbosity, cache_control on content parts, onProgress as an SSE stream of the same body plus stream: true)"
+src/lib/ai/__tests__/anthropic-family.test.ts,test,platform,30,626,done,"services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 30/30 (request shapes as OpenRouter chat-completions literals; stop reasons from native_finish_reason; a signal aborts the request, never a body field)"
+src/lib/ai/__tests__/call-limit.test.ts,test,platform,17,249,done,ported early by platform.delta.01: services/api/src/api/tests/platform/test_ai_call_limit.py; cases 17/17 (FakeClock for vi.useFakeTimers; the classifyExtractionError assertions split into one needs_stub case on api.documents.service.classify_extraction_error)
+src/lib/ai/__tests__/config.test.ts,test,platform,23,250,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23 (Bedrock cases translated to OpenRouter; reading tiers on anthropic/claude-haiku-5.5; legacy BEDROCK_* vars not read)
+src/lib/ai/__tests__/meter.test.ts,test,platform,6,81,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 6/6 (the AI switch read through the workspace stub is_ai_switched_off)
+src/lib/ai/__tests__/openai-compatible.test.ts,test,platform,15,289,done,services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15 (the change is the lazy SDK import; httpx has nothing to defer)
+src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23 (createAiClient became async for a lazy SDK import; the Python client stays sync)
 src/lib/ai/__tests__/rasterize-pdf.test.ts,test,platform,5,76,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
 src/lib/analytics/__tests__/boundary-error.test.ts,test,platform,8,147,todo,
 src/lib/analytics/__tests__/delete-person.test.ts,test,platform,3,43,todo,
@@ -2037,18 +2037,18 @@ src/lib/analytics/__tests__/ensure-observability.test.ts,test,platform,6,111,tod
 src/lib/analytics/__tests__/exception-redaction.test.ts,test,platform,9,289,todo,
 src/lib/analytics/__tests__/identify.test.ts,test,platform,13,229,todo,
 src/lib/analytics/__tests__/identity-hash.test.ts,test,platform,7,49,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
-src/lib/analytics/__tests__/posthog-observability.test.ts,test,platform,4,80,todo,
-src/lib/analytics/__tests__/properties.test.ts,test,platform,8,78,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/analytics/properties.test.ts; cases 8/8
+src/lib/analytics/__tests__/posthog-observability.test.ts,test,platform,4,80,done,services/api/src/api/tests/platform/test_posthog_observability.py; cases 4/4
+src/lib/analytics/__tests__/properties.test.ts,test,platform,8,78,done,delta b0b481b9d..f55bc8614; apps/web/src/lib/analytics/properties.test.ts; cases 8/8
 src/lib/analytics/__tests__/purge-legacy-storage.test.ts,test,platform,8,99,done,apps/web/src/lib/analytics/purge-legacy-storage.test.ts; cases 8/8
 src/lib/analytics/__tests__/replay-masking.test.ts,test,platform,14,120,done,apps/web/src/lib/analytics/replay-masking.test.ts; cases 14/14
-src/lib/api/__tests__/content-disposition.test.ts,test,platform,14,114,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14
-src/lib/api/__tests__/door-trace.test.ts,test,platform,5,118,todo,
+src/lib/api/__tests__/content-disposition.test.ts,test,platform,14,114,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14 (comment-only change)
+src/lib/api/__tests__/door-trace.test.ts,test,platform,5,118,done,"services/api/src/api/tests/platform/test_door_trace.py; cases 4/5, all behind_pin on src/lib/api/with-route-context.ts (platform.delta.03, with trace-context.ts); the cron traceparent/secret case has no counterpart (an actor run has no request, PLAN 4.5)"
 src/lib/api/__tests__/file-response.test.ts,test,platform,7,93,todo,
-src/lib/api/__tests__/idempotency.test.ts,test,platform,27,377,delta,delta b0b481b9d..f55bc8614: +231/-0; services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
+src/lib/api/__tests__/idempotency.test.ts,test,platform,27,377,done,"services/api/src/api/tests/platform/test_platform_idempotency.py; cases 24/27 (the 13 claim/in-progress/user-scoped cases behind_pin on src/lib/api/idempotency.ts, platform.delta.02; the 3 RPC-fallback cases have no counterpart: the claim is Python against Fortknox's own schema)"
 src/lib/api/__tests__/run-budget.test.ts,test,platform,4,37,todo,
-src/lib/api/__tests__/schemas-accrual-period.test.ts,test,platform,9,141,todo,
-src/lib/api/__tests__/schemas-accrued-cost.test.ts,test,platform,13,141,todo,
-src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,platform,11,128,delta,delta b0b481b9d..f55bc8614: +8/-6; services/api/src/api/tests/platform/test_api_schemas_gron_teknik.py; cases 11/11 (8 needs_stub)
+src/lib/api/__tests__/schemas-accrual-period.test.ts,test,platform,9,141,done,services/api/src/api/tests/platform/test_api_schemas_accrual_period.py; cases 9/9 (behind_pin on src/lib/api/schemas.ts where the pin's rules are needed; vat owner fakes for treatmentDeductsInputVat)
+src/lib/api/__tests__/schemas-accrued-cost.test.ts,test,platform,13,141,done,services/api/src/api/tests/platform/test_api_schemas_accrued_cost.py; cases 13/13 (behind_pin on src/lib/api/schemas.ts where the pin's rules are needed)
+src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,platform,11,128,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_api_schemas_gron_teknik.py; cases 11/11 (8 needs_stub; the payout-file case behind_pin on src/lib/api/schemas.ts)
 src/lib/api/__tests__/schemas.test.ts,test,platform,422,4088,delta,"delta b0b481b9d..f55bc8614: +530/-19; services/api/src/api/tests/platform/test_api_schemas_invoices.py, services/api/src/api/tests/platform/test_api_schemas_parties.py, services/api/src/api/tests/platform/test_api_schemas_purchasing.py, services/api/src/api/tests/platform/test_api_schemas_journal.py, services/api/src/api/tests/platform/test_api_schemas_settings.py, services/api/src/api/tests/platform/test_api_schemas_ledger.py, services/api/src/api/tests/platform/test_api_schemas_salary.py; cases 372/372 (93 needs_stub: their validators call vat, invoicing, parties, banking, salary and bookkeeping stubs)"
 src/lib/api/__tests__/sparse-patch.test.ts,test,platform,28,274,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
 src/lib/api/__tests__/token-rate-limit.test.ts,test,platform,4,41,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
@@ -5689,7 +5689,7 @@ src/app/api/agent/__tests__/profile.test.ts,test,agent,9,149,dropped,deleted ups
 src/app/api/arkiv/brain/__tests__/route.test.ts,test,arkiv,3,46,dropped,deleted upstream at f55bc8614
 src/app/api/arkiv/facts/derive/__tests__/route.test.ts,test,arkiv,4,57,dropped,deleted upstream at f55bc8614
 src/app/api/arkiv/usage/__tests__/route.test.ts,test,arkiv,2,39,dropped,deleted upstream at f55bc8614
-src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
+src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,dropped,"deleted upstream at f55bc8614 (successor: /api/v1/companies/[companyId]/audit-trail, public_api); test_audit_trail.py removed"
 src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,bookkeeping,5,216,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_fix_cash_mismatch_routes.py; cases 5/5
 src/app/api/bookkeeping/no-doc-required/__tests__/route.test.ts,test,bookkeeping,2,74,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 2/2
 src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)

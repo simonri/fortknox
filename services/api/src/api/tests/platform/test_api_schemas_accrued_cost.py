@@ -8,12 +8,12 @@ import re
 from typing import Any
 
 import pytest
-
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.zod import safe_parse
 from api.tests.port_manifest import behind_pin
 
 SCHEMAS_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "upplupen kostnad (29xx) and the past-months 17xx rule on supplier lines")
+
 
 @pytest.fixture(autouse=True)
 def _vat_owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -25,7 +25,6 @@ def _vat_owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
 
   fake_if_stubbed(monkeypatch, purchasing_schemas, "treatment_deducts_input_vat", treatment_deducts_input_vat)
   fake_if_stubbed(monkeypatch, purchasing_schemas, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
-
 
 
 def invoice(item: dict[str, Any], **overrides: Any) -> dict[str, Any]:

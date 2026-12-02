@@ -7,7 +7,6 @@ The cases that need lib/api/schemas.ts at the pin are behind_pin until platform.
 from typing import Any
 
 import pytest
-
 from api.common.api_schemas.invoices import CreateInvoiceItemSchema
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceItemSchema, CreateSupplierInvoiceSchema
 from api.common.zod import safe_parse
@@ -15,6 +14,7 @@ from api.tests.port_manifest import behind_pin
 
 SCHEMAS_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "the periodisering period and account rules on invoice lines")
 SUPPLIER_ID = "11111111-1111-4111-8111-111111111111"
+
 
 @pytest.fixture(autouse=True)
 def _vat_owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -26,7 +26,6 @@ def _vat_owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
 
   fake_if_stubbed(monkeypatch, purchasing_schemas, "treatment_deducts_input_vat", treatment_deducts_input_vat)
   fake_if_stubbed(monkeypatch, purchasing_schemas, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
-
 
 
 def supplier_invoice(start: str, end: str, invoice_date: str = "2026-10-15") -> dict[str, Any]:
