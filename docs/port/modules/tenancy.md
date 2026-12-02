@@ -48,9 +48,10 @@ Companies, legal-form capability profiles, members, invitations, teams, active c
 
 - drop_rls_helper: 6
 - follows_function: 87
-- python_or_sql_review: 11
-- python_service: 34
-- sql_integrity: 31
+- python_or_sql_review: 2
+- python_service: 35
+- sql_integrity: 37
+- sql_keep: 2
 - sqlalchemy_model: 32
 - tenancy_scope_test: 88
 

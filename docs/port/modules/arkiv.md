@@ -25,9 +25,9 @@ Arkiv: company knowledge archive of agreements, facts, findings, brain, derive a
 ## DB objects by disposition
 
 - follows_function: 7
-- python_or_sql_review: 1
 - python_service: 1
 - sql_integrity: 1
+- sql_keep: 1
 - sqlalchemy_model: 6
 - tenancy_scope_test: 11
 

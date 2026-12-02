@@ -33,8 +33,8 @@ MCP server with all gnubok_* tools (accounted_* aliases), prompts, resources, wi
 ## DB objects by disposition
 
 - follows_function: 1
-- python_or_sql_review: 2
 - python_service: 3
+- sql_keep: 2
 - sqlalchemy_model: 4
 - tenancy_scope_test: 3
 

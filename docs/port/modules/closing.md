@@ -42,8 +42,7 @@ Bokslut and year-end closing (result appropriation, periodiseringsfond, bolagssk
 ## DB objects by disposition
 
 - follows_function: 29
-- python_or_sql_review: 1
-- python_service: 6
+- python_service: 7
 - sql_integrity: 7
 - sqlalchemy_model: 8
 - tenancy_scope_test: 28

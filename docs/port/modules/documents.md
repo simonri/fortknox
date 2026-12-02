@@ -38,9 +38,10 @@ WORM document archive (SHA-256, 7-year retention, no deletion when linked), uplo
 
 - drop: 1
 - follows_function: 30
-- python_or_sql_review: 4
-- python_service: 18
+- python_or_sql_review: 1
+- python_service: 20
 - sql_integrity: 14
+- sql_keep: 1
 - sqlalchemy_model: 15
 - tenancy_scope_test: 31
 

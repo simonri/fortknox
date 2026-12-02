@@ -29,8 +29,7 @@ Email extension (outbound templates), mail extension (connected mailboxes, mail 
 ## DB objects by disposition
 
 - follows_function: 6
-- python_or_sql_review: 1
-- python_service: 5
+- python_service: 6
 - sql_integrity: 1
 - sqlalchemy_model: 11
 - tenancy_scope_test: 9

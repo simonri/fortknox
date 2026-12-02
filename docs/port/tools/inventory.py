@@ -258,6 +258,8 @@ def write_csv(name: str, rows: list[dict], key: str, fields: list[str], old: dic
   present = {r[key] for r in rows}
   for r in rows:
     for col in RETAINED.get(table, ()):
+      if col == "disposition" and old.get(r[key], {}).get(col) == "python_or_sql_review":
+        continue
       if r[key] in old and old[r[key]].get(col):
         r[col] = old[r[key]][col]
   # A row whose key is gone upstream (file deleted, object dropped) stays while a status overlay row holds it.
@@ -522,11 +524,14 @@ def main() -> int:
   for p in pols:
     db_rows.append({"key": f"policy:{p['table']}.{p['policy']}", "type": "policy", "name": f"{p['table']}.{p['policy']}",
                     "module": assign_name(mods, p["table"], "platform"), "disposition": "tenancy_scope_test", "detail": p["cmd"]})
-  # An object keeps the module and disposition it had (RETAINED): applied now, the repin reads them.
+  # An object keeps the module and disposition it had (RETAINED): applied now, the repin reads them. A disposition
+  # still under review yields to the one a status note has since decided.
   for r in db_rows:
     old = prev["db_objects"].get(r["key"])
     if old:
-      r["module"], r["disposition"] = old["module"], old["disposition"]
+      r["module"] = old["module"]
+      if old["disposition"] != "python_or_sql_review" or r["disposition"] == "python_or_sql_review":
+        r["disposition"] = old["disposition"]
 
   # i18n namespaces
   msgs = []

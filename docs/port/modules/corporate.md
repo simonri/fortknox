@@ -33,9 +33,9 @@ Bolaget: the aktiebok, share and capital events, owners and board, verkliga huvu
 ## DB objects by disposition
 
 - follows_function: 40
-- python_or_sql_review: 8
 - python_service: 3
-- sql_integrity: 11
+- sql_integrity: 17
+- sql_keep: 2
 - sqlalchemy_model: 11
 - tenancy_scope_test: 21
 

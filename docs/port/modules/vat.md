@@ -24,9 +24,8 @@ VAT treatments and rutor, SKV 4700 declaration, periodisk sammanstallning, VAT s
 ## DB objects by disposition
 
 - follows_function: 2
-- python_or_sql_review: 2
-- python_service: 3
-- sql_integrity: 1
+- python_service: 4
+- sql_integrity: 2
 - sqlalchemy_model: 3
 - tenancy_scope_test: 4
 

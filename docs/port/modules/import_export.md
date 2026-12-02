@@ -52,9 +52,8 @@ SIE import (chunked jobs, worker cron, invariants cron, merge, opening balances)
 ## DB objects by disposition
 
 - follows_function: 32
-- python_or_sql_review: 11
-- python_service: 63
-- sql_integrity: 27
+- python_service: 72
+- sql_integrity: 29
 - sqlalchemy_model: 15
 - tenancy_scope_test: 27
 

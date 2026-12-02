@@ -53,9 +53,8 @@ Supplier invoices (registration, arrival numbers, input VAT, payment tracking, o
 - drop: 1
 - follows_function: 41
 - python_job: 1
-- python_or_sql_review: 9
-- python_service: 15
-- sql_integrity: 6
+- python_service: 21
+- sql_integrity: 9
 - sqlalchemy_model: 14
 - tenancy_scope_test: 35
 
