@@ -1,18 +1,14 @@
 """Integration routes: per-company key/value data and settings, and the dispatcher for integration-declared API routes.
 
-Ports of src/app/api/extensions/[sector]/[slug]/data/route.ts (GET/POST/DELETE /extensions/{sector}/{slug}/data),
-src/app/api/extensions/[sector]/[slug]/settings/route.ts (GET/PATCH /extensions/{sector}/{slug}/settings) and
-src/app/api/extensions/ext/[...path]/route.ts (/extensions/ext/{extension_id}/{route path}, every method). Plus
+Ports of src/app/api/extensions/[sector]/[slug]/data/route.ts (GET/POST/DELETE /extensions/{sector}/{slug}/data)
+and src/app/api/extensions/ext/[...path]/route.ts (/extensions/ext/{extension_id}/{route path}, every method). Plus
 GET /extensions/catalog, the registry the three /extensions pages read at render (integrations_core.web.01).
 
-The data and settings routes key their rows by `<sector>/<slug>`, unlike the context factory, which keys them by the
-bare extension id. Their upserts name `(user_id, extension_id, key)` as the conflict target, which no longer matches
-a unique constraint (the multi-tenant refactor moved it to `(company_id, extension_id, key)`): Postgres refuses the
-statement (42P10) and the route answers 500 with the mapped message, as Accounted did. Kept (PLAN 1, decision 1);
-see FOLLOWUPS.
+The data route keys its rows by `<sector>/<slug>`, unlike the context factory, which keys them by the bare extension
+id.
 
 Importing this module loads the configured integrations into the registry, as the dispatcher's route.ts called
-ensureInitialized() at module load.
+ensureInitialized() at module load (Accounted's registry now loads lazily on get; that is the registry's delta).
 """
 
 import time
@@ -20,30 +16,36 @@ from typing import Annotated, Any
 from urllib.parse import parse_qsl, urlencode
 from uuid import UUID, uuid4
 
+import structlog
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import Response
 
+from api.auth import service as auth_service
 from api.auth.require_auth import require_auth
 from api.auth.schemas import UserInfo
+from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.common.db import DBContext, set_session_context
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response_from_code
 from api.common.http import private_no_store
 from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
+from api.companies.active_company import CompanyContextError, get_active_company_id
 from api.companies.branding import get_request_app_name
 from api.companies.capabilities import require_capability
-from api.companies.context import require_company_id
 from api.companies.http import RouteUser
 from api.companies.http import require_auth as require_route_user
 from api.companies.scoping import clear_scope, scope_session
+from api.companies.tab_guard import ACTIVE_COMPANY_HEADER
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.integrations import sectors
 from api.integrations.catalog import workspace_keys
+from api.integrations.completion_log import read_completion_log, should_write_completion_log
 from api.integrations.context_factory import create_extension_context
 from api.integrations.loader import load_extensions
 from api.integrations.registry import extension_registry
@@ -86,16 +88,6 @@ def _row(mapping: Any) -> dict[str, Any]:
   return out
 
 
-def _js_spread(value: Any) -> dict[str, Any]:
-  """The own enumerable properties `{...value}` copies: an object's entries, an array's or a string's indices; nothing
-  for null, numbers and booleans."""
-  if isinstance(value, dict):
-    return dict(value)
-  if isinstance(value, list | str):
-    return {str(i): item for i, item in enumerate(value)}
-  return {}
-
-
 def _text_column(value: Any) -> str:
   """A JSON body value bound to a text column the way PostgREST coerced it: a string as is, anything else as JSON."""
   return value if isinstance(value, str) else js_stringify(value)
@@ -103,11 +95,11 @@ def _text_column(value: Any) -> str:
 
 _COLUMNS = "id, user_id, extension_id, key, value, created_at, updated_at, company_id"
 
-# The PostgREST upsert of the TS: conflict target (user_id, extension_id, key), every sent column updated.
+# The PostgREST upsert of the TS: conflict target (company_id, extension_id, key), every sent column updated.
 _UPSERT = f"""
   INSERT INTO extension_data (user_id, company_id, extension_id, key{{value_column}})
   VALUES (CAST(:u AS uuid), CAST(:c AS uuid), :e, :k{{value_bind}})
-  ON CONFLICT (user_id, extension_id, key)
+  ON CONFLICT (company_id, extension_id, key)
   DO UPDATE SET user_id = EXCLUDED.user_id, company_id = EXCLUDED.company_id, extension_id = EXCLUDED.extension_id,
     key = EXCLUDED.key{{value_update}}
   RETURNING {_COLUMNS}
@@ -127,21 +119,6 @@ async def _upsert(ctx: RouteContext, extension_id: str, key: Any, value: Any) ->
   async with ctx.session.begin_nested():
     row = (await ctx.session.execute(text(statement), params)).mappings().one()
   return _row(row)
-
-
-async def _settings_value(ctx: RouteContext, extension_id: str) -> Any:
-  """The stored `settings` value, or UNDEFINED when there is no row (`.single()` returned null data)."""
-  try:
-    async with ctx.session.begin_nested():
-      rows = (
-        await ctx.session.execute(
-          text("SELECT value FROM extension_data WHERE company_id = :c AND extension_id = :e AND key = 'settings'"),
-          {"c": ctx.company_id, "e": extension_id},
-        )
-      ).all()
-  except SQLAlchemyError:
-    return UNDEFINED
-  return rows[0][0] if len(rows) == 1 else UNDEFINED
 
 
 # ── /extensions/ext/{extension_id}/{route path} ──────────────────────────────────────────────────────────────────
@@ -172,16 +149,27 @@ def _json_bytes(body: Any) -> bytes:
   return js_stringify(body).encode()
 
 
-def decorate_response(response: Response, request_id: str) -> Response:
+def decorate_response(response: Response, request_id: str, *, declare_charset: bool = True) -> Response:
   """Make the inbound request findable in the logs by id:
 
   1. set the `X-Request-Id` header if missing
   2. for a JSON error envelope (`{"error": {"code", ...}}`) that came back without a requestId, inject one into the
      body so the toast can show `Felreferens: req_...`
 
-  Non-JSON responses (HTML for OAuth callbacks, file downloads) only get the header."""
+  JSON responses also get `charset=utf-8` declared on their content-type, unless the caller passes
+  `declare_charset=False`.
+
+  Non-JSON responses (HTML for OAuth callbacks, file downloads) only get the header: body rewriting is reserved for
+  the canonical envelope shape."""
   if "x-request-id" not in response.headers:
     response.headers["X-Request-Id"] = request_id
+
+  # Declare the encoding on JSON. The bytes are already UTF-8 (JSON is UTF-8 by definition, RFC 8259), but a client
+  # that falls back to Latin-1 when no charset is declared renders "är" as "Ã¤r". JSON only: other content types
+  # (event streams, PDFs, payment files, exports) go out as the handler set them.
+  declared_type = response.headers.get("content-type")
+  if declare_charset and declared_type and declared_type.lower().startswith("application/json") and "charset=" not in declared_type.lower():
+    response.headers["content-type"] = f"{declared_type}; charset=utf-8"
 
   if not 200 <= response.status_code <= 299:
     content_type = response.headers.get("content-type") or ""
@@ -198,6 +186,12 @@ def decorate_response(response: Response, request_id: str) -> Response:
         augmented.raw_headers = [(k, v) for k, v in response.raw_headers if k.lower() != b"content-length"] + [(b"content-length", str(len(content)).encode())]
         return augmented
 
+  return response
+
+
+def with_active_company_header(response: Response, company_id: UUID) -> Response:
+  """withActiveCompanyHeader (lib/api/with-route-context.ts): name the company the server acted on."""
+  response.headers[ACTIVE_COMPANY_HEADER] = str(company_id)
   return response
 
 
@@ -256,7 +250,15 @@ async def dispatch_extension_route(
 
   Looks the integration up in the registry, applies its feature flag, matches method and path pattern (path params
   become `_<name>` query params), then authenticates (unless the route skips auth), resolves the company (unless it
-  skips the company context), applies the paywall, and calls the handler with an ExtensionContext."""
+  skips the company context), applies the declared role gates and the paywall, and calls the handler with an
+  ExtensionContext as the signed-in user.
+
+  Accounted's dispatcher also runs the request in its trace scope (X-Trace-Id), refuses a write from a tab that shows
+  another company (ACTIVE_COMPANY_CHANGED), refuses the invoicing-only role, records the permission shadow and refuses
+  a package start while the package is off. Those are the owners' (platform trace-context, tenancy tab-guard,
+  permissions shadow and package doors, auth invoicer-role) and with_route_context has none of them yet either; they
+  are stubs (api.common.observability.trace_context, api.companies.tab_guard, api.companies.permission_shadow,
+  api.companies.package_gate, api.auth.invoicer_role) that the owners wire into both session doors (FOLLOWUPS)."""
   request_id = generate_request_id()
   start = time.perf_counter()
   segments = [s for s in path.split("/") if s]
@@ -297,18 +299,20 @@ async def dispatch_extension_route(
 
   if matched_route is None:
     return decorate_response(JSONResponse({"error": "Route not found"}, status_code=404), request_id)
-
-  # The two flags are mutually exclusive: skip_auth already implies no company, and a maintainer who meant "auth
-  # required, no company" but also wrote skip_auth would silently drop the auth requirement. Fail loudly.
-  if matched_route.skip_auth and matched_route.skip_company_context:
-    log.error("route misconfigured: skipAuth + skipCompanyContext are mutually exclusive", None)
-    return decorate_response(JSONResponse({"error": "Route misconfigured"}, status_code=500), request_id)
+  route = matched_route
 
   # skip_auth routes (OAuth callbacks, inbound webhooks): no user auth, no capability gate; dispatch immediately.
-  if matched_route.skip_auth:
-    response = await matched_route.handler(_with_path_params(request, extracted_params), None)
-    log.info("extension call completed", {"durationMs": _ms(start), "status": response.status_code})
-    return decorate_response(response, request_id)
+  if route.skip_auth:
+    handler_request = _with_path_params(request, extracted_params)
+    response = await route.handler(handler_request, None)
+    # The handler may name the call (the MCP endpoint: method, tool, key) or mark it as protocol chatter that needs
+    # no line (api.integrations.completion_log).
+    note = read_completion_log(handler_request)
+    if should_write_completion_log(note, response.status_code):
+      log.info("extension call completed", {"durationMs": _ms(start), "status": response.status_code, **(note.fields if note else {})})
+    # A skip_auth handler answers an outside caller (an OAuth provider, a webhook sender, an MCP client) that may
+    # match on the content-type: it goes out exactly as the handler set it.
+    return decorate_response(response, request_id, declare_charset=False)
 
   # requireAuth: the user, and on hosted the MFA (AAL2) step-up. This dispatcher is the single chokepoint for the
   # whole enabled-integration surface, so the step-up here covers all of it.
@@ -320,36 +324,71 @@ async def dispatch_extension_route(
   handler_request = _with_path_params(request, extracted_params)
 
   # Authenticated routes that run before a company exists (TIC /lookup during onboarding) dispatch without a context.
-  if matched_route.skip_company_context:
-    response = await matched_route.handler(handler_request, None)
+  if route.skip_company_context:
+    response = await route.handler(handler_request, None)
     log.info("extension call completed", {"durationMs": _ms(start), "status": response.status_code, "userId": str(user.id)})
     return decorate_response(response, request_id)
 
-  company_id = await require_company_id(route_session, user.id)
+  # The active company, answered as a core route answers it (resolveSessionCompany, as with_route_context resolves
+  # it): no company to resolve is COMPANY_CONTEXT_MISSING (400); a resolution that failed is TRANSIENT_ERROR (503,
+  # retryable), and no other company is tried in its place. Any other failure is not an answer about the company and
+  # propagates.
+  error_log = structlog.get_logger("extension-dispatcher").bind(requestId=request_id, extensionId=extension_id, userId=str(user.id))
+  try:
+    company_id = await get_active_company_id(route_session, user.id)
+  except CompanyContextError as e:
+    if e.code != "resolution_failed":
+      raise
+    log.child({"userId": str(user.id)}).error("failed to resolve active company", e)
+    transient = error_response_from_code("TRANSIENT_ERROR", error_log, request_id=request_id, reason="active company resolution failed")
+    return decorate_response(transient, request_id)
+  if not company_id:
+    return decorate_response(error_response_from_code("COMPANY_CONTEXT_MISSING", error_log, request_id=request_id), request_id)
+  gate_log = error_log.bind(companyId=str(company_id))
 
-  # Paywall: an integration whose workspace is a paid service (EXTENSION_REQUIRED_CAPABILITY, e.g. the AI-only
-  # invoice-inbox) is gated on EVERY company-context route here. The skip_auth inbound webhook returned above is
-  # exempt by construction (freeze-and-retain).
+  # Every answer from here on names the company the server acted on (ACTIVE_COMPANY_HEADER), the refusals of the
+  # gates below included.
+  def answer(response: Response) -> Response:
+    return with_active_company_header(decorate_response(response, request_id), company_id)
+
+  # Role gates the route declares, checked as with_route_context checks them, so a handler never repeats them:
+  # require_admin asks the database's own owner/admin predicate, require_write refuses viewers. A write method refuses
+  # viewers by default: only a route that declares viewer_may lets one through.
+  if route.require_admin:
+    if not await auth_service.is_company_admin(route_session, company_id):
+      return answer(auth_service.company_admin_required_response(gate_log, request_id))
+  elif route.require_write or (route.method != "GET" and not route.viewer_may):
+    write_check = await auth_service.require_write_permission(route_session, user.id, company_id=company_id)
+    if not write_check.ok:
+      log.warn("extension call blocked: write permission denied", {"userId": str(user.id)})
+      return answer(write_check.response or error_response_from_code("FORBIDDEN", gate_log, request_id=request_id))
+
+  # Paywall: an integration whose workspace is a paid service (EXTENSION_REQUIRED_CAPABILITY) is gated on EVERY
+  # company-context route here, not just its paid steps. The skip_auth inbound webhook returned above is exempt by
+  # construction (freeze-and-retain).
   required_capability = sectors.required_capability_for_extension_id(extension_id)
   if required_capability:
     blocked = await require_capability(route_session, company_id, required_capability)
     if blocked is not None:
       log.info("extension call blocked: capability required", {"capability": required_capability})
-      return decorate_response(blocked, request_id)
+      return answer(blocked)
 
-  # The transaction context the audit triggers read, and the company scope of the request's ORM statements.
+  # Build context and dispatch. The second session door besides with_route_context: commits an integration makes
+  # (inbox booking, supplier invoices) record the signed-in user as their actor, as there, and so do the audit rows of
+  # its writes (the transaction context the audit triggers read). The request's ORM statements see only this
+  # company's rows.
   await set_session_context(route_session, DBContext(user_id=user.id, company_id=company_id, actor_type="user"))
   scope_session(route_session, company_id)
   try:
     ctx = create_extension_context(route_session, str(user.id), str(company_id), extension_id, request_id)
-    response = await matched_route.handler(handler_request, ctx)
+    response = await run_with_actor(CommitActor(type="user"), lambda: route.handler(handler_request, ctx))
   finally:
     clear_scope(route_session)
   log.info(
     "extension call completed",
     {"durationMs": _ms(start), "status": response.status_code, "userId": str(user.id), "companyId": str(company_id)},
   )
-  return decorate_response(response, request_id)
+  return answer(response)
 
 
 # ── /extensions/{sector}/{slug}/data ─────────────────────────────────────────────────────────────────────────────
@@ -422,34 +461,6 @@ async def delete_extension_data(request: Request, ctx: RouteContext, sector: str
     return JSONResponse(_error_body(e), status_code=500)
 
   return JSONResponse({"success": True})
-
-
-# ── /extensions/{sector}/{slug}/settings ─────────────────────────────────────────────────────────────────────────
-
-
-@router.get("/extensions/{sector}/{slug}/settings")
-@with_route_context("extension.settings.get")
-async def get_extension_settings(ctx: RouteContext, sector: str, slug: str) -> Response:
-  value = await _settings_value(ctx, f"{sector}/{slug}")
-  return JSONResponse({"data": {} if value is UNDEFINED or value is None else value})
-
-
-@router.patch("/extensions/{sector}/{slug}/settings")
-@with_route_context("extension.settings.update", require_write=True)
-async def update_extension_settings(request: Request, ctx: RouteContext, sector: str, slug: str) -> Response:
-  body = json_parse(await request.body())  # request.json(): NaN and Infinity are not JSON
-  extension_id = f"{sector}/{slug}"
-
-  # Get existing settings and merge
-  existing = await _settings_value(ctx, extension_id)
-  merged_settings = {**_js_spread({} if existing is UNDEFINED or existing is None else existing), **_js_spread(body)}
-
-  try:
-    data = await _upsert(ctx, extension_id, "settings", merged_settings)
-  except SQLAlchemyError as e:
-    return JSONResponse(_error_body(e), status_code=500)
-
-  return JSONResponse({"data": data["value"]})
 
 
 # ── /extensions/catalog ──────────────────────────────────────────────────────────────────────────────────────────

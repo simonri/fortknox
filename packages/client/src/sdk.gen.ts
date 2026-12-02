@@ -531,9 +531,6 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
-  GetExtensionSettingsData,
-  GetExtensionSettingsErrors,
-  GetExtensionSettingsResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInviteInfoData,
@@ -1245,9 +1242,6 @@ import type {
   UpdateEmployeeData,
   UpdateEmployeeErrors,
   UpdateEmployeeResponses,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsErrors,
-  UpdateExtensionSettingsResponses,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
@@ -3240,46 +3234,6 @@ export const setExtensionData = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/extensions/{sector}/{slug}/data",
-    ...options,
-  });
-
-/**
- * Get Extension Settings
- */
-export const getExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<GetExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  GetExtensionSettingsResponses,
-  GetExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetExtensionSettingsResponses,
-    GetExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
-    ...options,
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  UpdateExtensionSettingsResponses,
-  UpdateExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).patch<
-    UpdateExtensionSettingsResponses,
-    UpdateExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
     ...options,
   });
 

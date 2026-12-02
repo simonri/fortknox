@@ -209,7 +209,6 @@ import {
   getDossier,
   getEmployee,
   getExtensionData,
-  getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
   getInvoice,
@@ -496,7 +495,6 @@ import {
   updateDimensionRule,
   updateDimensionValue,
   updateEmployee,
-  updateExtensionSettings,
   updateFiscalPeriod,
   updateInvoice,
   updateJournalEntry,
@@ -849,8 +847,6 @@ import type {
   GetEmployeeError,
   GetExtensionDataData,
   GetExtensionDataError,
-  GetExtensionSettingsData,
-  GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
   GetInvoiceData,
@@ -1280,8 +1276,6 @@ import type {
   UpdateDimensionValueError,
   UpdateEmployeeData,
   UpdateEmployeeError,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
   UpdateInvoiceData,
@@ -4556,61 +4550,6 @@ export const setExtensionDataMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await setExtensionData({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const getExtensionSettingsQueryKey = (
-  options: Options<GetExtensionSettingsData>,
-) => createQueryKey("getExtensionSettings", options);
-
-/**
- * Get Extension Settings
- */
-export const getExtensionSettingsOptions = (
-  options: Options<GetExtensionSettingsData>,
-) =>
-  queryOptions<
-    unknown,
-    GetExtensionSettingsError,
-    unknown,
-    ReturnType<typeof getExtensionSettingsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getExtensionSettings({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getExtensionSettingsQueryKey(options),
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettingsMutation = (
-  options?: Partial<Options<UpdateExtensionSettingsData>>,
-): UseMutationOptions<
-  unknown,
-  UpdateExtensionSettingsError,
-  Options<UpdateExtensionSettingsData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    UpdateExtensionSettingsError,
-    Options<UpdateExtensionSettingsData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await updateExtensionSettings({
         ...options,
         ...fnOptions,
         throwOnError: true,

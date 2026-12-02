@@ -100,11 +100,20 @@ type ApiRouteHandler = Callable[[Request, "ExtensionContext | None"], Awaitable[
 class ApiRouteDefinition:
   """An API route exposed by an extension.
 
-  Auth/context modes (mutually exclusive: combining is answered 500 at dispatch time):
-    - default: requires auth AND a resolved company; ctx is passed to the handler
+  Auth/context modes:
+    - default: requires auth AND a resolved company; ctx is passed to the handler. Role gates are declared, not
+      coded: the dispatcher answers 403 before the handler runs, with the same checks with_route_context makes. A
+      write method (POST, PUT, PATCH, DELETE) refuses viewers by default, as if it declared `require_write`, unless
+      the route sets `viewer_may`.
     - `skip_auth`: no auth, no ctx (e.g. OAuth callbacks)
     - `skip_company_context`: auth required, no ctx (pre-onboarding routes, e.g. TIC /lookup used while the user
       types their org number); handlers that opt in must tolerate a missing context.
+
+  `require_write` refuses viewers (and callers without a membership). `require_admin` refuses everyone but owner and
+  admin, by the database's own predicate (user_is_company_admin), and implies `require_write`. `viewer_may` opts a
+  write-method route out of the default viewer refusal: only for a route that changes nothing (search, preview,
+  compute, export, a dry run) or whose handler decides the viewer case itself; ignored with `require_write` or
+  `require_admin`.
   """
 
   method: HttpMethod
@@ -112,6 +121,9 @@ class ApiRouteDefinition:
   handler: ApiRouteHandler
   skip_auth: bool = False
   skip_company_context: bool = False
+  require_write: bool = False
+  require_admin: bool = False
+  viewer_may: bool = False
 
 
 @dataclass(frozen=True, slots=True)

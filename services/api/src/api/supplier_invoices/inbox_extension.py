@@ -111,7 +111,8 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="POST", path="/items/:id/convert", handler=_writer(items.convert_item)),
     ApiRouteDefinition(method="POST", path="/items/:id/book-direct", handler=_writer(items.book_direct)),
     ApiRouteDefinition(method="POST", path="/items/bulk-book", handler=_writer(items.bulk_book)),
-    ApiRouteDefinition(method="POST", path="/items/:id/suggest-booking", handler=items.suggest_booking),
+    # Computes a proposal from reads only; nothing is written.
+    ApiRouteDefinition(method="POST", path="/items/:id/suggest-booking", handler=items.suggest_booking, viewer_may=True),
     ApiRouteDefinition(method="GET", path="/purchases", handler=items.purchases),
   ],
 )

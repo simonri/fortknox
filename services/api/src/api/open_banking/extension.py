@@ -1589,7 +1589,9 @@ enable_banking_extension = Extension(
     ApiRouteDefinition(method="GET", path="/reusable-sessions", handler=list_reusable_sessions),
     ApiRouteDefinition(method="POST", path="/attach", handler=attach_session),
     ApiRouteDefinition(method="POST", path="/connect", handler=connect_bank),
-    ApiRouteDefinition(method="POST", path="/sync", handler=sync_connection),
+    # A viewer syncs too, on purpose: the handler gives it rawInsertOnly, so its rows land uncategorised and nothing
+    # is booked.
+    ApiRouteDefinition(method="POST", path="/sync", handler=sync_connection, viewer_may=True),
     ApiRouteDefinition(method="PATCH", path="/accounts", handler=update_accounts),
     ApiRouteDefinition(method="DELETE", path="/disconnect", handler=disconnect),
   ],

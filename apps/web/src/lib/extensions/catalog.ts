@@ -32,6 +32,13 @@ export function getSector(
   return catalog.sectors.find((s) => s.slug === slug);
 }
 
+/** sectors.ts getAllExtensions: every enabled extension, sector by sector. */
+export function getAllExtensions(
+  catalog: ExtensionCatalog,
+): ExtensionDefinition[] {
+  return catalog.sectors.flatMap((s) => s.extensions);
+}
+
 export function getExtensionDefinition(
   catalog: ExtensionCatalog,
   sectorSlug: string,

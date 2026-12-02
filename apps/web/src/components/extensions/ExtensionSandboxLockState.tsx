@@ -2,11 +2,10 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { EmptyState } from "@/components/ui/empty-state";
-import { signOut } from "@/lib/auth/sign-out";
+import { reloadTo, signOut } from "@/lib/auth/sign-out";
 import { resolveIcon } from "@/lib/extensions/icon-resolver";
 
 interface ExtensionSandboxLockStateProps {
@@ -41,12 +40,14 @@ export function ExtensionSandboxLockState({
   ctaLabel,
 }: ExtensionSandboxLockStateProps) {
   const [isLeaving, setIsLeaving] = useState(false);
-  const router = useRouter();
   const t = useTranslations("extensions");
   const { toast } = useToast();
 
   async function handleCreateAccount() {
     setIsLeaving(true);
+    // An error here means the server could not be reached, so the anonymous
+    // session cookie is still in place (a refused revocation still deletes
+    // it, and answers without an error).
     const { error } = await signOut();
     if (error) {
       // Navigating anyway would land on /register with the anonymous session
@@ -60,21 +61,27 @@ export function ExtensionSandboxLockState({
       setIsLeaving(false);
       return;
     }
-    router.history.push("/register");
+    // Full page load: nothing from the sandbox session stays in memory.
+    reloadTo("/register");
   }
 
   const Icon = iconName ? resolveIcon(iconName) : undefined;
 
+  // /e/* is a full-bleed route (MainContainer adds no padding there), so the
+  // state brings the page's own gutter.
   return (
-    <EmptyState icon={Icon} title={title} description={description}>
-      <div className="flex flex-col items-center gap-4">
-        <p className="max-w-sm text-sm text-muted-foreground text-balance">
-          {note}
-        </p>
-        <Button onClick={handleCreateAccount} disabled={isLeaving}>
-          {ctaLabel}
-        </Button>
-      </div>
-    </EmptyState>
+    <div className="px-4 pb-8 pt-4 md:px-6">
+      <EmptyState icon={Icon} title={title} description={description}>
+        <div className="flex flex-col items-start gap-3">
+          <p className="max-w-sm text-[13px] text-muted-foreground text-pretty">
+            {note}
+          </p>
+          {/* Accounted's size="toolbar" (32px) arrives with web_shell's Button delta; sm is the same height. */}
+          <Button size="sm" onClick={handleCreateAccount} disabled={isLeaving}>
+            {ctaLabel}
+          </Button>
+        </div>
+      </EmptyState>
+    </div>
   );
 }
