@@ -2458,7 +2458,23 @@ REGISTRY: dict[str, E] = {
   "PROVIDER_MIGRATE_FAILED": E(500, "Migrationen från leverantören misslyckades.", "Provider migration failed."),
   "PROVIDER_IMPORT_DOCUMENTS_FAILED": E(500, "Kunde inte importera underlag från leverantören.", "Failed to import documents from provider."),
   "STORAGE_PROXY_UNSUPPORTED_PATH": E(404, "Sökvägen stöds inte av lagringsproxyn.", "The storage proxy does not serve this path."),
-  "STORAGE_PROXY_TOKEN_REQUIRED": E(400, "Länken saknar sin signerade token.", "The link is missing its signed token."),
+  # The three STORAGE_PROXY token entries are at the f55bc8614 pin, ported early by platform.delta.01 (the storage
+  # route's header token); the rest of the registry waits for platform.delta.06's regeneration.
+  "STORAGE_PROXY_TOKEN_REQUIRED": E(
+    400,
+    "Anropet saknar sin signerade token. Skicka den i Authorization-headern.",
+    "The request is missing its signed token. Send the headers returned next to the URL (upload_headers, signed_url_headers, download_headers, original_url_headers): Authorization: Bearer <token>.",
+  ),
+  "STORAGE_PROXY_TOKEN_IN_URL": E(
+    400,
+    "Token får inte skickas i adressen. Skicka den i Authorization-headern i stället.",
+    "The token must not be sent in the URL. Remove the token query parameter and send it in the header instead: Authorization: Bearer <token>. Fetch the URL again from the tool or endpoint that gave it: the answer carries the headers to send.",
+  ),
+  "STORAGE_PROXY_API_KEY_REFUSED": E(
+    400,
+    "Det här är en API-nyckel, inte filens signerade token. Skicka headern som följde med adressen.",
+    "This is an Fortknox API key, not the file's signed token. Send the headers returned next to the URL (upload_headers, signed_url_headers, download_headers, original_url_headers), not your API key.",
+  ),
   "STORAGE_PROXY_BODY_TOO_LARGE": E(413, "Filen är för stor för att laddas upp via länken.", "The file is too large to upload through this link."),
   "STORAGE_PROXY_UNCONFIGURED": E(503, "Lagringen är inte konfigurerad på den här servern.", "Storage is not configured on this server."),
   "STORAGE_PROXY_UPSTREAM_UNAVAILABLE": E(502, "Lagringen svarade inte.", "Storage did not respond."),

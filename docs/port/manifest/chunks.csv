@@ -603,7 +603,7 @@ integrations_core.delta.02,integrations_core,delta,0,1,2242,src/components/exten
 integrations_core.delta.03,integrations_core,delta,0,16,3338,src/components/extensions/general/BookDirectlyDialog.tsx,src/components/extensions/general/RegisterExpenseDialog.tsx,todo,
 integrations_core.delta.04,integrations_core,delta,0,21,3495,src/components/extensions/general/TicWorkspace.tsx,src/lib/extensions/__tests__/registry.test.ts,todo,
 integrations_core.delta.05,integrations_core,delta,0,16,942,src/lib/extensions/__tests__/sectors.test.ts,policy:extension_toggles.extension_toggles_update,todo,
-platform.delta.01,platform,delta,0,43,3190,src/__tests__/instrumentation.test.ts,src/lib/api/__tests__/schemas-gron-teknik.test.ts,todo,
+platform.delta.01,platform,delta,0,43,3190,src/__tests__/instrumentation.test.ts,src/lib/api/__tests__/schemas-gron-teknik.test.ts,done,"43/43 delta rows at f55bc8614; stubs: the storage header token (bookkeeping.delta.28), installStaleDeployListener (web_shell.api.02), is_ai_switched_off (workspace.api.02); the outages they leave are in FOLLOWUPS"
 platform.delta.02,platform,delta,0,14,2227,src/lib/api/__tests__/schemas.test.ts,src/lib/api/idempotency.ts,todo,
 platform.delta.03,platform,delta,0,8,3324,src/lib/api/schemas.ts,src/lib/dates/__tests__/past-due-doors.test.ts,todo,
 platform.delta.04,platform,delta,0,33,3342,src/lib/dates/__tests__/swedish-calendar-doors.test.ts,src/lib/errors/foreign-key-refusal.ts,todo,

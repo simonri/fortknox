@@ -34,6 +34,26 @@ def _rebrand(value: Any) -> Any:
   return value
 
 
+# Registry texts brought to the f55bc8614 pin ahead of the registry's regeneration (platform.delta.06): the storage
+# route's header token, ported early by platform.delta.01. The recording is at b0b481b9d, so its text for these codes
+# is swapped for the pin's; the rest of each case is compared as recorded.
+AT_PIN = {
+  "Länken saknar sin signerade token.": "Anropet saknar sin signerade token. Skicka den i Authorization-headern.",
+  "The link is missing its signed token.": "The request is missing its signed token. Send the headers returned next to the URL "
+  + "(upload_headers, signed_url_headers, download_headers, original_url_headers): Authorization: Bearer <token>.",
+}
+
+
+def _at_pin(value: Any) -> Any:
+  if isinstance(value, str):
+    return AT_PIN.get(value, value)
+  if isinstance(value, dict):
+    return {k: _at_pin(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_at_pin(v) for v in value]
+  return value
+
+
 def _revive(value: Any) -> Any:
   if isinstance(value, dict) and "$error" in value:
     props = {k: v for k, v in value.items() if k != "$error"}
@@ -53,7 +73,7 @@ def _options(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _check(fixture: Any, fn: Callable[..., Any], assert_parity: Any) -> None:
-  fixture.cases[:] = [type(c)(args=c.args, result=_rebrand(c.result)) for c in fixture.cases]
+  fixture.cases[:] = [type(c)(args=c.args, result=_at_pin(_rebrand(c.result))) for c in fixture.cases]
   assert_parity(fn, fixture)
 
 

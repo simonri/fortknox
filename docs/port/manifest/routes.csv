@@ -822,7 +822,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,,73,todo,
 /api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,,59,todo,
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
-/api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,314,delta,"delta b0b481b9d..f55bc8614; GET/HEAD/PUT/OPTIONS /storage/{path}; waits on bookkeeping.delta.28 (storage-proxy.ts head: storageTokenFromAuthorization, resolveUpstreamStorageUrl(path, search, token), token_in_url/api_key_as_token) and platform.delta.06 (STORAGE_PROXY_TOKEN_IN_URL/API_KEY_REFUSED entries); the route and its test move to the header token together with them"
+/api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,314,done,"delta b0b481b9d..f55bc8614; GET/HEAD/PUT/OPTIONS /storage/{path} at the pin; the header token reaches bookkeeping's storage-proxy.ts through the stubs storage_token_from_authorization and resolve_upstream_storage_url_with_token (stubs/platform.csv, bookkeeping.delta.28), so every proxied request raises PortStub until then"
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,68,todo,
 /api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,,34,delta,delta b0b481b9d..f55bc8614: +23/-84; services/api/src/api/supplier_invoices/action_endpoints.py
 /api/supplier-invoices/[id]/attestations,GET,src/app/api/supplier-invoices/[id]/attestations/route.ts,purchasing,,route_context,,22,todo,

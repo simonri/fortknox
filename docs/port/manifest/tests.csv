@@ -1,6 +1,6 @@
 file,kind,module,cases,lines,status,notes
 src/__tests__/instrumentation.test.ts,test,platform,2,47,done,services/api/src/api/tests/platform/test_instrumentation.py; cases 2/2
-src/__tests__/proxy.test.ts,test,platform,11,249,done,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_proxy_csp.py; cases 8/8 (+the signing-PDF and crawler-file paths); the cases needing csp.ts at the pin (robots.txt/sitemap.xml exclusions, signing document routes) are behind_pin on src/lib/security/csp.ts (platform.delta.07)"
+src/__tests__/proxy.test.ts,test,platform,11,249,done,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_proxy_csp.py; cases 11/11 (+the signing-PDF and crawler-file paths); the cases needing csp.ts at the pin (robots.txt/sitemap.xml exclusions, signing document routes) are behind_pin on src/lib/security/csp.ts (platform.delta.07)"
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,delta,"delta b0b481b9d..f55bc8614: +15/-15; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
 src/app/(auth)/auth/callback/__tests__/click-email-link.ts,test,auth,0,30,todo,
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,107,delta,delta b0b481b9d..f55bc8614: +17/-9; services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
@@ -700,7 +700,7 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.payi
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
-src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,delta,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; waits on bookkeeping.delta.28 (storage-proxy.ts head: storageTokenFromAuthorization, resolveUpstreamStorageUrl(path, search, token), token_in_url/api_key_as_token) and platform.delta.06 (STORAGE_PROXY_TOKEN_IN_URL/API_KEY_REFUSED entries); the route and its test move to the header token together with them"
+src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,"delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502); every route case runs twice, a 'double' variant standing in the header-token contract and a 'real' variant against bookkeeping's functions that is behind_pin on src/lib/core/documents/storage-proxy.ts"
 src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,delta,delta b0b481b9d..f55bc8614: +23/-0; cases 17/17 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,delta,delta b0b481b9d..f55bc8614: +108/-7; cases 15/15 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py
@@ -2031,7 +2031,7 @@ src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,done,services/api/src
 src/lib/ai/__tests__/rasterize-pdf.test.ts,test,platform,5,76,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
 src/lib/analytics/__tests__/boundary-error.test.ts,test,platform,8,147,todo,
 src/lib/analytics/__tests__/delete-person.test.ts,test,platform,3,43,todo,
-src/lib/analytics/__tests__/early-errors.test.ts,test,platform,8,137,todo,
+src/lib/analytics/__tests__/early-errors.test.ts,test,platform,8,137,done,apps/web/src/lib/analytics/early-errors.test.ts; cases 8/8; ported early by platform.delta.01
 src/lib/analytics/__tests__/enabled.test.ts,test,platform,7,66,done,services/api/src/api/tests/platform/test_analytics_server.py + apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
 src/lib/analytics/__tests__/ensure-observability.test.ts,test,platform,6,111,todo,
 src/lib/analytics/__tests__/exception-redaction.test.ts,test,platform,9,289,todo,
