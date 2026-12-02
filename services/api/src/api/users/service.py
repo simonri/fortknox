@@ -34,21 +34,31 @@ class UserService:
     session: AsyncSession,
     auth0_sub: str,
     email: str | None,
+    *,
+    email_verified: bool | None = None,
   ) -> User:
+    """The account behind an Auth0 sub, created on first sight. `email_verified` is Auth0's verified flag from the
+    token (None when the token does not carry it): users.email_verified mirrors it, as GoTrue's email_confirmed_at was
+    set for every confirmed account, and the kept join_byra_* functions read it."""
     repo = UserRepository.from_session(session)
 
     async def on_found(user: User) -> User:
-      # Keep email in sync if it changed in Auth0, except on an erased account: a token minted before the erasure
-      # must never write the erased address back into the tombstone.
-      if email and user.email != email and not await self.is_anonymized(session, user.id):
-        await repo.update(user, update_dict={"email": email}, flush=True)
+      # Keep email and its verified flag in sync with Auth0, except on an erased account: a token minted before the
+      # erasure must never write the erased address back into the tombstone.
+      changes: dict[str, object] = {}
+      if email and user.email != email:
+        changes["email"] = email
+      if email_verified is not None and user.email_verified != email_verified:
+        changes["email_verified"] = email_verified
+      if changes and not await self.is_anonymized(session, user.id):
+        await repo.update(user, update_dict=changes, flush=True)
       return user
 
     user, created = await get_or_create(
       session,
       fetch=lambda: repo.get_by_sub(auth0_sub),
       on_found=on_found,
-      build=lambda: User(auth0_sub=auth0_sub, email=email),
+      build=lambda: User(auth0_sub=auth0_sub, email=email, email_verified=bool(email_verified)),
       create=lambda new_user: repo.create(new_user, flush=True),
     )
 

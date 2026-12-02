@@ -59,6 +59,7 @@ class WebshopOrderPlatform(StrEnum):
   WOOCOMMERCE = "woocommerce"
   SHOPIFY = "shopify"
   ZETTLE = "zettle"
+  KUSTOM = "kustom"
 
 
 class WebshopOrderRowType(StrEnum):
@@ -70,6 +71,7 @@ class WebshopStoreSettingPlatform(StrEnum):
   WOOCOMMERCE = "woocommerce"
   SHOPIFY = "shopify"
   ZETTLE = "zettle"
+  KUSTOM = "kustom"
 
 
 class WoocommerceConnectionStatus(StrEnum):
@@ -161,6 +163,14 @@ class StripeConnection(CompanyScoped, Model):
     TIMESTAMP(timezone=True),
     nullable=True,
     comment="Balance-transaction polling cursor (max created processed); the sync overlaps it by 24h and dedups on external_id.",
+  )
+  balance_txn_feed_start: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Feed start (a connection moment or backfill day) whose open Stripe balance the balance-transaction feed has read. A cursor at or before it starts a first run; a later cursor resumes with the 24h overlap. NULL: connected_at.",
+  )
+  return_origin: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Allowlist-validated app origin the OAuth flow was started from; null = canonical app URL."
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [StripeConnection.company_id], lazy="raise")
@@ -335,6 +345,28 @@ class WebshopOrder(CompanyScoped, Model):
     nullable=True,
     comment="Optional user-chosen reference to the existing verifikat that covers this order. Informational link only: the entry was created outside the order flow, so this never freezes the row.",
   )
+  ships_nothing: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Shopify: no line of the order needs shipping (digital products, services); refund rows take their order's. False when a line ships, when unknown, and for other platforms.",
+  )
+  customer_address_line1: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Billing address, first street line, from the store (WooCommerce billing.address_1); prefills a customer created from the order.",
+  )
+  customer_address_line2: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Billing address, second street line, from the store (WooCommerce billing.address_2)."
+  )
+  customer_postal_code: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Billing postal code from the store (WooCommerce billing.postcode).")
+  customer_city: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Billing city from the store (WooCommerce billing.city).")
+  manually_voided: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="True when the manual mark (manually_booked_at/_by) voids the row: the store cancelled the order and nothing is booked (makulerad). False when the mark says the row was booked outside the integration.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [WebshopOrder.company_id], lazy="raise")
   invoice: Mapped[Invoice | None] = relationship("Invoice", foreign_keys=lambda: [WebshopOrder.invoice_id], lazy="raise")
@@ -370,6 +402,12 @@ class WebshopStoreSetting(CompanyScoped, Model):
   payment_method_account_map: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  country_account_rules: Mapped[list[Any]] = mapped_column(
+    JSONB,
+    nullable=False,
+    server_default=text("'[]'::jsonb"),
+    comment="Sales and VAT account per destination country (and optionally VAT rate) for orders shipped outside Sweden. Prefill and bulk-sweep policy only; never auto-books.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [WebshopStoreSetting.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [WebshopStoreSetting.user_id], lazy="raise")

@@ -20,6 +20,7 @@ from api.invoices.vat_rules import VatRateOption
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -166,7 +167,11 @@ class TestPatch:
     "columns",
     [
       pytest.param({"status": "sent", "invoice_number": "F-1"}, id="a sent invoice"),
-      pytest.param({"invoice_number": "F-1", "journal_entry_id": "je"}, id="a draft that already carries a journal entry"),
+      pytest.param(
+        {"invoice_number": "F-1", "journal_entry_id": "je"},
+        id="a draft that already carries a journal entry",
+        marks=behind_pin("files", "src/app/api/invoices/[id]/__tests__/patch.test.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat"),
+      ),
       pytest.param({"is_self_billed": True, "external_invoice_number": "K-1"}, id="a received self-billing invoice"),
       pytest.param({"invoice_number": "KR-F-2026001", "credited_invoice_id": "credit"}, id="a credit-note draft"),
     ],

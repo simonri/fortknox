@@ -26,9 +26,9 @@ In-process event bus (CoreEvent union) + Dramatiq fan-out for async handlers, ev
 ## DB objects by disposition
 
 - follows_function: 7
-- python_or_sql_review: 5
 - python_service: 3
-- sql_integrity: 3
+- sql_integrity: 5
+- sql_keep: 3
 - sqlalchemy_model: 4
 - tenancy_scope_test: 5
 

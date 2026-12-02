@@ -1,5 +1,5 @@
 CREATE FUNCTION public.guard_cash_transaction_binding() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
 DECLARE
@@ -39,10 +39,7 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM public.transaction_voucher_links a WHERE a.transaction_id = OLD.id)
        AND NOT EXISTS (SELECT 1 FROM public.invoice_payments a WHERE a.transaction_id = OLD.id)
        AND NOT EXISTS (SELECT 1 FROM public.supplier_invoice_payments a WHERE a.transaction_id = OLD.id)
-       AND NOT EXISTS (SELECT 1 FROM public.journal_entries j
-         WHERE j.company_id = OLD.company_id AND j.status = 'posted'
-           AND ((j.source_type = 'bank_transaction' AND j.source_id = OLD.id)
-             OR j.bank_booking_context @> jsonb_build_array(jsonb_build_object('transaction_id', OLD.id))))
+       AND NOT EXISTS (SELECT 1 FROM public.posted_entries_naming_bank_row(OLD.company_id, OLD.id))
      ) THEN
     RAISE EXCEPTION 'BANK_ANCHOR_BINDING_IN_USE' USING ERRCODE = 'PT409';
   END IF;
@@ -66,10 +63,7 @@ BEGIN
         WHERE company_id = NEW.company_id AND transaction_id = NEW.id
       UNION SELECT journal_entry_id FROM public.supplier_invoice_payments
         WHERE company_id = NEW.company_id AND transaction_id = NEW.id
-      UNION SELECT j.id FROM public.journal_entries j
-        WHERE j.company_id = NEW.company_id AND j.status = 'posted'
-          AND ((j.source_type = 'bank_transaction' AND j.source_id = NEW.id)
-            OR j.bank_booking_context @> jsonb_build_array(jsonb_build_object('transaction_id', NEW.id)))
+      UNION SELECT e FROM public.posted_entries_naming_bank_row(NEW.company_id, NEW.id) e
     LOOP
       PERFORM public.assert_bank_anchor_journal(NEW.company_id, NEW.id, v_entry, v_ledger, NEW.amount, true);
     END LOOP;

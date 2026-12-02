@@ -32,6 +32,7 @@ from api.tests.fixtures.pg import (
   scalar,
   seed_company,
 )
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,6 +123,7 @@ class TestBflRetentionBypassGuards:
     async with refused(session, BFL_RETENTION_ERROR):
       await session.execute(text("UPDATE document_attachments SET journal_entry_line_id = NULL WHERE id = :d"), {"d": doc})
 
+  @behind_pin("files", "src/lib/core/documents/__tests__/document-immutability.pg.test.ts", "block_document_deletion says Bokforingslagen")
   async def test_end_to_end_unlink_then_delete_attack_is_blocked_at_the_unlink_step(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     doc = await insert_document(session, s, await insert_entry_at_status(session, s, 1))
@@ -145,7 +147,7 @@ class TestVersionSupersessionOnPostedEntries:
     entry = await insert_entry_at_status(session, s, 1)
     doc = await insert_document(session, s, entry)
     async with as_user(session, s.user_id):
-      new_id = await new_version(session, s.user_id, doc, f"documents/{s.user_id}/replacement.pdf", "b" * 64)
+      new_id = await new_version(session, s.user_id, doc, f"documents/{s.company_id}/{s.user_id}/replacement.pdf", "b" * 64)
     old = (
       await session.execute(text("SELECT is_current_version, superseded_by_id, journal_entry_id FROM document_attachments WHERE id = :d"), {"d": doc})
     ).one()
@@ -161,7 +163,7 @@ class TestVersionSupersessionOnPostedEntries:
     s = await seed_company(session)
     doc = await insert_document(session, s, await insert_entry_at_status(session, s, 1, "reversed"))
     async with as_user(session, s.user_id):
-      assert await new_version(session, s.user_id, doc, f"documents/{s.user_id}/replacement.pdf", "c" * 64)
+      assert await new_version(session, s.user_id, doc, f"documents/{s.company_id}/{s.user_id}/replacement.pdf", "c" * 64)
 
   async def test_rejects_create_document_version_when_the_caller_is_not_a_member_of_the_document_company(self, session: AsyncSession) -> None:
     alice = await seed_company(session)

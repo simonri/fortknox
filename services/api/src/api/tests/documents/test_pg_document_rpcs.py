@@ -11,7 +11,7 @@ import pytest
 from api.documents.archive_folders import arkiv_document_page, arkiv_document_type_counts
 from api.documents.repository import RpcError
 from api.documents.service import latest_sent_invoice_delivery_document
-from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_user, seed_company
+from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry, insert_user, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -113,7 +113,8 @@ class TestArkivDocumentTypeCounts:
   async def test_counts_every_folder_by_type_and_booked_for_the_year(self, session: AsyncSession) -> None:
     s = await seed_company(session)
 
-    entry = await insert_posted_journal_entry(session, s, voucher_number=1, entry_date=date(2025, 6, 10))
+    year_2025 = await insert_fiscal_period(session, s.user_id, s.company_id, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+    entry = await insert_posted_journal_entry(session, s, voucher_number=1, entry_date=date(2025, 6, 10), fiscal_period_id=year_2025)
     await doc(session, s, doc_type="receipt")
     await doc(session, s, doc_type="receipt")
     await doc(session, s)

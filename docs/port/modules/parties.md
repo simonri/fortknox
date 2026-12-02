@@ -35,9 +35,9 @@ Customers, suppliers, unified parties and resolver cron, articles (products/serv
 ## DB objects by disposition
 
 - follows_function: 33
-- python_or_sql_review: 9
-- python_service: 18
-- sql_integrity: 6
+- python_service: 24
+- sql_integrity: 8
+- sql_keep: 1
 - sqlalchemy_model: 16
 - tenancy_scope_test: 40
 

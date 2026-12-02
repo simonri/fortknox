@@ -14,7 +14,7 @@ BEGIN
      ) THEN
     RETURN OLD;
   END IF;
-  IF OLD.status IN ('committed', 'rejected', 'failed_partial') THEN
+  IF OLD.status IN ('committed', 'rejected', 'failed_partial', 'unknown') THEN
     RAISE EXCEPTION
       'pending_operations row % is in terminal state % and cannot be deleted (BFL 7 kap.)',
       OLD.id, OLD.status

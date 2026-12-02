@@ -14,6 +14,7 @@ BEGIN
        OR NEW.bas_accumulated_account IS DISTINCT FROM OLD.bas_accumulated_account
        OR NEW.bas_expense_account IS DISTINCT FROM OLD.bas_expense_account
        OR NEW.acquisition_date IS DISTINCT FROM OLD.acquisition_date
+       OR NEW.depreciation_start_date IS DISTINCT FROM OLD.depreciation_start_date
        OR NEW.k3_components IS DISTINCT FROM OLD.k3_components
        OR NEW.opening_accumulated_depreciation IS DISTINCT FROM OLD.opening_accumulated_depreciation
        OR NEW.opening_depreciation_date IS DISTINCT FROM OLD.opening_depreciation_date

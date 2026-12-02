@@ -33,7 +33,7 @@ _TOKEN_SQL = """
   SELECT encode(extensions.digest(jsonb_build_object('version', 1, 'company', CAST(:c AS uuid),
     'connections', (SELECT coalesce(jsonb_agg(public.bank_connection_configuration_state(to_jsonb(b)) ORDER BY b.id), '[]')
       FROM public.bank_connections b WHERE b.company_id = :c),
-    'cash', (SELECT coalesce(jsonb_agg(to_jsonb(c) - ARRAY['balance','available_balance','balance_updated_at','updated_at'] ORDER BY c.id), '[]')
+    'cash', (SELECT coalesce(jsonb_agg(to_jsonb(c) - public.cash_account_observation_keys() ORDER BY c.id), '[]')
       FROM public.cash_accounts c WHERE c.company_id = :c),
     'posted_ledgers', (SELECT coalesce(jsonb_agg(account_number ORDER BY account_number), '[]') FROM (
       SELECT DISTINCT l.account_number FROM public.journal_entry_lines l JOIN public.journal_entries j ON j.id = l.journal_entry_id

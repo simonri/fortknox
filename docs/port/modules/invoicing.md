@@ -84,9 +84,10 @@ Sales invoices (mixed VAT, PDF, send by email/Peppol, reminders and fees, credit
 - drop_rls_helper: 1
 - follows_function: 69
 - python_job: 1
-- python_or_sql_review: 22
-- python_service: 38
-- sql_integrity: 32
+- python_or_sql_review: 9
+- python_service: 43
+- sql_integrity: 38
+- sql_keep: 2
 - sqlalchemy_model: 16
 - tenancy_scope_test: 56
 

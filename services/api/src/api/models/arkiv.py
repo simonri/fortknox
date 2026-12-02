@@ -28,16 +28,20 @@ if TYPE_CHECKING:
 
 
 class AgreementKind(StrEnum):
-  RENTAL = "rental"
+  CUSTOMER = "customer"
+  EMPLOYMENT = "employment"
+  INSURANCE = "insurance"
+  INVESTMENT = "investment"
   LEASE = "lease"
   LOAN = "loan"
-  SUBSCRIPTION = "subscription"
-  INSURANCE = "insurance"
-  EMPLOYMENT = "employment"
-  SHAREHOLDER = "shareholder"
-  INVESTMENT = "investment"
-  CUSTOMER = "customer"
   OTHER = "other"
+  RENTAL = "rental"
+  SHAREHOLDER = "shareholder"
+  SUBSCRIPTION = "subscription"
+  PERMIT = "permit"
+  IP_RIGHT = "ip_right"
+  DOMAIN = "domain"
+  GUARANTEE = "guarantee"
 
 
 class AgreementPeriod(StrEnum):
@@ -50,6 +54,11 @@ class AgreementPeriod(StrEnum):
 class AgreementStatus(StrEnum):
   ACTIVE = "active"
   ENDED = "ended"
+
+
+class AgreementOrigin(StrEnum):
+  DERIVED = "derived"
+  MANUAL = "manual"
 
 
 class AgreementObligationKind(StrEnum):
@@ -135,8 +144,12 @@ class Agreement(CompanyScoped, Model):
       ondelete="SET NULL (counterparty_party_id)",
     ),
     UniqueConstraint("source_document_id", name=conv("agreements_source_document_id_key")),
+    Index("agreements_id_company_key", "id", "company_id", unique=True),
     Index("idx_agreements_company", "company_id", "status", "ends_on"),
     Index("idx_agreements_counterparty", "counterparty_party_id", postgresql_where=text("counterparty_party_id IS NOT NULL")),
+    Index("idx_agreements_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
+    Index("idx_agreements_document", "document_id", postgresql_where=text("document_id IS NOT NULL")),
+    Index("idx_agreements_manual", "company_id", "status", postgresql_where=text("origin = 'manual'::text")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -155,8 +168,8 @@ class Agreement(CompanyScoped, Model):
   principal: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
   interest_rate: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
   status: Mapped[AgreementStatus] = mapped_column(TextEnum(AgreementStatus), nullable=False, server_default=text("'active'::text"))
-  source_document_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("document_attachments.id", name=conv("agreements_source_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  source_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("agreements_source_document_id_fkey"), ondelete="CASCADE"), nullable=True
   )
   source_extraction_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("document_extractions.id", name=conv("agreements_source_extraction_id_fkey"), ondelete="SET NULL"), nullable=True
@@ -165,12 +178,31 @@ class Agreement(CompanyScoped, Model):
   derived_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  origin: Mapped[AgreementOrigin] = mapped_column(
+    TextEnum(AgreementOrigin),
+    nullable=False,
+    server_default=text("'derived'::text"),
+    comment="derived: read from source_document_id by the Arkiv pipeline (service role only). manual: registered by a person or through the API, with an optional document_id link.",
+  )
+  created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("agreements_created_by_fkey"), ondelete="SET NULL"), nullable=True)
+  notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("document_attachments.id", name=conv("agreements_document_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="Manual agreements: the archived document the agreement is in, linked only (never read into fields).",
+  )
+  first_due_on: Mapped[date | None] = mapped_column(
+    Date, nullable=True, comment="Manual agreements: the first payment date when it is not starts_on; the expected payments repeat from it by period."
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Agreement.company_id], lazy="raise")
   counterparty_party: Mapped[Party | None] = relationship(
     "Party", foreign_keys=lambda: [Agreement.counterparty_party_id, Agreement.company_id], viewonly=True, lazy="raise"
   )
-  source_document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [Agreement.source_document_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [Agreement.created_by], lazy="raise")
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [Agreement.document_id], lazy="raise")
+  source_document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [Agreement.source_document_id], lazy="raise")
   source_extraction: Mapped[DocumentExtraction | None] = relationship("DocumentExtraction", foreign_keys=lambda: [Agreement.source_extraction_id], lazy="raise")
   obligations: Mapped[list[AgreementObligation]] = relationship(
     "AgreementObligation", foreign_keys=lambda: [AgreementObligation.agreement_id], back_populates="agreement", lazy="raise"

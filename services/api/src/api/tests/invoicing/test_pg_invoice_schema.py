@@ -16,6 +16,7 @@ import pytest
 from api.invoices.numbering import generate_quote_number
 from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -181,6 +182,7 @@ class TestQuoteDefaultsAndConversionIndex:
     row = (await session.execute(text("SELECT quote_status, valid_until FROM invoices WHERE id = :id"), {"id": invoice_id})).one()
     assert (row.quote_status, row.valid_until) == (None, None)
 
+  @behind_pin("files", "src/lib/invoices/__tests__/generate-quote-number.pg.test.ts", "the one-live-conversion index changed at the pin")
   async def test_allows_one_live_invoice_per_converted_source_and_another_once_the_first_is_cancelled(self, session: AsyncSession) -> None:
     c = await seed_company(session)
     customer_id = await insert_customer(session, c.user_id, c.company_id)
@@ -381,6 +383,7 @@ class TestVatTreatmentOverride:
     for treatment in ("standard", "export", "reverse_charge"):
       assert await insert_override(session, treatment, "NO")
 
+  @behind_pin("files", "src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts", "the override CHECK accepts more treatments at the pin")
   async def test_refuses_a_treatment_the_booking_does_not_know(self, session: AsyncSession) -> None:
     for treatment in ("standard_25", "reverse_charge_domestic"):
       async with refused(session, "invoices_vat_treatment_override_check"):

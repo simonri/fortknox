@@ -132,7 +132,7 @@ async def authenticate_token(token: str) -> UserInfo:
 
 def user_info_from_claims(payload: dict[str, Any]) -> UserInfo:
   """Verified access-token claims to the user the API acts for. The post-login Action adds the namespaced claims
-  (FORTKNOX_AUTH0_CLAIMS_NAMESPACE): email, app_metadata, amr, the Auth0 session id and has_verified_factor; `amr`
+  (FORTKNOX_AUTH0_CLAIMS_NAMESPACE): email, email_verified, app_metadata, amr, the Auth0 session id and has_verified_factor; `amr`
   containing "mfa" is the AAL2 session Accounted read from Supabase's `aal` claim. Auth0 access tokens carry no
   email by default, so the Action must add it (callers that need the address fall back to the identity provider)."""
   ns = settings.AUTH0_CLAIMS_NAMESPACE
@@ -145,10 +145,12 @@ def user_info_from_claims(payload: dict[str, Any]) -> UserInfo:
   session_id = claim("session_id") or payload.get("sid")
   auth_time = claim("auth_time")
   has_factor = claim("has_verified_factor")
+  email_verified = claim("email_verified")
   return UserInfo(
     has_verified_factor=has_factor if isinstance(has_factor, bool) else None,
     sub=payload["sub"],
     email=claim("email"),
+    email_verified=email_verified if isinstance(email_verified, bool) else None,
     name=claim("name"),
     picture=claim("picture"),
     app_metadata=app_metadata if isinstance(app_metadata, dict) else {},

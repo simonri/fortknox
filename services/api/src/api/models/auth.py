@@ -20,7 +20,8 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
-  from api.models.platform import ChatMessage
+  from api.models.agent import AgentIdentity
+  from api.models.platform import ChatMessage, ServiceAccount
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -48,10 +49,7 @@ class UserPreferenceLocale(StrEnum):
 
 class AgentProfile(CompanyScoped, Model):
   __tablename__ = "agent_profiles"
-  __table_args__ = (
-    UniqueConstraint("company_id", name=conv("agent_profiles_company_id_key")),
-    Index("idx_agent_profiles_company", "company_id"),
-  )
+  __table_args__ = (UniqueConstraint("company_id", name=conv("agent_profiles_company_id_key")),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("agent_profiles_company_id_fkey"), ondelete="CASCADE"), nullable=False)
@@ -83,6 +81,7 @@ class AgentProfile(CompanyScoped, Model):
 class ApiKey(CompanyScoped, Model):
   __tablename__ = "api_keys"
   __table_args__ = (
+    Index("idx_api_keys_agent_identity_id", "agent_identity_id", postgresql_where=text("agent_identity_id IS NOT NULL")),
     Index("idx_api_keys_company_id", "company_id"),
     Index("idx_api_keys_key_hash", "key_hash", unique=True),
     Index("idx_api_keys_mode", "mode"),
@@ -91,6 +90,7 @@ class ApiKey(CompanyScoped, Model):
       "idx_api_keys_previous_refresh_token_hash", "previous_refresh_token_hash", unique=True, postgresql_where=text("previous_refresh_token_hash IS NOT NULL")
     ),
     Index("idx_api_keys_refresh_token_hash", "refresh_token_hash", unique=True, postgresql_where=text("refresh_token_hash IS NOT NULL")),
+    Index("idx_api_keys_service_account_id", "service_account_id", postgresql_where=text("service_account_id IS NOT NULL")),
     Index("idx_api_keys_user_id", "user_id"),
   )
 
@@ -126,8 +126,22 @@ class ApiKey(CompanyScoped, Model):
     nullable=True,
     comment="Built-in OAuth client that minted the key (claude, chatgpt, grok, cursor, cursor_deeplink, local). NULL for Settings keys, registered clients and keys older than 2026-09-13.",
   )
+  service_account_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("service_accounts.id", name=conv("api_keys_service_account_id_fkey"), ondelete="CASCADE"),
+    nullable=True,
+    comment="The service account this key belongs to, or NULL for a person's key. Set when the key is minted (create_service_account_key) and never changed. user_id is then the account's sponsor and company_id the account's company.",
+  )
+  agent_identity_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("agent_identities.id", name=conv("api_keys_agent_identity_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The agent this key belongs to (public.agent_identities). Set by the database when the key is minted (api_keys_set_agent_identity) and never changed from a user session. A key whose identity is paused is refused.",
+  )
 
+  agent_identity: Mapped[AgentIdentity | None] = relationship("AgentIdentity", foreign_keys=lambda: [ApiKey.agent_identity_id], lazy="raise")
   company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [ApiKey.company_id], lazy="raise")
+  service_account: Mapped[ServiceAccount | None] = relationship("ServiceAccount", foreign_keys=lambda: [ApiKey.service_account_id], lazy="raise")
   sod_acknowledged_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ApiKey.sod_acknowledged_by], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [ApiKey.user_id], lazy="raise")
 
@@ -159,6 +173,26 @@ class ApiKeyCompany(CompanyScoped, Model):
 
   api_key: Mapped[ApiKey] = relationship("ApiKey", foreign_keys=lambda: [ApiKeyCompany.api_key_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ApiKeyCompany.company_id], lazy="raise")
+
+
+class ApiKeyRetiredRefreshToken(Model):
+  """SHA-256 of MCP OAuth refresh tokens two or more generations old, per grant (api_keys row). Presenting one revokes the grant (reuse detection, RFC 9700 4.14.2). Written and pruned (30 days) by rotate_mcp_refresh_token only."""
+
+  __tablename__ = "api_key_retired_refresh_tokens"
+  __table_args__ = (
+    Index("idx_api_key_retired_refresh_tokens_key", "api_key_id", "retired_at"),
+    {
+      'comment': "SHA-256 of MCP OAuth refresh tokens two or more generations old, per grant (api_keys row). Presenting one revokes the grant (reuse detection, RFC 9700 4.14.2). Written and pruned (30 days) by rotate_mcp_refresh_token only."
+    },
+  )
+
+  token_hash: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  api_key_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("api_keys.id", name=conv("api_key_retired_refresh_tokens_api_key_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  retired_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  api_key: Mapped[ApiKey] = relationship("ApiKey", foreign_keys=lambda: [ApiKeyRetiredRefreshToken.api_key_id], lazy="raise")
 
 
 class BankSessionRevocation(Model):
@@ -207,7 +241,6 @@ class BankidIdentity(Model):
   __table_args__ = (
     UniqueConstraint("user_id", name=conv("bankid_identities_user_id_key")),
     Index("idx_bankid_identities_pnr_hash", "personal_number_hash", unique=True),
-    Index("idx_bankid_identities_user_id", "user_id"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -287,6 +320,12 @@ class UserPreference(Model):
   )
   hide_assistant_fab: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
   auto_logout: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  analytics_consent: Mapped[bool | None] = mapped_column(
+    Boolean,
+    nullable=True,
+    comment="Product analytics in the browser (PostHog analytics, masked replay, surveys): NULL not asked, true granted, false declined.",
+  )
+  analytics_consent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, comment="When analytics_consent was last set.")
 
   active_company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [UserPreference.active_company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [UserPreference.user_id], lazy="raise")

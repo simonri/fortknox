@@ -27,8 +27,8 @@ BEGIN
   END IF;
   IF TG_OP = 'UPDATE' THEN
     IF TG_TABLE_NAME = 'cash_accounts' THEN
-      IF to_jsonb(NEW) - ARRAY['balance','available_balance','balance_updated_at','updated_at']
-        = to_jsonb(OLD) - ARRAY['balance','available_balance','balance_updated_at','updated_at'] THEN RETURN NEW; END IF;
+      IF to_jsonb(NEW) - public.cash_account_observation_keys()
+        = to_jsonb(OLD) - public.cash_account_observation_keys() THEN RETURN NEW; END IF;
     ELSIF public.bank_connection_configuration_state(to_jsonb(NEW))
       = public.bank_connection_configuration_state(to_jsonb(OLD)) THEN RETURN NEW;
     END IF;

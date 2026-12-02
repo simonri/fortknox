@@ -50,6 +50,7 @@ from api.tests.fixtures.pg import (
   scalar,
   seed_company,
 )
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -153,6 +154,7 @@ class TestBAdminCannotSeizeOwnership:
       )
     assert rows[0]["role"] == "admin"
 
+  @behind_pin("files", "tests/pg/security-role-gates-and-posting-integrity.pg.test.ts", "an owner invitation fails the role CHECK, 23514 (20261012100800)")
   async def test_refuses_invitations_that_grant_owner_allows_member(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     token_hash = uuid4().hex

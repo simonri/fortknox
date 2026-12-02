@@ -177,11 +177,12 @@ class TestBaselineSchema:
   @pytest.mark.parametrize(
     ("table", "rows"),
     [
-      ("agent_atom_registry", 142),
-      ("processing_event_types", 59),
+      ("agent_atom_registry", 154),
+      ("processing_event_types", 64),
       ("booking_template_library", 26),
-      ("skattekonto_rules", 9),
-      ("currencies", 7),
+      ("skattekonto_rules", 11),
+      ("currencies", 8),
+      ("collection_sync_state", 1),
       ("ai_model_prices", 3),
       ("salary_payroll_config", 1),
     ],
@@ -191,4 +192,4 @@ class TestBaselineSchema:
 
   async def test_user_foreign_keys_point_at_users(self, session: AsyncSession) -> None:
     count = await session.execute(text("SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND confrelid = 'public.users'::regclass"))
-    assert count.scalar_one() == 153
+    assert count.scalar_one() == 266

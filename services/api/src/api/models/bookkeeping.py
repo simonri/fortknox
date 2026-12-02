@@ -12,7 +12,23 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Computed, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  Boolean,
+  Computed,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  Numeric,
+  SmallInteger,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -39,6 +55,11 @@ class AccrualScheduleStatus(StrEnum):
   CANCELLED = "cancelled"
 
 
+class AccrualScheduleSourceKind(StrEnum):
+  INVOICE = "invoice"
+  MANUAL = "manual"
+
+
 class AccrualScheduleInstallmentStatus(StrEnum):
   PENDING = "pending"
   POSTED = "posted"
@@ -63,6 +84,7 @@ class BookingTemplateEntityType(StrEnum):
   AKTIEBOLAG = "aktiebolag"
   IDEELL_FORENING = "ideell_forening"
   EKONOMISK_FORENING = "ekonomisk_forening"
+  BOSTADSRATTSFORENING = "bostadsrattsforening"
 
 
 class CategorizationTemplateSource(StrEnum):
@@ -83,6 +105,29 @@ class CategorizationTemplateMode(StrEnum):
 class FiscalPeriodOpeningBalanceReviewReason(StrEnum):
   IMPORT = "import"
   UNDO = "undo"
+
+
+class FiscalPeriodFrameworkFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+
+
+class FiscalPeriodFrameworkSource(StrEnum):
+  COMPANY_DEFAULT = "company_default"
+  ANNUAL_REPORT = "annual_report"
+  PREVIOUS_YEAR = "previous_year"
+  ELECTION = "election"
+
+
+class FiscalPeriodFrameworkPreviousFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+
+
+class FiscalPeriodFrameworkStatedPreviousYearFramework(StrEnum):
+  K2 = "k2"
+  K3 = "k3"
+  NONE = "none"
 
 
 class FiscalPeriodTaxAdjustmentType(StrEnum):
@@ -127,6 +172,12 @@ class JournalEntrySourceType(StrEnum):
   EXPENSE_CLAIM = "expense_claim"
   EXPENSE_PAYOUT = "expense_payout"
   ROT_RUT_RECLAIM = "rot_rut_reclaim"
+  POS_DAILY_SALES = "pos_daily_sales"
+  ROT_RUT_RECLASSIFICATION = "rot_rut_reclassification"
+  COLLECTION_SETTLEMENT = "collection_settlement"
+  CUSTOMER_LOSS = "customer_loss"
+  COUNTERPARTY_SETOFF = "counterparty_setoff"
+  TAX_ACCOUNT = "tax_account"
 
 
 class JournalEntryStatus(StrEnum):
@@ -160,6 +211,7 @@ class JournalEntryCommittedActorType(StrEnum):
   CRON = "cron"
   SYSTEM = "system"
   AGENT_CHAT = "agent_chat"
+  SERVICE_ACCOUNT = "service_account"
 
 
 class JournalEntryRattelseLogRattelseType(StrEnum):
@@ -170,6 +222,16 @@ class JournalEntryRattelseLogRattelseType(StrEnum):
 class JournalEntryRattelseLogSource(StrEnum):
   USER = "user"
   SIE_IMPORT = "sie_import"
+
+
+class JournalEntryRattelseLogActorType(StrEnum):
+  USER = "user"
+  API_KEY = "api_key"
+  MCP_OAUTH = "mcp_oauth"
+  CRON = "cron"
+  SYSTEM = "system"
+  AGENT_CHAT = "agent_chat"
+  SERVICE_ACCOUNT = "service_account"
 
 
 class MappingRuleType(StrEnum):
@@ -189,9 +251,13 @@ class MappingRuleSource(StrEnum):
 class AccrualSchedule(CompanyScoped, Model):
   __tablename__ = "accrual_schedules"
   __table_args__ = (
-    Index("idx_accrual_schedules_company", "company_id"),
     Index("idx_accrual_schedules_company_status", "company_id", "status"),
     Index("idx_accrual_schedules_invoice", "invoice_id", postgresql_where=text("invoice_id IS NOT NULL")),
+    Index(
+      "idx_accrual_schedules_manual_origin",
+      "origin_journal_entry_id",
+      postgresql_where=text("(source_kind = 'manual'::text) AND (origin_journal_entry_id IS NOT NULL)"),
+    ),
     Index("idx_accrual_schedules_supplier_invoice", "supplier_invoice_id", postgresql_where=text("supplier_invoice_id IS NOT NULL")),
   )
 
@@ -220,12 +286,28 @@ class AccrualSchedule(CompanyScoped, Model):
   origin_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("accrual_schedules_origin_journal_entry_id_fkey"), ondelete="RESTRICT"), nullable=True
   )
-  posting_floor_date: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+  posting_floor_date: Mapped[date] = mapped_column(
+    Date,
+    nullable=False,
+    server_default=text("CURRENT_DATE"),
+    comment="The origin entry's entry_date. Floors the dissolution dates of a deferral (17xx expense, 29xx revenue) so the interim account never goes negative. An upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx) ignores it: its months lie before the invoice and each posts on its own last day.",
+  )
   status: Mapped[AccrualScheduleStatus] = mapped_column(TextEnum(AccrualScheduleStatus), nullable=False, server_default=text("'active'::text"))
   description: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   dimensions: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  release_day: Mapped[int | None] = mapped_column(
+    SmallInteger,
+    nullable=True,
+    comment="Day of the month each deferral month dissolves on (1-31, clamped to the month's last day); NULL = the first of the month. Never set on an upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx).",
+  )
+  source_kind: Mapped[AccrualScheduleSourceKind] = mapped_column(
+    TextEnum(AccrualScheduleSourceKind),
+    nullable=False,
+    server_default=text("'invoice'::text"),
+    comment="invoice for a plan created from an invoice line; manual for a plan created from a posted verifikat or an opening balance. accounted#164.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AccrualSchedule.company_id], lazy="raise")
   invoice: Mapped[Invoice | None] = relationship("Invoice", foreign_keys=lambda: [AccrualSchedule.invoice_id], lazy="raise")
@@ -327,7 +409,6 @@ class BookingTemplateEmbedding(Model):
   __table_args__ = (
     UniqueConstraint("template_id", name=conv("booking_template_embeddings_template_id_key")),
     Index("idx_booking_template_embeddings_embedding", "embedding", postgresql_using="hnsw", postgresql_ops={"embedding": "extensions.vector_cosine_ops"}),
-    Index("idx_booking_template_embeddings_template_id", "template_id"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
@@ -393,6 +474,7 @@ class CategorizationTemplate(CompanyScoped, Model):
     Index("idx_categorization_templates_aliases", "counterparty_aliases", postgresql_using="gin"),
     Index("idx_categorization_templates_company_active", "company_id", "is_active", postgresql_where=text("is_active = true")),
     Index("idx_categorization_templates_company_mode", "company_id", "mode"),
+    Index("idx_categorization_templates_user_id", "user_id", postgresql_where=text("user_id IS NOT NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -442,6 +524,18 @@ class CategorizationTemplate(CompanyScoped, Model):
     comment="Times the user changed the accounts this template proposed. Shown on the Regler pages; a high number next to a high occurrence_count is a rule worth looking at.",
   )
   paused_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  always_review: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="A person set this rule to ask for a review on every booking: its suggestion never books with one click, on the bank rows or in the Inkorg. Set through PATCH /api/rules/[id]; audited by audit_categorization_templates_update.",
+  )
+  version: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="How many times what the rule books has changed, from 1. Raised by categorization_templates_bump_version() when a column other than its state and learning counters changes; never written by a caller.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CategorizationTemplate.company_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CategorizationTemplate.user_id], lazy="raise")
@@ -529,6 +623,60 @@ class FiscalPeriod(CompanyScoped, Model):
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [FiscalPeriod.user_id], lazy="raise")
 
 
+class FiscalPeriodFramework(CompanyScoped, Model):
+  """The K2/K3 framework per räkenskapsår (BFNAR 2012:4). Written by set_fiscal_period_framework and by the fiscal_periods insert trigger; read through lib/company/accounting-framework.ts."""
+
+  __tablename__ = "fiscal_period_frameworks"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["fiscal_period_id", "company_id"],
+      ["fiscal_periods.id", "fiscal_periods.company_id"],
+      name=conv("fiscal_period_frameworks_fiscal_period_fkey"),
+      ondelete="CASCADE",
+    ),
+    UniqueConstraint("fiscal_period_id", name=conv("fiscal_period_frameworks_period_key")),
+    Index("idx_fiscal_period_frameworks_company", "company_id"),
+    {
+      'comment': "The K2/K3 framework per räkenskapsår (BFNAR 2012:4). Written by set_fiscal_period_framework and by the fiscal_periods insert trigger; read through lib/company/accounting-framework.ts."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("fiscal_period_frameworks_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  framework: Mapped[FiscalPeriodFrameworkFramework] = mapped_column(TextEnum(FiscalPeriodFrameworkFramework), nullable=False)
+  source: Mapped[FiscalPeriodFrameworkSource] = mapped_column(
+    TextEnum(FiscalPeriodFrameworkSource),
+    nullable=False,
+    comment="company_default: copied from companies.accounting_framework (not proof of the framework the year was prepared under); annual_report: from the year's locked årsredovisning version; previous_year: followed a previous year whose value was reliable; election: chosen for this year.",
+  )
+  previous_framework: Mapped[FiscalPeriodFrameworkPreviousFramework | None] = mapped_column(TextEnum(FiscalPeriodFrameworkPreviousFramework), nullable=True)
+  change_reason: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="BFNAR 2012:4 punkt 3: reasons for a switch from K3 to K2, printed in a note of that year's K2 årsredovisning."
+  )
+  previously_applied_k2: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  special_reasons_confirmed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  stated_previous_year_framework: Mapped[FiscalPeriodFrameworkStatedPreviousYearFramework | None] = mapped_column(
+    TextEnum(FiscalPeriodFrameworkStatedPreviousYearFramework),
+    nullable=True,
+    comment="The previous årsredovisning's framework (k2, k3, none) as the user stated it at the latest election, when no reliable record existed.",
+  )
+  user_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("fiscal_period_frameworks_user_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [FiscalPeriodFramework.company_id], lazy="raise")
+  fiscal_period: Mapped[FiscalPeriod] = relationship(
+    "FiscalPeriod", foreign_keys=lambda: [FiscalPeriodFramework.fiscal_period_id, FiscalPeriodFramework.company_id], viewonly=True, lazy="raise"
+  )
+  user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [FiscalPeriodFramework.user_id], lazy="raise")
+
+
 class FiscalPeriodTaxAdjustment(CompanyScoped, Model):
   """Tax-only adjustments bridging accounting result to taxable result for year-end tax and INK2."""
 
@@ -569,7 +717,11 @@ class JournalEntry(CompanyScoped, Model):
   __tablename__ = "journal_entries"
   __table_args__ = (
     ForeignKeyConstraint(["import_batch_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("journal_import_batch_company_fk")),
+    Index("idx_journal_entries_company_date_voucher", "company_id", "entry_date", "voucher_series", "voucher_number", "id"),
     Index("idx_journal_entries_company_id", "company_id"),
+    Index("idx_journal_entries_company_id_id", "company_id", "id"),
+    Index("idx_journal_entries_company_id_id_period", "company_id", "id", postgresql_include=["fiscal_period_id"]),
+    Index("idx_journal_entries_company_not_posted", "company_id", "id", postgresql_where=text("status <> 'posted'::text")),
     Index(
       "idx_journal_entries_company_posted_date_id",
       "company_id",
@@ -577,10 +729,31 @@ class JournalEntry(CompanyScoped, Model):
       "id",
       postgresql_where=text("status = ANY (ARRAY['posted'::text, 'reversed'::text])"),
     ),
+    Index("idx_journal_entries_company_voucher", "company_id", "voucher_series", "voucher_number", "id"),
     Index("idx_journal_entries_correction_of_id", "correction_of_id"),
     Index("idx_journal_entries_created_via_ai", "company_id", text("created_at DESC"), postgresql_where=text("created_via = 'ai_proposed'::text")),
     Index("idx_journal_entries_entry_date", "entry_date"),
     Index("idx_journal_entries_fiscal_period_id", "fiscal_period_id"),
+    Index(
+      "idx_journal_entries_posted_import_source_voucher",
+      "company_id",
+      "fiscal_period_id",
+      "source_voucher_series",
+      "source_voucher_number",
+      postgresql_where=text(
+        "(source_type = 'import'::text) AND (status = 'posted'::text) AND (source_voucher_series IS NOT NULL) AND (source_voucher_number IS NOT NULL)"
+      ),
+    ),
+    Index(
+      "idx_journal_entries_posted_needs_doc",
+      "company_id",
+      "entry_date",
+      "voucher_number",
+      "id",
+      postgresql_where=text(
+        "(status = 'posted'::text) AND (source_type = ANY (ARRAY['manual'::text, 'bank_transaction'::text, 'supplier_invoice_registered'::text, 'supplier_invoice_paid'::text, 'supplier_invoice_cash_payment'::text, 'import'::text, 'webshop_order'::text, 'inbox_item'::text, 'pos_daily_sales'::text]))"
+      ),
+    ),
     Index("idx_journal_entries_reversed_by_id", "reversed_by_id"),
     Index("idx_journal_entries_reverses_id", "reverses_id"),
     Index("idx_journal_entries_source", "source_type", "source_id"),
@@ -594,6 +767,37 @@ class JournalEntry(CompanyScoped, Model):
     Index("idx_journal_entries_status", "status"),
     Index("idx_journal_entries_user_id", "user_id"),
     Index(
+      "journal_entries_adjustment_idx",
+      "company_id",
+      "entry_date",
+      postgresql_where=text("source_type = ANY (ARRAY['opening_balance'::text, 'storno'::text, 'correction'::text])"),
+    ),
+    Index(
+      "journal_entries_collection_settlement_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'collection_settlement'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_counterparty_setoff_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'counterparty_setoff'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_customer_loss_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'customer_loss'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+    ),
+    Index(
       "journal_entries_kontantmetod_cutoff_live_marker_unique",
       "company_id",
       "source_id",
@@ -604,10 +808,18 @@ class JournalEntry(CompanyScoped, Model):
       ),
     ),
     Index(
+      "journal_entries_pos_daily_sales_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'pos_daily_sales'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+    ),
+    Index(
       "journal_entries_posted_bank_context_idx",
       "bank_booking_context",
       postgresql_using="gin",
       postgresql_ops={"bank_booking_context": "jsonb_path_ops"},
+      postgresql_with={"fastupdate": "off"},
       postgresql_where=text("status = 'posted'::text"),
     ),
     Index(
@@ -615,6 +827,14 @@ class JournalEntry(CompanyScoped, Model):
       "company_id",
       "source_id",
       postgresql_where=text("(status = 'posted'::text) AND (source_type = 'bank_transaction'::text)"),
+    ),
+    Index(
+      "journal_entries_prior_excluded_idx",
+      "company_id",
+      "entry_date",
+      postgresql_where=text(
+        "(status = 'reversed'::text) OR ((status = 'posted'::text) AND (source_type = ANY (ARRAY['storno'::text, 'opening_balance'::text])))"
+      ),
     ),
     Index(
       "journal_entries_rot_rut_payout_live_unique",
@@ -631,11 +851,29 @@ class JournalEntry(CompanyScoped, Model):
       postgresql_where=text("(source_type = 'rot_rut_reclaim'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
     ),
     Index(
+      "journal_entries_rot_rut_reclassification_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text(
+        "(source_type = 'rot_rut_reclassification'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
       "journal_entries_system_source_live_unique",
       "company_id",
       "source_id",
       unique=True,
-      postgresql_where=text("(source_type = 'system'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
+      postgresql_where=text(
+        "(source_type = ANY (ARRAY['system'::text, 'tax_account'::text])) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+      ),
+    ),
+    Index(
+      "journal_entries_vat_settlement_live_unique",
+      "company_id",
+      "source_id",
+      unique=True,
+      postgresql_where=text("(source_type = 'vat_settlement'::text) AND (source_id IS NOT NULL) AND (status = ANY (ARRAY['draft'::text, 'posted'::text]))"),
     ),
     Index("journal_import_batch_ordinal_idx", "import_batch_id", "source_ordinal", unique=True, postgresql_where=text("import_batch_id IS NOT NULL")),
     Index(
@@ -710,7 +948,7 @@ class JournalEntry(CompanyScoped, Model):
   committed_actor_type: Mapped[JournalEntryCommittedActorType | None] = mapped_column(
     TextEnum(JournalEntryCommittedActorType),
     nullable=True,
-    comment="WHO relayed the commit (user | api_key | mcp_oauth | cron | system | agent_chat). Complements commit_method (HOW). NULL on rows committed before this column existed or via paths that do not pass actor context.",
+    comment="WHO relayed the commit (user | api_key | mcp_oauth | cron | system | agent_chat | service_account). Complements commit_method (HOW). For service_account the label is the account's name and user_id its sponsor. NULL on rows committed before this column existed or via paths that do not pass actor context.",
   )
   committed_actor_label: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="Human-readable credential label at commit time (e.g. API key name). Snapshot, not a foreign key."
@@ -723,6 +961,16 @@ class JournalEntry(CompanyScoped, Model):
     Uuid,
     nullable=True,
     comment="User who moved the entry from draft to posted (app.current_user_id(), or user_id for a trusted backend caller). Stamped by stamp_journal_entry_committed_by, frozen once posted; NULL on drafts and on entries posted before 20260929220100.",
+  )
+  committed_auth_role: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Database role the committing request ran as, observed by the database at commit (stamp_journal_entry_verified_principal): authenticated, service_role, anon, or the login role of a direct connection. Verified, unlike committed_actor_type (asserted). NULL on drafts and on entries posted before 20261016110000.",
+  )
+  committed_auth_uid: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    nullable=True,
+    comment="app.current_user_id() of the committing request, observed by the database at commit: the subject of the verified JWT. NULL for the service role, direct connections, unreadable claims, drafts and entries posted before 20261016110000. Not a foreign key.",
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [JournalEntry.company_id], lazy="raise")
@@ -832,6 +1080,7 @@ class JournalEntryNoDocRequired(CompanyScoped, Model):
 class JournalEntryRattelseLog(CompanyScoped, Model):
   __tablename__ = "journal_entry_rattelse_log"
   __table_args__ = (
+    Index("idx_journal_entry_rattelse_log_actor", "actor", postgresql_where=text("actor IS NOT NULL")),
     Index("idx_journal_entry_rattelse_log_entry", "company_id", "journal_entry_id"),
     Index("idx_journal_entry_rattelse_log_sie_import", "company_id", "sie_import_id", postgresql_where=text("sie_import_id IS NOT NULL")),
   )
@@ -862,6 +1111,14 @@ class JournalEntryRattelseLog(CompanyScoped, Model):
   external_signature: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="SIE sign field on the #BTRANS/#RTRANS rows: who removed/added the line in the source system. Free text, never a user id."
   )
+  actor_type: Mapped[JournalEntryRattelseLogActorType | None] = mapped_column(
+    TextEnum(JournalEntryRattelseLogActorType),
+    nullable=True,
+    comment="WHO relayed the rättelse (user | api_key | mcp_oauth | cron | system | agent_chat | service_account), as journal_entries.committed_actor_type records it for a commit. NULL on rows written before 20261016005000 or by a caller that passes no actor.",
+  )
+  actor_label: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Human-readable credential label at rättelse time (e.g. the API key name). Snapshot, not a foreign key."
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [JournalEntryRattelseLog.company_id], lazy="raise")
 
@@ -869,6 +1126,7 @@ class JournalEntryRattelseLog(CompanyScoped, Model):
 class MappingRule(CompanyScoped, Model):
   __tablename__ = "mapping_rules"
   __table_args__ = (
+    Index("idx_mapping_rules_company_priority", "company_id", "priority"),
     Index("idx_mapping_rules_priority", "priority"),
     Index("idx_mapping_rules_rule_type", "rule_type"),
     Index("idx_mapping_rules_user_id", "user_id"),
@@ -908,6 +1166,25 @@ class MappingRule(CompanyScoped, Model):
 
   company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [MappingRule.company_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [MappingRule.user_id], lazy="raise")
+
+
+class RattelseActorName(CompanyScoped, Model):
+  __tablename__ = "rattelse_actor_names"
+  __table_args__ = (Index("idx_rattelse_actor_names_user_id", "user_id"),)
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("rattelse_actor_names_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("rattelse_actor_names_user_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  full_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+  email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  retention_expires_at: Mapped[date] = mapped_column(Date, nullable=False)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [RattelseActorName.company_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [RattelseActorName.user_id], lazy="raise")
 
 
 class VoucherGapExplanation(CompanyScoped, Model):

@@ -205,7 +205,7 @@ tests,src/lib/transactions/__tests__/category-suggestions.test.ts,delta,delta b0
 tests,src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
 tests,tests/pg/release-reversed-entry-transactions.pg.test.ts,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
 db_objects,function:bulk_book_transactions,delta,delta b0b481b9d..f55bc8614: +138/-12; services/api/src/api/transactions/bulk_book.py bulk_book_transactions_rpc (banking.api.02; the samlingsverifikat drafted and committed through api.bookkeeping.engine)
-db_objects,function:capture_bank_booking_context,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/transactions/bank_booking_state.py capture_bank_booking_context (banking.api.02)
+db_objects,function:capture_bank_booking_context,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/transactions/bank_booking_state.py capture_bank_booking_context (banking.api.02), brought to the pin by platform.schema.03 (kind = 'bank'); tests/integrity/test_pg_schema_03_functions.py"
 db_objects,function:lock_cash_account_booking_state,done,services/api/src/api/transactions/bank_booking_state.py lock_cash_account_booking_state (banking.api.02)
 stubs,api.transactions.service.bulk_book_transactions,done,"ported: services/api/src/api/transactions/bulk_book.py, delegated from service.py (banking.api.02)"
 chunks,banking.api.02,done,"all file rows closed (fix round: supplier, match-batch, bulk-book and suggest-categories routes against owner stubs, ruling 14)"

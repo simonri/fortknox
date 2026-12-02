@@ -39,6 +39,7 @@ from api.events.bus import event_bus
 from api.tests.bookkeeping.documents_fakes import FakeBucket, PinReads, bucket_fixture, documents_owner_fixture  # noqa: F401 (fixtures)
 from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, scalar, seed_company
 from api.tests.fixtures.receipt_images import RECEIPT_IMAGE_FORMATS, receipt_image
+from api.tests.port_manifest import behind_pin
 from api.worker._encoder import JSONEncoder
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -923,6 +924,7 @@ class TestDeleteDocument:
     assert (result["ok"], result["reason"], result["status"]) == (False, "linked_to_entry", 409)
     assert bucket.calls["remove"] == []
 
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "block_document_deletion says Bokforingslagen")
   async def test_keeps_the_storage_objects_when_the_db_row_delete_is_blocked_by_the_trigger(
     self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch
   ) -> None:

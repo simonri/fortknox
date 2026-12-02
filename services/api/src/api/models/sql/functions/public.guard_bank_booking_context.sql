@@ -76,8 +76,8 @@ BEGIN
       SELECT * INTO v_cash FROM public.cash_accounts WHERE company_id = NEW.company_id AND id = v_transaction.cash_account_id;
       SELECT * INTO v_target FROM public.cash_accounts WHERE company_id = NEW.company_id AND id = v_target_id;
       IF v_cash.id IS NULL OR v_target.id IS NULL OR NOT v_target.enabled
-        OR nullif(regexp_replace(upper(v_cash.iban), '\s', '', 'g'), '') IS NULL
-        OR regexp_replace(upper(v_cash.iban), '\s', '', 'g') IS DISTINCT FROM regexp_replace(upper(v_target.iban), '\s', '', 'g')
+        OR public.normalize_iban(v_cash.iban) IS NULL
+        OR public.normalize_iban(v_cash.iban) IS DISTINCT FROM public.normalize_iban(v_target.iban)
         OR v_cash.currency IS DISTINCT FROM v_target.currency
         OR v_target.currency IS DISTINCT FROM COALESCE(v_transaction.currency, 'SEK')
         OR NOT public.cash_transaction_is_movable(NEW.company_id, v_transaction.id) THEN
@@ -93,7 +93,7 @@ BEGIN
         SELECT 1 FROM public.cash_accounts c JOIN public.bank_connections b ON b.id = c.bank_connection_id AND b.company_id = c.company_id
         WHERE c.company_id = NEW.company_id AND c.id <> v_cash.id AND c.enabled AND b.status = 'active'
           AND c.currency = v_cash.currency
-          AND regexp_replace(upper(c.iban), '\s', '', 'g') = regexp_replace(upper(v_cash.iban), '\s', '', 'g')
+          AND public.normalize_iban(c.iban) = public.normalize_iban(v_cash.iban)
       )) THEN
         RAISE EXCEPTION 'BANK_BOOKING_REBIND_REFUSED' USING ERRCODE = '23514';
       END IF;
@@ -108,7 +108,7 @@ BEGIN
     ELSE
       -- Match resolveSettlementAccount's existing unbound-row fallback.
       SELECT count(*), min(ledger_account) INTO v_count, v_ledger FROM public.cash_accounts
-        WHERE company_id = NEW.company_id AND enabled AND currency = COALESCE(v_transaction.currency, 'SEK');
+        WHERE company_id = NEW.company_id AND enabled AND kind = 'bank' AND currency = COALESCE(v_transaction.currency, 'SEK');
       IF v_count <> 1 THEN v_ledger := '1930'; END IF;
     END IF;
     IF v_ledger IS DISTINCT FROM v_context->>'settlement_account' OR NOT EXISTS (

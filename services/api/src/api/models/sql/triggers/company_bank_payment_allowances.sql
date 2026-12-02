@@ -1,0 +1,1 @@
+CREATE TRIGGER set_updated_at_company_bank_payment_allowances BEFORE UPDATE ON public.company_bank_payment_allowances FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

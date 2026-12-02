@@ -158,7 +158,7 @@ async def require_auth(session: AsyncSession, info: UserInfo | None) -> AuthResu
   if mfa_step_up_applies(info) and not await session_is_mfa_assured(info):
     return AuthResult(None, None, JSONResponse({"error": "MFA verification required"}, status_code=403))
 
-  user = await user_service.get_or_create_by_sub(session, info.sub, info.email)
+  user = await user_service.get_or_create_by_sub(session, info.sub, info.email, email_verified=info.email_verified)
   # The acting user for the audit and integrity triggers.
   await set_session_context(session, DBContext(user_id=user.id))
   return AuthResult(user, info, None)

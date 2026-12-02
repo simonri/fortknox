@@ -11,7 +11,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, BigInteger, ForeignKey, Index, Integer, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import TIMESTAMP, BigInteger, Boolean, ForeignKey, Index, Integer, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -19,31 +19,9 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.banking import BankConnection
   from api.models.tenancy import Company
   from api.models.user import User
-
-
-class ConnectorConnectionService(StrEnum):
-  BANK = "bank"
-  SKATTEVERKET = "skatteverket"
-  PEPPOL = "peppol"
-
-
-class ConnectorConnectionStatus(StrEnum):
-  PENDING = "pending"
-  ACTIVE = "active"
-  REVOKED = "revoked"
-
-
-class ConnectorKeyStatus(StrEnum):
-  ACTIVE = "active"
-  SUSPENDED = "suspended"
-  REVOKED = "revoked"
-
-
-class ConnectorUpstreamCounterWindowKind(StrEnum):
-  MINUTE = "minute"
-  HOUR = "hour"
 
 
 class McpTaskStatus(StrEnum):
@@ -54,142 +32,53 @@ class McpTaskStatus(StrEnum):
   CANCELLED = "cancelled"
 
 
-class ConnectorConnection(Model):
-  """Secret-free ledger of bank/SKV connections a self-hosted instance obtained through its connector key. handle_hash = sha256 of the upstream handle; the handle never rests here. Service-role only."""
+class OauthPartnerClientMatch(StrEnum):
+  EXACT = "exact"
+  PREFIX = "prefix"
 
-  __tablename__ = "connector_connections"
+
+class BankConnectInvite(CompanyScoped, Model):
+  """Signatory links for a bank consent through Open Payments: the firmatecknare opens /koppla/<token> without a login. Token hashed at rest, 7 days, consumed on account selection."""
+
+  __tablename__ = "bank_connect_invites"
   __table_args__ = (
-    Index("idx_connector_connections_company", "connector_key_id", "company_ref", "service", postgresql_where=text("status = 'active'::text")),
-    Index("idx_connector_connections_handle", "service", "handle_hash", unique=True, postgresql_where=text("handle_hash IS NOT NULL")),
-    Index("idx_connector_connections_key", "connector_key_id", "service", "status"),
-    Index("idx_connector_connections_pending_state", "pending_state", postgresql_where=text("pending_state IS NOT NULL")),
+    UniqueConstraint("token_hash", name=conv("bank_connect_invites_token_hash_key")),
+    Index("bank_connect_invites_company", "company_id", text("created_at DESC")),
     {
-      'comment': "Secret-free ledger of bank/SKV connections a self-hosted instance obtained through its connector key. handle_hash = sha256 of the upstream handle; the handle never rests here. Service-role only."
+      'comment': "Signatory links for a bank consent through Open Payments: the firmatecknare opens /koppla/<token> without a login. Token hashed at rest, 7 days, consumed on account selection."
     },
   )
 
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  connector_key_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("connector_keys.id", name=conv("connector_connections_connector_key_id_fkey"), ondelete="CASCADE"), nullable=False
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("bank_connect_invites_company_id_fkey"), ondelete="CASCADE"), nullable=False
   )
-  service: Mapped[ConnectorConnectionService] = mapped_column(TextEnum(ConnectorConnectionService), nullable=False)
-  company_ref: Mapped[str] = mapped_column(Text, nullable=False)
-  provider: Mapped[str | None] = mapped_column(Text, nullable=True)
-  handle_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
-  refresh_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
-  account_uids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'::text[]"))
-  status: Mapped[ConnectorConnectionStatus] = mapped_column(TextEnum(ConnectorConnectionStatus), nullable=False, server_default=text("'pending'::text"))
-  pending_state: Mapped[str | None] = mapped_column(Text, nullable=True)
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  activated_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  last_used_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-
-  connector_key: Mapped[ConnectorKey] = relationship("ConnectorKey", foreign_keys=lambda: [ConnectorConnection.connector_key_id], lazy="raise")
-
-
-class ConnectorKey(Model):
-  """Hosted registry of gnubok_ck_ connector keys presented by self-hosted instances at /api/connect/*. Service-role only."""
-
-  __tablename__ = "connector_keys"
-  __table_args__ = (
-    UniqueConstraint("key_hash", name=conv("connector_keys_key_hash_key")),
-    Index("idx_connector_keys_org_number", "org_number"),
-    Index("idx_connector_keys_status", "status", postgresql_where=text("revoked_at IS NULL")),
-    {'comment': "Hosted registry of gnubok_ck_ connector keys presented by self-hosted instances at /api/connect/*. Service-role only."},
+  created_by: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("bank_connect_invites_created_by_fkey"), ondelete="CASCADE"), nullable=False)
+  token_hash: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="sha256 of the clear token, which exists only in the URL (and the mail that carried it)."
   )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  key_hash: Mapped[str] = mapped_column(Text, nullable=False)
-  key_prefix: Mapped[str] = mapped_column(Text, nullable=False)
-  org_number: Mapped[str] = mapped_column(Text, nullable=False)
-  licensee_name: Mapped[str | None] = mapped_column(Text, nullable=True)
-  instance_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-  scopes: Mapped[list[str]] = mapped_column(
-    ARRAY(Text), nullable=False, server_default=text("ARRAY['bank_sync'::text, 'skatteverket'::text, 'org_lookup'::text, 'migration'::text]")
+  bic: Mapped[str | None] = mapped_column(Text, nullable=True)
+  replace_connection_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("bank_connections.id", name=conv("bank_connect_invites_replace_connection_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-  status: Mapped[ConnectorKeyStatus] = mapped_column(TextEnum(ConnectorKeyStatus), nullable=False, server_default=text("'active'::text"))
-  stripe_customer_id: Mapped[str | None] = mapped_column(Text, nullable=True)
-  stripe_subscription_id: Mapped[str | None] = mapped_column(Text, nullable=True)
-  current_period_end: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  rate_limit_rpm: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("600"))
-  request_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-  rate_limit_window_start: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  active_company_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-  last_seen_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  last_synced_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  limits: Mapped[Any] = mapped_column(
-    JSONB,
-    nullable=False,
-    server_default=text(
-      "'{\"sync_min_interval_s\": 0, \"skv_connections_per_company\": 1, \"bank_connections_per_company\": 1, \"peppol_connections_per_company\": 1}'::jsonb"
-    ),
+  offer_payments: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  recipient_email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  mail_sent_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True), nullable=True, comment="When the link was mailed to recipient_email; NULL when the link was only shown to the sender."
   )
-  peppol_participants: Mapped[list[str]] = mapped_column(
-    ARRAY(Text),
-    nullable=False,
-    server_default=text("'{}'::text[]"),
-    comment="Participant identifiers (org numbers, GLNs) this key may register and send as through the hosted Peppol access point; the key org_number is implicitly allowed.",
+  expires_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+  consumed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  connection_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("bank_connections.id", name=conv("bank_connect_invites_connection_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-
-
-class ConnectorPeppolSubmission(Model):
-  """Which connector key submitted which Peppol document through the shared hosted access point; gates status/evidence reads. No secrets."""
-
-  __tablename__ = "connector_peppol_submissions"
-  __table_args__ = (
-    UniqueConstraint("provider", "provider_submission_id", name=conv("connector_peppol_submissions_provider_submission_unique")),
-    Index("idx_connector_peppol_submissions_key", "connector_key_id", text("created_at DESC")),
-    {'comment': "Which connector key submitted which Peppol document through the shared hosted access point; gates status/evidence reads. No secrets."},
-  )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  connector_key_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("connector_keys.id", name=conv("connector_peppol_submissions_connector_key_id_fkey"), ondelete="CASCADE"), nullable=False
-  )
-  company_ref: Mapped[str] = mapped_column(Text, nullable=False)
-  provider: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'qvalia'::text"))
-  provider_submission_id: Mapped[str] = mapped_column(Text, nullable=False)
-  idempotency_key: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
-  connector_key: Mapped[ConnectorKey] = relationship("ConnectorKey", foreign_keys=lambda: [ConnectorPeppolSubmission.connector_key_id], lazy="raise")
-
-
-class ConnectorUpstreamCounter(Model):
-  __tablename__ = "connector_upstream_counters"
-
-  service: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
-  window_kind: Mapped[ConnectorUpstreamCounterWindowKind] = mapped_column(TextEnum(ConnectorUpstreamCounterWindowKind), primary_key=True, nullable=False)
-  window_key: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
-  count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-
-
-class ConnectorUsageEvent(Model):
-  """Per-request metering for connector keys (entitlements, bank, skatteverket, org, migration). Service-role only."""
-
-  __tablename__ = "connector_usage_events"
-  __table_args__ = (
-    Index("idx_connector_usage_events_key_time", "connector_key_id", text("occurred_at DESC")),
-    {'comment': "Per-request metering for connector keys (entitlements, bank, skatteverket, org, migration). Service-role only."},
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankConnectInvite.company_id], lazy="raise")
+  connection: Mapped[BankConnection | None] = relationship("BankConnection", foreign_keys=lambda: [BankConnectInvite.connection_id], lazy="raise")
+  created_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [BankConnectInvite.created_by], lazy="raise")
+  replace_connection: Mapped[BankConnection | None] = relationship(
+    "BankConnection", foreign_keys=lambda: [BankConnectInvite.replace_connection_id], lazy="raise"
   )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  connector_key_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("connector_keys.id", name=conv("connector_usage_events_connector_key_id_fkey"), ondelete="CASCADE"), nullable=False
-  )
-  service: Mapped[str] = mapped_column(Text, nullable=False)
-  endpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-  status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
-  occurred_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-
-  connector_key: Mapped[ConnectorKey] = relationship("ConnectorKey", foreign_keys=lambda: [ConnectorUsageEvent.connector_key_id], lazy="raise")
 
 
 class McpTask(CompanyScoped, Model):
@@ -256,3 +145,26 @@ class OAuthFlow(CompanyScoped, Model):
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [OAuthFlow.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [OAuthFlow.user_id], lazy="raise")
+
+
+class OauthPartnerClient(Model):
+  """Partner OAuth clients for the MCP OAuth endpoints: a verified client name per callback host and path (exact or hardened prefix). Service role only; revoke with revoked_at, never delete."""
+
+  __tablename__ = "oauth_partner_clients"
+  __table_args__ = (
+    Index("idx_oauth_partner_clients_slug", "slug", text("created_at DESC")),
+    Index("uq_oauth_partner_clients_active_callback", "host", "path", unique=True, postgresql_where=text("revoked_at IS NULL")),
+    {
+      'comment': "Partner OAuth clients for the MCP OAuth endpoints: a verified client name per callback host and path (exact or hardened prefix). Service role only; revoke with revoked_at, never delete."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  slug: Mapped[str] = mapped_column(Text, nullable=False)
+  name: Mapped[str] = mapped_column(Text, nullable=False)
+  host: Mapped[str] = mapped_column(Text, nullable=False)
+  path: Mapped[str] = mapped_column(Text, nullable=False)
+  match: Mapped[OauthPartnerClientMatch] = mapped_column(TextEnum(OauthPartnerClientMatch), nullable=False, server_default=text("'exact'::text"))
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)

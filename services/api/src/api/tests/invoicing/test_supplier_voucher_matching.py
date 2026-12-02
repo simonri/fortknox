@@ -24,6 +24,7 @@ from api.models.user import User
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.match_fakes import insert_supplier_invoice
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -379,6 +380,7 @@ class TestFindMatchingVouchersForSupplierInvoice:
     await self.ap_entry(session, company, user, period, 859, "Levbet Tele2 Sverige AB (1814)", entry_date=date(2026, 5, 18))
     assert await find_matching_vouchers_for_supplier_invoice(session, company, postronic) == []
 
+  @behind_pin("files", "src/lib/invoices/__tests__/supplier-voucher-matching.test.ts", "supplier_invoices_number_not_blank refuses a blank number")
   async def test_counts_an_ankomstnummer_only_when_the_amount_settles_the_invoice(self, session: AsyncSession, company: UUID, user: User) -> None:
     period, inv14 = await self.world(session, company, user, supplier_invoice_number="", arrival_number=14)
     await self.ap_entry(session, company, user, period, 400, "Levbet faktura 14")

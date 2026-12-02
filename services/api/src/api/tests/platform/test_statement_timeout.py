@@ -16,9 +16,8 @@ async def test_the_timeouts_are_the_hooks() -> None:
   assert RPC_STATEMENT_TIMEOUTS == {
     "import_sie_chunk": "30s",
     "reconcile_sie_import": "30s",
-    "import_sie_journal_entries": "60s",
-    "replace_sie_import": "290s",
-    "undo_sie_import": "290s",
+    "build_ledger_account_days": "30s",
+    "rollup_agent_telemetry": "30s",
   }
 
 
@@ -27,9 +26,8 @@ async def test_the_timeouts_are_the_hooks() -> None:
   [
     ("import_sie_chunk", "30s"),
     ("reconcile_sie_import", "30s"),
-    ("import_sie_journal_entries", "1min"),
-    ("replace_sie_import", "290s"),
-    ("undo_sie_import", "290s"),
+    ("build_ledger_account_days", "30s"),
+    ("rollup_agent_telemetry", "30s"),
   ],
 )
 async def test_raises_the_timeout_for_the_long_sie_rpcs_in_the_current_transaction(session: AsyncSession, rpc: str, expected: str) -> None:
@@ -38,7 +36,8 @@ async def test_raises_the_timeout_for_the_long_sie_rpcs_in_the_current_transacti
     assert await _timeout(session) == expected
 
 
-async def test_leaves_the_timeout_alone_for_any_other_rpc(session: AsyncSession) -> None:
+@pytest.mark.parametrize("rpc", ["commit_journal_entry", "import_sie_journal_entries", "replace_sie_import", "undo_sie_import"])
+async def test_leaves_the_timeout_alone_for_any_other_rpc(session: AsyncSession, rpc: str) -> None:
   before = await _timeout(session)
-  await apply_rpc_statement_timeout(session, "commit_journal_entry")
+  await apply_rpc_statement_timeout(session, rpc)
   assert await _timeout(session) == before

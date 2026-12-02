@@ -63,6 +63,17 @@ async def reset_company_for_migration(
   raise PortStub("function:reset_company_for_migration")
 
 
+async def support_reset_company_for_migration(
+  session: Any, company_id: Any, owner_user_id: Any, *, confirmed_name: str, case_ref: str, support_actor: str, reason: str
+) -> dict[str, Any]:
+  """The `support_reset_company_for_migration(...)` function (db_objects: import_export; service role only, no TS
+  caller): runs reset_company_for_migration as the company owner with the 90-day window and locked-period blockers
+  lifted for that one company (app.migration_reset_support_company), the reason recording "Support (<case>, <who>):
+  <reason>". `{ok: false, code: COMPANY_RESET_SUPPORT_CASE_REQUIRED | COMPANY_RESET_FORBIDDEN}` or the reset's result
+  with `support_case`. Stub (PLAN 4.10), needed by platform.schema.05: its body calls the Python-ported reset."""
+  raise PortStub("function:support_reset_company_for_migration")
+
+
 async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str) -> list[dict[str, Any]]:
   """The `compute_prior_opening_balances(p_company_id, p_period_start)` RPC (db_objects: import_export,
   python_service): the opening balance lines derived from the periods before `period_start`. Raises on failure."""

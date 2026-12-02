@@ -24,9 +24,8 @@ SaaS subscription billing with Stripe (plans, checkout, portal, webhooks, trial 
 ## DB objects by disposition
 
 - follows_function: 1
-- python_or_sql_review: 1
 - python_service: 1
-- sql_integrity: 2
+- sql_integrity: 3
 - sqlalchemy_model: 2
 - tenancy_scope_test: 5
 

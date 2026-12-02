@@ -35,9 +35,9 @@ Auth0 login (replaces Supabase auth), MFA step-up policy, BankID identity links,
 
 - drop_rls_helper: 1
 - follows_function: 16
-- python_or_sql_review: 3
 - python_service: 9
-- sql_integrity: 4
+- sql_integrity: 6
+- sql_keep: 1
 - sqlalchemy_model: 12
 - tenancy_scope_test: 23
 

@@ -5,6 +5,9 @@ CREATE FUNCTION public.invoices_converted_source_guard() RETURNS trigger
 DECLARE
   v_source_type text;
   v_source_company uuid;
+  v_source_subtotal numeric;
+  v_live_count integer;
+  v_invoiced numeric;
 BEGIN
   IF NEW.converted_from_id IS NULL OR NEW.status = 'cancelled' THEN
     RETURN NEW;
@@ -15,7 +18,8 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  SELECT i.document_type, i.company_id INTO v_source_type, v_source_company
+  SELECT i.document_type, i.company_id, i.subtotal
+    INTO v_source_type, v_source_company, v_source_subtotal
   FROM public.invoices i
   WHERE i.id = NEW.converted_from_id
   FOR UPDATE;
@@ -31,6 +35,27 @@ BEGIN
       AND o.status <> 'cancelled'
   ) THEN
     RAISE EXCEPTION 'INVOICE_QUOTE_ALREADY_ORDERED: quote % has a live kundorder', NEW.converted_from_id
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT count(*), COALESCE(sum(c.subtotal), 0)
+    INTO v_live_count, v_invoiced
+  FROM public.invoices c
+  WHERE c.converted_from_id = NEW.converted_from_id
+    AND c.status <> 'cancelled'
+    AND c.id <> NEW.id;
+
+  IF v_source_type = 'quote' THEN
+    IF v_live_count > 0 AND v_invoiced >= COALESCE(v_source_subtotal, 0) THEN
+      RAISE EXCEPTION 'INVOICE_QUOTE_ALREADY_INVOICED: quote % is fully invoiced', NEW.converted_from_id
+        USING ERRCODE = 'P0001';
+    END IF;
+    IF v_invoiced + COALESCE(NEW.subtotal, 0) > COALESCE(v_source_subtotal, 0) THEN
+      RAISE EXCEPTION 'INVOICE_QUOTE_PART_OUT_OF_RANGE: invoice % would bill % of quote % with % left', NEW.id, NEW.subtotal, NEW.converted_from_id, COALESCE(v_source_subtotal, 0) - v_invoiced
+        USING ERRCODE = 'P0001';
+    END IF;
+  ELSIF v_live_count > 0 THEN
+    RAISE EXCEPTION 'INVOICE_CONVERT_SOURCE_CHANGED: source document % already has a live converted invoice', NEW.converted_from_id
       USING ERRCODE = 'P0001';
   END IF;
   RETURN NEW;

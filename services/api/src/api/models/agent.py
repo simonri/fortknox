@@ -22,6 +22,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 if TYPE_CHECKING:
   from api.models.bookkeeping import FiscalPeriod
   from api.models.channels import WhatsappMessage, WhatsappPhoneLink
+  from api.models.platform import ServiceAccount
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -29,6 +30,14 @@ if TYPE_CHECKING:
 class AgentKind(StrEnum):
   HUMAN = "human"
   SOFTWARE = "software"
+
+
+class AgentIdentityKind(StrEnum):
+  CONNECTOR = "connector"
+  API_KEY = "api_key"
+  SERVICE_ACCOUNT = "service_account"
+  ASSISTANT = "assistant"
+  ROUTINE = "routine"
 
 
 class AgentMemoryKind(StrEnum):
@@ -45,6 +54,12 @@ class AgentMemorySource(StrEnum):
   DERIVED = "derived"
 
 
+class AgentMemoryOrigin(StrEnum):
+  CONVERSATION = "conversation"
+  SESSION_SYNC = "session_sync"
+  ONBOARDING_IMPORT = "onboarding_import"
+
+
 class AgentMessageRole(StrEnum):
   USER = "user"
   ASSISTANT = "assistant"
@@ -57,162 +72,263 @@ class AgentRateCounterWindowKind(StrEnum):
 
 
 class PendingOperationType(StrEnum):
-  CATEGORIZE_TRANSACTION = "categorize_transaction"
-  CREATE_CUSTOMER = "create_customer"
-  CREATE_INVOICE = "create_invoice"
-  MARK_INVOICE_PAID = "mark_invoice_paid"
-  SEND_INVOICE = "send_invoice"
-  MARK_INVOICE_SENT = "mark_invoice_sent"
-  MATCH_TRANSACTION_INVOICE = "match_transaction_invoice"
-  CLOSE_PERIOD = "close_period"
-  LOCK_PERIOD = "lock_period"
-  UNLOCK_PERIOD = "unlock_period"
-  SET_OPENING_BALANCES = "set_opening_balances"
-  RUN_YEAR_END = "run_year_end"
-  POST_KONTANTMETOD_CUTOFF = "post_kontantmetod_cutoff"
-  RUN_CURRENCY_REVALUATION = "run_currency_revaluation"
-  IMPORT_SIE = "import_sie"
-  EXPLAIN_VOUCHER_GAP = "explain_voucher_gap"
-  UNCATEGORIZE_TRANSACTION = "uncategorize_transaction"
+  ACKNOWLEDGE_OPENING_BALANCE_REVIEW = "acknowledge_opening_balance_review"
+  ACTIVATE_ACCOUNTS = "activate_accounts"
+  ADD_ARSREDOVISNING_SIGNATURE = "add_arsredovisning_signature"
+  ADD_COMPANY_ROLE = "add_company_role"
+  ADD_EMPLOYEE_BENEFIT = "add_employee_benefit"
+  ADD_EMPLOYEE_RECURRING_LINE = "add_employee_recurring_line"
+  ADD_PAYSLIP_LINE = "add_payslip_line"
+  ADD_SALARY_RUN_EMPLOYEE = "add_salary_run_employee"
   APPROVE_SUPPLIER_INVOICE = "approve_supplier_invoice"
-  CREDIT_SUPPLIER_INVOICE = "credit_supplier_invoice"
-  CREDIT_INVOICE = "credit_invoice"
-  CONVERT_INVOICE = "convert_invoice"
-  DELETE_DRAFT_INVOICE = "delete_draft_invoice"
-  CREATE_TRANSACTION = "create_transaction"
+  ARCHIVE_SUPPLIER = "archive_supplier"
+  ARKIV_PROPOSE_FACT = "arkiv_propose_fact"
   ATTACH_DOCUMENT_TO_TRANSACTION = "attach_document_to_transaction"
-  CREATE_VOUCHER = "create_voucher"
-  CORRECT_ENTRY = "correct_entry"
-  REVERSE_ENTRY = "reverse_entry"
-  CREATE_SUPPLIER = "create_supplier"
-  CREATE_SUPPLIER_INVOICE_FROM_INBOX = "create_supplier_invoice_from_inbox"
-  POST_ANNUAL_DEPRECIATION = "post_annual_depreciation"
-  LINK_INVOICE_VOUCHER = "link_invoice_voucher"
-  UNDO_SIE_IMPORT = "undo_sie_import"
-  MATCH_BATCH_ALLOCATE = "match_batch_allocate"
-  BULK_BOOK_TRANSACTIONS = "bulk_book_transactions"
-  CREATE_SALARY_RUN = "create_salary_run"
-  GENERATE_AGI = "generate_agi"
-  LINK_TRANSACTION_JOURNAL_ENTRY = "link_transaction_journal_entry"
-  LINK_SUPPLIER_INVOICE_VOUCHER = "link_supplier_invoice_voucher"
-  SUBMIT_VAT_DECLARATION = "submit_vat_declaration"
-  SUBMIT_AGI = "submit_agi"
-  CREATE_ARTICLE = "create_article"
-  UPDATE_ARTICLE = "update_article"
-  BULK_BOOK_INBOX_ITEMS = "bulk_book_inbox_items"
-  CREATE_DIMENSION_VALUE = "create_dimension_value"
-  RETAG_LINE_DIMENSIONS = "retag_line_dimensions"
-  LINK_DOCUMENT_TO_VOUCHER = "link_document_to_voucher"
-  UPDATE_PAYSLIP_LINE = "update_payslip_line"
-  SET_RUN_SALARY = "set_run_salary"
-  UPDATE_SALARY_RUN = "update_salary_run"
-  REGISTER_ABSENCE = "register_absence"
-  CREATE_EMPLOYEE = "create_employee"
-  UPDATE_EMPLOYEE = "update_employee"
-  SET_EMPLOYEE_OPENING_BALANCES = "set_employee_opening_balances"
-  VACATION_YEAR_CLOSE = "vacation_year_close"
-  CREATE_ACCOUNT = "create_account"
-  UPDATE_ACCOUNT = "update_account"
-  SET_VOUCHER_NOTE = "set_voucher_note"
-  BOOK_SALARY_RUN = "book_salary_run"
-  DELETE_ABSENCE = "delete_absence"
-  UPDATE_COMPANY_SETTINGS = "update_company_settings"
-  UPDATE_CUSTOMER = "update_customer"
-  UPDATE_INVOICE = "update_invoice"
-  CREATE_RECURRING_SCHEDULE = "create_recurring_schedule"
-  UPDATE_RECURRING_SCHEDULE = "update_recurring_schedule"
-  LOG_MILEAGE_TRIP = "log_mileage_trip"
+  ATTACH_INVOICE_UNDERLAG = "attach_invoice_underlag"
+  ATTACH_SALARY_EXPENSE_CLAIMS = "attach_salary_expense_claims"
+  BANK_FEED_INVITE = "bank_feed_invite"
+  BOOK_CAPITAL_CHANGE = "book_capital_change"
+  BOOK_COLLECTED_PAYMENT = "book_collected_payment"
+  BOOK_COLLECTION_SETTLEMENT = "book_collection_settlement"
+  BOOK_COUNTERPARTY_SETOFF = "book_counterparty_setoff"
+  BOOK_DIVIDEND = "book_dividend"
+  BOOK_INVENTORY_COUNT = "book_inventory_count"
+  BOOK_INVOICE = "book_invoice"
   BOOK_MILEAGE_PERIOD = "book_mileage_period"
-  LINK_DOCUMENTS_TO_VOUCHERS = "link_documents_to_vouchers"
-  RECONCILIATION_MATCH = "reconciliation_match"
-  RECONCILIATION_UNMATCH = "reconciliation_unmatch"
-  RECONCILIATION_SIGNOFF = "reconciliation_signoff"
-  RECONCILIATION_RESIDUAL = "reconciliation_residual"
+  BOOK_POS_SALES_DAY = "book_pos_sales_day"
+  BOOK_SALARY_RUN = "book_salary_run"
   BOOK_SKATTEKONTO_ROW = "book_skattekonto_row"
   BOOK_SKATTEKONTO_ROWS = "book_skattekonto_rows"
-  IGNORE_TRANSACTION = "ignore_transaction"
-  CREATE_SALES_ORDER = "create_sales_order"
-  TRANSITION_SALES_ORDER = "transition_sales_order"
-  REGISTER_SALES_ORDER_DELIVERY = "register_sales_order_delivery"
-  CREATE_INVOICE_FROM_SALES_ORDER = "create_invoice_from_sales_order"
-  SETTLE_ROT_RUT_PAYOUT = "settle_rot_rut_payout"
-  CREATE_ASSET = "create_asset"
-  UPDATE_ASSET = "update_asset"
-  DISPOSE_ASSET = "dispose_asset"
-  ARKIV_PROPOSE_FACT = "arkiv_propose_fact"
-  LINK_ROT_RUT_PAYOUT_VOUCHER = "link_rot_rut_payout_voucher"
-  CREATE_DIMENSION = "create_dimension"
-  UPDATE_DIMENSION = "update_dimension"
-  DELETE_DIMENSION = "delete_dimension"
-  CREATE_CASH_ACCOUNT = "create_cash_account"
-  UPDATE_CASH_ACCOUNT = "update_cash_account"
-  SET_PRIMARY_CASH_ACCOUNT = "set_primary_cash_account"
-  SET_INVOICE_PAYEE_DEFAULT = "set_invoice_payee_default"
-  CREATE_FISCAL_PERIOD = "create_fiscal_period"
-  UPDATE_FISCAL_PERIOD = "update_fiscal_period"
-  CLOSE_FISCAL_PERIOD_EXTERNAL = "close_fiscal_period_external"
-  REOPEN_FISCAL_PERIOD_EXTERNAL = "reopen_fiscal_period_external"
-  DELETE_ACCOUNT = "delete_account"
-  ACTIVATE_ACCOUNTS = "activate_accounts"
-  DEACTIVATE_ACCOUNTS = "deactivate_accounts"
-  UPDATE_COMPANY_TAX_PROFILE = "update_company_tax_profile"
-  UPDATE_BOOKKEEPING_LOCK = "update_bookkeeping_lock"
-  SEND_PAYSLIPS = "send_payslips"
-  REVERT_SALARY_RUN = "revert_salary_run"
-  UNAPPROVE_SALARY_RUN = "unapprove_salary_run"
-  ATTACH_SALARY_EXPENSE_CLAIMS = "attach_salary_expense_claims"
-  CREATE_SUPPLIER_PAYMENT_BATCH = "create_supplier_payment_batch"
-  CANCEL_SUPPLIER_PAYMENT_BATCH = "cancel_supplier_payment_batch"
-  BOOK_INVOICE = "book_invoice"
-  BULK_BOOK_INVOICES = "bulk_book_invoices"
   BOOK_SUPPLIER_INVOICE = "book_supplier_invoice"
-  CREATE_EXPENSE_CLAIM = "create_expense_claim"
-  DELETE_EXPENSE_CLAIM = "delete_expense_claim"
-  RECORD_EXPENSE_PAYOUT = "record_expense_payout"
-  MATCH_EXPENSE_PAYOUT = "match_expense_payout"
-  DELETE_DOCUMENT = "delete_document"
-  DELETE_INBOX_ITEM = "delete_inbox_item"
-  DETACH_DOCUMENT_FROM_TRANSACTION = "detach_document_from_transaction"
-  UNMATCH_INBOX_ITEM_TRANSACTION = "unmatch_inbox_item_transaction"
-  UNDO_BANK_IMPORT = "undo_bank_import"
-  CORRECT_ENTRY_METADATA = "correct_entry_metadata"
-  CORRECT_ENTRY_LINES_INLINE = "correct_entry_lines_inline"
-  REDATE_ENTRY = "redate_entry"
-  MARK_NO_DOCUMENT_REQUIRED = "mark_no_document_required"
   BOOK_VAT_SETTLEMENT = "book_vat_settlement"
-  SEND_INVOICE_PEPPOL = "send_invoice_peppol"
-  REGISTER_PEPPOL_PARTICIPANT = "register_peppol_participant"
-  REQUEST_PEPPOL_ACCESS = "request_peppol_access"
-  UPDATE_ARSREDOVISNING_NARRATIVE = "update_arsredovisning_narrative"
-  UPDATE_ARSREDOVISNING_COMPLIANCE = "update_arsredovisning_compliance"
-  CREATE_ARSREDOVISNING_VERSION = "create_arsredovisning_version"
-  ADD_ARSREDOVISNING_SIGNATURE = "add_arsredovisning_signature"
-  SET_OPENING_BALANCES_MANUAL = "set_opening_balances_manual"
+  BOOK_WEBSHOP_DAY = "book_webshop_day"
+  BOOK_WEBSHOP_ORDER = "book_webshop_order"
+  BULK_BOOK_INBOX_ITEMS = "bulk_book_inbox_items"
+  BULK_BOOK_INVOICES = "bulk_book_invoices"
+  BULK_BOOK_TRANSACTIONS = "bulk_book_transactions"
+  CANCEL_ACCRUAL_SCHEDULE = "cancel_accrual_schedule"
+  CANCEL_DRAFT_ENTRY = "cancel_draft_entry"
+  CANCEL_PAYMENT_ORDER = "cancel_payment_order"
+  CANCEL_QUOTE_OR_PROFORMA = "cancel_quote_or_proforma"
+  CANCEL_SUPPLIER_PAYMENT_BATCH = "cancel_supplier_payment_batch"
+  CATEGORIZE_TRANSACTION = "categorize_transaction"
+  CHANGE_BANK_LEDGERS = "change_bank_ledgers"
+  CLOSE_FISCAL_PERIOD_EXTERNAL = "close_fiscal_period_external"
+  CLOSE_PERIOD = "close_period"
+  COLLECTION_CASE_ACTION = "collection_case_action"
+  COLLECTIONS_DAILY_BATCH = "collections_daily_batch"
+  COMMIT_K3_TRANSITION = "commit_k3_transition"
+  COMPLETE_DEADLINE = "complete_deadline"
+  CONFIRM_BENEFICIAL_OWNERS = "confirm_beneficial_owners"
+  CONFIRM_SUPPLIER_PAYEE = "confirm_supplier_payee"
+  CONNECT_POS_VENUE = "connect_pos_venue"
+  CONVERT_INVOICE = "convert_invoice"
+  COPY_BUDGET_ACTUALS = "copy_budget_actuals"
+  CORRECT_ENTRY = "correct_entry"
+  CORRECT_ENTRY_LINES_INLINE = "correct_entry_lines_inline"
+  CORRECT_ENTRY_METADATA = "correct_entry_metadata"
   CORRECT_OPENING_BALANCES = "correct_opening_balances"
-  DELETE_SUPPLIER_INVOICE = "delete_supplier_invoice"
-  UNCREDIT_SUPPLIER_INVOICE = "uncredit_supplier_invoice"
-  UPDATE_SUPPLIER_INVOICE_ITEM_ACCOUNT = "update_supplier_invoice_item_account"
-  MARK_VAT_PERIOD_FILED = "mark_vat_period_filed"
-  UNMARK_VAT_PERIOD_FILED = "unmark_vat_period_filed"
-  ADD_SALARY_RUN_EMPLOYEE = "add_salary_run_employee"
-  REMOVE_SALARY_RUN_EMPLOYEE = "remove_salary_run_employee"
-  ADD_PAYSLIP_LINE = "add_payslip_line"
-  DELETE_PAYSLIP_LINE = "delete_payslip_line"
-  MARK_SALARY_RUN_PAID = "mark_salary_run_paid"
   CORRECT_SALARY_RUN = "correct_salary_run"
-  SET_WORKED_DAYS = "set_worked_days"
-  DELETE_WORKED_DAYS = "delete_worked_days"
-  ADD_EMPLOYEE_BENEFIT = "add_employee_benefit"
-  UPDATE_EMPLOYEE_BENEFIT = "update_employee_benefit"
-  DELETE_EMPLOYEE_BENEFIT = "delete_employee_benefit"
-  ADD_EMPLOYEE_RECURRING_LINE = "add_employee_recurring_line"
-  UPDATE_EMPLOYEE_RECURRING_LINE = "update_employee_recurring_line"
-  DELETE_EMPLOYEE_RECURRING_LINE = "delete_employee_recurring_line"
-  DELETE_EMPLOYEE = "delete_employee"
+  CREATE_ACCOUNT = "create_account"
+  CREATE_ACCRUAL_SCHEDULE = "create_accrual_schedule"
+  CREATE_AGREEMENT = "create_agreement"
+  CREATE_ARSREDOVISNING_VERSION = "create_arsredovisning_version"
+  CREATE_ARTICLE = "create_article"
+  CREATE_ASSET = "create_asset"
+  CREATE_BUDGET = "create_budget"
+  CREATE_CAPITAL_CHANGE = "create_capital_change"
+  CREATE_CASH_ACCOUNT = "create_cash_account"
+  CREATE_CORPORATE_MEETING = "create_corporate_meeting"
+  CREATE_CUSTOMER = "create_customer"
+  CREATE_DIMENSION = "create_dimension"
   CREATE_DIMENSION_RULE = "create_dimension_rule"
-  UPDATE_DIMENSION_RULE = "update_dimension_rule"
+  CREATE_DIMENSION_VALUE = "create_dimension_value"
+  CREATE_DIVIDEND = "create_dividend"
+  CREATE_EMPLOYEE = "create_employee"
+  CREATE_EXPENSE_CLAIM = "create_expense_claim"
+  CREATE_FISCAL_PERIOD = "create_fiscal_period"
+  CREATE_GRANT = "create_grant"
+  CREATE_GROUP_LINK = "create_group_link"
+  CREATE_INVOICE = "create_invoice"
+  CREATE_INVOICE_FROM_SALES_ORDER = "create_invoice_from_sales_order"
+  CREATE_OWNER_LOAN = "create_owner_loan"
+  CREATE_RECURRING_SCHEDULE = "create_recurring_schedule"
+  CREATE_SALARY_RUN = "create_salary_run"
+  CREATE_SALES_ORDER = "create_sales_order"
+  CREATE_SECURITY = "create_security"
+  CREATE_SHARE_CLASS = "create_share_class"
+  CREATE_SHAREHOLDER_CONTRIBUTION = "create_shareholder_contribution"
+  CREATE_SUPPLIER = "create_supplier"
+  CREATE_SUPPLIER_INVOICE_FROM_INBOX = "create_supplier_invoice_from_inbox"
+  CREATE_SUPPLIER_PAYMENT_BATCH = "create_supplier_payment_batch"
+  CREATE_TRANSACTION = "create_transaction"
+  CREATE_VOUCHER = "create_voucher"
+  CREDIT_INVOICE = "credit_invoice"
+  CREDIT_SUPPLIER_INVOICE = "credit_supplier_invoice"
+  DEACTIVATE_ACCOUNTS = "deactivate_accounts"
+  DELETE_ABSENCE = "delete_absence"
+  DELETE_ACCOUNT = "delete_account"
+  DELETE_ASSET = "delete_asset"
+  DELETE_BUDGET = "delete_budget"
+  DELETE_DIMENSION = "delete_dimension"
   DELETE_DIMENSION_RULE = "delete_dimension_rule"
+  DELETE_DOCUMENT = "delete_document"
+  DELETE_DRAFT_INVOICE = "delete_draft_invoice"
+  DELETE_EMPLOYEE = "delete_employee"
+  DELETE_EMPLOYEE_BENEFIT = "delete_employee_benefit"
+  DELETE_EMPLOYEE_RECURRING_LINE = "delete_employee_recurring_line"
+  DELETE_EXPENSE_CLAIM = "delete_expense_claim"
+  DELETE_FISCAL_PERIOD = "delete_fiscal_period"
+  DELETE_INBOX_ITEM = "delete_inbox_item"
+  DELETE_K3_TRANSITION = "delete_k3_transition"
+  DELETE_PAYSLIP_LINE = "delete_payslip_line"
+  DELETE_SUPPLIER_INVOICE = "delete_supplier_invoice"
+  DELETE_WORKED_DAYS = "delete_worked_days"
+  DETACH_DOCUMENT_FROM_TRANSACTION = "detach_document_from_transaction"
+  DETACH_INVOICE_UNDERLAG = "detach_invoice_underlag"
+  DISABLE_PACKAGE = "disable_package"
+  DISCONNECT_POS_CONNECTION = "disconnect_pos_connection"
+  DISPOSE_ASSET = "dispose_asset"
+  ENABLE_PACKAGE = "enable_package"
+  END_AGREEMENT = "end_agreement"
+  END_COMPANY_ROLE = "end_company_role"
+  EXPLAIN_VOUCHER_GAP = "explain_voucher_gap"
+  GENERATE_AGI = "generate_agi"
+  HOLD_CORPORATE_MEETING = "hold_corporate_meeting"
+  IGNORE_TRANSACTION = "ignore_transaction"
+  IMPORT_SIE = "import_sie"
+  LINK_CREDIT_NOTE_TO_INVOICE = "link_credit_note_to_invoice"
+  LINK_DOCUMENTS_TO_VOUCHERS = "link_documents_to_vouchers"
+  LINK_DOCUMENT_TO_VOUCHER = "link_document_to_voucher"
+  LINK_INVOICE_VOUCHER = "link_invoice_voucher"
+  LINK_ROT_RUT_PAYOUT_VOUCHER = "link_rot_rut_payout_voucher"
+  LINK_SUPPLIER_INVOICE_VOUCHER = "link_supplier_invoice_voucher"
+  LINK_TRANSACTION_JOURNAL_ENTRY = "link_transaction_journal_entry"
+  LOCK_PERIOD = "lock_period"
+  LOG_MILEAGE_TRIP = "log_mileage_trip"
+  MARK_AGI_PERIOD_FILED = "mark_agi_period_filed"
+  MARK_INVOICE_PAID = "mark_invoice_paid"
+  MARK_INVOICE_SENT = "mark_invoice_sent"
+  MARK_NO_DOCUMENT_REQUIRED = "mark_no_document_required"
+  MARK_NOT_MOMSREDOVISNING = "mark_not_momsredovisning"
+  MARK_SALARY_RUN_PAID = "mark_salary_run_paid"
+  MARK_VAT_CHECK_REVIEWED = "mark_vat_check_reviewed"
+  MARK_VAT_PERIOD_FILED = "mark_vat_period_filed"
+  MATCH_BATCH_ALLOCATE = "match_batch_allocate"
+  MATCH_EXPENSE_PAYOUT = "match_expense_payout"
+  MATCH_TRANSACTION_INVOICE = "match_transaction_invoice"
+  MERGE_CUSTOMERS = "merge_customers"
+  OPEN_COLLECTION_CASE = "open_collection_case"
+  PAY_DIVIDEND = "pay_dividend"
+  POST_ANNUAL_DEPRECIATION = "post_annual_depreciation"
+  POST_ASSET_VALUE_ADJUSTMENT = "post_asset_value_adjustment"
+  POST_KONTANTMETOD_CUTOFF = "post_kontantmetod_cutoff"
+  PREPARE_PAYMENT_ORDERS = "prepare_payment_orders"
+  RECONCILIATION_MATCH = "reconciliation_match"
+  RECONCILIATION_RESIDUAL = "reconciliation_residual"
+  RECONCILIATION_SIGNOFF = "reconciliation_signoff"
+  RECONCILIATION_UNMATCH = "reconciliation_unmatch"
+  RECORD_CORPORATE_DECISION = "record_corporate_decision"
+  RECORD_CUSTOMER_LOSS = "record_customer_loss"
+  RECORD_EXPENSE_PAYOUT = "record_expense_payout"
+  REDATE_ENTRY = "redate_entry"
+  REGISTER_ABSENCE = "register_absence"
+  REGISTER_PEPPOL_PARTICIPANT = "register_peppol_participant"
+  REGISTER_SALES_ORDER_DELIVERY = "register_sales_order_delivery"
+  REGISTER_SHARE_EVENT = "register_share_event"
+  REMINDER_DAILY_BATCH = "reminder_daily_batch"
+  REMIND_SIGNATURE = "remind_signature"
+  REMOVE_SALARY_RUN_EMPLOYEE = "remove_salary_run_employee"
+  RENAME_COUNTERPARTY_TEMPLATE = "rename_counterparty_template"
+  REOPEN_FISCAL_PERIOD_EXTERNAL = "reopen_fiscal_period_external"
+  REPLACE_ASSET_COMPONENT = "replace_asset_component"
+  REPLAN_ACCRUAL_SCHEDULE = "replan_accrual_schedule"
+  REQUEST_ARSREDOVISNING_SIGNATURES = "request_arsredovisning_signatures"
+  REQUEST_PAYMENT_SIGNATURE = "request_payment_signature"
+  REQUEST_PEPPOL_ACCESS = "request_peppol_access"
+  REQUEST_SIGNATURE = "request_signature"
+  RETAG_LINE_DIMENSIONS = "retag_line_dimensions"
+  REVERSE_ENTRY = "reverse_entry"
+  REVERT_SALARY_RUN = "revert_salary_run"
+  REVOKE_GRANT = "revoke_grant"
+  REVOKE_SERVICE_ACCOUNT = "revoke_service_account"
+  RUN_CURRENCY_REVALUATION = "run_currency_revaluation"
+  RUN_YEAR_END = "run_year_end"
+  SAVE_DEFERRED_TAX_INPUTS = "save_deferred_tax_inputs"
+  SAVE_INVENTORY_COUNT = "save_inventory_count"
+  SAVE_TAX_LOSS_CARRYFORWARD = "save_tax_loss_carryforward"
+  SEND_INVOICE = "send_invoice"
+  SEND_INVOICE_PEPPOL = "send_invoice_peppol"
+  SEND_PAYSLIPS = "send_payslips"
+  SET_ASSET_TAX_PLAN = "set_asset_tax_plan"
+  SET_ASSET_TRANSITION_SPLIT = "set_asset_transition_split"
+  SET_DOCUMENT_TYPE = "set_document_type"
+  SET_EMPLOYEE_OPENING_BALANCES = "set_employee_opening_balances"
+  SET_INBOX_PURCHASE_CATEGORY = "set_inbox_purchase_category"
+  SET_INVOICE_PAYEE_DEFAULT = "set_invoice_payee_default"
+  SET_K10_OWNER_INPUTS = "set_k10_owner_inputs"
+  SET_OPENING_BALANCES = "set_opening_balances"
+  SET_OPENING_BALANCES_MANUAL = "set_opening_balances_manual"
+  SET_OSS_ACCOUNT_COUNTRIES = "set_oss_account_countries"
+  SET_OWNER_LOAN_INTEREST = "set_owner_loan_interest"
+  SET_PRIMARY_CASH_ACCOUNT = "set_primary_cash_account"
+  SET_RUN_SALARY = "set_run_salary"
+  SET_SIGNATORY_RULE = "set_signatory_rule"
+  SETTLE_ROT_RUT_PAYOUT = "settle_rot_rut_payout"
+  SET_VOUCHER_NOTE = "set_voucher_note"
+  SET_WORKED_DAYS = "set_worked_days"
   SPLIT_OPENING_BALANCES_PER_PROJECT = "split_opening_balances_per_project"
+  SPREAD_BUDGET = "spread_budget"
+  START_K3_TRANSITION = "start_k3_transition"
+  SUBMIT_AGI = "submit_agi"
+  SUBMIT_VAT_DECLARATION = "submit_vat_declaration"
+  TRANSITION_SALES_ORDER = "transition_sales_order"
+  UNAPPROVE_SALARY_RUN = "unapprove_salary_run"
+  UNCATEGORIZE_TRANSACTION = "uncategorize_transaction"
+  UNCREDIT_SUPPLIER_INVOICE = "uncredit_supplier_invoice"
+  UNDO_BANK_IMPORT = "undo_bank_import"
+  UNDO_SIE_IMPORT = "undo_sie_import"
+  UNLOCK_PERIOD = "unlock_period"
+  UNMARK_VAT_PERIOD_FILED = "unmark_vat_period_filed"
+  UNMATCH_INBOX_ITEM_TRANSACTION = "unmatch_inbox_item_transaction"
+  UPDATE_ACCOUNT = "update_account"
+  UPDATE_ACCOUNTING_POLICIES = "update_accounting_policies"
+  UPDATE_AGREEMENT = "update_agreement"
+  UPDATE_ARSREDOVISNING_COMPLIANCE = "update_arsredovisning_compliance"
+  UPDATE_ARSREDOVISNING_NARRATIVE = "update_arsredovisning_narrative"
+  UPDATE_ARTICLE = "update_article"
+  UPDATE_ASSET = "update_asset"
+  UPDATE_BOOKKEEPING_LOCK = "update_bookkeeping_lock"
+  UPDATE_BUDGET = "update_budget"
+  UPDATE_CASH_ACCOUNT = "update_cash_account"
+  UPDATE_COMPANY_SETTINGS = "update_company_settings"
+  UPDATE_COMPANY_TAX_PROFILE = "update_company_tax_profile"
+  UPDATE_CORPORATE_MEETING = "update_corporate_meeting"
+  UPDATE_COUNTERPARTY_TEMPLATE = "update_counterparty_template"
+  UPDATE_CUSTOMER = "update_customer"
+  UPDATE_DIMENSION = "update_dimension"
+  UPDATE_DIMENSION_RULE = "update_dimension_rule"
+  UPDATE_EMPLOYEE = "update_employee"
+  UPDATE_EMPLOYEE_BENEFIT = "update_employee_benefit"
+  UPDATE_EMPLOYEE_RECURRING_LINE = "update_employee_recurring_line"
+  UPDATE_FISCAL_PERIOD = "update_fiscal_period"
+  UPDATE_GROUP_LINK = "update_group_link"
+  UPDATE_INVOICE = "update_invoice"
+  UPDATE_K3_TRANSITION = "update_k3_transition"
+  UPDATE_OWNER_LOAN = "update_owner_loan"
+  UPDATE_PAYSLIP_LINE = "update_payslip_line"
+  UPDATE_POS_SALES_SETTINGS = "update_pos_sales_settings"
+  UPDATE_RECURRING_SCHEDULE = "update_recurring_schedule"
+  UPDATE_SALARY_RUN = "update_salary_run"
+  UPDATE_SECURITY = "update_security"
+  UPDATE_SHARE_CLASS = "update_share_class"
+  UPDATE_SUPPLIER = "update_supplier"
+  UPDATE_SUPPLIER_INVOICE = "update_supplier_invoice"
+  UPDATE_SUPPLIER_INVOICE_ITEM_ACCOUNT = "update_supplier_invoice_item_account"
+  UPSERT_BUDGET_LINES = "upsert_budget_lines"
+  VACATION_YEAR_CLOSE = "vacation_year_close"
+  WITHDRAW_NOT_MOMSREDOVISNING = "withdraw_not_momsredovisning"
+  DELETE_DEADLINE = "delete_deadline"
 
 
 class PendingOperationStatus(StrEnum):
@@ -221,14 +337,17 @@ class PendingOperationStatus(StrEnum):
   COMMITTED = "committed"
   REJECTED = "rejected"
   FAILED_PARTIAL = "failed_partial"
+  UNKNOWN = "unknown"
 
 
 class PendingOperationActorType(StrEnum):
-  USER = "user"
-  API_KEY = "api_key"
-  MCP_OAUTH = "mcp_oauth"
-  CRON = "cron"
   AGENT_CHAT = "agent_chat"
+  API_KEY = "api_key"
+  CRON = "cron"
+  MCP_OAUTH = "mcp_oauth"
+  SERVICE_ACCOUNT = "service_account"
+  USER = "user"
+  SYSTEM = "system"
 
 
 class PendingOperationRiskLevel(StrEnum):
@@ -243,6 +362,9 @@ class PendingOperationRejectionCategory(StrEnum):
   DUPLICATE = "duplicate"
   WRONG_PERIOD = "wrong_period"
   OTHER = "other"
+  EXPIRED = "expired"
+  SUPERSEDED = "superseded"
+  FAILED = "failed"
 
 
 class TaxAssessmentNoticeDecisionType(StrEnum):
@@ -338,6 +460,66 @@ class AgentConversation(CompanyScoped, Model):
   )
 
 
+class AgentIdentity(Model):
+  """A named agent with one human sponsor who answers for it: an OAuth connector (one per sponsor and client, every reconnect attaches to it), a manual API key, a service account, and later the assistant and routines. api_keys.agent_identity_id links each key to it. Written only by SECURITY DEFINER functions; never deleted by the application, only with its sponsor's account."""
+
+  __tablename__ = "agent_identities"
+  __table_args__ = (
+    UniqueConstraint("service_account_id", name=conv("agent_identities_service_account_id_key")),
+    Index("agent_identities_live_assistant_key", "sponsor_user_id", unique=True, postgresql_where=text("(kind = 'assistant'::text) AND (revoked_at IS NULL)")),
+    Index(
+      "agent_identities_live_connector_key",
+      "sponsor_user_id",
+      text("COALESCE(client, ''::text)"),
+      unique=True,
+      postgresql_where=text("(kind = 'connector'::text) AND (revoked_at IS NULL)"),
+    ),
+    Index("idx_agent_identities_sponsor_user_id", "sponsor_user_id"),
+    {
+      'comment': "A named agent with one human sponsor who answers for it: an OAuth connector (one per sponsor and client, every reconnect attaches to it), a manual API key, a service account, and later the assistant and routines. api_keys.agent_identity_id links each key to it. Written only by SECURITY DEFINER functions; never deleted by the application, only with its sponsor's account."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  sponsor_user_id: Mapped[UUID] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("agent_identities_sponsor_user_id_fkey"), ondelete="CASCADE"),
+    nullable=False,
+    comment="The person the agent acts for and who answers for it: the key's user, or the service account's sponsor. Fixed for the life of the identity.",
+  )
+  kind: Mapped[AgentIdentityKind] = mapped_column(TextEnum(AgentIdentityKind), nullable=False)
+  client: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="For a connector: the api_keys.client value of its keys (a built-in provider such as claude, or registered:<oauth_client_registrations.id>), NULL for OAuth keys older than that column. Part of the connector's identity.",
+  )
+  display_name: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="What attribution shows for the agent: the client's name for a connector, the key's name for a manual key, the account's name for a service account.",
+  )
+  service_account_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("service_accounts.id", name=conv("agent_identities_service_account_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  paused_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Set while the sponsor has paused the agent: every key of the identity is refused (403 AGENT_PAUSED) and its refresh tokens do not rotate. pause_agent_identity / resume_agent_identity only.",
+  )
+  paused_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("agent_identities_paused_by_fkey"), ondelete="SET NULL"), nullable=True)
+  revoked_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Final. A connector identity is revoked only by the backfill (all its keys were revoked); a manual key's identity with its key; a service account's identity with the account.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  paused_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AgentIdentity.paused_by], lazy="raise")
+  service_account: Mapped[ServiceAccount | None] = relationship("ServiceAccount", foreign_keys=lambda: [AgentIdentity.service_account_id], lazy="raise")
+  sponsor_user: Mapped[User] = relationship("User", foreign_keys=lambda: [AgentIdentity.sponsor_user_id], lazy="raise")
+
+
 class AgentMemory(CompanyScoped, Model):
   __tablename__ = "agent_memory"
   __table_args__ = (
@@ -371,6 +553,14 @@ class AgentMemory(CompanyScoped, Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  origin: Mapped[AgentMemoryOrigin | None] = mapped_column(
+    TextEnum(AgentMemoryOrigin),
+    nullable=True,
+    comment="How the fact reached remember_fact: conversation, session_sync (offered from the AI's own memory at session start) or onboarding_import. NULL before 2026-10-29 and for the in-app agent.",
+  )
+  client: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="MCP client label of the connection that wrote the fact (claude, chatgpt, ...). NULL outside MCP."
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AgentMemory.company_id], lazy="raise")
   created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AgentMemory.created_by_user_id], lazy="raise")
@@ -410,6 +600,58 @@ class AgentRateCounter(Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [AgentRateCounter.user_id], lazy="raise")
+
+
+class AgentTelemetryDaily(Model):
+  """Anonymous daily counts of agent telemetry (event_log mcp.*/agent.*), kept after the raw rows are purged. No company, user, key, session or free text. Written only by rollup_agent_telemetry."""
+
+  __tablename__ = "agent_telemetry_daily"
+  __table_args__ = {
+    'comment': "Anonymous daily counts of agent telemetry (event_log mcp.*/agent.*), kept after the raw rows are purged. No company, user, key, session or free text. Written only by rollup_agent_telemetry."
+  }
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  event_type: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  name: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  client: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  actor_type: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  error_kind: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  error_code: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  events: Mapped[int] = mapped_column(Integer, nullable=False)
+  actors: Mapped[int] = mapped_column(Integer, nullable=False)
+  companies: Mapped[int] = mapped_column(Integer, nullable=False)
+  latency_ms_p50: Mapped[int | None] = mapped_column(Integer, nullable=True)
+  latency_ms_p95: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AgentTelemetryRollupDay(Model):
+  """UTC days already rolled into agent_telemetry_daily and agent_tool_transitions_daily; a day is rolled once."""
+
+  __tablename__ = "agent_telemetry_rollup_days"
+  __table_args__ = {'comment': "UTC days already rolled into agent_telemetry_daily and agent_tool_transitions_daily; a day is rolled once."}
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  rolled_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AgentToolTransitionsDaily(Model):
+  """Anonymous daily counts of which MCP tool call followed which for the same agent (from_tool '(start)' after 30 minutes of silence). Written only by rollup_agent_telemetry."""
+
+  __tablename__ = "agent_tool_transitions_daily"
+  __table_args__ = {
+    'comment': "Anonymous daily counts of which MCP tool call followed which for the same agent (from_tool '(start)' after 30 minutes of silence). Written only by rollup_agent_telemetry."
+  }
+
+  day: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  client: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  from_tool: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  from_outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  to_tool: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  to_outcome: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  transitions: Mapped[int] = mapped_column(Integer, nullable=False)
+  actors: Mapped[int] = mapped_column(Integer, nullable=False)
+  companies: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class CategorizeCalibrationSample(Model):
@@ -479,6 +721,7 @@ class PendingOperation(CompanyScoped, Model):
   __tablename__ = "pending_operations"
   __table_args__ = (
     Index("idx_pending_operations_batch_id", "batch_id", postgresql_where=text("batch_id IS NOT NULL")),
+    Index("idx_pending_operations_company_trace", "company_id", "trace_id", postgresql_where=text("trace_id IS NOT NULL")),
     Index("idx_pending_ops_actor_type", "company_id", "actor_type", "status"),
     Index("idx_pending_ops_agent_conversation", text("((agent_metadata ->> 'conversation_id'::text))"), postgresql_where=text("agent_metadata IS NOT NULL")),
     Index(
@@ -489,6 +732,35 @@ class PendingOperation(CompanyScoped, Model):
       postgresql_where=text("rejection_category IS NOT NULL"),
     ),
     Index("idx_pending_ops_user_status", "user_id", "status"),
+    Index(
+      "pending_operations_collections_batch_day_uniq",
+      "company_id",
+      text("((params ->> 'batch_date'::text))"),
+      unique=True,
+      postgresql_where=text("operation_type = 'collections_daily_batch'::text"),
+    ),
+    Index(
+      "pending_operations_collections_batch_pending_uniq",
+      "company_id",
+      unique=True,
+      postgresql_where=text("(operation_type = 'collections_daily_batch'::text) AND (status = 'pending'::text)"),
+    ),
+    Index(
+      "pending_operations_company_operation_number_uniq", "company_id", "operation_number", unique=True, postgresql_where=text("operation_number IS NOT NULL")
+    ),
+    Index(
+      "pending_operations_reminder_batch_day_uniq",
+      "company_id",
+      text("((params ->> 'batch_date'::text))"),
+      unique=True,
+      postgresql_where=text("operation_type = 'reminder_daily_batch'::text"),
+    ),
+    Index(
+      "pending_operations_reminder_batch_pending_uniq",
+      "company_id",
+      unique=True,
+      postgresql_where=text("(operation_type = 'reminder_daily_batch'::text) AND (status = 'pending'::text)"),
+    ),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -510,16 +782,59 @@ class PendingOperation(CompanyScoped, Model):
   actor_label: Mapped[str | None] = mapped_column(Text, nullable=True)
   risk_level: Mapped[PendingOperationRiskLevel] = mapped_column(TextEnum(PendingOperationRiskLevel), nullable=False, server_default=text("'high'::text"))
   agent_metadata: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
-  rejection_category: Mapped[PendingOperationRejectionCategory | None] = mapped_column(TextEnum(PendingOperationRejectionCategory), nullable=True)
+  rejection_category: Mapped[PendingOperationRejectionCategory | None] = mapped_column(
+    TextEnum(PendingOperationRejectionCategory),
+    nullable=True,
+    comment="Why the operation was rejected. A person's verdict: wrong_category, wrong_amount, duplicate, wrong_period, other. Written by the system, no verdict: expired, superseded, failed. NULL on rejections recorded before the system values existed.",
+  )
   rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
   batch_id: Mapped[UUID | None] = mapped_column(
     Uuid,
     nullable=True,
     comment="Set by accounted_stage_across_companies so operations staged for several companies in one call can be listed and approved as one batch. NULL for every other staging path. Never used for authorization: membership is checked per row through company_id.",
   )
+  agent_reason: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Why the agent (or key) that staged the operation proposes it, in its own words, as given when staging: trimmed, at most 500 characters. Shown to the approver. NULL when none was given.",
+  )
+  trace_id: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="W3C trace-id (32 lowercase hex) of the request that staged the operation. NULL outside a request scope and on rows written before it was recorded.",
+  )
+  operation_number: Mapped[int | None] = mapped_column(
+    Integer,
+    nullable=True,
+    comment="The proposal's number in its company (\"Förslag 128\"): counts up per company in creation order, assigned at insert by assign_pending_operation_number() and frozen from then on. NULL on a proposal decided before 20261117192101. Rows are found by id; the number is for people and agents to name a proposal.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [PendingOperation.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [PendingOperation.user_id], lazy="raise")
+
+
+class PendingOperationSequence(CompanyScoped, Model):
+  """The last operation_number handed out per company. Written only by assign_pending_operation_number(), the BEFORE INSERT trigger on pending_operations, and by 20261117192101."""
+
+  __tablename__ = "pending_operation_sequences"
+  __table_args__ = {
+    'comment': "The last operation_number handed out per company. Written only by assign_pending_operation_number(), the BEFORE INSERT trigger on pending_operations, and by 20261117192101."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("pending_operation_sequences_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  last_number: Mapped[int] = mapped_column(Integer, nullable=False)
+  existing_count: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("0"),
+    comment="How many proposals the company had when numbering began (20261117192101). Numbers 1 to existing_count are their places in creation order: the ones still waiting then carry theirs, the ones already decided carry none. The trigger hands out the numbers above it. 0 for a company with no proposal then.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [PendingOperationSequence.company_id], lazy="raise")
 
 
 class TaxAssessmentNotice(CompanyScoped, Model):
@@ -533,7 +848,6 @@ class TaxAssessmentNotice(CompanyScoped, Model):
     ),
     UniqueConstraint("company_id", "fiscal_period_id", "decision_type", "decision_date", name=conv("tax_assessment_notices_company_period_type_date_key")),
     UniqueConstraint("id", "company_id", name=conv("tax_assessment_notices_id_company_id_key")),
-    Index("idx_tax_assessment_notices_company", "company_id"),
     Index("idx_tax_assessment_notices_due", "company_id", "payment_due_date", postgresql_where=text("archived_at IS NULL")),
     Index("idx_tax_assessment_notices_period", "fiscal_period_id"),
   )

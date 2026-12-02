@@ -20,9 +20,53 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.agent import WhatsappConversation
+  from api.models.invoicing import Invoice
   from api.models.purchasing import InvoiceInboxItem
   from api.models.tenancy import Company
   from api.models.user import User
+
+
+class BankSwitchNotificationKind(StrEnum):
+  ANNOUNCEMENT = "announcement"
+  REMINDER_14 = "reminder_14"
+  REMINDER_7 = "reminder_7"
+  REMINDER_3 = "reminder_3"
+  REMINDER_1 = "reminder_1"
+  SUNSET = "sunset"
+  BYRA_NUDGE = "byra_nudge"
+
+
+class DigitalMailboxConnectionProvider(StrEnum):
+  KIVRA = "kivra"
+  BILLO = "billo"
+
+
+class DigitalMailboxConnectionReceiveState(StrEnum):
+  OFF = "off"
+  PENDING = "pending"
+  ACTIVE = "active"
+  ENDED = "ended"
+
+
+class DigitalMailboxConnectionSendState(StrEnum):
+  OFF = "off"
+  ACTIVE = "active"
+  ENDED = "ended"
+
+
+class DigitalMailboxDispatchProvider(StrEnum):
+  KIVRA = "kivra"
+  BILLO = "billo"
+
+
+class DigitalMailboxDispatchRecipientKind(StrEnum):
+  COMPANY = "company"
+  PERSON = "person"
+
+
+class DigitalMailboxDispatchStatus(StrEnum):
+  SENT = "sent"
+  FAILED = "failed"
 
 
 class MailConnectionProvider(StrEnum):
@@ -48,7 +92,7 @@ class NotificationLogNotificationType(StrEnum):
   MISSING_UNDERLAG = "missing_underlag"
   SKV_KVITTENS = "skv_kvittens"
   SKV_CONNECTION_EXPIRED = "skv_connection_expired"
-  BOOKKEEPING_DIGEST = "bookkeeping_digest"
+  PAYMENT_FAILED = "payment_failed"
 
 
 class NotificationLogDeliveryStatus(StrEnum):
@@ -74,6 +118,122 @@ class WhatsappMessageProcessingStatus(StrEnum):
 class WhatsappSenderRateCounterWindowKind(StrEnum):
   MINUTE = "minute"
   DAY = "day"
+
+
+class BankSwitchNotification(CompanyScoped, Model):
+  """Send log of the Enable Banking to Open Payments switch campaign mails, one row per mail sent to a company (lib/bank-feed/switch-notifications.ts). Append-only."""
+
+  __tablename__ = "bank_switch_notifications"
+  __table_args__ = (
+    Index("bank_switch_notifications_company_kind_idx", "company_id", "kind", text("sent_at DESC")),
+    {
+      'comment': "Send log of the Enable Banking to Open Payments switch campaign mails, one row per mail sent to a company (lib/bank-feed/switch-notifications.ts). Append-only."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("bank_switch_notifications_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  kind: Mapped[BankSwitchNotificationKind] = mapped_column(TextEnum(BankSwitchNotificationKind), nullable=False)
+  sent_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  recipient_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BankSwitchNotification.company_id], lazy="raise")
+
+
+class DigitalMailboxConnection(CompanyScoped, Model):
+  """One row per company and digital mailbox provider (Kivra, Billo): the company's own mailbox read into the Inkorg, and the company as a sender to recipients' mailboxes."""
+
+  __tablename__ = "digital_mailbox_connections"
+  __table_args__ = (
+    UniqueConstraint("company_id", "provider", name=conv("digital_mailbox_connections_company_provider_key")),
+    Index(
+      "digital_mailbox_connections_one_reader",
+      "provider",
+      "account_ref",
+      text("COALESCE(mailbox_ref, ''::text)"),
+      unique=True,
+      postgresql_where=text("(receive_state = ANY (ARRAY['pending'::text, 'active'::text])) AND (account_ref IS NOT NULL)"),
+    ),
+    Index(
+      "digital_mailbox_connections_receiving",
+      "provider",
+      "receive_state",
+      postgresql_where=text("receive_state = ANY (ARRAY['pending'::text, 'active'::text])"),
+    ),
+    {
+      'comment': "One row per company and digital mailbox provider (Kivra, Billo): the company's own mailbox read into the Inkorg, and the company as a sender to recipients' mailboxes."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("digital_mailbox_connections_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  provider: Mapped[DigitalMailboxConnectionProvider] = mapped_column(TextEnum(DigitalMailboxConnectionProvider), nullable=False)
+  receive_state: Mapped[DigitalMailboxConnectionReceiveState] = mapped_column(
+    TextEnum(DigitalMailboxConnectionReceiveState), nullable=False, server_default=text("'off'::text")
+  )
+  account_ref: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Kivra: the company_key. Billo: the partnerCustomerId.")
+  mailbox_ref: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Billo: the enrollmentId of the company's mailbox. Unused for Kivra.")
+  receive_since: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  receive_connected_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("digital_mailbox_connections_receive_connected_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  receive_connected_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  receive_ended_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  last_synced_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  send_state: Mapped[DigitalMailboxConnectionSendState] = mapped_column(
+    TextEnum(DigitalMailboxConnectionSendState), nullable=False, server_default=text("'off'::text")
+  )
+  tenant_ref: Mapped[str | None] = mapped_column(Text, nullable=True, comment="The company's sender (tenant) key at the provider.")
+  send_activated_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("digital_mailbox_connections_send_activated_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  send_activated_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+  last_error_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  provider_meta: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DigitalMailboxConnection.company_id], lazy="raise")
+  receive_connected_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [DigitalMailboxConnection.receive_connected_by], lazy="raise")
+  send_activated_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [DigitalMailboxConnection.send_activated_by], lazy="raise")
+
+
+class DigitalMailboxDispatch(CompanyScoped, Model):
+  """Each attempt to send an invoice to the recipient's Kivra or Billo mailbox, sent or failed."""
+
+  __tablename__ = "digital_mailbox_dispatches"
+  __table_args__ = (
+    Index("digital_mailbox_dispatches_company", "company_id", text("created_at DESC")),
+    Index("digital_mailbox_dispatches_invoice", "invoice_id", text("created_at DESC")),
+    {'comment': "Each attempt to send an invoice to the recipient's Kivra or Billo mailbox, sent or failed."},
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("digital_mailbox_dispatches_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  provider: Mapped[DigitalMailboxDispatchProvider] = mapped_column(TextEnum(DigitalMailboxDispatchProvider), nullable=False)
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("digital_mailbox_dispatches_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  recipient_kind: Mapped[DigitalMailboxDispatchRecipientKind] = mapped_column(TextEnum(DigitalMailboxDispatchRecipientKind), nullable=False)
+  status: Mapped[DigitalMailboxDispatchStatus] = mapped_column(TextEnum(DigitalMailboxDispatchStatus), nullable=False)
+  provider_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+  error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+  error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+  sent_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("digital_mailbox_dispatches_sent_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DigitalMailboxDispatch.company_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [DigitalMailboxDispatch.invoice_id], lazy="raise")
+  sent_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [DigitalMailboxDispatch.sent_by], lazy="raise")
 
 
 class EmailChangeRequest(Model):
@@ -132,11 +292,7 @@ class NotificationLog(CompanyScoped, Model):
   __tablename__ = "notification_log"
   __table_args__ = (
     Index(
-      "idx_notification_log_bookkeeping_digest_dedup",
-      "user_id",
-      "reference_id",
-      unique=True,
-      postgresql_where=text("notification_type = 'bookkeeping_digest'::text"),
+      "idx_notification_log_payment_failed_dedup", "user_id", "reference_id", unique=True, postgresql_where=text("notification_type = 'payment_failed'::text")
     ),
     Index(
       "idx_notification_log_skv_conn_expired_dedup",
@@ -188,11 +344,11 @@ class NotificationSetting(Model):
   missing_underlag_enabled: Mapped[bool] = mapped_column(
     Boolean, nullable=False, server_default=text("true"), comment="Per-user mute switch for the weekly missing-underlag (saknade underlag) notification."
   )
-  email_digest_enabled: Mapped[bool] = mapped_column(
+  attest_request_email_enabled: Mapped[bool] = mapped_column(
     Boolean,
     nullable=False,
-    server_default=text("false"),
-    comment="Opt-in for the daily \"nytt att bokföra\" email digest (new bank transactions and inbox documents).",
+    server_default=text("true"),
+    comment="Per-user switch for the mail with Godkänn / Neka links when a supplier invoice waits for the user's attest. Default on.",
   )
 
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [NotificationSetting.user_id], lazy="raise")

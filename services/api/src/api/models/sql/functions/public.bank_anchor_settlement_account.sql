@@ -10,7 +10,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'BANK_ANCHOR_CASH_ACCOUNT_CHANGED' USING ERRCODE = 'PT409'; END IF;
   ELSE
     SELECT count(*), min(ledger_account) INTO v_count, v_ledger FROM public.cash_accounts
-      WHERE company_id = p_company_id AND enabled AND currency = COALESCE(p_currency, 'SEK');
+      WHERE company_id = p_company_id AND enabled AND kind = 'bank' AND currency = COALESCE(p_currency, 'SEK');
     IF v_count <> 1 THEN v_ledger := '1930'; END IF;
   END IF;
   RETURN v_ledger;

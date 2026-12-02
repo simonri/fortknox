@@ -1,0 +1,1 @@
+CREATE TRIGGER brand_signup_allowlist_join_team AFTER INSERT OR UPDATE OF team_role ON public.brand_signup_allowlist FOR EACH ROW WHEN ((new.team_role IS NOT NULL)) EXECUTE FUNCTION public.join_byra_team_on_allowlist_role();

@@ -179,7 +179,7 @@ class TestAlreadyBooked:
     await session.execute(
       text(
         """INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
-           VALUES (:u, :c, :t, :je, 500, 'bank_line')"""
+           VALUES (:u, :c, :t, :je, -500, 'bank_line')"""
       ),
       {"u": user.id, "c": company, "t": t, "je": samling},
     )

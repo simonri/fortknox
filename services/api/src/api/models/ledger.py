@@ -92,6 +92,16 @@ class Account(CompanyScoped, Model):
   vat_box: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="Momsruta override for a 26xx VAT account: box code (10-12, 30-32, 60-62, 48), or NULL for the BAS mapping by account number."
   )
+  oss_country: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="OSS (unionsordningen): the other EU country this account is for, ISO 3166-1 alpha-2. A class 3 account places its sales there in the OSS underlag; a 26xx account holds OSS output VAT for it. NULL: the account names no country.",
+  )
+  oss_vat_rate: Mapped[Decimal | None] = mapped_column(
+    Numeric(5, 2),
+    nullable=True,
+    comment="OSS (unionsordningen): the VAT rate in percent of the country in oss_country, for a class 3 account. NULL without a country and on VAT accounts.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Account.company_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Account.user_id], lazy="raise")
@@ -143,26 +153,6 @@ class AccountDimensionRule(CompanyScoped, Model):
     viewonly=True,
     lazy="raise",
   )
-
-
-class CostCenter(CompanyScoped, Model):
-  __tablename__ = "cost_centers"
-  __table_args__ = (
-    UniqueConstraint("company_id", "code", name=conv("cost_centers_company_id_code_key")),
-    Index("idx_cost_centers_user_id", "user_id"),
-  )
-
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
-  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("cost_centers_user_id_fkey"), ondelete="CASCADE"), nullable=False)
-  code: Mapped[str] = mapped_column(Text, nullable=False)
-  name: Mapped[str] = mapped_column(Text, nullable=False)
-  is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("cost_centers_company_id_fkey"), ondelete="CASCADE"), nullable=False)
-
-  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CostCenter.company_id], lazy="raise")
-  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CostCenter.user_id], lazy="raise")
 
 
 class Dimension(CompanyScoped, Model):
@@ -271,23 +261,53 @@ class DimensionValue(CompanyScoped, Model):
   )
 
 
-class Project(CompanyScoped, Model):
-  __tablename__ = "projects"
+class LedgerDimensionDay(CompanyScoped, Model):
+  """ledger_account_days split by SIE dimension value: one row per (dimension, value, account, day) over every string-valued key of each line's dimensions bag. Derived from the journal by triggers."""
+
+  __tablename__ = "ledger_dimension_days"
   __table_args__ = (
-    UniqueConstraint("company_id", "code", name=conv("projects_company_id_code_key")),
-    Index("idx_projects_user_id", "user_id"),
+    Index("ledger_dimension_days_unfolded", "company_id", postgresql_where=text("slot <> 0")),
+    {
+      'comment': "ledger_account_days split by SIE dimension value: one row per (dimension, value, account, day) over every string-valued key of each line's dimensions bag. Derived from the journal by triggers."
+    },
   )
 
-  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
-  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("projects_user_id_fkey"), ondelete="CASCADE"), nullable=False)
-  code: Mapped[str] = mapped_column(Text, nullable=False)
-  name: Mapped[str] = mapped_column(Text, nullable=False)
-  is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-  start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-  end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("projects_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("ledger_dimension_days_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  dim_no: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  code: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  account_number: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  entry_date: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  debit: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
+  credit: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
+  net_debit: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
+  net_credit: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
+  line_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+  slot: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False, server_default=text("0"))
 
-  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Project.company_id], lazy="raise")
-  user: Mapped[User] = relationship("User", foreign_keys=lambda: [Project.user_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [LedgerDimensionDay.company_id], lazy="raise")
+
+
+class LedgerDimensionEntry(CompanyScoped, Model):
+  """ledger_account_entries per dimension value: one row per posted/reversed verifikat, account and dimension value its lines on the account are tagged with (code as stored), with how many. Derived from the journal by triggers."""
+
+  __tablename__ = "ledger_dimension_entries"
+  __table_args__ = {
+    'comment': "ledger_account_entries per dimension value: one row per posted/reversed verifikat, account and dimension value its lines on the account are tagged with (code as stored), with how many. Derived from the journal by triggers."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("ledger_dimension_entries_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  dim_no: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  code: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  account_number: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+  entry_date: Mapped[date] = mapped_column(Date, primary_key=True, nullable=False)
+  voucher_number: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False)
+  journal_entry_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  line_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [LedgerDimensionEntry.company_id], lazy="raise")

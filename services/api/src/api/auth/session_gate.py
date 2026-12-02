@@ -188,7 +188,7 @@ async def gate_user(session: AsyncSession, info: UserInfo | None) -> GateUser | 
     return None
   if await user_service.is_anonymized_sub(session, info.sub):
     return None
-  user = await user_service.get_or_create_by_sub(session, info.sub, info.email)
+  user = await user_service.get_or_create_by_sub(session, info.sub, info.email, email_verified=info.email_verified)
   return GateUser(id=str(user.id), email=info.email or user.email, info=info)
 
 

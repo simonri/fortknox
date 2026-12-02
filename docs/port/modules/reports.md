@@ -44,8 +44,9 @@ Balance sheet, income statement, trial balance, general ledger, journal register
 
 ## DB objects by disposition
 
-- python_or_sql_review: 17
-- python_service: 14
+- python_service: 22
+- sql_integrity: 4
+- sql_keep: 5
 - sqlalchemy_model: 5
 - tenancy_scope_test: 5
 

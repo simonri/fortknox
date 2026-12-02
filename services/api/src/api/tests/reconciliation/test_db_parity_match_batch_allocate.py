@@ -30,6 +30,7 @@ import pytest
 from api.common.db.context import DBContext, set_session_context
 from api.reconciliation.match_batch_allocate import match_batch_allocate
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_user
+from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from api.tests.reconciliation.match_batch_rows import seed_tenant
 from sqlalchemy import text
@@ -392,6 +393,7 @@ async def run_sql(session: AsyncSession, tx_id: UUID, allocations: list[dict[str
   ).scalar_one()
 
 
+@behind_pin("files", "tests/pg/match-batch-allocate.pg.test.ts", "supplier_invoices_number_not_blank refuses the seed's blank invoice number at the pin")
 async def test_match_batch_allocate_matches_accounted_sql_on_seeded_cases(session: AsyncSession) -> None:
   for statement in SQL.split("-- @@statement"):
     await (await session.connection()).exec_driver_sql(statement)

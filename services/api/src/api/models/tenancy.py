@@ -12,7 +12,22 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  Boolean,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  Numeric,
+  SmallInteger,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -20,8 +35,12 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
-  from api.models.agent import Agent, AgentAtom
+  from api.models.agent import Agent, AgentAtom, AgentMemory, PendingOperation
+  from api.models.banking import Transaction
+  from api.models.bookkeeping import JournalEntry
   from api.models.documents import DocumentAttachment, DocumentExtraction
+  from api.models.parties import Party
+  from api.models.purchasing import InvoiceInboxItem
   from api.models.user import User
 
 
@@ -30,11 +49,50 @@ class CompanyEntityType(StrEnum):
   AKTIEBOLAG = "aktiebolag"
   IDEELL_FORENING = "ideell_forening"
   EKONOMISK_FORENING = "ekonomisk_forening"
+  BOSTADSRATTSFORENING = "bostadsrattsforening"
 
 
 class CompanyAccountingFramework(StrEnum):
   K2 = "k2"
   K3 = "k3"
+
+
+class CompanyProfileId(StrEnum):
+  SOLE_TRADER = "sole-trader"
+  LIMITED_COMPANY_NO_EMPLOYEES = "limited-company-no-employees"
+  LIMITED_COMPANY_WITH_EMPLOYEES = "limited-company-with-employees"
+  RETAIL = "retail"
+  ASSOCIATION = "association"
+  STANDARD = "standard"
+
+
+class CompanySuggestedProfileId(StrEnum):
+  SOLE_TRADER = "sole-trader"
+  LIMITED_COMPANY_NO_EMPLOYEES = "limited-company-no-employees"
+  LIMITED_COMPANY_WITH_EMPLOYEES = "limited-company-with-employees"
+  RETAIL = "retail"
+  ASSOCIATION = "association"
+  STANDARD = "standard"
+
+
+class CompanyDevelopmentExpenditureModel(StrEnum):
+  EXPENSE = "expense"
+  CAPITALISE = "capitalise"
+
+
+class CompanyAttestLimitScope(StrEnum):
+  SUPPLIER_INVOICE = "supplier_invoice"
+  BOOKING_REVIEW = "booking_review"
+
+
+class CompanyAttestPolicyMode(StrEnum):
+  ANY = "any"
+  ALL = "all"
+
+
+class CompanyCapabilityConfigSource(StrEnum):
+  COMPANY = "company"
+  SUGGESTION = "suggestion"
 
 
 class CompanyFactSubjectKind(StrEnum):
@@ -62,6 +120,39 @@ class CompanyFactSourceKind(StrEnum):
   AGENT = "agent"
 
 
+class CompanyGrantOperationType(StrEnum):
+  CATEGORIZE_TRANSACTION = "categorize_transaction"
+  CREATE_SUPPLIER_INVOICE_FROM_INBOX = "create_supplier_invoice_from_inbox"
+
+
+class CompanyGrantDirection(StrEnum):
+  OUT = "out"
+  IN = "in"
+
+
+class CompanyGrantCredentialScope(StrEnum):
+  ANY = "any"
+  API_KEY = "api_key"
+  SERVICE_ACCOUNT = "service_account"
+
+
+class CompanyGrantRevokedReason(StrEnum):
+  REVOKED = "revoked"
+  SUPERSEDED = "superseded"
+
+
+class CompanyGrantUseStatus(StrEnum):
+  CLAIMED = "claimed"
+  COMMITTED = "committed"
+  RELEASED = "released"
+
+
+class CompanyGroupLinkRelation(StrEnum):
+  PARENT = "parent"
+  SUBSIDIARY = "subsidiary"
+  ASSOCIATE = "associate"
+
+
 class CompanyInboundDomainStatus(StrEnum):
   PENDING = "pending"
   VERIFIED = "verified"
@@ -69,10 +160,10 @@ class CompanyInboundDomainStatus(StrEnum):
 
 
 class CompanyInvitationRole(StrEnum):
-  OWNER = "owner"
   ADMIN = "admin"
   MEMBER = "member"
   VIEWER = "viewer"
+  INVOICER = "invoicer"
 
 
 class CompanyInvitationStatus(StrEnum):
@@ -87,11 +178,52 @@ class CompanyMemberRole(StrEnum):
   ADMIN = "admin"
   MEMBER = "member"
   VIEWER = "viewer"
+  INVOICER = "invoicer"
 
 
 class CompanyMemberSource(StrEnum):
   DIRECT = "direct"
   TEAM = "team"
+
+
+class CompanyPaymentVerificationStatus(StrEnum):
+  VALID = "valid"
+  INVALID = "invalid"
+  UNKNOWN = "unknown"
+
+
+class CompanyQuestionStatus(StrEnum):
+  OPEN = "open"
+  ANSWERED = "answered"
+  CLOSED = "closed"
+
+
+class CompanyQuestionCloseReason(StrEnum):
+  DONT_KNOW = "dont_know"
+  NOT_RELEVANT = "not_relevant"
+  SETTLED = "settled"
+  WITHDRAWN = "withdrawn"
+
+
+class CompanyRoleRole(StrEnum):
+  STYRELSELEDAMOT = "styrelseledamot"
+  STYRELSEORDFORANDE = "styrelseordforande"
+  STYRELSESUPPLEANT = "styrelsesuppleant"
+  VD = "vd"
+  VICE_VD = "vice_vd"
+  SARSKILD_FIRMATECKNARE = "sarskild_firmatecknare"
+  REVISOR = "revisor"
+  HUVUDANSVARIG_REVISOR = "huvudansvarig_revisor"
+  REVISORSSUPPLEANT = "revisorssuppleant"
+  VERKLIG_HUVUDMAN = "verklig_huvudman"
+  KONTAKTPERSON = "kontaktperson"
+
+
+class CompanyRoleSource(StrEnum):
+  REGISTRY_TIC = "registry_tic"
+  PERSON = "person"
+  DECISION = "decision"
+  DOCUMENT = "document"
 
 
 class CompanySendingDomainStatus(StrEnum):
@@ -105,6 +237,7 @@ class CompanySettingsEntityType(StrEnum):
   AKTIEBOLAG = "aktiebolag"
   IDEELL_FORENING = "ideell_forening"
   EKONOMISK_FORENING = "ekonomisk_forening"
+  BOSTADSRATTSFORENING = "bostadsrattsforening"
 
 
 class CompanySettingsMomsPeriod(StrEnum):
@@ -184,6 +317,23 @@ class CompanySettingsInvoiceQrMode(StrEnum):
   NONE = "none"
 
 
+class CompanySettingsSkattekontoAccount(StrEnum):
+  V_1630 = "1630"
+  V_2012 = "2012"
+
+
+class CompanySettingsSalaryVacationLiabilityMethod(StrEnum):
+  ACCRUAL = "accrual"
+  REMEASURE = "remeasure"
+
+
+class CompanySignatoryRuleSource(StrEnum):
+  REGISTRY_TIC = "registry_tic"
+  PERSON = "person"
+  DECISION = "decision"
+  DOCUMENT = "document"
+
+
 class CompanySkillShareStatus(StrEnum):
   PRIVATE = "private"
   SUBMITTED = "submitted"
@@ -196,13 +346,19 @@ class CompanySkillKind(StrEnum):
   ANALYSIS = "analysis"
 
 
+class CompanySuggestionState(StrEnum):
+  OPEN = "open"
+  SNOOZED = "snoozed"
+  DECLINED = "declined"
+  ACCEPTED = "accepted"
+
+
 class TeamKind(StrEnum):
   PERSONAL = "personal"
   BYRA = "byra"
 
 
 class TeamInvitationRole(StrEnum):
-  OWNER = "owner"
   ADMIN = "admin"
   MEMBER = "member"
 
@@ -218,6 +374,86 @@ class TeamMemberRole(StrEnum):
   OWNER = "owner"
   ADMIN = "admin"
   MEMBER = "member"
+
+
+class ByraTaskCompletion(CompanyScoped, Model):
+  """A ticked occurrence of a byrå recurring task (rule, due date): who ticked it and when. Team and client are copied from the rule. Undoing the tick deletes the row."""
+
+  __tablename__ = "byra_task_completions"
+  __table_args__ = (
+    UniqueConstraint("rule_id", "occurrence_date", name=conv("byra_task_completions_once")),
+    Index("idx_byra_task_completions_company", "company_id"),
+    Index("idx_byra_task_completions_done_by", "done_by", postgresql_where=text("done_by IS NOT NULL")),
+    Index("idx_byra_task_completions_team_date", "team_id", "occurrence_date"),
+    {
+      'comment': "A ticked occurrence of a byrå recurring task (rule, due date): who ticked it and when. Team and client are copied from the rule. Undoing the tick deletes the row."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  rule_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("byra_task_rules.id", name=conv("byra_task_completions_rule_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("byra_task_completions_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("byra_task_completions_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  occurrence_date: Mapped[date] = mapped_column(Date, nullable=False)
+  done_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("byra_task_completions_done_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  done_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ByraTaskCompletion.company_id], lazy="raise")
+  done_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ByraTaskCompletion.done_by], lazy="raise")
+  rule: Mapped[ByraTaskRule] = relationship("ByraTaskRule", foreign_keys=lambda: [ByraTaskCompletion.rule_id], lazy="raise")
+  team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [ByraTaskCompletion.team_id], lazy="raise")
+
+
+class ByraTaskRule(CompanyScoped, Model):
+  """A recurring task of a byrå team for one of its client companies: title, note, schedule, owner and the days it is in force. Occurrences are computed in the app (src/lib/byra/tasks/schedule.ts); ticks live in byra_task_completions. Ended, never deleted."""
+
+  __tablename__ = "byra_task_rules"
+  __table_args__ = (
+    Index("idx_byra_task_rules_assignee", "assignee_user_id", postgresql_where=text("assignee_user_id IS NOT NULL")),
+    Index("idx_byra_task_rules_company", "company_id"),
+    Index("idx_byra_task_rules_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
+    Index("idx_byra_task_rules_team", "team_id", "company_id"),
+    {
+      'comment': "A recurring task of a byrå team for one of its client companies: title, note, schedule, owner and the days it is in force. Occurrences are computed in the app (src/lib/byra/tasks/schedule.ts); ticks live in byra_task_completions. Ended, never deleted."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("byra_task_rules_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("byra_task_rules_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  title: Mapped[str] = mapped_column(Text, nullable=False)
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  cadence: Mapped[str] = mapped_column(Text, nullable=False)
+  weekday: Mapped[int | None] = mapped_column(SmallInteger, nullable=True, comment="Weekly rules: the ISO weekday it falls due, 1 = Monday ... 7 = Sunday.")
+  month_day: Mapped[int | None] = mapped_column(
+    SmallInteger, nullable=True, comment="Monthly rules: the day of the month it falls due; a shorter month uses its last day."
+  )
+  assignee_user_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("byra_task_rules_assignee_user_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The team member who owns the task. Set or changed only to a member of the team who can write for the client; one who later loses the client or leaves the team shows as no owner.",
+  )
+  starts_on: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("stockholm_today()"))
+  ended_on: Mapped[date | None] = mapped_column(
+    Date, nullable=True, comment="The first day without the rule: set to today when it is removed or rescheduled. NULL while it is in force."
+  )
+  created_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("byra_task_rules_created_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  assignee_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ByraTaskRule.assignee_user_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ByraTaskRule.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [ByraTaskRule.created_by], lazy="raise")
+  team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [ByraTaskRule.team_id], lazy="raise")
 
 
 class Company(Model):
@@ -242,6 +478,43 @@ class Company(Model):
     server_default=text("'k2'::text"),
     comment="Swedish accounting framework. K2 (BFNAR 2016:10) is the simplified ruleset for small AB and the default. K3 (BFNAR 2012:1) is required for medium-to-large AB and required-when-larger-than-K2-thresholds. Only meaningful for entity_type=aktiebolag.",
   )
+  jurisdiction: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    server_default=text("'SE'::text"),
+    comment="ISO 3166-1 alpha-2 country whose accounting law the books follow. Only SE until a country pack exists; widening the CHECK is a deliberate migration.",
+  )
+  ledger_currency: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    server_default=text("'SEK'::text"),
+    comment="ISO 4217 currency the ledger is kept in. Only SEK until a country pack exists; widening the CHECK is a deliberate migration.",
+  )
+  profile_id: Mapped[CompanyProfileId | None] = mapped_column(
+    TextEnum(CompanyProfileId),
+    nullable=True,
+    comment="The company's profile (src/lib/modules/profiles.ts): which packages it starts with on. NULL is Standard (allt på), every package on.",
+  )
+  profile_version: Mapped[int | None] = mapped_column(
+    Integer, nullable=True, comment="The version of profile_id the company was given; set together with profile_id."
+  )
+  suggested_profile_id: Mapped[CompanySuggestedProfileId | None] = mapped_column(
+    TextEnum(CompanySuggestedProfileId),
+    nullable=True,
+    comment="The profile company creation derived from the onboarding answers. Recorded only; profile_id decides.",
+  )
+  suggested_profile_version: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="The version of suggested_profile_id; set together with it.")
+  byra_client_number: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The byrå's own customer number for this client company (teams.kind = byra). Free text, NULL when unset; cleared when team_id changes.",
+  )
+  development_expenditure_model: Mapped[CompanyDevelopmentExpenditureModel | None] = mapped_column(
+    TextEnum(CompanyDevelopmentExpenditureModel),
+    nullable=True,
+    comment="K3 18.7: expense (kostnadsföringsmodellen) or capitalise (aktiveringsmodellen) for internally generated intangible assets; NULL until chosen. Every change is written to audit_log.",
+  )
+  bolaget_registers_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
   created_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [Company.created_by], lazy="raise")
   team: Mapped[Team | None] = relationship("Team", foreign_keys=lambda: [Company.team_id], lazy="raise")
@@ -276,6 +549,166 @@ class CompanyAgentKnowledge(CompanyScoped, Model):
   own_skill: Mapped[CompanySkill | None] = relationship("CompanySkill", foreign_keys=lambda: [CompanyAgentKnowledge.own_skill_id], lazy="raise")
 
 
+class CompanyAttestLimit(CompanyScoped, Model):
+  """Attest limits per person, in SEK: supplier_invoice (the attest policy for supplier invoices) and booking_review (reserved). No row or a NULL limit = no limit. Owners and admins write it; save_company_attest_policy writes the supplier_invoice rows with the policy."""
+
+  __tablename__ = "company_attest_limits"
+  __table_args__ = (
+    UniqueConstraint("company_id", "user_id", "scope", name=conv("company_attest_limits_one_per_scope")),
+    Index("company_attest_limits_company", "company_id", "scope"),
+    {
+      'comment': "Attest limits per person, in SEK: supplier_invoice (the attest policy for supplier invoices) and booking_review (reserved). No row or a NULL limit = no limit. Owners and admins write it; save_company_attest_policy writes the supplier_invoice rows with the policy."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_attest_limits_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_attest_limits_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  scope: Mapped[CompanyAttestLimitScope] = mapped_column(TextEnum(CompanyAttestLimitScope), nullable=False, server_default=text("'supplier_invoice'::text"))
+  max_amount_sek: Mapped[Decimal | None] = mapped_column(
+    Numeric(14, 2),
+    nullable=True,
+    comment="The highest invoice total in SEK the person's approval covers. NULL = no limit. Under a two-step policy an approval above it may still be the second one, beside an attester whose limit covers the amount.",
+  )
+  updated_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_attest_limits_updated_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyAttestLimit.company_id], lazy="raise")
+  updated_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyAttestLimit.updated_by], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyAttestLimit.user_id], lazy="raise")
+
+
+class CompanyAttestPolicy(CompanyScoped, Model):
+  """Attest policy for supplier invoices, one row per company: on/off, the SEK amount from which attest is required (NULL = always), the attesters, any or all of them, and whether the registrant may attest. Owners and admins write it."""
+
+  __tablename__ = "company_attest_policies"
+  __table_args__ = {
+    'comment': "Attest policy for supplier invoices, one row per company: on/off, the SEK amount from which attest is required (NULL = always), the attesters, any or all of them, and whether the registrant may attest. Owners and admins write it."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_attest_policies_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  threshold_amount: Mapped[Decimal | None] = mapped_column(
+    Numeric(14, 2), nullable=True, comment="Attest is required for supplier invoices whose total in SEK is at or above this amount. NULL = every invoice."
+  )
+  mode: Mapped[CompanyAttestPolicyMode] = mapped_column(
+    TextEnum(CompanyAttestPolicyMode),
+    nullable=False,
+    server_default=text("'any'::text"),
+    comment="'any': one approval by an attester satisfies the policy; 'all': every attester who may attest the invoice must approve.",
+  )
+  attesters: Mapped[list[UUID]] = mapped_column(
+    ARRAY(Uuid),
+    nullable=False,
+    server_default=text("'{}'::uuid[]"),
+    comment="User ids of the company members who attest. A member who leaves the company or becomes a viewer stops counting.",
+  )
+  preparer_may_attest: Mapped[bool] = mapped_column(
+    Boolean, nullable=False, server_default=text("false"), comment="False (the default): the person who registered an invoice cannot attest it (four eyes)."
+  )
+  updated_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_attest_policies_updated_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  two_step_from_sek: Mapped[Decimal | None] = mapped_column(
+    Numeric(14, 2),
+    nullable=True,
+    comment="From this invoice total in SEK two different attesters must approve, at least one with a limit (company_attest_limits) that covers the amount. NULL = one approval is enough.",
+  )
+  pre_attesters: Mapped[list[UUID]] = mapped_column(
+    ARRAY(Uuid),
+    nullable=False,
+    server_default=text("'{}'::uuid[]"),
+    comment="Förattest: one of them approves first an invoice (or a line) without a project of its own in project_attesters; empty = no förattest for those. Members whose attest can count, checked by the server on save.",
+  )
+  project_attesters: Mapped[dict[str, Any]] = mapped_column(
+    JSONB,
+    nullable=False,
+    server_default=text("'{}'::jsonb"),
+    comment="Förattest per project: {dimension 6 code: [user id, ...]}. Every project on an invoice's lines needs an approval by one of its attesters before the attesters may attest. Empty = no project routing.",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyAttestPolicy.company_id], lazy="raise")
+  updated_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyAttestPolicy.updated_by], lazy="raise")
+
+
+class CompanyAttestSubstitute(CompanyScoped, Model):
+  """Substitutes for supplier invoice attest: while starts_on..ends_on (Stockholm dates) runs, substitute_user_id attests wherever user_id may, as user_id (their place in the order, their limit). Owners and admins add them for anyone, an attester for themselves; added and removed through add_company_attest_substitute and remove_company_attest_substitute."""
+
+  __tablename__ = "company_attest_substitutes"
+  __table_args__ = (
+    Index("company_attest_substitutes_substitute", "company_id", "substitute_user_id", "ends_on"),
+    Index("company_attest_substitutes_user", "company_id", "user_id", "ends_on"),
+    {
+      'comment': "Substitutes for supplier invoice attest: while starts_on..ends_on (Stockholm dates) runs, substitute_user_id attests wherever user_id may, as user_id (their place in the order, their limit). Owners and admins add them for anyone, an attester for themselves; added and removed through add_company_attest_substitute and remove_company_attest_substitute."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("company_attest_policies.company_id", name=conv("company_attest_substitutes_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_attest_substitutes_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  substitute_user_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_attest_substitutes_substitute_user_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+  ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+  created_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_attest_substitutes_created_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[CompanyAttestPolicy] = relationship("CompanyAttestPolicy", foreign_keys=lambda: [CompanyAttestSubstitute.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyAttestSubstitute.created_by], lazy="raise")
+  substitute_user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyAttestSubstitute.substitute_user_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyAttestSubstitute.user_id], lazy="raise")
+
+
+class CompanyBankPaymentAllowance(CompanyScoped, Model):
+  """Bank payments (payment initiation) a company may send per Stockholm calendar month: the base (a founder's override, else 10) plus 100 per pack bought on the Stripe subscription. Written by the server as the service role; members read their own row, never write it."""
+
+  __tablename__ = "company_bank_payment_allowances"
+  __table_args__ = {
+    'comment': "Bank payments (payment initiation) a company may send per Stockholm calendar month: the base (a founder's override, else 10) plus 100 per pack bought on the Stripe subscription. Written by the server as the service role; members read their own row, never write it."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_bank_payment_allowances_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  monthly_payments: Mapped[int | None] = mapped_column(
+    Integer,
+    nullable=True,
+    comment="Base payments per calendar month when a founder set one; NULL means the default (10). Packs come on top. A signing that would pass the cap is refused (BANK_PAYMENTS_ALLOWANCE_EXCEEDED).",
+  )
+  note: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Why the allowance was set, for the founders (e.g. the request it answers).")
+  granted_by: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("company_bank_payment_allowances_granted_by_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The founder who set the allowance, when known.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  purchased_packs: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("0"),
+    comment="Packs of 100 bank payments a month on the company's Stripe subscription, as Stripe last reported them (webhook and purchase route, service role). 0 once the plan no longer grants access.",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyBankPaymentAllowance.company_id], lazy="raise")
+  granted_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyBankPaymentAllowance.granted_by], lazy="raise")
+
+
 class CompanyCapabilityConfig(CompanyScoped, Model):
   __tablename__ = "company_capability_config"
   __table_args__ = (
@@ -291,8 +724,36 @@ class CompanyCapabilityConfig(CompanyScoped, Model):
   enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  source: Mapped[CompanyCapabilityConfigSource | None] = mapped_column(
+    TextEnum(CompanyCapabilityConfigSource),
+    nullable=True,
+    comment="Who asked for this choice: suggestion (a detector proposed it, a person approved) or company (the company itself). NULL on rows written before 20261016200400.",
+  )
+  decided_by: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("company_capability_config_decided_by_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The owner or admin who approved the choice (set_company_package_choice). The audit_log row of the change names them too.",
+  )
+  decided_actor_type: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The credential that relayed the approval (user, api_key, mcp_oauth, agent_chat, service_account, ...), as journal_entries.committed_actor_type records it for a commit.",
+  )
+  decided_actor_label: Mapped[str | None] = mapped_column(Text, nullable=True)
+  decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  pending_operation_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("pending_operations.id", name=conv("company_capability_config_pending_operation_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The approved staged operation (enable_package or disable_package) that wrote this choice; its row names who or what proposed it.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyCapabilityConfig.company_id], lazy="raise")
+  decided_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyCapabilityConfig.decided_by], lazy="raise")
+  pending_operation: Mapped[PendingOperation | None] = relationship(
+    "PendingOperation", foreign_keys=lambda: [CompanyCapabilityConfig.pending_operation_id], lazy="raise"
+  )
 
 
 class CompanyFact(CompanyScoped, Model):
@@ -351,6 +812,222 @@ class CompanyFact(CompanyScoped, Model):
   )
 
 
+class CompanyGrant(CompanyScoped, Model):
+  """Dated company rules (grants): a key credential may book one counterparty's bank lines exactly as the company approved, within limits, without a person approving each one. One row per version; never changed in place or deleted, only revoked. Written by create_company_grant and revoke_company_grant (approved staged operations), which log to audit_log for behandlingshistorik."""
+
+  __tablename__ = "company_grants"
+  __table_args__ = (
+    UniqueConstraint("company_id", "operation_type", "counterparty_key", "version", name=conv("company_grants_version_key")),
+    Index("company_grants_one_active", "company_id", "operation_type", "counterparty_key", unique=True, postgresql_where=text("revoked_at IS NULL")),
+    Index("idx_company_grants_company", "company_id", text("created_at DESC")),
+    Index("idx_company_grants_pending_operation", "pending_operation_id", postgresql_where=text("pending_operation_id IS NOT NULL")),
+    {
+      'comment': "Dated company rules (grants): a key credential may book one counterparty's bank lines exactly as the company approved, within limits, without a person approving each one. One row per version; never changed in place or deleted, only revoked. Written by create_company_grant and revoke_company_grant (approved staged operations), which log to audit_log for behandlingshistorik."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("company_grants_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  operation_type: Mapped[CompanyGrantOperationType] = mapped_column(TextEnum(CompanyGrantOperationType), nullable=False)
+  counterparty_key: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="grant_counterparty_key() of the bank lines the rule covers: exact equality only, never fuzzy."
+  )
+  counterparty_label: Mapped[str] = mapped_column(Text, nullable=False)
+  version: Mapped[int] = mapped_column(Integer, nullable=False)
+  direction: Mapped[CompanyGrantDirection] = mapped_column(TextEnum(CompanyGrantDirection), nullable=False)
+  category: Mapped[str | None] = mapped_column(Text, nullable=True)
+  vat_treatment: Mapped[str | None] = mapped_column(Text, nullable=True)
+  reverse_charge_kind: Mapped[str | None] = mapped_column(Text, nullable=True)
+  account_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+  line_accounts: Mapped[list[str]] = mapped_column(
+    ARRAY(Text),
+    nullable=False,
+    comment="Every account the posting may touch, sorted and distinct (business or cost accounts, VAT accounts, the bank account or 2440). The posted verifikat must touch exactly these.",
+  )
+  amount_limit_sek: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  monthly_limit_sek: Mapped[Decimal | None] = mapped_column(
+    Numeric(14, 2), nullable=True, comment="Optional: the most the rule lets through per calendar month of the posting date, in SEK."
+  )
+  credential_scope: Mapped[CompanyGrantCredentialScope] = mapped_column(
+    TextEnum(CompanyGrantCredentialScope),
+    nullable=False,
+    server_default=text("'any'::text"),
+    comment="any: every key credential of the company (api_key, mcp_oauth, service_account). api_key or service_account: only the credential named by credential_id.",
+  )
+  credential_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  valid_from: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  accepted_by: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_grants_accepted_by_fkey")), nullable=False)
+  accepted_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  accepted_actor_type: Mapped[str] = mapped_column(Text, nullable=False)
+  accepted_actor_label: Mapped[str | None] = mapped_column(Text, nullable=True)
+  pending_operation_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("pending_operations.id", name=conv("company_grants_pending_operation_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  revoked_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_grants_revoked_by_fkey")), nullable=True)
+  revoked_reason: Mapped[CompanyGrantRevokedReason | None] = mapped_column(TextEnum(CompanyGrantRevokedReason), nullable=True)
+  revoked_pending_operation_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("pending_operations.id", name=conv("company_grants_revoked_pending_operation_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  supplier_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    nullable=True,
+    comment="create_supplier_invoice_from_inbox only: the supplier the rule covers, by id. No foreign key: a supplier that is gone leaves the rule inert.",
+  )
+  item_lines: Mapped[list[str] | None] = mapped_column(
+    ARRAY(Text),
+    nullable=True,
+    comment="create_supplier_invoice_from_inbox only: every invoice line's booking as <account>:<VAT %>, sorted and distinct. A staged invoice must carry exactly this set.",
+  )
+
+  accepted_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyGrant.accepted_by], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyGrant.company_id], lazy="raise")
+  pending_operation: Mapped[PendingOperation | None] = relationship("PendingOperation", foreign_keys=lambda: [CompanyGrant.pending_operation_id], lazy="raise")
+  revoked_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyGrant.revoked_by], lazy="raise")
+  revoked_pending_operation: Mapped[PendingOperation | None] = relationship(
+    "PendingOperation", foreign_keys=lambda: [CompanyGrant.revoked_pending_operation_id], lazy="raise"
+  )
+
+
+class CompanyGrantSetting(CompanyScoped, Model):
+  """The company's kill switch for grants: paused = true turns every grant off at once. Written by set_company_grants_paused (owner or admin), logged to audit_log for behandlingshistorik. No row: grants are not paused."""
+
+  __tablename__ = "company_grant_settings"
+  __table_args__ = {
+    'comment': "The company's kill switch for grants: paused = true turns every grant off at once. Written by set_company_grants_paused (owner or admin), logged to audit_log for behandlingshistorik. No row: grants are not paused."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_grant_settings_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  paused: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  decided_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_grant_settings_decided_by_fkey")), nullable=True)
+  decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyGrantSetting.company_id], lazy="raise")
+  decided_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyGrantSetting.decided_by], lazy="raise")
+
+
+class CompanyGrantUse(CompanyScoped, Model):
+  """One row per staged operation a company grant let through without a person: claimed when matched, committed with its verifikat, or released when the commit refused (the operation then waits for a person). Counted by the monthly limit, listed for review under Bokfört enligt regel, answered when the grant is revoked."""
+
+  __tablename__ = "company_grant_uses"
+  __table_args__ = (
+    UniqueConstraint("pending_operation_id", name=conv("company_grant_uses_operation_key")),
+    Index("idx_company_grant_uses_company_status", "company_id", "status", "reviewed_at"),
+    Index("idx_company_grant_uses_grant", "grant_id"),
+    Index("idx_company_grant_uses_inbox_item", "inbox_item_id", postgresql_where=text("inbox_item_id IS NOT NULL")),
+    Index("idx_company_grant_uses_journal_entry", "journal_entry_id", postgresql_where=text("journal_entry_id IS NOT NULL")),
+    Index("idx_company_grant_uses_transaction", "transaction_id", postgresql_where=text("transaction_id IS NOT NULL")),
+    {
+      'comment': "One row per staged operation a company grant let through without a person: claimed when matched, committed with its verifikat, or released when the commit refused (the operation then waits for a person). Counted by the monthly limit, listed for review under Bokfört enligt regel, answered when the grant is revoked."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_grant_uses_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  grant_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("company_grants.id", name=conv("company_grant_uses_grant_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  grant_version: Mapped[int] = mapped_column(Integer, nullable=False)
+  pending_operation_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("pending_operations.id", name=conv("company_grant_uses_pending_operation_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("company_grant_uses_transaction_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("company_grant_uses_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+  amount_sek: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  api_key_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  service_account_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  status: Mapped[CompanyGrantUseStatus] = mapped_column(TextEnum(CompanyGrantUseStatus), nullable=False)
+  release_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+  pattern_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  claimed_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  committed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  released_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reviewed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reviewed_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_grant_uses_reviewed_by_fkey")), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  inbox_item_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("invoice_inbox_items.id", name=conv("company_grant_uses_inbox_item_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The inbox item a supplier-invoice use booked (create_supplier_invoice_from_inbox); transaction_id names a bank line's.",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyGrantUse.company_id], lazy="raise")
+  grant: Mapped[CompanyGrant] = relationship("CompanyGrant", foreign_keys=lambda: [CompanyGrantUse.grant_id], lazy="raise")
+  inbox_item: Mapped[InvoiceInboxItem | None] = relationship("InvoiceInboxItem", foreign_keys=lambda: [CompanyGrantUse.inbox_item_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [CompanyGrantUse.journal_entry_id], lazy="raise")
+  pending_operation: Mapped[PendingOperation | None] = relationship(
+    "PendingOperation", foreign_keys=lambda: [CompanyGrantUse.pending_operation_id], lazy="raise"
+  )
+  reviewed_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyGrantUse.reviewed_by], lazy="raise")
+  transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [CompanyGrantUse.transaction_id], lazy="raise")
+
+
+class CompanyGroupLink(CompanyScoped, Model):
+  """The group structure: parent, subsidiaries and associates over time. An active parent link prefills the koncernförhållanden note of the årsredovisning; arsredovisning_narratives free text overrides it."""
+
+  __tablename__ = "company_group_links"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["party_id", "company_id"],
+      ["parties.id", "parties.company_id"],
+      name=conv("company_group_links_party_id_company_id_fkey"),
+      ondelete="SET NULL (party_id)",
+    ),
+    Index("idx_company_group_links_company", "company_id", "relation"),
+    Index("idx_company_group_links_linked_company", "linked_company_id", postgresql_where=text("linked_company_id IS NOT NULL")),
+    Index("idx_company_group_links_party", "party_id", postgresql_where=text("party_id IS NOT NULL")),
+    Index("idx_company_group_links_user", "user_id"),
+    {
+      'comment': "The group structure: parent, subsidiaries and associates over time. An active parent link prefills the koncernförhållanden note of the årsredovisning; arsredovisning_narratives free text overrides it."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_group_links_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_group_links_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  relation: Mapped[CompanyGroupLinkRelation] = mapped_column(TextEnum(CompanyGroupLinkRelation), nullable=False)
+  counterparty_name: Mapped[str] = mapped_column(Text, nullable=False)
+  counterparty_org_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+  counterparty_registered_office: Mapped[str | None] = mapped_column(Text, nullable=True)
+  party_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  ownership_percent: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
+  voting_percent: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
+  valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+  valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+  bas_account: Mapped[str | None] = mapped_column(Text, nullable=True)
+  linked_company_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_group_links_linked_company_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyGroupLink.company_id], lazy="raise")
+  linked_company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [CompanyGroupLink.linked_company_id], lazy="raise")
+  party: Mapped[Party | None] = relationship(
+    "Party", foreign_keys=lambda: [CompanyGroupLink.party_id, CompanyGroupLink.company_id], viewonly=True, lazy="raise"
+  )
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyGroupLink.user_id], lazy="raise")
+
+
 class CompanyInboundDomain(CompanyScoped, Model):
   __tablename__ = "company_inbound_domains"
   __table_args__ = (
@@ -380,7 +1057,6 @@ class CompanyInvitation(CompanyScoped, Model):
     UniqueConstraint("company_id", "email", name=conv("company_invitations_company_id_email_key")),
     UniqueConstraint("token_hash", name=conv("company_invitations_token_hash_key")),
     Index("idx_company_invitations_company_status", "company_id", "status"),
-    Index("idx_company_invitations_token_hash", "token_hash"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -425,6 +1101,208 @@ class CompanyMember(CompanyScoped, Model):
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanyMember.user_id], lazy="raise")
 
 
+class CompanyPaymentVerification(CompanyScoped, Model):
+  """The payment provider's verification (KYC) of the company as last read, one row per company, plus the current 24-hour form link. Written by the server only."""
+
+  __tablename__ = "company_payment_verifications"
+  __table_args__ = {
+    'comment': "The payment provider's verification (KYC) of the company as last read, one row per company, plus the current 24-hour form link. Written by the server only."
+  }
+
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_payment_verifications_company_id_fkey"), ondelete="CASCADE"), primary_key=True, nullable=False
+  )
+  status: Mapped[CompanyPaymentVerificationStatus] = mapped_column(
+    TextEnum(CompanyPaymentVerificationStatus),
+    nullable=False,
+    server_default=text("'unknown'::text"),
+    comment="valid: payments allowed. invalid: not verified, failed or lapsed. unknown: never asked or no answer.",
+  )
+  valid_until: Mapped[date | None] = mapped_column(
+    Date, nullable=True, comment="The date the provider reports the verification valid through; the renewal nudge counts down to it."
+  )
+  checked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  link_created_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  link_url: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="The hosted verification form (valid 24 h from link_created_at). Sensitive: service-role read only, never logged."
+  )
+  link_expires_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  handed_off_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When the current form was handed to a firmatecknare instead of opened here; the state then reads awaiting_signatory until the status is valid.",
+  )
+  started_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_payment_verifications_started_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyPaymentVerification.company_id], lazy="raise")
+  started_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyPaymentVerification.started_by], lazy="raise")
+
+
+class CompanyPortal(CompanyScoped, Model):
+  """Per company: the page where a supplier keeps its invoices behind a login, keyed by the counterparty its bank rows fold to. A link only, never credentials."""
+
+  __tablename__ = "company_portals"
+  __table_args__ = (
+    UniqueConstraint("company_id", "counterparty_key", name=conv("company_portals_counterparty_key")),
+    {
+      'comment': "Per company: the page where a supplier keeps its invoices behind a login, keyed by the counterparty its bank rows fold to. A link only, never credentials."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("company_portals_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  counterparty_key: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="normalizeForMatch (src/lib/documents/core-receipt-matcher.ts) of the bank row the portal was added from; a purchase whose fold contains it as whole words resolves to this portal.",
+  )
+  vendor_name: Mapped[str] = mapped_column(Text, nullable=False)
+  url: Mapped[str] = mapped_column(
+    Text, nullable=False, comment="https only, no userinfo, no query string (normalizePortalUrl in src/lib/receipt-hunt/company-portals.ts)."
+  )
+  created_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_portals_created_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyPortal.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyPortal.created_by], lazy="raise")
+
+
+class CompanyQuestion(CompanyScoped, Model):
+  """One row per question put to a company: its text, up to three answer options, the records it rests on (evidence), who filed it and how it ended. Written by the server only (src/lib/questions)."""
+
+  __tablename__ = "company_questions"
+  __table_args__ = (
+    UniqueConstraint("company_id", "fingerprint", name=conv("company_questions_company_fingerprint")),
+    Index("idx_company_questions_company_status", "company_id", "status"),
+    Index("idx_company_questions_fact", "fact_id", postgresql_where=text("fact_id IS NOT NULL")),
+    {
+      'comment': "One row per question put to a company: its text, up to three answer options, the records it rests on (evidence), who filed it and how it ended. Written by the server only (src/lib/questions)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("company_questions_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  status: Mapped[CompanyQuestionStatus] = mapped_column(TextEnum(CompanyQuestionStatus), nullable=False, server_default=text("'open'::text"))
+  close_reason: Mapped[CompanyQuestionCloseReason | None] = mapped_column(TextEnum(CompanyQuestionCloseReason), nullable=True)
+  question: Mapped[str] = mapped_column(Text, nullable=False)
+  why: Mapped[str | None] = mapped_column(Text, nullable=True)
+  options: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+  evidence: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+  fingerprint: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="sha256 over the sorted evidence references (kind:id). Unique per company, whatever the status, so the same records are asked about once.",
+  )
+  created_by_user_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_questions_created_by_user_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  actor_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+  actor_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  actor_label: Mapped[str | None] = mapped_column(Text, nullable=True)
+  client: Mapped[str | None] = mapped_column(Text, nullable=True)
+  answer_option: Mapped[str | None] = mapped_column(Text, nullable=True)
+  answer_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+  answered_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("company_questions_answered_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  answered_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True), nullable=True, comment="When the question was answered or closed. NULL exactly while it is open."
+  )
+  answered_via: Mapped[str | None] = mapped_column(Text, nullable=True, comment="The door the answer or the close came through, e.g. the MCP client label.")
+  fact_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("agent_memory.id", name=conv("company_questions_fact_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The agent_memory fact that answered the question, when one did.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  close_note: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="On a question closed as settled: where the answer is, in 1 to 300 characters. NULL on every other row."
+  )
+  close_evidence: Mapped[list[Any]] = mapped_column(
+    JSONB,
+    nullable=False,
+    server_default=text("'[]'::jsonb"),
+    comment="On a question closed as settled: the records that hold the answer, as [{ \"kind\", \"id\" }], at most eight. [] on every other row.",
+  )
+
+  answered_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyQuestion.answered_by], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyQuestion.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyQuestion.created_by_user_id], lazy="raise")
+  fact: Mapped[AgentMemory | None] = relationship("AgentMemory", foreign_keys=lambda: [CompanyQuestion.fact_id], lazy="raise")
+
+
+class CompanyQuestionOperation(CompanyScoped, Model):
+  """One row per question and staged operation: the pending operations that were staged because of a question's answer. Written by the server only (src/lib/questions)."""
+
+  __tablename__ = "company_question_operations"
+  __table_args__ = (
+    UniqueConstraint("question_id", "operation_id", name=conv("company_question_operations_pair")),
+    Index("idx_company_question_operations_company", "company_id"),
+    Index("idx_company_question_operations_operation", "operation_id"),
+    {
+      'comment': "One row per question and staged operation: the pending operations that were staged because of a question's answer. Written by the server only (src/lib/questions)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  question_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("company_questions.id", name=conv("company_question_operations_question_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  operation_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("pending_operations.id", name=conv("company_question_operations_operation_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_question_operations_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyQuestionOperation.company_id], lazy="raise")
+  operation: Mapped[PendingOperation] = relationship("PendingOperation", foreign_keys=lambda: [CompanyQuestionOperation.operation_id], lazy="raise")
+  question: Mapped[CompanyQuestion] = relationship("CompanyQuestion", foreign_keys=lambda: [CompanyQuestionOperation.question_id], lazy="raise")
+
+
+class CompanyRole(CompanyScoped, Model):
+  """Who held which role in the company and when (ABL 8 kap., LRVH). End-dated, never deleted; only valid_to (once), registered_at and details change."""
+
+  __tablename__ = "company_roles"
+  __table_args__ = (
+    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("company_roles_party_same_company")),
+    Index("idx_company_roles_company", "company_id", "role"),
+    Index("idx_company_roles_party", "party_id"),
+    {
+      'comment': "Who held which role in the company and when (ABL 8 kap., LRVH). End-dated, never deleted; only valid_to (once), registered_at and details change."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("company_roles_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  party_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  role: Mapped[CompanyRoleRole] = mapped_column(TextEnum(CompanyRoleRole), nullable=False)
+  valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+  valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+  source: Mapped[CompanyRoleSource] = mapped_column(TextEnum(CompanyRoleSource), nullable=False)
+  decision_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  registered_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+  details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_roles_created_by_fkey")), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyRole.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyRole.created_by], lazy="raise")
+  party: Mapped[Party] = relationship("Party", foreign_keys=lambda: [CompanyRole.party_id, CompanyRole.company_id], viewonly=True, lazy="raise")
+
+
 class CompanySendingDomain(CompanyScoped, Model):
   __tablename__ = "company_sending_domains"
   __table_args__ = (
@@ -456,7 +1334,6 @@ class CompanySettings(CompanyScoped, Model):
   __tablename__ = "company_settings"
   __table_args__ = (
     UniqueConstraint("company_id", name=conv("company_settings_company_id_key")),
-    Index("idx_company_settings_company_id", "company_id"),
     Index("idx_company_settings_sandbox", "is_sandbox", postgresql_where=text("is_sandbox = true")),
     Index("idx_company_settings_user_id", "user_id"),
   )
@@ -525,7 +1402,12 @@ class CompanySettings(CompanyScoped, Model):
   tax_contact_email: Mapped[str | None] = mapped_column(Text, nullable=True)
   swish: Mapped[str | None] = mapped_column(Text, nullable=True)
   invoice_show_swish: Mapped[bool | None] = mapped_column(Boolean, nullable=True, server_default=text("false"))
-  send_invoice_reminders: Mapped[bool | None] = mapped_column(Boolean, nullable=True, server_default=text("true"))
+  send_invoice_reminders: Mapped[bool | None] = mapped_column(
+    Boolean,
+    nullable=True,
+    server_default=text("false"),
+    comment="Opt-in switch for automatic invoice reminder emails: defaults to false, and NULL counts as off. Nothing sends while REMINDERS_SENDING_ENABLED is false.",
+  )
   invoice_primary_color: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'#1a1a1a'::text"))
   invoice_accent_color: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'#666666'::text"))
   invoice_font_family: Mapped[CompanySettingsInvoiceFontFamily] = mapped_column(
@@ -540,7 +1422,7 @@ class CompanySettings(CompanyScoped, Model):
     JSONB,
     nullable=False,
     server_default=text(
-      "'{\"import\": \"A\", \"manual\": \"A\", \"storno\": \"A\", \"system\": \"A\", \"accrual\": \"H\", \"year_end\": \"I\", \"correction\": \"A\", \"inbox_item\": \"A\", \"credit_note\": \"B\", \"invoice_paid\": \"C\", \"reminder_fee\": \"B\", \"expense_claim\": \"A\", \"stripe_payout\": \"A\", \"webshop_order\": \"L\", \"expense_payout\": \"A\", \"rot_rut_payout\": \"C\", \"salary_payment\": \"K\", \"vat_settlement\": \"M\", \"invoice_created\": \"B\", \"opening_balance\": \"A\", \"rot_rut_reclaim\": \"C\", \"bank_transaction\": \"A\", \"currency_revaluation\": \"A\", \"invoice_cash_payment\": \"C\", \"result_appropriation\": \"I\", \"supplier_credit_note\": \"D\", \"supplier_invoice_paid\": \"E\", \"supplier_invoice_registered\": \"D\", \"supplier_invoice_cash_payment\": \"E\", \"supplier_invoice_privately_paid\": \"D\"}'::jsonb"
+      "'{\"import\": \"A\", \"manual\": \"A\", \"storno\": \"A\", \"system\": \"A\", \"accrual\": \"H\", \"year_end\": \"I\", \"correction\": \"A\", \"inbox_item\": \"A\", \"credit_note\": \"B\", \"tax_account\": \"A\", \"invoice_paid\": \"C\", \"reminder_fee\": \"B\", \"customer_loss\": \"A\", \"expense_claim\": \"A\", \"stripe_payout\": \"A\", \"webshop_order\": \"L\", \"expense_payout\": \"A\", \"rot_rut_payout\": \"C\", \"salary_payment\": \"K\", \"vat_settlement\": \"M\", \"invoice_created\": \"B\", \"opening_balance\": \"A\", \"pos_daily_sales\": \"F\", \"rot_rut_reclaim\": \"C\", \"bank_transaction\": \"A\", \"counterparty_setoff\": \"A\", \"currency_revaluation\": \"A\", \"invoice_cash_payment\": \"C\", \"result_appropriation\": \"I\", \"supplier_credit_note\": \"D\", \"collection_settlement\": \"C\", \"supplier_invoice_paid\": \"E\", \"rot_rut_reclassification\": \"C\", \"supplier_invoice_registered\": \"D\", \"supplier_invoice_cash_payment\": \"E\", \"supplier_invoice_privately_paid\": \"D\"}'::jsonb"
     ),
     comment="Maps journal_entries.source_type -> default voucher_series (single uppercase letter A-Z). Read by lib/bookkeeping/voucher-series-resolver.ts (missing key -> \"A\"); written via /api/settings. New rows default to STANDARD_VOUCHER_SERIES_MAP (A manual/bank, B kundfakturor, C inbetalningar, D leverantörsfakturor, E utbetalningar, H periodisering, I bokslut, K lön, L kontantfaktura, M moms); rows created before 20260906210500 keep every type on \"A\" until the company applies the standard set in settings.",
   )
@@ -555,7 +1437,7 @@ class CompanySettings(CompanyScoped, Model):
     Boolean,
     nullable=False,
     server_default=text("false"),
-    comment="Per-company dimensions switch (kostnadsställen, projekt). UI: shows the registry, the line pickers and the report filters. Also load-bearing for writes: while true, validateEntryDimensions (src/lib/bookkeeping/dimension-resolver.ts; engine createDraftEntry, updateDraftEntry, replaceOpeningBalanceEntry) and the MCP dimension resolver reject a tag whose dimension is not in the registry or whose code is not an active value of it; while false, tags pass through as free text with no registry check. Not consulted by retag_line_dimensions (always requires active registry values), bulk_book_transactions, reversal/storno/correction or accrual copies, or account_dimension_rules. The bag format (SIE dimension-number keys, 1-40 character codes) is enforced regardless, by the API schema and the jel_dimensions_well_formed CHECK. SIE import that finds dimension data turns it on with a notice.",
+    comment="Per-company dimensions switch (kostnadsställen, projekt). UI: shows the registry, the line pickers and the report filters. Also load-bearing for writes: while true, validateEntryDimensions (src/lib/bookkeeping/dimension-resolver.ts; engine createDraftEntry, updateDraftEntry, replaceOpeningBalanceEntry) and the MCP dimension resolver reject a tag whose dimension is not in the registry or whose code is not an active value of it; while false, tags pass through as free text with no registry check. Not consulted by retag_line_dimensions (always requires active registry values), bulk_book_transactions, reversal/storno/correction or accrual copies, or account_dimension_rules. The bag format (SIE dimension-number keys, 1-40 character codes) is enforced regardless, by the API schema and the jel_dimensions_well_formed CHECK. An SIE import turns it on when the file brings dimension values (a declared object, or a code on a voucher line or an object balance); a file that only declares dimensions leaves it as it was.",
   )
   invoice_email_texts: Mapped[Any | None] = mapped_column(
     JSONB,
@@ -566,7 +1448,7 @@ class CompanySettings(CompanyScoped, Model):
   salary_default_bank: Mapped[CompanySettingsSalaryDefaultBank | None] = mapped_column(TextEnum(CompanySettingsSalaryDefaultBank), nullable=True)
   next_arrival_number: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
   salary_vacation_year_basis: Mapped[CompanySettingsSalaryVacationYearBasis] = mapped_column(
-    TextEnum(CompanySettingsSalaryVacationYearBasis), nullable=False, server_default=text("'calendar'::text")
+    TextEnum(CompanySettingsSalaryVacationYearBasis), nullable=False, server_default=text("'statutory_apr_mar'::text")
   )
   reminder_days_level_1: Mapped[int] = mapped_column(
     SmallInteger, nullable=False, server_default=text("15"), comment="Days overdue before the first automatic customer invoice reminder."
@@ -729,7 +1611,7 @@ class CompanySettings(CompanyScoped, Model):
     JSONB,
     nullable=False,
     server_default=text("'{}'::jsonb"),
-    comment="Payroll calculation conventions (beräkningsprinciper): partial_month, sick_rate, long_leave, leave_context, net_rounding, one_off_tax_rounding. {} = every default = the historical engine. Validated by SalaryCalculationPolicySchema and snapshotted into salary_runs.calculation_params at calculate.",
+    comment="Payroll calculation conventions (beräkningsprinciper): partial_month, sick_rate, long_leave, leave_context, net_rounding, one_off_tax_rounding, vacation_day_value. {} = every default = the historical engine. Validated by SalaryCalculationPolicySchema and snapshotted into salary_runs.calculation_params at calculate.",
   )
   salary_payslip_show_employer_cost: Mapped[bool] = mapped_column(
     Boolean,
@@ -760,9 +1642,154 @@ class CompanySettings(CompanyScoped, Model):
     nullable=True,
     comment="Säte: the municipality the company is registered in (SCB Säteskommun at creation, editable in Settings). Printed as säte in the annual report. Not the postal town; that is city.",
   )
+  swedbank_signer_id: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Swedbank SignerID (nnnnnnnnnORInnnn) for pain.001 files: GrpHdr/InitgPty/Id/OrgId/Othr/Id with SchmeNm BANK. Assigned by Swedbank.",
+  )
+  swedbank_corporate_pay_id: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Swedbank Corporate Pay agreement id (nnnnnnnnnCPOnnnn) for pain.001 files: PmtInf/Dbtr/Id/OrgId/Othr/Id with SchmeNm BANK. Assigned by Swedbank.",
+  )
+  next_proforma_number: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="Next number in the PF- series of proforma invoices. Separate from next_invoice_number so a proforma never takes a number from the invoice series.",
+  )
+  skattekonto_account: Mapped[CompanySettingsSkattekontoAccount | None] = mapped_column(
+    TextEnum(CompanySettingsSkattekontoAccount),
+    nullable=True,
+    comment="Ledger account of the skattekonto: NULL or 1630 = 1630 Avräkning för skatter och avgifter; 2012 = 2012 Avräkning för skatter och avgifter (skattekonto) under eget kapital, honoured for an enskild firma only. Read through company_skattekonto_account().",
+  )
+  invoice_show_article_number: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Print the article number column on the invoice PDF and send it as the seller item identifier in the Peppol e-invoice.",
+  )
+  self_billing_prefix: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    server_default=text("'SF-'::text"),
+    comment="Prefix of the self-billing invoice series (purchase side), default SF-. The number is prefix + at least three digits.",
+  )
+  next_self_billing_number: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("1"),
+    comment="Next number in the self-billing series. assign_self_billing_number() floors it at MAX(self_billing_number) + 1, so it never reuses a number.",
+  )
+  self_billing_acceptance_text: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The acceptance clause (godkännandeförfarande, ML 2023:200 17 kap 15 § p.2) printed on every self-billing invoice. NULL = the built-in text.",
+  )
+  salary_regional_support: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Regionalt stöd: employees work at a fast driftställe in a stödområde (lag 2001:1170). New salary runs declare FK471/FK476 and book the avdrag.",
+  )
+  reminders_enabled_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When send_invoice_reminders last went on (NULL while off). Only invoices dated on or after it join the reminder ladder by themselves. Moved by trigger only.",
+  )
+  reminders_automatic_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When automatic reminder sending was turned on (NULL: each day's batch waits for approval). Set by Accounted only; cleared when reminders are turned off.",
+  )
+  reminders_automatic_by: Mapped[UUID | None] = mapped_column(
+    Uuid, nullable=True, comment="Who turned automatic reminder sending on: the actor recorded on the automatic sends."
+  )
+  fx_revaluation_monthly: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="When true: open foreign-currency items may be revalued at each month end inside the financial year, reversed the next day (#523). The balansdag revaluation is unaffected.",
+  )
+  finance_lease_capitalisation: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="When true the company capitalises finansiella leasingavtal (K3 20.5-20.11) instead of the legal-entity relief of K3 20.29.",
+  )
+  salary_vacation_liability_method: Mapped[CompanySettingsSalaryVacationLiabilityMethod] = mapped_column(
+    TextEnum(CompanySettingsSalaryVacationLiabilityMethod),
+    nullable=False,
+    server_default=text("'accrual'::text"),
+    comment="How semesterlöneskuld (2920/2940) is booked: accrual = per-run accrual, trued up at the semesterårsavslut (historical); remeasure = every booked run (and the standalone reconcile) books the difference to the computed liability. Snapshotted into salary_runs.calculation_params at calculate.",
+  )
+  nordea_signer_id: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Nordea Signer ID for pain.001 files: GrpHdr/InitgPty/Id/OrgId/Othr/Id with SchmeNm CUST. Agreed with or assigned by Nordea."
+  )
+  direct_booking_enabled: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("true"),
+    comment="One click on a bank row's suggestion books it without a review when the direct-booking policy allows it (default true). False: every suggestion, on the bank rows and in the Inkorg, opens its review first (accounted#130).",
+  )
+  nordea_agreement_id: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="Nordea CCM agreement id for pain.001 files: PmtInf/Dbtr/Id/OrgId/Othr/Id with SchmeNm BANK. Assigned by Nordea."
+  )
+  invoice_late_fee_text_en: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="English text of invoice_late_fee_text, printed on invoices to customers whose language is en. NULL or blank prints invoice_late_fee_text.",
+  )
+  invoice_credit_terms_text_en: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="English text of invoice_credit_terms_text, printed on invoices to customers whose language is en. NULL or blank prints invoice_credit_terms_text.",
+  )
+  invoice_ocr_length_digit: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+  auto_book_customer_payments: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="When true: an incoming bank payment that names one open customer invoice by its OCR or invoice number, in the invoice's currency and for at most its remaining amount, is booked against it on arrival without a person (crm#2226). Default false.",
+  )
+  invoice_send_order: Mapped[list[str] | None] = mapped_column(
+    ARRAY(Text), nullable=True, comment="The ways invoices go out, in the order the editor tries them (peppol, kivra, billo, email). Null = no order chosen."
+  )
+  preliminary_tax_first_due_date: Mapped[date | None] = mapped_column(
+    Date,
+    nullable=True,
+    comment="First förfallodag of debiterad preliminärskatt per Skatteverket's decision. No F-skatt payment deadline is generated for a month before this date's month. NULL: none.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanySettings.company_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanySettings.user_id], lazy="raise")
+
+
+class CompanySignatoryRule(CompanyScoped, Model):
+  """The firmateckning as registered (ABL 8:35-37, 8:43) over time. End-dated, never deleted."""
+
+  __tablename__ = "company_signatory_rules"
+  __table_args__ = (
+    Index("idx_company_signatory_rules_company", "company_id"),
+    {'comment': "The firmateckning as registered (ABL 8:35-37, 8:43) over time. End-dated, never deleted."},
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_signatory_rules_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  rule_text: Mapped[str] = mapped_column(Text, nullable=False)
+  valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+  valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+  source: Mapped[CompanySignatoryRuleSource] = mapped_column(TextEnum(CompanySignatoryRuleSource), nullable=False)
+  decision_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  registered_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+  created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("company_signatory_rules_created_by_fkey")), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanySignatoryRule.company_id], lazy="raise")
+  created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanySignatoryRule.created_by], lazy="raise")
 
 
 class CompanySkill(CompanyScoped, Model):
@@ -812,11 +1839,46 @@ class CompanySkill(CompanyScoped, Model):
   team: Mapped[Team | None] = relationship("Team", foreign_keys=lambda: [CompanySkill.team_id], lazy="raise")
 
 
+class CompanySuggestion(CompanyScoped, Model):
+  """One row per company and suggestion (a staged operation the system proposed, e.g. enable_package:payroll): open, snoozed until a date, declined for good, or accepted. The proposal and the decision themselves are the pending_operations row; written by stage_company_suggestion and kept in step by sync_company_suggestion_decision."""
+
+  __tablename__ = "company_suggestions"
+  __table_args__ = (
+    UniqueConstraint("company_id", "suggestion_key", name=conv("company_suggestions_company_key")),
+    Index("idx_company_suggestions_pending_operation", "pending_operation_id", postgresql_where=text("pending_operation_id IS NOT NULL")),
+    {
+      'comment': "One row per company and suggestion (a staged operation the system proposed, e.g. enable_package:payroll): open, snoozed until a date, declined for good, or accepted. The proposal and the decision themselves are the pending_operations row; written by stage_company_suggestion and kept in step by sync_company_suggestion_decision."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("company_suggestions_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  suggestion_key: Mapped[str] = mapped_column(Text, nullable=False)
+  detector: Mapped[str] = mapped_column(Text, nullable=False)
+  state: Mapped[CompanySuggestionState] = mapped_column(TextEnum(CompanySuggestionState), nullable=False)
+  rank: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+  pending_operation_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("pending_operations.id", name=conv("company_suggestions_pending_operation_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  snoozed_until: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanySuggestion.company_id], lazy="raise")
+  pending_operation: Mapped[PendingOperation | None] = relationship(
+    "PendingOperation", foreign_keys=lambda: [CompanySuggestion.pending_operation_id], lazy="raise"
+  )
+
+
 class OAuthClientRegistration(Model):
   __tablename__ = "oauth_client_registrations"
   __table_args__ = (
-    Index("oauth_client_registrations_uri_active", "redirect_uri", unique=True, postgresql_where=text("revoked_at IS NULL")),
+    Index("oauth_client_registrations_uri_lookup", "redirect_uri", postgresql_where=text("revoked_at IS NULL")),
     Index("oauth_client_registrations_user_id_idx", "user_id"),
+    Index("oauth_client_registrations_user_uri_active", "user_id", "redirect_uri", unique=True, postgresql_where=text("revoked_at IS NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -830,8 +1892,37 @@ class OAuthClientRegistration(Model):
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [OAuthClientRegistration.user_id], lazy="raise")
 
 
+class OauthPartnerClientSecret(Model):
+  """Client secrets of partner OAuth clients (oauth_partner_clients), by slug: the slug is the client_id. Only the SHA-256 of a secret is stored. A slug with any row is a confidential client for good. Written by issue_oauth_partner_client_secret; revoked, never deleted. No API role reads it."""
+
+  __tablename__ = "oauth_partner_client_secrets"
+  __table_args__ = (
+    Index("idx_oauth_partner_client_secrets_slug", "slug", "created_at"),
+    Index("uq_oauth_partner_client_secrets_hash", "secret_hash", unique=True),
+    {
+      'comment': "Client secrets of partner OAuth clients (oauth_partner_clients), by slug: the slug is the client_id. Only the SHA-256 of a secret is stored. A slug with any row is a confidential client for good. Written by issue_oauth_partner_client_secret; revoked, never deleted. No API role reads it."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  slug: Mapped[str] = mapped_column(Text, nullable=False)
+  secret_hash: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="SHA-256 (hex) of the secret, as the token route hashes the presented client_secret. The secret itself is returned once by issue_oauth_partner_client_secret and stored nowhere.",
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  expires_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="End of the overlap a later rotation left this secret; NULL while it is the newest. The secret authenticates until then.",
+  )
+  revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, comment="Set to stop this secret at once. Final.")
+
+
 class Team(Model):
   __tablename__ = "teams"
+  __table_args__ = (Index("idx_teams_created_by", "created_by"),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -855,7 +1946,6 @@ class TeamInvitation(Model):
     UniqueConstraint("team_id", "email", name=conv("team_invitations_team_id_email_key")),
     UniqueConstraint("token_hash", name=conv("team_invitations_token_hash_key")),
     Index("idx_team_invitations_team_id", "team_id"),
-    Index("idx_team_invitations_token_hash", "token_hash"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -868,6 +1958,9 @@ class TeamInvitation(Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("team_invitations_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  company_ids: Mapped[list[UUID] | None] = mapped_column(
+    ARRAY(Uuid), nullable=True, comment="Client companies a member invitation grants on acceptance. NULL: every company of the team, including new ones."
+  )
 
   invited_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [TeamInvitation.invited_by], lazy="raise")
   team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [TeamInvitation.team_id], lazy="raise")
@@ -888,6 +1981,12 @@ class TeamMember(Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   team_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("team_members_team_id_fkey"), ondelete="CASCADE"), nullable=False)
+  all_companies: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("true"),
+    comment="true: the member reaches every client company of the team, including new ones (team sync). false: only the companies granted through set_team_member_companies(). Always true for owners and admins.",
+  )
 
   team: Mapped[Team] = relationship("Team", foreign_keys=lambda: [TeamMember.team_id], back_populates="members", lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [TeamMember.user_id], lazy="raise")

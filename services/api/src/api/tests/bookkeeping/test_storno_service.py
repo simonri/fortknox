@@ -464,7 +464,7 @@ async def anchored_bank_row(session: AsyncSession, s: Seeded, entry_id: str) -> 
   await session.execute(
     text("""
       INSERT INTO transaction_voucher_links (id, user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
-      VALUES (:id, :u, :c, :t, CAST(:je AS uuid), 1000, 'bank_line')
+      VALUES (:id, :u, :c, :t, CAST(:je AS uuid), -1000, 'bank_line')
     """),
     {"id": link, "u": s.user_id, "c": s.company_id, "t": tx, "je": entry_id},
   )

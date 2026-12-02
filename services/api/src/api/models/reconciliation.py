@@ -8,18 +8,34 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import TIMESTAMP, Date, ForeignKey, Index, Numeric, Text, Uuid, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
 
-from api.models.base import CompanyScoped, Model
+from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.bookkeeping import JournalEntry
   from api.models.tenancy import Company
   from api.models.user import User
+
+
+class AccountReconciliationSettlementLinkBasis(StrEnum):
+  USER_CONFIRMED = "user_confirmed"
+  USER_CREATED = "user_created"
+  RULE_OCR_REFERENCE = "rule_ocr_reference"
+  RULE_AMOUNT_DATE = "rule_amount_date"
+  RULE_COUNTERPARTY = "rule_counterparty"
+  AGENT_PROPOSED_USER_APPROVED = "agent_proposed_user_approved"
+  AGENT_AUTONOMOUS_WITHIN_GRANT = "agent_autonomous_within_grant"
+  CLIENT_ASSERTED = "client_asserted"
+  IMPORT_CARRIED_OVER = "import_carried_over"
+  SYSTEM_DERIVED = "system_derived"
 
 
 class AccountReconciliation(CompanyScoped, Model):
@@ -27,7 +43,6 @@ class AccountReconciliation(CompanyScoped, Model):
 
   __tablename__ = "account_reconciliations"
   __table_args__ = (
-    Index("idx_account_reconciliations_latest", "company_id", "account_key", text("through_date DESC"), postgresql_where=text("reopened_at IS NULL")),
     Index("ux_account_reconciliations_active", "company_id", "account_key", "through_date", unique=True, postgresql_where=text("reopened_at IS NULL")),
     {
       'comment': "Reconciliation sign-offs per account (bank:<id> / skattekonto / manual:NNNN): \"avstämt t.o.m. through_date\". Append-only; reopen stamps instead of deleting."
@@ -58,3 +73,59 @@ class AccountReconciliation(CompanyScoped, Model):
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AccountReconciliation.company_id], lazy="raise")
   reopened_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AccountReconciliation.reopened_by], lazy="raise")
   signed_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [AccountReconciliation.signed_by], lazy="raise")
+
+
+class AccountReconciliationSettlement(CompanyScoped, Model):
+  """Verifikat on one ledger account settled against each other in the reconciliation (a wrong verifikat and its hand-made correction). One row per verifikat, grouped by settlement_id. Never touches the ledger; undo stamps instead of deleting."""
+
+  __tablename__ = "account_reconciliation_settlements"
+  __table_args__ = (
+    Index("idx_account_reconciliation_settlements_entry", "journal_entry_id"),
+    Index("idx_account_reconciliation_settlements_settlement", "settlement_id"),
+    Index(
+      "ux_account_reconciliation_settlements_active",
+      "company_id",
+      "account_number",
+      "journal_entry_id",
+      unique=True,
+      postgresql_where=text("undone_at IS NULL"),
+    ),
+    {
+      'comment': "Verifikat on one ledger account settled against each other in the reconciliation (a wrong verifikat and its hand-made correction). One row per verifikat, grouped by settlement_id. Never touches the ledger; undo stamps instead of deleting."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("account_reconciliation_settlements_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  settlement_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  account_number: Mapped[str] = mapped_column(Text, nullable=False)
+  journal_entry_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("account_reconciliation_settlements_journal_entry_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+  settled_by: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("account_reconciliation_settlements_settled_by_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  settled_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  undone_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  undone_by: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("users.id", name=conv("account_reconciliation_settlements_undone_by_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  link_basis: Mapped[AccountReconciliationSettlementLinkBasis | None] = mapped_column(
+    TextEnum(AccountReconciliationSettlementLinkBasis),
+    nullable=True,
+    comment="Why the verifikat were settled against each other: src/lib/links/link-basis.ts. NULL when not recorded.",
+  )
+  link_evidence: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="What the writer of the settlement saw: rule_id, reference, score, receipt_id, pending_operation_id, source_system. NULL when not recorded.",
+  )
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AccountReconciliationSettlement.company_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry] = relationship("JournalEntry", foreign_keys=lambda: [AccountReconciliationSettlement.journal_entry_id], lazy="raise")
+  settled_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [AccountReconciliationSettlement.settled_by], lazy="raise")
+  undone_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [AccountReconciliationSettlement.undone_by], lazy="raise")

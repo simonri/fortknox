@@ -17,11 +17,7 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM public.transaction_voucher_links a WHERE a.transaction_id = t.id)
       AND NOT EXISTS (SELECT 1 FROM public.invoice_payments a WHERE a.transaction_id = t.id)
       AND NOT EXISTS (SELECT 1 FROM public.supplier_invoice_payments a WHERE a.transaction_id = t.id)
-      AND NOT EXISTS (
-        SELECT 1 FROM public.journal_entries j WHERE j.company_id = p_company_id AND j.status = 'posted'
-          AND ((j.source_type = 'bank_transaction' AND j.source_id = t.id)
-            OR j.bank_booking_context @> jsonb_build_array(jsonb_build_object('transaction_id', t.id)))
-      )
+      AND NOT EXISTS (SELECT 1 FROM public.posted_entries_naming_bank_row(p_company_id, t.id))
   );
 END;
 $$;

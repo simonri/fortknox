@@ -41,7 +41,8 @@ if TYPE_CHECKING:
   from api.models.arkiv import Agreement
   from api.models.assets import Asset
   from api.models.banking import Transaction
-  from api.models.bookkeeping import JournalEntry, JournalEntryLine
+  from api.models.bookkeeping import FiscalPeriod, JournalEntry, JournalEntryLine
+  from api.models.invoicing import Invoice
   from api.models.parties import Party
   from api.models.platform import Activity, ExtractionSchema
   from api.models.purchasing import InvoiceInboxItem, SupplierInvoice
@@ -66,6 +67,19 @@ class DocumentAttachmentAdmissionState(StrEnum):
   ADMITTED = "admitted"
 
 
+class DocumentAttachmentLinkBasis(StrEnum):
+  USER_CONFIRMED = "user_confirmed"
+  USER_CREATED = "user_created"
+  RULE_OCR_REFERENCE = "rule_ocr_reference"
+  RULE_AMOUNT_DATE = "rule_amount_date"
+  RULE_COUNTERPARTY = "rule_counterparty"
+  AGENT_PROPOSED_USER_APPROVED = "agent_proposed_user_approved"
+  AGENT_AUTONOMOUS_WITHIN_GRANT = "agent_autonomous_within_grant"
+  CLIENT_ASSERTED = "client_asserted"
+  IMPORT_CARRIED_OVER = "import_carried_over"
+  SYSTEM_DERIVED = "system_derived"
+
+
 class DocumentClassificationRelevance(StrEnum):
   RELEVANT = "relevant"
   ASK = "ask"
@@ -86,6 +100,7 @@ class DocumentIntegrityCheckResult(StrEnum):
   PASSED = "passed"
   HASH_MISMATCH = "hash_mismatch"
   OBJECT_MISSING = "object_missing"
+  UNREADABLE = "unreadable"
 
 
 class DocumentJobKind(StrEnum):
@@ -188,14 +203,31 @@ class AccountReconciliationAttachment(CompanyScoped, Model):
 class DocumentAttachment(CompanyScoped, Model):
   __tablename__ = "document_attachments"
   __table_args__ = (
+    Index(
+      "idx_document_attachments_backfill_unread",
+      text("created_at DESC"),
+      postgresql_where=text(
+        "(pages_read_at IS NULL) AND ((mime_type IS NULL) OR (mime_type <> ALL (ARRAY['application/xml'::text, 'text/xml'::text, 'application/json'::text])))"
+      ),
+    ),
+    Index(
+      "idx_document_attachments_backfill_walk",
+      text("created_at DESC"),
+      postgresql_include=["id", "company_id", "journal_entry_id", "read_retry_after"],
+      postgresql_where=text(
+        "(pages_read_at IS NULL) AND ((mime_type IS NULL) OR (mime_type <> ALL (ARRAY['application/xml'::text, 'text/xml'::text, 'application/json'::text])))"
+      ),
+    ),
     Index("idx_document_attachments_company_id", "company_id"),
+    Index("idx_document_attachments_company_id_id", "company_id", "id"),
     Index("idx_document_attachments_held", "company_id", text("created_at DESC"), postgresql_where=text("admission_state = 'held'::text")),
     Index("idx_document_attachments_journal_entry_id", "journal_entry_id"),
     Index("idx_document_attachments_journal_entry_line_id", "journal_entry_line_id"),
     Index("idx_document_attachments_original_id", "original_id"),
-    Index("idx_document_attachments_pages_unread", text("created_at DESC"), postgresql_where=text("pages_read_at IS NULL")),
     Index("idx_document_attachments_pending_extraction", "company_id", "created_at", postgresql_where=text("extracted_at IS NULL")),
+    Index("idx_document_attachments_read_retry", "pages_read_at", "read_error", postgresql_where=text("read_error IS NOT NULL")),
     Index("idx_document_attachments_sha256_hash", "sha256_hash"),
+    Index("idx_document_attachments_storage_path", "storage_path"),
     Index("idx_document_attachments_superseded_by_id", "superseded_by_id", postgresql_where=text("superseded_by_id IS NOT NULL")),
     Index(
       "idx_document_attachments_unclassified",
@@ -204,6 +236,7 @@ class DocumentAttachment(CompanyScoped, Model):
       postgresql_where=text("(doc_type IS NULL) AND (pages_read_at IS NOT NULL)"),
     ),
     Index("idx_document_attachments_unextracted", text("created_at DESC"), postgresql_where=text("(fields_extracted_at IS NULL) AND (doc_type IS NOT NULL)")),
+    Index("idx_document_attachments_untyped_recent", text("created_at DESC"), postgresql_where=text("(doc_type IS NULL) AND (pages_read_at IS NOT NULL)")),
     Index("idx_document_attachments_uploaded_by", "uploaded_by"),
     Index("idx_document_attachments_user_id", "user_id"),
   )
@@ -258,6 +291,32 @@ class DocumentAttachment(CompanyScoped, Model):
   admitted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   admission_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
   fields_extracted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  model_reading: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="The model's own reading ({extracted_data, extraction_model, extracted_at}) kept when a person's correction replaced extracted_data. Valid while extracted_at matches the row's. NULL while extracted_data is still the model's.",
+  )
+  link_basis: Mapped[DocumentAttachmentLinkBasis | None] = mapped_column(
+    TextEnum(DocumentAttachmentLinkBasis),
+    nullable=True,
+    comment="Why the document is the underlag of its verifikat (journal_entry_id): src/lib/links/link-basis.ts. NULL when not recorded or not linked.",
+  )
+  link_evidence: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="What the writer of the underlag link saw: rule_id, reference, score, receipt_id, pending_operation_id, source_system. NULL when not recorded.",
+  )
+  read_failures: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("0"),
+    comment="Arkiv: readings in a row that the model provider did not answer, counted once per wait (note_document_read_unavailable). The reader gives the document up at five.",
+  )
+  read_retry_after: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Arkiv: the read backfill does not try the document again before this, and a failure before it is not counted (set with read_failures).",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DocumentAttachment.company_id], lazy="raise")
   journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [DocumentAttachment.journal_entry_id], lazy="raise")
@@ -278,9 +337,12 @@ class DocumentAttachment(CompanyScoped, Model):
 class DocumentClassification(CompanyScoped, Model):
   __tablename__ = "document_classifications"
   __table_args__ = (
+    Index("idx_document_classifications_company_created", "company_id", "created_at"),
     Index("idx_document_classifications_company_type", "company_id", "doc_type", postgresql_where=text("is_current")),
     Index("idx_document_classifications_content", "company_id", "content_sha256", postgresql_where=text("is_current AND (content_sha256 IS NOT NULL)")),
     Index("idx_document_classifications_current", "document_id", unique=True, postgresql_where=text("is_current")),
+    Index("idx_document_classifications_decided_by_user", "decided_by_user_id", postgresql_where=text("decided_by_user_id IS NOT NULL")),
+    Index("idx_document_classifications_document_id", "document_id"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -406,7 +468,15 @@ class DocumentJob(CompanyScoped, Model):
   __tablename__ = "document_jobs"
   __table_args__ = (
     UniqueConstraint("document_id", "kind", name=conv("document_jobs_document_id_kind_key")),
+    Index("idx_document_jobs_company_id", "company_id"),
     Index("idx_document_jobs_due", "run_after", postgresql_where=text("status <> 'done'::text")),
+    Index(
+      "idx_document_jobs_open_by_company",
+      "company_id",
+      "run_after",
+      "created_at",
+      postgresql_where=text("(status <> 'done'::text) AND (attempts < max_attempts)"),
+    ),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -507,12 +577,100 @@ class DocumentPage(CompanyScoped, Model):
   )
 
 
+class Ink3UnderlagInput(CompanyScoped, Model):
+  """Per räkenskapsår: the allmännyttig statement, per-account exempt/taxable/shared treatment and per-ruta overrides of an ideell förening's INK3 underlag."""
+
+  __tablename__ = "ink3_underlag_inputs"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["fiscal_period_id", "company_id"],
+      ["fiscal_periods.id", "fiscal_periods.company_id"],
+      name=conv("ink3_underlag_inputs_fiscal_period_fkey"),
+      ondelete="CASCADE",
+    ),
+    UniqueConstraint("company_id", "fiscal_period_id", name=conv("ink3_underlag_inputs_period_key")),
+    Index("idx_ink3_underlag_inputs_fiscal_period", "fiscal_period_id"),
+    {
+      'comment': "Per räkenskapsår: the allmännyttig statement, per-account exempt/taxable/shared treatment and per-ruta overrides of an ideell förening's INK3 underlag."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("ink3_underlag_inputs_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  fiscal_period_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  allmannyttig: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  account_treatments: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  field_overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+  updated_by: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("ink3_underlag_inputs_updated_by_fkey"), ondelete="RESTRICT"), nullable=False)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Ink3UnderlagInput.company_id], lazy="raise")
+  fiscal_period: Mapped[FiscalPeriod] = relationship(
+    "FiscalPeriod", foreign_keys=lambda: [Ink3UnderlagInput.fiscal_period_id, Ink3UnderlagInput.company_id], viewonly=True, lazy="raise"
+  )
+  updated_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [Ink3UnderlagInput.updated_by], lazy="raise")
+
+
+class InvoiceAttachment(CompanyScoped, Model):
+  """Archived documents emailed with a customer invoice after its PDF. Fixed once the invoice is issued or emailed (crm#1269)."""
+
+  __tablename__ = "invoice_attachments"
+  __table_args__ = (
+    UniqueConstraint("invoice_id", "document_id", name=conv("invoice_attachments_invoice_document_key")),
+    Index("idx_invoice_attachments_company", "company_id"),
+    Index("idx_invoice_attachments_document", "document_id"),
+    {'comment': "Archived documents emailed with a customer invoice after its PDF. Fixed once the invoice is issued or emailed (crm#1269)."},
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("invoice_attachments_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("invoice_attachments_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  document_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_attachments_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceAttachment.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [InvoiceAttachment.document_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceAttachment.invoice_id], lazy="raise")
+
+
+class InvoiceUnderlag(CompanyScoped, Model):
+  """Archived documents a customer invoice rests on (e.g. the wholesaler invoices behind invoiced material). A reference only: the document keeps its own verifikat link, and nothing here is sent to the customer (accounted#42)."""
+
+  __tablename__ = "invoice_underlag"
+  __table_args__ = (
+    UniqueConstraint("invoice_id", "document_id", name=conv("invoice_underlag_invoice_document_key")),
+    Index("idx_invoice_underlag_company", "company_id"),
+    Index("idx_invoice_underlag_document", "document_id"),
+    {
+      'comment': "Archived documents a customer invoice rests on (e.g. the wholesaler invoices behind invoiced material). A reference only: the document keeps its own verifikat link, and nothing here is sent to the customer (accounted#42)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("invoice_underlag_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  invoice_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("invoices.id", name=conv("invoice_underlag_invoice_id_fkey"), ondelete="CASCADE"), nullable=False)
+  document_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_underlag_document_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceUnderlag.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment] = relationship("DocumentAttachment", foreign_keys=lambda: [InvoiceUnderlag.document_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceUnderlag.invoice_id], lazy="raise")
+
+
 class KnowledgeDocument(Model):
   __tablename__ = "knowledge_documents"
-  __table_args__ = (
-    UniqueConstraint("content_hash", name=conv("knowledge_documents_content_hash_key")),
-    Index("idx_knowledge_documents_hash", "content_hash"),
-  )
+  __table_args__ = (UniqueConstraint("content_hash", name=conv("knowledge_documents_content_hash_key")),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
   source_file: Mapped[str] = mapped_column(Text, nullable=False)

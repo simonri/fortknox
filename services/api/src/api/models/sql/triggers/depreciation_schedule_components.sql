@@ -1,0 +1,3 @@
+CREATE TRIGGER depreciation_schedule_components_block_migration_reset_source_m BEFORE INSERT OR DELETE OR UPDATE ON public.depreciation_schedule_components FOR EACH ROW EXECUTE FUNCTION public.block_migration_reset_source_mutation();
+
+CREATE TRIGGER guard_depreciation_schedule_components BEFORE DELETE OR UPDATE ON public.depreciation_schedule_components FOR EACH ROW EXECUTE FUNCTION public.guard_depreciation_schedule_components();

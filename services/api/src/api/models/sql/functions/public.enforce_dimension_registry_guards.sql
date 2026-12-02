@@ -2,6 +2,8 @@ CREATE FUNCTION public.enforce_dimension_registry_guards() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
+DECLARE
+  v_budget text;
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     IF NEW.sie_dim_no <> OLD.sie_dim_no THEN
@@ -29,7 +31,7 @@ BEGIN
     RETURN OLD;
   END IF;
   IF OLD.is_system THEN
-    RAISE EXCEPTION 'Systemdimensionen % (%) kan inte tas bort — avaktivera den istället.',
+    RAISE EXCEPTION 'Systemdimensionen % (%) kan inte tas bort: avaktivera den istället.',
       OLD.sie_dim_no, OLD.name;
   END IF;
   IF EXISTS (
@@ -40,8 +42,22 @@ BEGIN
       AND je.status IN ('posted', 'reversed')
       AND jel.dimensions ? OLD.sie_dim_no::text
   ) THEN
-    RAISE EXCEPTION 'Dimensionen % (%) används på bokförda verifikat och kan inte tas bort — avaktivera den istället.',
+    RAISE EXCEPTION 'Dimensionen % (%) används på bokförda verifikat och kan inte tas bort: avaktivera den istället.',
       OLD.sie_dim_no, OLD.name;
+  END IF;
+  -- Same destructive window as enforce_dimension_value_retention.
+  IF coalesce(current_setting('gnubok.allow_delete', true), '') <> 'true' THEN
+    SELECT b.name INTO v_budget
+    FROM public.budget_lines bl
+    JOIN public.budgets b ON b.id = bl.budget_id
+    WHERE bl.company_id = OLD.company_id
+      AND bl.dimensions ? OLD.sie_dim_no::text
+    ORDER BY b.name
+    LIMIT 1;
+  END IF;
+  IF v_budget IS NOT NULL THEN
+    RAISE EXCEPTION 'Dimensionen % (%) används i budgeten "%" och kan inte tas bort: avaktivera den istället.',
+      OLD.sie_dim_no, OLD.name, v_budget;
   END IF;
   RETURN OLD;
 END;

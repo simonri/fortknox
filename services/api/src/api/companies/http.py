@@ -24,6 +24,6 @@ async def require_auth(session: AsyncSession, route_user: UserInfo | None) -> Us
   """The signed-in user, set as the transaction's actor; or requireAuth's 401 {"error": "Unauthorized"}."""
   if route_user is None:
     return unauthorized_response()
-  user = await user_service.get_or_create_by_sub(session, route_user.sub, route_user.email)
+  user = await user_service.get_or_create_by_sub(session, route_user.sub, route_user.email, email_verified=route_user.email_verified)
   await set_session_context(session, DBContext(user_id=user.id, actor_type="user"))
   return user

@@ -20,6 +20,7 @@ from api.models.user import User
 from api.tests.banking.conftest import insert_cash_account
 from api.tests.invoicing.conftest import RenderSpy, insert_customer, insert_invoice, upsert_settings
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -595,6 +596,7 @@ class TestRotRutDeduction:
     assert render_spy.last.invoice["deduction_total"] == 6750
     assert render_spy.last.items[0]["deduction_amount"] == 6750
 
+  @behind_pin("files", "src/app/api/invoices/preview-pdf/__tests__/route.test.ts", "customers_individual_no_org_number refuses it")
   async def test_falls_back_to_the_kundkort_personnummer_of_an_individual_customer(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
   ) -> None:

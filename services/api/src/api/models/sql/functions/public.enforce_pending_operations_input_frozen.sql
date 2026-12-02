@@ -17,6 +17,11 @@ BEGIN
       'pending_operations.preview_data is frozen after insert'
       USING ERRCODE = 'check_violation';
   END IF;
+  IF NEW.operation_number IS DISTINCT FROM OLD.operation_number THEN
+    RAISE EXCEPTION
+      'pending_operations.operation_number is frozen after insert'
+      USING ERRCODE = 'check_violation';
+  END IF;
   RETURN NEW;
 END;
 $$;

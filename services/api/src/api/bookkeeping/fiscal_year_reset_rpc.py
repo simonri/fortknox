@@ -1,5 +1,5 @@
 """The fiscal-year reset RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
-`fiscal_year_reset_snapshot` (migration 20260911165003, its latest body), `get_fiscal_year_reset_eligibility` and
+`fiscal_year_reset_snapshot` (migration 20261109153200, its latest body), `get_fiscal_year_reset_eligibility` and
 `reset_fiscal_year` (20260825150000). They are the only code that hard-deletes a year's journal entries, which is why
 they live with the engine's module (PLAN 4.3, DECISIONS 2026-11-15).
 
@@ -50,6 +50,8 @@ SELECT
             AND import_batch_id IS NOT NULL)
     OR EXISTS (SELECT 1 FROM public.sie_duplicate_repair_items r JOIN public.sie_imports j ON j.id = r.import_id
                 WHERE j.company_id = :company AND j.fiscal_period_id = :period)) AS retained_import_history,
+  EXISTS (SELECT 1 FROM public.sie_imports WHERE company_id = :company AND fiscal_period_id = :period
+           AND job_kind = 'import' AND job_state = 'completed') AS sie_import_in_place,
   (SELECT to_char(bookkeeping_locked_through, 'YYYY-MM-DD') FROM public.company_settings WHERE company_id = :company
     AND bookkeeping_locked_through IS NOT NULL AND bookkeeping_locked_through >= p.period_start) AS lock_through,
   (SELECT count(*) FROM public.arsredovisning_submissions WHERE company_id = :company AND fiscal_period_id = :period)
@@ -105,6 +107,10 @@ async def fiscal_year_reset_snapshot(session: AsyncSession, company_id: UUID | s
     blockers.append({"code": "unfinished_import"})
   if row["retained_import_history"]:
     blockers.append({"code": "retained_import_history"})
+  elif row["sie_import_in_place"]:
+    # A durable import that still stands is taken out by its own undo, the storno track, before the year is reset
+    # (20261109153200).
+    blockers.append({"code": "sie_import_in_place"})
   if row["is_closed"]:
     blockers.append({"code": "period_closed"})
   if row["locked"]:

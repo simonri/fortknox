@@ -12,7 +12,7 @@ BEGIN
     JOIN public.fiscal_periods source_period ON source_period.id=NEW.fiscal_period_id
       AND source_period.company_id=NEW.company_id
     WHERE next_period.company_id=NEW.company_id AND next_period.period_start=source_period.period_end+1
-      AND next_period.opening_balance_entry_id IS NOT NULL
+      AND (next_period.opening_balance_entry_id IS NOT NULL OR NEW.job_state='undone')
     FOR UPDATE OF next_period NOWAIT;
   IF NOT FOUND THEN RETURN NEW; END IF;
   v_token:=gen_random_uuid();
@@ -25,7 +25,11 @@ BEGIN
     WHERE id=v_next.id;
   -- The result is the shared web/REST/MCP receipt. The original manifest stays
   -- sealed on undo; the renewed token prevents an old acknowledgment clearing it.
-  v_message:=format('Granska ingående balanser för %s efter ändringen i föregående räkenskapsår. Ingående balanser har inte ändrats automatiskt.',v_next.name);
+  v_message:=CASE WHEN v_next.opening_balance_entry_id IS NULL THEN
+      format('Ingående balanser för %s räknades fram från föregående räkenskapsår, som nu har ångrats. Lägg in ingående balanser för året eller läs in föregående år igen.',v_next.name)
+    ELSE
+      format('Granska ingående balanser för %s efter ändringen i föregående räkenskapsår. Ingående balanser har inte ändrats automatiskt.',v_next.name)
+    END;
   NEW.job_result:=coalesce(NEW.job_result,'{}'::jsonb)||jsonb_build_object('nextPeriodOpeningBalanceReview',v_review,
     'warnings',coalesce(NEW.job_result->'warnings','[]'::jsonb)||jsonb_build_array(v_message));
   IF NEW.job_state='completed' THEN

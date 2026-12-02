@@ -17,17 +17,25 @@ import pytest
 import pytest_asyncio
 from api.reports import full_archive_export
 from api.reports.full_archive_export import MasterDataTableSpec
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio]
 
 
-def contract() -> tuple[list[MasterDataTableSpec], dict[str, str], dict[str, str]]:
+def pending_schema_tables() -> set[str]:
+  """Tables a platform.schema chunk still has to create, change or drop (manifest/delta.csv). The stub follows the TS
+  at the Accounted pin, so until then the checks against the schema leave them out."""
+  return {k.removeprefix("table:") for k in pending_repin("db_objects") if k.startswith("table:")}
+
+
+def contract(*, settled: bool = True) -> tuple[list[MasterDataTableSpec], dict[str, str], dict[str, str]]:
+  pending = pending_schema_tables() if settled else set()
   return (
-    list(full_archive_export.MASTER_DATA_DUMP_TABLES),
-    dict(full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES),
-    dict(full_archive_export.ARCHIVE_EXCLUDED_TABLES),
+    [t for t in full_archive_export.MASTER_DATA_DUMP_TABLES if t.name not in pending and not (t.via and t.via.parent in pending)],
+    {k: v for k, v in full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES.items() if k not in pending},
+    {k: v for k, v in full_archive_export.ARCHIVE_EXCLUDED_TABLES.items() if k not in pending},
   )
 
 
@@ -53,9 +61,10 @@ def company_scoped_tables(columns_by_table: dict[str, set[str]]) -> list[str]:
 
 class TestFullArchiveCoverageContract:
   async def test_classifies_every_company_scoped_table_new_tables_must_be_triaged(self, columns_by_table: dict[str, set[str]]) -> None:
-    dump, covered, excluded = contract()
+    dump, covered, excluded = contract(settled=False)
     dumped = {t.name for t in dump}
-    unclassified = [t for t in company_scoped_tables(columns_by_table) if t not in dumped and t not in covered and t not in excluded]
+    pending = pending_schema_tables()
+    unclassified = [t for t in company_scoped_tables(columns_by_table) if t not in dumped and t not in covered and t not in excluded and t not in pending]
     # Add each to MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES or ARCHIVE_EXCLUDED_TABLES (with a reason).
     assert unclassified == []
 
@@ -65,7 +74,7 @@ class TestFullArchiveCoverageContract:
     assert [t for t in all_classified if t not in columns_by_table] == []
 
   async def test_keeps_the_three_classification_buckets_disjoint(self) -> None:
-    dump, covered, excluded = contract()
+    dump, covered, excluded = contract(settled=False)
     seen: set[str] = set()
     duplicates: list[str] = []
     for name in [t.name for t in dump] + list(covered) + list(excluded):
@@ -132,6 +141,6 @@ class TestFullArchiveCoverageContract:
     assert [f"{t.name}.{t.order_by}" for t in dump if t.order_by and t.order_by not in columns_by_table.get(t.name, set())] == []
 
   async def test_writes_each_table_to_a_unique_file(self) -> None:
-    dump, _, _ = contract()
+    dump, _, _ = contract(settled=False)
     files = [t.file for t in dump]
     assert len(set(files)) == len(files)

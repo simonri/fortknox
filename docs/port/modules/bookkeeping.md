@@ -87,9 +87,8 @@ Journal engine (draft/commit, atomic voucher numbers, balance), storno and inlin
 - drop: 1
 - follows_function: 91
 - python_job: 1
-- python_or_sql_review: 11
-- python_service: 29
-- sql_integrity: 48
+- python_service: 36
+- sql_integrity: 52
 - sqlalchemy_model: 17
 - sqlalchemy_model+seed: 1
 - tenancy_scope_test: 57

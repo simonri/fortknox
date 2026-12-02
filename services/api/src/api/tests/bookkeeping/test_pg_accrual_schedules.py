@@ -21,6 +21,7 @@ import pytest
 from api.companies.scoping import company_scope
 from api.models.bookkeeping import AccrualSchedule, AccrualScheduleInstallment
 from api.tests.fixtures.pg import Seeded, as_user, insert_draft_journal_entry, insert_user, refused, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -163,6 +164,7 @@ class TestAccrualSchedulesConstraints:
     async with refused(session, "(?i)period_valid"):
       await insert_schedule(session, ctx, period_start="2026-06-01", period_end="2026-01-31")
 
+  @behind_pin("files", "tests/pg/accrual-schedules.pg.test.ts", "accrual_schedules_balance_account_range accepts 17xx and 29xx for both directions at the pin")
   async def test_rejects_a_non_17xx_balance_account_on_an_expense_schedule(self, session: AsyncSession) -> None:
     ctx = await seed_schedule_context(session)
     async with refused(session, "(?i)balance_account_range"):
@@ -170,6 +172,7 @@ class TestAccrualSchedulesConstraints:
     async with refused(session, "(?i)balance_account_range"):
       await insert_schedule(session, ctx, balance_account="5010")
 
+  @behind_pin("files", "tests/pg/accrual-schedules.pg.test.ts", "accrual_schedules_balance_account_range accepts 17xx and 29xx for both directions at the pin")
   async def test_rejects_a_non_29xx_balance_account_on_a_revenue_schedule(self, session: AsyncSession) -> None:
     ctx = await seed_schedule_context(session)
     invoice_id = await insert_customer_invoice(session, ctx.company_id, ctx.user_id)

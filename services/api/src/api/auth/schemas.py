@@ -10,6 +10,9 @@ from api.common.schemas import Schema
 class UserInfo(Schema):
   sub: str
   email: str | None = None
+  # Whether Auth0 vouches for the address (the namespaced email_verified claim the post-login Action adds); None when
+  # the token does not carry it.
+  email_verified: bool | None = None
   name: str | None = None
   picture: str | None = None
   # The verified token's snapshot of the account's server-side flags (Auth0 app_metadata, added to the access token

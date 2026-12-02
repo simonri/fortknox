@@ -25,9 +25,9 @@ Fixed asset register, depreciation schedules, overavskrivning, disposals.
 ## DB objects by disposition
 
 - follows_function: 27
-- python_or_sql_review: 6
-- python_service: 4
-- sql_integrity: 11
+- python_service: 5
+- sql_integrity: 13
+- sql_keep: 3
 - sqlalchemy_model: 6
 - tenancy_scope_test: 15
 

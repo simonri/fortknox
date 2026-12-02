@@ -12,7 +12,23 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, CHAR, TIMESTAMP, Boolean, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  CHAR,
+  TIMESTAMP,
+  Boolean,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  LargeBinary,
+  Numeric,
+  Text,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -20,7 +36,9 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.bookkeeping import JournalEntry
   from api.models.import_export import ProviderConsent
+  from api.models.invoicing import Invoice
   from api.models.platform import Currency
   from api.models.purchasing import SupplierInvoice
   from api.models.tenancy import Company
@@ -78,6 +96,11 @@ class CounterpartyDirectorySource(StrEnum):
   PROMOTED = "promoted"
 
 
+class CounterpartySetoffStatus(StrEnum):
+  BOOKED = "booked"
+  REVERSED = "reversed"
+
+
 class CustomerType(StrEnum):
   INDIVIDUAL = "individual"
   SWEDISH_BUSINESS = "swedish_business"
@@ -88,6 +111,13 @@ class CustomerType(StrEnum):
 class CustomerLanguage(StrEnum):
   SV = "sv"
   EN = "en"
+
+
+class CustomerInvoiceSendWay(StrEnum):
+  PEPPOL = "peppol"
+  KIVRA = "kivra"
+  BILLO = "billo"
+  EMAIL = "email"
 
 
 class PartyKind(StrEnum):
@@ -110,6 +140,7 @@ class PartyOrigin(StrEnum):
   BANK = "bank"
   LEDGER = "ledger"
   BACKFILL = "backfill"
+  BOLAGET = "bolaget"
 
 
 class PartyDecisionKind(StrEnum):
@@ -173,6 +204,11 @@ class SupplierType(StrEnum):
   SWEDISH_BUSINESS = "swedish_business"
   EU_BUSINESS = "eu_business"
   NON_EU_BUSINESS = "non_eu_business"
+
+
+class SupplierPayeeConfirmationDecision(StrEnum):
+  CONFIRMED = "confirmed"
+  REJECTED = "rejected"
 
 
 class Article(CompanyScoped, Model):
@@ -328,6 +364,61 @@ class CounterpartyDirectory(Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
 
+class CounterpartySetoff(CompanyScoped, Model):
+  """Kvittning: a customer invoice settled against a supplier invoice of the same counterparty, with its voucher (source_type counterparty_setoff) and the two payment rows it wrote. Written only by book_counterparty_setoff, reversed only by reverse_counterparty_setoff after a storno of the voucher; never deleted (crm#1367)."""
+
+  __tablename__ = "counterparty_setoffs"
+  __table_args__ = (
+    Index("counterparty_setoffs_company_party", "company_id", "party_id", "setoff_date"),
+    Index("counterparty_setoffs_invoice", "invoice_id"),
+    Index("counterparty_setoffs_reversal", "reversal_journal_entry_id", postgresql_where=text("reversal_journal_entry_id IS NOT NULL")),
+    Index("counterparty_setoffs_supplier_invoice", "supplier_invoice_id"),
+    Index("counterparty_setoffs_user", "user_id"),
+    Index("counterparty_setoffs_voucher_unique", "journal_entry_id", unique=True),
+    {
+      'comment': "Kvittning: a customer invoice settled against a supplier invoice of the same counterparty, with its voucher (source_type counterparty_setoff) and the two payment rows it wrote. Written only by book_counterparty_setoff, reversed only by reverse_counterparty_setoff after a storno of the voucher; never deleted (crm#1367)."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("counterparty_setoffs_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("counterparty_setoffs_user_id_fkey"), ondelete="CASCADE"), nullable=False)
+  party_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("counterparty_setoffs_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  supplier_invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("supplier_invoices.id", name=conv("counterparty_setoffs_supplier_invoice_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'SEK'::text"))
+  setoff_date: Mapped[date] = mapped_column(Date, nullable=False)
+  journal_entry_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("counterparty_setoffs_journal_entry_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  invoice_payment_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  supplier_invoice_payment_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  status: Mapped[CounterpartySetoffStatus] = mapped_column(TextEnum(CounterpartySetoffStatus), nullable=False, server_default=text("'booked'::text"))
+  reversed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  reversal_journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("counterparty_setoffs_reversal_journal_entry_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CounterpartySetoff.company_id], lazy="raise")
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [CounterpartySetoff.invoice_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry] = relationship("JournalEntry", foreign_keys=lambda: [CounterpartySetoff.journal_entry_id], lazy="raise")
+  reversal_journal_entry: Mapped[JournalEntry | None] = relationship(
+    "JournalEntry", foreign_keys=lambda: [CounterpartySetoff.reversal_journal_entry_id], lazy="raise"
+  )
+  supplier_invoice: Mapped[SupplierInvoice] = relationship("SupplierInvoice", foreign_keys=lambda: [CounterpartySetoff.supplier_invoice_id], lazy="raise")
+  user: Mapped[User] = relationship("User", foreign_keys=lambda: [CounterpartySetoff.user_id], lazy="raise")
+
+
 class Customer(CompanyScoped, Model):
   __tablename__ = "customers"
   __table_args__ = (
@@ -390,10 +481,71 @@ class Customer(CompanyScoped, Model):
     nullable=True,
     comment="The free-text country the row held before the 2026-09 ISO backfill, kept for rollback; null for rows the backfill did not touch.",
   )
+  collections_excluded: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="Skicka aldrig till inkasso: the daily collections batch never proposes this customer's invoices.",
+  )
+  invoice_reference: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Fakturareferens: copied into invoices.your_reference (Er referens, Peppol BT-10) on a new invoice to this customer when the caller states none. Never read back by an issued invoice.",
+  )
+  reminders_excluded: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="\"Skicka aldrig påminnelser\": the reminder sender skips every invoice of this customer. Separate from collections_excluded.",
+  )
+  invoice_marking: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Märkning: copied into invoices.invoice_marking (Peppol BT-13 OrderReference) on a new invoice to this customer when the caller states none. Never read back by an issued invoice.",
+  )
+  address_state: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="State or province of a US or Canadian address (e.g. WA). Printed \"City, ST ZIP\" on the invoice (src/lib/invoices/postal-address.ts).",
+  )
+  invoice_send_way: Mapped[CustomerInvoiceSendWay | None] = mapped_column(
+    TextEnum(CustomerInvoiceSendWay),
+    nullable=True,
+    comment="Skickas som: the way this customer's invoices go out first (peppol, kivra, billo, email), tried before company_settings.invoice_send_order and passed over when the invoice cannot use it. Null = the company's order.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Customer.company_id], lazy="raise")
   party: Mapped[Party | None] = relationship("Party", foreign_keys=lambda: [Customer.party_id, Customer.company_id], viewonly=True, lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Customer.user_id], lazy="raise")
+
+
+class CustomerMerge(CompanyScoped, Model):
+  """One row per customer card merged into another (merge_customers): who, when, and the ids of every row moved to the survivor, for undo_customer_merge and the behandlingshistorik."""
+
+  __tablename__ = "customer_merges"
+  __table_args__ = (
+    Index("customer_merges_company", "company_id", text("created_at DESC")),
+    Index("customer_merges_merged", "merged_id"),
+    Index("customer_merges_survivor", "survivor_id"),
+    {
+      'comment': "One row per customer card merged into another (merge_customers): who, when, and the ids of every row moved to the survivor, for undo_customer_merge and the behandlingshistorik."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("customer_merges_company_id_fkey"), ondelete="CASCADE"), nullable=False)
+  user_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  survivor_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("customers.id", name=conv("customer_merges_survivor_id_fkey")), nullable=False)
+  merged_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("customers.id", name=conv("customer_merges_merged_id_fkey")), nullable=False)
+  moved: Mapped[Any] = mapped_column(JSONB, nullable=False)
+  merged_archived_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  undone_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  undone_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CustomerMerge.company_id], lazy="raise")
+  merged: Mapped[Customer] = relationship("Customer", foreign_keys=lambda: [CustomerMerge.merged_id], lazy="raise")
+  survivor: Mapped[Customer] = relationship("Customer", foreign_keys=lambda: [CustomerMerge.survivor_id], lazy="raise")
 
 
 class Party(CompanyScoped, Model):
@@ -407,6 +559,7 @@ class Party(CompanyScoped, Model):
     Index("idx_parties_company_id", "company_id"),
     Index("idx_parties_company_status", "company_id", "status", postgresql_where=text("merged_into IS NULL")),
     Index("idx_parties_merged_into", "merged_into", postgresql_where=text("merged_into IS NOT NULL")),
+    Index("idx_parties_user_id", "user_id"),
     Index(
       "parties_company_org_number_live", "company_id", "org_number", unique=True, postgresql_where=text("(org_number IS NOT NULL) AND (merged_into IS NULL)")
     ),
@@ -473,6 +626,7 @@ class PartyFact(CompanyScoped, Model):
     ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("party_facts_party_same_company"), ondelete="CASCADE"),
     Index("idx_party_facts_company_id", "company_id"),
     Index("idx_party_facts_party_field", "party_id", "field", postgresql_where=text("superseded_at IS NULL")),
+    Index("idx_party_facts_user_id", "user_id"),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
@@ -533,6 +687,80 @@ class PartyIdentity(CompanyScoped, Model):
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [PartyIdentity.user_id], lazy="raise")
 
 
+class PartyPersonPrivate(CompanyScoped, Model):
+  """Identity and postal address of a party in the Bolaget registers (aktiebok ABL 5:5, roles): the personnummer encrypted, its keyed HMAC and a masked form. Service role only, no audit trigger (audit_log copies whole rows)."""
+
+  __tablename__ = "party_person_private"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("party_person_private_party_same_company"), ondelete="CASCADE"
+    ),
+    Index("party_person_private_company", "company_id"),
+    Index("party_person_private_company_hmac", "company_id", "personnummer_hmac", unique=True, postgresql_where=text("personnummer_hmac IS NOT NULL")),
+    {
+      'comment': "Identity and postal address of a party in the Bolaget registers (aktiebok ABL 5:5, roles): the personnummer encrypted, its keyed HMAC and a masked form. Service role only, no audit trigger (audit_log copies whole rows)."
+    },
+  )
+
+  party_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("party_person_private_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  personnummer_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+  personnummer_hmac: Mapped[str | None] = mapped_column(Text, nullable=True)
+  personnummer_masked: Mapped[str | None] = mapped_column(Text, nullable=True)
+  birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  foreign_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  address_line1: Mapped[str | None] = mapped_column(Text, nullable=True)
+  address_line2: Mapped[str | None] = mapped_column(Text, nullable=True)
+  postal_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+  city: Mapped[str | None] = mapped_column(Text, nullable=True)
+  country: Mapped[str | None] = mapped_column(Text, nullable=True)
+  email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  phone: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [PartyPersonPrivate.company_id], lazy="raise")
+  party: Mapped[Party] = relationship("Party", foreign_keys=lambda: [PartyPersonPrivate.party_id, PartyPersonPrivate.company_id], viewonly=True, lazy="raise")
+
+
+class PartyPersonPrivateHistory(CompanyScoped, Model):
+  """What the aktiebok said about a holder before a change (ABL 5:3: register data that is removed is kept at least ten years; 5:9: a change is dated): the identity number and the postal address party_person_private held until replaced_at. Written by party_person_private_keep_replaced() for parties the aktiebok names. Service role only, append-only."""
+
+  __tablename__ = "party_person_private_history"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("party_person_private_history_party_same_company"), ondelete="CASCADE"
+    ),
+    Index("idx_party_person_private_history_party", "company_id", "party_id", "replaced_at"),
+    {
+      'comment': "What the aktiebok said about a holder before a change (ABL 5:3: register data that is removed is kept at least ten years; 5:9: a change is dated): the identity number and the postal address party_person_private held until replaced_at. Written by party_person_private_keep_replaced() for parties the aktiebok names. Service role only, append-only."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("party_person_private_history_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  party_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+  replaced_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  personnummer_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+  personnummer_masked: Mapped[str | None] = mapped_column(Text, nullable=True)
+  birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+  foreign_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  address_line1: Mapped[str | None] = mapped_column(Text, nullable=True)
+  address_line2: Mapped[str | None] = mapped_column(Text, nullable=True)
+  postal_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+  city: Mapped[str | None] = mapped_column(Text, nullable=True)
+  country: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [PartyPersonPrivateHistory.company_id], lazy="raise")
+  party: Mapped[Party] = relationship(
+    "Party", foreign_keys=lambda: [PartyPersonPrivateHistory.party_id, PartyPersonPrivateHistory.company_id], viewonly=True, lazy="raise"
+  )
+
+
 class Supplier(CompanyScoped, Model):
   __tablename__ = "suppliers"
   __table_args__ = (
@@ -545,8 +773,6 @@ class Supplier(CompanyScoped, Model):
     Index(
       "idx_suppliers_company_normalized_org", "company_id", text("regexp_replace(COALESCE(org_number, ''::text), '[^[:alnum:]]'::text, ''::text, 'g'::text)")
     ),
-    Index("idx_suppliers_is_active", "user_id", "is_active"),
-    Index("idx_suppliers_name", "user_id", "name"),
     Index("idx_suppliers_party_id", "party_id", postgresql_where=text("party_id IS NOT NULL")),
     Index("idx_suppliers_user_id", "user_id"),
   )
@@ -587,7 +813,80 @@ class Supplier(CompanyScoped, Model):
     nullable=True,
     comment="The free-text country the row held before the 2026-09 ISO backfill, kept for rollback; null for rows the backfill did not touch.",
   )
+  default_purchase_category: Mapped[str | None] = mapped_column(Text, nullable=True)
+  self_billing_agreement_ref: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The self-billing agreement (självfaktureringsavtal, ML 2023:200 17 kap 15 § p.1) with this supplier: the reference a self-billing invoice prints. NULL = no agreement, so no self-billing invoice can be issued to the supplier.",
+  )
+  auto_debit: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    server_default=text("false"),
+    comment="The supplier debits its invoices from the company account itself (autogiro, account debit): new invoices inherit it (crm#1463).",
+  )
+  default_dimensions: Mapped[dict[str, Any]] = mapped_column(
+    JSONB,
+    nullable=False,
+    server_default=text("'{}'::jsonb"),
+    comment="Dimension bag {sie_dim_no: code} a new supplier invoice from this supplier takes as its default_dimensions when the request sends none ({} sent overrides it). See src/lib/suppliers/default-dimensions.ts.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Supplier.company_id], lazy="raise")
   party: Mapped[Party | None] = relationship("Party", foreign_keys=lambda: [Supplier.party_id, Supplier.company_id], viewonly=True, lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Supplier.user_id], lazy="raise")
+
+
+class SupplierPayeeConfirmation(CompanyScoped, Model):
+  """A person's decision on a supplier account an invoice states (confirmed or rejected), per supplier and account; append-only, the latest row wins. Holds or releases payment of every invoice of the supplier that states the account."""
+
+  __tablename__ = "supplier_payee_confirmations"
+  __table_args__ = (
+    Index("supplier_payee_confirmations_lookup", "company_id", "supplier_id", "payee_key", text("decided_at DESC")),
+    {
+      'comment': "A person's decision on a supplier account an invoice states (confirmed or rejected), per supplier and account; append-only, the latest row wins. Holds or releases payment of every invoice of the supplier that states the account."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("supplier_payee_confirmations_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  supplier_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("suppliers.id", name=conv("supplier_payee_confirmations_supplier_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  payee_key: Mapped[str] = mapped_column(
+    Text,
+    nullable=False,
+    comment="The account as payment_order_payee_key writes it: bankgiro:<digits>, plusgiro:<digits>, bank_account:<clearing>:<account>, iban:<IBAN>.",
+  )
+  decision: Mapped[SupplierPayeeConfirmationDecision] = mapped_column(
+    TextEnum(SupplierPayeeConfirmationDecision),
+    nullable=False,
+    comment="confirmed: pay the account (covers later invoices with the same account). rejected: hold every payment to it until a person confirms it or the supplier card holds it.",
+  )
+  decided_by: Mapped[UUID] = mapped_column(
+    Uuid,
+    ForeignKey("users.id", name=conv("supplier_payee_confirmations_decided_by_fkey")),
+    nullable=False,
+    comment="The person who decided: a web session, or the person who approved the staged gnubok_confirm_supplier_payee in Accounted. Never an API key alone.",
+  )
+  decided_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  source_supplier_invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("supplier_invoices.id", name=conv("supplier_payee_confirmations_source_supplier_invoice_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The supplier invoice whose stated account prompted the decision.",
+  )
+  supplier_card_updated: Mapped[bool] = mapped_column(
+    Boolean, nullable=False, server_default=text("false"), comment="True when the confirmation also made the account the supplier card's payment account."
+  )
+  note: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SupplierPayeeConfirmation.company_id], lazy="raise")
+  decided_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierPayeeConfirmation.decided_by], lazy="raise")
+  source_supplier_invoice: Mapped[SupplierInvoice | None] = relationship(
+    "SupplierInvoice", foreign_keys=lambda: [SupplierPayeeConfirmation.source_supplier_invoice_id], lazy="raise"
+  )
+  supplier: Mapped[Supplier] = relationship("Supplier", foreign_keys=lambda: [SupplierPayeeConfirmation.supplier_id], lazy="raise")

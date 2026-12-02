@@ -7,6 +7,43 @@ BEGIN
     RAISE EXCEPTION 'erase_user_personal_data: target_user_id is required';
   END IF;
 
+  -- Before anything is cleared: the name of a person who corrected a
+  -- company's entries stays with that company until the bevarandetid ends
+  -- (public.rattelse_actor_names, BFL 5 kap. 5 § and 7 kap. 2 §). A reversal
+  -- is booked and posted in one call by the person reversing, so its user_id
+  -- names them (reversalActor in lib/reports/behandlingshistorik.ts); a
+  -- correcting verifikat may be posted by someone other than its author, so
+  -- every column that can name a person counts there.
+  INSERT INTO public.rattelse_actor_names (company_id, user_id, full_name, email, retention_expires_at)
+  SELECT c.company_id, p.id, p.full_name, p.email,
+         make_date(extract(year FROM max(fp.period_end))::integer + 8, 1, 1)
+    FROM (
+          SELECT l.company_id, je.fiscal_period_id
+            FROM public.journal_entry_rattelse_log l
+            JOIN public.journal_entries je
+              ON je.id = l.journal_entry_id
+             AND je.company_id = l.company_id
+           WHERE l.actor = target_user_id
+          UNION ALL
+          SELECT je.company_id, je.fiscal_period_id
+            FROM public.journal_entries je
+           WHERE je.user_id = target_user_id
+             AND je.reverses_id IS NOT NULL
+             AND je.status IN ('posted', 'reversed')
+          UNION ALL
+          SELECT je.company_id, je.fiscal_period_id
+            FROM public.journal_entries je
+           WHERE je.correction_of_id IS NOT NULL
+             AND je.status IN ('posted', 'reversed')
+             AND target_user_id IN (je.user_id, je.committed_by, je.committed_auth_uid)
+         ) c
+    JOIN public.fiscal_periods fp ON fp.id = c.fiscal_period_id
+    JOIN public.profiles p ON p.id = target_user_id
+   WHERE nullif(btrim(p.full_name), '') IS NOT NULL
+      OR nullif(btrim(p.email), '') IS NOT NULL
+   GROUP BY c.company_id, p.id, p.full_name, p.email
+  ON CONFLICT (company_id, user_id) DO NOTHING;
+
   -- Access: memberships and every credential the person could act through.
   DELETE FROM public.company_members            WHERE user_id = target_user_id;
   DELETE FROM public.team_members               WHERE user_id = target_user_id;
@@ -19,8 +56,28 @@ BEGIN
 
   -- BankID: the encrypted personnummer, and the CompanyRoles cache whose
   -- companyRegistrationNumber is the personnummer for an enskild näringsidkare.
+  -- The remembered payment signer holds the same personnummer, encrypted.
   DELETE FROM public.bankid_identities WHERE user_id = target_user_id;
   DELETE FROM public.bankid_enrichment WHERE user_id = target_user_id;
+  DELETE FROM public.payment_signers   WHERE user_id = target_user_id;
+
+  -- Company formation drafts (company_formations): the founders' answers,
+  -- personnummer sealed, before any company exists. A company already set up
+  -- from one keeps its own records; the draft itself goes.
+  DELETE FROM public.company_formations WHERE user_id = target_user_id;
+
+  -- The PSU-ID a bank consent or a payment signing was created with
+  -- (bank_connection_psus, payment_batch_psus): the personnummer, encrypted,
+  -- kept for the connections the person owns and the signings they submitted
+  -- or signed. Their consents are revoked below; nothing reads these again.
+  DELETE FROM public.bank_connection_psus p
+   USING public.bank_connections b
+   WHERE b.id = p.connection_id
+     AND b.user_id = target_user_id;
+  DELETE FROM public.payment_batch_psus p
+   USING public.payment_order_batches s
+   WHERE s.id = p.batch_id
+     AND (s.user_id = target_user_id OR s.signer_user_id = target_user_id);
 
   -- Personal settings and per-user operational state.
   DELETE FROM public.user_preferences      WHERE user_id = target_user_id;
@@ -29,7 +86,6 @@ BEGIN
   DELETE FROM public.push_subscriptions    WHERE user_id = target_user_id;
   DELETE FROM public.notice_dismissals     WHERE user_id = target_user_id;
   DELETE FROM public.email_change_requests WHERE user_id = target_user_id;
-  DELETE FROM public.extension_toggles     WHERE user_id = target_user_id;
   DELETE FROM public.idempotency_keys      WHERE user_id = target_user_id;
   DELETE FROM public.mcp_tasks             WHERE user_id = target_user_id;
   DELETE FROM public.agent_rate_counters   WHERE user_id = target_user_id;

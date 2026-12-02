@@ -40,7 +40,7 @@ if TYPE_CHECKING:
   from api.models.documents import DocumentAttachment
   from api.models.import_export import ProviderConsent
   from api.models.parties import Article, Customer
-  from api.models.platform import Currency
+  from api.models.platform import CollectionCase, Currency
   from api.models.salary import Employee
   from api.models.tenancy import Company
   from api.models.user import User
@@ -52,6 +52,7 @@ class EmployeeRecurringLineItemType(StrEnum):
   NET_DEDUCTION_UNION = "net_deduction_union"
   NET_DEDUCTION_BENEFIT_PAYMENT = "net_deduction_benefit_payment"
   NET_DEDUCTION_OTHER = "net_deduction_other"
+  TEXT = "text"
 
 
 class InvoiceStatus(StrEnum):
@@ -62,6 +63,7 @@ class InvoiceStatus(StrEnum):
   OVERDUE = "overdue"
   CANCELLED = "cancelled"
   CREDITED = "credited"
+  WRITTEN_OFF = "written_off"
 
 
 class InvoiceDocumentType(StrEnum):
@@ -81,6 +83,8 @@ class InvoiceVatTreatmentOverride(StrEnum):
   STANDARD = "standard"
   EXPORT = "export"
   REVERSE_CHARGE = "reverse_charge"
+  REVERSE_CHARGE_DOMESTIC = "reverse_charge_domestic"
+  OUTSIDE_SCOPE = "outside_scope"
 
 
 class InvoiceQrMode(StrEnum):
@@ -105,6 +109,7 @@ class InvoiceCompletionWorkBlockReason(StrEnum):
 class InvoiceDeliveryChannel(StrEnum):
   EMAIL = "email"
   MANUAL = "manual"
+  IMPORT = "import"
 
 
 class InvoiceDeliveryStatus(StrEnum):
@@ -135,9 +140,61 @@ class InvoicePayeeDefaultCurrency(StrEnum):
   DKK = "DKK"
 
 
+class InvoicePaymentSource(StrEnum):
+  MANUAL = "manual"
+  BANK = "bank"
+  STRIPE = "stripe"
+  COLLECTIONS = "collections"
+  LINK = "link"
+  IMPORT = "import"
+  SETOFF = "setoff"
+
+
+class InvoicePaymentLinkBasis(StrEnum):
+  USER_CONFIRMED = "user_confirmed"
+  USER_CREATED = "user_created"
+  RULE_OCR_REFERENCE = "rule_ocr_reference"
+  RULE_AMOUNT_DATE = "rule_amount_date"
+  RULE_COUNTERPARTY = "rule_counterparty"
+  AGENT_PROPOSED_USER_APPROVED = "agent_proposed_user_approved"
+  AGENT_AUTONOMOUS_WITHIN_GRANT = "agent_autonomous_within_grant"
+  CLIENT_ASSERTED = "client_asserted"
+  IMPORT_CARRIED_OVER = "import_carried_over"
+  SYSTEM_DERIVED = "system_derived"
+
+
 class InvoiceReminderResponseType(StrEnum):
   MARKED_PAID = "marked_paid"
   DISPUTED = "disputed"
+
+
+class InvoiceReminderStatus(StrEnum):
+  RESERVED = "reserved"
+  SENT = "sent"
+  FAILED = "failed"
+
+
+class InvoiceReminderMode(StrEnum):
+  APPROVED = "approved"
+  AUTOMATIC = "automatic"
+  MANUAL = "manual"
+
+
+class InvoiceReminderProviderStatus(StrEnum):
+  DELAYED = "delayed"
+  DELIVERED = "delivered"
+  COMPLAINED = "complained"
+  BOUNCED = "bounced"
+  FAILED = "failed"
+  SUPPRESSED = "suppressed"
+
+
+class InvoiceWriteOffKind(StrEnum):
+  DOUBTFUL = "doubtful"
+  REVERSED_DOUBTFUL = "reversed_doubtful"
+  CONFIRMED = "confirmed"
+  RECOVERED = "recovered"
+  ANNULLED = "annulled"
 
 
 class RecurringInvoiceScheduleStatus(StrEnum):
@@ -214,6 +271,11 @@ class EmployeeRecurringLine(CompanyScoped, Model):
   is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  benefit_type: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="On a net_deduction_benefit_payment line: the benefit the payment is for, as employee_benefits.benefit_type. NULL = the payslip's only benefit type. Copied onto every derived payslip row.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [EmployeeRecurringLine.company_id], lazy="raise")
   employee: Mapped[Employee] = relationship(
@@ -232,25 +294,27 @@ class Invoice(CompanyScoped, Model):
       ondelete="SET NULL (payment_cash_account_id)",
     ),
     Index("idx_invoices_company_id", "company_id"),
+    Index("idx_invoices_company_invoice_date", "company_id", text("invoice_date DESC"), text("id DESC")),
     Index("idx_invoices_company_invoice_number", "company_id", "invoice_number", unique=True, postgresql_where=text("invoice_number IS NOT NULL")),
+    Index(
+      "idx_invoices_company_number_value_key",
+      "company_id",
+      text("invoice_number_value_key(invoice_number)"),
+      postgresql_where=text("invoice_number IS NOT NULL"),
+    ),
     Index("idx_invoices_converted_from_id", "converted_from_id", postgresql_where=text("converted_from_id IS NOT NULL")),
     Index("idx_invoices_credited_invoice_id", "credited_invoice_id", postgresql_where=text("credited_invoice_id IS NOT NULL")),
     Index("idx_invoices_deduction_total", "company_id", "deduction_total", postgresql_where=text("deduction_total > (0)::numeric")),
     Index("idx_invoices_document_type", "document_type"),
     Index("idx_invoices_due_date", "due_date"),
-    Index("idx_invoices_journal_entry_id", "journal_entry_id", postgresql_where=text("journal_entry_id IS NOT NULL")),
-    Index(
-      "idx_invoices_one_live_conversion",
-      "converted_from_id",
-      unique=True,
-      postgresql_where=text("(converted_from_id IS NOT NULL) AND (status <> 'cancelled'::text)"),
-    ),
+    Index("idx_invoices_journal_entry_id_unique", "journal_entry_id", unique=True, postgresql_where=text("journal_entry_id IS NOT NULL")),
     Index("idx_invoices_payment_cash_account", "company_id", "payment_cash_account_id", postgresql_where=text("payment_cash_account_id IS NOT NULL")),
     Index("idx_invoices_quote_open", "company_id", "valid_until", postgresql_where=text("(document_type = 'quote'::text) AND (quote_status = 'open'::text)")),
     Index("idx_invoices_sales_order_id", "sales_order_id", postgresql_where=text("sales_order_id IS NOT NULL")),
     Index("idx_invoices_self_billed", "company_id", "is_self_billed", postgresql_where=text("is_self_billed")),
     Index("idx_invoices_status", "status"),
     Index("idx_invoices_user_id", "user_id"),
+    Index("invoices_late_interest_invoice_id_idx", "late_interest_invoice_id", postgresql_where=text("late_interest_invoice_id IS NOT NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -314,7 +378,7 @@ class Invoice(CompanyScoped, Model):
   ore_rounding: Mapped[bool | None] = mapped_column(
     Boolean,
     nullable=True,
-    comment="Per-invoice öresavrundning override (display-only). NULL inherits company_settings.ore_rounding. Does not affect stored amounts or journal entries.",
+    comment="Per-invoice öresavrundning choice (display-only). On a draft NULL inherits company_settings.ore_rounding; it freezes when the invoice is issued (invoices_freeze_ore_rounding). Does not affect stored amounts or journal entries.",
   )
   default_dimensions: Mapped[dict[str, Any]] = mapped_column(
     JSONB,
@@ -380,7 +444,7 @@ class Invoice(CompanyScoped, Model):
   vat_treatment_override: Mapped[InvoiceVatTreatmentOverride | None] = mapped_column(
     TextEnum(InvoiceVatTreatmentOverride),
     nullable=True,
-    comment="VAT treatment the invoice states for its own supply (#2906): standard, export or reverse_charge. NULL = the customer decides. Validated by resolveInvoiceVatRules.",
+    comment="VAT treatment the invoice states for its own supply (#2906): standard, export, reverse_charge, reverse_charge_domestic (construction services, ML 16 kap. 13 §) or outside_scope (no Swedish VAT: not a supply made in Sweden, e.g. dröjsmålsränta on a räntefaktura). NULL = the customer decides. Validated by resolveInvoiceVatRules.",
   )
   delivery_country: Mapped[str | None] = mapped_column(
     Text,
@@ -392,6 +456,30 @@ class Invoice(CompanyScoped, Model):
     nullable=True,
     comment="Per-invoice override of company_settings.invoice_qr_mode (auto, bank_app, swish, payment_link, none). NULL inherits the company default.",
   )
+  autogiro_payer_number: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Set while the invoice is a draft from its customer's active Autogiro mandate, frozen at issue: the invoice told the customer it is debited by Autogiro on this payer number. Null: never debited.",
+  )
+  delivery_address: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="Leveransadress: {name, address_line1, address_line2, postal_code, city, country}, NULL = none. Printed on the PDF and mapped to Peppol BG-13; informational, VAT follows delivery_country.",
+  )
+  late_interest_invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("invoices.id", name=conv("invoices_late_interest_invoice_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="The räntefaktura that charges the dröjsmålsränta of this invoice (paid after its due date). Set once, only where NULL. NULL = not charged.",
+  )
+  is_late_interest_invoice: Mapped[bool] = mapped_column(
+    Boolean, nullable=False, server_default=text("false"), comment="This invoice is a räntefaktura: it charges dröjsmålsränta and earns none itself."
+  )
+  credit_undone_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="When the credit of this credit note was undone (Ångra kreditering, lib/invoices/uncredit-invoice.ts): its verifikat was cancelled with a storno and its original got its status back. Set only on a cancelled credit note, which keeps its number and is never reopened. Who undid it is in event_log (invoice.uncredited).",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Invoice.company_id], lazy="raise")
   converted_from: Mapped[Invoice | None] = relationship(
@@ -402,6 +490,9 @@ class Invoice(CompanyScoped, Model):
   )
   customer: Mapped[Customer | None] = relationship("Customer", foreign_keys=lambda: [Invoice.customer_id], lazy="raise")
   journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [Invoice.journal_entry_id], lazy="raise")
+  late_interest_invoice: Mapped[Invoice | None] = relationship(
+    "Invoice", remote_side=lambda: [Invoice.id], foreign_keys=lambda: [Invoice.late_interest_invoice_id], lazy="raise"
+  )
   payment_cash_account: Mapped[CashAccount | None] = relationship(
     "CashAccount", foreign_keys=lambda: [Invoice.payment_cash_account_id, Invoice.company_id], viewonly=True, lazy="raise"
   )
@@ -438,6 +529,12 @@ class InvoiceCompletionEntry(CompanyScoped, Model):
   receipt: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  attempts: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    server_default=text("0"),
+    comment="Tries in a row that were not progress. At 7 (24 for failed) the entry is parked with next_attempt_at infinity and its outcome as the reason.",
+  )
 
   work: Mapped[InvoiceCompletionWork] = relationship(
     "InvoiceCompletionWork", foreign_keys=lambda: [InvoiceCompletionEntry.company_id], back_populates="entries", lazy="raise"
@@ -477,6 +574,16 @@ class InvoiceCompletionWork(CompanyScoped, Model):
   blocked_revision: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   blocked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   block_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  idle_until: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Set by enqueue_invoice_completion_work when the company has no candidate: until then the claim only looks at invoices created since idle_since. Cleared by the claim. Never changes the queue order (next_attempt_at).",
+  )
+  idle_since: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    comment="Invoices created at or after this time wake an idle company at once (15 minutes before the idle mark, for imports still open when it was made).",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceCompletionWork.company_id], lazy="raise")
   consent: Mapped[ProviderConsent | None] = relationship("ProviderConsent", foreign_keys=lambda: [InvoiceCompletionWork.consent_id], lazy="raise")
@@ -487,11 +594,12 @@ class InvoiceCompletionWork(CompanyScoped, Model):
 
 
 class InvoiceDelivery(CompanyScoped, Model):
-  """Immutable delivery attempts for customer invoices, including exact email payload and archived PDF snapshot."""
+  """Immutable delivery evidence for customer invoices: a sent email, a manual mark, or the original PDF imported from the previous system."""
 
   __tablename__ = "invoice_deliveries"
   __table_args__ = (
     Index("idx_invoice_deliveries_company_created", "company_id", text("created_at DESC")),
+    Index("idx_invoice_deliveries_import_invoice", "invoice_id", unique=True, postgresql_where=text("channel = 'import'::text")),
     Index("idx_invoice_deliveries_invoice_created", "invoice_id", text("created_at DESC")),
     Index("idx_invoice_deliveries_preparing_invoice", "company_id", "invoice_id", unique=True, postgresql_where=text("status = 'preparing'::text")),
     Index(
@@ -501,7 +609,7 @@ class InvoiceDelivery(CompanyScoped, Model):
       unique=True,
       postgresql_where=text("(provider IS NOT NULL) AND (provider_message_id IS NOT NULL)"),
     ),
-    {'comment': "Immutable delivery attempts for customer invoices, including exact email payload and archived PDF snapshot."},
+    {'comment': "Immutable delivery evidence for customer invoices: a sent email, a manual mark, or the original PDF imported from the previous system."},
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
@@ -635,6 +743,11 @@ class InvoiceItem(Model):
     nullable=True,
     comment="Order line this invoice line was created from. The invoiced quantity of an order line is derived from these links (sales_order_invoiced_quantities); never stored.",
   )
+  article_number: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="The article number copied from articles.article_number when the line was written from an article; printed on the invoice when company_settings.invoice_show_article_number is on. Never read back from the article.",
+  )
 
   article: Mapped[Article | None] = relationship("Article", foreign_keys=lambda: [InvoiceItem.article_id], lazy="raise")
   invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceItem.invoice_id], back_populates="items", lazy="raise")
@@ -669,11 +782,19 @@ class InvoicePayeeDefault(CompanyScoped, Model):
 class InvoicePayment(CompanyScoped, Model):
   __tablename__ = "invoice_payments"
   __table_args__ = (
+    Index("idx_invoice_payments_company_id", "company_id"),
     Index("idx_invoice_payments_invoice_id", "invoice_id"),
     Index("idx_invoice_payments_je_inv_unique", "journal_entry_id", "invoice_id", unique=True, postgresql_where=text("journal_entry_id IS NOT NULL")),
     Index("idx_invoice_payments_transaction_id", "transaction_id"),
     Index("idx_invoice_payments_tx_inv_unique", "transaction_id", "invoice_id", unique=True),
     Index("idx_invoice_payments_user_id", "user_id"),
+    Index(
+      "invoice_payments_collections_ref_unique",
+      "invoice_id",
+      "external_ref",
+      unique=True,
+      postgresql_where=text("(source = 'collections'::text) AND (external_ref IS NOT NULL)"),
+    ),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
@@ -699,6 +820,24 @@ class InvoicePayment(CompanyScoped, Model):
     nullable=True,
     comment="Effective payment-day SEK/foreign rate, derived from v_alloc_amount / v_inv_remaining. Distinct from exchange_rate (invoicing rate). Populated by match_batch_allocate for cross-currency rows; NULL for same-currency.",
   )
+  source: Mapped[InvoicePaymentSource | None] = mapped_column(
+    TextEnum(InvoicePaymentSource),
+    nullable=True,
+    comment="Where the payment came from: manual, bank, stripe, collections (collected by the collections provider), link (a voucher linked as the payment), import, or setoff (settled by kvittning against a supplier invoice of the same counterparty, counterparty_setoffs). NULL for rows written before 20261012030300.",
+  )
+  external_ref: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="The payment's reference in the system it came from (for collections: the provider's payment reference)."
+  )
+  link_basis: Mapped[InvoicePaymentLinkBasis | None] = mapped_column(
+    TextEnum(InvoicePaymentLinkBasis),
+    nullable=True,
+    comment="Why the payment is linked to the invoice (and its transaction and verifikat): src/lib/links/link-basis.ts. NULL when not recorded. Orthogonal to source, which says where the payment came from.",
+  )
+  link_evidence: Mapped[Any | None] = mapped_column(
+    JSONB,
+    nullable=True,
+    comment="What the writer of the payment link saw: rule_id, reference, score, receipt_id, pending_operation_id, source_system. NULL when not recorded.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoicePayment.company_id], lazy="raise")
   invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoicePayment.invoice_id], back_populates="payments", lazy="raise")
@@ -711,15 +850,16 @@ class InvoiceReminder(CompanyScoped, Model):
   __tablename__ = "invoice_reminders"
   __table_args__ = (
     UniqueConstraint("action_token", name=conv("invoice_reminders_action_token_key")),
-    Index("idx_invoice_reminders_action_token", "action_token"),
     Index("idx_invoice_reminders_invoice", "invoice_id"),
+    Index("invoice_reminders_invoice_level_key", "invoice_id", "reminder_level", unique=True),
+    Index("invoice_reminders_provider_message_key", "provider", "provider_message_id", unique=True, postgresql_where=text("provider_message_id IS NOT NULL")),
   )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   invoice_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("invoices.id", name=conv("invoice_reminders_invoice_id_fkey"), ondelete="CASCADE"), nullable=False)
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("invoice_reminders_user_id_fkey"), ondelete="CASCADE"), nullable=False)
   reminder_level: Mapped[int] = mapped_column(Integer, nullable=False)
-  sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, server_default=text("now()"))
+  sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   email_to: Mapped[str] = mapped_column(Text, nullable=False)
   response_type: Mapped[InvoiceReminderResponseType | None] = mapped_column(TextEnum(InvoiceReminderResponseType), nullable=True)
   response_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
@@ -735,11 +875,102 @@ class InvoiceReminder(CompanyScoped, Model):
   fee_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("invoice_reminders_fee_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
+  status: Mapped[InvoiceReminderStatus] = mapped_column(
+    TextEnum(InvoiceReminderStatus),
+    nullable=False,
+    server_default=text("'reserved'::text"),
+    comment="reserved: written before the send, so a retry of the same invoice and level sends nothing; sent: the provider accepted it (sent_at); failed: the send failed or its outcome is unknown, and the ladder stops for a person to look.",
+  )
+  channel: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'email'::text"))
+  mode: Mapped[InvoiceReminderMode | None] = mapped_column(
+    TextEnum(InvoiceReminderMode),
+    nullable=True,
+    comment="How the reminder was released: approved (a person approved the daily batch), automatic (the company let clean batches send themselves), manual (picked on one invoice). NULL on the rows of the old sender.",
+  )
+  subject: Mapped[str | None] = mapped_column(Text, nullable=True)
+  provider: Mapped[str | None] = mapped_column(Text, nullable=True)
+  provider_message_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+  provider_status: Mapped[InvoiceReminderProviderStatus | None] = mapped_column(TextEnum(InvoiceReminderProviderStatus), nullable=True)
+  provider_status_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  provider_status_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+  error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+  failed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  response_note: Mapped[str | None] = mapped_column(
+    Text, nullable=True, comment="The customer's note with their answer to the reminder (answer page), at most 1000 characters."
+  )
+  outcome_unknown: Mapped[bool | None] = mapped_column(
+    Boolean,
+    nullable=True,
+    comment="Failed rows only. false: the provider refused the send and nothing went out (the next decision tries the same row again); true or NULL: it may have gone out, and the ladder stops for a person.",
+  )
+  reserved_at: Mapped[datetime | None] = mapped_column(
+    TIMESTAMP(timezone=True),
+    nullable=True,
+    server_default=text("now()"),
+    comment="When the current send attempt was reserved; a row reserved longer than any send runs is swept to failed with an unknown outcome.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceReminder.company_id], lazy="raise")
   fee_journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [InvoiceReminder.fee_journal_entry_id], lazy="raise")
   invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceReminder.invoice_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [InvoiceReminder.user_id], lazy="raise")
+
+
+class InvoiceWriteOff(CompanyScoped, Model):
+  """Append-only record of kundförlust decisions on customer invoices: befarad reserve, its release, konstaterad write-off, recovery and annulment (storno). Written only through record_invoice_write_off()."""
+
+  __tablename__ = "invoice_write_offs"
+  __table_args__ = (
+    Index("invoice_write_offs_case", "case_id", postgresql_where=text("case_id IS NOT NULL")),
+    Index("invoice_write_offs_company_date", "company_id", "entry_date"),
+    Index("invoice_write_offs_evidence", "evidence_document_id", postgresql_where=text("evidence_document_id IS NOT NULL")),
+    Index("invoice_write_offs_invoice", "invoice_id", "decided_at"),
+    Index("invoice_write_offs_reverses_unique", "reverses_id", unique=True, postgresql_where=text("reverses_id IS NOT NULL")),
+    Index("invoice_write_offs_voucher_unique", "journal_entry_id", unique=True, postgresql_where=text("journal_entry_id IS NOT NULL")),
+    {
+      'comment': "Append-only record of kundförlust decisions on customer invoices: befarad reserve, its release, konstaterad write-off, recovery and annulment (storno). Written only through record_invoice_write_off()."
+    },
+  )
+
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False)
+  company_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("companies.id", name=conv("invoice_write_offs_company_id_fkey"), ondelete="CASCADE"), nullable=False
+  )
+  invoice_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("invoice_write_offs_invoice_id_fkey"), ondelete="RESTRICT"), nullable=False
+  )
+  kind: Mapped[InvoiceWriteOffKind] = mapped_column(TextEnum(InvoiceWriteOffKind), nullable=False)
+  entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+  amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  net_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+  vat_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default=text("0"))
+  vat_by_rate: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+  reserve_released: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default=text("0"))
+  journal_entry_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("journal_entries.id", name=conv("invoice_write_offs_journal_entry_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  evidence_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_write_offs_evidence_document_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  reason: Mapped[str] = mapped_column(Text, nullable=False)
+  case_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("collection_cases.id", name=conv("invoice_write_offs_case_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  reverses_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("invoice_write_offs.id", name=conv("invoice_write_offs_reverses_id_fkey")), nullable=True)
+  decided_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("invoice_write_offs_decided_by_fkey")), nullable=True)
+  decided_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+  case: Mapped[CollectionCase | None] = relationship("CollectionCase", foreign_keys=lambda: [InvoiceWriteOff.case_id], lazy="raise")
+  company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceWriteOff.company_id], lazy="raise")
+  decided_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [InvoiceWriteOff.decided_by], lazy="raise")
+  evidence_document: Mapped[DocumentAttachment | None] = relationship(
+    "DocumentAttachment", foreign_keys=lambda: [InvoiceWriteOff.evidence_document_id], lazy="raise"
+  )
+  invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceWriteOff.invoice_id], lazy="raise")
+  journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [InvoiceWriteOff.journal_entry_id], lazy="raise")
+  reverses: Mapped[InvoiceWriteOff | None] = relationship(
+    "InvoiceWriteOff", remote_side=lambda: [InvoiceWriteOff.id], foreign_keys=lambda: [InvoiceWriteOff.reverses_id], lazy="raise"
+  )
 
 
 class RecurringInvoiceSchedule(CompanyScoped, Model):
@@ -803,7 +1034,10 @@ class RecurringInvoiceSchedule(CompanyScoped, Model):
 
 class RecurringInvoiceScheduleItem(Model):
   __tablename__ = "recurring_invoice_schedule_items"
-  __table_args__ = (Index("idx_risi_schedule", "schedule_id", "sort_order"),)
+  __table_args__ = (
+    Index("idx_risi_article_id", "article_id", postgresql_where=text("article_id IS NOT NULL")),
+    Index("idx_risi_schedule", "schedule_id", "sort_order"),
+  )
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   schedule_id: Mapped[UUID] = mapped_column(
@@ -828,7 +1062,14 @@ class RecurringInvoiceScheduleItem(Model):
     server_default=text("'product'::text"),
     comment="product = billable template line; text = free-text/blank row copied onto the generated invoice as a text row (description only, no amounts).",
   )
+  article_id: Mapped[UUID | None] = mapped_column(
+    Uuid,
+    ForeignKey("articles.id", name=conv("recurring_invoice_schedule_items_article_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="Article this template line was picked from; copied onto invoice_items.article_id (with the article number and revenue account) for every invoice the schedule generates. NULL = free-text line.",
+  )
 
+  article: Mapped[Article | None] = relationship("Article", foreign_keys=lambda: [RecurringInvoiceScheduleItem.article_id], lazy="raise")
   schedule: Mapped[RecurringInvoiceSchedule] = relationship(
     "RecurringInvoiceSchedule", foreign_keys=lambda: [RecurringInvoiceScheduleItem.schedule_id], back_populates="items", lazy="raise"
   )
@@ -836,10 +1077,7 @@ class RecurringInvoiceScheduleItem(Model):
 
 class RotRutPayoutRequest(CompanyScoped, Model):
   __tablename__ = "rot_rut_payout_requests"
-  __table_args__ = (
-    Index("idx_rot_rut_payout_requests_company_id", "company_id"),
-    Index("idx_rot_rut_payout_requests_company_status", "company_id", "status"),
-  )
+  __table_args__ = (Index("idx_rot_rut_payout_requests_company_status", "company_id", "status"),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
   company_id: Mapped[UUID] = mapped_column(
@@ -922,7 +1160,6 @@ class SalesOrder(CompanyScoped, Model):
   __tablename__ = "sales_orders"
   __table_args__ = (
     UniqueConstraint("id", "company_id", name=conv("sales_orders_id_company_id_key")),
-    Index("idx_sales_orders_company_id", "company_id"),
     Index("idx_sales_orders_company_status", "company_id", "status", text("order_date DESC")),
     Index("idx_sales_orders_customer_id", "customer_id"),
     Index("idx_sales_orders_source_invoice_id", "source_invoice_id"),
@@ -973,6 +1210,11 @@ class SalesOrder(CompanyScoped, Model):
     comment="customer_type the lines were VAT-validated under. Invoicing refuses when the customer no longer matches; re-saving the order refreshes it.",
   )
   customer_vat_validated_snapshot: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+  invoice_marking: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    comment="Märkning: copied into invoices.invoice_marking (Peppol BT-13 OrderReference) on every invoice created from the order; NULL leaves the invoice to the customer card's Märkning.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [SalesOrder.company_id], lazy="raise")
   currency_definition: Mapped[Currency] = relationship("Currency", foreign_keys=lambda: [SalesOrder.currency], lazy="raise")

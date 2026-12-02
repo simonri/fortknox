@@ -29,9 +29,9 @@ Onboarding journey (fiscal options, org number hint, duplicate gate), books onbo
 ## DB objects by disposition
 
 - follows_function: 1
-- python_or_sql_review: 1
 - python_service: 4
 - sql_integrity: 2
+- sql_keep: 1
 - sqlalchemy_model: 1
 - tenancy_scope_test: 1
 

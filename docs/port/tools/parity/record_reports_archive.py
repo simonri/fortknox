@@ -25,7 +25,8 @@ def main() -> None:
     inputs = Path(tmp) / "cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": []}]}))
     out = PLATFORM / "full_archive_contract.expected.json.gz"
-    subprocess.run(["node", str(RUN), "parity:archive_oracle.ts", "fullArchiveContract", str(inputs), "--out", str(out)], check=True)
+    # The head module graph reaches a server-only import.
+    subprocess.run(["node", str(RUN), "parity:archive_oracle.ts", "fullArchiveContract", str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 if __name__ == "__main__":
