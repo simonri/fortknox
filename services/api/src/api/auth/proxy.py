@@ -360,9 +360,11 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
   if pathname.startswith("/reset-password"):
     return response
 
-  # Email-change confirmations are reachable in both auth states.
+  # Email-change confirmations are reachable in both auth states. A hook-built link waits on /auth/confirm for its
+  # click (apps/web lib/auth/confirm-link.ts), so that page passes with the same markers (middleware.ts at f55bc8614,
+  # brought over early by auth.delta.01).
   if pathname.startswith("/auth/email-change") or (
-    pathname.startswith("/auth/callback") and (request.param("type") == "email_change" or request.param("flow") == "email_change")
+    pathname.startswith(("/auth/callback", "/auth/confirm")) and (request.param("type") == "email_change" or request.param("flow") == "email_change")
   ):
     return response
 

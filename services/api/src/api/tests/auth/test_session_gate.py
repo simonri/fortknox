@@ -394,6 +394,19 @@ class TestSignedInOnAuthPages:
     assert response.status != 307
     assert response.location is None
 
+  async def test_lets_an_authenticated_email_change_link_wait_on_the_confirm_page(self, gate: Gate) -> None:
+    for query in ("type=email_change", "flow=email_change&type=email_change"):
+      response = await run(gate, SIGNED_IN, f"/auth/confirm?{query}")
+      assert response.status != 307
+      assert response.location is None
+    # Any other emailed link's confirm page is an /auth page: a signed-in visitor goes to the dashboard.
+    assert (await run(gate, SIGNED_IN, "/auth/confirm?type=recovery")).location == f"{ORIGIN}/"
+
+  async def test_lets_an_anonymous_visitor_reach_the_confirm_page(self, gate: Gate) -> None:
+    response = await run(gate, None, "/auth/confirm?next=%2Freset-password&type=recovery")
+    assert response.status != 307
+    assert response.location is None
+
   async def test_lets_an_authenticated_stock_email_change_redirect_reach_the_callback(self, gate: Gate) -> None:
     for query in (
       "flow=email_change&message=Confirmation+link+accepted",
