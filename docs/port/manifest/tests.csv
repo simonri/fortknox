@@ -12,20 +12,20 @@ src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,do
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,19,234,delta,delta b0b481b9d..f55bc8614: +49/-14; apps/web/src/routes/-register-invite-email-prefill.test.ts; cases 16/16
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 19/19 (the page-wiring and wording cases read apps/web/src/routes/reset-password.tsx and the catalogues, un-skipped by auth.web.01)"
 src/app/(dashboard)/__tests__/agent-pages-lead-to-picture.test.ts,test,web_shell,14,294,todo,
-src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,todo,
-src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,delta,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
-src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,todo,
+src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,done,apps/web/src/components/shell/DashboardShell.test.tsx; cases 3/3
+src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 3/3 (the list-silhouette cases wait for parties/invoicing/purchasing/banking/bookkeeping/salary .delta.01)
+src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
 src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,todo,
 src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,todo,
 src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,todo,
-src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,todo,
-src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,todo,
-src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,todo,
-src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,test,web_shell,9,99,todo,
-src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,39,todo,
-src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,todo,
-src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,todo,
-src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,todo,
+src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
+src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
+src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)
+src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,test,web_shell,9,99,done,apps/web/src/routes/_app/-salary-run-book-confirm.test.ts; cases 9/9 (wait for salary.delta.01)
+src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,39,done,apps/web/src/routes/_app/-sales-purchasing-layout.test.ts; cases 3/3 (wait for their subjects)
+src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,done,apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts; cases 3/3 (wait for their subjects)
+src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
+src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
 src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
@@ -989,8 +989,8 @@ src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,todo,
 src/app/docs/api/errors/[code]/__tests__/route.test.ts,test,public_api,5,67,todo,
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,delta,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the TTL drift guard against api.auth.invite_tokens); cases 13/13
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
-src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,todo,
-src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,todo,
+src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,done,apps/web/src/components/english-ui-chrome.test.ts; cases 3/3 (every surface waits for its component's owner)
+src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,done,apps/web/src/components/fetched-api-routes-exist.test.ts; cases 2/2
 src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,todo,
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153,todo,
@@ -1090,7 +1090,7 @@ src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,
 src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,done,apps/web/src/components/extensions/general/inbox-address-copy.test.ts; cases 6/6
 src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/components/extensions/general/mail-connections.test.ts; cases 20/20 (fetch receives the client's Request: path without /api and method compared)
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
-src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,todo,
+src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,todo,
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,todo,
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,todo,

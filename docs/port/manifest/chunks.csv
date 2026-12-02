@@ -619,7 +619,7 @@ tenancy.delta.05,tenancy,delta,0,28,3307,src/components/settings/SkatteverketCon
 tenancy.delta.06,tenancy,delta,0,40,3489,src/components/settings/sections/BillingSettingsContent.tsx,src/lib/company/__tests__/registered-office.test.ts,todo,
 tenancy.delta.07,tenancy,delta,0,35,3399,src/lib/company/__tests__/settings-lock-date-event.test.ts,src/lib/entitlements/has-capability.ts,todo,
 tenancy.delta.08,tenancy,delta,0,15,409,src/lib/entitlements/keys.ts,function:user_company_ids,todo,
-web_shell.delta.01,web_shell,delta,0,30,3446,public/docs/systemdokumentation-mall.md,src/components/common/CommandPalette.tsx,todo,
+web_shell.delta.01,web_shell,delta,0,30,3446,public/docs/systemdokumentation-mall.md,src/components/common/CommandPalette.tsx,done,"30 of 30 rows closed (25 done, 5 dropped: assets deleted upstream, 3 kept while other modules still show them); 12 rows ported early (icons x3 + test, status-glyph, count-tile, palette-pages, nav-gates, palette-aliases, nav-rollouts, LazyCommandPalette of delta.02); original test cases 56/63 (request-context 5/12: the React cache and proxy-verdict cases have no SPA counterpart), most of the new source-pinning suites wait, skipped, for their subjects owners; new: 5 pytest cases (seed, consent, rollouts, invoicer, capability surface), vitest DashboardShell 13, context 12, pins for the typed stub values; stubs: 8 Python, 16 web"
 web_shell.delta.02,web_shell,delta,0,58,3488,src/components/common/ContextPicker.tsx,src/components/ui/textarea.tsx,todo,
 web_shell.delta.03,web_shell,delta,0,22,903,src/components/ui/toast.tsx,src/lib/navigation/list-context.ts,todo,
 web_shell.delta.04,web_shell,delta,0,1,13690,src/messages/en.json,src/messages/en.json,todo,

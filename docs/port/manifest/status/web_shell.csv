@@ -1,7 +1,7 @@
 table,key,status,notes
-files,src/app/(dashboard)/request-context.ts,delta,"delta b0b481b9d..f55bc8614: +133/-6; server-only React cache of the Next dashboard layout: auth is the API's per-request auth dependency (api.auth.dependencies), the active company api.companies.active_company.get_active_company_id, settings GET /settings and /company/current read through @fortknox/client + TanStack Query (one fetch per key per page); the team-memberships and sandbox agent-profile reads go with the layout (web_shell.web.01, FOLLOWUPS)"
-files,src/app/globals.css,delta,delta b0b481b9d..f55bc8614: +704/-168; packages/ui/src/styles/globals.css (Accounted tokens and utilities; next/font variables in apps/web/src/styles.css)
-files,src/app/manifest.ts,delta,delta b0b481b9d..f55bc8614: +3/-4; services/api/src/api/web_shell/service.py build_manifest + endpoints.py GET /manifest.webmanifest (host-aware; linked from apps/web/src/routes/__root.tsx)
+files,src/app/(dashboard)/request-context.ts,done,"delta b0b481b9d..f55bc8614: +133/-6; server-only React cache of the Next dashboard layout: the memberships (with jurisdiction, ledger_currency, bolaget_registers_enabled), profile, fiscal periods and open obligations reads are services/api/src/api/web_shell/dashboard.py's (one read per GET /dashboard/context); redirectInvoicerOffPage is resolveDashboardShell's invoicer redirect (apps/web/src/lib/dashboard/context.ts); the proxy's active-company verdict has no Fortknox counterpart (the API resolves the company per request)"
+files,src/app/globals.css,done,delta b0b481b9d..f55bc8614: +704/-168; packages/ui/src/styles/globals.css (Accounted's head file verbatim under the Fortknox header; --font-inter in apps/web/src/styles.css)
+files,src/app/manifest.ts,done,"delta b0b481b9d..f55bc8614: +3/-4; services/api/src/api/web_shell/service.py build_manifest unchanged (the change is how Next loaded the branding extension, which Fortknox's API settings already carry)"
 files,src/i18n/__tests__/message-keys.test.ts,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 files,src/i18n/config.ts,done,apps/web/src/i18n/config.ts
 files,src/i18n/request.ts,done,apps/web/src/i18n/request.ts (use-intl request config for the SPA; tests apps/web/src/i18n/request.test.ts)
@@ -42,7 +42,7 @@ files,public/agent-avatars/notionists-6.svg,done,apps/web/public/agent-avatars/n
 files,public/agent-avatars/notionists-7.svg,done,apps/web/public/agent-avatars/notionists-7.svg
 files,public/agent-avatars/notionists-8.svg,done,apps/web/public/agent-avatars/notionists-8.svg
 files,public/docs/arkivplan-mall.md,done,"apps/web/public/docs/arkivplan-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
-files,public/docs/systemdokumentation-mall.md,delta,"delta b0b481b9d..f55bc8614: +2/-3; apps/web/public/docs/systemdokumentation-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+files,public/docs/systemdokumentation-mall.md,done,"delta b0b481b9d..f55bc8614: +2/-3; apps/web/public/docs/systemdokumentation-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
 files,public/fonts/invoice/LICENSE-Source-Sans-3.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Sans-3.md
 files,public/fonts/invoice/LICENSE-Source-Serif-4.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Serif-4.md
 files,public/fonts/invoice/SourceSans3-Bold.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Bold.ttf
@@ -62,8 +62,8 @@ files,public/icons/icon-512.png,done,apps/web/public/icons/icon-512.png
 files,public/icons/icon-72.png,done,apps/web/public/icons/icon-72.png
 files,public/icons/icon-96.png,done,apps/web/public/icons/icon-96.png
 files,public/illustrations/about-stockholm.webp,done,apps/web/public/illustrations/about-stockholm.webp
-files,public/illustrations/logo-claude.webp,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/public/illustrations/logo-claude.webp
-files,public/illustrations/logo-openai.webp,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/public/illustrations/logo-openai.webp
+files,public/illustrations/logo-claude.webp,dropped,deleted upstream at f55bc8614; apps/web/public/illustrations/logo-claude.webp removed (nothing referenced it)
+files,public/illustrations/logo-openai.webp,dropped,deleted upstream at f55bc8614; apps/web/public/illustrations/logo-openai.webp removed (nothing referenced it)
 files,public/logos/Briox_logo.png,done,apps/web/public/logos/Briox_logo.png
 files,public/logos/bankid-seeklogo.svg,done,apps/web/public/logos/bankid-seeklogo.svg
 files,public/logos/banks/danske.png,done,apps/web/public/logos/banks/danske.png
@@ -89,10 +89,10 @@ files,public/logos/enable-banking-icon.png,done,apps/web/public/logos/enable-ban
 files,public/logos/fortnox.svg,done,apps/web/public/logos/fortnox.svg
 files,public/logos/grok.webp,done,apps/web/public/logos/grok.webp
 files,public/logos/shopify.svg,done,apps/web/public/logos/shopify.svg
-files,public/logos/skatteverket.svg,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/public/logos/skatteverket.svg
-files,public/logos/skatteverket_color.svg,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/public/logos/skatteverket_color.svg
+files,public/logos/skatteverket.svg,dropped,"deleted upstream at f55bc8614 with its references; apps/web/public/logos/skatteverket.svg stays while SkatteverketConnectPanel (skatteverket) still shows it, until its delta drops the reference (FOLLOWUPS)"
+files,public/logos/skatteverket_color.svg,dropped,"deleted upstream at f55bc8614 with its references; apps/web/public/logos/skatteverket_color.svg stays while ConnectionsSettingsContent, AddAccountMenu, /transactions and api.reconciliation.accounts still show it, until their deltas drop the reference (FOLLOWUPS)"
 files,public/logos/stripeicon.jpeg,done,apps/web/public/logos/stripeicon.jpeg
-files,public/logos/visma.jpeg,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/public/logos/visma.jpeg
+files,public/logos/visma.jpeg,dropped,"deleted upstream at f55bc8614 with its reference; apps/web/public/logos/visma.jpeg stays while ArcimMigrationWorkspace (integrations_core) still shows it, until its delta drops the reference (FOLLOWUPS)"
 files,public/logos/wint.png,done,apps/web/public/logos/wint.png
 files,public/logos/woocommerce.svg,done,apps/web/public/logos/woocommerce.svg
 files,public/logos/zettle.svg,done,apps/web/public/logos/zettle.svg
@@ -103,22 +103,22 @@ files,public/startkort/sthlm.webp,done,apps/web/public/startkort/sthlm.webp
 files,public/startkort/stopwatch.webp,done,apps/web/public/startkort/stopwatch.webp
 files,public/startkort/venice.webp,done,apps/web/public/startkort/venice.webp
 files,public/sw-register.js,done,apps/web/public/sw-register.js (loaded by apps/web/src/routes/__root.tsx head scripts)
-files,public/sw.template.js,delta,"delta b0b481b9d..f55bc8614: +3/-81; apps/web/public/sw.template.js (stamped to /sw.js with the brand name by apps/web/scripts/write-service-worker.mjs on build and by vite.config.ts in dev, Accounted's inject-public-branding)"
-files,src/app/(dashboard)/layout.tsx,delta,delta b0b481b9d..f55bc8614: +290/-74; apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
-files,src/app/(dashboard)/error.tsx,delta,delta b0b481b9d..f55bc8614: +16/-6; apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
-files,src/app/(dashboard)/loading.tsx,delta,delta b0b481b9d..f55bc8614: +6/-6; apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
+files,public/sw.template.js,done,"delta b0b481b9d..f55bc8614: +3/-81; apps/web/public/sw.template.js: the push and notification handlers removed, the worker only takes control (stamped to /sw.js by apps/web/scripts/write-service-worker.mjs and vite.config.ts)"
+files,src/app/(dashboard)/layout.tsx,done,"delta b0b481b9d..f55bc8614: +290/-74; apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions: isNoCompanyDashboardPath, the invoicer redirect); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context (navGate with services/api/src/api/web_shell/nav_rollouts.py, acceptance, the chat/support/booking/send-order switches, addCompanyHref, the Discord card); the tab title naming the company (generateMetadata) waits for the _app route to load the context in a loader (FOLLOWUPS); AllMessagesProvider not needed (DECISIONS)"
+files,src/app/(dashboard)/error.tsx,done,"delta b0b481b9d..f55bc8614: +16/-6; apps/web/src/components/shell/DashboardError.tsx (Stil v3 state, StatusGlyph, captureBoundaryError stub; SupportLink has no assistant door until web_shell.delta.02, so no assistant={false})"
+files,src/app/(dashboard)/loading.tsx,done,delta b0b481b9d..f55bc8614: +6/-6; apps/web/src/components/shell/DashboardLoading.tsx
 files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx AppOutletBoundary: CatchBoundary around the root layout Outlet (AppErrorBoundary scope app)
-files,src/app/global-error.tsx,delta,"delta b0b481b9d..f55bc8614: +12/-7; apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
-files,src/app/layout.tsx,delta,"delta b0b481b9d..f55bc8614: +30/-12; apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
-files,src/components/AnalyticsIdentify.tsx,delta,delta b0b481b9d..f55bc8614: +37/-42; apps/web/src/components/AnalyticsIdentify.tsx
+files,src/app/global-error.tsx,done,"delta b0b481b9d..f55bc8614: +12/-7; apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
+files,src/app/layout.tsx,done,"delta b0b481b9d..f55bc8614: +30/-12; apps/web/src/routes/__root.tsx (Inter from Google Fonts replaces Geist; the root route provides the whole catalog, so root-client-namespaces' pick is not needed: DECISIONS; server-baseline and the RootErrorBoundary bundling hint are Next-only)"
+files,src/components/AnalyticsIdentify.tsx,done,delta b0b481b9d..f55bc8614: +37/-42; apps/web/src/components/AnalyticsIdentify.tsx (identifySignedInPerson stub of platform.api.09 keeps the previous identify behind the opt-out)
 files,src/components/ScrollbarReveal.tsx,done,apps/web/src/components/ScrollbarReveal.tsx
-files,src/components/common/CommandPalette.tsx,delta,delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (tested in apps/web/src/components/shell/DashboardShell.test.tsx)
+files,src/components/common/CommandPalette.tsx,done,"delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3 stub, so actions only until reports.web.07; tested in apps/web/src/components/shell/DashboardShell.test.tsx)"
 files,src/components/common/ContextPicker.tsx,delta,delta b0b481b9d..f55bc8614: +57/-22; apps/web/src/components/common/ContextPicker.tsx
 files,src/components/common/DetailPageSkeleton.tsx,delta,delta b0b481b9d..f55bc8614: +5/-19; apps/web/src/components/common/DetailPageSkeleton.tsx
 files,src/components/common/DetailPager.tsx,delta,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/common/DetailPager.tsx
 files,src/components/common/FiscalYearSelector.tsx,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs)
 files,src/components/common/FyPicker.tsx,delta,delta b0b481b9d..f55bc8614: +19/-55; apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
-files,src/components/common/LazyCommandPalette.tsx,delta,delta b0b481b9d..f55bc8614: +3/-2; apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy)
+files,src/components/common/LazyCommandPalette.tsx,done,delta b0b481b9d..f55bc8614: +3/-2; brought to head early by web_shell.delta.01: apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy; navGate)
 files,src/components/common/ListPageSkeleton.tsx,delta,delta b0b481b9d..f55bc8614: +13/-11; apps/web/src/components/common/ListPageSkeleton.tsx
 files,src/components/ui/page-header.tsx,delta,delta b0b481b9d..f55bc8614: +74/-3; packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
 files,src/components/ui/popover-surface.ts,delta,delta b0b481b9d..f55bc8614: +9/-8; packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
@@ -212,8 +212,8 @@ files,src/messages/sv.json,delta,"delta b0b481b9d..f55bc8614: +11861/-1723; apps
 stubs,web:apps/web/src/messages + use-intl runtime,done,"implemented by web_shell.api.01 (apps/web/src/i18n, __root.tsx IntlProvider) and web_shell.web.04/.05 (apps/web/src/messages/{en,sv}.json)"
 stubs,web:apps/web i18n catalogs,done,"implemented by web_shell.web.04/.05: apps/web/src/messages/{en,sv}.json, loaded by apps/web/src/i18n/request.ts"
 chunks,web_shell.web.05,done,"1 of 1 file rows closed: sv.json copied with Fortknox branding by docs/port/tools/port_messages.py; no original test cases (message-keys.test.ts 3/3 now run, reference floor relaxed to 50 until the module web chunks land); 5 new vitest cases; closes the i18n catalog stubs for auth.web.01 and tenancy.web.01-07"
-files,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,delta,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
-tests,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,delta,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
+files,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,done,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts (SpinnerIcon or Loader2; the register lists' ListPageSkeleton, each waiting for its owner's delta chunk); cases 3/3"
+tests,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,done,apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 3/3 (the list-silhouette cases wait for parties/invoicing/purchasing/banking/bookkeeping/salary .delta.01)
 stubs,web:apps/web/src/components/ui (Accounted UI kit),done,"implemented by web_shell.web.02/.03: all 61 src/components/{ui,common} rows closed. React/Radix-only primitives live in packages/ui/src/components (import @fortknox/ui/components/<name>), files that read app code (account-chip, attn-line, confirm-dialog, empty-state, toaster, support-link, ...) in apps/web/src/components/ui and apps/web/src/components/common (import @/components/ui/<name>); each files.csv row's notes give its target"
 stubs,web:@fortknox/ui Accounted kit,done,"implemented by web_shell.web.02/.03: all 61 src/components/{ui,common} rows closed. React/Radix-only primitives live in packages/ui/src/components (import @fortknox/ui/components/<name>), files that read app code (account-chip, attn-line, confirm-dialog, empty-state, toaster, support-link, ...) in apps/web/src/components/ui and apps/web/src/components/common (import @/components/ui/<name>); each files.csv row's notes give its target"
 i18n,ai_handoff,dropped,removed upstream at f55bc8614
@@ -229,3 +229,40 @@ i18n,settings_tax,dropped,removed upstream at f55bc8614
 i18n,settings_team,dropped,removed upstream at f55bc8614
 i18n,settings_templates,dropped,removed upstream at f55bc8614
 i18n,tic_workspace,dropped,removed upstream at f55bc8614
+files,src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,done,"new at f55bc8614; apps/web/src/components/shell/DashboardShell.test.tsx (rendered: the guard first in the books act branch, once per shell, the route shell's swap); cases 3/3"
+tests,src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,done,apps/web/src/components/shell/DashboardShell.test.tsx; cases 3/3
+files,src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,done,"new at f55bc8614; apps/web/src/routes/_app/-help-utlagg-path.test.ts (the palette cases run; the help page cases wait for public_api.web.01, purchasing.delta.08 and the catalogs); cases 6/6"
+tests,src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
+files,src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,done,"new at f55bc8614; apps/web/src/routes/_app/-pending-approve-drops-row.test.ts (waits for /pending, agent.web.01); cases 5/5"
+tests,src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
+files,src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,done,"new at f55bc8614; apps/web/src/routes/_app/-pending-refused-approval.test.ts (waits for /pending and lib/pending-operations/fixable-refusals, agent.web.01); cases 6/6"
+tests,src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
+files,src/app/(dashboard)/__tests__/request-context.test.ts,done,"new at f55bc8614; the invoicer-guard cases in apps/web/src/lib/dashboard/context.test.ts (resolveDashboardShell); the React-cache and proxy-verdict cases have no SPA counterpart (one GET /dashboard/context read per request, no proxy-resolved company); cases 5/12"
+tests,src/app/(dashboard)/__tests__/request-context.test.ts,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)
+files,src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,done,new at f55bc8614; apps/web/src/routes/_app/-salary-run-book-confirm.test.ts (waits for salary.delta.01 and the catalogs); cases 9/9
+tests,src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,done,apps/web/src/routes/_app/-salary-run-book-confirm.test.ts; cases 9/9 (wait for salary.delta.01)
+files,src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,done,"new at f55bc8614; apps/web/src/routes/_app/-sales-purchasing-layout.test.ts (waits for invoicing.delta.02, parties.delta.01, purchasing.delta.01, parties.web.04, web_shell.web.06); cases 3/3"
+tests,src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,done,apps/web/src/routes/_app/-sales-purchasing-layout.test.ts; cases 3/3 (wait for their subjects)
+files,src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,done,"new at f55bc8614; apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts (waits for tax.web.01, tenancy.delta.04, tenancy.web.09, salary.delta.01, closing.web.02, web_shell.web.06); cases 3/3"
+tests,src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,done,apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts; cases 3/3 (wait for their subjects)
+files,src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,done,new at f55bc8614; apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts (waits for purchasing.delta.01 and the catalogs); cases 3/3
+tests,src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
+files,src/app/(dashboard)/__tests__/support-deep-link.test.ts,done,"new at f55bc8614; the deep-link cases rendered in apps/web/src/components/shell/DashboardShell.test.tsx, the support dialog cases in apps/web/src/routes/_app/-support-deep-link.test.ts (wait for web_shell.delta.02); cases 5/5"
+tests,src/app/(dashboard)/__tests__/support-deep-link.test.ts,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
+files,src/components/__tests__/english-ui-chrome.test.ts,done,"new at f55bc8614; apps/web/src/components/english-ui-chrome.test.ts (looksSwedish and the i18n render helper as fixtures; each surface waits for its component: bookkeeping.delta.05/.06, web_shell.delta.02, ledger.delta.01, integrations_core.delta.01, reports.web.03/.07, import_export.web.03, onboarding.web.03); cases 3/3"
+tests,src/components/__tests__/english-ui-chrome.test.ts,done,apps/web/src/components/english-ui-chrome.test.ts; cases 3/3 (every surface waits for its component's owner)
+files,src/components/__tests__/fetched-api-routes-exist.test.ts,done,new at f55bc8614; apps/web/src/components/fetched-api-routes-exist.test.ts (apiFetch and fetch('/api/') paths against docs/port/manifest/routes.csv and services/api/openapi.json); cases 2/2
+tests,src/components/__tests__/fetched-api-routes-exist.test.ts,done,apps/web/src/components/fetched-api-routes-exist.test.ts; cases 2/2
+files,src/components/icons/index.tsx,done,ported early by web_shell.delta.01: apps/web/src/components/icons/index.tsx (@heroicons-animated/react)
+files,src/components/icons/animated-icon.tsx,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx
+files,src/components/icons/icon-class.ts,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts
+files,src/components/icons/__tests__/icon-class.test.ts,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.test.ts; cases 5/5
+tests,src/components/icons/__tests__/icon-class.test.ts,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
+files,src/components/ui/status-glyph.tsx,done,ported early by web_shell.delta.01: packages/ui/src/components/status-glyph.tsx
+files,src/components/ui/count-tile.tsx,done,ported early by web_shell.delta.01: packages/ui/src/components/count-tile.tsx
+files,src/components/common/palette-pages.ts,done,ported early by web_shell.delta.01: apps/web/src/components/common/palette-pages.ts (over reports' nav-v3 stub)
+files,src/lib/navigation/nav-gates.ts,done,ported early by web_shell.delta.01: apps/web/src/lib/navigation/nav-gates.ts
+files,src/lib/navigation/palette-aliases.ts,done,ported early by web_shell.delta.01: apps/web/src/lib/navigation/palette-aliases.ts
+files,src/lib/navigation/nav-rollouts.ts,done,"ported early by web_shell.delta.01: services/api/src/api/web_shell/nav_rollouts.py (the layout resolves the rollouts on the server, GET /dashboard/context navGate; unported flags answer off, the chat row on)"
+npm_deps,@heroicons-animated/react,done,"apps/web/package.json ^1.3.0 (MIT), for apps/web/src/components/icons (web_shell.delta.01)"
+chunks,web_shell.delta.01,done,"30 of 30 rows closed (25 done, 5 dropped: assets deleted upstream, 3 kept while other modules still show them); 12 rows ported early (icons x3 + test, status-glyph, count-tile, palette-pages, nav-gates, palette-aliases, nav-rollouts, LazyCommandPalette of delta.02); original test cases 56/63 (request-context 5/12: the React cache and proxy-verdict cases have no SPA counterpart), most of the new source-pinning suites wait, skipped, for their subjects owners; new: 5 pytest cases (seed, consent, rollouts, invoicer, capability surface), vitest DashboardShell 13, context 12, pins for the typed stub values; stubs: 8 Python, 16 web"

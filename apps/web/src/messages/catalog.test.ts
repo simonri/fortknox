@@ -37,7 +37,8 @@ const leaves = stringLeaves(catalog);
 
 describe("messages/en.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(catalog)).toHaveLength(199);
+    // 199 at the previous pin, plus command_palette, copied ahead of web_shell.delta.04/.05 by web_shell.delta.01.
+    expect(Object.keys(catalog)).toHaveLength(200);
     expect(leaves.length).toBeGreaterThan(10000);
     expect(Object.keys(catalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
@@ -100,7 +101,8 @@ const svLeaves = stringLeaves(svCatalog);
 
 describe("messages/sv.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(svCatalog)).toHaveLength(199);
+    // 199 at the previous pin, plus command_palette, copied ahead of web_shell.delta.04/.05 by web_shell.delta.01.
+    expect(Object.keys(svCatalog)).toHaveLength(200);
     expect(svLeaves.length).toBeGreaterThan(10000);
     expect(Object.keys(svCatalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
