@@ -245,6 +245,31 @@ describe("DashboardShell", () => {
     expect(document.getElementById("dash-shell")).toBeNull();
   });
 
+  it("names the tab after the active company while the shell is mounted (generateMetadata)", async () => {
+    document.title = "Appen";
+    await renderInRouter(() => (
+      <DashboardShell
+        context={{ ...companyShell, settings: { company_name: " Acme AB " } }}
+        showSignpost={false}
+      >
+        <p>Sidan</p>
+      </DashboardShell>
+    ));
+    await screen.findByText("Sidan");
+    expect(document.title).toMatch(/^Acme AB · \S/);
+    cleanup();
+    expect(document.title).toBe("Appen");
+
+    // No settings row (and the shells without a company): the root's title stands.
+    await renderInRouter(() => (
+      <DashboardShell context={companyShell} showSignpost={false}>
+        <p>Sidan</p>
+      </DashboardShell>
+    ));
+    await screen.findByText("Sidan");
+    expect(document.title).toBe("Appen");
+  });
+
   it("opens the command palette on ⌘K and filters it", async () => {
     await renderInRouter(() => (
       <DashboardShell context={companyShell} showSignpost={false}>

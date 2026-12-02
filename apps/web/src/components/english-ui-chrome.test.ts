@@ -30,6 +30,7 @@ import { IntlProvider } from "use-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
 import sv from "@/messages/sv.json";
+import { ownerAtPin } from "@/routes/_app/-source-pins";
 
 type Children = { children?: ReactNode };
 
@@ -180,7 +181,7 @@ const MODULES = import.meta.glob<AnyModule>(
 
 /**
  * Components ported at the previous pin whose owner's delta chunk (named) has not yet replaced their Swedish
- * literals with catalogue reads: their surfaces wait for it, and that chunk deletes the entry.
+ * literals with catalogue reads: their surfaces wait for it and run once that chunk closes (ownerAtPin).
  */
 const AT_PREVIOUS_PIN = new Map<string, string>([
   ["./bookkeeping/CreatePeriodDialog.tsx", "bookkeeping.delta.05"],
@@ -351,7 +352,8 @@ const SURFACES: Surface[] = [
 ];
 
 function ready(file: string): boolean {
-  return file in MODULES && !AT_PREVIOUS_PIN.has(file);
+  const owner = AT_PREVIOUS_PIN.get(file);
+  return file in MODULES && (owner === undefined || ownerAtPin(owner));
 }
 
 function render([, file, build]: Surface, locale: "sv" | "en"): string {

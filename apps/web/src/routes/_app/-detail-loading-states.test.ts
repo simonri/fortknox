@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { ownerAtPin } from "./-source-pins";
 
 const APP = path.resolve(__dirname);
 const DETAIL_SEGMENTS = [
@@ -110,7 +111,7 @@ describe("detail pages do not gate on the bare centred spinner", () => {
 // their route fallback: eight hand-drawn copies of it had drifted apart.
 //
 // Fortknox: each list's loading.tsx was ported at the previous pin; the owner's delta chunk named here brings it to
-// the f55bc8614 pin (ListPageSkeleton) and deletes the entry, and the case runs from then on.
+// the f55bc8614 pin (ListPageSkeleton), and the case runs once that chunk closes (./-source-pins.ts ownerAtPin).
 const LIST_LOADING_AT_PREVIOUS_PIN: Record<string, string> = {
   customers: "parties.delta.01",
   suppliers: "parties.delta.01",
@@ -134,7 +135,10 @@ describe("register lists share the list silhouette", () => {
     "salary",
   ]) {
     const sources = routeSources(segment);
-    it.skipIf(sources.length === 0 || segment in LIST_LOADING_AT_PREVIOUS_PIN)(
+    const owner = LIST_LOADING_AT_PREVIOUS_PIN[segment];
+    it.skipIf(
+      sources.length === 0 || (owner !== undefined && !ownerAtPin(owner)),
+    )(
       `${segment} route's pendingComponent (loading.tsx) renders ListPageSkeleton`,
       () => {
         expect(

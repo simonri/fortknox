@@ -12,7 +12,7 @@ Accounted answered when that read failed (false flags, an empty list, no sandbox
 before every owner has landed (DECISIONS 2026-11-16 web_shell.web.01).
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -43,7 +43,9 @@ from api.companies.capabilities import get_company_entitlements
 from api.companies.entity_type import parse_entity_type
 from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
 from api.companies.permissions import user_company_ids
+from api.integrations import catalog as integrations_catalog
 from api.integrations import service as integrations_service
+from api.integrations.registry import extension_registry
 from api.invoices import rollouts as invoice_rollouts
 from api.models.banking import BankConnection, CashAccount
 from api.models.bookkeeping import FiscalPeriod
@@ -74,6 +76,16 @@ COMPANY_COLUMNS = (
 
 # "Lägg till företag" (components/settings/company-deletion.ts ADD_COMPANY_HREF): the BankID picker door.
 ADD_COMPANY_HREF = "/select-company?choose=1"
+# addCompanyHref's other door: straight into the onboarding journey when the picker would have nothing to offer.
+ONBOARDING_HREF = "/onboarding"
+
+# The extension that writes bankid_enrichment at every BankID login (src/extensions/general/tic, module company_lookup)
+# and the service it registers for core: `(session, user_id, member_org_numbers)` -> the engagements worth offering
+# under "Lägg till företag" (lib/company-lookup/engagements.ts addableEngagements over the stored company_roles; an
+# empty list when the account has no row), raising when the read fails. Core never imports company_lookup (PLAN 4.8):
+# it finds the service through the registry.
+BANKID_ENGAGEMENTS_EXTENSION_ID = "tic"
+ADDABLE_BANKID_ENGAGEMENTS_SERVICE = "addableBankIdEngagements"
 
 # capabilitySurface of no resolved capabilities: nothing hidden. What the menu's gates read until tenancy ports the
 # capability resolution (api.companies.module_capabilities).
@@ -118,6 +130,8 @@ class DashboardRequest:
 
   host: str
   has_pending_invite_cookie: bool
+  # The verified token's app_metadata (the layout read user.app_metadata): whether the account has been through BankID.
+  app_metadata: Mapping[str, Any] | None = None
 
 
 async def _team_memberships(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
@@ -236,8 +250,48 @@ def _company_entries(memberships: list[dict[str, Any]], name_by_company: dict[st
   ]
 
 
+def may_have_bankid_engagements(app_metadata: Mapping[str, Any] | None) -> bool:
+  """lib/company-lookup/engagements.ts mayHaveBankIdEngagements: only a BankID session writes bankid_enrichment, and
+  the same flow marks the account with bankid_pending and then bankid_linked; unlinking sets the flag to false but
+  keeps the key. So an account with neither key has no engagements (key presence, not the flag's value)."""
+  return app_metadata is not None and ("bankid_linked" in app_metadata or "bankid_pending" in app_metadata)
+
+
+async def _add_company_href(session: AsyncSession, user_id: UUID, app_metadata: Mapping[str, Any] | None, memberships: list[dict[str, Any]]) -> str:
+  """The layout's companyAddHref: addCompanyHref(bankIdRoles, memberOrgNumbers) of components/settings/company-deletion.ts.
+
+  The picker door when there is an engagement to add, otherwise the journey directly. The engagements are read only
+  for an account that has been through BankID; an account without, or an installation without the BankID extension
+  enabled and registered, has nothing to pick (addableEngagements(null) is empty). A failed read keeps the picker
+  door, which decides for itself."""
+  if not may_have_bankid_engagements(app_metadata):
+    return ONBOARDING_HREF
+  if not integrations_catalog.is_extension_enabled(BANKID_ENGAGEMENTS_EXTENSION_ID):
+    return ONBOARDING_HREF
+  extension = extension_registry.get(BANKID_ENGAGEMENTS_EXTENSION_ID)
+  service = (extension.services or {}).get(ADDABLE_BANKID_ENGAGEMENTS_SERVICE) if extension is not None else None
+  if not callable(service):
+    return ONBOARDING_HREF
+  # The org numbers of the user's non-archived companies, the same exclusion the picker uses.
+  member_org_numbers = [m["companies"].get("org_number") if m["companies"] and not m["companies"].get("archived_at") else None for m in memberships]
+  try:
+    async with session.begin_nested():
+      addable = await service(session, user_id, member_org_numbers)
+  except Exception as e:
+    log.warn("dashboard context: BankID engagements read failed", {"error": repr(e)})
+    return ADD_COMPANY_HREF
+  return ADD_COMPANY_HREF if addable else ONBOARDING_HREF
+
+
 def _empty_context(
-  *, is_team_member: bool, team: Any, byra_team: Any, assistant_available: bool, assistant_chat_on: bool, companies: list[dict[str, Any]]
+  *,
+  is_team_member: bool,
+  team: Any,
+  byra_team: Any,
+  assistant_available: bool,
+  assistant_chat_on: bool,
+  companies: list[dict[str, Any]],
+  add_company_href: str,
 ) -> dict[str, Any]:
   """The CompanyProvider value of the two shells without an active company."""
   return {
@@ -255,7 +309,7 @@ def _empty_context(
     "trialEndsAt": None,
     "entitlementState": "none",
     "trialExpiredAt": None,
-    "addCompanyHref": ADD_COMPANY_HREF,
+    "addCompanyHref": add_company_href,
   }
 
 
@@ -327,6 +381,9 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   # The companies RLS let the layout's reads see (user_company_ids()): an archived company drops out.
   visible_company_ids = await user_company_ids(session, user.id)
   all_memberships = await _company_memberships(session, user.id, visible_company_ids)
+  # "Lägg till företag" (user menu, switcher, Företag settings, ⌘K): straight into the journey when the BankID picker
+  # would be empty, instead of via /select-company's redirect.
+  add_company_href = await _add_company_href(session, user.id, request.app_metadata, all_memberships)
 
   byra_team = _byra_team(team_memberships)
   byra_membership_team = next((m["teams"] for m in team_memberships if (m["teams"] or {}).get("kind") == "byra"), None)
@@ -370,6 +427,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
         assistant_available=assistant_available,
         assistant_chat_on=assistant_chat_on,
         companies=[],
+        add_company_href=add_company_href,
       ),
     }
 
@@ -430,6 +488,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
         assistant_available=assistant_available,
         assistant_chat_on=assistant_chat_on,
         companies=_company_entries(all_memberships, name_by_company),
+        add_company_href=add_company_href,
       ),
     }
 
@@ -531,7 +590,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       "entitlementState": entitlements["entitlementState"],
       "trialExpiredAt": entitlements["trialExpiredAt"],
       "lockedCompanyIds": sorted(dormant),
-      "addCompanyHref": ADD_COMPANY_HREF,
+      "addCompanyHref": add_company_href,
       # The AI assistant in the support dialog: for the companies it is switched on for, where an AI backend is
       # configured. It reads the whole company, so never for the invoicing-only role, and never in the sandbox.
       "supportAssistant": support_assistant,

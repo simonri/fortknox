@@ -5,8 +5,9 @@
  *
  * A Next page (`app/(dashboard)/salary/runs/[id]/page.tsx`) is its route file under routes/_app in any TanStack
  * file-route spelling; a component (`components/ui/record-header.tsx`) keeps its path. A suite waits, skipped,
- * while its subject is not ported or is still at the previous pin: `waitingFor` names the owner's chunk that brings
- * it to the f55bc8614 pin and deletes the entry, and the suite runs from then on.
+ * while its subject is not ported or is still at the previous pin: each entry names the owner's chunk that brings it
+ * to the f55bc8614 pin, and `waitingFor` drops the entry once the port's chunk ledger marks that chunk done, so the
+ * suite runs from then on with no edit here (each owner chunk also has a stubs/web_shell.csv row naming its suites).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -46,12 +47,87 @@ export function subjectSource(accountedPath: string): string {
   return file ? fs.readFileSync(file, "utf8") : "";
 }
 
+/** The port's chunk ledger (docs/port/manifest/chunks.csv), merged from every module's status file. */
+const CHUNKS_CSV = path.resolve(
+  WEB_SRC,
+  "..",
+  "..",
+  "..",
+  "docs",
+  "port",
+  "manifest",
+  "chunks.csv",
+);
+
+/** RFC 4180 rows: quoted fields may hold commas, doubled quotes and line breaks (the notes column does). */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else field += ch;
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+let closed: ReadonlySet<string> | null = null;
+
+/** The chunks the ledger marks done. Empty when it cannot be read, so every suite keeps waiting. */
+function closedChunks(): ReadonlySet<string> {
+  if (closed) return closed;
+  try {
+    const [header, ...rows] = parseCsv(fs.readFileSync(CHUNKS_CSV, "utf8"));
+    const chunk = header.indexOf("chunk");
+    const status = header.indexOf("status");
+    closed = new Set(
+      rows.filter((r) => r[status] === "done").map((r) => r[chunk]),
+    );
+  } catch {
+    closed = new Set();
+  }
+  return closed;
+}
+
 /**
- * Why a suite waits: the owner chunk of each subject that is not at the f55bc8614 pin yet. Empty once every subject
- * is there.
+ * Whether the owner chunk has brought its subject to the f55bc8614 pin: the chunk is closed (`done`) in the ledger.
+ * Closing the chunk is what un-skips the suites that wait on it, so the owner's own check runs them. Two chunks of
+ * one module may share an entry as `web_shell.delta.04/.05`: both must be closed.
+ */
+export function ownerAtPin(ownerChunk: string): boolean {
+  const [first, ...rest] = ownerChunk.split("/");
+  const prefix = first.slice(0, first.lastIndexOf("."));
+  const chunks = [first, ...rest.map((part) => `${prefix}${part}`)];
+  return chunks.every((chunk) => closedChunks().has(chunk));
+}
+
+/**
+ * Why a suite waits: each subject whose owner chunk has not closed yet, with that chunk. Empty once every owner is
+ * done, and the suite runs from then on without an edit here.
  */
 export function waitingFor(subjects: Record<string, string>): string[] {
-  return Object.entries(subjects).map(
-    ([subject, owner]) => `${subject} (${owner})`,
-  );
+  return Object.entries(subjects)
+    .filter(([, owner]) => !ownerAtPin(owner))
+    .map(([subject, owner]) => `${subject} (${owner})`);
 }

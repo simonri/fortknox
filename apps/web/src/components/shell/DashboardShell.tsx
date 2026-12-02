@@ -29,7 +29,12 @@ import type {
   CompanyRole,
   EntityType,
 } from "@/lib/analytics/properties";
+import { useBranding } from "@/lib/branding/brand-context";
 import type { DashboardContext } from "@/lib/dashboard/context";
+import {
+  dashboardTabTitle,
+  useDashboardTabTitle,
+} from "@/lib/dashboard/tab-title";
 
 /**
  * The dashboard chrome Accounted's src/app/(dashboard)/layout.tsx rendered around every dashboard page, for one of
@@ -82,6 +87,14 @@ export function DashboardShell({
   // sidebar of every shell below so the Favoriter group is there on first
   // paint. Per person, so it is read before any company is.
   const navFavorites = context.uiState.nav_favorites;
+  // generateMetadata: the tab names the active company, `<company_name> · <appName>` with the host brand's name.
+  const { appName } = useBranding();
+  useDashboardTabTitle(
+    dashboardTabTitle(
+      context.shell === "company" ? context.settings : null,
+      appName,
+    ),
+  );
 
   if (context.shell !== "company") {
     // No company (onboarding escape hatches and the byrå member's empty cockpit), or a stale active company pointing

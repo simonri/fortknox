@@ -1,7 +1,7 @@
 /*
  * Port of Accounted's src/app/(dashboard)/__tests__/pending-refused-approval.test.ts (web_shell.delta.01). The suite reads its
  * subjects at their Fortknox places (./-source-pins.ts) and waits, skipped, while one of them is not at the
- * f55bc8614 pin: WAITING names each with the chunk that brings it there and deletes the entry.
+ * f55bc8614 pin: WAITING names each with the chunk that brings it there, and the suite runs once that chunk closes.
  */
 /**
  * /pending, an approval the executor refused (tracker #206 point 2). A

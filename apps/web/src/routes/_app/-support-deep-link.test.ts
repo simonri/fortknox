@@ -1,7 +1,7 @@
 /*
  * Port of Accounted's src/app/(dashboard)/__tests__/support-deep-link.test.ts (web_shell.delta.01). The suite reads its
  * subjects at their Fortknox places (./-source-pins.ts) and waits, skipped, while one of them is not at the
- * f55bc8614 pin: WAITING names each with the chunk that brings it there and deletes the entry.
+ * f55bc8614 pin: WAITING names each with the chunk that brings it there, and the suite runs once that chunk closes.
  *
  * Its first describe ("the ?support=1 deep link": the host in every dashboard shell, the company one included) is
  * rendered in components/shell/DashboardShell.test.tsx, where the shells are.

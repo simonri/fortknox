@@ -49,7 +49,11 @@ async def dashboard_context(
     host = request.headers.get("x-forwarded-host")
   if host is None:
     host = request.headers.get("host") or ""
-  body = await build_dashboard_context(route_session, user, DashboardRequest(host=host, has_pending_invite_cookie=pending_invite))
+  body = await build_dashboard_context(
+    route_session,
+    user,
+    DashboardRequest(host=host, has_pending_invite_cookie=pending_invite, app_metadata=route_user.app_metadata if route_user is not None else None),
+  )
   return private_no_store(JSONResponse(jsonable_encoder(body)))
 
 
