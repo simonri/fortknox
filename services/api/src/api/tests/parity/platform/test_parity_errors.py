@@ -26,7 +26,7 @@ from api.common.js_error import error_with
 
 def _rebrand(value: Any) -> Any:
   if isinstance(value, str):
-    return re.sub(r"Accounted(?!://)", "Fortknox", value)
+    return re.sub(r"Accounted(?!://)", "Fortknox", re.sub(r"\b([Aa])n Accounted(?!://)", r"\1 Fortknox", value))
   if isinstance(value, dict):
     return {k: _rebrand(v) for k, v in value.items()}
   if isinstance(value, list):
@@ -131,3 +131,10 @@ def test_bank_connection_messages_match_ts(parity_fixture, assert_parity) -> Non
     },
     fixture,
   )
+
+
+def test_the_registry_reads_a_fortknox_where_accounted_read_an_accounted() -> None:
+  from api.common.error_registry import REGISTRY
+
+  assert _rebrand("This is an Accounted API key. An Accounted://x") == "This is a Fortknox API key. An Accounted://x"
+  assert [code for code, entry in REGISTRY.items() if re.search(r"\b[Aa]n Fortknox", entry.message_en + repr(entry.remediation))] == []

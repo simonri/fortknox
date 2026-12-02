@@ -5,8 +5,9 @@
 
 1. services/api/src/api/common/error_registry.py is generated from parity:errors_oracle.ts#registryDump: every code
    of lib/errors/structured-errors.ts in listErrorCodes() order (the order its spreads leave), with its entry. The
-   only change is branding: "Accounted" in prose becomes "Fortknox" (PLAN §1: user-visible branding says Fortknox);
-   the `Accounted://...` MCP resource URIs are wire identifiers and stay. The file is then run through ruff format.
+   only change is branding: "Accounted" in prose becomes "Fortknox" and "an Accounted" becomes "a Fortknox" (PLAN §1:
+   user-visible branding says Fortknox); the `Accounted://...` MCP resource URIs are wire identifiers and stay. The
+   file is then run through ruff format.
 
 2. The fixtures under services/api/src/api/tests/parity/platform/:
 
@@ -46,6 +47,7 @@ SEED = 20261117
 
 
 def rebrand(text: str) -> str:
+  text = re.sub(r"\b([Aa])n Accounted(?!://)", r"\1 Fortknox", text)
   return re.sub(r"Accounted(?!://)", "Fortknox", text)
 
 

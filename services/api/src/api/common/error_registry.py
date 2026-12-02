@@ -2473,7 +2473,7 @@ REGISTRY: dict[str, E] = {
   "STORAGE_PROXY_API_KEY_REFUSED": E(
     400,
     "Det här är en API-nyckel, inte filens signerade token. Skicka headern som följde med adressen.",
-    "This is an Fortknox API key, not the file's signed token. Send the headers returned next to the URL (upload_headers, signed_url_headers, download_headers, original_url_headers), not your API key.",
+    "This is a Fortknox API key, not the file's signed token. Send the headers returned next to the URL (upload_headers, signed_url_headers, download_headers, original_url_headers), not your API key.",
   ),
   "STORAGE_PROXY_BODY_TOO_LARGE": E(413, "Filen är för stor för att laddas upp via länken.", "The file is too large to upload through this link."),
   "STORAGE_PROXY_UNCONFIGURED": E(503, "Lagringen är inte konfigurerad på den här servern.", "Storage is not configured on this server."),

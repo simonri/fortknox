@@ -20,6 +20,7 @@ from api.models.platform import IdempotencyKey
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_user, scalar, seed_company
 from api.tests.port_manifest import behind_pin
 from sqlalchemy import insert, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -172,8 +173,9 @@ class TestCleanupExpiredIdempotencyKeys:
 # and the per-(user, scope) company-create keys arrive with platform.delta.02. Every case below is behind_pin until
 # then; its executor brings api.idempotency (and these names, if it spells them otherwise) to the pin. The TS pinned
 # them against a fake of the table and the RPC; these run on the migrated database. Accounted's three fallback cases
-# (the RPC missing, unreachable, or answering nothing) have no counterpart: the claim is Python against Fortknox's own
-# schema, so there is no older database without the function to fall back from.
+# (the RPC missing, unreachable, or answering nothing) stub the database step of the claim, `_claim_in_database` (the
+# port of the claim_idempotency_key RPC call): claim_idempotency_key falls back to the lookup on any error it raises
+# and on an answer it cannot use, as claimIdempotencyKey does.
 
 IDEMPOTENCY_AT_PIN = behind_pin("files", "src/lib/api/idempotency.ts", "claims, the in-progress refusal and user-scoped company-create keys")
 
@@ -308,6 +310,60 @@ class TestClaimIdempotencyKey:
     await (await self.holding(session, self.company_key(seeded))).complete("success", {})
     await (await self.holding(session, self.create_key(other))).complete("success", {}, company_id=other.company_id)
     await self.holding(session, self.create_key(seeded))
+
+  @pytest.mark.asyncio
+  async def test_falls_back_to_the_lookup_of_step_1_when_the_claim_cannot_be_made_and_stores_after_the_write(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    seeded = await seed_company(session)
+
+    async def missing(*args: Any, **kwargs: Any) -> Any:
+      raise DBAPIError("SELECT claim_idempotency_key(...)", {}, Exception("function claim_idempotency_key does not exist"))
+
+    monkeypatch.setattr(idempotency_service, "_claim_in_database", missing)
+    claim = await self.holding(session, self.company_key(seeded))
+    assert await _rows(session, seeded.user_id) == []
+    await claim.complete("success", {"data": {"id": "inv-1"}})
+    await claim.release()
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.company_id, row.key, row.scope, row.state) == (seeded.company_id, "k", "api_route", "completed")
+
+    # The stored response replays, and another body is still key reuse.
+    assert await self.replay_of(session, self.company_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": "inv-1"}})
+    with pytest.raises(IdempotencyKeyReuseError):
+      await idem("claim_idempotency_key")(session, self.company_key(seeded, request_hash="other"))
+
+  @pytest.mark.asyncio
+  async def test_falls_back_for_a_company_create_too_looked_up_per_user_scope_stored_under_the_created_company(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    seeded = await seed_company(session)
+    created = await seed_company(session)
+
+    async def unreachable(*args: Any, **kwargs: Any) -> Any:
+      raise ConnectionError("fetch failed")
+
+    monkeypatch.setattr(idempotency_service, "_claim_in_database", unreachable)
+    claim = await self.holding(session, self.create_key(seeded))
+    await claim.complete("success", {"data": {"id": str(created.company_id)}}, company_id=created.company_id)
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.company_id, row.scope) == (created.company_id, "company_create")
+    assert await self.replay_of(session, self.create_key(seeded)) == IdempotencyHit(status="success", body={"data": {"id": str(created.company_id)}})
+
+  @pytest.mark.asyncio
+  async def test_falls_back_when_the_claim_answers_nothing_usable_never_treating_it_as_held(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    seeded = await seed_company(session)
+
+    async def nothing(*args: Any, **kwargs: Any) -> Any:
+      return None
+
+    monkeypatch.setattr(idempotency_service, "_claim_in_database", nothing)
+    claim = await self.holding(session, self.company_key(seeded))
+    await claim.complete("success", {})
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.state, row.response_status) == ("completed", "success")
 
   @pytest.mark.asyncio
   async def test_settles_without_raising_when_the_database_refuses(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
