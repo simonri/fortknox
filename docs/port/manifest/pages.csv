@@ -148,7 +148,7 @@ url,file,module,lines,status,notes
 /wiki,src/app/(dashboard)/wiki/page.tsx,agent,53,todo,
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,10,todo,
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,226,todo,
-/select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,132,done,"apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (stub, faked while stubbed in tests/tenancy/test_page_endpoints.py)"
+/select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,132,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (engagements.ts ported ahead into services/api/src/api/company_lookup/service.py; the ceased-company case in tests/tenancy/test_page_endpoints.py)
 /dpa,src/app/(public)/dpa/page.tsx,workspace,373,todo,
 /invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,176,delta,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx
 /privacy,src/app/(public)/privacy/page.tsx,workspace,511,todo,

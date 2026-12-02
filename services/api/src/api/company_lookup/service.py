@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.invariants.org_number import org_number_key, registration_number_key
 from api.common.port_stub import PortStub
 
 # src/lib/company-lookup/types.ts COMPANY_SUGGEST_MAX (stub value copied verbatim): rows the picker shows.
@@ -31,9 +32,37 @@ def offerable_search_hits[T](rows: Sequence[T], describe: Callable[[T], tuple[st
   raise PortStub("src/lib/company-lookup/own-firm.ts:offerableSearchHits")
 
 
+# src/lib/company-lookup/engagements.ts, ported ahead of company_lookup by tenancy.delta.01 (POST /select-company calls
+# it on every request, so a raising stub would break "Lägg till företag"). TIC's companyStatus values for a company
+# that has ceased to exist: a struck-off, merged or dissolved company keeps its last board in the register for good.
+_CEASED_STATUS_PREFIXES = ("Deregistered", "Dissolved", "CompanyStruckOff")
+_CEASED_STATUSES = frozenset({"BankruptcyProceedingsTerminated", "LiquidationTerminated"})
+
+
+def is_ceased_company_status(status: str | None) -> bool:
+  """src/lib/company-lookup/engagements.ts isCeasedCompanyStatus."""
+  if not status:
+    return False
+  return status.startswith(_CEASED_STATUS_PREFIXES) or status in _CEASED_STATUSES
+
+
 def addable_engagements(roles: Any, member_org_numbers: Sequence[str | None]) -> list[dict[str, Any]]:
   """src/lib/company-lookup/engagements.ts addableEngagements: the BankID engagements worth offering under "Lägg till
-  företag": positions still held (positionEnd == null), in companies that still exist (not a ceased companyStatus),
-  that are not among the member companies yet (compared through the shared org-number key). Anything that is not a
-  list is no engagements."""
-  raise PortStub("src/lib/company-lookup/engagements.ts:addableEngagements")
+  företag": positions still held, in companies that still exist, that are not among the member companies yet. Both
+  sides go through the shared org-number key (a sole trader's CompanyRoles entry is the 16-digit TIC registration
+  number, the stored firm the 10-digit personnummer). `roles` is read straight from a jsonb column, so anything that is
+  not a list is no engagements."""
+  if not isinstance(roles, list):
+    return []
+  member_keys = {key for key in (org_number_key(n) for n in member_org_numbers) if key}
+
+  def addable(role: Any) -> bool:
+    # Loose == null on purpose: TIC has returned undefined for an open-ended position.
+    if not isinstance(role, dict) or role.get("positionEnd") is not None:
+      return False
+    if is_ceased_company_status(role.get("companyStatus")):
+      return False
+    key = registration_number_key(role.get("companyRegistrationNumber"))
+    return not key or key not in member_keys
+
+  return [role for role in roles if addable(role)]

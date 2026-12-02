@@ -97,24 +97,6 @@ async def set_enrichment(session: AsyncSession, user: User, roles: list[dict[str
   )
 
 
-@pytest.fixture(autouse=True)
-def engagements(monkeypatch: pytest.MonkeyPatch) -> None:
-  """company_lookup's addableEngagements (a stub until it lands), faked with its TS body less the ceased-company
-  status check, which is company_lookup's own rule."""
-  from api.common.invariants.org_number import org_number_key, registration_number_key
-  from api.company_lookup import service as company_lookup
-
-  def addable(roles: Any, member_org_numbers: list[str | None]) -> list[dict[str, Any]]:
-    if not isinstance(roles, list):
-      return []
-    member_keys = {key for key in (org_number_key(n) for n in member_org_numbers) if key}
-    return [
-      r for r in roles if r.get("positionEnd") is None and (not (key := registration_number_key(r.get("companyRegistrationNumber"))) or key not in member_keys)
-    ]
-
-  fake_while_stubbed(monkeypatch, company_lookup, "addable_engagements", addable, [], [])
-
-
 class TestSelectCompany:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/select-company", json={})).status_code == 401
@@ -162,6 +144,15 @@ class TestSelectCompany:
     await set_enrichment(session, user, [fresh, role("5560125790", name="Redan tillagt AB"), role("5569876543", ended="2024-01-01")])
     response = await client.post("/select-company", json={})
     assert response.json() == {"data": {"redirect": None, "firstName": "Anna", "roles": [fresh], "enrichmentStale": False, "hasPendingInvite": False}}
+
+  async def test_drops_engagements_in_companies_that_no_longer_exist(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # crm#1034: a struck-off, merged or dissolved company keeps its last board in the register for good.
+    live = {**role("5591234567", name="Levande AB"), "companyStatus": "Active"}
+    struck_off = {**role("5567654321", name="Avregistrerat AB"), "companyStatus": "CompanyStruckOffByBolagsverket"}
+    liquidated = {**role("5561112223", name="Likviderat AB"), "companyStatus": "LiquidationTerminated"}
+    await set_enrichment(session, user, [live, struck_off, liquidated])
+    data = (await client.post("/select-company", json={})).json()["data"]
+    assert data["roles"] == [live]
 
   async def test_flags_enrichment_older_than_seven_days_as_stale(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await set_enrichment(session, user, [role("5591234567")], age=timedelta(days=8))
