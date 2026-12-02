@@ -21,7 +21,8 @@ export interface AuthClientError {
 const NETWORK_ERROR: AuthClientError = {
   code: "network_error",
   message: "Kunde inte nå servern. Kontrollera anslutningen och försök igen.",
-  message_en: "Could not reach the server. Check your connection and try again.",
+  message_en:
+    "Could not reach the server. Check your connection and try again.",
   status: 0,
 };
 
@@ -57,6 +58,7 @@ function clearSessionBoundCookies(): void {
   for (const name of SESSION_BOUND_COOKIES) {
     if (present.has(name)) {
       try {
+        // biome-ignore lint/suspicious/noDocumentCookie: the SPA holds these cookies; Accounted's logout route deleted them
         document.cookie = `${name}=; path=/; max-age=0`;
       } catch {
         // Cookie access can be blocked; nothing else to do.

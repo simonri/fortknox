@@ -20,7 +20,9 @@ function json(status: number, body: unknown): Response {
 }
 
 function sentBody(call = 0): unknown {
-  return JSON.parse((fetchMock.mock.calls[call][1] as RequestInit).body as string);
+  return JSON.parse(
+    (fetchMock.mock.calls[call][1] as RequestInit).body as string,
+  );
 }
 
 beforeEach(() => {

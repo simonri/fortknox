@@ -278,7 +278,15 @@ async def _ensure_silent_team(session: AsyncSession, user: User) -> None:
 def _invite_cookie(value: str, request_protocol: str | None) -> dict[str, Any]:
   """Readable by the web auth surfaces (consumeInviteCookie posts it to /team/accept), living exactly as long as the
   invitation it carries (INVITE_TTL_SECONDS): an invitation token bound to the invitee's address, not a session."""
-  return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": should_use_secure_cookies(request_protocol), "same_site": "lax", "max_age": INVITE_TTL_SECONDS}
+  return {
+    "name": INVITE_COOKIE_NAME,
+    "value": value,
+    "path": "/",
+    "http_only": False,
+    "secure": should_use_secure_cookies(request_protocol),
+    "same_site": "lax",
+    "max_age": INVITE_TTL_SECONDS,
+  }
 
 
 async def _signed_in_result(
@@ -324,9 +332,7 @@ async def _signed_in_result(
     if company_id is not None:
       return CallbackResult(
         redirect="/",
-        set_cookies=[
-{"name": COMPANY_COOKIE_NAME, "value": company_id, **http_only_cookie_options(60 * 60 * 24 * 365, request_protocol)}
-        ],
+        set_cookies=[{"name": COMPANY_COOKIE_NAME, "value": company_id, **http_only_cookie_options(60 * 60 * 24 * 365, request_protocol)}],
         delete_cookies=[INVITE_COOKIE_NAME],
       )
 

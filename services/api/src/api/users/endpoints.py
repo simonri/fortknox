@@ -15,8 +15,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.callback import router as auth_callback_router
-from api.auth.logout import router as auth_logout_router
 from api.auth.email_hook import router as auth_email_hook_router
+from api.auth.logout import router as auth_logout_router
 from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.auth.session_endpoints import get_heartbeat, post_heartbeat
 from api.auth.session_gate import SESSION_GATE_PATH, post_session_gate

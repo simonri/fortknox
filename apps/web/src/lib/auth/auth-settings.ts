@@ -26,4 +26,3 @@ export function callbackReturnPath(
 
 /** The callback key /mfa/verify adds: its return settles a pending invite, as Accounted's handleVerify did. */
 export const MFA_VERIFY_RETURN = { step: "mfa_verify" } as const;
-
