@@ -65,32 +65,32 @@ files,.claude/skills/iso-27001-2022-compliance/references/limitations.md,dropped
 files,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md removed"
 files,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md removed"
 files,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/iso-27001-2022-compliance/references/violation-patterns.md removed"
-files,.claude/skills/loop-design-scan/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-docs-freshness/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-feedback-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-ignite/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-issue-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-pr-ci-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-regeluppdat/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-skill-review/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-vercel-errors/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
-files,.claude/skills/loop-verify/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-design-scan/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-docs-freshness/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-feedback-triage/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-ignite/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-issue-triage/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-pr-ci-triage/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-regeluppdat/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-skill-review/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-vercel-errors/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+files,.claude/skills/loop-verify/SKILL.md,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
 files,.claude/skills/modifier/README.md,done,.claude/skills/modifier/README.md (verbatim copy at f55bc8614; agent_atom_registry seed already at head in migrations/baseline/0006_platform_schema_01_seed.sql)
 files,.claude/skills/modifier/holding-ab/SKILL.md,done,.claude/skills/modifier/holding-ab/SKILL.md (verbatim copy)
 files,.claude/skills/modifier/holding-ab/references/312-holding.md,done,.claude/skills/modifier/holding-ab/references/312-holding.md (verbatim copy)
 files,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md,done,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md (verbatim copy)
 files,.claude/skills/modifier/holding-ab/references/koncernbidrag.md,done,.claude/skills/modifier/holding-ab/references/koncernbidrag.md (verbatim copy)
 chunks,dev_knowledge.package.03,done,
-files,.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,done,".claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md (verbatim copy)"
-files,.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,done,".claude/skills/modifier/holding-ab/references/moms-holdingbolag.md (verbatim copy)"
-files,.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,done,".claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md (verbatim copy)"
-files,.claude/skills/modifier/holding-ab/references/omstrukturering.md,done,".claude/skills/modifier/holding-ab/references/omstrukturering.md (verbatim copy)"
-files,.claude/skills/modifier/holding-ab/references/ranteavdrag.md,done,".claude/skills/modifier/holding-ab/references/ranteavdrag.md (verbatim copy)"
-files,.claude/skills/modifier/mixed-verksamhet/SKILL.md,done,".claude/skills/modifier/mixed-verksamhet/SKILL.md (verbatim copy)"
-files,.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md,done,".claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md (verbatim copy)"
-files,.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md,done,".claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md (verbatim copy)"
-files,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,done,".claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md (verbatim copy)"
-files,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,done,".claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md (verbatim copy)"
+files,.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,done,.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,done,.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,done,.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/omstrukturering.md,done,.claude/skills/modifier/holding-ab/references/omstrukturering.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/ranteavdrag.md,done,.claude/skills/modifier/holding-ab/references/ranteavdrag.md (verbatim copy)
+files,.claude/skills/modifier/mixed-verksamhet/SKILL.md,done,.claude/skills/modifier/mixed-verksamhet/SKILL.md (verbatim copy)
+files,.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md,done,.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md (verbatim copy)
+files,.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md,done,.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md (verbatim copy)
+files,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,done,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md (verbatim copy)
+files,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,done,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md (verbatim copy)
 files,.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md,done,.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already at head in migrations/baseline/0006_platform_schema_01_seed.sql)
 files,.claude/skills/openapi-to-skill/SKILL.md,dropped,deleted upstream in d1fdf1559; Fortknox pointer .claude/skills/openapi-to-skill/SKILL.md removed; the canonical skills/openapi-to-skill stays with public_api.package.09/10
 files,.claude/skills/oss-license-compliance/SKILL.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/oss-license-compliance/SKILL.md removed"
@@ -115,15 +115,15 @@ files,.claude/skills/soc2-cicd-compliance/references/cross-framework.md,dropped,
 files,.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/optional-tsc.md removed"
 files,.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .claude/skills/soc2-cicd-compliance/references/violations-and-tools.md removed"
 files,.claude/skills/supabase-migration/SKILL.md,replaced,deleted upstream at f55bc8614; .claude/skills/db-migration/SKILL.md: rewritten for Alembic + alembic_utils entities + CompanyScoped tenancy (no RLS/GRANTs/PostgREST per PLAN §4.1); kept the source_type CHECK rule and protected-trigger list
-files,.claude/skills/supportmail-to-ticket/SKILL.md,dropped,"Triages [Accounted support] Gmail threads into erp-mafia/accounted GitHub issues; targets Accounted's support infra"
+files,.claude/skills/supportmail-to-ticket/SKILL.md,dropped,Triages [Accounted support] Gmail threads into erp-mafia/accounted GitHub issues; targets Accounted's support infra
 files,.claude/skills/swedish-accounting-compliance/SKILL.md,done,".claude/skills/swedish-accounting-compliance/SKILL.md (copied at f55bc8614; Accounted -> Fortknox, rättelse RPC line -> Fortknox api.bookkeeping; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))"
-files,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,done,".claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)"
-files,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,done,".claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)"
+files,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,done,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)
+files,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,done,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)
 files,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,done,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md (copied at f55bc8614; Accounted branding -> Fortknox)
-files,.claude/skills/swedish-accounting-compliance/references/sie4.md,done,".claude/skills/swedish-accounting-compliance/references/sie4.md (verbatim copy)"
-files,.claude/skills/swedish-accounting-compliance/references/skatteverket.md,done,".claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)"
+files,.claude/skills/swedish-accounting-compliance/references/sie4.md,done,.claude/skills/swedish-accounting-compliance/references/sie4.md (verbatim copy)
+files,.claude/skills/swedish-accounting-compliance/references/skatteverket.md,done,.claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)
 files,.claude/skills/swedish-asset-accounting/SKILL.md,done,.claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))
-files,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,done,".claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)"
+files,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,done,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)
 chunks,dev_knowledge.package.05,done,
 files,.claude/skills/swedish-asset-accounting/references/depreciation.md,done,.claude/skills/swedish-asset-accounting/references/depreciation.md (copied at f55bc8614; Accounted branding -> Fortknox)
 files,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,done,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md (verbatim copy)
@@ -217,7 +217,7 @@ files,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,d
 files,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
 files,.claude/skills/swedish-year-end-closing/references/tax-calculations.md,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
 chunks,dev_knowledge.package.10,done,
-files,.claude/loops.md,dropped,"Loop playbook for the loop-* skills (dropped in package.03) driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/loops.md,dropped,Loop playbook for the loop-* skills (dropped in package.03) driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
 files,.claude/rules/api-routes.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/api-routes.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/rules/bookkeeping.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/bookkeeping.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/rules/database.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/database.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
@@ -225,21 +225,21 @@ files,.claude/rules/design.md,replaced,"deleted upstream in d1fdf1559 without a 
 files,.claude/rules/i18n.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/i18n.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/rules/legal-forms.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/legal-forms.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
 files,.claude/rules/mcp-server.md,replaced,"deleted upstream in d1fdf1559 without a successor (head CLAUDE.md absorbs a few lines; delta.03 brings it); Fortknox keeps .claude/rules/mcp-server.md as its own dev rule (PLAN section 5, CLAUDE.md Detail Loads On Demand)"
-files,.claude/workflows/design-scan.js,dropped,"Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra"
+files,.claude/workflows/design-scan.js,dropped,Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra
 files,.compliance/Data_Classification_Handling.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/Data_Classification_Handling.md removed"
 files,.compliance/authorization-policy.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/authorization-policy.md removed"
 files,.compliance/config.yml,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/config.yml removed"
 files,.compliance/customer-agreement-data-use-clause.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/customer-agreement-data-use-clause.md removed"
 files,.compliance/dpia-invoice-delivery-history.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/dpia-invoice-delivery-history.md removed"
 files,.compliance/dsar_runbook.md,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/dsar_runbook.md removed"
-files,.compliance/evidence/supabase-staging-2026-07-22.md,dropped,"Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox"
+files,.compliance/evidence/supabase-staging-2026-07-22.md,dropped,Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox
 files,.compliance/ropa.yaml,dropped,"deleted upstream in d1fdf1559, no successor at head; Fortknox copy .compliance/ropa.yaml removed"
 files,CLAUDE.md,done,"CLAUDE.md (head rule changes carried: hard rule 1 filed declarations freeze nothing, hard rule 6 round_ore, one-definition prohibition as prose, When Uncertain skill list; Fortknox process sections kept, Supabase/Next-specific additions dropped; docs/port/DECISIONS.md 2026-12-02)"
 files,AGENTS.md,done,"AGENTS.md (checked at f55bc8614, no change: the drift sentence and dropped operator constraints already match; head drops the .claude/rules list because Accounted deleted its rules, which Fortknox keeps (delta.01); the CONTRIBUTING.md section has no Fortknox target)"
 chunks,dev_knowledge.knowledge.01,done,
 files,docs/LEGAL-FORMS.md,done,"docs/LEGAL-FORMS.md at f55bc8614: five forms listed; adoption status, problem in numbers, migration path and founder decisions removed as in head; skattekontoAccounts, forenklatArsbokslut, revisorspateckningLagrum and the INK3 underlag in the contract; basAccountLiteral ratchet; supported-surfaces rows (förenklat årsbokslut, INK3, deadline) with Fortknox owners; Fortknox keeps the .claude/rules bullet"
 files,docs/PEPPOL_FOUNDATION.md,done,"docs/PEPPOL_FOUNDATION.md (verbatim below the carried-from note, brought to at f55bc8614: dated Qvalia statements neutralised, one webhook subscription per account and the probe's production guard, Storecove comparison removed)"
-files,docs/README.md,done,"docs/README.md (Fortknox documentation index) at f55bc8614: skills-v2 and Bokio completion links removed with their deleted docs, provider migration jobs renamed; .compliance links removed by delta.03; the company-migration-reset link stays for delta.05's row; Fortknox's decision log link stays"
+files,docs/README.md,done,"docs/README.md (Fortknox documentation index) at f55bc8614: skills-v2 and Bokio completion links removed with their deleted docs, provider migration jobs renamed; .compliance links removed by delta.03; the company-migration-reset link removed by delta.05; Fortknox's decision log link stays"
 files,docs/DOCKER.md,replaced,"docs/DEPLOYMENT.md: Accounted's Supabase + Next.js image + supercronic/Caddy guide replaced by the Bessel VPS pattern; at f55bc8614: push notifications removed upstream (DEPLOYMENT.md push bullet dropped), example-domain renames not applicable; container hardening deferred to tooling: FOLLOWUPS"
 files,docs/SELF-HOSTING.md,replaced,"docs/DEPLOYMENT.md at f55bc8614: PERSONNUMMER_ENCRYPTION_KEY required (exact PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED text), SIE import on by default self-hosted, AI_CALL_TIMEOUT_SECONDS, service-account provisioning (public_api.api.14), second pg_cron job as invoices.redact_expired_delivery_pii; connector: six capabilities, key tied to the https address, bank payments (payments scope, OPENPAYMENTS_COMPANY_IDS, cap), collections/delivery scopes; push bullet removed; Supabase, local:up and Synology sections not carried"
 files,docs/EXTENSIONS.md,replaced,"PLAN §1 (Extensions: flatten into modules) and §4.8: no build-time extension registry or generator; per-company extension_data flags (integrations_core); core boundary carried as a CLAUDE.md rule; at f55bc8614: licensing is plain AGPL with extensions included (docs/architecture.md says so); branding-list, instrumentation-time init and the async registry are Next.js registry mechanics with no Fortknox counterpart; the FORTKNOX_INTEGRATIONS_ENABLED= CI run and the check.sh import guard are still FOLLOWUPS"
@@ -280,22 +280,22 @@ files,docs/security/auth-abuse-protection.md,done,"docs/security/auth-abuse-prot
 files,docs/security/authorization-policy.md,done,"docs/security/authorization-policy.md (verbatim below the note, brought to at f55bc8614: the SIE bulk-delete pair section reduced to its retirement (20261012100200 dropped the RPCs) and the durable-job tests; note updated; reset eligibility still superseded by 20260826150000)"
 files,docs/security/logging-and-observability.md,done,"docs/security/logging-and-observability.md (redaction contract verbatim, brought to at f55bc8614: API-key pattern wording, PostHog before_send redaction of exception events, which platform.api.09's web analytics port must install; key-only Sentry scrubber gap: FOLLOWUPS platform)"
 files,docs/skills-v2-implementation.md,dropped,"deleted upstream at f55bc8614 without a successor doc; Fortknox copy docs/skills-v2-implementation.md removed; its eight session-section behaviors stay listed in the FOLLOWUPS agent line (agent.api.06, agent.script.01, agent.web.01, tenancy.web.01)"
-files,docs/support/company-migration-reset.md,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); docs/support/company-migration-reset.md (verbatim below a note mapping RPCs to import_export Python services, routes to tenancy, deployment section to Alembic history)"
+files,docs/support/company-migration-reset.md,dropped,deleted upstream at f55bc8614 without a successor doc; Fortknox copy docs/support/company-migration-reset.md and its docs/README.md link removed; the FOLLOWUPS import_export line points at the pg tests that carry its rules
 files,supabase/bootstrap.sql,replaced,Supabase legacy default-privilege bootstrap for migration replay; Fortknox has one Alembic baseline and no anon/authenticated/service_role roles or grants (PLAN §4.1 step 4; docs/DEPLOYMENT.md)
-files,registry/README.md,delta,"delta b0b481b9d..f55bc8614: +3/-3; registry/README.md (verbatim below a note: input of the agent module's community skills flow (skills-admin, discovery); gnubok.se website sync and validate:registry not in Fortknox)"
-files,registry/authors/_template.mdx,delta,delta b0b481b9d..f55bc8614: +1/-1; registry/authors/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/README.md,done,"registry/README.md (verbatim below a note, at f55bc8614: accounted.se registry URLs; note: input of the agent module's community skills flow (skills-admin, discovery); accounted.se website sync and validate:registry not in Fortknox)"
+files,registry/authors/_template.mdx,done,registry/authors/_template.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
 files,registry/authors/alimpolat.mdx,done,registry/authors/alimpolat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
-files,registry/authors/erp-mafia.mdx,delta,delta b0b481b9d..f55bc8614: +1/-1; registry/authors/erp-mafia.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/erp-mafia.mdx,done,registry/authors/erp-mafia.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
 files,registry/authors/gnubok.mdx,done,registry/authors/gnubok.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
-files,registry/entries/_template.mdx,delta,delta b0b481b9d..f55bc8614: +1/-1; registry/entries/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/_template.mdx,done,registry/entries/_template.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
 files,registry/entries/bank-statement-sheet-mcp.mdx,done,registry/entries/bank-statement-sheet-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 files,registry/entries/daglig-runway-till-slack.mdx,done,registry/entries/daglig-runway-till-slack.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
-files,registry/entries/gnubok-mcp.mdx,delta,delta b0b481b9d..f55bc8614: +10/-2; registry/entries/gnubok-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
-files,registry/entries/kvartalsmoms-pa-12-minuter.mdx,delta,delta b0b481b9d..f55bc8614: +1/-1; registry/entries/kvartalsmoms-pa-12-minuter.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/gnubok-mcp.mdx,done,registry/entries/gnubok-mcp.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
+files,registry/entries/kvartalsmoms-pa-12-minuter.mdx,done,registry/entries/kvartalsmoms-pa-12-minuter.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
 files,registry/entries/leverantorsfaktura-fran-inbox.mdx,done,registry/entries/leverantorsfaktura-fran-inbox.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 files,registry/entries/manadsbokslut-pa-en-fika.mdx,done,registry/entries/manadsbokslut-pa-en-fika.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 files,registry/entries/periodiseringsfond-strategi.mdx,done,registry/entries/periodiseringsfond-strategi.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
-files,registry/entries/revisorpaket-sie.mdx,delta,delta b0b481b9d..f55bc8614: +1/-1; registry/entries/revisorpaket-sie.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/revisorpaket-sie.mdx,done,registry/entries/revisorpaket-sie.mdx (verbatim copy at f55bc8614; community registry read by agent's skills-admin and discovery)
 files,registry/entries/runway-fran-huvudboken.mdx,done,registry/entries/runway-fran-huvudboken.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 files,registry/entries/skatteverket-arbetsgivardeklaration.mdx,done,registry/entries/skatteverket-arbetsgivardeklaration.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 files,registry/entries/swedish-accounting-compliance.mdx,done,registry/entries/swedish-accounting-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
@@ -314,3 +314,4 @@ chunks,dev_knowledge.delta.01,done,"34/34 rows: 7 industry skill files at head, 
 chunks,dev_knowledge.delta.02,done,"20/20 rows: 2 modifier skill files at head, 18 deleted skill files (iso-27001 rest, openapi-to-skill pointer, oss-license, owasp-asvs, soc2 SKILL.md) removed"
 chunks,dev_knowledge.delta.03,done,"47/47 rows: 33 swedish-* skill files at head, 5 soc2 references and 7 .compliance files removed, CLAUDE.md rule changes carried, AGENTS.md unchanged"
 chunks,dev_knowledge.delta.04,done,"29/29 rows: 25 doc, legal and deploy rows brought to f55bc8614 (LICENSE plain AGPL, NOTICE head verbatim, API image ships packs/), 2 deleted docs removed (dropped), DECISIONS.md checked unchanged; tests 0/0"
+chunks,dev_knowledge.delta.05,done,"8/8 rows: 7 registry files at f55bc8614 (accounted.se URLs, Copilot Studio install), the deleted migration-reset runbook removed (dropped); tests 0/0"

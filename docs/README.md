@@ -29,7 +29,6 @@ This directory explains how to understand, develop, operate and extend Fortknox.
 
 - [Deployment and operator notes](DEPLOYMENT.md): the production compose project, what replaced Accounted's self-hosting kit, and vendor credential facts.
 - [SIE import operations](operations/sie-import-backbone.md) and [provider migration jobs](operations/provider-migration-jobs.md): runtime contracts, limits, flags and recovery.
-- [Company migration reset](support/company-migration-reset.md): the support runbook for the archive-and-replace reset.
 - [Switch-on checklist](port/PLAN.md#9-switch-on-checklist-the-users-part): what the user flips on.
 
 ## Security and policies
