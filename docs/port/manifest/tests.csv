@@ -101,7 +101,7 @@ src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,todo,
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
 src/app/api/auth/login/__tests__/route.test.ts,test,auth,8,132,todo,
-src/app/api/auth/logout/__tests__/route.test.ts,test,auth,9,111,todo,
+src/app/api/auth/logout/__tests__/route.test.ts,test,auth,9,111,done,"ported early by auth.delta.01: services/api/src/api/tests/auth/test_logout_route.py and apps/web/src/lib/auth/session-client.test.ts (the session-bound cookies case); cases 7/9 (the sb-token deletion and the cross-site refusal dropped, DECISIONS 2026-12-02)"
 src/app/api/auth/me/__tests__/route.test.ts,test,auth,3,66,todo,
 src/app/api/auth/mfa/__tests__/route.test.ts,test,auth,14,172,todo,
 src/app/api/auth/mfa/webauthn/__tests__/route.test.ts,test,auth,16,241,todo,
@@ -2175,7 +2175,7 @@ src/lib/auth/__tests__/resource-psu.test.ts,test,auth,11,158,todo,
 src/lib/auth/__tests__/role-may-write.test.ts,test,auth,2,16,todo,
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (the 2 catalogue cases run against apps/web/src/messages)
-src/lib/auth/__tests__/session-client.test.ts,test,auth,17,243,todo,
+src/lib/auth/__tests__/session-client.test.ts,test,auth,17,243,todo,the signOut/signOutEverywhereAndLeave cases ported early by auth.delta.01 to apps/web/src/lib/auth/session-client.test.ts (6 of 17); the rest is auth.api.05's
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,156,delta,"delta b0b481b9d..f55bc8614: +14/-1; apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (contract cases run against the ported login and register routes; the login password-form markers are dropped, Universal Login takes the password (DECISIONS 2026-11-16 auth.web.01); the sandbox half of the first case is its own skipped case until the sandbox page is ported (FOLLOWUPS))"
@@ -4548,7 +4548,7 @@ src/lib/supabase/__tests__/auth-forwarding.test.ts,test,auth,8,139,todo,
 src/lib/supabase/__tests__/auth-service-loop.test.ts,test,auth,13,308,todo,
 src/lib/supabase/__tests__/browser-session-token.test.ts,test,auth,10,153,todo,
 src/lib/supabase/__tests__/client.test.ts,test,auth,5,101,todo,
-src/lib/supabase/__tests__/cookie-options.test.ts,test,auth,11,115,todo,
+src/lib/supabase/__tests__/cookie-options.test.ts,test,auth,11,115,done,ported early by auth.delta.01: services/api/src/api/tests/auth/test_cookie_options.py cases 9/11 (the two supabaseAuthCookieOptions cases dropped with the function)
 src/lib/supabase/__tests__/fetch-all.test.ts,test,auth,18,259,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 9/9
 src/lib/supabase/__tests__/gateway-error-page.test.ts,test,auth,9,178,todo,
 src/lib/supabase/__tests__/like-pattern.test.ts,test,auth,7,40,todo,

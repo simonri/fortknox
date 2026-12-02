@@ -1480,6 +1480,8 @@
     "terms_prefix": "Genom att skapa konto godkänner du våra",
     "terms_link": "villkor",
     "terms_and": "och",
+    "dpa_link": "personuppgiftsbiträdesavtal",
+    "privacy_prefix": "Läs också vår",
     "privacy_link": "integritetspolicy",
     "bankid_failed_title": "BankID misslyckades",
     "bankid_cancel_failed": "Kunde inte avbryta BankID-identifieringen. Försök igen.",

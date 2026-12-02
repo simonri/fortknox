@@ -2,7 +2,7 @@ path,kind,layer,lines,module,chunk,status,notes
 src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,done,services/api/src/api/README.md (rewritten for the Python package layout)
 src/__tests__/instrumentation.test.ts,test,api,47,platform,platform.delta.01,todo,
 src/__tests__/proxy.test.ts,test,api,249,platform,auth.api.03,delta,"delta b0b481b9d..f55bc8614: +44/-6; services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases run over api.auth.service.proxy_csp_headers, which auth.api.03 implemented and wires on every API response through api.auth.proxy_csp.ProxyCspMiddleware)"
-src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +82/-82; apps/web/src/routes/account/set-password.tsx (app_metadata from the access-token claims, lib/auth/session-claims.ts; POST /account/password; failures in the form, the saved-but-unconfirmed state with 'Logga ut från alla enheter' through lib/auth/session-client.ts signOutEverywhereAndLeave, a stub until auth.api.04's logout; the StandalonePage restyle waits on web_shell.web.06)"
+src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +82/-82; apps/web/src/routes/account/set-password.tsx (app_metadata from the access-token claims, lib/auth/session-claims.ts; POST /account/password; failures in the form, the saved-but-unconfirmed state with 'Logga ut från alla enheter' through lib/auth/session-client.ts signOutEverywhereAndLeave (POST /auth/logout scope global, ported early by auth.delta.01); the StandalonePage restyle waits on web_shell.web.06)"
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +15/-15; services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, so the 303 of the click is the web page's navigation)"
 src/app/(auth)/auth/callback/__tests__/click-email-link.ts,test,api,30,auth,auth.delta.01,done,"test helper (no cases): services/api/src/api/tests/auth/test_auth_callback.py click() (the confirm click's request) and apps/web/src/lib/auth/auth-callback.test.ts click() (the hold, then the click with the held token)"
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,107,auth,auth.api.01,done,delta b0b481b9d..f55bc8614: +17/-9; services/api/src/api/tests/auth/test_auth_callback.py TestEmailChangeStatus; cases 4/4 (the confirm click as confirm_click with the held token; the forwarded-host origin is the web page's same-origin navigation)
@@ -392,8 +392,8 @@ src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01
 src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
 src/app/api/auth/login/__tests__/route.test.ts,test,api,132,auth,auth.api.04,todo,
 src/app/api/auth/login/route.ts,route,api,68,auth,auth.api.04,todo,
-src/app/api/auth/logout/__tests__/route.test.ts,test,api,111,auth,auth.api.04,todo,
-src/app/api/auth/logout/route.ts,route,api,119,auth,auth.api.04,todo,
+src/app/api/auth/logout/__tests__/route.test.ts,test,api,111,auth,auth.api.04,done,"ported early by auth.delta.01: services/api/src/api/tests/auth/test_logout_route.py and apps/web/src/lib/auth/session-client.test.ts (the session-bound cookies case); cases 7/9 (the sb-token deletion and the cross-site refusal dropped, DECISIONS 2026-12-02)"
+src/app/api/auth/logout/route.ts,route,api,119,auth,auth.api.04,done,"services/api/src/api/auth/logout.py POST /auth/logout (ported early by auth.delta.01: scope local revokes the request's Auth0 session, global every session of the user through IdentityProvider.list_sessions/revoke_session, refresh tokens with them; the session-cookie deletion and the cross-site guard have no counterpart, DECISIONS 2026-12-02)"
 src/app/api/auth/me/__tests__/route.test.ts,test,api,66,auth,auth.api.04,todo,
 src/app/api/auth/me/route.ts,route,api,50,auth,auth.api.04,todo,
 src/app/api/auth/mfa/__tests__/route.test.ts,test,api,172,auth,auth.api.04,todo,
@@ -5516,7 +5516,7 @@ src/lib/auth/__tests__/resource-psu.test.ts,test,api,158,auth,auth.api.05,todo,
 src/lib/auth/__tests__/role-may-write.test.ts,test,api,16,auth,auth.api.05,todo,
 src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.02,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.02,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (the 2 catalogue cases run against apps/web/src/messages)
-src/lib/auth/__tests__/session-client.test.ts,test,api,243,auth,auth.api.05,todo,
+src/lib/auth/__tests__/session-client.test.ts,test,api,243,auth,auth.api.05,todo,the signOut/signOutEverywhereAndLeave cases ported early by auth.delta.01 to apps/web/src/lib/auth/session-client.test.ts (6 of 17); the rest is auth.api.05's
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.03,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.03,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,api,156,auth,auth.api.03,delta,"delta b0b481b9d..f55bc8614: +14/-1; apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (contract cases run against the ported login and register routes; the login password-form markers are dropped, Universal Login takes the password (DECISIONS 2026-11-16 auth.web.01); the sandbox half of the first case is its own skipped case until the sandbox page is ported (FOLLOWUPS))"
@@ -5576,7 +5576,7 @@ src/lib/auth/role-may-write.ts,lib,api,9,auth,auth.api.05,todo,
 src/lib/auth/safe-return-to.ts,lib,api,46,auth,auth.api.02,done,services/api/src/api/auth/safe_return_to.py (ported early by auth.api.01); also web: apps/web/src/lib/auth/safe-return-to.ts (auth.web.01)
 src/lib/auth/scope-catalog.ts,lib,api,946,auth,auth.api.02,delta,delta b0b481b9d..f55bc8614: +378/-16; services/api/src/api/api_keys/scope_catalog.py (values generated from the TS module; ported early by auth.api.01)
 src/lib/auth/scopes.ts,lib,api,20,auth,auth.api.03,delta,delta b0b481b9d..f55bc8614: +12/-506; services/api/src/api/api_keys/scopes.py (values generated from the TS module; ported early by auth.api.01)
-src/lib/auth/session-client.ts,lib,api,390,auth,auth.api.05,todo,
+src/lib/auth/session-client.ts,lib,api,390,auth,auth.api.05,todo,"signOut and signOutEverywhereAndLeave ported early by auth.delta.01 to apps/web/src/lib/auth/session-client.ts (POST /auth/logout with the bearer token, then the Auth0 logout); the rest is auth.api.05's"
 src/lib/auth/session-timeout-shared.ts,lib,api,66,auth,auth.api.03,delta,delta b0b481b9d..f55bc8614: +15/-7; apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
 src/lib/auth/session-timeout.ts,lib,api,410,auth,auth.api.03,delta,delta b0b481b9d..f55bc8614: +9/-3; services/api/src/api/auth/session_timeout.py (signed state in Redis per user+session; ported early by auth.api.01)
 src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,done,apps/web/src/lib/auth/turnstile.ts (FORTKNOX_TURNSTILE_SITE_KEY; ported early by auth.api.01; the server-side siteverify is services/api/src/api/auth/turnstile.py)
@@ -10474,7 +10474,7 @@ src/lib/supabase/__tests__/auth-forwarding.test.ts,test,api,139,auth,auth.api.05
 src/lib/supabase/__tests__/auth-service-loop.test.ts,test,api,308,auth,auth.delta.03,todo,
 src/lib/supabase/__tests__/browser-session-token.test.ts,test,api,153,auth,auth.api.05,todo,
 src/lib/supabase/__tests__/client.test.ts,test,api,101,auth,auth.delta.03,todo,
-src/lib/supabase/__tests__/cookie-options.test.ts,test,api,115,auth,auth.api.05,todo,
+src/lib/supabase/__tests__/cookie-options.test.ts,test,api,115,auth,auth.api.05,done,ported early by auth.delta.01: services/api/src/api/tests/auth/test_cookie_options.py cases 9/11 (the two supabaseAuthCookieOptions cases dropped with the function)
 src/lib/supabase/__tests__/fetch-all.test.ts,test,api,259,auth,auth.api.03,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 9/9
 src/lib/supabase/__tests__/gateway-error-page.test.ts,test,api,178,auth,auth.api.05,todo,
 src/lib/supabase/__tests__/like-pattern.test.ts,test,api,40,auth,auth.api.05,todo,
@@ -10497,7 +10497,7 @@ src/lib/supabase/auth-forwarding.ts,lib,api,132,auth,auth.api.05,todo,
 src/lib/supabase/browser-session-token.ts,lib,api,183,auth,auth.api.05,todo,
 src/lib/supabase/bulk-delete-client.ts,lib,api,25,auth,auth.api.05,todo,
 src/lib/supabase/client.ts,lib,api,70,auth,auth.api.03,delta,delta b0b481b9d..f55bc8614: +57/-5; the Supabase browser client: the web app reaches the API through @fortknox/client (apps/web/src/lib/client.ts) with the Auth0 bearer token
-src/lib/supabase/cookie-options.ts,lib,api,120,auth,auth.api.05,todo,
+src/lib/supabase/cookie-options.ts,lib,api,120,auth,auth.api.05,done,"ported early by auth.delta.01: services/api/src/api/auth/cookie_options.py (should_use_secure_cookies, request_protocol_from_headers, http_only_cookie_options, expired_cookie_options; used by api.auth.callback; supabaseAuthCookieOptions has no counterpart, the Auth0 session is no cookie the API writes)"
 src/lib/supabase/data-client.ts,lib,api,13,auth,auth.api.05,todo,
 src/lib/supabase/fetch-all.ts,lib,api,177,auth,auth.api.03,delta,"delta b0b481b9d..f55bc8614: +70/-10; services/api/src/api/auth/fetch_all.py fetch_all_rows (query_fn(from_, to) answers the PostgREST {data, error} shape; errors through db_error(error, None))"
 src/lib/supabase/gateway-error-page.ts,lib,api,76,auth,auth.api.05,todo,

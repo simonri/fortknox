@@ -145,7 +145,7 @@ function SetPasswordContent() {
 
   const handleSignOutEverywhere = async () => {
     setIsLoading(true);
-    await signOutEverywhereAndLeave(auth.logout);
+    await signOutEverywhereAndLeave(auth.getAccessToken, auth.logout);
   };
 
   return (

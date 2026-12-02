@@ -23,7 +23,7 @@ import {
 } from "@/components/auth/TurnstileChallenge";
 import { BrandWordmark } from "@/components/branding/BrandWordmark";
 import { apiUrl } from "@/lib/api-base-url";
-import { AUTH_SETTINGS, TERMS_URL } from "@/lib/auth/auth-settings";
+import { AUTH_SETTINGS } from "@/lib/auth/auth-settings";
 import { isBankIdEnabled } from "@/lib/auth/bankid-flags";
 import {
   type AuthErrorKind,
@@ -1038,7 +1038,9 @@ function RegisterClient() {
                       height={18}
                       className="dark:invert"
                     />
-                    BankID
+                    {chipCount === 2
+                      ? "BankID"
+                      : tAuth("continue_with_provider", { provider: "BankID" })}
                   </Button>
                 )}
                 {showEmailChip && (
@@ -1072,10 +1074,11 @@ function RegisterClient() {
 
         <p className="mt-3 text-center text-xs text-muted-foreground/80 leading-relaxed">
           {t("terms_prefix")}{" "}
-          {/* Same targets as the login page: platform terms on the marketing
-              site, in-app /privacy (host-relative for branded domains). */}
+          {/* The in-app legal pages (host-relative for branded domains).
+              Creating the account accepts the terms and the DPA: both signup
+              routes record it in legal_acceptances (method 'signup'). */}
           <a
-            href={TERMS_URL}
+            href="/terms"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-foreground transition-colors"
@@ -1083,6 +1086,15 @@ function RegisterClient() {
             {t("terms_link")}
           </a>{" "}
           {t("terms_and")}{" "}
+          <a
+            href="/dpa"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-foreground transition-colors"
+          >
+            {t("dpa_link")}
+          </a>
+          . {t("privacy_prefix")}{" "}
           <a
             href="/privacy"
             target="_blank"

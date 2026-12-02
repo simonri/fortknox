@@ -312,7 +312,7 @@ async def end_other_sessions(provider: IdentityProvider, sub: str, keep_session_
   for attempt in range(1, REVOCATION_ATTEMPTS + 1):
     if attempt > 1:
       await sleep(REVOCATION_RETRY_DELAYS_MS[attempt - 2])
-    failure = await _revoke_other_sessions(provider, sub, keep_session_id)
+    failure = await revoke_other_sessions(provider, sub, keep_session_id)
     if failure is None:
       return True
     password_log.warning(
@@ -325,7 +325,7 @@ async def end_other_sessions(provider: IdentityProvider, sub: str, keep_session_
   return False
 
 
-async def _revoke_other_sessions(provider: IdentityProvider, sub: str, keep_session_id: str | None) -> dict[str, Any] | None:
+async def revoke_other_sessions(provider: IdentityProvider, sub: str, keep_session_id: str | None) -> dict[str, Any] | None:
   """One round of revocation: None when the provider accepted every revocation, else why not."""
   try:
     for session_id in await provider.list_sessions(sub):

@@ -3270,6 +3270,31 @@
         ]
       }
     },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Revoke this session, or every session of the user",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/account/email": {
       "post": {
         "tags": [

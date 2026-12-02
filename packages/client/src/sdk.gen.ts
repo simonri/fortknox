@@ -834,6 +834,8 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
+  LogoutData,
+  LogoutResponses,
   LookupData,
   LookupResponses,
   MakePrimaryData,
@@ -3056,6 +3058,18 @@ export const authCallback = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/auth/callback",
+    ...options,
+  });
+
+/**
+ * Revoke this session, or every session of the user
+ */
+export const logout = <ThrowOnError extends boolean = false>(
+  options?: Options<LogoutData, ThrowOnError>,
+): RequestResult<LogoutResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<LogoutResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/logout",
     ...options,
   });
 

@@ -63,7 +63,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,done,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
 /api/auth/login,POST,src/app/api/auth/login/route.ts,auth,,custom,,68,todo,
-/api/auth/logout,POST,src/app/api/auth/logout/route.ts,auth,,custom,,119,todo,
+/api/auth/logout,POST,src/app/api/auth/logout/route.ts,auth,,custom,,119,done,"services/api/src/api/auth/logout.py POST /auth/logout (ported early by auth.delta.01: scope local revokes the request's Auth0 session, global every session of the user through IdentityProvider.list_sessions/revoke_session, refresh tokens with them; the session-cookie deletion and the cross-site guard have no counterpart, DECISIONS 2026-12-02)"
 /api/auth/me,GET,src/app/api/auth/me/route.ts,auth,,custom,,50,todo,
 /api/auth/mfa/enroll,POST,src/app/api/auth/mfa/enroll/route.ts,auth,,custom,,61,todo,
 /api/auth/mfa,GET,src/app/api/auth/mfa/route.ts,auth,,custom,,32,todo,

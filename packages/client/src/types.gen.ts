@@ -2237,6 +2237,20 @@ export type AuthCallbackResponses = {
   200: unknown;
 };
 
+export type LogoutData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/logout";
+};
+
+export type LogoutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ChangeEmailData = {
   body?: never;
   path?: never;

@@ -37,6 +37,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.cookie_options import http_only_cookie_options, request_protocol_from_headers, should_use_secure_cookies
 from api.auth.email_change_request import EmailChangeStatus, confirm_email_change, pending_email_change
 from api.auth.identity import IdentityUser, identity_provider
 from api.auth.invite_tokens import hash_invite_token
@@ -93,12 +94,6 @@ class CallbackResult:
     return JSONResponse(
       {"redirect": self.redirect, "set_cookies": self.set_cookies, "delete_cookies": self.delete_cookies, "refresh_session": self.refresh_session}
     )
-
-
-def _secure() -> bool:
-  from api.settings import Environment, settings
-
-  return settings.ENV == Environment.production
 
 
 def oauth_resume_path(next_value: str) -> str | None:
@@ -280,14 +275,21 @@ async def _ensure_silent_team(session: AsyncSession, user: User) -> None:
     log.error("[auth/callback] silent team creation failed", error=repr(e))  # noqa: TRY400 - the TS console.error
 
 
-def _invite_cookie(value: str) -> dict[str, Any]:
+def _invite_cookie(value: str, request_protocol: str | None) -> dict[str, Any]:
   """Readable by the web auth surfaces (consumeInviteCookie posts it to /team/accept), living exactly as long as the
   invitation it carries (INVITE_TTL_SECONDS): an invitation token bound to the invitee's address, not a session."""
-  return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": _secure(), "same_site": "lax", "max_age": INVITE_TTL_SECONDS}
+  return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": should_use_secure_cookies(request_protocol), "same_site": "lax", "max_age": INVITE_TTL_SECONDS}
 
 
 async def _signed_in_result(
-  session: AsyncSession, body: CallbackBody, info: UserInfo, user: User, next_value: str, resume_oauth: str | None, request_host: str
+  session: AsyncSession,
+  body: CallbackBody,
+  info: UserInfo,
+  user: User,
+  next_value: str,
+  resume_oauth: str | None,
+  request_host: str,
+  request_protocol: str | None,
 ) -> CallbackResult:
   """Where a completed sign-in goes: recovery and invite exits, the MFA step-up, invite acceptance, the landing."""
   redirect_path = safe_return_to(next_value, "/")
@@ -300,7 +302,7 @@ async def _signed_in_result(
     result = CallbackResult(redirect="/reset-password")
     match = _INVITE_IN_NEXT.match(next_value)
     if match:
-      result.set_cookies.append(_invite_cookie(match.group(1)))
+      result.set_cookies.append(_invite_cookie(match.group(1), request_protocol))
     return result
 
   # An MFA step-up owed: AAL1 while a verified factor exists.
@@ -323,15 +325,7 @@ async def _signed_in_result(
       return CallbackResult(
         redirect="/",
         set_cookies=[
-          {
-            "name": COMPANY_COOKIE_NAME,
-            "value": company_id,
-            "path": "/",
-            "http_only": True,
-            "secure": _secure(),
-            "same_site": "lax",
-            "max_age": 60 * 60 * 24 * 365,
-          }
+{"name": COMPANY_COOKIE_NAME, "value": company_id, **http_only_cookie_options(60 * 60 * 24 * 365, request_protocol)}
         ],
         delete_cookies=[INVITE_COOKIE_NAME],
       )
@@ -361,7 +355,9 @@ async def _signed_in_result(
   return result
 
 
-async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserInfo | None, request_host: str) -> CallbackResult:
+async def handle_callback(
+  session: AsyncSession, body: CallbackBody, info: UserInfo | None, request_host: str, request_protocol: str | None = None
+) -> CallbackResult:
   next_value = body.next if body.next is not None else "/"
   resume_oauth = oauth_resume_path(next_value)
   user = await _signed_in_user(session, info)
@@ -394,7 +390,7 @@ async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserI
     refresh_session = False
     if info.app_metadata.get("has_password") is False:
       refresh_session = await adopt_provider_password(session, user.id, info.sub)
-    result = await _signed_in_result(session, body, info, user, next_value, resume_oauth, request_host)
+    result = await _signed_in_result(session, body, info, user, next_value, resume_oauth, request_host, request_protocol)
     result.refresh_session = refresh_session
     return result
 
@@ -417,4 +413,6 @@ async def auth_callback(request: Request, session: DBSession, info: OptionalUser
   except ValidationFailed as failed:
     return failed.response
   host = body.host or request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
-  return (await handle_callback(session, body, info, host)).response()
+  # The protocol the browser used, as the head's callback reads it: the proxy's x-forwarded-proto, else the URL's.
+  protocol = request_protocol_from_headers(request.headers) or request.url.scheme
+  return (await handle_callback(session, body, info, host, protocol)).response()

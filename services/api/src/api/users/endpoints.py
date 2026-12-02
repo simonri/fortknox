@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.callback import router as auth_callback_router
+from api.auth.logout import router as auth_logout_router
 from api.auth.email_hook import router as auth_email_hook_router
 from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.auth.session_endpoints import get_heartbeat, post_heartbeat
@@ -230,7 +231,7 @@ router.add_api_route("/account/password", set_password, methods=["POST"], summar
 
 # The anonymous auth routes (signup, password reset) and the post-login/auth-mail routes (api.auth).
 # Registered route by route (not include_router) so they are this module's own routes, like the heartbeat above.
-for _auth_router in (auth_flow_router, auth_email_hook_router, auth_callback_router):
+for _auth_router in (auth_flow_router, auth_email_hook_router, auth_callback_router, auth_logout_router):
   for _route in _auth_router.routes:
     if isinstance(_route, APIRoute):
       router.add_api_route(_route.path, _route.endpoint, methods=sorted(_route.methods or ()), summary=_route.summary, tags=list(_route.tags))

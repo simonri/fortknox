@@ -25,7 +25,7 @@ import { SourceCodeFooter } from "@/components/branding/SourceCodeFooter";
 import { AttnLine } from "@/components/ui/attn-line";
 import { resetAnalyticsIdentity } from "@/lib/analytics/reset";
 import { apiUrl } from "@/lib/api-base-url";
-import { AUTH_SETTINGS, TERMS_URL } from "@/lib/auth/auth-settings";
+import { AUTH_SETTINGS } from "@/lib/auth/auth-settings";
 import { isBankIdEnabled } from "@/lib/auth/bankid-flags";
 import {
   type AuthErrorKind,
@@ -169,7 +169,6 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
   // values on default hosts, brand values on branded hosts.
   const branding = useBranding();
   const tAuth = useTranslations("auth");
-  const tCommon = useTranslations("common");
   const tReset = useTranslations("reset_password");
   const errorLocale = useLocale() as ErrorLocale;
 
@@ -481,8 +480,7 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
                 setShowResetPassword(false);
               }}
             >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {tCommon("back")}
+              {tAuth("back_to_login")}
             </Button>
           </div>
         </div>
@@ -767,7 +765,9 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
                       height={18}
                       className="dark:invert"
                     />
-                    BankID
+                    {chipCount === 2
+                      ? "BankID"
+                      : tAuth("continue_with_provider", { provider: "BankID" })}
                   </Button>
                 )}
                 {showEmailChip && (
@@ -803,11 +803,10 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
 
         <p className="mt-3 text-center text-xs text-muted-foreground/80 leading-relaxed">
           {tAuth("terms_prefix")}{" "}
-          {/* The platform's terms live on the marketing site; the privacy
-              policy is the in-app /privacy page (host-relative, so it works
-              on branded byrå domains too). New tab: don't lose login state. */}
+          {/* The in-app legal pages (host-relative, so they work on branded
+              byrå domains too). New tab: don't lose login state. */}
           <a
-            href={TERMS_URL}
+            href="/terms"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-foreground transition-colors"

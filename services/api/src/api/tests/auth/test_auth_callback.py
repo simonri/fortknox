@@ -33,6 +33,7 @@ from api.auth.schemas import UserInfo
 from api.common.route_context import request_user
 from api.companies.service import TeamInviteAcceptOutcome
 from api.models.user import User
+from api.settings import Environment, settings
 from api.tests.auth.mail_doubles import Claims
 from api.tests.auth.tenancy_doubles import Tenancy
 from fastapi import FastAPI
@@ -159,6 +160,23 @@ class TestAdminInvite:
       "lax",
       INVITE_TTL_SECONDS,
     )
+
+  async def test_marks_the_invite_cookie_secure_by_the_request_protocol(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # shouldUseSecureCookies(requestProtocol): https at the edge is Secure even outside production; a plain-http
+    # self-hosted install is not, or document.cookie would refuse the cookie.
+    signed_in(as_user)
+    monkeypatch.setattr(settings, "ENV", Environment.development)
+    res = await client.post(
+      "/auth/callback", json={"token_hash": "abc", "type": "invite", "next": "/invite/gnubok_inv_tok123"}, headers={"x-forwarded-proto": "https"}
+    )
+    assert [c["secure"] for c in res.json()["set_cookies"]] == [True]
+    monkeypatch.setattr(settings, "ENV", Environment.production)
+    monkeypatch.setattr(settings, "SELF_HOSTED", "true")
+    monkeypatch.setattr(settings, "FRONTEND_BASE_URL", "http://192.168.1.20:3000")
+    answer = await callback(client, token_hash="abc", type="invite", next="/invite/gnubok_inv_tok123")
+    assert [c["secure"] for c in answer["set_cookies"]] == [False]
 
   async def test_routes_a_verified_invite_without_an_invite_path_in_next_without_the_cookie(self, client: httpx.AsyncClient, as_user: Any, user: User) -> None:
     signed_in(as_user)

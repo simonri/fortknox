@@ -333,6 +333,7 @@ import {
   listVoucherSequences,
   listWorkedHours,
   lockFiscalPeriod,
+  logout,
   lookup,
   makePrimary,
   manifest,
@@ -1031,6 +1032,7 @@ import type {
   ListWorkedHoursError,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
+  LogoutData,
   LookupData,
   MakePrimaryData,
   MakePrimaryError,
@@ -4264,6 +4266,29 @@ export const authCallbackMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await authCallback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revoke this session, or every session of the user
+ */
+export const logoutMutation = (
+  options?: Partial<Options<LogoutData>>,
+): UseMutationOptions<unknown, DefaultError, Options<LogoutData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<LogoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await logout({
         ...options,
         ...fnOptions,
         throwOnError: true,

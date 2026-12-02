@@ -27,5 +27,3 @@ export function callbackReturnPath(
 /** The callback key /mfa/verify adds: its return settles a pending invite, as Accounted's handleVerify did. */
 export const MFA_VERIFY_RETURN = { step: "mfa_verify" } as const;
 
-/** The platform's terms on the marketing site (Accounted's https://accounted.se/terms, on Fortknox's placeholder domain). */
-export const TERMS_URL = "https://fortknox.example/terms";

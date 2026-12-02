@@ -1480,6 +1480,8 @@
     "terms_prefix": "By creating an account you agree to our",
     "terms_link": "terms",
     "terms_and": "and",
+    "dpa_link": "data processing agreement",
+    "privacy_prefix": "Also read our",
     "privacy_link": "privacy policy",
     "bankid_failed_title": "BankID failed",
     "bankid_cancel_failed": "Could not cancel the BankID identification. Please try again.",
