@@ -1,13 +1,16 @@
-import { PortStub } from "@/lib/port-stub";
+import { markPortStub } from "@/lib/port-stub";
+import { swedishVatNumberAbroad } from "@/lib/vat/seller-country";
+import { normalizeVatNumber } from "@/lib/vat/vat-number";
 import type { CreateJournalEntryLineInput } from "@/types";
 
 /**
  * Stub of Accounted's src/lib/expenses/expense-claim-vat.ts (purchasing.api.07), for RegisterExpenseDialog. The
- * answers and their routing (EXPENSE_VAT_CASES, reverseChargeForVatCase, expenseVatCasesForReceipt) are copied with
- * their TS bodies; vatCaseFromReceipt and expenseClaimReverseChargeLines read the seller's VAT number and the
- * account's momskod rule (lib/vat/vat-number, lib/vat/seller-country, lib/bookkeeping/voucher-line-vat-code and
- * vat-entries' reverse-charge producer), which purchasing and vat have not ported, so they throw PortStub.
- * purchasing replaces this file with the port.
+ * answers, their routing and the receipt's own answer (EXPENSE_VAT_CASES, reverseChargeForVatCase,
+ * expenseVatCasesForReceipt, vatCaseFromReceipt and its vatNumberCountry) are copied with their TS bodies, over the
+ * web copies of lib/vat/vat-number and lib/vat/seller-country. expenseClaimReverseChargeLines reads the account's
+ * momskod rule and vat-entries' reverse-charge producer (lib/bookkeeping/voucher-line-vat-code, vat-entries), which
+ * are not ported, so it answers null (markPortStub): the dialog then shows its account refusal and keeps Bokför
+ * blocked for a reverse-charge answer. purchasing replaces this file with the port.
  */
 const SOURCE = "src/lib/expenses/expense-claim-vat.ts";
 
@@ -33,7 +36,8 @@ export function expenseClaimReverseChargeLines(
   _expenseAccount: string,
   _row: VoucherVatCodeAccountRow | null | undefined,
 ): CreateJournalEntryLineInput[] | null {
-  throw new PortStub(`${SOURCE}:expenseClaimReverseChargeLines`);
+  markPortStub(`${SOURCE}:expenseClaimReverseChargeLines`);
+  return null;
 }
 
 export type ExpenseVatCase =
@@ -86,11 +90,42 @@ export function expenseVatCasesForReceipt(receipt: {
     : EXPENSE_VAT_CASES;
 }
 
-export function vatCaseFromReceipt(_receipt: {
+/**
+ * The answer a receipt gives by itself, or null when it gives none. Only VAT
+ * the receipt shows decides, and only when the seller's VAT number agrees
+ * with the currency: SEK moms is Swedish, VAT in another currency is foreign
+ * and booked as cost. SEK moms beside a foreign VAT number, or foreign-currency
+ * VAT beside a Swedish one (a Swedish seller billing in euro, or the buyer's
+ * own number read as the seller's), is asked. So is SEK moms beside a Swedish
+ * VAT number and an address abroad (lib/vat/seller-country.ts
+ * swedishVatNumberAbroad): whether that seller is established in Sweden for
+ * the sale decides whose VAT it is. So is a receipt without VAT, or
+ * whose VAT was not read: it may be a Swedish purchase without moms, a meal
+ * abroad or a service under omvänd skattskyldighet, and neither the currency
+ * nor the amount tells them apart.
+ */
+export function vatCaseFromReceipt(receipt: {
   currency: string;
   vatAmount: number | null | undefined;
   sellerVatNumber?: string | null;
   sellerAddress?: string | null;
 }): ExpenseVatCase | null {
-  throw new PortStub(`${SOURCE}:vatCaseFromReceipt`);
+  if (receipt.vatAmount == null || !(receipt.vatAmount > 0)) return null;
+  const country = vatNumberCountry(receipt.sellerVatNumber);
+  if (receipt.currency.toUpperCase() === "SEK") {
+    if (country !== null && country !== "SE") return null;
+    return swedishVatNumberAbroad({
+      vatNumber: receipt.sellerVatNumber,
+      address: receipt.sellerAddress,
+    })
+      ? null
+      : "domestic";
+  }
+  return country === "SE" ? null : "abroad";
+}
+
+/** The country prefix of a VAT number, or null when it has none. */
+function vatNumberCountry(vatNumber: string | null | undefined): string | null {
+  const prefix = normalizeVatNumber(vatNumber ?? "").slice(0, 2);
+  return /^[A-Z]{2}$/.test(prefix) ? prefix : null;
 }
