@@ -25,14 +25,17 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent import service as agent_service
+from api.agent import rollouts as agent_rollouts
 from api.ai.config import get_ai_status
-from api.arkiv import service as arkiv_service
 from api.auth.brand_signup_gate import resolve_brand_domain_bounce
+from api.auth.invoicer_role import is_invoicer_role
+from api.common import env_switches
 from api.common.analytics.identity_hash import compute_identity_hash
+from api.common.dates import today_iso_stockholm
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
-from api.companies import settings_service
+from api.common.public_flags import is_self_hosted
+from api.companies import module_capabilities, settings_service
 from api.companies.active_company import get_active_company_id, resolve_dormant_company_ids
 from api.companies.branding import resolve_brand_by_host, resolve_brands_for_teams
 from api.companies.branding_config import get_branding
@@ -41,16 +44,40 @@ from api.companies.entity_type import parse_entity_type
 from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
 from api.companies.permissions import user_company_ids
 from api.integrations import service as integrations_service
+from api.invoices import rollouts as invoice_rollouts
 from api.models.banking import BankConnection, CashAccount
 from api.models.bookkeeping import FiscalPeriod
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.reports import service as reports_service
+from api.web_shell.nav_rollouts import nav_rollouts
+from api.workspace import acceptance
 
 log = create_logger("dashboard-context")
 
-# The companies columns the layout's company_members embed selected.
-COMPANY_COLUMNS = ("id", "name", "org_number", "entity_type", "accounting_framework", "created_by", "team_id", "archived_at", "created_at", "updated_at")
+# The companies columns the layout's company_members embed selected (getDashboardCompanyMemberships).
+COMPANY_COLUMNS = (
+  "id",
+  "name",
+  "org_number",
+  "entity_type",
+  "accounting_framework",
+  "jurisdiction",
+  "ledger_currency",
+  "created_by",
+  "team_id",
+  "archived_at",
+  "created_at",
+  "updated_at",
+  "bolaget_registers_enabled",
+)
+
+# "Lägg till företag" (components/settings/company-deletion.ts ADD_COMPANY_HREF): the BankID picker door.
+ADD_COMPANY_HREF = "/select-company?choose=1"
+
+# capabilitySurface of no resolved capabilities: nothing hidden. What the menu's gates read until tenancy ports the
+# capability resolution (api.companies.module_capabilities).
+EMPTY_SURFACE: dict[str, list[str]] = {"hidden": [], "notForLegalForm": []}
 
 
 def _value(value: Any) -> Any:
@@ -209,7 +236,9 @@ def _company_entries(memberships: list[dict[str, Any]], name_by_company: dict[st
   ]
 
 
-def _empty_context(*, is_team_member: bool, team: Any, byra_team: Any, assistant_available: bool, companies: list[dict[str, Any]]) -> dict[str, Any]:
+def _empty_context(
+  *, is_team_member: bool, team: Any, byra_team: Any, assistant_available: bool, assistant_chat_on: bool, companies: list[dict[str, Any]]
+) -> dict[str, Any]:
   """The CompanyProvider value of the two shells without an active company."""
   return {
     "company": None,
@@ -222,10 +251,51 @@ def _empty_context(*, is_team_member: bool, team: Any, byra_team: Any, assistant
     "isSandbox": False,
     "capabilities": [],
     "assistantAvailable": assistant_available,
+    "assistantChatEnabled": assistant_chat_on,
     "trialEndsAt": None,
     "entitlementState": "none",
     "trialExpiredAt": None,
+    "addCompanyHref": ADD_COMPANY_HREF,
   }
+
+
+async def _without_company_nav_gate() -> dict[str, Any]:
+  """The navGate of the shells without an active company: an enskild firma's surface, nothing else on."""
+  surface = await _until_ported(
+    EMPTY_SURFACE, lambda: module_capabilities.capability_surface_without_company("enskild_firma"), "capabilitySurfaceWithoutCompany"
+  )
+  return {"entityType": "enskild_firma", "surface": surface}
+
+
+async def _company_surface(
+  session: AsyncSession, company_id: UUID, company_row: dict[str, Any], entity_type: str, pays_salaries: bool, entitlements: dict[str, Any]
+) -> dict[str, list[str]]:
+  """The resolved capabilities the menu reads (lib/modules/capabilities.ts), from the company row and the
+  entitlements: a package switched off with obligations still open winds down and keeps its menu row. The probes run
+  only when a package is switched off, so a company with every package on reads nothing more."""
+
+  async def resolve() -> dict[str, list[str]]:
+    stored_profile = await module_capabilities.read_stored_profile(session, company_id)
+    nav_inputs = module_capabilities.capability_inputs_from_entitlements(
+      {
+        "jurisdiction": company_row.get("jurisdiction"),
+        "ledgerCurrency": company_row.get("ledger_currency"),
+        "entityType": entity_type,
+        "paysSalaries": pays_salaries,
+        "profileId": (stored_profile or {}).get("id"),
+        "profileVersion": (stored_profile or {}).get("version"),
+      },
+      entitlements,
+    )
+    capabilities = module_capabilities.resolve_capabilities(nav_inputs)
+    switched_off = module_capabilities.switched_off_package_ids(capabilities)
+    if switched_off:
+      capabilities = module_capabilities.resolve_capabilities(
+        {**nav_inputs, "openObligations": await module_capabilities.load_open_obligations(session, company_id, switched_off)}
+      )
+    return module_capabilities.capability_surface(capabilities)
+
+  return await _until_ported(EMPTY_SURFACE, resolve, "resolveCapabilities")
 
 
 async def build_dashboard_context(session: AsyncSession, user: User, request: DashboardRequest) -> dict[str, Any]:
@@ -240,8 +310,20 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   team_memberships = await _team_memberships(session, user.id)
   user_profile = await _optional_one(session, "SELECT full_name FROM profiles WHERE id = :u", {"u": user.id})
   user_prefs = await _optional_one(
-    session, "SELECT ui_state, hide_assistant_fab FROM user_preferences WHERE user_id = :u", {"u": user.id}, columns={"ui_state": JSONB}
+    session,
+    "SELECT ui_state, hide_assistant_fab, analytics_consent FROM user_preferences WHERE user_id = :u",
+    {"u": user.id},
+    columns={"ui_state": JSONB},
   )
+  # Which legal documents the person still has to accept, and their analytics choice: the acceptance prompt and
+  # whether PostHog may start. Until workspace ports the read, nothing is pending and the choice is the stored column.
+  acceptance_state = await _until_ported(
+    {"pending": [], "analyticsConsent": (user_prefs or {}).get("analytics_consent")},
+    lambda: acceptance.read_acceptance_state(session, user.id),
+    "readAcceptanceState",
+  )
+  # Installation-level too: is the built-in chat switched on (ASSISTANT_CHAT_ENABLED, on unless switched off)?
+  assistant_chat_on = await _until_ported(True, env_switches.assistant_chat_enabled, "assistantChatEnabled")
   # The companies RLS let the layout's reads see (user_company_ids()): an archived company drops out.
   visible_company_ids = await user_company_ids(session, user.id)
   all_memberships = await _company_memberships(session, user.id, visible_company_ids)
@@ -270,6 +352,9 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
     "appName": branding.app_name,
     "hideAssistantFab": (user_prefs or {}).get("hide_assistant_fab") is True,
     "uiState": _value((user_prefs or {}).get("ui_state") or {}),
+    "acceptance": acceptance_state,
+    # The brand's hidden pages (getBranding().hiddenNavHrefs): the command palette gates its pages as the sidebar does.
+    "hiddenNavHrefs": list(branding.hidden_nav_hrefs),
     # Static, needs no company: the layout passed getExtensionNavItems() to DashboardNav in all three shells.
     "extensionNavItems": await _until_ported([], integrations_service.get_extension_nav_items, "getExtensionNavItems"),
   }
@@ -279,7 +364,15 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       **base,
       "shell": "no_company",
       "companyId": None,
-      "companyContext": _empty_context(is_team_member=is_team_member, team=team, byra_team=byra_team, assistant_available=assistant_available, companies=[]),
+      "navGate": await _without_company_nav_gate(),
+      "companyContext": _empty_context(
+        is_team_member=is_team_member,
+        team=team,
+        byra_team=byra_team,
+        assistant_available=assistant_available,
+        assistant_chat_on=assistant_chat_on,
+        companies=[],
+      ),
     }
 
   cid = str(company_id)
@@ -331,11 +424,13 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       **base,
       "shell": "stale_company",
       "companyId": cid,
+      "navGate": await _without_company_nav_gate(),
       "companyContext": _empty_context(
         is_team_member=is_team_member,
         team=team,
         byra_team=byra_team_with_href,
         assistant_available=assistant_available,
+        assistant_chat_on=assistant_chat_on,
         companies=_company_entries(all_memberships, name_by_company),
       ),
     }
@@ -344,7 +439,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   agent_profile = await _agent_profile(session, company_id, is_sandbox=is_sandbox)
   entitlements = (await get_company_entitlements(session, company_id)).to_wire()
   nav_flags = await _until_ported(
-    {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False},
+    {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False, "hasPosSales": False},
     lambda: reports_service.get_dashboard_nav_flags(session, company_id),
     "getDashboardNavFlags",
   )
@@ -364,6 +459,20 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
 
   has_mileage = setting("mileage_enabled", False) or nav_flags["hasMileageTrips"]
   company_with_name = {**company_row, "name": display_name, "entity_type": entity_type, "pays_salaries": pays_salaries}
+  # The menu's gates, resolved once: the sidebar and the command palette are handed the same object, so the two list
+  # the same pages.
+  nav_gate = {
+    "entityType": entity_type,
+    "surface": await _company_surface(session, company_id, company_row, entity_type, pays_salaries, entitlements),
+    "dimensionsEnabled": setting("dimensions_enabled", False),
+    "salesOrdersEnabled": setting("sales_orders_enabled", False),
+    "quotesEnabled": setting("quotes_enabled", True),
+    "hasWebshop": nav_flags["hasWebshop"],
+    "hasMileage": has_mileage,
+    "hasExpenseClaims": nav_flags["hasExpenseClaims"],
+    "hasPosSales": nav_flags.get("hasPosSales", False),
+    **nav_rollouts(cid, bolaget_registers=company_row.get("bolaget_registers_enabled") is True),
+  }
 
   dormant = await resolve_dormant_company_ids(session, [{"company_id": m["company_id"], "role": m["role"]} for m in all_memberships if m["companies"]])
   partition = partition_companies_by_home_domain(
@@ -377,6 +486,30 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   foreign_companies = [{"id": f.item["company"]["id"], "name": f.item["company"]["name"], "domain": f.domain} for f in partition.foreign]
   ui_state = base["uiState"] if isinstance(base["uiState"], dict) else {}
   role = active["role"]
+  # The invoicing-only role (lib/auth/invoicer-role.ts): the assistant reads the whole company, so never offered to it.
+  is_invoicer = await _until_ported(False, lambda: is_invoicer_role(role), "isInvoicerRole")
+  # The built-in chat for this company: on unless switched off, and then only for the companies that keep it
+  # (ASSISTANT_CHAT_COMPANY_IDS).
+  company_chat_on = await _until_ported(True, lambda: env_switches.assistant_chat_enabled_for(cid, today_iso_stockholm()), "assistantChatEnabledFor")
+  # One-time Discord invite above the sidebar's user menu. Who sees it (hosted app only, once per user) is decided here
+  # so a dismissed card never mounts.
+  show_discord_invite = await _until_ported(
+    False,
+    lambda: agent_rollouts.should_offer_discord_invite(
+      dismissed_at=ui_state.get("discord_invite_dismissed_at"),
+      is_sandbox=is_sandbox,
+      is_anonymous=False,
+      on_brand_host=host_brand is not None,
+      self_hosted=is_self_hosted(),
+    ),
+    "shouldOfferDiscordInvite",
+  )
+  support_assistant = (
+    await _until_ported(False, lambda: agent_rollouts.is_support_assistant_enabled(cid), "isSupportAssistantEnabled")
+    and get_ai_status().configured
+    and not is_invoicer
+    and not is_sandbox
+  )
 
   return {
     **base,
@@ -392,27 +525,32 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       "foreignCompanies": foreign_companies,
       "isSandbox": is_sandbox,
       "capabilities": entitlements["capabilities"],
-      "assistantAvailable": assistant_available,
+      # The assistant reads the whole company: never offered to the invoicer.
+      "assistantAvailable": assistant_available and not is_invoicer,
+      "assistantChatEnabled": company_chat_on,
+      "assistantChatUntil": await _until_ported(None, env_switches.assistant_chat_until, "assistantChatUntil"),
       "trialEndsAt": entitlements["trialEndsAt"],
       "entitlementState": entitlements["entitlementState"],
       "trialExpiredAt": entitlements["trialExpiredAt"],
       "lockedCompanyIds": sorted(dormant),
+      "addCompanyHref": ADD_COMPANY_HREF,
+      # The AI assistant in the support dialog: for the companies it is switched on for, where an AI backend is
+      # configured. It reads the whole company, so never for the invoicing-only role, and never in the sandbox.
+      "supportAssistant": support_assistant,
+      # Manual booking on the booking screen (/bokfor) instead of the dialogs.
+      "bookingScreen": await _until_ported(False, lambda: env_switches.is_booking_screen_enabled(cid), "isBookingScreenEnabled"),
+      # The send order on Utskick, for the listed users (a saved order shows it to everyone).
+      "sendOrderSetup": await _until_ported(False, lambda: invoice_rollouts.is_send_order_setup_enabled(str(user.id)), "isSendOrderSetupEnabled"),
     },
+    "navGate": nav_gate,
+    "showDiscordInvite": show_discord_invite,
     "settings": settings,
     "settingsError": settings_error,
-    "seed": {"fiscalPeriods": seed_fiscal_periods or [], "cashAccounts": seed_cash_accounts or []},
+    # A read that failed is not seeded (None): an empty list would stand as the answer ("no fiscal years") for every
+    # consumer until a reload, where an unseeded key is read by the browser as before.
+    "seed": {"fiscalPeriods": seed_fiscal_periods, "cashAccounts": seed_cash_accounts},
+    # The sidebar's own props (DashboardNav); its gates are navGate.
     "nav": {
-      "companyName": (settings or {}).get("company_name") or "Min verksamhet",
-      "entityType": entity_type,
-      "paysSalaries": pays_salaries,
-      "dimensionsEnabled": setting("dimensions_enabled", False),
-      "salesOrdersEnabled": setting("sales_orders_enabled", False),
-      "quotesEnabled": setting("quotes_enabled", True),
-      "hasWebshop": nav_flags["hasWebshop"],
-      "hasMileage": has_mileage,
-      "hasExpenseClaims": nav_flags["hasExpenseClaims"],
-      "arkivEnabled": await _until_ported(False, lambda: arkiv_service.is_arkiv_section_enabled(cid), "isArkivSectionEnabled"),
-      "agentsEnabled": await _until_ported(False, lambda: agent_service.is_agents_page_enabled(cid), "isAgentsPageEnabled"),
       "isSandbox": is_sandbox,
       "userName": (user_profile or {}).get("full_name"),
       "userEmail": user.email,
