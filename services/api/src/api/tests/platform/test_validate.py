@@ -9,6 +9,7 @@ from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, TypeMessage, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_output
 from api.common.zod import email as email_format
+from api.tests.port_manifest import behind_pin
 from starlette.datastructures import QueryParams
 from starlette.requests import Request
 
@@ -55,6 +56,11 @@ def refused_query(params: dict[str, str], schema: Any) -> int:
   return failed.value.response.status_code
 
 
+# The pin's field labels and Swedish reasons (lib/api/validate.ts at f55bc8614) arrive with platform.delta.03, which
+# brings api.common.validate to the pin; until then these cases are behind_pin.
+VALIDATE_AT_PIN = behind_pin("files", "src/lib/api/validate.ts", "field labels and Swedish reasons in the Valideringsfel summary")
+
+
 class TestValidateBody:
   @pytest.mark.asyncio
   async def test_returns_success_with_parsed_data_on_valid_input(self) -> None:
@@ -66,6 +72,7 @@ class TestValidateBody:
     data = await validate_body(json_request({"name": "Bob", "age": 25, "email": "bob@test.com"}), TestSchema)
     assert data.email == "bob@test.com"
 
+  @VALIDATE_AT_PIN
   @pytest.mark.asyncio
   async def test_returns_failure_response_on_invalid_body(self) -> None:
     status, body = await refused_body(json_request({"name": "", "age": -5}), TestSchema)
@@ -73,8 +80,12 @@ class TestValidateBody:
     # `error` carries the actionable field message (not the old constant 'Validation failed').
     assert body["error"] != "Validation failed"
     assert body["error"].startswith("Valideringsfel: ")
-    assert "name" in body["error"]
+    # A field a person knows by name is named so ('name' is Namn); one without a label keeps its key. The reasons
+    # are Swedish.
+    assert "Namn: Får inte vara tomt." in body["error"]
     assert "age" in body["error"]
+    assert "Too small" not in body["error"]
+    assert "expected" not in body["error"]
     assert body["type"] == "validation_error"
     assert isinstance(body["errors"], list)
     assert len(body["errors"]) > 0
@@ -110,6 +121,30 @@ class TestValidateBody:
     assert shown != "Något gick fel. Försök igen."
     # Clients that forward the whole body keep the errors[] path.
     assert "Ange periodens startdatum" in get_error_message(body, status_code=400)
+
+  @VALIDATE_AT_PIN
+  @pytest.mark.asyncio
+  async def test_names_a_row_field_by_its_row_and_words_query_refusals_in_swedish_too(self) -> None:
+    class Row(ZodModel):
+      quantity: Annotated[ZNumber, gt(0)]
+
+    class ItemsSchema(ZodModel):
+      items: Annotated[list[Row], min_len(1)]
+
+    _, body = await refused_body(json_request({"items": [{"quantity": 1}, {"quantity": 0}]}), ItemsSchema)
+    assert body["error"] == "Valideringsfel: Antal (rad 2): Måste vara större än 0."
+    # The machine-readable detail keeps the path and Zod's own message.
+    assert body["errors"][0]["field"] == "items.1.quantity"
+    assert body["errors"][0]["code"] == "too_small"
+
+    class DueQuery(ZodModel):
+      due_date: Annotated[ZString, regex(r"^\d{4}-\d{2}-\d{2}$")]
+
+    with pytest.raises(ValidationFailed) as failed:
+      validate_query(query({"due_date": "igår"}), DueQuery)
+    out = json.loads(bytes(failed.value.response.body))
+    assert out["error"] == "Valideringsfel: Förfallodatum: Ogiltigt format."
+    assert get_error_message(out, status_code=400) == out["error"]
 
   @pytest.mark.asyncio
   async def test_keeps_the_machine_readable_discriminator_and_per_field_detail_intact(self) -> None:

@@ -1,8 +1,15 @@
 """Port of src/lib/api/__tests__/schemas.test.ts, part 3: supplier invoice schemas."""
 
+from typing import Any
+
 import pytest
-from api.common.api_schemas.purchasing import CreateSupplierInvoiceItemSchema, CreateSupplierInvoiceSchema, MarkSupplierInvoicePaidSchema
-from api.tests.platform.api_schemas_helpers import find, issues, ok, supplier_invoice, supplier_invoice_item
+from api.common.api_schemas.purchasing import (
+  CreateSupplierInvoiceItemSchema,
+  CreateSupplierInvoiceSchema,
+  MarkSupplierInvoicePaidSchema,
+  UpdateSupplierInvoiceSchema,
+)
+from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, data, find, issues, ok, paths, supplier_invoice, supplier_invoice_item
 
 TREATMENT_STUB = "api.vat.service.treatment_deducts_input_vat"
 
@@ -32,6 +39,23 @@ class TestCreateSupplierInvoiceSchema:
 
   def test_rejects_empty_supplier_invoice_number(self) -> None:
     assert not ok(CreateSupplierInvoiceSchema, supplier_invoice(supplier_invoice_number=""))
+
+  # crm#1039: the column refuses a value with no visible character (supplier_invoices_number_not_blank); registering
+  # by hand still needs a number, so a blank one is a 400 here, not a database error later.
+  @SCHEMAS_AT_PIN
+  def test_rejects_a_whitespace_only_supplier_invoice_number_with_the_required_message(self) -> None:
+    for number in ["   ", "\t\n"]:
+      assert issues(CreateSupplierInvoiceSchema, supplier_invoice(supplier_invoice_number=number))[0].message == "Supplier invoice number is required"
+
+  @pytest.mark.needs_stub(TREATMENT_STUB)
+  def test_keeps_a_real_number_exactly_as_typed(self) -> None:
+    assert data(CreateSupplierInvoiceSchema, supplier_invoice(supplier_invoice_number=" 4711 "))["supplier_invoice_number"] == " 4711 "
+
+  @SCHEMAS_AT_PIN
+  def test_update_supplier_invoice_schema_refuses_a_blank_number_and_accepts_an_omitted_one(self) -> None:
+    assert not ok(UpdateSupplierInvoiceSchema, {"supplier_invoice_number": "  "})
+    assert ok(UpdateSupplierInvoiceSchema, {"notes": "x"})
+    assert ok(UpdateSupplierInvoiceSchema, {"supplier_invoice_number": "LF-2"})
 
   def test_rejects_empty_items_array(self) -> None:
     assert not ok(CreateSupplierInvoiceSchema, supplier_invoice(items=[]))
@@ -89,6 +113,39 @@ class TestVatTreatmentCrossFieldRules:
   def test_leaves_standard_25_alone(self) -> None:
     raw = supplier_invoice(vat_treatment="standard_25", items=[supplier_invoice_item(vat_rate=0.25, vat_amount=1250)])
     assert ok(CreateSupplierInvoiceSchema, raw)
+
+
+class TestCreateSupplierInvoiceSchemaTheDocumentsVat:
+  """crm#1367: a received document's VAT, per rate and per line."""
+
+  @SCHEMAS_AT_PIN
+  @pytest.mark.needs_stub(TREATMENT_STUB)
+  def test_accepts_a_vat_breakdown_with_one_entry_per_rate(self) -> None:
+    assert ok(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=[{"vat_rate": 0.25, "vat_amount": 1250}]))
+
+  @SCHEMAS_AT_PIN
+  def test_refuses_a_rate_stated_twice_and_a_percent_rate(self) -> None:
+    twice = [{"vat_rate": 0.25, "vat_amount": 1250}, {"vat_rate": 0.25, "vat_amount": 1}]
+    assert "vat_breakdown" in ".".join(paths(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=twice)))
+    assert "vat_breakdown" in ".".join(paths(CreateSupplierInvoiceSchema, supplier_invoice(vat_breakdown=[{"vat_rate": 25, "vat_amount": 1250}])))
+
+  @SCHEMAS_AT_PIN
+  @pytest.mark.parametrize(
+    "overrides", [{"reverse_charge": True}, {"vat_treatment": "exempt"}, {"vat_treatment": "export"}], ids=["reverse charge", "exempt", "export"]
+  )
+  def test_refuses_a_vat_breakdown(self, overrides: dict[str, Any]) -> None:
+    raw = supplier_invoice(**overrides, items=[supplier_invoice_item(vat_rate=0)], vat_breakdown=[{"vat_rate": 0.25, "vat_amount": 1250}])
+    assert "vat_breakdown" in paths(CreateSupplierInvoiceSchema, raw)
+
+  @SCHEMAS_AT_PIN
+  def test_lets_a_negative_line_carry_its_negative_vat_never_the_opposite_sign(self) -> None:
+    negative = supplier_invoice_item(amount=-2107.7, vat_rate=0.25)
+    # -2 107,70 x 25 % = -526,925, -526,92 rounded; an öre of rounding either way.
+    assert ok(CreateSupplierInvoiceItemSchema, {**negative, "vat_amount": -526.93})
+    assert not ok(CreateSupplierInvoiceItemSchema, {**negative, "vat_amount": -526.94})
+    assert not ok(CreateSupplierInvoiceItemSchema, {**negative, "vat_amount": 526.92})
+    assert not ok(CreateSupplierInvoiceItemSchema, {**supplier_invoice_item(), "vat_amount": -1})
+    assert ok(CreateSupplierInvoiceItemSchema, {**supplier_invoice_item(), "vat_amount": 0})
 
 
 class TestCreateSupplierInvoiceItemSchema:

@@ -93,8 +93,8 @@ class IdempotencyKeyInProgressError(Exception):
   def __init__(self, key: str) -> None:
     super().__init__(
       f'A request with idempotency key "{key}" and the same payload is still running. '
-      f"Retry the same request in {IDEMPOTENCY_IN_PROGRESS_RETRY_AFTER_SECONDS} s with the same key: "
-      "once the first one has finished, the retry returns its answer without writing again."
+      + f"Retry the same request in {IDEMPOTENCY_IN_PROGRESS_RETRY_AFTER_SECONDS} s with the same key: "
+      + "once the first one has finished, the retry returns its answer without writing again."
     )
     self.key = key
 

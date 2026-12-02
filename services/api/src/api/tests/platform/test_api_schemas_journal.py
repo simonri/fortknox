@@ -11,7 +11,7 @@ from api.common.api_schemas.purchasing import MarkSupplierInvoicePaidSchema
 from api.common.api_schemas.tail import CreateExpenseClaimSchema
 from api.common.zod import ZodIssue, safe_parse
 from api.invoices.service import parse_custom_issuance_lines
-from api.tests.platform.api_schemas_helpers import VALID_UUID, data, find, issues, journal_entry, journal_entry_line, ok, paths
+from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, VALID_UUID, data, find, issues, journal_entry, journal_entry_line, ok, paths
 
 BOTH_SIDES_MESSAGE = "En verifikationsrad kan inte ha både debet och kredit nollskilda."
 
@@ -196,6 +196,15 @@ class TestCategorizeTransactionSchema:
 
   def test_accepts_account_override(self) -> None:
     assert ok(CategorizeTransactionSchema, {"is_business": True, "category": "expense_equipment", "account_override": "1250"})
+
+  @SCHEMAS_AT_PIN
+  def test_accepts_the_basis_box_of_a_reverse_charge_and_only_on_a_reverse_charge(self) -> None:
+    base = {"is_business": True, "category": "expense_software"}
+    for kind in ["eu_goods", "eu_services", "non_eu_services"]:
+      assert ok(CategorizeTransactionSchema, {**base, "vat_treatment": "reverse_charge", "reverse_charge_kind": kind})
+    assert not ok(CategorizeTransactionSchema, {**base, "vat_treatment": "standard_25", "reverse_charge_kind": "non_eu_services"})
+    assert not ok(CategorizeTransactionSchema, {**base, "reverse_charge_kind": "non_eu_services"})
+    assert not ok(CategorizeTransactionSchema, {**base, "vat_treatment": "reverse_charge", "reverse_charge_kind": "usa"})
 
   def test_rejects_missing_is_business(self) -> None:
     assert not ok(CategorizeTransactionSchema, {"category": "private"})

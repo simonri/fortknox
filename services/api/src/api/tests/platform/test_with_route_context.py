@@ -24,9 +24,11 @@ from api.logging import Logger
 from api.postgres import get_db_session
 from api.settings import Environment, settings
 from api.sie import service as sie_service
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import MutableHeaders
 from starlette.responses import Response
 from structlog.testing import capture_logs
 
@@ -39,8 +41,11 @@ REQUEST_ID = re.compile(r"^req_")
 class Collaborators:
   user: UserInfo | None = field(default_factory=lambda: USER)
   company_id: UUID | None = COMPANY
+  # The role the resolution reports through its facts (ActiveCompanyFacts.role at the pin); None reports none.
+  role: str | None = None
   company_calls: list[UUID] = field(default_factory=list)
   write_calls: list[tuple[AsyncSession, UUID, UUID | None]] = field(default_factory=list)
+  write_roles: list[str | None] = field(default_factory=list)
   write_result: auth_service.WritePermissionResult = field(default_factory=lambda: auth_service.WritePermissionResult(ok=True))
   admin_calls: list[tuple[AsyncSession, UUID]] = field(default_factory=list)
   admin_result: bool | Exception = True
@@ -53,12 +58,15 @@ class Collaborators:
 def collab(monkeypatch: pytest.MonkeyPatch) -> Collaborators:
   c = Collaborators()
 
-  async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | None:
+  async def get_active_company_id(session: AsyncSession, user_id: UUID, facts: Any = None) -> UUID | None:
     c.company_calls.append(user_id)
+    if facts is not None and c.role is not None:
+      facts.role = c.role
     return c.company_id
 
   async def require_write_permission(session: AsyncSession, user_id: UUID, *, company_id: UUID | None = None, role: str | None = None) -> Any:
     c.write_calls.append((session, user_id, company_id))
+    c.write_roles.append(role)
     return c.write_result
 
   async def is_company_admin(session: AsyncSession, company_id: UUID) -> bool:
@@ -290,3 +298,173 @@ class TestWithRouteContext:
     res = await client.get("/api/test", params={"format": "json"})
     assert res.status_code == 200
     assert collab.lease_calls == []
+
+
+# ── At the pin (lib/api/with-route-context.ts at f55bc8614) ──────────────────────────────────────────────────────────
+#
+# platform.delta.03 brings api.common.route_context to the pin; these cases hold it there. What they expect of it:
+# - the resolution's facts: companies_service.get_active_company_id(session, user_id, facts) fills `facts.role`
+#   (ActiveCompanyFacts, tenancy's), and the wrapper hands that role to require_write_permission(role=...) and to the
+#   handler as RouteContext.role (None when the resolution reported none);
+# - the handler runs in run_with_actor(CommitActor(type="user", user_id=...)), and only the handler (CommitActor's
+#   user_id is bookkeeping's, at its own pin);
+# - the tab company check: a write whose x-tab-company-id names another company than the active one answers
+#   ACTIVE_COMPANY_CHANGED (409) before the write guard, except the company switch itself (/company/switch);
+# - x-active-company-id on every answer after the company resolved: handler answers, thrown errors and refusals
+#   alike, rebuilding a response whose headers refuse it.
+
+ROUTE_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-route-context.ts", "the role facts, the commit actor, the tab check and the company header")
+ACTOR_CONTEXT_AT_PIN = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "CommitActor carries the signed-in user's id")
+ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "ACTIVE_COMPANY_CHANGED is registered")
+OTHER_COMPANY = UUID("00000000-0000-4000-8000-0000000000c2")
+
+
+class TestWithRouteContextAtPin:
+  @ROUTE_CONTEXT_AT_PIN
+  @ACTOR_CONTEXT_AT_PIN
+  @pytest.mark.asyncio
+  async def test_runs_the_handler_as_the_signed_in_user_and_only_the_handler(self, collab: Collaborators, make_client: Any) -> None:
+    # Every commit a handler makes, however deep, reads this scope: the verifikat records the signed-in user as its
+    # actor, and the user's id rides along for the audit log of the handler's writes.
+    from api.bookkeeping.actor_context import CommitActor, get_actor
+
+    seen: list[Any] = []
+
+    async def handler(request: Request, ctx: RouteContext) -> Response:
+      seen.append((get_actor(), ctx.user.id))
+      return JSONResponse({"ok": True})
+
+    client = make_client("/api/test", with_route_context("test.actor")(handler), "POST")
+    await client.post("/api/test")
+    [(actor, user_id)] = seen
+    assert actor == CommitActor(type="user", user_id=user_id)  # type: ignore[call-arg]
+    assert get_actor() is None
+
+  @ROUTE_CONTEXT_AT_PIN
+  @pytest.mark.asyncio
+  async def test_hands_the_role_the_resolver_reported_to_the_write_guard_and_to_the_handler(
+    self, collab: Collaborators, make_client: Any, session: AsyncSession
+  ) -> None:
+    collab.role = "member"
+    client = make_client("/api/test", with_route_context("test.write", require_write=True)(_ok(collab)), "POST")
+    res = await client.post("/api/test")
+    assert res.status_code == 200
+    [(guard_session, _, company_id)] = collab.write_calls
+    assert (guard_session, company_id, collab.write_roles) == (session, COMPANY, ["member"])
+    [ctx] = collab.handler_calls
+    assert (ctx.company_id, ctx.role) == (COMPANY, "member")
+
+  @ROUTE_CONTEXT_AT_PIN
+  @pytest.mark.asyncio
+  async def test_leaves_the_role_unknown_when_the_resolver_did_not_report_one(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.read")(_ok(collab)))
+    await client.get("/api/test")
+    [ctx] = collab.handler_calls
+    assert ctx.role is None
+
+
+class TestTheTabCompanyCheck:
+  @pytest.mark.asyncio
+  async def test_runs_a_write_whose_tab_company_matches_the_active_company(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.tab")(_ok(collab)), "POST")
+    res = await client.post("/api/test", headers={"x-tab-company-id": str(COMPANY)})
+    assert res.status_code == 200
+    assert len(collab.handler_calls) == 1
+
+  @ROUTE_CONTEXT_AT_PIN
+  @ERRORS_AT_PIN
+  @pytest.mark.asyncio
+  async def test_refuses_a_write_for_another_company_with_active_company_changed_and_runs_nothing(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.tab", require_write=True)(_ok(collab)), "POST")
+    res = await client.post("/api/test", headers={"x-tab-company-id": str(OTHER_COMPANY)})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "ACTIVE_COMPANY_CHANGED"
+    assert REQUEST_ID.match(res.json()["error"]["requestId"])
+    assert res.headers["x-active-company-id"] == str(COMPANY)
+    assert collab.handler_calls == []
+    assert collab.write_calls == []
+
+  @pytest.mark.asyncio
+  async def test_runs_a_write_without_the_header(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.tab")(_ok(collab)), "POST")
+    res = await client.post("/api/test")
+    assert res.status_code == 200
+    assert len(collab.handler_calls) == 1
+
+  @pytest.mark.asyncio
+  async def test_runs_a_get_that_names_another_company(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.tab")(_ok(collab)))
+    res = await client.get("/api/test", headers={"x-tab-company-id": str(OTHER_COMPANY)})
+    assert res.status_code == 200
+    assert len(collab.handler_calls) == 1
+
+  @pytest.mark.asyncio
+  async def test_never_refuses_the_company_switch(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/company/switch", with_route_context("company.switch")(_ok(collab)), "POST")
+    res = await client.post("/company/switch", headers={"x-tab-company-id": str(OTHER_COMPANY)})
+    assert res.status_code == 200
+    assert len(collab.handler_calls) == 1
+
+  @pytest.mark.asyncio
+  async def test_answers_an_unauthenticated_request_without_naming_a_company(self, collab: Collaborators, make_client: Any) -> None:
+    collab.user = None
+    client = make_client("/api/test", with_route_context("test.tab")(_ok(collab)), "POST")
+    res = await client.post("/api/test", headers={"x-tab-company-id": str(OTHER_COMPANY)})
+    assert res.status_code == 401
+    assert "x-active-company-id" not in res.headers
+
+
+class _HeaderRefusingResponse(Response):
+  """A response whose headers refuse x-active-company-id, as the headers of a Response relayed from fetch refuse any
+  change."""
+
+  @property  # type: ignore[override]
+  def headers(self) -> Any:
+    raw = self.raw_headers
+
+    class Refusing(MutableHeaders):
+      def __setitem__(self, name: str, value: str) -> None:
+        if name.lower() == "x-active-company-id":
+          raise TypeError("immutable")
+        super().__setitem__(name, value)
+
+    return Refusing(raw=raw)
+
+
+@ROUTE_CONTEXT_AT_PIN
+class TestTheActiveCompanyHeader:
+  @pytest.mark.asyncio
+  async def test_names_the_company_on_the_handler_response(self, collab: Collaborators, make_client: Any) -> None:
+    client = make_client("/api/test", with_route_context("test.header")(_ok(collab)))
+    res = await client.get("/api/test")
+    assert res.headers["x-active-company-id"] == str(COMPANY)
+
+  @pytest.mark.asyncio
+  async def test_names_the_company_on_a_thrown_error_answer(self, collab: Collaborators, make_client: Any) -> None:
+    async def handler(request: Request, ctx: RouteContext) -> Response:
+      raise RuntimeError("boom")
+
+    client = make_client("/api/test", with_route_context("test.header")(handler))
+    res = await client.get("/api/test")
+    assert res.status_code == 500
+    assert res.headers["x-active-company-id"] == str(COMPANY)
+
+  @pytest.mark.asyncio
+  async def test_names_the_company_on_a_refusal_after_it_is_resolved(self, collab: Collaborators, make_client: Any) -> None:
+    collab.write_result = auth_service.WritePermissionResult(ok=False, response=JSONResponse({"error": {"code": "FORBIDDEN"}}, status_code=403))
+    client = make_client("/api/test", with_route_context("test.header", require_write=True)(_ok(collab)), "POST")
+    res = await client.post("/api/test")
+    assert res.status_code == 403
+    assert res.headers["x-active-company-id"] == str(COMPANY)
+
+  @pytest.mark.asyncio
+  async def test_rebuilds_a_response_that_refuses_the_header_keeping_status_headers_and_body(self, collab: Collaborators, make_client: Any) -> None:
+    async def handler(request: Request, ctx: RouteContext) -> Response:
+      return _HeaderRefusingResponse("streamed", status_code=202, headers={"X-Upstream": "yes"})
+
+    client = make_client("/api/test", with_route_context("test.header")(handler))
+    res = await client.get("/api/test")
+    assert res.status_code == 202
+    assert res.headers["x-upstream"] == "yes"
+    assert res.headers["x-active-company-id"] == str(COMPANY)
+    assert res.text == "streamed"

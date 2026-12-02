@@ -3,7 +3,7 @@
 import pytest
 from api.bookkeeping.service import standard_voucher_series_map
 from api.common.api_schemas.settings import UpdateSettingsSchema
-from api.tests.platform.api_schemas_helpers import data, find, issues, ok
+from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, data, find, issues, ok, parse
 
 S = UpdateSettingsSchema
 VAT_NUMBER_STUB = "api.vat.service.normalize_vat_number"
@@ -307,3 +307,72 @@ class TestVoucherSeriesLabels:
 
   def test_rejects_a_non_string_name(self) -> None:
     assert not ok(S, {"voucher_series_labels": {"L": 7}})
+
+
+@SCHEMAS_AT_PIN
+class TestSwedbankPaymentFileIds:
+  """Swedbank's own ids for payment files (crm#1117, lib/payments/swedbank.ts)."""
+
+  def test_accepts_both_ids_in_swedbank_format(self) -> None:
+    parsed = data(S, {"swedbank_signer_id": "123456789ORI0001", "swedbank_corporate_pay_id": "123456789CPO0001"})
+    assert (parsed["swedbank_signer_id"], parsed["swedbank_corporate_pay_id"]) == ("123456789ORI0001", "123456789CPO0001")
+
+  def test_normalises_what_was_typed_spaces_hyphens_lower_case(self) -> None:
+    parsed = data(S, {"swedbank_signer_id": "123456789-ori-0001", "swedbank_corporate_pay_id": " 123456789 cpo 0001 "})
+    assert (parsed["swedbank_signer_id"], parsed["swedbank_corporate_pay_id"]) == ("123456789ORI0001", "123456789CPO0001")
+
+  def test_clears_an_id_with_an_empty_string_or_null(self) -> None:
+    parsed = data(S, {"swedbank_signer_id": "", "swedbank_corporate_pay_id": None})
+    assert (parsed["swedbank_signer_id"], parsed["swedbank_corporate_pay_id"]) == (None, None)
+
+  def test_refuses_an_org_number_a_swapped_id_or_a_short_id_naming_the_format(self) -> None:
+    for field, value, format_ in [
+      ("swedbank_signer_id", "5566778899", "123456789ORI0001"),
+      ("swedbank_signer_id", "123456789CPO0001", "123456789ORI0001"),
+      ("swedbank_corporate_pay_id", "123456789ORI0001", "123456789CPO0001"),
+      ("swedbank_corporate_pay_id", "12345678CPO0001", "123456789CPO0001"),
+    ]:
+      assert format_ in issues(S, {field: value})[0].message, f"{field}={value}"
+
+  # Swedbank gives a new company 06 + organisationsnummer + B001 (payments) and R001 (reporting) for its ISO 20022 1.0
+  # file service and tells it to enter them in the business system (agent feedback seq 2321961). The files here
+  # follow ISO 2.0, so the number is refused by name.
+  def test_refuses_swedbanks_iso_1_0_agreement_number_by_name_in_both_fields_as_typed(self) -> None:
+    for field in ["swedbank_signer_id", "swedbank_corporate_pay_id"]:
+      for typed in ["065566778899B001", "06 556677-8899 b001", "065566778899R001"]:
+        [issue] = issues(S, {field: typed})
+        assert issue.path == [field]
+        for part in ["avtalsnummer för ISO 20022 1.0", "Betala via banken behövs inget filavtal", "123456789ORI0001", "123456789CPO0001"]:
+          assert part in issue.message, f"{field}={typed}: {part}"
+        # Zod's custom issue carries `params: {en}`; ZodIssue.params holds the issue's other fields.
+        assert "ISO 20022 1.0 agreement number" in issue.params.get("params", issue.params)["en"]
+
+  def test_keeps_the_format_refusal_for_a_16_character_id_that_is_not_the_iso_1_0_shape(self) -> None:
+    for typed in ["075566778899B001", "065566778899C001", "0655667788B001"]:
+      assert issues(S, {"swedbank_signer_id": typed})[0].message == "SignerID ska ha formatet 123456789ORI0001 (9 siffror, ORI, 4 siffror)"
+
+  def test_answers_the_iso_1_0_refusal_to_an_agent_in_english_and_swedish(self) -> None:
+    from api.common.errors import get_structured_error
+
+    error = get_structured_error(parse(S, {"swedbank_signer_id": "065566778899B001"}).error)
+    assert error.code == "VALIDATION_ERROR"
+    assert "swedbank_signer_id: This is Swedbank's ISO 20022 1.0 agreement number" in str(error.message_en)
+    assert "Pay through the bank needs no file agreement" in str(error.message_en)
+    assert "Det här är Swedbanks avtalsnummer för ISO 20022 1.0" in str(error.message_sv)
+
+
+@SCHEMAS_AT_PIN
+class TestNordeaSignerId:
+  """Nordea's Signer ID for payment files (crm#1530, lib/payments/nordea.ts)."""
+
+  def test_stores_what_was_typed_normalised_spaces_hyphens_lower_case(self) -> None:
+    for typed in ["NB10000123456", "nb 1000 0123 456", "NB-10000-123456"]:
+      assert data(S, {"nordea_signer_id": typed})["nordea_signer_id"] == "NB10000123456", typed
+
+  def test_clears_it_with_an_empty_string_or_null(self) -> None:
+    for value in ["", "  ", None]:
+      assert data(S, {"nordea_signer_id": value})["nordea_signer_id"] is None
+
+  def test_refuses_other_characters_and_more_than_35_naming_the_rule(self) -> None:
+    for value in ["NB1000/0123", "Å1234", "N" * 36]:
+      assert "bokstäver och siffror" in issues(S, {"nordea_signer_id": value})[0].message, value

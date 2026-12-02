@@ -2,7 +2,7 @@
 
 import pytest
 from api.common.api_schemas.parties import CreateCustomerSchema, CreateSupplierSchema, UpdateSupplierSchema
-from api.tests.platform.api_schemas_helpers import customer, data, issues, ok, supplier
+from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, customer, data, issues, ok, supplier
 
 COUNTRY_STUB = "api.vat.service.default_country_for_party"
 
@@ -39,6 +39,11 @@ class TestCreateCustomerSchemaAccepts:
   def test_accepts_zero_payment_terms(self) -> None:
     # betalning direkt, issue #2070
     assert ok(CreateCustomerSchema, customer(default_payment_terms=0))
+
+  @SCHEMAS_AT_PIN
+  def test_reads_an_empty_or_whitespace_only_email_as_no_email(self) -> None:
+    for email in ["", "   "]:
+      assert "email" not in data(CreateCustomerSchema, customer(email=email))
 
   def test_rejects_more_than_19_customer_invoice_copy_recipients_across_cc_and_bcc(self) -> None:
     raw = customer(
@@ -107,11 +112,17 @@ class TestCreateCustomerSchemaPersonnummerPlacement:
     assert parsed["org_number"] == "19900101-1234"
     assert "personal_number" not in parsed
 
-  def test_leaves_a_legal_entity_organisationsnummer_alone_on_every_customer_type(self) -> None:
-    for customer_type in ["individual", "swedish_business"]:
-      parsed = data(CreateCustomerSchema, {"name": "X", "customer_type": customer_type, "org_number": "556677-8899"})
-      assert parsed["org_number"] == "556677-8899"
-      assert "personal_number" not in parsed
+  def test_leaves_a_legal_entity_organisationsnummer_alone_on_a_business(self) -> None:
+    parsed = data(CreateCustomerSchema, {"name": "X", "customer_type": "swedish_business", "org_number": "556677-8899"})
+    assert parsed["org_number"] == "556677-8899"
+    assert "personal_number" not in parsed
+
+  @SCHEMAS_AT_PIN
+  def test_refuses_a_legal_entity_organisationsnummer_on_an_individual_which_has_no_org_number(self) -> None:
+    assert issues(CreateCustomerSchema, {"name": "X", "customer_type": "individual", "org_number": "556677-8899"})[0].path == ["org_number"]
+
+  def test_accepts_an_empty_org_number_on_an_individual(self) -> None:
+    assert ok(CreateCustomerSchema, {"name": "X", "customer_type": "individual", "org_number": ""})
 
 
 class TestCreateSupplierSchema:
@@ -120,7 +131,7 @@ class TestCreateSupplierSchema:
 
   def test_accepts_supplier_with_payment_details(self) -> None:
     raw = supplier(
-      bankgiro="123-4567",
+      bankgiro="5050-1055",
       plusgiro="12345-6",
       iban="SE1234567890123456789",
       bic="ESSESESS",
