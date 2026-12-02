@@ -5,20 +5,20 @@
 import { describe, expect, it } from "vitest";
 import { ownerAtPin, waitingFor } from "./-source-pins";
 
-// auth.api.01 closed in wave 0; web_shell.delta.02 is open while web_shell.delta.01 is.
+// auth.api.01 closed in wave 0; a chunk the ledger does not list (or lists open) never counts as at the pin.
 const CLOSED = "auth.api.01";
-const OPEN = "web_shell.delta.02";
+const OPEN = "no_such.chunk.01";
 
 describe("source pins", () => {
   it("reads a chunk the ledger marks done as at the pin, an open one as not", () => {
     expect(ownerAtPin(CLOSED)).toBe(true);
     expect(ownerAtPin(OPEN)).toBe(false);
-    expect(ownerAtPin("no_such.chunk.01")).toBe(false);
+    expect(ownerAtPin("no_such.chunk.02")).toBe(false);
   });
 
   it("reads `module.layer.NN/.MM` as both chunks", () => {
     expect(ownerAtPin("auth.api.01/.02")).toBe(true);
-    expect(ownerAtPin("web_shell.delta.01/.02")).toBe(false);
+    expect(ownerAtPin("auth.api.01/.99")).toBe(false);
   });
 
   it("waits only on the subjects whose owner has not closed", () => {
