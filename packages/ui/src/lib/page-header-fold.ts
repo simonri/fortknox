@@ -21,6 +21,6 @@ export function pickFolded(controls: TopBarControl[]): number[] {
     .filter(({ c }) => !c.stays);
   const filled = foldable.filter(({ c }) => c.filled);
   if (filled.length === 0 && controls.length === 1) return [];
-  const kept = filled.length > 0 ? filled[filled.length - 1].i : -1;
+  const kept = filled.length > 0 ? filled[filled.length - 1]!.i : -1;
   return foldable.filter(({ i }) => i !== kept).map(({ i }) => i);
 }

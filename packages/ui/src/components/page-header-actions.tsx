@@ -136,10 +136,10 @@ function sameActions(a: FoldedAction[], b: FoldedAction[]): boolean {
     a.length === b.length &&
     a.every(
       (x, i) =>
-        x.el === b[i].el &&
-        x.label === b[i].label &&
-        x.disabled === b[i].disabled &&
-        x.title === b[i].title,
+        x.el === b[i]!.el &&
+        x.label === b[i]!.label &&
+        x.disabled === b[i]!.disabled &&
+        x.title === b[i]!.title,
     )
   );
 }
@@ -187,10 +187,10 @@ function foldBar(root: HTMLElement): {
     : pickFolded(
         controls.map((el) => ({ filled: isFilled(el), stays: staysInBar(el) })),
       );
-  const foldedSet = new Set(foldedIndexes.map((i) => controls[i]));
+  const foldedSet = new Set(foldedIndexes.map((i) => controls[i]!));
 
   const folded: FoldedAction[] = foldedIndexes.map((i) => {
-    const el = controls[i];
+    const el = controls[i]!;
     return {
       key: `${i}:${labelOf(el)}`,
       label: labelOf(el),
