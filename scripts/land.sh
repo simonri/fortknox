@@ -53,11 +53,15 @@ scripts/check.sh --full
 step "Pushing $BRANCH"
 git push --quiet -u origin HEAD
 
-if ! "$GH" pr view --json number > /dev/null 2>&1; then
+open_pr() {
+  "$GH" pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty'
+}
+PR="$(open_pr)"
+if [ -z "$PR" ]; then
   step "Opening a pull request"
-  "$GH" pr create --base master --fill
+  "$GH" pr create --base master --head "$BRANCH" --fill
+  PR="$(open_pr)"
 fi
-PR="$("$GH" pr view --json number --jq .number)"
 
 while true; do
   step "Waiting for CI on #$PR"
