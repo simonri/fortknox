@@ -12,9 +12,11 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.companies import page_endpoints as company_pages
 from api.models.user import User
 from api.settings import settings
+from api.supplier_invoices import service as supplier_invoices
 from api.teams import page_endpoints as team_pages
 from api.tests.fixtures.pg import (
   Seeded,
@@ -28,6 +30,7 @@ from api.tests.fixtures.pg import (
 )
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
 from api.tests.tenancy.test_byra_routes import anonymous
+from api.transactions import service as banking
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -247,7 +250,7 @@ class TestByraOverview:
   async def test_answers_the_overview_to_byra_staff_without_a_company_of_their_own(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     team_id = await new_team(session, user, kind="byra", role="member", name="Siffra")
     assert (await client.get("/byra/overview")).json() == {
-      "data": {"redirect": None, "team": {"id": str(team_id), "name": "Siffra"}, "role": "member", "clients": []}
+      "data": {"redirect": None, "team": {"id": str(team_id), "name": "Siffra"}, "role": "member", "clients": [], "bankSwitchCampaign": None}
     }
 
   async def test_aggregates_one_urgency_sorted_row_per_client_company(
@@ -297,11 +300,67 @@ class TestByraOverview:
       "companyId": str(c1),
       "name": "Alpha Redovisning AB",
       "orgNumber": "5560125790",
+      "clientNumber": None,
       "unbookedCount": 3,
       "inboxCount": 1,
       "nextDeadline": None,
       "lastBookedDate": "2026-07-15",
     }
+
+  async def test_carries_the_byras_customer_number_and_leaves_the_campaign_and_attest_out_while_their_owners_are_stubs(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    team_id = await new_team(session, user, kind="byra", role="admin", name="Siffra")
+    numbered = await make_company(session, user, name="Alpha AB", active=False, team_id=team_id)
+    await make_company(session, user, name="Beta AB", active=False, team_id=team_id)
+    await session.execute(text("UPDATE companies SET byra_client_number = 'K-1042' WHERE id = :c"), {"c": numbered})
+
+    data = (await client.get("/byra/overview", params={"attest": "1"})).json()["data"]
+    assert {c["name"]: c["clientNumber"] for c in data["clients"]} == {"Alpha AB": "K-1042", "Beta AB": None}
+    # switchCampaign and loadAttestQueues are banking's and purchasing's stubs: campaign off, attest read failed.
+    assert data["bankSwitchCampaign"] is None
+    assert all("bankSwitch" not in c and "attest" not in c for c in data["clients"])
+
+  async def test_answers_the_bank_switch_state_and_the_attest_queues_when_asked(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    team_id = await new_team(session, user, kind="byra", role="admin", name="Siffra")
+    switched = str(await make_company(session, user, name="Alpha AB", active=False, team_id=team_id))
+    pending = str(await make_company(session, user, name="Beta AB", active=False, team_id=team_id))
+    state = {"deadline": "2026-11-09", "days_left": 12, "passed": False, "urgent": True, "uncovered": []}
+    states = {
+      switched: {**state, "state": "done", "pending": [], "open_payments": 1},
+      pending: {**state, "state": "pending", "pending": [{"connection_id": "c1", "bank_name": "Swedbank"}], "open_payments": 0},
+    }
+    queue = {"count": 2, "next_due": "2026-12-10", "overdue": 1}
+    asked: list[Any] = []
+
+    async def switch_states_for_companies(_session: AsyncSession, company_ids: list[str] | None, *, now: Any = None) -> dict[str, Any]:
+      return {k: v for k, v in states.items() if k in (company_ids or [])}
+
+    async def load_attest_queues(_session: AsyncSession, company_ids: list[str], today: str) -> dict[str, Any]:
+      asked.append((sorted(company_ids), today))
+      return {pending: {"waiting": queue, "ready": {"count": 0, "next_due": None, "overdue": 0}}}
+
+    monkeypatch.setattr(banking, "switch_campaign", lambda: {"on": True, "deadline": "2026-11-09"})
+    monkeypatch.setattr(banking, "switch_days_left", lambda deadline, now=None: -1)
+    monkeypatch.setattr(banking, "switch_states_for_companies", switch_states_for_companies)
+    monkeypatch.setattr(supplier_invoices, "load_attest_queues", load_attest_queues)
+
+    data = (await client.get("/byra/overview")).json()["data"]
+    assert data["bankSwitchCampaign"] == {"deadline": "2026-11-09", "passed": True}
+    by_id = {c["companyId"]: c for c in data["clients"]}
+    assert by_id[switched]["bankSwitch"] == {"state": "done", "deadline": "2026-11-09", "daysLeft": 12, "banks": []}
+    assert by_id[pending]["bankSwitch"] == {"state": "pending", "deadline": "2026-11-09", "daysLeft": 12, "banks": ["Swedbank"]}
+    # The byrå home does not ask for the attest queues.
+    assert asked == []
+    assert all("attest" not in c for c in data["clients"])
+
+    data = (await client.get("/byra/overview", params={"attest": "1"})).json()["data"]
+    by_id = {c["companyId"]: c for c in data["clients"]}
+    assert by_id[pending]["attest"]["waiting"] == queue
+    assert by_id[switched]["attest"] is None
+    assert asked == [(sorted([switched, pending]), today_iso_stockholm())]
 
 
 # ── GET /byra/kpi ────────────────────────────────────────────────────────────────────────────────────────────

@@ -7,8 +7,8 @@ with acknowledge_filed_vat_periods. A move that reopens no filed period, and eve
 
 The refusal is the head behavior of src/app/api/settings/route.ts, a row of tenancy.delta.02: the cases that need it
 are behind_pin until that chunk lands, and required to pass once it does. The filing record
-(lib/vat/filing-record-store.ts listVatFilings, vat's) is faked as Accounted mocked it, at the name the settings
-route's port is expected to read it under (api.vat.service.list_vat_filings). The saves reach tax's deadline helpers,
+(lib/vat/filing-record-store.ts listVatFilings, vat's) is faked as Accounted mocked it, over vat's PortStub
+api.vat.service.list_vat_filings, the name and signature the settings route's port reads it under. The saves reach tax's deadline helpers,
 so those cases wait for tax (needs_stub).
 """
 
@@ -65,11 +65,11 @@ class Filings:
 def filings(monkeypatch: pytest.MonkeyPatch) -> Filings:
   fake = Filings()
 
-  async def list_vat_filings(*_args: Any, **_kwargs: Any) -> list[dict[str, Any]]:
+  async def list_vat_filings(_session: AsyncSession, _company_id: UUID | str) -> list[dict[str, Any]]:
     fake.calls += 1
     return fake.records
 
-  monkeypatch.setattr(vat_service, "list_vat_filings", list_vat_filings, raising=False)
+  monkeypatch.setattr(vat_service, "list_vat_filings", list_vat_filings)
   return fake
 
 

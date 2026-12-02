@@ -121,6 +121,13 @@ def check_country_consistency(*, party_type: str, country: str | None, vat_numbe
   raise PortStub("src/lib/vat/country-codes.ts:checkCountryConsistency")
 
 
+async def list_vat_filings(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """src/lib/vat/filing-record-store.ts listVatFilings: the company's filed momsdeklarationer as VatFilingRecord dicts
+  (deadline_id, period_type, year, period, tax_period, period_start, period_end, filed_on, source, reference), from
+  its completed, undismissed VAT deadlines, most recently completed first."""
+  raise PortStub("src/lib/vat/filing-record-store.ts:listVatFilings")
+
+
 async def get_vat_ruta_source_lines(
   session: AsyncSession,
   company_id: UUID,

@@ -2,8 +2,9 @@
 src/lib/byra/brand-access.ts, ported early by tenancy.api.01).
 
 The overview runs a handful of grouped queries across all client companies (never N per company): the byrå team
-membership, the client companies, their display names, unbooked transactions, unconsumed inbox documents, open
-deadlines and the latest posted verifikat. The pure helpers are api.teams.aggregate.
+membership, the client companies, their display names and the byrå's own customer numbers, unbooked transactions,
+unconsumed inbox documents, open deadlines, the latest posted verifikat and, when asked for, the bank switch campaign
+state and the attest queues (the clientNumber, bankSwitch and attest fields ported early by tenancy.delta.01). The pure helpers are api.teams.aggregate.
 """
 
 from dataclasses import dataclass, field
@@ -12,9 +13,17 @@ from uuid import UUID
 
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import today_iso_stockholm
+from api.common.logger import create_logger
+from api.common.port_stub import PortStub
+from api.supplier_invoices import service as supplier_invoices
 from api.teams import aggregate
+from api.transactions import service as banking
+
+log = create_logger("clients/fetch-client-overview")
 
 type ByraRole = Literal["owner", "admin", "member"]
 
@@ -79,10 +88,11 @@ class ClientOverview:
   clients: list[dict[str, Any]] = field(default_factory=list)
 
 
-async def fetch_client_overview(session: AsyncSession, user_id: UUID) -> ClientOverview | None:
-  """The byrå cockpit aggregate: one urgency-sorted row per client company of the caller's byrå team (unbooked
-  transactions, inbox documents, next deadline, last booked date); None for a non-byrå user. Read-only across the
-  team's companies (team sync makes every byrå member a member of every client company)."""
+async def fetch_client_overview(session: AsyncSession, user_id: UUID, *, include_attest: bool = False) -> ClientOverview | None:
+  """The byrå cockpit aggregate: one urgency-sorted row per client company of the caller's byrå team (customer
+  number, unbooked transactions, inbox documents, next deadline, last booked date, the bank switch state while the
+  campaign is on, and with include_attest the attest queues); None for a non-byrå user. Read-only across the team's
+  companies (team sync makes every byrå member a member of every client company)."""
   membership = await get_byra_membership(session, user_id)
   if membership is None:
     return None
@@ -103,7 +113,11 @@ async def fetch_client_overview(session: AsyncSession, user_id: UUID) -> ClientO
   ]
   if not companies:
     return ClientOverview(team=team, role=membership.role, clients=[])
-  return ClientOverview(team=team, role=membership.role, clients=await fetch_overview_rows_for_companies(session, companies))
+  return ClientOverview(
+    team=team,
+    role=membership.role,
+    clients=await fetch_overview_rows_for_companies(session, companies, include_bank_switch=True, include_attest=include_attest),
+  )
 
 
 async def sv_comparator(session: AsyncSession, values: Any) -> Any:
@@ -117,10 +131,28 @@ async def sv_comparator(session: AsyncSession, values: Any) -> Any:
   return lambda a, b: (rank[a] > rank[b]) - (rank[a] < rank[b])
 
 
-async def fetch_overview_rows_for_companies(session: AsyncSession, companies: list[dict[str, Any]], *, include_deadlines: bool = False) -> list[dict[str, Any]]:
+def campaign_on() -> bool:
+  """switchCampaign().on, off while banking's switch campaign is still a PortStub (DECISIONS 2026-12-02
+  tenancy.delta.01): the TS reads the environment and cannot fail, so the cockpit must not fail on the stub."""
+  try:
+    return bool(banking.switch_campaign()["on"])
+  except PortStub:
+    return False
+
+
+async def fetch_overview_rows_for_companies(
+  session: AsyncSession,
+  companies: list[dict[str, Any]],
+  *,
+  include_deadlines: bool = False,
+  include_bank_switch: bool = False,
+  include_attest: bool = False,
+) -> list[dict[str, Any]]:
   """One urgency-sorted overview row per given company (fetchOverviewRowsForCompanies). The caller owns the company
   list and its authorization: every id is queried as is. include_deadlines also returns each row's open deadlines
-  (`deadlines`, earliest first, at most aggregate.DEADLINES_PER_COMPANY_CAP) for the portfolio kind filter."""
+  (`deadlines`, earliest first, at most aggregate.DEADLINES_PER_COMPANY_CAP) for the portfolio kind filter;
+  include_bank_switch each row's state in the bank switch campaign (`bankSwitch`) while the campaign is on (the byrå
+  cockpit); include_attest each row's attest queues (`attest`, the byrå client list)."""
   if not companies:
     return []
   ids = [UUID(c["id"]) for c in companies]
@@ -133,6 +165,17 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
   settings_by_company = {
     str(r["company_id"]): r for r in await rows("SELECT company_id, company_name, org_number FROM company_settings WHERE company_id = ANY(:ids)")
   }
+  # The byrå's own customer number per client (crm#1279), read here so the cockpit and the portfolio doors carry it
+  # alike. Best-effort: a failed read leaves the numbers empty rather than failing the whole overview.
+  client_number_by_company: dict[str, str] = {}
+  try:
+    async with session.begin_nested():
+      for r in await rows("SELECT id, byra_client_number FROM companies WHERE id = ANY(:ids)"):
+        if r["byra_client_number"]:
+          client_number_by_company[str(r["id"])] = r["byra_client_number"]
+  except SQLAlchemyError as error:
+    log.warn("client number lookup failed", {"error": str(error)})
+    client_number_by_company = {}
   # Unbooked transactions: the canonical book_transaction predicate.
   unbooked = aggregate.count_by_company(
     {"company_id": str(r["company_id"])}
@@ -173,6 +216,26 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
     )
   }
 
+  company_ids = [c["id"] for c in companies]
+  # The bank connection switch campaign, when it is on. Best-effort: a failed read leaves the column empty.
+  switch_states: dict[str, dict[str, Any]] | None = None
+  if include_bank_switch and campaign_on():
+    try:
+      async with session.begin_nested():
+        switch_states = await banking.switch_states_for_companies(session, company_ids)
+    except Exception:
+      switch_states = None
+  # The attest queues, the same definition as the client company's own Att göra row. Best-effort, like the bank
+  # switch column: a failed read leaves the columns empty.
+  attest_queues: dict[str, dict[str, Any]] | None = None
+  if include_attest:
+    try:
+      async with session.begin_nested():
+        attest_queues = await supplier_invoices.load_attest_queues(session, company_ids, today_iso_stockholm())
+    except Exception as error:
+      log.warn("attest queues lookup failed", {"error": str(error)})
+      attest_queues = None
+
   overview: list[dict[str, Any]] = []
   for company in companies:
     settings = settings_by_company.get(company["id"])
@@ -182,6 +245,7 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
         "companyId": company["id"],
         "name": (settings or {}).get("company_name") or company["name"],
         "orgNumber": org_number,
+        "clientNumber": client_number_by_company.get(company["id"]),
         "unbookedCount": unbooked.get(company["id"], 0),
         "inboxCount": inbox.get(company["id"], 0),
         "nextDeadline": next_deadline.get(company["id"]),
@@ -190,6 +254,10 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
     )
     if deadlines_by_company is not None:
       overview[-1]["deadlines"] = deadlines_by_company.get(company["id"], [])
+    if switch_states is not None:
+      overview[-1]["bankSwitch"] = aggregate.client_bank_switch_from(switch_states.get(company["id"]))
+    if attest_queues is not None:
+      overview[-1]["attest"] = attest_queues.get(company["id"])
 
   # localeCompare(..., 'sv'): the names' order under ICU's Swedish collation.
   return aggregate.sort_client_rows(overview, await sv_comparator(session, (row["name"] for row in overview)))

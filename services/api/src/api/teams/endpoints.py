@@ -4,6 +4,8 @@
   POST/DELETE       /byra/brand/logo       the byrå's brand logo (owner/admin)
   GET               /clients/landing       post-login landing decision (the byrå cockpit, else the start page)
   GET/PATCH/POST/DELETE /clients/signup-access  invite-only signup on the byrå's brand domain
+  PUT               /clients/{company_id}/client-number  the byrå's customer number for a client (tenancy.api.05)
+  POST              /clients/bank-switch/remind  ask clients to switch the bank connection (tenancy.api.05)
 
 Team-scoped, not company-scoped: these routes authenticate the user (requireAuth) without an active company, because
 byrå staff without a company of their own are the cockpit's primary persona. brands rows are ops-managed (no user
@@ -12,7 +14,9 @@ write policy), so the explicit owner/admin check on the caller's byrå team is t
 
 from datetime import UTC, datetime
 from typing import Annotated, Any
+from uuid import UUID, uuid4
 
+import structlog
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -21,17 +25,28 @@ from starlette.datastructures import UploadFile
 from starlette.responses import Response
 
 from api.bookkeeping import service as bookkeeping
+from api.common.api_schemas._shared import Uuid
 from api.common.api_schemas.tail import BrandAllowlistAddSchema, BrandAllowlistRemoveSchema, BrandSignupModeSchema, ByraBrandUpdateSchema
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.validate import ValidationFailed, validate_body
+from api.common.zod import OMIT, RefineCtx, ZBool, ZodModel, safe_parse, zod_refine
 from api.companies import branding, landing, public_files
 from api.companies.http import RouteUser, require_auth
+from api.companies.permissions import user_is_company_admin
 from api.invoices import service as invoices
+from api.logging import Logger
 from api.models.user import User
 from api.postgres import DBSession
 from api.teams import byra
+from api.teams.client_number import ClientNumberBodySchema
+from api.transactions import service as banking
 
 router = APIRouter(tags=["teams"])
+
+_client_number_log: Logger = structlog.get_logger("api/clients/client-number")
+_remind_log: Logger = structlog.get_logger("api/clients/bank-switch/remind")
 
 NO_BRAND_PROFILE = "Ingen varumärkesprofil är aktiverad ännu."
 
@@ -325,3 +340,199 @@ async def remove_signup_access(request: Request, route_session: DBSession, route
   except SQLAlchemyError:
     return _envelope("INTERNAL", "Kunde inte ta bort.", "Could not remove the email.", 500)
   return JSONResponse({"data": {"removed": body.id}})
+
+
+# ── /clients/{company_id}/client-number and /clients/bank-switch/remind (tenancy.api.05, ported early by
+# tenancy.delta.01 for the byrå client list) ────────────────────────────────────────────────────────────────────
+
+
+@router.put("/clients/{company_id}/client-number", summary="Set or clear the byrå's customer number for a client", response_model=None)
+async def put_client_number(company_id: str, request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+  """The byrå sets, changes or clears its own customer number for one client company (crm#1279), from the Klienter
+  list. Body `{client_number: string | null}`; an empty string clears it. Answers `{data: {company_id,
+  client_number}}`. The caller must be an owner or admin of a byrå team, the roles that may create client companies,
+  and the company one of that team's non-archived clients (404 otherwise, so other companies' existence does not
+  leak). The write keeps the companies_update policy's condition (company admin, which team sync makes every byrå
+  owner/admin): without it the update matches no row, a 403."""
+  request_id = f"req_{uuid4()}"
+  try:
+    return await _put_client_number(company_id, request, route_session, route_user, request_id)
+  except Exception as error:
+    return error_response(error, _client_number_log, request_id=request_id)
+
+
+async def _put_client_number(company_id: str, request: Request, session: DBSession, route_user: Any, request_id: str) -> Response:
+  user = await require_auth(session, route_user)
+  if isinstance(user, Response):
+    return user
+
+  membership = await byra.get_byra_membership(session, user.id)
+  if membership is None or membership.role == "member":
+    return error_response_from_code(
+      "FORBIDDEN",
+      _client_number_log,
+      request_id=request_id,
+      message_sv="Endast byråns ägare och administratörer kan ändra kundnummer.",
+      message_en="Only the byrå's owners and admins can change customer numbers.",
+    )
+
+  if not safe_parse(Uuid, company_id).success:
+    return error_response_from_code("NOT_FOUND", _client_number_log, request_id=request_id)
+
+  try:
+    body = await validate_body(request, ClientNumberBodySchema)
+  except ValidationFailed as failed:
+    return failed.response
+  client_number = body.client_number
+
+  # The read runs as the caller: companies_select admits only the companies they are a member of.
+  client = (
+    await session.execute(
+      text("""
+        SELECT id FROM companies
+        WHERE id = CAST(:c AS uuid) AND team_id = CAST(:t AS uuid) AND archived_at IS NULL
+          AND id IN (SELECT company_id FROM company_members WHERE user_id = :u)
+      """),
+      {"c": company_id, "t": membership.team_id, "u": user.id},
+    )
+  ).one_or_none()
+  if client is None:
+    return error_response_from_code("NOT_FOUND", _client_number_log, request_id=request_id)
+
+  # companies_update (user_is_company_admin) matched no row: the caller is a team admin without the company admin
+  # role in this client (a membership that predates the team sync).
+  if not await user_is_company_admin(session, UUID(company_id), user.id):
+    return error_response_from_code("FORBIDDEN", _client_number_log, request_id=request_id)
+  updated = (
+    await session.execute(
+      text("""
+        UPDATE companies SET byra_client_number = :n
+        WHERE id = CAST(:c AS uuid) AND team_id = CAST(:t AS uuid)
+        RETURNING id, byra_client_number
+      """),
+      {"n": client_number, "c": company_id, "t": membership.team_id},
+    )
+  ).one_or_none()
+  if updated is None:
+    return error_response_from_code("FORBIDDEN", _client_number_log, request_id=request_id)
+  return JSONResponse({"data": {"company_id": str(updated.id), "client_number": updated.byra_client_number}})
+
+
+class RemindSchema(ZodModel):
+  # One client company to nudge.
+  company_id: Uuid = OMIT
+  # Every client company that has not switched yet.
+  all: ZBool = OMIT
+
+  @zod_refine
+  def _refine(self) -> "RemindSchema":
+    ctx = RefineCtx()
+    if (self.company_id is not None) == (self.all is True):
+      ctx.add("Pass company_id or all: true, not both")
+    ctx.done()
+    return self
+
+
+def _nudge_failure_code(outcome: str) -> str | None:
+  """The error code a single nudge answers with, or None when it went."""
+  match outcome:
+    case "sent":
+      return None
+    case "recently_sent":
+      return "BANK_SWITCH_RECENTLY_SENT"
+    case "not_pending":
+      return "BANK_SWITCH_NOT_PENDING"
+    case "no_recipient":
+      return "BANK_SWITCH_NO_RECIPIENT"
+    case _:
+      # not_configured, failed
+      return "BANK_SWITCH_MAIL_FAILED"
+
+
+@router.post("/clients/bank-switch/remind", summary="Ask client companies to switch their bank connection", response_model=None)
+async def remind_bank_switch(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+  """A byrå asks its client to switch the bank connection. `{company_id}` mails one client's owners and admins the
+  campaign announcement (at most once per 7 days per client); `{all: true}` does it for every client that has not
+  switched yet and answers how many went. The caller must belong to a byrå team, the company must be one of that
+  team's clients, and the caller must hold a write role in it (any company_members role but viewer), which the team
+  sync grants every byrå member. Refused with a clear code while the campaign or its mails are off, so a byrå never
+  presses a button that silently does nothing."""
+  request_id = f"req_{uuid4()}"
+  try:
+    return await _remind_bank_switch(request, route_session, route_user, request_id)
+  except Exception as error:
+    return error_response(error, _remind_log, request_id=request_id)
+
+
+async def _remind_bank_switch(request: Request, session: DBSession, route_user: Any, request_id: str) -> Response:
+  user = await require_auth(session, route_user)
+  if isinstance(user, Response):
+    return user
+
+  membership = await byra.get_byra_membership(session, user.id)
+  if membership is None:
+    return error_response_from_code(
+      "FORBIDDEN",
+      _remind_log,
+      request_id=request_id,
+      message_sv="Endast byråteam kan be sina kunder koppla banken.",
+      message_en="Only byrå teams can ask their clients to connect the bank.",
+    )
+
+  try:
+    body = await validate_body(request, RemindSchema)
+  except ValidationFailed as failed:
+    return failed.response
+
+  campaign = banking.switch_campaign()
+  if not campaign["on"]:
+    return error_response_from_code("BANK_SWITCH_CAMPAIGN_OFF", _remind_log, request_id=request_id)
+  if not banking.switch_mails_enabled():
+    return error_response_from_code("BANK_SWITCH_MAILS_OFF", _remind_log, request_id=request_id)
+
+  client_ids = [
+    str(r.id)
+    for r in (await session.execute(text("SELECT id FROM companies WHERE team_id = CAST(:t AS uuid) AND archived_at IS NULL"), {"t": membership.team_id})).all()
+  ]
+  # The write role: the caller's own membership in each client, viewer excluded.
+  writable = {
+    str(r.company_id)
+    for r in (
+      await session.execute(
+        text("SELECT company_id, role FROM company_members WHERE user_id = :u AND company_id = ANY(CAST(:ids AS uuid[]))"),
+        {"u": user.id, "ids": client_ids},
+      )
+    ).all()
+    if r.role != "viewer"
+  }
+
+  now = datetime.now(UTC)
+
+  if body.company_id is not None:
+    if body.company_id not in client_ids:
+      return error_response_from_code("NOT_FOUND", _remind_log, request_id=request_id)
+    if body.company_id not in writable:
+      return error_response_from_code("FORBIDDEN", _remind_log, request_id=request_id)
+    states = await banking.switch_states_for_companies(session, [body.company_id], now=now)
+    result = await banking.send_byra_nudge(session, company_id=body.company_id, state=states.get(body.company_id), now=now)
+    failure = _nudge_failure_code(result["outcome"])
+    if failure:
+      details = {"last_sent_at": result["last_sent_at"]} if result.get("last_sent_at") else UNDEFINED
+      return error_response_from_code(failure, _remind_log, request_id=request_id, details=details)
+    return JSONResponse({"data": {"outcome": result["outcome"], "recipients": result["recipients"]}})
+
+  targets = [company_id for company_id in client_ids if company_id in writable]
+  states = await banking.switch_states_for_companies(session, targets, now=now)
+  summary = {"sent": 0, "recently_sent": 0, "no_recipient": 0, "not_pending": 0, "failed": 0}
+  for company_id in targets:
+    state = states.get(company_id)
+    if not state or state["state"] != "pending":
+      summary["not_pending"] += 1
+      continue
+    result = await banking.send_byra_nudge(session, company_id=company_id, state=state, now=now)
+    outcome = result["outcome"]
+    if outcome in ("sent", "recently_sent", "no_recipient", "not_pending"):
+      summary[outcome] += 1
+    else:
+      summary["failed"] += 1
+  return JSONResponse({"data": summary})

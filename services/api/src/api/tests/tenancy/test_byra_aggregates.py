@@ -1,6 +1,7 @@
 """Ports of the byrå cockpit aggregation tests:
 
-- src/lib/clients/__tests__/aggregate.test.ts (15)
+- src/lib/clients/__tests__/aggregate.test.ts (15; its customer number and clientBankSwitchFrom cases of the
+  f55bc8614 pin ported early by tenancy.delta.01)
 - src/lib/byra/__tests__/kpi-aggregate.test.ts (20)
 
 daysUntilDeadline is a tax stub; while it is one, a copy of its day arithmetic (whole days from today to the due
@@ -14,7 +15,15 @@ from typing import Any
 
 import pytest
 from api.deadlines import service as deadlines
-from api.teams.aggregate import count_by_company, deadline_urgency, filter_client_rows, group_deadlines_by_company, pick_next_deadlines, sort_client_rows
+from api.teams.aggregate import (
+  client_bank_switch_from,
+  count_by_company,
+  deadline_urgency,
+  filter_client_rows,
+  group_deadlines_by_company,
+  pick_next_deadlines,
+  sort_client_rows,
+)
 from api.teams.kpi import (
   FiscalPeriodLite,
   KpiRange,
@@ -51,6 +60,7 @@ def make_row(**overrides: Any) -> dict[str, Any]:
     "companyId": "c-1",
     "name": "Alpha AB",
     "orgNumber": None,
+    "clientNumber": None,
     "unbookedCount": 0,
     "inboxCount": 0,
     "nextDeadline": None,
@@ -136,7 +146,7 @@ class TestSortClientRows:
 
 class TestFilterClientRows:
   rows = [
-    make_row(companyId="a", name="Alfa Bygg AB", orgNumber="556012-5790"),
+    make_row(companyId="a", name="Alfa Bygg AB", orgNumber="556012-5790", clientNumber="K-1042"),
     make_row(companyId="b", name="Beta Konsult AB", orgNumber="5591234567"),
   ]
 
@@ -150,6 +160,10 @@ class TestFilterClientRows:
     assert [r["companyId"] for r in filter_client_rows(self.rows, "5560125790")] == ["a"]
     assert [r["companyId"] for r in filter_client_rows(self.rows, "559123")] == ["b"]
 
+  def test_matches_the_byras_own_customer_number_case_insensitively(self) -> None:
+    assert [r["companyId"] for r in filter_client_rows(self.rows, "k-1042")] == ["a"]
+    assert [r["companyId"] for r in filter_client_rows(self.rows, "1042")] == ["a"]
+
   def test_returns_nothing_on_a_miss(self) -> None:
     assert filter_client_rows(self.rows, "gamma") == []
 
@@ -158,6 +172,34 @@ class TestFilterClientRows:
     assert [r["companyId"] for r in filter_client_rows(self.rows, "\ufeffalfa\u3000")] == ["a"]
     assert filter_client_rows(self.rows, "\x1calfa") == []
     assert filter_client_rows(self.rows, "alfa\x85") == []
+
+
+class TestClientBankSwitchFrom:
+  base: dict[str, Any] = {"deadline": "2026-11-09", "days_left": 12, "passed": False, "urgent": True, "open_payments": 0, "uncovered": [], "pending": []}
+
+  def test_is_none_without_a_state_and_for_a_company_that_never_had_a_bank_feed(self) -> None:
+    assert client_bank_switch_from(None) is None
+    assert client_bank_switch_from({**self.base, "state": "done"}) is None
+
+  def test_reads_pending_as_byt_senast_and_stopped_once_the_deadline_has_passed(self) -> None:
+    pending = [{"connection_id": "c1", "bank_name": "Swedbank"}]
+    assert client_bank_switch_from({**self.base, "state": "pending", "pending": pending}) == {
+      "state": "pending",
+      "deadline": "2026-11-09",
+      "daysLeft": 12,
+      "banks": ["Swedbank"],
+    }
+    stopped = client_bank_switch_from({**self.base, "state": "pending", "pending": pending, "passed": True, "days_left": -1})
+    assert stopped is not None
+    assert (stopped["state"], stopped["banks"]) == ("stopped", ["Swedbank"])
+
+  def test_reads_uncovered_banks_as_file_import_and_a_company_on_open_payments_as_done(self) -> None:
+    uncovered = client_bank_switch_from({**self.base, "state": "uncovered", "uncovered": [{"connection_id": "c9", "bank_name": "Wise"}]})
+    assert uncovered is not None
+    assert (uncovered["state"], uncovered["banks"]) == ("uncovered", ["Wise"])
+    done = client_bank_switch_from({**self.base, "state": "done", "open_payments": 1})
+    assert done is not None
+    assert (done["state"], done["banks"]) == ("done", [])
 
 
 class TestGroupDeadlinesByCompany:

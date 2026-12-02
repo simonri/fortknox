@@ -18,7 +18,6 @@ peppol_endpoints; this router includes them.
 import asyncio
 import json
 import re
-from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
@@ -28,16 +27,16 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from starlette.responses import Response, StreamingResponse
+from starlette.responses import Response
 
 from api.billing import service as billing
 from api.common.api_schemas._shared import Uuid
 from api.common.api_schemas.enums import AccountingFrameworkSchema, EntityTypeSchema
 from api.common.api_schemas.tail import CheckOrgNumberBodySchema, CompanyMigrationResetSchema, CompanySearchQuerySchema
-from api.common.content_disposition import content_disposition
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
+from api.common.file_response import file_response, streamed_body
 from api.common.http import private_no_store
 from api.common.invariants.org_number import normalize_org_number
 from api.common.logger import create_logger
@@ -740,43 +739,14 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
   # Streamed as it is written (as /reports/full-archive): a failure after the headers can only cut the download off,
   # so it is logged here.
   archive = full_archive_export.stream_full_archive(session, source_id, scope="all", include_documents=include_documents)
-  return _streamed_file(
-    archive,
+  return file_response(
+    streamed_body(
+      archive,
+      on_end=lambda size: ctx.log.info("migration reset source archive generated", **log_context, sizeBytes=size),
+      on_error=lambda error, sent: ctx.log.error("migration reset source archive generation failed", **log_context, error=repr(error), bytesSent=sent),
+      on_cancel=lambda sent: ctx.log.info("migration reset source archive download cancelled", **log_context, bytesSent=sent),
+    ),
     filename=filename,
     content_type="application/zip",
     cache_control="private, no-store",
-    on_end=lambda size: ctx.log.info("migration reset source archive generated", **log_context, sizeBytes=size),
-    on_error=lambda error, sent: ctx.log.error("migration reset source archive generation failed", **log_context, error=repr(error), bytesSent=sent),
-    on_cancel=lambda sent: ctx.log.info("migration reset source archive download cancelled", **log_context, bytesSent=sent),
   )
-
-
-def _streamed_file(
-  chunks: AsyncIterator[bytes],
-  *,
-  filename: str,
-  content_type: str,
-  cache_control: str,
-  on_end: Callable[[int], None],
-  on_error: Callable[[BaseException, int], None],
-  on_cancel: Callable[[int], None],
-) -> StreamingResponse:
-  """lib/api/file-response.ts fileResponse(streamedBody(...)): an attachment read from `chunks` only as fast as the
-  client takes it, with the end, a failure part way and a client that went away each reported."""
-
-  async def body() -> AsyncIterator[bytes]:
-    sent = 0
-    try:
-      async for chunk in chunks:
-        sent += len(chunk)
-        yield chunk
-    except (asyncio.CancelledError, GeneratorExit):
-      on_cancel(sent)
-      raise
-    except Exception as error:
-      on_error(error, sent)
-      raise
-    on_end(sent)
-
-  headers = {"Content-Disposition": content_disposition("attachment", filename), "Cache-Control": cache_control}
-  return StreamingResponse(body(), status_code=200, media_type=content_type, headers=headers)
