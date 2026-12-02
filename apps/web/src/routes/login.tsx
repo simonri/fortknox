@@ -19,6 +19,7 @@ import {
   TurnstileChallenge,
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
+import { isBankIdReturn } from "@/components/bankid/autostart";
 import { BrandWordmark } from "@/components/branding/BrandWordmark";
 import { SourceCodeFooter } from "@/components/branding/SourceCodeFooter";
 import { AttnLine } from "@/components/ui/attn-line";
@@ -30,15 +31,20 @@ import {
   type AuthErrorKind,
   classifyAuthError,
 } from "@/lib/auth/classify-auth-error";
+import { takeLoginEmailHandoff } from "@/lib/auth/login-email-handoff";
 import {
   isLoginMethod,
   LOGIN_METHOD_COOKIE,
+  LOGIN_METHOD_PARAM,
   type LoginMethod,
+  loginMethodFromParam,
+  resolveInitialLoginMethod,
 } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import {
-  isSessionAuthMethod,
+  SESSION_ENDED_REASON,
   type SessionTimeoutReason,
+  SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON,
 } from "@/lib/auth/session-timeout-shared";
 import {
   keepsSignedInVisitorOnLogin,
@@ -135,10 +141,18 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
   const reasonParam = searchParams.get("reason");
   const timeoutReason: SessionTimeoutReason | null =
     reasonParam === "idle" || reasonParam === "absolute" ? reasonParam : null;
-  const methodParam = searchParams.get("method");
-  const requestedMethod = isSessionAuthMethod(methodParam)
-    ? methodParam
-    : "password";
+  // The proxy found a session in the browser that had ended (signed out on
+  // another device, removed, its refresh token refused).
+  const sessionEnded = reasonParam === SESSION_ENDED_REASON;
+  // "Logga ut från alla enheter" that the auth server did not confirm.
+  const everywhereUnconfirmed =
+    reasonParam === SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON;
+  // The panel a link asked for: the timeout redirect, or a page that knows
+  // which method will work (the signup page's "Logga in" for an address that
+  // already has an account opens the e-mail form).
+  const requestedMethod = loginMethodFromParam(
+    searchParams.get(LOGIN_METHOD_PARAM),
+  );
   // Post-login destination, set e.g. by the MCP OAuth authorize endpoint
   // (/login?next=/api/mcp-oauth/authorize?...). Sanitized to a same-origin
   // relative path; '/' means no explicit destination.
@@ -159,15 +173,19 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
   const tReset = useTranslations("reset_password");
   const errorLocale = useLocale() as ErrorLocale;
 
-  // Which method owns the panel. A session-timeout re-login follows the method
-  // that timed out; otherwise the cookie hint wins; a fresh visitor starts on
-  // BankID (the Swedish default) when it is enabled.
-  const [method, setMethod] = useState<LoginMethod>(() => {
-    if (!bankIdEnabled) return "email";
-    if (timeoutReason) return requestedMethod === "bankid" ? "bankid" : "email";
-    if (initialMethod) return initialMethod;
-    return "bankid";
-  });
+  // Which method owns the panel: a session-timeout re-login follows the
+  // method that timed out; otherwise a requested method, then the cookie
+  // hint; a fresh visitor starts on BankID (the Swedish default) when it is
+  // enabled. Only the first panel: each method's sign-in is unchanged.
+  const [method, setMethod] = useState<LoginMethod>(() =>
+    resolveInitialLoginMethod({
+      bankIdEnabled,
+      passwordLoginEnabled,
+      timedOut: timeoutReason !== null,
+      requested: requestedMethod,
+      remembered: initialMethod,
+    }),
+  );
   const prevMethodRef = useRef(method);
 
   // A signed-in visitor has nothing to do here: Accounted's proxy sent them
@@ -185,9 +203,29 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
     }
   }, [auth.isLoading, auth.isAuthenticated, staysSignedIn, navigate, nextPath]);
 
+  // The BankID app came back to a fresh load of this page (Safari reloaded
+  // the tab or opened a new one): open the BankID panel, whose mount check
+  // offers to continue the identification this browser holds. A panel that
+  // opened on e-mail (the last sign-in was a password, or a session timed
+  // out) never made that check, and the identification was lost.
   useEffect(() => {
-    if (timeoutReason) resetAnalyticsIdentity();
-  }, [timeoutReason]);
+    if (bankIdEnabled && isBankIdReturn(window.location.hash))
+      setMethod("bankid");
+  }, [bankIdEnabled]);
+  // An address the signup page left for this form (it already has an
+  // account): filled in, with the caret in the address field. A prefill
+  // only, never submitted. It lives in the tab's sessionStorage.
+  useEffect(() => {
+    const handedOff = takeLoginEmailHandoff();
+    if (!handedOff) return;
+    setEmail((current) => current || handedOff);
+    emailInputRef.current?.focus();
+  }, []);
+  // An ended session is a sign-out the user did not make here: the previous
+  // identity goes, as after a timeout, so a shared device starts clean.
+  useEffect(() => {
+    if (timeoutReason || sessionEnded) resetAnalyticsIdentity();
+  }, [timeoutReason, sessionEnded]);
 
   // Switching to the email form should land the caret in the first field.
   useEffect(() => {
@@ -551,6 +589,16 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
                   ? tAuth("session_idle")
                   : tAuth("session_absolute")}
               </AttnLine>
+            </div>
+          )}
+          {sessionEnded && (
+            <div role="alert" className="mb-4">
+              <AttnLine>{tAuth("session_ended")}</AttnLine>
+            </div>
+          )}
+          {everywhereUnconfirmed && (
+            <div role="alert" className="mb-4">
+              <AttnLine>{tAuth("sign_out_everywhere_unconfirmed")}</AttnLine>
             </div>
           )}
           {passwordChanged && (

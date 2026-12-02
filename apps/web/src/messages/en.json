@@ -68,7 +68,8 @@
     "status": {},
     "more_options": "More options",
     "popup_blocked_description": "Allow pop-ups for {appName} in your browser and try again.",
-    "source_code": "Source code"
+    "source_code": "Source code",
+    "logout_everywhere": "Sign out of all devices"
   },
   "nav": {
     "dashboard": "Overview",
@@ -371,7 +372,28 @@
     "terms_prefix": "By signing in you agree to our",
     "terms_link": "terms",
     "terms_and": "and",
-    "privacy_link": "privacy policy"
+    "privacy_link": "privacy policy",
+    "session_ended": "Your sign-in has ended. Sign in again to continue where you left off.",
+    "sign_out_everywhere_unconfirmed": "You are signed out here, but we could not confirm that your other devices were signed out. Sign in and try again under Security."
+  },
+  "auth_confirm": {
+    "recovery_title": "Choose a new password",
+    "recovery_subtitle": "Confirm to continue to the password reset.",
+    "recovery_button": "Continue",
+    "signup_title": "Confirm your email address",
+    "signup_subtitle": "Confirm to activate your account.",
+    "signup_button": "Confirm email address",
+    "invite_title": "Accept the invitation",
+    "invite_subtitle": "Confirm to accept the invitation and choose a password.",
+    "invite_button": "Continue",
+    "email_change_title": "Confirm your new email address",
+    "email_change_subtitle": "Confirm to continue with the email address change.",
+    "email_change_button": "Confirm",
+    "other_title": "Confirm the link",
+    "other_subtitle": "Confirm to continue.",
+    "other_button": "Continue",
+    "verifying": "Verifying...",
+    "hint": "For security, the link is only used when you click the button."
   },
   "session_timeout": {
     "warning_title": "You will be signed out soon",

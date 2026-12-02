@@ -24,6 +24,7 @@ import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as AuthConfirmRouteImport } from './routes/auth/confirm'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
 import { Route as CompaniesNewRouteImport } from './routes/companies/new'
 import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-client'
@@ -176,6 +177,11 @@ const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth/confirm',
+  path: '/auth/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthEmailChangeRoute = AuthEmailChangeRouteImport.update({
@@ -599,6 +605,7 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
@@ -692,6 +699,7 @@ export interface FileRoutesByTo {
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
@@ -789,6 +797,7 @@ export interface FileRoutesById {
   '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
   '/companies/new': typeof CompaniesNewRoute
   '/companies/new-client': typeof CompaniesNewClientRoute
@@ -887,6 +896,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
+    | '/auth/confirm'
     | '/auth/email-change'
     | '/companies/new'
     | '/companies/new-client'
@@ -980,6 +990,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
+    | '/auth/confirm'
     | '/auth/email-change'
     | '/companies/new'
     | '/companies/new-client'
@@ -1076,6 +1087,7 @@ export interface FileRouteTypes {
     | '/_app/transactions'
     | '/account/set-password'
     | '/auth/callback'
+    | '/auth/confirm'
     | '/auth/email-change'
     | '/companies/new'
     | '/companies/new-client'
@@ -1166,6 +1178,7 @@ export interface RootRouteChildren {
   SelectCompanyRoute: typeof SelectCompanyRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthConfirmRoute: typeof AuthConfirmRoute
   AuthEmailChangeRoute: typeof AuthEmailChangeRoute
   CompaniesNewRoute: typeof CompaniesNewRoute
   CompaniesNewClientRoute: typeof CompaniesNewClientRoute
@@ -1282,6 +1295,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/confirm': {
+      id: '/auth/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/email-change': {
@@ -2025,6 +2045,7 @@ const rootRouteChildren: RootRouteChildren = {
   SelectCompanyRoute: SelectCompanyRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  AuthConfirmRoute: AuthConfirmRoute,
   AuthEmailChangeRoute: AuthEmailChangeRoute,
   CompaniesNewRoute: CompaniesNewRoute,
   CompaniesNewClientRoute: CompaniesNewClientRoute,

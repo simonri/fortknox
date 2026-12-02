@@ -6,14 +6,21 @@ import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { AuthFormError } from "@/components/auth/AuthFormError";
 import { AuthPageSkeleton } from "@/components/auth/AuthPageSkeleton";
 import { apiUrl } from "@/lib/api-base-url";
 import { auth0TicketUrl, bearerHeaders } from "@/lib/auth/auth-callback";
 import { INVITE_PROBLEM_MESSAGE_KEYS } from "@/lib/auth/consume-invite-cookie";
 import { handoffPendingInvite } from "@/lib/auth/invite-handoff";
+import { passwordSavedDespiteFailure } from "@/lib/auth/password-change-result";
+import { signOutEverywhereAndLeave } from "@/lib/auth/session-client";
 import { assuranceLevel, readSessionClaims } from "@/lib/auth/session-claims";
 import { refreshAccessToken } from "@/lib/auth-token";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import { useAuth } from "@/providers/auth";
 
@@ -31,6 +38,8 @@ import { useAuth } from "@/providers/auth";
  *
  * Without either, the visitor is sent to /login, where the reset is requested (Accounted's 'enter-code' typed the
  * code GoTrue mailed; Auth0 mails a link only).
+ *
+ * A failed step says so in the form, never in a toast. The restyle onto StandalonePage waits on web_shell.web.06.
  */
 type Mode = "loading" | "set-password" | "confirm-link";
 
@@ -42,6 +51,14 @@ export const Route = createFileRoute("/reset-password")({
 function ResetPasswordPage() {
   const t = useTranslations("reset_password");
   const tInvite = useTranslations("invite");
+  const tCommon = useTranslations("common");
+  const errorLocale = useLocale() as ErrorLocale;
+  // A failed step says so in the form, under the heading, never in a toast that leaves the page looking untouched.
+  const [formError, setFormError] = useState<string | null>(null);
+  // The password IS saved, but the auth server did not confirm that the other devices were signed out (POST
+  // /account/password answers that as an error). The form is gone then: the same password sent again is refused as
+  // unchanged. In its place is the way out the message names.
+  const [savedUnconfirmed, setSavedUnconfirmed] = useState(false);
   const searchParams = useSearchParams();
   const tokenHash = searchParams.get("token_hash");
   const [mode, setMode] = useState<Mode>("loading");
@@ -68,16 +85,13 @@ function ResetPasswordPage() {
       return;
     }
     setIsLoading(false);
-    toast({
-      title: t("verify_failed_title"),
-      description: t("link_invalid_description"),
-      variant: "destructive",
-    });
+    setFormError(t("link_invalid_description"));
   };
 
   const handleResetPassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
+    setFormError(null);
 
     const strong =
       password.length >= 8 &&
@@ -87,21 +101,13 @@ function ResetPasswordPage() {
       /[^a-zA-Z0-9]/.test(password);
 
     if (!strong) {
-      toast({
-        title: t("weak_title"),
-        description: t("weak_description"),
-        variant: "destructive",
-      });
+      setFormError(t("weak_description"));
       setIsLoading(false);
       return;
     }
 
     if (password !== confirmPassword) {
-      toast({
-        title: t("mismatch_title"),
-        description: t("mismatch_description"),
-        variant: "destructive",
-      });
+      setFormError(`${t("mismatch_title")}. ${t("mismatch_description")}`);
       setIsLoading(false);
       return;
     }
@@ -123,13 +129,14 @@ function ResetPasswordPage() {
 
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
+          error?: unknown;
         };
-        toast({
-          title: t("save_failed_title"),
-          description: body.error || t("save_failed_description"),
-          variant: "destructive",
-        });
+        setFormError(
+          body.error
+            ? getErrorMessage(body, { locale: errorLocale })
+            : `${t("save_failed_title")}. ${t("save_failed_description")}`,
+        );
+        if (passwordSavedDespiteFailure(body)) setSavedUnconfirmed(true);
         return;
       }
 
@@ -174,14 +181,17 @@ function ResetPasswordPage() {
 
       router.history.push("/");
     } catch {
-      toast({
-        title: t("save_failed_title"),
-        description: t("save_failed_description"),
-        variant: "destructive",
-      });
+      setFormError(
+        `${t("save_failed_title")}. ${t("save_failed_description")}`,
+      );
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSignOutEverywhere = async () => {
+    setIsLoading(true);
+    await signOutEverywhereAndLeave(auth.logout);
   };
 
   const subtitle =
@@ -200,7 +210,8 @@ function ResetPasswordPage() {
           <p className="text-muted-foreground text-sm mt-2">{subtitle}</p>
         </div>
 
-        <div className="rounded-lg border bg-card p-6">
+        <div className="rounded-lg border bg-card p-6 space-y-4">
+          {formError && <AuthFormError message={formError} />}
           {mode === "loading" && (
             <div className="space-y-4">
               <Skeleton className="h-4 w-1/3" />
@@ -226,7 +237,19 @@ function ResetPasswordPage() {
             </div>
           )}
 
-          {mode === "set-password" && (
+          {mode === "set-password" && savedUnconfirmed && (
+            <Button
+              type="button"
+              size="lg"
+              className="w-full"
+              onClick={handleSignOutEverywhere}
+              loading={isLoading}
+            >
+              {tCommon("logout_everywhere")}
+            </Button>
+          )}
+
+          {mode === "set-password" && !savedUnconfirmed && (
             <form onSubmit={handleResetPassword} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="password">{t("new_password_label")}</Label>

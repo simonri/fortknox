@@ -68,7 +68,8 @@
     "status": {},
     "more_options": "Fler alternativ",
     "popup_blocked_description": "Tillåt popupfönster för {appName} i webbläsaren och försök igen.",
-    "source_code": "Källkod"
+    "source_code": "Källkod",
+    "logout_everywhere": "Logga ut från alla enheter"
   },
   "nav": {
     "dashboard": "Översikt",
@@ -371,7 +372,28 @@
     "terms_prefix": "Genom att logga in godkänner du våra",
     "terms_link": "villkor",
     "terms_and": "och",
-    "privacy_link": "integritetspolicy"
+    "privacy_link": "integritetspolicy",
+    "session_ended": "Din inloggning har avslutats. Logga in igen för att fortsätta där du var.",
+    "sign_out_everywhere_unconfirmed": "Du är utloggad här, men vi kunde inte bekräfta att dina andra enheter loggades ut. Logga in och försök igen under Säkerhet."
+  },
+  "auth_confirm": {
+    "recovery_title": "Välj nytt lösenord",
+    "recovery_subtitle": "Bekräfta för att fortsätta till lösenordsåterställningen.",
+    "recovery_button": "Fortsätt",
+    "signup_title": "Bekräfta din e-postadress",
+    "signup_subtitle": "Bekräfta för att aktivera ditt konto.",
+    "signup_button": "Bekräfta e-postadress",
+    "invite_title": "Ta emot inbjudan",
+    "invite_subtitle": "Bekräfta för att ta emot inbjudan och välja ett lösenord.",
+    "invite_button": "Fortsätt",
+    "email_change_title": "Bekräfta ny e-postadress",
+    "email_change_subtitle": "Bekräfta för att fortsätta med bytet av e-postadress.",
+    "email_change_button": "Bekräfta",
+    "other_title": "Bekräfta länken",
+    "other_subtitle": "Bekräfta för att fortsätta.",
+    "other_button": "Fortsätt",
+    "verifying": "Verifierar...",
+    "hint": "Av säkerhetsskäl används länken först när du klickar på knappen."
   },
   "session_timeout": {
     "warning_title": "Du loggas snart ut",
