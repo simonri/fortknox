@@ -87,6 +87,15 @@ class TestLogout:
     assert "set-cookie" not in res.headers
     assert idp.calls_to("revoke_session") == []
 
+  async def test_an_aal1_session_of_an_enrolled_user_passes_the_mfa_gate(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, as_user: Any) -> None:
+    # A recovery sign-in lands on /reset-password before the step-up; its "Logga ut från alla enheter" must still
+    # reach the route (api-mfa-gate.ts AAL1_SESSION_ROUTES).
+    as_user(UserInfo(sub=SUB, email="user@example.com", session_id=THIS_SESSION, aal="aal1", has_verified_factor=True))
+    res = await logout(client, {"scope": "global"})
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["revoked"] is True
+    assert idp.sessions[SUB] == []
+
   async def test_says_so_when_the_auth_server_refuses_a_local_sign_out(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
     idp.fail["revoke_session"] = IdentityError("upstream down", code="unexpected_failure", status=500)
     res = await logout(client)

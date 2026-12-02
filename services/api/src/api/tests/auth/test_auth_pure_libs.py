@@ -139,6 +139,31 @@ class TestApiPathSkipsMfaGate:
     assert api_path_skips_mfa_gate("/api/accounts", False) is False
     assert api_path_skips_mfa_gate("/api/account", False) is False
 
+  def test_lets_the_aal1_session_routes_through(self) -> None:
+    for path in (
+      "/api/auth/login",
+      "/api/auth/logout",
+      "/api/auth/otp",
+      "/api/auth/sso",
+      "/api/auth/oauth",
+      "/api/auth/anonymous",
+      "/api/auth/me",
+      "/api/auth/mfa",
+      "/api/auth/mfa/verify",
+      "/api/auth/mfa/enroll",
+      "/api/auth/mfa/unenroll",
+    ):
+      assert api_path_skips_mfa_gate(path, False) is True, path
+    assert api_path_skips_mfa_gate_internal("/auth/logout", False) is True
+
+  def test_keeps_the_session_token_route_behind_the_gate_like_any_data_route(self) -> None:
+    assert api_path_skips_mfa_gate("/api/auth/session-token", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/heartbeat", False) is False
+    # Lookalikes of the exact routes do not match.
+    assert api_path_skips_mfa_gate("/api/auth/login-history", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/me/extra", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/mfa-bypass", False) is False
+
 
 # ── bankid.test.ts ───────────────────────────────────────────────────────────────────────────────────────────
 

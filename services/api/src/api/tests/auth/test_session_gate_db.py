@@ -151,15 +151,17 @@ class TestAccountedApiPath:
 
   def test_spells_fortknox_own_v1_routes_as_internal_web_session_paths(self) -> None:
     # /v1/auth/me (GET, and PATCH which writes the timezone) and /v1/mcp-connector are the web token's routes, not
-    # Accounted's API-key surface: the session timeout and the MFA gate apply to them.
+    # Accounted's API-key surface: the session timeout and the MFA gate apply to them, except that /api/auth/me is
+    # one of f55bc8614's AAL1 session routes (api-mfa-gate.ts), which pass the MFA gate.
     assert accounted_api_path("/v1/auth/me") == "/api/auth/me"
     assert accounted_api_path("/v1/mcp-connector") == "/api/mcp-connector"
     assert accounted_api_path("/v1/health") == "/api/v1/health"
     assert accounted_api_path("/v1/openapi.json") == "/api/v1/openapi.json"
     assert accounted_api_path("/v1/webhook-deliveries/x") == "/api/v1/webhook-deliveries/x"
     assert api_request_skips_session_timeout(accounted_api_path("/v1/auth/me"), True) is False
-    assert api_path_skips_mfa_gate(accounted_api_path("/v1/auth/me"), True) is False
-    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True) is False
+    assert api_path_skips_mfa_gate(accounted_api_path("/v1/auth/me"), True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/mcp-connector", True) is False
     assert api_path_skips_mfa_gate_internal("/v1/companies/c1/invoices", True) is True
 
   def test_the_public_v1_segments_are_exactly_accounteds_public_api(self) -> None:
@@ -425,7 +427,8 @@ class TestAdapters:
       connector = await client.get("/v1/mcp-connector", headers={"Authorization": "Bearer web-token"})
     finally:
       app.dependency_overrides[request_user] = previous
-    assert (me.status_code, me.json()) == (403, {"error": "MFA-verifiering krävs."})
+    # /api/auth/me is an AAL1 session route at f55bc8614 (api-mfa-gate.ts); the connector stays gated.
+    assert me.status_code == 200
     assert (connector.status_code, connector.json()) == (403, {"error": "MFA-verifiering krävs."})
 
   async def test_an_erased_account_gets_the_routes_401_not_the_gates_403(

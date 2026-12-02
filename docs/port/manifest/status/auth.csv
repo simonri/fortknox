@@ -1,6 +1,6 @@
 table,key,status,notes
 tests,tests/pg/api-key-audit-noise.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
-files,src/lib/auth/api-mfa-gate.ts,delta,delta b0b481b9d..f55bc8614: +28/-1; services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
+files,src/lib/auth/api-mfa-gate.ts,done,"delta b0b481b9d..f55bc8614: +28/-1; ported early by auth.delta.01 (POST /auth/logout at AAL1): services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept, AAL1_SESSION_ROUTES; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)"
 files,src/lib/auth/bankid.ts,delta,delta b0b481b9d..f55bc8614: +4/-21; services/api/src/api/auth/bankid.py
 files,src/lib/auth/bankid-flags.ts,done,services/api/src/api/auth/bankid.py is_bankid_enabled (FORTKNOX_BANKID_ENABLED); also web: apps/web/src/lib/auth/bankid-flags.ts (auth.web.01)
 files,src/lib/auth/mfa.ts,done,services/api/src/api/auth/mfa.py (ported early by auth.api.01)
@@ -13,8 +13,8 @@ files,src/lib/auth/login-method.ts,done,"delta b0b481b9d..f55bc8614: +77/-0; app
 files,src/lib/auth/session-timeout-shared.ts,delta,delta b0b481b9d..f55bc8614: +15/-7; apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
 files,src/lib/auth/__tests__/mfa.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 tests,src/lib/auth/__tests__/mfa.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
-files,src/lib/auth/__tests__/api-mfa-gate.test.ts,delta,delta b0b481b9d..f55bc8614: +27/-0; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
-tests,src/lib/auth/__tests__/api-mfa-gate.test.ts,delta,delta b0b481b9d..f55bc8614: +27/-0; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+files,src/lib/auth/__tests__/api-mfa-gate.test.ts,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
+tests,src/lib/auth/__tests__/api-mfa-gate.test.ts,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
 files,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 tests,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 files,src/lib/auth/__tests__/has-password.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6

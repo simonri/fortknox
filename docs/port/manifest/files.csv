@@ -5476,7 +5476,7 @@ src/lib/attribution/person-names.ts,lib,api,95,tenancy,tenancy.api.05,todo,
 src/lib/attribution/use-attribution.ts,lib,web,70,tenancy,tenancy.web.09,todo,
 src/lib/auth/__tests__/active-company-verdict.test.ts,test,api,70,auth,auth.api.04,todo,
 src/lib/auth/__tests__/api-keys.test.ts,test,api,928,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
-src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,74,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +27/-0; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,74,auth,auth.api.01,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
 src/lib/auth/__tests__/auth-unavailable.test.ts,test,api,57,auth,auth.api.04,todo,
 src/lib/auth/__tests__/bankid-signer.test.ts,test,api,41,auth,auth.api.04,todo,
 src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
@@ -5525,7 +5525,7 @@ src/lib/auth/__tests__/webauthn-mfa.test.ts,test,api,48,auth,auth.api.05,todo,
 src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.03,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/auth/active-company-verdict.ts,lib,api,101,auth,auth.api.04,todo,
 src/lib/auth/api-keys.ts,lib,api,618,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +263/-10; services/api/src/api/api_keys/service.py
-src/lib/auth/api-mfa-gate.ts,lib,api,76,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +28/-1; services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
+src/lib/auth/api-mfa-gate.ts,lib,api,76,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +28/-1; ported early by auth.delta.01 (POST /auth/logout at AAL1): services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept, AAL1_SESSION_ROUTES; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)"
 src/lib/auth/auth-route-helpers.ts,lib,api,194,auth,auth.api.04,todo,
 src/lib/auth/auth-unavailable.ts,lib,api,131,auth,auth.api.04,todo,
 src/lib/auth/bankid-flags.ts,lib,api,19,auth,auth.api.01,done,services/api/src/api/auth/bankid.py is_bankid_enabled (FORTKNOX_BANKID_ENABLED); also web: apps/web/src/lib/auth/bankid-flags.ts (auth.web.01)

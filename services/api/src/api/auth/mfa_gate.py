@@ -9,16 +9,35 @@ as FastAPI sees it.
   header alone, which an attacker controls.
 - The AAL1 escape hatch: `/api/account/*` and `/api/company*` (onboarding, MFA enrolment, a first password).
 - The MCP OAuth endpoints (`/api/mcp-oauth/*`) carry their own PKCE security.
+- The session routes that exist to reach AAL2 or to leave the session (AAL1_SESSION_ROUTES): signing in, MFA
+  status/enrol/verify/unenrol, the user's own `/api/auth/me`, and logout. Each authenticates itself (or needs no
+  session at all). `/api/auth/session-token` is deliberately not here: it hands out a data-access token.
 """
 
 # Routes whose auth contract IS the Authorization header.
 BEARER_AUTH_PREFIXES = ("/api/v1/", "/api/extensions/ext/mcp-server/mcp")
 
+# Exact paths (and, for /api/auth/mfa, its sub-routes) of the AAL1 session routes described above.
+AAL1_SESSION_ROUTES = (
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/otp",
+  "/api/auth/sso",
+  "/api/auth/oauth",
+  "/api/auth/anonymous",
+  "/api/auth/me",
+  "/api/auth/mfa",
+)
+
+
+def _is_aal1_session_route(pathname: str) -> bool:
+  return any(pathname == route or (route == "/api/auth/mfa" and pathname.startswith(f"{route}/")) for route in AAL1_SESSION_ROUTES)
+
 
 def api_path_skips_mfa_gate(pathname: str, has_authorization_header: bool) -> bool:
   if has_authorization_header and any(pathname.startswith(prefix) for prefix in BEARER_AUTH_PREFIXES):
     return True
-  return pathname.startswith(("/api/account/", "/api/company", "/api/mcp-oauth/"))
+  return pathname.startswith(("/api/account/", "/api/company", "/api/mcp-oauth/")) or _is_aal1_session_route(pathname)
 
 
 # The first path segments of Accounted's public API (src/app/api/v1/*, the routes.csv rows with public_v1 == yes).

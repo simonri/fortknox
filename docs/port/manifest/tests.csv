@@ -2135,7 +2135,7 @@ src/lib/attribution/__tests__/format-actor.test.ts,test,tenancy,23,167,todo,
 src/lib/attribution/__tests__/person-names.test.ts,test,tenancy,8,87,todo,
 src/lib/auth/__tests__/active-company-verdict.test.ts,test,auth,6,70,todo,
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,75,928,delta,delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
-src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,8,74,delta,delta b0b481b9d..f55bc8614: +27/-0; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,8,74,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
 src/lib/auth/__tests__/auth-unavailable.test.ts,test,auth,5,57,todo,
 src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,todo,
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
