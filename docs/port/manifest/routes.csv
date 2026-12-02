@@ -360,9 +360,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,,202,delta,delta b0b481b9d..f55bc8614: +81/-32; services/api/src/api/documents/endpoints.py (POST/GET /documents)
 /api/documents/uploads,POST,src/app/api/documents/uploads/route.ts,documents,,route_context,,63,todo,
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,456,delta,delta b0b481b9d..f55bc8614: +208/-24; Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
-/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,181,delta,delta b0b481b9d..f55bc8614: +152/-38; Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
+/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,181,done,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py); steps 1 and 2 call the stubs api.common.event_personal_details.remove_event_personal_details (platform) and api.agent.service.rollup_agent_telemetry (agent); closed by events.delta.01 at f55bc8614"
 /api/events/dispatch/cron,GET,src/app/api/events/dispatch/cron/route.ts,events,,custom,,47,todo,
-/api/events,GET,src/app/api/events/route.ts,events,,route_context,,365,delta,delta b0b481b9d..f55bc8614: +178/-36; GET /events (services/api/src/api/events/endpoints.py)
+/api/events,GET,src/app/api/events/route.ts,events,,route_context,,365,done,"GET /events (services/api/src/api/events/endpoints.py, read_event_page); the live-membership read stays inline until tenancy ports readLiveMembership; role_allows_scope from api.auth.invoicer_role (stub); closed by events.delta.01 at f55bc8614"
 /api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,,24,delta,delta b0b481b9d..f55bc8614: +1/-4; services/api/src/api/expenses/claim_endpoints.py
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,,32,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
 /api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,,40,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
@@ -1284,7 +1284,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/openapi.json,GET,src/app/api/v1/openapi.json/route.ts,public_api,yes,custom,,23,todo,
 /api/v1/operations/[id],GET,src/app/api/v1/operations/[id]/route.ts,agent,yes,custom,,162,todo,
 /api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,309,delta,"delta b0b481b9d..f55bc8614: +15/-30; services/api/src/api/teams/portfolio.py handle_portfolio_overview (query validation, scope, overview, snake_case data); mounting under /api/v1 through withApiV1 is public_api's stub api.public_v1.service.with_api_v1"
-/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,294,delta,"delta b0b481b9d..f55bc8614: +194/-137; POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py), behind the public_v1.run_v1 stub"
+/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,294,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py retry_delivery, behind the public_v1.run_v1 stub; claim_v1_idempotency_key and v1_request_hash stubs); closed by events.delta.01 at f55bc8614"
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
 /api/vendor-logos/cron,GET,src/app/api/vendor-logos/cron/route.ts,parties,,custom,,40,todo,
 /api/verifiera,POST,src/app/api/verifiera/route.ts,corporate,,custom,,38,todo,
@@ -1292,7 +1292,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/webhooks/billo,POST,src/app/api/webhooks/billo/route.ts,events,,custom,,91,todo,
 /api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)
 /api/webhooks/kivra,POST,src/app/api/webhooks/kivra/route.ts,events,,custom,,106,todo,
-/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,,151,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py)
+/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,,151,done,"POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py); the delta drops ensureInitialized(), which Fortknox never had (api.events.registry wires at import); closed by events.delta.01 at f55bc8614"
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,,91,todo,
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,todo,
 /api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,,307,todo,

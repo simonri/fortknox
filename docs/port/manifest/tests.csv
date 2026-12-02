@@ -322,8 +322,8 @@ src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,6,92,delt
 src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,4,76,delta,delta b0b481b9d..f55bc8614: +24/-8; services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
 src/app/api/documents/uploads/__tests__/route.test.ts,test,documents,7,138,todo,
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,27,646,delta,delta b0b481b9d..f55bc8614: +320/-29; services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
-src/app/api/events/__tests__/route.test.ts,test,events,47,898,delta,"delta b0b481b9d..f55bc8614: +473/-3; services/api/src/api/tests/events/test_events_route.py; cases 20/20 (auth and tenancy stubs replaced per test, real event_log rows)"
-src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,10,260,delta,delta b0b481b9d..f55bc8614: +205/-53; services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
+src/app/api/events/__tests__/route.test.ts,test,events,47,898,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
+src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,10,260,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup, TestEventsCleanupActor); cases 10/10 (remove_event_personal_details and rollup_agent_telemetry replaced per test: stubs of platform and agent; real telemetry deletes; a failed step raises in the actor after committing instead of a 500); closed by events.delta.01 at f55bc8614"
 src/app/api/events/dispatch/cron/__tests__/route.test.ts,test,events,4,81,todo,
 src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,93,delta,delta b0b481b9d..f55bc8614: +9/-5; cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,12,220,delta,delta b0b481b9d..f55bc8614: +37/-0; cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
@@ -964,12 +964,12 @@ src/app/api/v1/companies/__tests__/create.test.ts,test,public_api,19,423,todo,
 src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,230,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,delta,delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1 through GET /api/v1/portfolio/overview with real api_keys rows; the 400/200 envelope assertions needs_stub on v1_validation_error / ok; it.each counted once)
-src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,delta,"delta b0b481b9d..f55bc8614: +159/-47; services/api/src/api/tests/events/test_retry_route.py; cases 8/14; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); every case has a counterpart"
+src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,todo,
 src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,todo,
-src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,delta,"delta b0b481b9d..f55bc8614: +4/-7; services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
 src/app/api/webhooks/kivra/__tests__/route.test.ts,test,events,5,80,todo,
 src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,events,15,254,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 15/15 (6 against a transport double, 9 against the real Qvalia transport: shared-secret 401 and record, 7 signed-delivery cases; stub closed by invoicing.api.08)"
 src/app/api/webshop-orders/__tests__/book.test.ts,test,webshops,29,514,todo,
@@ -3102,18 +3102,18 @@ src/lib/errors/__tests__/structured-errors.test.ts,test,platform,22,321,delta,"d
 src/lib/errors/__tests__/to-error.test.ts,test,platform,9,117,todo,
 src/lib/errors/__tests__/user-facing.test.ts,test,platform,10,102,delta,delta b0b481b9d..f55bc8614: +9/-0; services/api/src/api/tests/platform/test_errors_user_facing.py; cases 9/9
 src/lib/errors/__tests__/validation-details.test.ts,test,platform,4,40,done,services/api/src/api/tests/platform/test_errors_user_facing.py; cases 4/4
-src/lib/events/__tests__/bus-outbox.test.ts,test,events,18,354,todo,
-src/lib/events/__tests__/bus.test.ts,test,events,9,154,delta,delta b0b481b9d..f55bc8614: +43/-0; services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 7/7
+src/lib/events/__tests__/bus-outbox.test.ts,test,events,18,354,done,services/api/src/api/tests/events/test_bus_outbox.py; cases 18/18 (26 with it.each expanded; the consumer-index spies wrap the bus module's imports); closed by events.delta.01 at f55bc8614
+src/lib/events/__tests__/bus.test.ts,test,events,9,154,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 9/9; closed by events.delta.01 at f55bc8614
 src/lib/events/__tests__/consumer-index.test.ts,test,events,14,217,todo,
-src/lib/events/__tests__/event-coverage.test.ts,test,events,3,95,todo,
-src/lib/events/__tests__/first-use-init.test.ts,test,events,7,184,todo,
+src/lib/events/__tests__/event-coverage.test.ts,test,events,3,95,done,services/api/src/api/tests/events/test_subscriptions.py (TestEventTypeCoverage); cases 3/3 (the union is api.events.types without REMOVED_UPSTREAM plus PENDING_EVENT_TYPES until events.delta.02); closed by events.delta.01 at f55bc8614
+src/lib/events/__tests__/first-use-init.test.ts,test,events,7,184,done,"services/api/src/api/tests/events/test_first_use_init.py; cases 3/7; dropped 4 (a failed init retried by the next event, the extension registry and service getters initialising on first read, a failed read retried: Fortknox wires at import, there is no lazy loader; DECISIONS 2026-12-02); closed by events.delta.01 at f55bc8614"
 src/lib/events/__tests__/outbox-dispatcher.test.ts,test,events,25,493,todo,
 src/lib/events/__tests__/outbox.test.ts,test,events,10,163,todo,
-src/lib/events/__tests__/subscriptions.test.ts,test,events,3,155,todo,
+src/lib/events/__tests__/subscriptions.test.ts,test,events,3,155,done,"services/api/src/api/tests/events/test_subscriptions.py (TestEventSubscriptions); cases 3/3 (the app's wiring against the fixture, less PENDING_CONSUMERS with their owner chunks and PENDING_EVENT_TYPES; declared consumers are api.events.consumer_index); closed by events.delta.01 at f55bc8614"
 src/lib/events/handlers/__tests__/agent-feedback-relay-handler.test.ts,test,events,8,136,todo,
 src/lib/events/handlers/__tests__/company-deleted-bank-feed-handler.test.ts,test,events,8,110,todo,
-src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,events,3,52,delta,delta b0b481b9d..f55bc8614: +8/-1; services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced)
-src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,20,420,delta,delta b0b481b9d..f55bc8614: +176/-28; services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler); cases 15/15 (real event_log rows)
+src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,events,3,52,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced; the failure is logged under the consumer id document-read); closed by events.delta.01 at f55bc8614
+src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,20,420,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler, TestEventLogPublicCatalogueCoverage); cases 20/20 (real event_log rows; the company_question.closed case is skipped until events.delta.02 ports its payload); closed by events.delta.01 at f55bc8614"
 src/lib/events/handlers/__tests__/forecast-realise-handler.test.ts,test,events,4,44,todo,
 src/lib/events/handlers/__tests__/inbox-bank-match-handler.test.ts,test,events,2,34,todo,
 src/lib/events/handlers/__tests__/inbox-companion-handler.test.ts,test,events,3,44,todo,
