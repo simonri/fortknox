@@ -162,30 +162,6 @@
         }
       }
     },
-    "/audit-trail": {
-      "get": {
-        "tags": [
-          "audit"
-        ],
-        "summary": "Audit trail",
-        "operationId": "list_audit_trail",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/brand": {
       "get": {
         "tags": [

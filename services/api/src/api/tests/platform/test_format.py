@@ -8,6 +8,9 @@ from datetime import UTC, datetime
 import pytest
 from api.common.format import format_amount, format_currency, format_date, format_date_time, format_whole_kr, intl_decimal, swedish_today
 from api.common.utils import is_sane_date_string, with_timeout
+from api.tests.port_manifest import behind_pin
+
+UTILS_AT_PIN = behind_pin("files", "src/lib/utils.ts", "formatRowAmount and formatCurrency's two öre digits")
 
 
 def norm(s: str) -> str:
@@ -26,6 +29,26 @@ class TestFormatAmount:
 
   def test_does_not_include_kr_or_the_sek_symbol(self) -> None:
     assert not re.search(r"kr|SEK", format_amount(100))
+
+
+class TestFormatRowAmount:
+  """formatRowAmount arrives with lib/utils.ts at the pin (platform.delta.07)."""
+
+  @UTILS_AT_PIN
+  def test_shows_a_krona_amount_as_the_bare_number_with_format_currencys_digits(self) -> None:
+    from api.common.format import format_row_amount  # type: ignore[attr-defined]
+
+    assert norm(format_row_amount(1234.5)) == "1 234,50"
+    assert norm(format_row_amount(1234.5, "SEK")) == "1 234,50"
+    assert norm(format_row_amount(1234.5, None)) == "1 234,50"
+    assert norm(format_row_amount(4521)) == "4 521"
+
+  @UTILS_AT_PIN
+  def test_keeps_the_code_of_any_other_currency(self) -> None:
+    from api.common.format import format_row_amount  # type: ignore[attr-defined]
+
+    assert "€" in norm(format_row_amount(1234.5, "EUR"))
+    assert re.search(r"US\$|\$", norm(format_row_amount(10, "USD")))
 
 
 class TestFormatWholeKr:
@@ -103,6 +126,32 @@ class TestFormatCurrency:
 
   def test_still_honours_a_real_currency_code(self) -> None:
     assert "€" in format_currency(10, "EUR")
+
+  @staticmethod
+  def nbsp(s: str) -> str:
+    """Intl separates groups and the symbol with U+00A0 and prints a minus as U+2212."""
+    return re.sub(r"^-", "\u2212", s.replace(" ", "\u00a0"))
+
+  @UTILS_AT_PIN
+  def test_shows_ore_as_two_digits_never_one(self) -> None:
+    assert format_currency(174.5) == self.nbsp("174,50 kr")
+    assert format_currency(1234.5) == self.nbsp("1 234,50 kr")
+    assert format_currency(0.5) == self.nbsp("0,50 kr")
+    assert format_currency(-174.5) == self.nbsp("-174,50 kr")
+    assert format_currency(174.5, "EUR") == self.nbsp("174,50 €")
+
+  def test_leaves_whole_amounts_without_decimals_also_after_rounding_to_ore(self) -> None:
+    assert format_currency(1000) == self.nbsp("1 000 kr")
+    assert format_currency(1000.004) == self.nbsp("1 000 kr")
+    assert format_currency(1000, "EUR") == self.nbsp("1 000 €")
+
+  def test_gives_a_caller_that_passes_minimum_fraction_digits_exactly_that(self) -> None:
+    assert format_currency(1000, "SEK", minimum_fraction_digits=2) == self.nbsp("1 000,00 kr")
+    assert format_currency(174.5, "SEK", minimum_fraction_digits=0) == self.nbsp("174,5 kr")
+
+  def test_lets_a_maximum_below_two_pull_the_minimum_down_instead_of_throwing(self) -> None:
+    assert format_currency(174.5, "SEK", maximum_fraction_digits=0) == self.nbsp("175 kr")
+    assert format_currency(174.25, "SEK", maximum_fraction_digits=1) == self.nbsp("174,3 kr")
 
   def test_degrades_to_the_number_plus_the_raw_value_for_an_invalid_code_instead_of_throwing(self) -> None:
     # new Intl.NumberFormat('sv-SE').format(1250) and with minimumFractionDigits 2 (maximum then defaults to 3).

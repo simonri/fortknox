@@ -4,7 +4,6 @@ from api.accounts.endpoints import router as accounts_router
 from api.api_keys.endpoints import router as api_keys_router
 from api.articles.endpoints import router as articles_router
 from api.assets.endpoints import router as assets_router
-from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
 from api.bookkeeping.endpoints import router as bookkeeping_router
@@ -70,7 +69,6 @@ router.include_router(v1_router)
 
 # Accounted's internal routes, at their paths minus /api (PLAN section 1, decision 4).
 router.include_router(platform_router)
-router.include_router(audit_router)
 # The documents bucket's signed object URLs (/storage/v1/object/...) before the /storage/{path} proxy catch-all.
 router.include_router(storage_object_router)
 router.include_router(storage_router)

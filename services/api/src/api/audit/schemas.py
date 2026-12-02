@@ -1,4 +1,5 @@
-"""Audit trail query (AuditTrailQuerySchema of lib/api/schemas.ts, ported early for GET /audit-trail)."""
+"""Audit trail query (AuditTrailQuerySchema of lib/api/schemas.ts, ported early by platform.api.01). Its route, GET
+/audit-trail, was deleted upstream at f55bc8614; the schema stays for its other readers."""
 
 from typing import Annotated, Literal
 

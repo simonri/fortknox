@@ -275,7 +275,6 @@ import {
   listArticles,
   listAssets,
   listAttachments,
-  listAuditTrail,
   listBankConnections,
   listBenefits,
   listBookingTemplates,
@@ -957,7 +956,6 @@ import type {
   ListAssetsData,
   ListAttachmentsData,
   ListAttachmentsError,
-  ListAuditTrailData,
   ListBankConnectionsData,
   ListBenefitsData,
   ListBenefitsError,
@@ -1541,31 +1539,6 @@ export const versionOptions = (options?: Options<VersionData>) =>
       return data;
     },
     queryKey: versionQueryKey(options),
-  });
-
-export const listAuditTrailQueryKey = (options?: Options<ListAuditTrailData>) =>
-  createQueryKey("listAuditTrail", options);
-
-/**
- * Audit trail
- */
-export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listAuditTrailQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listAuditTrail({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listAuditTrailQueryKey(options),
   });
 
 export const hostBrandQueryKey = (options?: Options<HostBrandData>) =>
