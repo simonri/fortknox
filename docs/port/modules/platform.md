@@ -67,9 +67,9 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 - drop_rls_helper: 1
 - follows_function: 169
 - python_or_sql_review: 3
-- python_service: 71
+- python_service: 68
 - sql_integrity: 67
-- sql_keep: 207
+- sql_keep: 210
 - sqlalchemy_model: 81
 - sqlalchemy_model+seed: 4
 - tenancy_scope_test: 149

@@ -258,7 +258,7 @@ def write_csv(name: str, rows: list[dict], key: str, fields: list[str], old: dic
   present = {r[key] for r in rows}
   for r in rows:
     for col in RETAINED.get(table, ()):
-      if col == "disposition" and old.get(r[key], {}).get(col) == "python_or_sql_review":
+      if col == "disposition" and table == "db_objects" and decided_disposition(r[key]):
         continue
       if r[key] in old and old[r[key]].get(col):
         r[col] = old[r[key]][col]
@@ -291,6 +291,12 @@ INTEGRITY_RE = re.compile(r"(enforce|block|prevent|protect|immutab|guard|forbid|
 
 
 DECIDED_RE = re.compile(r"disposition=([a-z_]+)\b")
+
+
+def decided_disposition(key: str) -> str | None:
+  """The disposition a db_objects status note decides ("disposition=<d> <reason>"), which wins over any other."""
+  m = DECIDED_RE.match(OVERLAY.get(("db_objects", key), {}).get("notes", ""))
+  return m.group(1) if m else None
 
 
 def classify_function(fn: dict, rpc_names: set[str], trigger_fns: set[str], policy_fns: set[str], cron_fns: set[str]) -> str:
@@ -512,10 +518,8 @@ def main() -> int:
                     "disposition": "sqlalchemy_model" + ("+seed" if t.get("seeded_rows", "0") not in ("", "0") else ""), "detail": f"{t['columns']} cols"})
   for f in fns:
     disp = classify_function(f, rpc_names, trigger_fns, policy_fns, cron_fns)
-    # Task 0.3c settles a python_or_sql_review function with a "disposition=<d> <reason>" status note.
-    decided = DECIDED_RE.match(OVERLAY.get(("db_objects", f"function:{f['name']}"), {}).get("notes", ""))
-    if disp == "python_or_sql_review" and decided:
-      disp = decided.group(1)
+    # Task 0.3c and the schema chunks settle a function with a "disposition=<d> <reason>" status note.
+    disp = decided_disposition(f"function:{f['name']}") or disp
     db_rows.append({"key": f"function:{f['name']}", "type": "function", "name": f["name"], "module": assign_name(mods, f["name"], "platform"),
                     "disposition": disp, "detail": f"{f['language']} secdef={f['security_definer']} auth={f['uses_auth']} len={f['src_len']} triggers={f['used_by']}"})
   for t in trigs:
@@ -524,13 +528,13 @@ def main() -> int:
   for p in pols:
     db_rows.append({"key": f"policy:{p['table']}.{p['policy']}", "type": "policy", "name": f"{p['table']}.{p['policy']}",
                     "module": assign_name(mods, p["table"], "platform"), "disposition": "tenancy_scope_test", "detail": p["cmd"]})
-  # An object keeps the module and disposition it had (RETAINED): applied now, the repin reads them. A disposition
-  # still under review yields to the one a status note has since decided.
+  # An object keeps the module and disposition it had (RETAINED): applied now, the repin reads them. A status note's
+  # decision wins over the retained disposition.
   for r in db_rows:
     old = prev["db_objects"].get(r["key"])
     if old:
       r["module"] = old["module"]
-      if old["disposition"] != "python_or_sql_review" or r["disposition"] == "python_or_sql_review":
+      if not decided_disposition(r["key"]):
         r["disposition"] = old["disposition"]
 
   # i18n namespaces
