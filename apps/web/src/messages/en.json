@@ -68,7 +68,34 @@
     "status": {},
     "more_options": "More options",
     "popup_blocked_description": "Allow pop-ups for {appName} in your browser and try again.",
-    "source_code": "Source code"
+    "source_code": "Source code",
+    "viewer_disabled_tooltip": "You only have viewer access in this company",
+    "page_not_found": "This page does not exist",
+    "back_home": "Back to To do",
+    "sort_by": "Sort by {column}",
+    "error_boundary_title": "Something went wrong",
+    "error_boundary_body": "An unexpected error occurred. Try again, or <support>contact support</support> if the problem persists.",
+    "error_boundary_support_subject": "Unexpected error",
+    "logout_everywhere": "Sign out of all devices",
+    "logout_everywhere_description": "Ends the sign-in in every browser and on every device, including this one.",
+    "logout_everywhere_confirm_title": "Sign out of all devices?",
+    "logout_everywhere_confirm_body": "Every sign-in ends, including this one, and you sign in again to continue. Connected AI assistants and API keys keep working.",
+    "logout_everywhere_confirm": "Sign out everywhere",
+    "more": "More",
+    "optional": "optional",
+    "download_timeout": "The server did not answer in time. No file was saved. Try again.",
+    "download_network": "Could not reach the server. No file was saved. Check your internet connection and try again.",
+    "load_error_hint": "Check your connection and try again.",
+    "refresh_failed": "Could not refresh the list.",
+    "clear_search": "Clear search",
+    "not_found_hint": "It may have been deleted, or the link is wrong.",
+    "back_to_list": "Back to the list",
+    "back_to_closing": "To the year-end",
+    "date_placeholder": "YYYY-MM-DD",
+    "date_open_calendar": "Open the calendar",
+    "date_invalid": "Type the date as YYYY-MM-DD.",
+    "date_too_early": "{date} at the earliest.",
+    "date_too_late": "{date} at the latest."
   },
   "nav": {
     "dashboard": "Overview",
@@ -168,7 +195,8 @@
     "v2_rules": "Rules",
     "v2_accounts": "Accounts",
     "v2_accounts_overview": "Overview",
-    "v2_bank_accounts": "Bank accounts"
+    "v2_bank_accounts": "Bank accounts",
+    "v3_incoming": "Incoming"
   },
   "trial_expired_dialog": {
     "title": "Would you like to keep using Fortknox with every connection and benefit?",
@@ -441,7 +469,11 @@
     "access_kept_label": "What is kept",
     "access_kept": "Receipts that are found are saved in Documents, with sender, subject and date. Nothing else from the mailbox is kept.",
     "access_revoke_label": "When you disconnect",
-    "access_revoke": "Access is revoked at Google straight away. Receipts already fetched stay where they are."
+    "access_revoke": "Access is revoked at Google straight away. Receipts already fetched stay where they are.",
+    "request_access": "Email us and we will open Gmail for you.",
+    "request_access_action": "Email us",
+    "request_access_subject": "Gmail in the Inbox: {company}",
+    "request_access_body": "Hi,\n\nWe would like to connect Gmail to the Inbox.\n\nGmail address: \nCompany: {company}\n"
   },
   "settings_intro": {
     "account": "Your personal details and security. Applies to you, not the company.",
@@ -4058,7 +4090,15 @@
     "dimensions_hint": "Cost centre/project is applied to the cost and revenue lines of each voucher.",
     "total_label": "Total for the documents: {amount}",
     "mixed_currency_totals_label": "Total per currency",
-    "mixed_currency_note": "Documents in different currencies cannot be summed into a single amount. Each document is still booked separately, against its matched bank transaction and the amount the bank actually settled in SEK."
+    "mixed_currency_note": "Documents in different currencies cannot be summed into a single amount. Each document is still booked separately, against its matched bank transaction and the amount the bank actually settled in SEK.",
+    "reverse_charge_check_title": "Check the seller.",
+    "reverse_charge_check_body": "Reverse charge applies to purchases from a foreign seller that charged no VAT. The box follows each document's seller country and the chosen category: a service from an EU country in box 21, a service from outside the EU in box 22 and goods from an EU country in box 20. Documents whose seller country cannot be read, a Swedish seller (e.g. construction services), goods from outside the EU (import VAT) and categories that don't say goods or service are skipped, as are documents on which the seller charged VAT: book those one at a time. The currency doesn't decide: a Swedish seller can invoice in EUR and still charge 25% VAT.",
+    "reverse_charge_skipped": "{count} without a determinable reverse-charge box",
+    "reverse_charge_seller_vat_skipped": "{count} where the seller charged VAT",
+    "filed_vat_intro": "{count, plural, one {1 booking has not been made yet: it changes the figures behind a VAT return already filed.} other {# bookings have not been made yet: they change the figures behind a VAT return already filed.}}",
+    "filed_vat_held_back": "{count, plural, one {1 left unbooked (filed VAT period)} other {# left unbooked (filed VAT period)}}",
+    "filed_vat_already_booked": "{count, plural, one {1 of the selected is already booked.} other {# of the selected are already booked.}}",
+    "filed_vat_leave": "Leave unbooked"
   },
   "inbox_workspace": {
     "pipe_missing": "Missing",
@@ -4103,7 +4143,7 @@
     "expense_vat": "VAT",
     "expense_account": "Expense account",
     "expense_outcome_att_gora": "Lands in To do: Pay out expenses to {name}.",
-    "expense_fx_note": "Foreign receipt: the VAT is not deducted, the whole amount is booked as cost in SEK at the Riksbank rate for the date.",
+    "expense_fx_note": "The amount is booked in SEK at the Riksbank rate for the date.",
     "expense_cancel": "Cancel",
     "expense_confirm": "Book",
     "expense_booked_title": "Expense booked",
@@ -4166,7 +4206,7 @@
     "copy_address_failed": "The address was not copied. Select it above and copy it manually.",
     "rotate_address": "Create a new inbox address (the current one stops working)",
     "rotate_confirm_title": "Create a new inbox address?",
-    "rotate_confirm_description": "The current address stops working immediately and cannot be restored. Suppliers and forwarding rules that send to it must be updated to the new address.",
+    "rotate_confirm_description": "The current address, and earlier addresses that still receive, stop working immediately and cannot be restored. Suppliers and forwarding rules that send there must be updated to the new address.",
     "rotate_confirm_label": "Create new address",
     "rotate_confirm_cancel": "Keep the address",
     "address_load_failed": "Could not read the inbox address, so we do not know whether the company already has one.",
@@ -4245,7 +4285,41 @@
     "wa_purpose_label": "Purpose",
     "wa_note_label": "Note",
     "wa_question_unanswered": "The question in the chat was not answered. Fill in what is missing here.",
-    "wa_question_badge": "Unanswered question"
+    "wa_question_badge": "Unanswered question",
+    "book_direct_consequence": "Creates a verifikat with the document attached.",
+    "book_direct_consequence_bank": "Creates a verifikat with the document attached and books the bank transaction.",
+    "book_direct_no_bank_row": "No bank transaction linked",
+    "book_direct_bank_row_selected": "A bank transaction is selected",
+    "book_direct_bank_pick": "Choose bank transaction",
+    "book_direct_bank_change": "Change",
+    "book_direct_balanced": "Balances",
+    "book_direct_off_by": "Off by {amount} kr",
+    "upload_queue_stopped_title": "The upload stopped",
+    "upload_queue_stopped_description": "{count, plural, one {# file was not uploaded.} other {# files were not uploaded.}}",
+    "upload_waiting": "Waiting {seconds} s for the upload limit…",
+    "expense_account_learned": "Proposed from how {merchant} was booked before.",
+    "expense_vat_case": "Where is the seller?",
+    "expense_vat_case_placeholder": "Choose",
+    "expense_vat_case_required": "Choose where the seller is: it decides how the VAT is booked.",
+    "expense_vat_case_domestic": "In Sweden",
+    "expense_vat_case_abroad": "Abroad: receipt with VAT, travel, hotel, restaurant",
+    "expense_vat_case_reverse_charge_eu": "In another EU country: a service without VAT, e.g. SaaS",
+    "expense_vat_case_reverse_charge_non_eu": "Outside the EU: a service without VAT, e.g. SaaS",
+    "expense_vat_case_help_domestic": "The VAT on the receipt is deducted (2641).",
+    "expense_vat_case_help_abroad": "The whole amount is booked as cost. Foreign VAT is not deductible, and hotels, restaurants, taxis, travel and tickets are taxed where they are performed, without reverse charge. The same goes for VAT-exempt services such as insurance and bank fees.",
+    "expense_vat_case_help_reverse_charge_eu": "Reverse charge under the main rule. On an ordinary cost account the cost stays put, the box 21 base is booked as a 4535/4598 pair and calculated VAT as 2614/2645.",
+    "expense_vat_case_help_reverse_charge_non_eu": "Reverse charge under the main rule. On an ordinary cost account the cost stays put, the box 22 base is booked as a 4531/4598 pair and calculated VAT as 2614/2645.",
+    "expense_reverse_charge_account": "Account {account} reports its own VAT box, which does not match the answer. Choose an ordinary cost account.",
+    "book_direct_fx_hint": "The document is in {currency}. Pick the bank transaction that paid it and that amount in SEK is booked, or enter the amounts in SEK yourself.",
+    "book_direct_fx_bank_row_without_sek": "The document is in {currency} and the selected transaction has no amount in SEK. Open the transaction under Transactions to fetch the exchange rate, or pick another one.",
+    "book_direct_fx_face_amount": "The amounts are the document amounts in {currency}, not SEK",
+    "book_direct_fx_transaction_no_sek": "The transaction has no amount in SEK",
+    "proposal_entry_date": "Booked {date}",
+    "proposal_unbalanced": "Debit and credit do not balance. Check the rows before you book.",
+    "open_in_new_tab": "Open in new tab",
+    "doc_kind_own_invoice": "Own invoice",
+    "own_invoice_note": "The seller on the document is your own company, so it is not a supplier invoice. Link it as the document for the payment it brought in, or remove it from the Inbox. If it is a purchase after all, fill in the supplier.",
+    "payment_card_unknown": "card number as read, unknown card"
   },
   "inbox_custom_domain": {
     "title": "Custom inbox domain",
@@ -6662,7 +6736,31 @@
     "review_month_changed": "Note: different month than the previous voucher ({prev} → {current}).",
     "review_period_locked": "This period is closed or locked: posting may be rejected.",
     "add_dimensions": "Dimensions",
-    "row_dimensions_aria": "Dimensions for this row"
+    "row_dimensions_aria": "Dimensions for this row",
+    "consequence_creates_voucher": "Creates voucher {voucher}",
+    "add_internal_note": "Add note",
+    "review_balanced": "Debit = Credit",
+    "review_attachments": "{count, plural, one {# document} other {# documents}}",
+    "remove_line": "Remove line",
+    "no_doc_attn": "No supporting document attached.",
+    "toast_created_no_doc_mark_failed_title": "Journal entry created, but not marked",
+    "toast_created_no_doc_mark_failed_description": "Journal entry {voucher} was created, but \"No supporting document required\" could not be saved. Mark it in the journal entry list.",
+    "vat_code_aria": "VAT code for this row",
+    "vat_code_current": "VAT code: {code}",
+    "vat_code_badge": "Reverse charge {rate}% · box {box}",
+    "vat_code_label": "VAT code (reverse charge)",
+    "vat_code_none": "No VAT code",
+    "vat_code_kind_eu_goods": "Goods from another EU country (box 20)",
+    "vat_code_kind_eu_services": "Services from another EU country (box 21)",
+    "vat_code_kind_non_eu_services": "Services from outside the EU (box 22)",
+    "vat_code_kind_domestic_services": "Services in Sweden under reverse charge, e.g. construction (box 24)",
+    "vat_code_rate_label": "VAT rate",
+    "vat_code_rate_option": "{rate}%",
+    "vat_code_help": "The reverse-charge VAT and basis lines are added under the row and follow its amount.",
+    "vat_code_account_option": "Reverse-charge VAT {rate}%, base in box {box} via the account",
+    "vat_code_account_help": "The account's VAT code sets the box and the rate (change it in the chart of accounts). The reverse-charge VAT lines are added under the row and follow its amount.",
+    "vat_code_generated_title": "Created by the VAT code on the row for account {account}. Follows that row's amount.",
+    "validation_vat_code_conflict": "A row has a VAT code and the entry also books {accounts} on rows of its own, which the VAT code creates itself. Remove the VAT code or those rows, or the purchase is counted twice."
   },
   "chart_of_accounts": {
     "class_1": "Assets",
@@ -12631,7 +12729,8 @@
       "share_subscription_list": "Subscription list",
       "annual_report": "Annual report",
       "other": "Other"
-    }
+    },
+    "underlag_routed_line_mixed": "{count, plural, one {1 document went} other {# documents went}} to Arkiv instead."
   },
   "settings_connections": {
     "manage": "Manage",
@@ -12699,5 +12798,26 @@
     "applied": "The opening balances are split per project",
     "applied_noop": "Nothing to change: the opening balances were already split",
     "apply_error": "The split failed"
+  },
+  "voucherWarnings": {
+    "title": "Check the voucher",
+    "help": "The warnings compare the voucher with what such a voucher normally looks like, with what is already booked and with VAT periods already declared. If it matches the underlag, book anyway; otherwise close and correct it.",
+    "intro": "Check this before you book:",
+    "confirm": "Book anyway",
+    "cancel": "Correct the voucher",
+    "view_voucher": "View the voucher",
+    "pending_heading": "Warnings confirmed when the proposal was made"
+  },
+  "voucher_lines": {
+    "account": "Account",
+    "description": "Description",
+    "debit": "Debit",
+    "credit": "Credit",
+    "total": "Total",
+    "more_rows": "+ {count, plural, one {# more row} other {# more rows}}"
+  },
+  "bank_held_payment": {
+    "check_failed": "Could not check whether the bank holds a payment of the invoice. Look under Payments before you go on.",
+    "open_payments": "Open Payments"
   }
 }

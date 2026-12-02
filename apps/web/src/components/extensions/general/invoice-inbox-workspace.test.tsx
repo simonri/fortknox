@@ -249,7 +249,7 @@ const api = vi.hoisted(() => ({
 }));
 
 function route(path: string): Response {
-  if (path.startsWith("/extensions/ext/invoice-inbox/items?")) {
+  if (path === "/extensions/ext/invoice-inbox/items") {
     api.listReads += 1;
     return json({ data: { items: api.items, arkiv_section: false } });
   }
@@ -356,7 +356,8 @@ describe("InvoiceInboxWorkspace", () => {
   it("reads the list, the address and the purchases through the API on mount", async () => {
     await rendered();
     const paths = apiFetchMock.mock.calls.map((c) => c[0] as string);
-    expect(paths).toContain("/extensions/ext/invoice-inbox/items?limit=500");
+    // The list read is unpaged at the pin (Accounted dropped ?limit=500).
+    expect(paths).toContain("/extensions/ext/invoice-inbox/items");
     expect(paths).toContain("/extensions/ext/invoice-inbox/inbox/address");
     expect(paths).toContain("/extensions/ext/invoice-inbox/purchases");
   });

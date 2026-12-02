@@ -68,7 +68,34 @@
     "status": {},
     "more_options": "Fler alternativ",
     "popup_blocked_description": "Tillåt popupfönster för {appName} i webbläsaren och försök igen.",
-    "source_code": "Källkod"
+    "source_code": "Källkod",
+    "viewer_disabled_tooltip": "Du har endast läsbehörighet i detta företag",
+    "page_not_found": "Sidan finns inte",
+    "back_home": "Till Att göra",
+    "sort_by": "Sortera efter {column}",
+    "error_boundary_title": "Något gick fel",
+    "error_boundary_body": "Ett oväntat fel uppstod. Försök igen eller <support>kontakta support</support> om problemet kvarstår.",
+    "error_boundary_support_subject": "Oväntat fel",
+    "logout_everywhere": "Logga ut från alla enheter",
+    "logout_everywhere_description": "Avslutar inloggningen i alla webbläsare och på alla enheter, även den här.",
+    "logout_everywhere_confirm_title": "Logga ut från alla enheter?",
+    "logout_everywhere_confirm_body": "Alla inloggningar avslutas, även den här, och du loggar in igen för att fortsätta. Kopplade AI-assistenter och API-nycklar fortsätter att fungera.",
+    "logout_everywhere_confirm": "Logga ut överallt",
+    "more": "Mer",
+    "optional": "valfritt",
+    "download_timeout": "Servern svarade inte i tid. Ingen fil sparades. Försök igen.",
+    "download_network": "Ingen kontakt med servern. Ingen fil sparades. Kontrollera din internetanslutning och försök igen.",
+    "load_error_hint": "Kontrollera din anslutning och försök igen.",
+    "refresh_failed": "Kunde inte uppdatera listan.",
+    "clear_search": "Rensa sökningen",
+    "not_found_hint": "Den kan ha tagits bort, eller så pekar länken fel.",
+    "back_to_list": "Tillbaka till listan",
+    "back_to_closing": "Till bokslutet",
+    "date_placeholder": "ÅÅÅÅ-MM-DD",
+    "date_open_calendar": "Öppna kalendern",
+    "date_invalid": "Skriv datumet som ÅÅÅÅ-MM-DD.",
+    "date_too_early": "Tidigast {date}.",
+    "date_too_late": "Senast {date}."
   },
   "nav": {
     "dashboard": "Översikt",
@@ -168,7 +195,8 @@
     "v2_rules": "Regler",
     "v2_accounts": "Konton",
     "v2_accounts_overview": "Översikt",
-    "v2_bank_accounts": "Bankkonton"
+    "v2_bank_accounts": "Bankkonton",
+    "v3_incoming": "Inkommande"
   },
   "trial_expired_dialog": {
     "title": "Vill du fortsätta använda Fortknox med alla kopplingar och förmåner?",
@@ -441,7 +469,11 @@
     "access_kept_label": "Det här sparas",
     "access_kept": "Kvitton som hittas sparas i Underlag, med avsändare, ämne och datum. Inget annat ur brevlådan sparas.",
     "access_revoke_label": "När du kopplar från",
-    "access_revoke": "Åtkomsten återkallas hos Google direkt. Kvitton som redan hämtats ligger kvar."
+    "access_revoke": "Åtkomsten återkallas hos Google direkt. Kvitton som redan hämtats ligger kvar.",
+    "request_access": "Mejla oss så öppnar vi Gmail för er.",
+    "request_access_action": "Mejla oss",
+    "request_access_subject": "Gmail i Inkorgen: {company}",
+    "request_access_body": "Hej!\n\nVi vill koppla Gmail till Inkorgen.\n\nGmail-adress: \nFöretag: {company}\n"
   },
   "settings_intro": {
     "account": "Dina personliga uppgifter och din säkerhet. Gäller dig, inte företaget.",
@@ -4058,7 +4090,15 @@
     "dimensions_hint": "Kostnadsställe/projekt sätts på kostnads- och intäktsraderna i varje verifikat.",
     "total_label": "Underlagens summa: {amount}",
     "mixed_currency_totals_label": "Summa per valuta",
-    "mixed_currency_note": "Underlag i olika valutor kan inte summeras till ett belopp. Varje underlag bokförs ändå var för sig, mot sin matchade banktransaktion och det belopp banken faktiskt drog i SEK."
+    "mixed_currency_note": "Underlag i olika valutor kan inte summeras till ett belopp. Varje underlag bokförs ändå var för sig, mot sin matchade banktransaktion och det belopp banken faktiskt drog i SEK.",
+    "reverse_charge_check_title": "Kontrollera säljaren.",
+    "reverse_charge_check_body": "Omvänd skattskyldighet gäller köp från en utländsk säljare som inte har debiterat moms. Rutan följer varje underlags säljarland och den valda kategorin: en tjänst från ett EU-land i ruta 21, en tjänst från ett land utanför EU i ruta 22 och en vara från ett EU-land i ruta 20. Underlag där säljarens land inte går att läsa, en svensk säljare (t.ex. byggtjänster), varor från ett land utanför EU (importmoms) och kategorier som inte säger vara eller tjänst hoppas över, liksom underlag där säljaren har debiterat moms: bokför dem ett och ett. Valutan avgör inte: en svensk säljare kan fakturera i EUR och ändå debitera 25 % moms.",
+    "reverse_charge_skipped": "{count} utan avgörbar ruta för omvänd moms",
+    "reverse_charge_seller_vat_skipped": "{count} där säljaren har debiterat moms",
+    "filed_vat_intro": "{count, plural, one {1 bokning är inte gjord än: den ändrar underlaget för en momsdeklaration som redan är inlämnad.} other {# bokningar är inte gjorda än: de ändrar underlaget för en momsdeklaration som redan är inlämnad.}}",
+    "filed_vat_held_back": "{count, plural, one {1 lämnad obokförd (inlämnad momsperiod)} other {# lämnade obokförda (inlämnad momsperiod)}}",
+    "filed_vat_already_booked": "{count, plural, one {1 av de valda är redan bokförd.} other {# av de valda är redan bokförda.}}",
+    "filed_vat_leave": "Lämna obokförda"
   },
   "inbox_workspace": {
     "pipe_missing": "Saknas",
@@ -4103,7 +4143,7 @@
     "expense_vat": "Moms",
     "expense_account": "Kostnadskonto",
     "expense_outcome_att_gora": "Hamnar i Att göra: Betala ut utlägg till {name}.",
-    "expense_fx_note": "Utländskt kvitto: momsen dras inte av, hela beloppet bokförs som kostnad i SEK med Riksbankens kurs för datumet.",
+    "expense_fx_note": "Beloppet bokförs i SEK med Riksbankens kurs för datumet.",
     "expense_cancel": "Avbryt",
     "expense_confirm": "Bokför",
     "expense_booked_title": "Utlägget är bokfört",
@@ -4166,7 +4206,7 @@
     "copy_address_failed": "Adressen kopierades inte. Markera den ovan och kopiera manuellt.",
     "rotate_address": "Skapa ny inkorgsadress (den nuvarande slutar fungera)",
     "rotate_confirm_title": "Skapa ny inkorgsadress?",
-    "rotate_confirm_description": "Den nuvarande adressen slutar fungera direkt och kan inte återställas. Leverantörer och vidarebefordringsregler som skickar till den måste uppdateras till den nya adressen.",
+    "rotate_confirm_description": "Den nuvarande adressen, och tidigare adresser som fortfarande tar emot, slutar fungera direkt och kan inte återställas. Leverantörer och vidarebefordringsregler som skickar dit måste uppdateras till den nya adressen.",
     "rotate_confirm_label": "Skapa ny adress",
     "rotate_confirm_cancel": "Behåll adressen",
     "address_load_failed": "Kunde inte läsa av inkorgsadressen, så vi vet inte om bolaget redan har en.",
@@ -4245,7 +4285,41 @@
     "wa_purpose_label": "Syfte",
     "wa_note_label": "Anteckning",
     "wa_question_unanswered": "Chattens fråga fick inget svar. Fyll i det som saknas här.",
-    "wa_question_badge": "Fråga obesvarad"
+    "wa_question_badge": "Fråga obesvarad",
+    "book_direct_consequence": "Skapar ett verifikat med underlaget bifogat.",
+    "book_direct_consequence_bank": "Skapar ett verifikat med underlaget bifogat och bokför bankraden.",
+    "book_direct_no_bank_row": "Ingen bankrad kopplad",
+    "book_direct_bank_row_selected": "En bankrad är vald",
+    "book_direct_bank_pick": "Välj bankrad",
+    "book_direct_bank_change": "Byt",
+    "book_direct_balanced": "Balanserar",
+    "book_direct_off_by": "Skiljer {amount} kr",
+    "upload_queue_stopped_title": "Uppladdningen stannade",
+    "upload_queue_stopped_description": "{count, plural, one {# fil laddades inte upp.} other {# filer laddades inte upp.}}",
+    "upload_waiting": "Väntar {seconds} s på uppladdningsgränsen…",
+    "expense_account_learned": "Förslag från hur {merchant} har bokförts tidigare.",
+    "expense_vat_case": "Var finns säljaren?",
+    "expense_vat_case_placeholder": "Välj",
+    "expense_vat_case_required": "Välj var säljaren finns: det avgör hur momsen bokförs.",
+    "expense_vat_case_domestic": "I Sverige",
+    "expense_vat_case_abroad": "Utomlands: kvitto med moms, resa, hotell, restaurang",
+    "expense_vat_case_reverse_charge_eu": "I ett annat EU-land: tjänst utan moms, t.ex. SaaS",
+    "expense_vat_case_reverse_charge_non_eu": "Utanför EU: tjänst utan moms, t.ex. SaaS",
+    "expense_vat_case_help_domestic": "Momsen på kvittot dras av (2641).",
+    "expense_vat_case_help_abroad": "Hela beloppet bokförs som kostnad. Utländsk moms dras inte av, och hotell, restaurang, taxi, resor och biljetter beskattas där de utförs, utan omvänd skattskyldighet. Detsamma gäller momsfria tjänster som försäkringar och bankavgifter.",
+    "expense_vat_case_help_reverse_charge_eu": "Omvänd skattskyldighet enligt huvudregeln. På ett vanligt kostnadskonto ligger kostnaden kvar, ruta 21-underlaget bokförs som 4535/4598-par och beräknad moms som 2614/2645.",
+    "expense_vat_case_help_reverse_charge_non_eu": "Omvänd skattskyldighet enligt huvudregeln. På ett vanligt kostnadskonto ligger kostnaden kvar, ruta 22-underlaget bokförs som 4531/4598-par och beräknad moms som 2614/2645.",
+    "expense_reverse_charge_account": "Konto {account} redovisar en egen momsruta som inte stämmer med svaret. Välj ett vanligt kostnadskonto.",
+    "book_direct_fx_hint": "Underlaget är i {currency}. Välj banktransaktionen som betalade det så bokförs transaktionens belopp i kronor, eller ange beloppen i kronor själv.",
+    "book_direct_fx_bank_row_without_sek": "Underlaget är i {currency} och den valda transaktionen saknar belopp i kronor. Öppna transaktionen under Transaktioner så hämtas växelkursen, eller välj en annan.",
+    "book_direct_fx_face_amount": "Beloppen är underlagets belopp i {currency}, inte kronor",
+    "book_direct_fx_transaction_no_sek": "Transaktionen saknar belopp i kronor",
+    "proposal_entry_date": "Bokförs {date}",
+    "proposal_unbalanced": "Debet och kredit går inte jämnt ut. Kontrollera raderna innan du bokför.",
+    "open_in_new_tab": "Öppna i ny flik",
+    "doc_kind_own_invoice": "Egen faktura",
+    "own_invoice_note": "Säljaren på dokumentet är ditt eget företag, så det är ingen leverantörsfaktura. Koppla den som underlag till inbetalningen den gäller, eller ta bort den ur Inkorgen. Är det ändå ett inköp fyller du i leverantören.",
+    "payment_card_unknown": "läst kortnummer, okänt kort"
   },
   "inbox_custom_domain": {
     "title": "Egen domän för inkorgen",
@@ -6662,7 +6736,31 @@
     "review_month_changed": "Obs: annan månad än föregående verifikat ({prev} → {current}).",
     "review_period_locked": "Perioden är stängd eller låst: bokföring kan nekas.",
     "add_dimensions": "Dimensioner",
-    "row_dimensions_aria": "Dimensioner för raden"
+    "row_dimensions_aria": "Dimensioner för raden",
+    "consequence_creates_voucher": "Skapar verifikat {voucher}",
+    "add_internal_note": "Lägg till anteckning",
+    "review_balanced": "Debet = Kredit",
+    "review_attachments": "{count} underlag",
+    "remove_line": "Ta bort rad",
+    "no_doc_attn": "Inget underlag bifogat.",
+    "toast_created_no_doc_mark_failed_title": "Verifikation skapad, men inte markerad",
+    "toast_created_no_doc_mark_failed_description": "Verifikation {voucher} skapades, men \"Inget underlag krävs\" kunde inte sparas. Markera det i verifikationslistan.",
+    "vat_code_aria": "Momskod för raden",
+    "vat_code_current": "Momskod: {code}",
+    "vat_code_badge": "Omvänd moms {rate} % · ruta {box}",
+    "vat_code_label": "Momskod (omvänd skattskyldighet)",
+    "vat_code_none": "Ingen momskod",
+    "vat_code_kind_eu_goods": "Varor från annat EU-land (ruta 20)",
+    "vat_code_kind_eu_services": "Tjänster från annat EU-land (ruta 21)",
+    "vat_code_kind_non_eu_services": "Tjänster från land utanför EU (ruta 22)",
+    "vat_code_kind_domestic_services": "Tjänster i Sverige med omvänd skattskyldighet, t.ex. bygg (ruta 24)",
+    "vat_code_rate_label": "Momssats",
+    "vat_code_rate_option": "{rate} %",
+    "vat_code_help": "Raderna för fiktiv moms och basbelopp läggs till under raden och följer dess belopp.",
+    "vat_code_account_option": "Fiktiv moms {rate} %, underlaget i ruta {box} via kontot",
+    "vat_code_account_help": "Kontots momskod bestämmer ruta och momssats (ändras i kontoplanen). Raderna för fiktiv moms läggs till under raden och följer dess belopp.",
+    "vat_code_generated_title": "Skapad av momskoden på raden för konto {account}. Följer den radens belopp.",
+    "validation_vat_code_conflict": "En rad har momskod och verifikatet bokför också {accounts} på egna rader, som momskoden skapar själv. Ta bort momskoden eller de raderna, annars räknas köpet två gånger."
   },
   "chart_of_accounts": {
     "class_1": "Tillgångar",
@@ -12631,7 +12729,8 @@
       "share_subscription_list": "Teckningslista",
       "annual_report": "Årsredovisning",
       "other": "Övrigt"
-    }
+    },
+    "underlag_routed_line_mixed": "{count, plural, one {1 dokument gick} other {# dokument gick}} till Arkiv i stället."
   },
   "settings_connections": {
     "manage": "Hantera",
@@ -12699,5 +12798,26 @@
     "applied": "Ingående balanserna är uppdelade per projekt",
     "applied_noop": "Ingenting att ändra: ingående balanserna var redan uppdelade",
     "apply_error": "Uppdelningen misslyckades"
+  },
+  "voucherWarnings": {
+    "title": "Kontrollera verifikationen",
+    "help": "Varningarna jämför verifikationen med hur en sådan brukar se ut, med det som redan är bokfört och med momsperioder som redan är deklarerade. Stämmer den mot underlaget bokför du ändå; annars stänger du och rättar den.",
+    "intro": "Kontrollera det här innan du bokför:",
+    "confirm": "Bokför ändå",
+    "cancel": "Rätta verifikationen",
+    "view_voucher": "Visa verifikationen",
+    "pending_heading": "Varningar som bekräftades när förslaget lades"
+  },
+  "voucher_lines": {
+    "account": "Konto",
+    "description": "Beskrivning",
+    "debit": "Debet",
+    "credit": "Kredit",
+    "total": "Summa",
+    "more_rows": "+ {count, plural, one {# rad till} other {# rader till}}"
+  },
+  "bank_held_payment": {
+    "check_failed": "Det gick inte att kontrollera om banken har en betalning av fakturan. Titta under Betalningar innan du fortsätter.",
+    "open_payments": "Öppna Betalningar"
   }
 }

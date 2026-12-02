@@ -63,12 +63,10 @@ class TestCatalogRoute:
     }
     assert general["extensions"] == sectors.sectors()[0]["extensions"]
     assert [e["slug"] for e in general["extensions"]] == list(catalog.ACCOUNTED_ENABLED_IDS)
-    # WORKSPACES as Accounted generated it for the shipped config.
+    # WORKSPACES as Accounted generated it for the shipped config (calendar, cloud-backup and enable-banking have no
+    # workspace page at the pin; tic goes with integrations_core.delta.04).
     assert body["workspaces"] == [
       "general/arcim-migration",
-      "general/calendar",
-      "general/cloud-backup",
-      "general/enable-banking",
       "general/invoice-inbox",
       "general/tic",
     ]
@@ -90,7 +88,8 @@ class TestCatalogRoute:
       "longDescription": "Se alla fakturadatum och deadlines i en interaktiv kalender med månads-, vecko- och dagsvy.",
       "readsCoreTables": ["invoices", "deadlines", "customers"],
     }
-    assert body["workspaces"] == ["general/calendar"]
+    # The calendar keeps its definition but has no workspace page at the pin.
+    assert body["workspaces"] == []
 
   async def test_core_only_build_keeps_the_sector_shell_with_no_extensions(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "")

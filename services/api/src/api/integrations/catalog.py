@@ -114,13 +114,9 @@ def extension_definitions() -> dict[str, list[ExtensionDefinition]]:
 
 
 _WORKSPACE_KEYS_ALL: tuple[str, ...] = (
-  "general/calendar",
-  "general/enable-banking",
   "general/arcim-migration",
   "general/tic",
-  "general/cloud-backup",
   "general/invoice-inbox",
-  "general/push-notifications",
 )
 
 

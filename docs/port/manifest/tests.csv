@@ -1088,7 +1088,7 @@ src/components/extensions/general/__tests__/arcim-preview-step.test.ts,test,inte
 src/components/extensions/general/__tests__/arcim-provider-step.test.ts,test,integrations_core,31,378,todo,
 src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,integrations_core,14,147,done,apps/web/src/components/extensions/general/bulk-book-inbox-totals.test.ts; cases 14/14
 src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,done,apps/web/src/components/extensions/general/inbox-address-copy.test.ts; cases 6/6
-src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/components/extensions/general/mail-connections.test.ts; cases 20/20 (fetch receives the client's Request: path without /api and method compared)
+src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,done,delta b0b481b9d..f55bc8614 ported early by integrations_core.delta.03: apps/web/src/components/extensions/general/mail-connections.test.ts; cases 21/21
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
 src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,todo,
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,todo,

@@ -14,7 +14,7 @@ import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sv from "@/messages/sv.json";
 
-// integrations_core.web.05: TicWorkspace, MailConnectionsPanel, WhatsAppLinkPanel, PushNotificationsWorkspace and
+// integrations_core.web.05: TicWorkspace, MailConnectionsPanel, WhatsAppLinkPanel (PushNotificationsWorkspace deleted at the pin) and
 // the settings-panel registry. Accounted had no tests of them (0/0). These pin the TS behavior the port keeps (the
 // TIC pre-v2 blob refetch, the error-envelope toast, the WhatsApp link flows) and what the port changed (requests
 // through apiFetch without /api, the mail group gated by the catalog, which loads where Accounted's set was a
@@ -128,9 +128,6 @@ vi.mock("@/lib/extensions/catalog", async (importOriginal) => {
 const { default: TicWorkspace } = await import("./TicWorkspace");
 const { MailConnectionsPanel } = await import("./MailConnectionsPanel");
 const { WhatsAppLinkPanel } = await import("./WhatsAppLinkPanel");
-const { default: PushNotificationsWorkspace } = await import(
-  "./PushNotificationsWorkspace"
-);
 const { getSettingsPanel } = await import(
   "@/lib/extensions/settings-panel-registry"
 );
@@ -615,19 +612,7 @@ describe("WhatsAppLinkPanel", () => {
   });
 });
 
-// ── PushNotificationsWorkspace and the settings-panel registry ─
-
-describe("PushNotificationsWorkspace", () => {
-  it("renders Accounted's empty state copy", () => {
-    render(<PushNotificationsWorkspace {...WS_PROPS} />);
-    expect(screen.getByText("Push-notiser")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Konfigurera push-notiser under Inställningar. Notiser skickas automatiskt vid viktiga händelser.",
-      ),
-    ).toBeTruthy();
-  });
-});
+// ── The settings-panel registry (PushNotificationsWorkspace was deleted upstream, integrations_core.delta.03) ─
 
 describe("getSettingsPanel", () => {
   it("has a panel for each of Accounted's six extensions and null for anything else", () => {

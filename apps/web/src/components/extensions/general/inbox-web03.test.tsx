@@ -2,7 +2,6 @@
 
 import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -14,12 +13,12 @@ import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sv from "@/messages/sv.json";
 
-// The integrations_core.web.03 components that render without an unported owner: the pipeline bar, the three
-// workspaces, the inbox skeleton, the Gmail door and its hunt line (ReceiptHuntStatus, ported early from web.05),
-// the bulk-book dialog, the custom-domain dialog and the credit-note rail. Accounted had no tests of these
-// components. The owners' stubs they read (tenancy's useBranding and useCompanySettings, documents' readsAsCredit,
-// the calendar's data and PaymentCalendar) are mocked with the behavior the TS had; the router Link renders an
-// anchor so the targets can be read.
+// The integrations_core.web.03 components that render without an unported owner: the pipeline bar, the inbox
+// skeleton, the Gmail door and its hunt line (ReceiptHuntStatus, ported early from web.05), the bulk-book dialog and
+// the credit-note rail (the calendar, cloud-backup and enable-banking workspaces and the custom-domain dialog were
+// deleted upstream, integrations_core.delta.03). Accounted had no tests of these components. The owners' stubs they
+// read (tenancy's useBranding and useCompanySettings, documents' readsAsCredit) are mocked with the behavior the TS
+// had; the router Link renders an anchor so the targets can be read.
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch: apiFetchMock }));
@@ -85,47 +84,13 @@ vi.mock("@/lib/documents/inbox-kind", () => ({
     return options.labelled && isNegative(totals.total);
   },
 }));
-const calendarData = vi.hoisted(() => ({
-  listCalendarInvoices: vi.fn(),
-  listCalendarDeadlines: vi.fn(),
-  listCalendarCustomers: vi.fn(),
-  insertDeadline: vi.fn(),
-  updateDeadlineCompletion: vi.fn(),
-}));
-vi.mock("@/extensions/general/calendar/lib/workspace-data", () => calendarData);
-const calendarProps = vi.hoisted(() => ({
-  last: null as null | Record<string, unknown>,
-}));
-vi.mock("@/extensions/general/calendar/components/PaymentCalendar", () => ({
-  PaymentCalendar: (props: Record<string, unknown>) => {
-    calendarProps.last = props;
-    return (
-      <div data-testid="payment-calendar">
-        {(props.invoices as unknown[]).length}/
-        {(props.deadlines as unknown[]).length}/
-        {(props.customers as unknown[]).length}
-      </div>
-    );
-  },
-}));
-
 const { InboxPipeline, INBOX_PIPE_STAGES } = await import("./InboxPipeline");
-const { default: CloudBackupWorkspace } = await import(
-  "./CloudBackupWorkspace"
-);
-const { default: EnableBankingWorkspace } = await import(
-  "./EnableBankingWorkspace"
-);
-const { default: CalendarWorkspace } = await import("./CalendarWorkspace");
 const { default: InvoiceInboxSkeleton } = await import(
   "./InvoiceInboxSkeleton"
 );
 const { ReceiptHuntStatus } = await import("./ReceiptHuntStatus");
 const { InboxMailDoor } = await import("./InboxMailDoor");
 const { default: BulkBookInboxDialog } = await import("./BulkBookInboxDialog");
-const { default: InboxCustomDomainDialog } = await import(
-  "./InboxCustomDomainDialog"
-);
 const { InboxCreditNotePanel } = await import("./InboxCreditNotePanel");
 const { WORKSPACES } = await import(
   "@/lib/extensions/_generated/workspace-map"
@@ -146,8 +111,6 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-const WS_PROPS = { userId: "u-1" };
-
 beforeEach(() => {
   apiFetchMock.mockReset();
   toastMock.mockReset();
@@ -157,18 +120,13 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("workspace map", () => {
-  it("holds every general workspace, in Accounted's order (the API's _WORKSPACE_KEYS_ALL)", () => {
+  it("holds the general workspaces Accounted's map holds at the pin, in its order (the API's _WORKSPACE_KEYS_ALL)", () => {
     expect(Object.keys(WORKSPACES)).toEqual([
-      "general/calendar",
-      "general/enable-banking",
       "general/arcim-migration",
-      // integrations_core.web.05
+      // integrations_core.web.05; removed upstream with delta.04
       "general/tic",
-      "general/cloud-backup",
       // integrations_core.web.04
       "general/invoice-inbox",
-      // integrations_core.web.05: written when a config enables it
-      "general/push-notifications",
     ]);
   });
 });
@@ -224,99 +182,10 @@ describe("InboxPipeline", () => {
   });
 });
 
-describe("pointer workspaces", () => {
-  it("CloudBackupWorkspace points at the import page's cloud backup section", () => {
-    render(<CloudBackupWorkspace {...WS_PROPS} />);
-    expect(screen.getByText("Molnsynkronisering")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: "Gå till säkerhetskopiering" })
-        .getAttribute("href"),
-    ).toBe("/import#cloud-backup");
-  });
-
-  it("EnableBankingWorkspace points at the banking settings", () => {
-    render(<EnableBankingWorkspace {...WS_PROPS} />);
-    expect(screen.getByText("Bankintegration (PSD2)")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: "Gå till bankinställningar" })
-        .getAttribute("href"),
-    ).toBe("/settings/banking");
-  });
-});
-
 describe("InvoiceInboxSkeleton", () => {
   it("renders the list pane's seven placeholder rows", () => {
     const { container } = render(<InvoiceInboxSkeleton />);
     expect(container.querySelectorAll("ul > li")).toHaveLength(7);
-  });
-});
-
-describe("CalendarWorkspace", () => {
-  it("loads invoices, deadlines and customers and hands them to the calendar", async () => {
-    calendarData.listCalendarInvoices.mockResolvedValue([{ id: "i1" }]);
-    calendarData.listCalendarDeadlines.mockResolvedValue([
-      { id: "d1", is_completed: false },
-      { id: "d2", is_completed: true },
-    ]);
-    calendarData.listCalendarCustomers.mockResolvedValue([]);
-    render(<CalendarWorkspace {...WS_PROPS} />);
-    expect((await screen.findByTestId("payment-calendar")).textContent).toBe(
-      "1/2/0",
-    );
-    expect(toastMock).not.toHaveBeenCalled();
-  });
-
-  it("toasts 'Kunde inte hämta data' when a read fails and still renders the calendar", async () => {
-    calendarData.listCalendarInvoices.mockRejectedValue(new Error("boom"));
-    render(<CalendarWorkspace {...WS_PROPS} />);
-    expect((await screen.findByTestId("payment-calendar")).textContent).toBe(
-      "0/0/0",
-    );
-    expect(toastMock).toHaveBeenCalledWith({
-      title: "Kunde inte hämta data",
-      variant: "destructive",
-    });
-  });
-
-  it("toggles a deadline's completion and refetches", async () => {
-    calendarData.listCalendarInvoices.mockResolvedValue([]);
-    calendarData.listCalendarDeadlines.mockResolvedValue([]);
-    calendarData.listCalendarCustomers.mockResolvedValue([]);
-    calendarData.updateDeadlineCompletion.mockResolvedValue(undefined);
-    render(<CalendarWorkspace {...WS_PROPS} />);
-    await screen.findByTestId("payment-calendar");
-    const toggle = calendarProps.last?.onDeadlineToggle as (
-      d: unknown,
-    ) => Promise<void>;
-    await act(() => toggle({ id: "d1", is_completed: true }));
-    expect(calendarData.updateDeadlineCompletion).toHaveBeenCalledWith("d1", {
-      is_completed: false,
-      completed_at: null,
-    });
-    expect(toastMock).toHaveBeenCalledWith({ title: "Markerad som ej klar" });
-    await waitFor(() =>
-      expect(calendarData.listCalendarInvoices).toHaveBeenCalledTimes(2),
-    );
-  });
-
-  it("creating a deadline that fails toasts and rethrows to the form", async () => {
-    calendarData.listCalendarInvoices.mockResolvedValue([]);
-    calendarData.listCalendarDeadlines.mockResolvedValue([]);
-    calendarData.listCalendarCustomers.mockResolvedValue([]);
-    const failure = new Error("nope");
-    calendarData.insertDeadline.mockRejectedValue(failure);
-    render(<CalendarWorkspace {...WS_PROPS} />);
-    await screen.findByTestId("payment-calendar");
-    const create = calendarProps.last?.onDeadlineCreate as (
-      d: unknown,
-    ) => Promise<void>;
-    await expect(create({ title: "Moms" })).rejects.toBe(failure);
-    expect(toastMock).toHaveBeenCalledWith({
-      title: "Kunde inte skapa deadline",
-      variant: "destructive",
-    });
   });
 });
 
@@ -570,81 +439,6 @@ describe("BulkBookInboxDialog", () => {
     expect(screen.getByText("Summa per valuta")).toBeTruthy();
     expect(screen.getByText("SEK")).toBeTruthy();
     expect(screen.getByText("EUR")).toBeTruthy();
-  });
-});
-
-describe("InboxCustomDomainDialog", () => {
-  const domain = {
-    id: "dom-1",
-    company_id: "co-1",
-    domain: "faktura.bolag.se",
-    status: "pending",
-    resend_domain_id: "r1",
-    dns_records: [
-      {
-        record: "MX",
-        name: "faktura.bolag.se",
-        value: "inbound.example",
-        type: "MX",
-        ttl: "Auto",
-        status: "pending",
-        priority: 10,
-      },
-    ],
-    verified_at: null,
-    last_checked_at: null,
-    created_at: "",
-    updated_at: "",
-  };
-
-  it("reads the domain from the API and lists the DNS records to publish", async () => {
-    apiFetchMock.mockResolvedValue(json({ data: domain }));
-    render(intl(<InboxCustomDomainDialog open onOpenChange={() => {}} />));
-    expect(await screen.findByText("inbound.example")).toBeTruthy();
-    expect(apiFetchMock).toHaveBeenCalledWith(
-      "/extensions/ext/invoice-inbox/inbox/domain",
-    );
-    expect(screen.getByText("Väntar på DNS")).toBeTruthy();
-  });
-
-  it("claims a domain with the typed name and toasts the success", async () => {
-    apiFetchMock
-      .mockResolvedValueOnce(json({ data: null }))
-      .mockResolvedValueOnce(json({ data: domain }));
-    render(intl(<InboxCustomDomainDialog open onOpenChange={() => {}} />));
-    const input = await screen.findByPlaceholderText("faktura.dittbolag.se");
-    fireEvent.change(input, { target: { value: "faktura.bolag.se" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lägg till" }));
-    await waitFor(() =>
-      expect(toastMock).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Domän tillagd" }),
-      ),
-    );
-    expect(apiFetchMock).toHaveBeenLastCalledWith(
-      "/extensions/ext/invoice-inbox/inbox/domain",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain: "faktura.bolag.se" }),
-      },
-    );
-  });
-
-  it("offers a retry when the read fails, and no claim to a member", async () => {
-    apiFetchMock.mockResolvedValueOnce(json({ error: "x" }, 500));
-    render(intl(<InboxCustomDomainDialog open onOpenChange={() => {}} />));
-    expect(
-      await screen.findByText("Kunde inte läsa in domäninställningen."),
-    ).toBeTruthy();
-    cleanup();
-    companyRole.role = "member";
-    apiFetchMock.mockResolvedValueOnce(json({ data: null }));
-    render(intl(<InboxCustomDomainDialog open onOpenChange={() => {}} />));
-    expect(
-      await screen.findByText(
-        "Endast en administratör eller ägare kan lägga till en domän.",
-      ),
-    ).toBeTruthy();
   });
 });
 
