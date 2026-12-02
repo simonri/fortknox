@@ -19,7 +19,7 @@ path,schedule,module,source,status,notes
 /api/documents/verify/cron,0 3 * * *,documents,vercel,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/documents/reanchor/cron,30 3 * * *,documents,vercel,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
-/api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC (services/api/src/api/events/jobs.py)"
+/api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC, time_limit 300 s (the route's maxDuration), max_retries 0 (services/api/src/api/events/jobs.py)"
 /api/permissions/shadow-log/cleanup/cron,15 2 * * *,tenancy,vercel,todo,
 /api/events/dispatch/cron,* * * * *,events,vercel,todo,
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,

@@ -812,3 +812,14 @@ class TestEventsCleanupActor:
     with pytest.raises(actor_world["jobs"].EventsCleanupFailed, match="rollup down"):
       await actor_world["jobs"]._events_cleanup()
     assert actor_world["commits"] == 1
+
+  def test_runs_within_the_routes_max_duration_and_is_never_retried(self) -> None:
+    # The TS route's maxDuration = 300: the time budget plus one call in flight fits inside it. A failed run waits for
+    # the next night's run (one 500 in the TS) instead of rerunning the whole cleanup on the worker's retry policy.
+    from api.events import jobs as _jobs  # noqa: F401 (declares the actor)
+    from api.worker import broker
+
+    options = broker.get_actor("events.cleanup").options
+    assert options["time_limit"] == 300_000
+    assert options["max_retries"] == 0
+    assert (events_service.TIME_BUDGET_S + 30) * 1000 < options["time_limit"]

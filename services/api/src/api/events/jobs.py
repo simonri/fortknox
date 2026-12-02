@@ -53,7 +53,18 @@ async def _events_cleanup(ctx: CronContext) -> dict[str, Any]:
   }
 
 
-@actor(actor_name="events.cleanup", priority=TaskPriority.LOW, cron_trigger=CronTrigger.from_crontab("0 2 * * *", timezone=UTC))
+# The TS route's maxDuration (300 s) holds TIME_BUDGET_S plus one call in flight. A failed run is not retried: the TS
+# cron answered one 500 and left the work to the next night's run.
+CLEANUP_TIME_LIMIT_MS = 300_000
+
+
+@actor(
+  actor_name="events.cleanup",
+  priority=TaskPriority.LOW,
+  cron_trigger=CronTrigger.from_crontab("0 2 * * *", timezone=UTC),
+  time_limit=CLEANUP_TIME_LIMIT_MS,
+  max_retries=0,
+)
 async def events_cleanup() -> None:
   await _events_cleanup()
 
