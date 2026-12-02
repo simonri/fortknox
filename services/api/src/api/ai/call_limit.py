@@ -94,8 +94,6 @@ class AiCallTimeoutError(Exception):
   `cut` says which limit: 'call_limit' is the call's own (the model gave no answer in the time one call gets, the
   provider's doing), and 'run_deadline' the surrounding with_ai_deadline (the run ended first)."""
 
-  code = "AI_CALL_TIMEOUT"
-
   def __init__(self, cut: AiCallCut, limit_ms: float, cause: Any = UNDEFINED) -> None:
     seconds = int(js_math_round(limit_ms / 1000))
     if cut == "call_limit":
@@ -105,6 +103,8 @@ class AiCallTimeoutError(Exception):
     else:
       message = f"Request timed out: {RUN_DEADLINE_CUT} before the model was asked"
     super().__init__(message)
+    # An own attribute, as the TS's `readonly code` instance field: redact reads `code` from vars(err) only.
+    self.code = "AI_CALL_TIMEOUT"
     self.message = message
     self.cut: AiCallCut = cut
     if cause is not UNDEFINED:

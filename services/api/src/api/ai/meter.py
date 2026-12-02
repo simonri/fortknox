@@ -116,10 +116,10 @@ class AiSwitchedOffError(Exception):
   Callers that already survive a failed model call survive this one; a caller that wants to say "skipped" rather than
   "failed" checks for it."""
 
-  code = "AI_SWITCHED_OFF"
-
   def __init__(self, company_id: str) -> None:
     super().__init__("AI is switched off for this company")
+    # An own attribute, as the TS's `readonly code` instance field: redact reads `code` from vars(err) only.
+    self.code = "AI_SWITCHED_OFF"
     self.company_id = company_id
 
 

@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from api.ai.call_limit import AiCallTimeoutError
+from api.ai.meter import AiSwitchedOffError
 from api.common.analytics import posthog_observability
 from api.common.logger import create_logger
 from api.common.observability.redact import redact
@@ -49,6 +51,17 @@ class TestPostHogSinkCaptureException:
     sent, kwargs = posthog.exceptions[0]
     assert str(sent) == "plain"
     assert kwargs["properties"] == {"module": "api/x"}
+
+  @pytest.mark.parametrize(
+    ("error", "code"),
+    [(AiCallTimeoutError("call_limit", 120000), "AI_CALL_TIMEOUT"), (AiSwitchedOffError("co-1"), "AI_SWITCHED_OFF")],
+  )
+  def test_carries_the_code_of_the_ai_errors(self, posthog: FakePostHog, error: Exception, code: str) -> None:
+    # Fortknox: the TS's `readonly code` is an own instance field, so the sink sends it as error_code; the Python
+    # classes must set it on the instance too. Both ways in: the logger's serialized copy and the raw exception.
+    posthog_observability.posthog_sink.capture_exception(redact(thrown(error)), {"module": "api/ai"})
+    posthog_observability.posthog_sink.capture_exception(thrown(error), {"module": "api/ai"})
+    assert [kwargs["properties"].get("error_code") for _, kwargs in posthog.exceptions] == [code, code]
 
   def test_files_an_error_with_no_user_under_one_stable_server_id_not_a_new_person_per_event(self, posthog: FakePostHog) -> None:
     posthog_observability.posthog_sink.capture_exception(redact(Exception("cron failed")), {"module": "cron/x"})
