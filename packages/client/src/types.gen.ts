@@ -8683,20 +8683,6 @@ export type ListInvoiceListRowsResponses = {
   200: unknown;
 };
 
-export type ListInvoiceCalendarRowsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/invoices/calendar-rows";
-};
-
-export type ListInvoiceCalendarRowsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type GetInvoiceRegisterCoverageData = {
   body?: never;
   path?: never;

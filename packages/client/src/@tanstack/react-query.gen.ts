@@ -295,7 +295,6 @@ import {
   listEvents,
   listExpenseClaims,
   listFiscalPeriods,
-  listInvoiceCalendarRows,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -976,7 +975,6 @@ import type {
   ListEventsData,
   ListExpenseClaimsData,
   ListFiscalPeriodsData,
-  ListInvoiceCalendarRowsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -12419,37 +12417,6 @@ export const listInvoiceListRowsOptions = (
       return data;
     },
     queryKey: listInvoiceListRowsQueryKey(options),
-  });
-
-export const listInvoiceCalendarRowsQueryKey = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) => createQueryKey("listInvoiceCalendarRows", options);
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRowsOptions = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listInvoiceCalendarRowsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listInvoiceCalendarRows({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listInvoiceCalendarRowsQueryKey(options),
   });
 
 export const getInvoiceRegisterCoverageQueryKey = (

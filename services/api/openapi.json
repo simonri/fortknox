@@ -13671,31 +13671,6 @@
         ]
       }
     },
-    "/invoices/calendar-rows": {
-      "get": {
-        "tags": [
-          "invoices"
-        ],
-        "summary": "Every invoice of the company for the payment calendar",
-        "description": "CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):\n`{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.",
-        "operationId": "list_invoice_calendar_rows",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/invoices/register-coverage": {
       "get": {
         "tags": [

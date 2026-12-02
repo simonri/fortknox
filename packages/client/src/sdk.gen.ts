@@ -743,8 +743,6 @@ import type {
   ListExpenseClaimsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
-  ListInvoiceCalendarRowsData,
-  ListInvoiceCalendarRowsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -8639,25 +8637,6 @@ export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/list-rows",
-    ...options,
-  });
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRows = <ThrowOnError extends boolean = false>(
-  options?: Options<ListInvoiceCalendarRowsData, ThrowOnError>,
-): RequestResult<ListInvoiceCalendarRowsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListInvoiceCalendarRowsResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/calendar-rows",
     ...options,
   });
 
