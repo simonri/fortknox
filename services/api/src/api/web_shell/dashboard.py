@@ -353,8 +353,6 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
     "hideAssistantFab": (user_prefs or {}).get("hide_assistant_fab") is True,
     "uiState": _value((user_prefs or {}).get("ui_state") or {}),
     "acceptance": acceptance_state,
-    # The brand's hidden pages (getBranding().hiddenNavHrefs): the command palette gates its pages as the sidebar does.
-    "hiddenNavHrefs": list(branding.hidden_nav_hrefs),
     # Static, needs no company: the layout passed getExtensionNavItems() to DashboardNav in all three shells.
     "extensionNavItems": await _until_ported([], integrations_service.get_extension_nav_items, "getExtensionNavItems"),
   }

@@ -3,11 +3,14 @@
  * Accounted's src/app/(dashboard)/layout.tsx made on the server. The API cannot see the SPA's route, so it answers the
  * data and `resolveDashboardShell` decides here, on every navigation, what the layout decided per request.
  */
-import type {
-  CompanyContextValue,
-  ForeignCompanyEntry,
-} from "@/contexts/CompanyContext";
+import type { PaletteNavGate } from "@/components/common/CommandPalette";
+import type { AcceptanceState } from "@/components/legal/LegalAcceptanceGate";
+import type { ForeignCompanyEntry } from "@/contexts/CompanyContext";
 import { INVITE_COOKIE_NAME } from "@/lib/auth/consume-invite-cookie";
+import { invoicerPageRedirect } from "@/lib/auth/invoicer-role";
+import { isNoCompanyDashboardPath } from "@/lib/company/no-company-routes";
+import type { ShellCompanyContextValue } from "@/lib/dashboard/company-switches";
+import type { CapabilitySurface } from "@/lib/modules/capabilities";
 
 export interface ExtensionNavItem {
   href: string;
@@ -15,21 +18,17 @@ export interface ExtensionNavItem {
   icon: string;
 }
 
+/** The sidebar's own props (DashboardNav); its gates are the context's navGate. */
 export interface DashboardNavData {
-  companyName: string;
-  entityType: string;
-  paysSalaries: boolean;
-  dimensionsEnabled: boolean;
-  salesOrdersEnabled: boolean;
-  quotesEnabled: boolean;
-  hasWebshop: boolean;
-  hasMileage: boolean;
-  hasExpenseClaims: boolean;
-  arkivEnabled: boolean;
-  agentsEnabled: boolean;
   isSandbox: boolean;
   userName: string | null;
   userEmail: string | null;
+}
+
+/** The navGate of the shells without an active company: an enskild firma's surface, nothing else on. */
+export interface WithoutCompanyNavGate {
+  entityType: "enskild_firma";
+  surface: CapabilitySurface;
 }
 
 interface DashboardContextBase {
@@ -48,20 +47,27 @@ interface DashboardContextBase {
   uiState: {
     agent_panel?: unknown;
     trial_expired_ack?: Record<string, boolean>;
+    /** The person's favourite menu rows, handed to the sidebar of every shell. */
+    nav_favorites?: unknown;
+    support_fab_hidden?: boolean;
   } & Record<string, unknown>;
+  /** Which legal documents the person still has to accept, and their analytics choice (lib/legal/acceptance.ts). */
+  acceptance: AcceptanceState;
   /** getExtensionNavItems(): static, so every shell's sidebar carries it, with or without a company. */
   extensionNavItems: ExtensionNavItem[];
-  companyContext: CompanyContextValue;
+  companyContext: ShellCompanyContextValue;
 }
 
 export interface NoCompanyContext extends DashboardContextBase {
   shell: "no_company";
   companyId: null;
+  navGate: WithoutCompanyNavGate;
 }
 
 export interface StaleCompanyContext extends DashboardContextBase {
   shell: "stale_company";
   companyId: string;
+  navGate: WithoutCompanyNavGate;
 }
 
 export interface CompanyDashboardContext extends DashboardContextBase {
@@ -71,8 +77,13 @@ export interface CompanyDashboardContext extends DashboardContextBase {
   settings: Record<string, unknown> | null;
   /** The settings read failed: the reference-data seed gets `undefined` (not fetched) instead of `settings`. */
   settingsError: boolean;
-  seed: { fiscalPeriods: unknown[]; cashAccounts: unknown[] };
+  /** null: the read failed, so the key is not seeded (an empty list would stand as the answer until a reload). */
+  seed: { fiscalPeriods: unknown[] | null; cashAccounts: unknown[] | null };
   nav: DashboardNavData;
+  /** The menu's gates, resolved once: the sidebar and the command palette are handed the same object. */
+  navGate: PaletteNavGate;
+  /** The one-time Discord invite above the sidebar's user menu. */
+  showDiscordInvite: boolean;
   agentIdentity: {
     displayName: string | null;
     avatarId: string | null;
@@ -110,13 +121,6 @@ export type DashboardContext =
   | StaleCompanyContext
   | CompanyDashboardContext;
 
-/**
- * Routes inside the dashboard group that must remain reachable when the
- * user has no active company. Keep in sync with the session gate's
- * no-company allowlist.
- */
-export const NO_COMPANY_ALLOWED_PATHS = ["/settings/account"];
-
 /** Account-level and byrå-cockpit routes: not company surfaces, so the home-domain signpost never replaces them. */
 export const SIGNPOST_ALLOWED_PATHS = [
   "/settings/account",
@@ -126,13 +130,14 @@ export const SIGNPOST_ALLOWED_PATHS = [
 
 export type DashboardShellDecision =
   | { kind: "bounce"; url: string }
-  | { kind: "redirect"; to: "/byra" | "/onboarding" }
+  | { kind: "redirect"; to: string }
   | { kind: "render"; showSignpost: boolean };
 
 /**
  * What the dashboard layout does for `pathname`: follow the brand-domain bounce, send a user without a company to
  * onboarding (a byrå member to the cockpit instead, except on cockpit and settings routes, where they get the
- * no-company shell), or render; a company homed on another domain renders the signpost instead of the page.
+ * no-company shell), send the invoicing-only role to the invoices from a page outside its pages, or render; a
+ * company homed on another domain renders the signpost instead of the page.
  */
 export function resolveDashboardShell(
   context: DashboardContext,
@@ -141,9 +146,9 @@ export function resolveDashboardShell(
   if (context.bounceUrl) return { kind: "bounce", url: context.bounceUrl };
 
   if (context.shell === "no_company") {
-    const isNoCompanyAllowed = NO_COMPANY_ALLOWED_PATHS.some((p) =>
-      pathname.startsWith(p),
-    );
+    // Dashboard pages that stay reachable without an active company (Profil
+    // and the delete-account page): the same list the session gate lets through.
+    const isNoCompanyAllowed = isNoCompanyDashboardPath(pathname);
     const isByraMember = !!context.companyContext.byraTeam;
     const isByraShellPath =
       pathname.startsWith("/byra") ||
@@ -158,6 +163,14 @@ export function resolveDashboardShell(
   if (context.shell === "stale_company") {
     return { kind: "render", showSignpost: false };
   }
+
+  // The invoicing-only role opens only the invoicing pages
+  // (lib/auth/invoicer-role.ts); every other page sends it to the invoices.
+  const invoicerRedirect = invoicerPageRedirect(
+    context.companyContext.role,
+    pathname,
+  );
+  if (invoicerRedirect) return { kind: "redirect", to: invoicerRedirect };
 
   return {
     kind: "render",

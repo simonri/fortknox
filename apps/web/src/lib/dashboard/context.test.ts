@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type DashboardContext,
   hasPendingInviteCookie,
@@ -6,6 +6,20 @@ import {
 } from "./context";
 
 // The route decisions Accounted's src/app/(dashboard)/layout.tsx made per request (it had no test of its own).
+
+// The invoicer role's gates are auth's (lib/auth/invoicer-role.ts, stubbed until auth.api.04 lands): the guard is
+// driven here by Accounted's rule, the invoicing-only role ('invoicer') opens only its own pages and is sent to
+// /invoices from any other.
+const invoicer = vi.hoisted(() => ({ calls: [] as (string | null)[] }));
+vi.mock("@/lib/auth/invoicer-role", () => ({
+  invoicerPageRedirect: (role: string | null | undefined, pathname: string) => {
+    invoicer.calls.push(role ?? null);
+    if (role !== "invoicer") return null;
+    return pathname === "/invoices" || pathname.startsWith("/invoices/")
+      ? null
+      : "/invoices";
+  },
+}));
 
 const companyContext = {
   company: null,
@@ -30,8 +44,13 @@ const base = {
   appName: "Fortknox",
   hideAssistantFab: false,
   uiState: {},
+  acceptance: { pending: [], analyticsConsent: null },
   extensionNavItems: [],
   companyContext,
+  navGate: {
+    entityType: "enskild_firma" as const,
+    surface: { hidden: [], notForLegalForm: [] },
+  },
 };
 
 const noCompany = (byra = false): DashboardContext => ({
@@ -44,11 +63,12 @@ const noCompany = (byra = false): DashboardContext => ({
   },
 });
 
-const company = (homed: boolean): DashboardContext =>
+const company = (homed: boolean, role = "owner"): DashboardContext =>
   ({
     ...base,
     shell: "company",
     companyId: "c1",
+    companyContext: { ...companyContext, role },
     activeCompanyHomed: homed,
   }) as unknown as DashboardContext;
 
@@ -117,6 +137,49 @@ describe("resolveDashboardShell", () => {
       kind: "render",
       showSignpost: false,
     });
+  });
+});
+
+// Port of the invoicer-guard cases of Accounted's src/app/(dashboard)/__tests__/request-context.test.ts: the layout
+// sent an invoicer off a page outside its pages before the page read anything. The SPA decides it here, from the
+// role the dashboard context read with the memberships (one read per context, not one per page).
+describe("the invoicer guard of a page", () => {
+  it("reads the role in the active company from the context's memberships, once per decision", () => {
+    invoicer.calls.length = 0;
+    resolveDashboardShell(company(true, "admin"), "/");
+    expect(invoicer.calls).toEqual(["admin"]);
+  });
+
+  it("reads no role without a membership in the active company", () => {
+    invoicer.calls.length = 0;
+    resolveDashboardShell(noCompany(), "/settings/account");
+    resolveDashboardShell(
+      { ...base, shell: "stale_company", companyId: "gone" },
+      "/",
+    );
+    expect(invoicer.calls).toEqual([]);
+  });
+
+  it("sends an invoicer on Hem to the invoices", () => {
+    expect(resolveDashboardShell(company(true, "invoicer"), "/")).toEqual({
+      kind: "redirect",
+      to: "/invoices",
+    });
+  });
+
+  it("leaves an invoicer on an invoicing page where it is", () => {
+    expect(
+      resolveDashboardShell(company(true, "invoicer"), "/invoices/abc"),
+    ).toEqual({ kind: "render", showSignpost: false });
+  });
+
+  it("leaves every other role on the page", () => {
+    for (const role of ["owner", "admin", "member", "viewer"]) {
+      expect(resolveDashboardShell(company(true, role), "/")).toEqual({
+        kind: "render",
+        showSignpost: false,
+      });
+    }
   });
 });
 

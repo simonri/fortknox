@@ -9,7 +9,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Translucent chrome turns solid for people who ask for less transparency
    (macOS and iOS "Reduce transparency"): reduced-transparency:bg-background. */
-@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+@custom-variant reduced-transparency (
+  @media (prefers-reduced-transparency: reduce)
+);
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Spacing scale: locked.
@@ -156,17 +158,25 @@
      single object carries instead of a border; --sh-h its hover; --sh-pop
      the floating layers (menus, popovers, dialogs, drawers, toasts). The
      --shadow-* names are kept for overlays that already reference them. */
-  --sh: 0 0 0 0.5px rgb(28 24 18 / 0.08), 0 1px 1px -1px rgb(28 24 18 / 0.1), 0 1px 2px 0 rgb(28 24 18 / 0.05);
-  --sh-h: 0 0 0 0.5px rgb(28 24 18 / 0.12), 0 1px 1px -1px rgb(28 24 18 / 0.12), 0 1px 3px 0 rgb(28 24 18 / 0.07);
-  --sh-pop: 0 0 0 0.5px rgb(28 24 18 / 0.08), 0 12px 28px -10px rgb(28 24 18 / 0.18), 0 1px 2px 0 rgb(28 24 18 / 0.05);
+  --sh:
+    0 0 0 0.5px rgb(28 24 18 / 0.08), 0 1px 1px -1px rgb(28 24 18 / 0.1),
+    0 1px 2px 0 rgb(28 24 18 / 0.05);
+  --sh-h:
+    0 0 0 0.5px rgb(28 24 18 / 0.12), 0 1px 1px -1px rgb(28 24 18 / 0.12),
+    0 1px 3px 0 rgb(28 24 18 / 0.07);
+  --sh-pop:
+    0 0 0 0.5px rgb(28 24 18 / 0.08), 0 12px 28px -10px rgb(28 24 18 / 0.18),
+    0 1px 2px 0 rgb(28 24 18 / 0.05);
   --shadow-sm: var(--sh);
   --shadow-md: var(--sh-pop);
   --shadow-lg: var(--sh-pop);
   /* Frosted chrome: the top bar and floating bars (72% surface + blur). */
   /* A drawer's edge and its shadow cast to the left over the page. */
-  --sh-drawer: 0 0 0 0.5px rgb(28 24 18 / 0.08), -16px 0 40px -16px rgb(28 24 18 / 0.22);
+  --sh-drawer:
+    0 0 0 0.5px rgb(28 24 18 / 0.08), -16px 0 40px -16px rgb(28 24 18 / 0.22);
   /* The page panel's own edge on the frame (no border). */
-  --sh-panel: 0 0 0 0.5px rgb(28 24 18 / 0.07), 0 1px 2px 0 rgb(28 24 18 / 0.04);
+  --sh-panel:
+    0 0 0 0.5px rgb(28 24 18 / 0.07), 0 1px 2px 0 rgb(28 24 18 / 0.04);
   --material: rgb(255 255 255 / 0.72);
   /* The veil behind a dialog: dims the whole window, sidebar included. */
   --veil: rgb(28 24 18 / 0.16);
@@ -314,8 +324,11 @@
 
   --sh: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 1px 2px 0 rgb(0 0 0 / 0.6);
   --sh-h: 0 0 0 0.5px rgb(255 255 255 / 0.18), 0 1px 3px 0 rgb(0 0 0 / 0.6);
-  --sh-pop: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 16px 36px -12px rgb(0 0 0 / 0.7), 0 1px 2px 0 rgb(0 0 0 / 0.5);
-  --sh-drawer: 0 0 0 0.5px rgb(255 255 255 / 0.1), -16px 0 40px -16px rgb(0 0 0 / 0.7);
+  --sh-pop:
+    0 0 0 0.5px rgb(255 255 255 / 0.1), 0 16px 36px -12px rgb(0 0 0 / 0.7),
+    0 1px 2px 0 rgb(0 0 0 / 0.5);
+  --sh-drawer:
+    0 0 0 0.5px rgb(255 255 255 / 0.1), -16px 0 40px -16px rgb(0 0 0 / 0.7);
   --sh-panel: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --material: rgb(30 30 32 / 0.72);
   --veil: rgb(0 0 0 / 0.55);
@@ -580,10 +593,13 @@
   box-shadow: var(--sh);
 }
 @utility field-focus {
-  box-shadow: 0 0 0 0.5px hsl(var(--input)), 0 0 0 3px color-mix(in srgb, hsl(var(--ring)) 18%, transparent);
+  box-shadow:
+    0 0 0 0.5px hsl(var(--input)),
+    0 0 0 3px color-mix(in srgb, hsl(var(--ring)) 18%, transparent);
 }
 @utility field-invalid {
-  box-shadow: 0 0 0 1px color-mix(in srgb, hsl(var(--destructive)) 55%, transparent);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, hsl(var(--destructive)) 55%, transparent);
 }
 @utility field-disabled {
   background-color: hsl(var(--muted));
@@ -687,7 +703,9 @@ summary,
    Unlayered on purpose so it also beats layered text-[13px]-style utilities
    on bespoke inputs. */
 @media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ),
   select,
   textarea {
     font-size: max(16px, 1em);
@@ -710,7 +728,9 @@ summary,
    title primitives (PageHeader, CardTitle, DialogTitle, SlideOver) set the
    strong ink, and a bare heading inherits its parent's colour. */
 @layer base {
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-body);
     font-weight: 500;
     letter-spacing: -0.006em;
@@ -769,8 +789,12 @@ summary,
 
 /* Animation Keyframes */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -785,16 +809,29 @@ summary,
 }
 
 @keyframes gentlePulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* Three-dot "typing" indicator used by the agent chat pre-token bubble.
    Each dot rides the same wave but with staggered animation-delay so the
    bounce reads left-to-right. */
 @keyframes typingDot {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
-  30% { transform: translateY(-3px); opacity: 1; }
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
 }
 
 .animate-typing-dot {
@@ -803,7 +840,9 @@ summary,
 
 /* Marching-ants dashed border used by the import entity selector. */
 @keyframes marchingAnts {
-  to { stroke-dashoffset: -14; }
+  to {
+    stroke-dashoffset: -14;
+  }
 }
 
 .animate-marching-ants {
@@ -832,14 +871,22 @@ summary,
 @keyframes accEnter {
   from {
     opacity: var(--tw-enter-opacity, 1);
-    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+    transform: translate3d(
+        var(--tw-enter-translate-x, 0),
+        var(--tw-enter-translate-y, 0),
+        0
+      )
       scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), 1);
   }
 }
 @keyframes accExit {
   to {
     opacity: var(--tw-exit-opacity, 1);
-    transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+    transform: translate3d(
+        var(--tw-exit-translate-x, 0),
+        var(--tw-exit-translate-y, 0),
+        0
+      )
       scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), 1);
   }
 }
@@ -855,33 +902,87 @@ summary,
   animation-timing-function: var(--tw-ease, cubic-bezier(0.32, 0.72, 0, 1));
   animation-fill-mode: both;
 }
-@utility fade-in { --tw-enter-opacity: 0; }
-@utility fade-in-0 { --tw-enter-opacity: 0; }
-@utility fade-out { --tw-exit-opacity: 0; }
-@utility fade-out-0 { --tw-exit-opacity: 0; }
-@utility zoom-in-95 { --tw-enter-scale: 0.95; }
-@utility zoom-out-95 { --tw-exit-scale: 0.95; }
-@utility zoom-in-98 { --tw-enter-scale: 0.98; }
-@utility zoom-out-98 { --tw-exit-scale: 0.98; }
-@utility slide-in-from-top { --tw-enter-translate-y: -100%; }
-@utility slide-in-from-top-1 { --tw-enter-translate-y: -0.25rem; }
-@utility slide-in-from-top-2 { --tw-enter-translate-y: -0.5rem; }
-@utility slide-in-from-top-full { --tw-enter-translate-y: -100%; }
-@utility slide-in-from-bottom { --tw-enter-translate-y: 100%; }
-@utility slide-in-from-bottom-1 { --tw-enter-translate-y: 0.25rem; }
-@utility slide-in-from-bottom-2 { --tw-enter-translate-y: 0.5rem; }
-@utility slide-in-from-left { --tw-enter-translate-x: -100%; }
-@utility slide-in-from-left-1 { --tw-enter-translate-x: -0.25rem; }
-@utility slide-in-from-left-2 { --tw-enter-translate-x: -0.5rem; }
-@utility slide-in-from-right { --tw-enter-translate-x: 100%; }
-@utility slide-in-from-right-1 { --tw-enter-translate-x: 0.25rem; }
-@utility slide-in-from-right-2 { --tw-enter-translate-x: 0.5rem; }
-@utility slide-in-from-right-full { --tw-enter-translate-x: 100%; }
-@utility slide-out-to-top { --tw-exit-translate-y: -100%; }
-@utility slide-out-to-bottom { --tw-exit-translate-y: 100%; }
-@utility slide-out-to-left { --tw-exit-translate-x: -100%; }
-@utility slide-out-to-right { --tw-exit-translate-x: 100%; }
-@utility slide-out-to-right-full { --tw-exit-translate-x: 100%; }
+@utility fade-in {
+  --tw-enter-opacity: 0;
+}
+@utility fade-in-0 {
+  --tw-enter-opacity: 0;
+}
+@utility fade-out {
+  --tw-exit-opacity: 0;
+}
+@utility fade-out-0 {
+  --tw-exit-opacity: 0;
+}
+@utility zoom-in-95 {
+  --tw-enter-scale: 0.95;
+}
+@utility zoom-out-95 {
+  --tw-exit-scale: 0.95;
+}
+@utility zoom-in-98 {
+  --tw-enter-scale: 0.98;
+}
+@utility zoom-out-98 {
+  --tw-exit-scale: 0.98;
+}
+@utility slide-in-from-top {
+  --tw-enter-translate-y: -100%;
+}
+@utility slide-in-from-top-1 {
+  --tw-enter-translate-y: -0.25rem;
+}
+@utility slide-in-from-top-2 {
+  --tw-enter-translate-y: -0.5rem;
+}
+@utility slide-in-from-top-full {
+  --tw-enter-translate-y: -100%;
+}
+@utility slide-in-from-bottom {
+  --tw-enter-translate-y: 100%;
+}
+@utility slide-in-from-bottom-1 {
+  --tw-enter-translate-y: 0.25rem;
+}
+@utility slide-in-from-bottom-2 {
+  --tw-enter-translate-y: 0.5rem;
+}
+@utility slide-in-from-left {
+  --tw-enter-translate-x: -100%;
+}
+@utility slide-in-from-left-1 {
+  --tw-enter-translate-x: -0.25rem;
+}
+@utility slide-in-from-left-2 {
+  --tw-enter-translate-x: -0.5rem;
+}
+@utility slide-in-from-right {
+  --tw-enter-translate-x: 100%;
+}
+@utility slide-in-from-right-1 {
+  --tw-enter-translate-x: 0.25rem;
+}
+@utility slide-in-from-right-2 {
+  --tw-enter-translate-x: 0.5rem;
+}
+@utility slide-in-from-right-full {
+  --tw-enter-translate-x: 100%;
+}
+@utility slide-out-to-top {
+  --tw-exit-translate-y: -100%;
+}
+@utility slide-out-to-bottom {
+  --tw-exit-translate-y: 100%;
+}
+@utility slide-out-to-left {
+  --tw-exit-translate-x: -100%;
+}
+@utility slide-out-to-right {
+  --tw-exit-translate-x: 100%;
+}
+@utility slide-out-to-right-full {
+  --tw-exit-translate-x: 100%;
+}
 
 /* Staggered entrance animation (convention 11). This is the standard content
    entry on every migrated page, so its budget matters more than any single
@@ -899,16 +1000,36 @@ summary,
 .stagger-enter > *:not([data-no-stagger]) {
   animation: rise var(--duration-base) var(--ease-emphasized) both;
 }
-.stagger-enter > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-enter > *:nth-child(2) { animation-delay: 30ms; }
-.stagger-enter > *:nth-child(3) { animation-delay: 60ms; }
-.stagger-enter > *:nth-child(4) { animation-delay: 90ms; }
-.stagger-enter > *:nth-child(5) { animation-delay: 120ms; }
-.stagger-enter > *:nth-child(6) { animation-delay: 150ms; }
-.stagger-enter > *:nth-child(7) { animation-delay: 180ms; }
-.stagger-enter > *:nth-child(8) { animation-delay: 210ms; }
-.stagger-enter > *:nth-child(9) { animation-delay: 240ms; }
-.stagger-enter > *:nth-child(n+10) { animation-delay: 270ms; }
+.stagger-enter > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.stagger-enter > *:nth-child(2) {
+  animation-delay: 30ms;
+}
+.stagger-enter > *:nth-child(3) {
+  animation-delay: 60ms;
+}
+.stagger-enter > *:nth-child(4) {
+  animation-delay: 90ms;
+}
+.stagger-enter > *:nth-child(5) {
+  animation-delay: 120ms;
+}
+.stagger-enter > *:nth-child(6) {
+  animation-delay: 150ms;
+}
+.stagger-enter > *:nth-child(7) {
+  animation-delay: 180ms;
+}
+.stagger-enter > *:nth-child(8) {
+  animation-delay: 210ms;
+}
+.stagger-enter > *:nth-child(9) {
+  animation-delay: 240ms;
+}
+.stagger-enter > *:nth-child(n + 10) {
+  animation-delay: 270ms;
+}
 
 /* Stil v3 entry: 3px rise with a 2px blur that clears, so content settles
    instead of sliding. */
@@ -933,12 +1054,15 @@ summary,
    Check draw: an <svg> check whose path carries pathLength="1" draws itself
    once, after the confirmation chip has landed (DoneChip). */
 @keyframes check-draw {
-  to { stroke-dashoffset: 0; }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .check-draw path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: check-draw var(--duration-base) var(--ease-emphasized) 150ms forwards;
+  animation: check-draw var(--duration-base) var(--ease-emphasized) 150ms
+    forwards;
 }
 .animate-rise {
   animation: rise var(--duration-base) var(--ease-emphasized) both;
@@ -948,17 +1072,30 @@ summary,
    skeleton back for 300ms so a fast load never flashes it. Reduced motion
    gets a still bar (the global rule below stops the animation). */
 @keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 .skeleton-shimmer {
-  background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 0%,
+    hsl(var(--secondary)) 50%,
+    hsl(var(--muted)) 100%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 @keyframes late {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .animate-late {
   animation: late 200ms ease-out 300ms both;
@@ -991,8 +1128,12 @@ summary,
    landed without moving anything. The global reduced-motion rule above
    collapses it to an instant no-op. */
 @keyframes row-settle {
-  from { background-color: hsl(var(--secondary)); }
-  to { background-color: transparent; }
+  from {
+    background-color: hsl(var(--secondary));
+  }
+  to {
+    background-color: transparent;
+  }
 }
 .row-settle {
   animation: row-settle 0.6s ease-out both;
@@ -1057,7 +1198,6 @@ summary,
 .animate-slide-up {
   animation: slideUp var(--duration-base) var(--ease-emphasized);
 }
-
 
 /* Chrome/Safari autofill repaints the field in a browser-chosen blue/yellow
    that ignores the theme. Painting an inset shadow in the input's own surface
@@ -1166,7 +1306,9 @@ input[type="number"] {
 
 /* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -1187,8 +1329,12 @@ input[type="number"] {
    global prefers-reduced-motion block collapses the animation, so reduced
    motion sees the filled value with no flash. */
 @keyframes prefill-settle {
-  0% { background-color: hsl(var(--success) / 0.16); }
-  100% { background-color: transparent; }
+  0% {
+    background-color: hsl(var(--success) / 0.16);
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 .prefill-settle {
   animation: prefill-settle 0.9s ease-out both;
@@ -1312,7 +1458,11 @@ input[type="number"] {
   }
   /* What follows the title (a status, a badge) gives way before the title
      does; the "?" help keeps its size. */
-  .page-header > :first-child:not(:last-child) > .flex > .page-header-title ~ :not(button) {
+  .page-header
+    > :first-child:not(:last-child)
+    > .flex
+    > .page-header-title
+    ~ :not(button) {
     flex-shrink: 9999;
     min-width: 0;
     overflow: hidden;
@@ -1347,7 +1497,9 @@ input[type="number"] {
      hydrates) a bar with a primary shows only that, so nothing is squeezed
      for a moment; the slot then folds or restores the rest. */
   [data-topbar-actions]:not([data-topbar-ready]):has([class*="bg-primary"])
-    :is(button, a):not([class*="bg-primary"]):not([aria-haspopup]):not([role="combobox"]) {
+    :is(button, a):not([class*="bg-primary"]):not([aria-haspopup]):not(
+      [role="combobox"]
+    ) {
     display: none;
   }
   /* Last resort, when the title would have no room at all: the primary shows

@@ -104,7 +104,6 @@ class TestDashboardContext:
     # The shells without a company gate the menu as an enskild firma's, with nothing else on.
     assert body["navGate"] == {"entityType": "enskild_firma", "surface": {"hidden": [], "notForLegalForm": []}}
     assert body["acceptance"] == {"pending": [], "analyticsConsent": None}
-    assert body["hiddenNavHrefs"] == get_branding().hidden_nav_hrefs
 
   async def test_byra_member_without_company_gets_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     personal = await new_team(session, user, kind="personal", name="Mitt team")

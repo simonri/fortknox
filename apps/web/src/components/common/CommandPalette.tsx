@@ -1,40 +1,72 @@
+import { Kbd } from "@fortknox/ui/components/count-tile";
 import * as DialogPrimitive from "@fortknox/ui/components/dialog-primitive";
 import { useRouter } from "@tanstack/react-router";
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  BarChart3,
-  BookOpen,
-  ClipboardCheck,
-  HandCoins,
-  HelpCircle,
-  Inbox,
-  ListTree,
-  type LucideIcon,
-  Package,
-  ReceiptText,
-  Scale,
-  Settings,
-  TrendingUp,
-  Truck,
-  Upload,
-  Users,
-  Wallet,
-  Wand2,
-} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 import { useAgentSheet } from "@/components/agent/AgentSheetProvider";
+import {
+  type Icon as AppIcon,
+  ArrowRightIcon,
+  ArrowsRightLeftIcon,
+  ArrowTrendingUpIcon,
+  ArrowUpTrayIcon,
+  BanknotesIcon,
+  BookOpenIcon,
+  ChartBarIcon,
+  ClipboardDocumentCheckIcon,
+  Cog6ToothIcon,
+  CubeIcon,
+  DocumentTextIcon,
+  InboxIcon,
+  PlusIcon,
+  QuestionMarkCircleIcon,
+  QueueListIcon,
+  ScaleIcon,
+  SparklesIcon,
+  TruckIcon,
+  UsersIcon,
+  WalletIcon,
+} from "@/components/icons";
+import { ADD_COMPANY_HREF } from "@/components/settings/company-deletion";
 import { useCompany } from "@/contexts/CompanyContext";
+import { toBookDoor } from "@/lib/bookkeeping/to-book";
+import { getBranding } from "@/lib/branding/service";
+import {
+  type ShellCompanyContextValue,
+  useAssistantChatEnabled,
+  useBookingScreenEnabled,
+} from "@/lib/dashboard/company-switches";
 import { requiredCapabilityForExtension } from "@/lib/entitlements/keys";
+import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
+import {
+  INBOX_SEARCH_KEYWORDS,
+  INKORG_HREF,
+  LEGACY_INBOX_HREF,
+} from "@/lib/inkorg/flag";
+import {
+  type NavGateContext,
+  passesNavGates,
+  type ShellNavGate,
+} from "@/lib/navigation/nav-gates";
+import { PALETTE_WORD_ALIASES } from "@/lib/navigation/palette-aliases";
 import { cn } from "@/lib/utils";
+import {
+  groupPalettePages,
+  type PageAlias,
+  paletteOpensForRole,
+  palettePages,
+  paletteStartPages,
+} from "./palette-pages";
 
 type Entry = {
   id: string;
   label: string;
   hint?: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   href: string;
   keywords?: string;
+  /** The extension a page outside /e/ needs, for the capability gate below. */
+  extension?: { sector: string; id: string };
 };
 
 const ACTION_ENTRIES: Entry[] = [
@@ -42,29 +74,32 @@ const ACTION_ENTRIES: Entry[] = [
     id: "new-invoice",
     label: "Ny faktura",
     hint: "Skapa & skicka faktura",
-    icon: ReceiptText,
+    icon: DocumentTextIcon,
     href: "/invoices/new",
     keywords: "fakturera ny invoice send create",
   },
+  // The hint names the page as the menu does (Bankrader). It said
+  // "transaktionsinkorgen", and the actions are listed first, so "inkorg"
+  // opened the bank rows instead of the inbox.
   {
     id: "book-transaction",
     label: "Boka transaktion",
-    hint: "Gå till transaktionsinkorgen",
-    icon: ArrowLeftRight,
+    hint: "Gå till bankraderna",
+    icon: ArrowsRightLeftIcon,
     href: "/transactions",
     keywords: "transaktion bokför kategorisera categorize",
   },
   {
     id: "new-customer",
     label: "Lägg till kund",
-    icon: Users,
+    icon: UsersIcon,
     href: "/customers",
     keywords: "kund customer ny lägg till",
   },
   {
     id: "new-supplier-invoice",
     label: "Skapa leverantörsfaktura",
-    icon: Wallet,
+    icon: WalletIcon,
     href: "/supplier-invoices?new=1",
     keywords: "leverantörsfaktura supplier invoice ny",
   },
@@ -72,80 +107,158 @@ const ACTION_ENTRIES: Entry[] = [
     id: "reports",
     label: "Visa resultaträkning",
     hint: "Rapporter",
-    icon: BarChart3,
+    icon: ChartBarIcon,
     href: "/reports",
     keywords: "rapport resultat balans report",
   },
 ];
 
-const PAGE_ENTRIES: Entry[] = [
-  { id: "kunder", label: "Kunder", icon: Users, href: "/customers" },
+/**
+ * The words above are Swedish: what people type, and the label where the
+ * entry has no message. An entry listed here is shown in the reader's
+ * language (command_palette.*), and keeps its Swedish words as keywords so
+ * the same typing finds it in both.
+ */
+const ENTRY_LABEL_KEYS: Record<string, { label: string; hint?: string }> = {
+  "new-invoice": {
+    label: "action_new_invoice",
+    hint: "action_new_invoice_hint",
+  },
+  "book-transaction": {
+    label: "action_book_transaction",
+    hint: "action_book_transaction_hint",
+  },
+  "to-book": { label: "action_to_book", hint: "action_to_book_hint" },
+  "new-customer": { label: "action_new_customer" },
+  "new-supplier-invoice": { label: "action_new_supplier_invoice" },
+  reports: { label: "action_reports", hint: "action_reports_hint" },
+  "rapport-saldobalans": { label: "page_trial_balance" },
+  "rapport-kundreskontra": { label: "page_customer_ledger" },
+  inställningar: { label: "page_settings" },
+  bank: { label: "page_bank" },
+  kopplingar: { label: "page_connections" },
+  abonnemang: { label: "page_billing" },
+  användare: { label: "page_members" },
+  help: { label: "page_help" },
+};
+
+/** The entry in the reader's language; its Swedish label and hint stay searchable. */
+export function localizeEntry<E extends Entry>(
+  entry: E,
+  translate: (key: string) => string,
+): E {
+  const keys = ENTRY_LABEL_KEYS[entry.id];
+  if (!keys) return entry;
+  return {
+    ...entry,
+    label: translate(keys.label),
+    hint: keys.hint ? translate(keys.hint) : entry.hint,
+    keywords: [entry.keywords, entry.label, entry.hint]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
+
+/**
+ * The actions, with "Lägg till företag" (the user menu's door, under the
+ * label the menu shows, found by the words people typed for it in PH 216 and
+ * PH 202: company_switcher.add_company_keywords) unless it is null: a sandbox
+ * has no such door. With the booking screen switched on, "Boka transaktion"
+ * is Att bokföra, where the menu row of that name leads (toBookDoor).
+ */
+export function actionEntries(
+  addCompany: { label: string; keywords: string; href?: string } | null,
+  { bookingScreen = false }: { bookingScreen?: boolean } = {},
+): Entry[] {
+  const entries = bookingScreen
+    ? ACTION_ENTRIES.map((e) =>
+        e.id === "book-transaction"
+          ? // Named in the reader's language (action_to_book); "Boka transaktion" stays searchable.
+            { ...e, id: "to-book", href: toBookDoor(true, e.href) }
+          : e,
+      )
+    : ACTION_ENTRIES;
+  if (!addCompany) return entries;
+  return [
+    ...entries,
+    {
+      id: "add-company",
+      icon: PlusIcon,
+      ...addCompany,
+      href: addCompany.href ?? ADD_COMPANY_HREF,
+    },
+  ];
+}
+
+/** The words people type for a page, and the destinations without a menu row (see palette-pages.ts). */
+export const PAGE_ALIASES: PageAlias[] = [
+  { id: "kunder", label: "Kunder", icon: UsersIcon, href: "/customers" },
   {
     id: "leverantörer",
     label: "Leverantörer",
-    icon: Truck,
+    icon: TruckIcon,
     href: "/suppliers",
   },
   {
     id: "kundfakturor",
     label: "Kundfakturor",
-    icon: ReceiptText,
+    icon: DocumentTextIcon,
     href: "/invoices",
     keywords: "fakturor fakturering invoices kundfaktura",
   },
   {
     id: "leverantörsfakturor",
     label: "Leverantörsfakturor",
-    icon: Wallet,
+    icon: WalletIcon,
     href: "/supplier-invoices",
   },
   {
     id: "bokföring",
     label: "Bokföring",
-    icon: BookOpen,
+    icon: BookOpenIcon,
     href: "/bookkeeping",
-    keywords: "verifikat journal ledger",
+    keywords: "verifikat verifikationer journal ledger",
   },
   {
     id: "kontoplan",
     label: "Kontoplan",
-    icon: ListTree,
+    icon: QueueListIcon,
     href: "/chart-of-accounts",
     keywords: "kontoplan konton bas chart of accounts konto",
   },
   {
     id: "anläggningstillgångar",
     label: "Anläggningstillgångar",
-    icon: Package,
+    icon: CubeIcon,
     href: "/assets",
     keywords: "tillgångar assets",
   },
-  { id: "rapporter", label: "Rapporter", icon: BarChart3, href: "/reports" },
+  { id: "rapporter", label: "Rapporter", icon: ChartBarIcon, href: "/reports" },
   {
     id: "rapport-resultatrapport",
     label: "Visa rapport: Resultatrapport",
-    icon: BarChart3,
+    icon: ChartBarIcon,
     href: "/reports/resultatrapport",
-    keywords: "rapport resultat intäkter kostnader",
+    keywords: "rapport resultat resultaträkning intäkter kostnader",
   },
   {
     id: "rapport-balansrapport",
     label: "Visa rapport: Balansrapport",
-    icon: BarChart3,
+    icon: ChartBarIcon,
     href: "/reports/balansrapport",
     keywords: "rapport balans tillgångar skulder saldo per konto",
   },
   {
     id: "rapport-saldobalans",
     label: "Visa rapport: Saldobalans",
-    icon: BarChart3,
+    icon: ChartBarIcon,
     href: "/reports/trial-balance",
     keywords: "rapport saldobalans trial balance saldo per konto",
   },
   {
     id: "rapport-moms",
     label: "Visa rapport: Momsdeklaration",
-    icon: BarChart3,
+    icon: ChartBarIcon,
     href: "/reports/vat-declaration",
     keywords: "rapport moms vat deklaration",
   },
@@ -153,13 +266,14 @@ const PAGE_ENTRIES: Entry[] = [
   // and matches() requires every typed token, so leaving it out made the exact
   // phrase return nothing even though this report is precisely the answer.
   // Deliberately NOT carrying "stäm av"/"avstämning" here: the palette
-  // auto-selects the first hit and huvudbok is listed above Bankavstämning, so
-  // those words would hijack Enter from the reconciliation page. They live in
-  // ReportDescriptor.searchTerms instead, where the library shows a list.
+  // auto-selects the first hit and the report rows are listed above the
+  // reconciliation aliases, so those words would hijack Enter from the
+  // reconciliation page. They live in ReportDescriptor.searchTerms instead,
+  // where the library shows a list.
   {
     id: "rapport-huvudbok",
     label: "Visa rapport: Huvudbok",
-    icon: BookOpen,
+    icon: BookOpenIcon,
     href: "/reports/huvudbok",
     keywords:
       "rapport huvudbok ledger general konto saldo transaktioner per konto verifikat verifikationer verifikationer per konto kontoutdrag kontoanalys kontokort kontohistorik balance account statement transactions vouchers",
@@ -167,7 +281,7 @@ const PAGE_ENTRIES: Entry[] = [
   {
     id: "rapport-kundreskontra",
     label: "Visa rapport: Kundreskontra",
-    icon: Users,
+    icon: UsersIcon,
     href: "/reports/kundreskontra",
     keywords: "rapport kundreskontra ar kundfordringar",
   },
@@ -175,8 +289,8 @@ const PAGE_ENTRIES: Entry[] = [
     id: "avstamning",
     label: "Avstämning",
     hint: "Stäm av bank och skattekonto",
-    icon: Scale,
-    href: "/reconciliation",
+    icon: ScaleIcon,
+    href: "/accounts",
     keywords:
       "avstämning stäm av bank skattekonto matcha reconcile reconciliation 1630 1930",
   },
@@ -184,43 +298,80 @@ const PAGE_ENTRIES: Entry[] = [
     id: "rapport-bankavstamning",
     label: "Bankavstämning",
     hint: "Stäm av bank mot bokföring",
-    icon: ArrowLeftRight,
-    href: "/reconciliation",
+    icon: ArrowsRightLeftIcon,
+    href: "/accounts",
     keywords:
       "avstämning stäm av bank matcha banktransaktioner reconcile reconciliation 1930",
   },
-  { id: "importera", label: "Importera", icon: Upload, href: "/import" },
+  {
+    id: "importera",
+    label: "Importera",
+    icon: ArrowUpTrayIcon,
+    href: "/import",
+  },
   {
     id: "granskning",
     label: "Granskning",
-    icon: ClipboardCheck,
+    icon: ClipboardDocumentCheckIcon,
     href: "/pending",
-    keywords: "pending review",
+    keywords: "agentförslag förslag pending review",
   },
-  { id: "löner", label: "Löner", icon: HandCoins, href: "/salary" },
+  { id: "löner", label: "Löner", icon: BanknotesIcon, href: "/salary" },
   {
     id: "anställda",
     label: "Anställda",
-    icon: Users,
+    icon: UsersIcon,
     href: "/salary/employees",
   },
+  // The inbox, on whichever page the menu puts it (lib/inkorg/flag.ts): both
+  // rows answer to the old names and to "utlägg" and "kvitto". Each alias
+  // names a menu row, so it lends that row its words and is no entry of its
+  // own: the menu shows a company one of the two rows, and the palette offers
+  // that one inbox (palette-pages.ts).
   {
     id: "dokumentinkorg",
     label: "Dokumentinkorg",
-    icon: Inbox,
-    href: "/e/general/invoice-inbox",
+    icon: InboxIcon,
+    href: LEGACY_INBOX_HREF,
+    keywords: INBOX_SEARCH_KEYWORDS,
   },
-  { id: "nyckeltal", label: "Nyckeltal", icon: TrendingUp, href: "/kpi" },
+  {
+    id: "inkorg",
+    label: "Inkorg",
+    icon: InboxIcon,
+    href: INKORG_HREF,
+    keywords: INBOX_SEARCH_KEYWORDS,
+  },
+  {
+    id: "nyckeltal",
+    label: "Nyckeltal",
+    icon: ArrowTrendingUpIcon,
+    href: "/kpi",
+  },
+  // Arbetssätt answers to the names the page had before (product decision 2026-11-16).
+  {
+    id: "kompetens",
+    label: "Kompetens",
+    icon: SparklesIcon,
+    href: "/skills",
+    keywords: "instruktioner skills",
+  },
   {
     id: "inställningar",
     label: "Inställningar",
-    icon: Settings,
+    icon: Cog6ToothIcon,
     href: "/settings",
   },
-  { id: "hjälp", label: "Hjälp", icon: HelpCircle, href: "/help" },
+  { id: "help", label: "Hjälp", icon: QuestionMarkCircleIcon, href: "/help" },
+  // The names the menu had before 2026-11-16 and the settings pages people
+  // look for by name: words that are typed, kept with the other Swedish data.
+  ...PALETTE_WORD_ALIASES,
 ];
 
-function matches(entry: Entry, q: string): boolean {
+/** The gates as the layout resolved them: the object DashboardNav is handed. */
+export type PaletteNavGate = ShellNavGate;
+
+export function matches(entry: Entry, q: string): boolean {
   const hay =
     `${entry.label} ${entry.hint ?? ""} ${entry.keywords ?? ""}`.toLowerCase();
   return q
@@ -231,8 +382,10 @@ function matches(entry: Entry, q: string): boolean {
 
 export default function CommandPalette({
   initialOpen = false,
+  navGate = null,
 }: {
   initialOpen?: boolean;
+  navGate?: PaletteNavGate | null;
 } = {}) {
   const router = useRouter();
   // initialOpen: LazyCommandPalette mounts this component on the first ⌘K,
@@ -242,8 +395,16 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { capabilities } = useCompany();
+  const { company, capabilities, isSandbox, addCompanyHref, byraTeam, role } =
+    useCompany() as ShellCompanyContextValue;
+  const bookingScreen = useBookingScreenEnabled();
   const { identity } = useAgentSheet();
+  const assistantChatEnabled = useAssistantChatEnabled();
+  const tSwitcher = useTranslations("company_switcher");
+  const tNav = useTranslations("nav");
+  const t = useTranslations("command_palette");
+  const addCompanyLabel = isSandbox ? null : tSwitcher("add_company");
+  const addCompanyKeywords = tSwitcher("add_company_keywords");
 
   // Drop entries that jump to a paywalled extension workspace the active
   // company can't reach (e.g. the AI-only Dokumentinkorg). The page itself is
@@ -251,8 +412,13 @@ export default function CommandPalette({
   const allowedByCapability = useMemo(() => {
     return (entry: Entry) => {
       const m = entry.href.match(/^\/e\/([^/]+)\/([^/?#]+)/);
-      if (!m) return true;
-      const required = requiredCapabilityForExtension(m[1], m[2]);
+      const extension =
+        entry.extension ?? (m ? { sector: m[1], id: m[2] } : null);
+      if (!extension) return true;
+      const required = requiredCapabilityForExtension(
+        extension.sector,
+        extension.id,
+      );
       return !required || capabilities.includes(required);
     };
   }, [capabilities]);
@@ -286,47 +452,105 @@ export default function CommandPalette({
   const q = query.trim().toLowerCase();
 
   const filteredActions = useMemo(() => {
-    const visible = ACTION_ENTRIES.filter(allowedByCapability);
+    const addCompany = addCompanyLabel
+      ? {
+          label: addCompanyLabel,
+          keywords: addCompanyKeywords,
+          href: addCompanyHref,
+        }
+      : null;
+    // "Lägg till företag" leaves the company, so it is not a page of the role.
+    const visible = actionEntries(addCompany, { bookingScreen })
+      .map((entry) => localizeEntry(entry, (key) => t(key as never)))
+      .filter(allowedByCapability)
+      .filter(
+        (entry) =>
+          entry.id === "add-company" || paletteOpensForRole(role, entry.href),
+      );
     return q ? visible.filter((e) => matches(e, q)) : visible;
-  }, [q, allowedByCapability]);
-  const filteredPages = useMemo(() => {
-    const visible = PAGE_ENTRIES.filter(allowedByCapability);
-    return q ? visible.filter((e) => matches(e, q)) : visible.slice(0, 6);
-  }, [q, allowedByCapability]);
+  }, [
+    q,
+    allowedByCapability,
+    addCompanyLabel,
+    addCompanyKeywords,
+    addCompanyHref,
+    role,
+    t,
+    bookingScreen,
+  ]);
+  // The pages are the shell's own tree (nav-v3.ts), gated as the sidebar
+  // gates it for this company and grouped by area (palette-pages.ts).
+  const hasCompany = !!company;
+  const isByraMember = !!byraTeam;
+  const pages = useMemo(() => {
+    const gateContext: NavGateContext | null = navGate
+      ? {
+          ...navGate,
+          mcpExtensionEnabled: ENABLED_EXTENSION_IDS.has("mcp-server"),
+          capabilities,
+          hiddenNavHrefs: new Set(getBranding().hiddenNavHrefs),
+          role,
+        }
+      : null;
+    return palettePages({
+      passes: (item) => !!gateContext && passesNavGates(item, gateContext),
+      hasCompany: hasCompany && !!gateContext,
+      isByraMember,
+      navLabel: (key) => tNav(key as never),
+      aliases: PAGE_ALIASES,
+    })
+      .map((page) => localizeEntry(page, (key) => t(key as never)))
+      .filter(allowedByCapability)
+      .filter((page) => paletteOpensForRole(role, page.href));
+  }, [
+    navGate,
+    capabilities,
+    role,
+    hasCompany,
+    isByraMember,
+    tNav,
+    t,
+    allowedByCapability,
+  ]);
+  const filteredPages = useMemo(
+    () => (q ? pages.filter((e) => matches(e, q)) : paletteStartPages(pages)),
+    [q, pages],
+  );
+  // Typed: the hits under their area. Nothing typed: one row per area.
+  const pageGroups = q
+    ? groupPalettePages(filteredPages)
+    : [{ group: t("section_pages"), pages: filteredPages }];
 
-  // The hand-off-to-assistant entries use the agent name the user chose in
-  // /onboarding/agent, and hide entirely until that onboarding is done: the
-  // same gate as the nav entry and the FAB.
-  const assistantName = identity.displayName?.trim() || "assistenten";
+  // The hand-off-to-assistant entries use the agent name the user chose when
+  // the assistant was built, and hide entirely for a company without a built
+  // assistant and
+  // where the built-in chat is switched off (ASSISTANT_CHAT_ENABLED): the
+  // same gates as the FAB.
+  const assistantName =
+    identity.displayName?.trim() || t("assistant_default_name");
+  // With no hit it is the one entry; with hits it follows them.
+  const noHits = filteredActions.length === 0 && filteredPages.length === 0;
   const assistantFallback: Entry | null =
-    !identity.isVerified || !q
+    !assistantChatEnabled ||
+    !identity.isVerified ||
+    !q ||
+    !paletteOpensForRole(role, "/chat/new")
       ? null
-      : filteredActions.length === 0 && filteredPages.length === 0
-        ? {
-            id: "assistant-fallback",
-            label: `Fråga ${assistantName}: "${query.trim()}"`,
-            icon: Wand2,
-            href: `/chat/new?prompt=${encodeURIComponent(query.trim())}`,
-          }
-        : {
-            id: "assistant-followup",
-            label: `Fråga ${assistantName} istället: "${query.trim()}"`,
-            icon: Wand2,
-            href: `/chat/new?prompt=${encodeURIComponent(query.trim())}`,
-          };
+      : {
+          id: noHits ? "assistant-fallback" : "assistant-followup",
+          label: t(noHits ? "ask_assistant" : "ask_assistant_instead", {
+            name: assistantName,
+            query: query.trim(),
+          }),
+          icon: SparklesIcon,
+          href: `/chat/new?prompt=${encodeURIComponent(query.trim())}`,
+        };
 
+  // One list for the arrow keys: the order the sections below draw.
   const flatEntries: Entry[] = [
-    ...(assistantFallback &&
-    filteredActions.length === 0 &&
-    filteredPages.length === 0
-      ? [assistantFallback]
-      : []),
     ...filteredActions,
     ...filteredPages,
-    ...(assistantFallback &&
-    (filteredActions.length > 0 || filteredPages.length > 0)
-      ? [assistantFallback]
-      : []),
+    ...(assistantFallback ? [assistantFallback] : []),
   ];
 
   function commit(entry: Entry) {
@@ -334,6 +558,19 @@ export default function CommandPalette({
     // Hrefs carry query strings (/supplier-invoices?new=1, /chat/new?prompt=...), so they go to the history as is.
     router.history.push(entry.href);
   }
+
+  const row = (entry: Entry) => {
+    const idx = flatEntries.indexOf(entry);
+    return (
+      <Row
+        key={entry.id}
+        entry={entry}
+        active={idx === activeIndex}
+        onSelect={() => commit(entry)}
+        onHover={() => setActiveIndex(idx)}
+      />
+    );
+  };
 
   function onInputKey(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
@@ -352,18 +589,18 @@ export default function CommandPalette({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-veil data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
-          aria-label="Snabbkommandon"
-          className="fixed left-[50%] top-[20%] z-50 w-[calc(100vw-2rem)] max-w-xl translate-x-[-50%] rounded-xl border border-border bg-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          aria-label={t("title")}
+          className="fixed left-[50%] top-[72px] z-50 w-[calc(100vw-2rem)] max-w-[560px] translate-x-[-50%] overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-float data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:slide-in-from-bottom-2 data-[state=open]:duration-300 data-[state=open]:ease-emphasized"
         >
           <DialogPrimitive.Title className="sr-only">
-            Snabbkommandon
+            {t("title")}
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            Sök efter sidor och åtgärder, eller fråga Anna.
+            {t("description")}
           </DialogPrimitive.Description>
-          <div className="px-4 py-3 border-b border-border">
+          <div className="border-b-hairline px-4 py-3">
             <input
               ref={inputRef}
               value={query}
@@ -372,69 +609,38 @@ export default function CommandPalette({
                 setActiveIndex(0);
               }}
               onKeyDown={onInputKey}
-              placeholder="Sök eller skriv vad du vill göra…"
-              aria-label="Sök eller skriv vad du vill göra"
-              className="w-full bg-transparent text-base placeholder:text-muted-foreground outline-none"
+              placeholder={t("placeholder")}
+              aria-label={t("search_label")}
+              className="w-full bg-transparent text-[15px] placeholder:text-muted-foreground outline-none"
             />
           </div>
 
-          <div className="max-h-[60vh] overflow-y-auto py-1.5" role="listbox">
+          <div className="max-h-[60vh] overflow-y-auto p-1" role="listbox">
             {filteredActions.length > 0 && (
-              <Section title="Åtgärder">
-                {filteredActions.map((entry) => {
-                  const idx = flatEntries.indexOf(entry);
-                  return (
-                    <Row
-                      key={entry.id}
-                      entry={entry}
-                      active={idx === activeIndex}
-                      onSelect={() => commit(entry)}
-                      onHover={() => setActiveIndex(idx)}
-                    />
-                  );
-                })}
+              <Section title={t("section_actions")}>
+                {filteredActions.map(row)}
               </Section>
             )}
-            {filteredPages.length > 0 && (
-              <Section title="Sidor">
-                {filteredPages.map((entry) => {
-                  const idx = flatEntries.indexOf(entry);
-                  return (
-                    <Row
-                      key={entry.id}
-                      entry={entry}
-                      active={idx === activeIndex}
-                      onSelect={() => commit(entry)}
-                      onHover={() => setActiveIndex(idx)}
-                    />
-                  );
-                })}
-              </Section>
+            {pageGroups.map(({ group, pages: groupPages }) =>
+              groupPages.length === 0 ? null : (
+                <Section key={group} title={group}>
+                  {groupPages.map(row)}
+                </Section>
+              ),
             )}
             {assistantFallback && (
-              <Section title={assistantName}>
-                <Row
-                  entry={assistantFallback}
-                  active={
-                    flatEntries.indexOf(assistantFallback) === activeIndex
-                  }
-                  onSelect={() => commit(assistantFallback)}
-                  onHover={() =>
-                    setActiveIndex(flatEntries.indexOf(assistantFallback))
-                  }
-                />
-              </Section>
+              <Section title={assistantName}>{row(assistantFallback)}</Section>
             )}
             {flatEntries.length === 0 && (
               <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                Inget hittades. Tryck Enter eller börja om.
+                {t("empty")}
               </div>
             )}
           </div>
 
-          <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>↑↓ navigera · Enter välj · Esc stäng</span>
-            <span className="font-mono">⌘K</span>
+          <div className="flex items-center justify-between border-t-hairline px-4 py-2 text-xs text-muted-foreground">
+            <span>{t("keys_hint")}</span>
+            <Kbd>⌘K</Kbd>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
@@ -451,7 +657,7 @@ function Section({
 }) {
   return (
     <div className="mb-1.5 last:mb-0">
-      <p className="px-4 pt-2 pb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
         {title}
       </p>
       <div>{children}</div>
@@ -480,18 +686,20 @@ function Row({
       onFocus={onHover}
       onClick={onSelect}
       className={cn(
-        "w-full text-left flex items-center gap-3 px-4 py-2 text-sm transition-colors",
+        "flex min-h-7.5 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm transition-colors duration-150",
         active
-          ? "bg-secondary text-foreground"
+          ? "bg-secondary/60 text-strong"
           : "text-foreground hover:bg-secondary/60",
       )}
     >
       <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-      <span className="flex-1 truncate">{entry.label}</span>
+      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
       {entry.hint && (
         <span className="text-xs text-muted-foreground">{entry.hint}</span>
       )}
-      {active && <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />}
+      {active && (
+        <ArrowRightIcon className="h-3.5 w-3.5 text-muted-foreground" />
+      )}
     </button>
   );
 }

@@ -1,5 +1,5 @@
-import * as React from "react";
 import { cn } from "@fortknox/ui/lib/utils";
+import type * as React from "react";
 
 /**
  * Stil v3 count tile: a 16px tile with a number, after a segment or filter
