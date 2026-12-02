@@ -406,7 +406,7 @@ async def _write_verified_audit(session: AsyncSession, webhook: VerifiableWebhoo
           "record_id": webhook.id,
           "actor_id": actor.api_key_id if is_key else None,  # type: ignore[union-attr]
           "actor_type": actor.credential.type if is_key else "cron",  # type: ignore[union-attr]
-          "actor_label": (actor.credential.label or None) if is_key else "webhook-verification",  # type: ignore[union-attr]
+          "actor_label": actor.credential.label if is_key else "webhook-verification",  # type: ignore[union-attr]
           "description": f"Webhook endpoint verified by challenge-response: {webhook.webhook_url}",
           "new_state": js_stringify({"webhook_url": webhook.webhook_url, "verified_at": iso(verified_at)}),
         },
