@@ -7,14 +7,17 @@ resolved config. The variables are listed on Settings (AI_*).
 import math
 from dataclasses import dataclass
 
+from api.ai.call_limit import AI_CALL_LIMIT_MS
 from api.ai.provider import AiProvider, env, has_ai_credentials, resolve_ai_provider, to_provider_model_id
 from api.ai.types import AI_TIERS, AiCapabilities, AiPdfMode, AiStatus, AiTier
 from api.common.js_json import js_to_number
 from api.settings import settings
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5"
-# Accounted's cheap tier is Haiku 4.5 (claude-haiku-4-5-20251001); OpenRouter knows it as anthropic/claude-haiku-4.5.
-DEFAULT_CHEAP_CLAUDE_MODEL = "claude-haiku-4.5"
+# Reading and classifying (the extraction and cheap tiers) run on Haiku 5.5; conversation and deep reasoning stay on
+# Sonnet. Accounted's bare id is claude-haiku-5-5 (Bedrock: eu.anthropic.claude-haiku-5-5); OpenRouter writes the
+# version with a dot, anthropic/claude-haiku-5.5.
+DEFAULT_READING_CLAUDE_MODEL = "claude-haiku-5.5"
 DEFAULT_EXTRACTION_MAX_TOKENS = 8192
 DEFAULT_PDF_MAX_PAGES = 4
 
@@ -75,6 +78,8 @@ class ResolvedAiConfig:
   strict_json: bool
   pdf_mode: AiPdfMode
   pdf_max_pages: int
+  # The time limit of one structured answer or document reading whose caller set none (api.ai.call_limit), in ms.
+  call_limit_ms: int
 
 
 def resolve_tier_model(tier: AiTier, provider: AiProvider | None = None) -> str | None:
@@ -87,8 +92,8 @@ def resolve_tier_model(tier: AiTier, provider: AiProvider | None = None) -> str 
     return specific
   if provider == "openai-compatible":
     return None
-  if tier == "cheap":
-    return DEFAULT_CHEAP_CLAUDE_MODEL
+  if tier in ("cheap", "extraction"):
+    return DEFAULT_READING_CLAUDE_MODEL
   return DEFAULT_CLAUDE_MODEL
 
 
@@ -125,7 +130,14 @@ def read_ai_config() -> ResolvedAiConfig:
     strict_json=env_bool("AI_STRICT_JSON", False),
     pdf_mode=pdf_mode,
     pdf_max_pages=_or_default(env_positive_int("AI_PDF_MAX_PAGES"), DEFAULT_PDF_MAX_PAGES),
+    call_limit_ms=ai_call_limit_ms(),
   )
+
+
+def ai_call_limit_ms() -> int:
+  """The configured call limit: AI_CALL_TIMEOUT_SECONDS, else the default."""
+  seconds = env_positive_int("AI_CALL_TIMEOUT_SECONDS")
+  return AI_CALL_LIMIT_MS if seconds is None else seconds * 1000
 
 
 def capabilities_for(cfg: ResolvedAiConfig) -> AiCapabilities:

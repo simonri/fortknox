@@ -194,11 +194,20 @@ class TestProviderResolutionWithAnOpenAiCompatibleEndpoint:
 
 
 class TestResolveTierModelPrecedence:
-  def test_defaults_every_tier_to_claude_on_openrouter(self, hosted: None) -> None:
+  def test_defaults_conversation_and_deep_reasoning_to_sonnet_on_openrouter(self, hosted: None) -> None:
     assert resolve_tier_model("assistant") == "claude-sonnet-5"
     assert resolve_tier_model("heavy") == "claude-sonnet-5"
-    assert resolve_tier_model("extraction") == "claude-sonnet-5"
-    assert resolve_tier_model("cheap") == "claude-haiku-4.5"
+
+  def test_defaults_the_reading_tiers_extraction_and_cheap_to_haiku_5_5(self, hosted: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Accounted: one bare id (claude-haiku-5-5) on both Anthropic-family backends, and the legacy BEDROCK_HAIKU_MODEL_ID
+    # / BEDROCK_MODEL_ID still winning there. OpenRouter writes the id with a dot, and Fortknox reads no BEDROCK_* var.
+    for tier in ("extraction", "cheap"):
+      assert resolve_tier_model(tier) == "claude-haiku-5.5"  # type: ignore[arg-type]
+      assert get_ai_status().models[tier] == "anthropic/claude-haiku-5.5"  # type: ignore[index]
+    monkeypatch.setenv("BEDROCK_HAIKU_MODEL_ID", "legacy-cheap")
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "legacy-extraction")
+    assert resolve_tier_model("cheap") == "claude-haiku-5.5"
+    assert resolve_tier_model("extraction") == "claude-haiku-5.5"
 
   def test_lets_ai_tier_model_beat_ai_model_and_ignores_the_legacy_bedrock_variables(self, hosted: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "AI_MODEL", "generic")
@@ -272,7 +281,7 @@ class TestGetAiStatus:
     assert status.configured is True
     assert status.assistant_available is True
     assert status.capabilities.pdf_native is True
-    assert status.models["extraction"] == "anthropic/claude-sonnet-5"
+    assert status.models["extraction"] == "anthropic/claude-haiku-5.5"
 
   def test_is_not_configured_on_a_direct_anthropic_key(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-real-key")

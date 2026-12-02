@@ -5,6 +5,7 @@ chat-completions API, so each case asserts the OpenAI-format literal that carrie
 system block, the document part, the instruction, forced tool choice, the bounded tool loop.
 """
 
+import asyncio
 import base64
 import json
 from collections.abc import Iterator
@@ -12,6 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+import httpx
 import pytest
 from api.ai.config import read_ai_config
 from api.ai.errors import AiOutputError
@@ -29,6 +31,7 @@ from api.ai.types import (
   StructuredSchema,
   TextDocument,
 )
+from api.common.abort import AbortController
 from api.settings import settings
 from api.tests.platform.ai_fakes import FakeBackend, clean_ai_settings, text_completion, tool_call
 
@@ -56,6 +59,10 @@ def extract(document: Any, **kwargs: Any) -> ExtractFromDocumentRequest:
   return ExtractFromDocumentRequest(document=document, system=SYSTEM, instruction=INSTRUCTION, max_tokens=kwargs.pop("max_tokens", 8192), **kwargs)
 
 
+async def _noop(args: dict[str, Any]) -> Any:
+  return None
+
+
 def tool(name: str, execute: Any) -> AiToolDef:
   return AiToolDef(name=name, description="d", json_schema={"type": "object"}, execute=execute)
 
@@ -70,7 +77,7 @@ class TestExtractFromDocumentRequestShape:
     assert str(backend.requests[0].url) == "https://openrouter.ai/api/v1/chat/completions"
     assert backend.requests[0].headers["authorization"] == "Bearer sk-or-v1-example"
     assert backend.bodies[0] == {
-      "model": "anthropic/claude-sonnet-5",
+      "model": "anthropic/claude-haiku-5.5",
       "max_tokens": 8192,
       "messages": [
         {"role": "system", "content": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}]},
@@ -103,7 +110,7 @@ class TestExtractFromDocumentRequestShape:
   async def test_returns_the_text_model_and_usage(self, backend: FakeBackend) -> None:
     result = await service(backend).extract_from_document(extract(TextDocument(text="x"), max_tokens=100))
     assert isinstance(result, ExtractionOk)
-    assert (result.text, result.model) == ('{"ok":true}', "anthropic/claude-sonnet-5")
+    assert (result.text, result.model) == ('{"ok":true}', "anthropic/claude-haiku-5.5")
     assert (result.usage.input_tokens, result.usage.output_tokens, result.usage.cache_creation_input_tokens, result.usage.cache_read_input_tokens) == (
       10,
       5,
@@ -128,7 +135,7 @@ class TestExtractFromDocumentRequestShape:
   @pytest.mark.asyncio
   async def test_reads_with_the_cheap_tier_when_the_caller_asks_for_it(self, backend: FakeBackend) -> None:
     await service(backend).extract_from_document(extract(TextDocument(text="x"), max_tokens=1, tier="cheap"))
-    assert backend.bodies[0]["model"] == "anthropic/claude-haiku-4.5"
+    assert backend.bodies[0]["model"] == "anthropic/claude-haiku-5.5"
 
   @pytest.mark.asyncio
   async def test_skips_without_a_call_when_the_deployment_has_no_credentials(self, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -354,13 +361,211 @@ class TestGenerateTextReadOnlyToolLoop:
     assert len(content) < 40_400
     assert "[avkortat: resultatet var" in content
 
-  @pytest.mark.asyncio
-  async def test_returns_empty_text_when_the_loop_ends_on_max_tokens_with_no_text(self, backend: FakeBackend) -> None:
-    async def execute(args: dict[str, Any]) -> Any:
-      return None
+  # B04 (seen 2026-10-17..23): Claude Sonnet 5 thinks adaptively, and max_tokens covers thinking and answer together.
+  # A turn that spent its whole budget thinking came back without text, and the loop returned '' as the answer
+  # ("Assistenten gav inget svar"). On chat completions such a turn is finish_reason 'length' with no content.
+  @staticmethod
+  def thinking_only(finish_reason: str) -> dict[str, Any]:
+    return text_completion(None, finish_reason=finish_reason, usage={"prompt_tokens": 5, "completion_tokens": 100})
 
-    backend.queue(text_completion(None, finish_reason="length", usage={"prompt_tokens": 5, "completion_tokens": 100}))
+  @staticmethod
+  def answered(text: str, finish_reason: str = "stop") -> dict[str, Any]:
+    return text_completion(text, finish_reason=finish_reason, usage={"prompt_tokens": 1, "completion_tokens": 1})
+
+  @pytest.mark.asyncio
+  async def test_forced_final_is_told_to_answer_on_its_own_user_turn_after_the_tool_results(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      return {"ok": True}
+
+    asking = text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("tu", "t", {})], usage={"prompt_tokens": 1, "completion_tokens": 1})
+    backend.queue(asking, asking, self.answered("Sammanfattning utan fler verktygsanrop."))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", execute)], max_steps=2))
+    assert result.forced_final == "step_limit"
+    # The forced turn is TOLD to answer. Chat completions keeps each tool result a message of its own, so the request
+    # follows them as the closing user turn.
+    final_messages = backend.bodies[2]["messages"]
+    assert final_messages[-2]["role"] == "tool"
+    assert final_messages[-1]["role"] == "user"
+    assert final_messages[-1]["content"][-1]["type"] == "text"
+    assert "Do not call any more tools" in final_messages[-1]["content"][-1]["text"]
+
+  @pytest.mark.asyncio
+  async def test_asks_for_the_answer_in_a_final_no_tools_turn_when_a_turn_spends_max_tokens_on_thinking(self, backend: FakeBackend) -> None:
+    backend.queue(self.thinking_only("length"), self.answered("Ditt resultat i juli är 12 000 kr."))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="Hur gick juli?", max_tokens=100, tools=[tool("t", _noop)]))
+    assert result.text == "Ditt resultat i juli är 12 000 kr."
+    assert result.forced_final == "no_text"
+    assert result.truncated is None
+    assert len(backend.requests) == 2
+    final = backend.bodies[1]
+    assert final["tool_choice"] == "none"
+    # The empty turn is dropped, not replayed: the question and the answer request share the one user turn.
+    assert len(final["messages"]) == 1
+    assert final["messages"][0]["role"] == "user"
+    assert final["messages"][0]["content"][0] == {"type": "text", "text": "Hur gick juli?"}
+    assert "Answer the question now" in final["messages"][0]["content"][1]["text"]
+    # Usage is summed over both turns, the dropped one included.
+    assert result.usage.output_tokens == 101
+
+  @pytest.mark.asyncio
+  async def test_asks_for_the_answer_when_the_model_ends_its_turn_with_no_text_after_a_tool_result(self, backend: FakeBackend) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def execute(args: dict[str, Any]) -> Any:
+      calls.append(args)
+      return {"ok": True}
+
+    backend.queue(
+      text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("tu_1", "t", {})], usage={"prompt_tokens": 1, "completion_tokens": 1}),
+      self.thinking_only("stop"),
+      self.answered("Svaret."),
+    )
     result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", execute)]))
-    # The service stays a transport: it does not invent text.
-    assert result.text == ""
+    assert len(calls) == 1
+    assert result.text == "Svaret."
+    assert result.forced_final == "no_text"
+    assert len(backend.requests) == 3
+    # user, assistant(tool call), tool result, user(answer request)
+    assert [m["role"] for m in backend.bodies[2]["messages"]] == ["user", "assistant", "tool", "user"]
+
+  @pytest.mark.asyncio
+  async def test_never_runs_a_tool_call_cut_off_at_max_tokens_nor_returns_its_preamble(self, backend: FakeBackend) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def execute(args: dict[str, Any]) -> Any:
+      calls.append(args)
+
+    cut = {"id": "tu_cut", "type": "function", "function": {"name": "t", "arguments": '{"from": "2026-0'}}
+    backend.queue(
+      text_completion("Jag hämtar huvudboken.", finish_reason="length", tool_calls=[cut], usage={"prompt_tokens": 1, "completion_tokens": 100}),
+      self.answered("Utan huvudboken kan jag säga detta."),
+    )
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", execute)]))
+    assert calls == []
+    assert result.text == "Utan huvudboken kan jag säga detta."
+    assert result.forced_final == "no_text"
+    # The cut-off tool call is never replayed (it has no result).
+    assert "tu_cut" not in json.dumps(backend.bodies[1]["messages"])
+
+  @pytest.mark.asyncio
+  async def test_returns_a_text_answer_cut_off_at_max_tokens_as_truncated_without_another_turn(self, backend: FakeBackend) -> None:
+    backend.queue(text_completion("Här är de tio största posterna: 1. ...", finish_reason="length", native_finish_reason="max_tokens"))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", _noop)]))
+    assert result.text == "Här är de tio största posterna: 1. ..."
+    assert result.truncated is True
+    assert result.stop_reason == "max_tokens"
+    assert result.forced_final is None
     assert len(backend.requests) == 1
+
+  @pytest.mark.asyncio
+  async def test_takes_a_refusal_as_the_answer_and_never_re_asks_around_it(self, backend: FakeBackend) -> None:
+    backend.queue(text_completion(None, finish_reason="content_filter", native_finish_reason="refusal"))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", _noop)]))
+    assert result.text == ""
+    assert result.stop_reason == "refusal"
+    assert len(backend.requests) == 1
+
+  @pytest.mark.asyncio
+  async def test_returns_empty_text_flagged_truncated_when_the_final_answer_turn_also_spends_max_tokens(self, backend: FakeBackend) -> None:
+    backend.queue(self.thinking_only("length"), self.thinking_only("length"))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=100, tools=[tool("t", _noop)]))
+    # One final turn only; the service does not invent text. Callers treat '' as a typed failure.
+    assert result.text == ""
+    assert result.truncated is True
+    assert result.forced_final == "no_text"
+    assert len(backend.requests) == 2
+
+
+class TestGenerateTextWithoutToolsReportsHowTheTurnEnded:
+  @pytest.mark.asyncio
+  async def test_flags_a_max_tokens_stop_as_truncated(self, backend: FakeBackend) -> None:
+    backend.queue(text_completion("Halvt svar", finish_reason="length", native_finish_reason="max_tokens"))
+    result = await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=50))
+    assert result.truncated is True
+    assert result.stop_reason == "max_tokens"
+
+
+class HangingBackend:
+  """A backend whose request never answers: it ends only when the caller abandons it."""
+
+  def __init__(self) -> None:
+    self.bodies: list[dict[str, Any]] = []
+    self.started = asyncio.Event()
+
+  async def handler(self, request: httpx.Request) -> httpx.Response:
+    self.bodies.append(json.loads(request.content))
+    self.started.set()
+    await asyncio.Event().wait()
+    raise AssertionError("unreachable")
+
+  def factory(self, base_url: str, headers: dict[str, str]) -> httpx.AsyncClient:
+    return httpx.AsyncClient(base_url=base_url, headers=headers, transport=httpx.MockTransport(self.handler))
+
+
+async def aborted_mid_request(hanging: HangingBackend, call: Any, controller: AbortController) -> BaseException:
+  task = asyncio.ensure_future(call)
+  await hanging.started.wait()
+  controller.abort()
+  with pytest.raises(BaseException) as info:
+    await task
+  return info.value
+
+
+class TestSignals:
+  """Accounted handed a caller's signal to the SDK as the request option ({ signal }), never as a body field. Here it
+  aborts the request in flight and never reaches the body."""
+
+  @pytest.mark.asyncio
+  async def test_extract_hands_a_callers_signal_to_the_request_and_sends_none_without_one(self, backend: FakeBackend) -> None:
+    hanging = HangingBackend()
+    deadline = AbortController()
+    svc = ChatCompletionsService(read_ai_config(), hanging.factory)
+    error = await aborted_mid_request(hanging, svc.extract_from_document(extract(TextDocument(text="x"), max_tokens=1, signal=deadline.signal)), deadline)
+    assert error is deadline.signal.reason
+    assert "signal" not in hanging.bodies[0]
+
+    await service(backend).extract_from_document(extract(TextDocument(text="x"), max_tokens=1))
+    assert "signal" not in backend.bodies[0]
+
+  @pytest.mark.asyncio
+  async def test_generate_structured_and_generate_text_hand_a_signal_to_the_request_never_in_the_body(self) -> None:
+    hanging = HangingBackend()
+    svc = ChatCompletionsService(read_ai_config(), hanging.factory)
+    limit = AbortController()
+    structured = svc.generate_structured(
+      GenerateStructuredRequest(tier="cheap", prompt="p", max_tokens=1, schema=StructuredSchema(name="pick", json_schema={}), signal=limit.signal)
+    )
+    assert await aborted_mid_request(hanging, structured, limit) is limit.signal.reason
+    hanging.started.clear()
+    limit = AbortController()
+    text = svc.generate_text(GenerateTextRequest(tier="cheap", prompt="p", max_tokens=1, signal=limit.signal))
+    assert await aborted_mid_request(hanging, text, limit) is limit.signal.reason
+    for body in hanging.bodies:
+      assert "signal" not in body
+
+
+class TestStructuredStrictAndRefusal:
+  @pytest.mark.asyncio
+  async def test_marks_the_tool_strict_only_when_the_caller_asks_so_every_other_request_stays_byte_identical(self, backend: FakeBackend) -> None:
+    schema = {"type": "object", "additionalProperties": False, "properties": {"kind": {"type": "string", "enum": ["a", "b"]}}, "required": ["kind"]}
+    answer = text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("t1", "pick", {"kind": "a"})], usage={})
+    backend.queue(answer)
+    svc = service(backend)
+    await svc.generate_structured(
+      GenerateStructuredRequest(tier="cheap", prompt="Pick", max_tokens=50, schema=StructuredSchema(name="pick", json_schema=schema, strict=True))
+    )
+    assert backend.bodies[0]["tools"] == [{"type": "function", "function": {"name": "pick", "parameters": schema, "strict": True}}]
+    assert backend.bodies[0]["tool_choice"] == {"type": "function", "function": {"name": "pick"}}
+
+    await svc.generate_structured(
+      GenerateStructuredRequest(tier="cheap", prompt="Pick", max_tokens=50, schema=StructuredSchema(name="pick", json_schema=schema, strict=False))
+    )
+    assert backend.bodies[1]["tools"] == [{"type": "function", "function": {"name": "pick", "parameters": schema}}]
+
+  @pytest.mark.asyncio
+  async def test_names_a_refusal_in_its_error_so_a_declined_request_is_not_read_as_a_cut_off_one(self, backend: FakeBackend) -> None:
+    backend.queue(text_completion(None, finish_reason="content_filter", native_finish_reason="refusal", usage={}))
+    with pytest.raises(AiOutputError, match=r"stop_reason: refusal"):
+      await service(backend).generate_structured(
+        GenerateStructuredRequest(tier="cheap", prompt="x", max_tokens=10, schema=StructuredSchema(name="v", json_schema={}))
+      )

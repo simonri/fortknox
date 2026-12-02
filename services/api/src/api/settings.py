@@ -125,6 +125,9 @@ class Settings(BaseSettings):
   #   AI_PDF_MODE              native | rasterize (default native on OpenRouter, rasterize elsewhere)
   #   AI_PDF_MAX_PAGES         pages rasterized per PDF (default 4)
   #   AI_PDF_RASTERIZER_BIN    poppler's pdftoppm (default from PATH)
+  #   AI_CALL_TIMEOUT_SECONDS  how long one structured answer or one document reading may take, retries included
+  #                              (default 120; api.ai.call_limit). A slow local model may need more; a scheduled run
+  #                              still ends its calls at its own stop.
   AI_PROVIDER: str = ""
   AI_BASE_URL: str = ""
   AI_API_KEY: str = ""
@@ -139,6 +142,7 @@ class Settings(BaseSettings):
   AI_PDF_MODE: str = ""
   AI_PDF_MAX_PAGES: str = ""
   AI_PDF_RASTERIZER_BIN: str = ""
+  AI_CALL_TIMEOUT_SECONDS: str = ""
 
   # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
   # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).

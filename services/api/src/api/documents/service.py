@@ -363,3 +363,11 @@ def preview_path(company_id: str, document_id: str) -> str:
   from api.documents.preview import preview_path as port
 
   return port(company_id, document_id)
+
+
+def classify_extraction_error(err: object, deadline_reached: bool = False) -> str:
+  """src/lib/documents/inbox-extraction/extraction-failure.ts classifyExtractionError: 'provider_unavailable' for a
+  failure that says the provider could not answer (a time limit included), else 'error'."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError")
