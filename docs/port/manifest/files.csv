@@ -115,7 +115,7 @@ src/app/(dashboard)/dimensions/page.tsx,page,web,15,ledger,ledger.web.01,delta,d
 src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,19,ledger,ledger.web.01,delta,delta b0b481b9d..f55bc8614: +2/-1; apps/web/src/routes/_app/dimensions/tagging.tsx
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,41,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,113,workspace,workspace.web.01,todo,
-src/app/(dashboard)/error.tsx,layout,web,39,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +16/-6; apps/web/src/components/shell/DashboardError.tsx (Stil v3 state, StatusGlyph, captureBoundaryError stub; SupportLink has no assistant door until web_shell.delta.02, so no assistant={false})"
+src/app/(dashboard)/error.tsx,layout,web,39,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +16/-6; apps/web/src/components/shell/DashboardError.tsx (Stil v3 state, StatusGlyph, captureBoundaryError stub; assistant={false} on the SupportLink since web_shell.delta.02)"
 src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/expenses/index.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/expenses/page.tsx,page,web,2090,purchasing,purchasing.web.01,delta,"delta b0b481b9d..f55bc8614: +333/-215; apps/web/src/routes/_app/expenses/index.tsx; fetch('/api/...') via apiFetch; /salary/employees is salary's route, until it lands the claimant picker lists only the owner (the original's failed-read path)"
 src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,118,integrations_core,integrations_core.web.01,delta,"delta b0b481b9d..f55bc8614: +24/-32; apps/web/src/routes/_app/extensions/$sector/$extension.tsx (registry, workspace keys and request app name from GET /extensions/catalog; notFound() thrown at render)"
@@ -2962,18 +2962,18 @@ src/components/collections/settlements-toast-action.tsx,component,web,22,invoici
 src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,todo,
 src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,todo,
 src/components/common/CommandPalette.tsx,component,web,420,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3 stub, so actions only until reports.web.07; tested in apps/web/src/components/shell/DashboardShell.test.tsx)"
-src/components/common/ContextPicker.tsx,component,web,203,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +57/-22; apps/web/src/components/common/ContextPicker.tsx
-src/components/common/DetailPageSkeleton.tsx,component,web,50,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +5/-19; apps/web/src/components/common/DetailPageSkeleton.tsx
-src/components/common/DetailPager.tsx,component,web,67,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/common/DetailPager.tsx
-src/components/common/FiscalYearSelector.tsx,component,web,182,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs)
+src/components/common/ContextPicker.tsx,component,web,203,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +57/-22; apps/web/src/components/common/ContextPicker.tsx; at f55bc8614 by web_shell.delta.02: the footer link is TanStack Link `to`
+src/components/common/DetailPageSkeleton.tsx,component,web,50,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +5/-19; apps/web/src/components/common/DetailPageSkeleton.tsx; at f55bc8614 by web_shell.delta.02: InvoiceEditorSkeleton removed as at head (no caller)
+src/components/common/DetailPager.tsx,component,web,67,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/common/DetailPager.tsx; at f55bc8614 by web_shell.delta.02
+src/components/common/FiscalYearSelector.tsx,component,web,182,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs); at f55bc8614 by web_shell.delta.02
 src/components/common/FormSubmitRow.tsx,component,web,41,web_shell,web_shell.web.06,todo,
-src/components/common/FyPicker.tsx,component,web,155,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +19/-55; apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
+src/components/common/FyPicker.tsx,component,web,155,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +19/-55; apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs); at f55bc8614 by web_shell.delta.02: fiscalYearShortName from bookkeeping's web suggest-fiscal-period (stub row); the props head dropped (suppressAutoRestore, onReady, initialPeriods, initialCompanyId, storageKeyPrefix) stay for the callers still at the previous pin (DECISIONS web_shell.delta.02)"
 src/components/common/LazyCommandPalette.tsx,component,web,32,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +3/-2; brought to head early by web_shell.delta.01: apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy; navGate)
-src/components/common/ListPageSkeleton.tsx,component,web,40,web_shell,web_shell.web.01,delta,delta b0b481b9d..f55bc8614: +13/-11; apps/web/src/components/common/ListPageSkeleton.tsx
-src/components/common/ReportDateRange.tsx,component,web,309,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +42/-102; apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
-src/components/common/__tests__/command-palette-add-company.test.ts,test,web,63,web_shell,web_shell.delta.02,todo,
+src/components/common/ListPageSkeleton.tsx,component,web,40,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +13/-11; apps/web/src/components/common/ListPageSkeleton.tsx; at f55bc8614 by web_shell.delta.02
+src/components/common/ReportDateRange.tsx,component,web,309,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +42/-102; apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts); at f55bc8614 by web_shell.delta.02: presets from reports' report-range-preset.ts (web copy stub) and report-drilldown.ts (working copies now); tests apps/web/src/components/common/ReportDateRange.test.ts and report-date-range.test.ts
+src/components/common/__tests__/command-palette-add-company.test.ts,test,web,63,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
 src/components/common/__tests__/palette-pages.test.ts,test,web,448,web_shell,web_shell.web.06,todo,
-src/components/common/__tests__/report-date-range.test.ts,test,web,28,web_shell,web_shell.delta.02,todo,
+src/components/common/__tests__/report-date-range.test.ts,test,web,28,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 src/components/common/open-command-palette.ts,component,web,4,web_shell,web_shell.web.06,todo,
 src/components/common/palette-pages.ts,component,web,181,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/common/palette-pages.ts (over reports' nav-v3 stub)
@@ -3126,9 +3126,9 @@ src/components/formation/FormationPackage.tsx,component,web,350,corporate,corpor
 src/components/formation/FormationReview.tsx,component,web,159,corporate,corporate.web.04,todo,
 src/components/formation/FormationSteps.tsx,component,web,444,corporate,corporate.web.04,todo,
 src/components/icons/__tests__/icon-class.test.ts,test,web,35,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.test.ts; cases 5/5
-src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx
-src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts
-src/components/icons/index.tsx,component,web,371,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/index.tsx (@heroicons-animated/react)
+src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx; moved to packages/ui/src/icons/animated-icon.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
+src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts; moved to packages/ui/src/icons/icon-class.ts by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
+src/components/icons/index.tsx,component,web,371,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/index.tsx (@heroicons-animated/react); moved to packages/ui/src/icons/index.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/import/AccountMappingStep.tsx,component,web,1044,import_export,import_export.web.02,todo,
 src/components/import/BankDepositSpecStep.tsx,component,web,160,import_export,import_export.web.06,todo,
 src/components/import/BankFileColumnMappingStep.tsx,component,web,468,import_export,import_export.web.02,todo,
@@ -3793,8 +3793,8 @@ src/components/skills/own-item-rows.ts,component,web,45,agent,agent.web.08,todo,
 src/components/skills/run.ts,component,web,139,agent,agent.web.05,todo,
 src/components/skills/skills.module.css,component,web,809,agent,agent.web.05,todo,
 src/components/skills/track.ts,component,web,22,agent,agent.web.05,todo,
-src/components/standalone/StandaloneBrand.tsx,component,web,44,web_shell,web_shell.web.06,todo,
-src/components/standalone/StandalonePage.tsx,component,web,280,web_shell,web_shell.web.06,todo,
+src/components/standalone/StandaloneBrand.tsx,component,web,44,web_shell,web_shell.web.06,done,"ported early by web_shell.delta.02: apps/web/src/components/standalone/StandaloneBrand.tsx (next/image as <img>; DEFAULT_LOGO_PATH from tenancy's web branding service, stub row)"
+src/components/standalone/StandalonePage.tsx,component,web,280,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: apps/web/src/components/standalone/StandalonePage.tsx
 src/components/supplier-invoices/AttestBatchPage.tsx,component,web,286,purchasing,purchasing.web.05,todo,
 src/components/supplier-invoices/AttestLinkPage.tsx,component,web,217,purchasing,purchasing.web.05,todo,
 src/components/supplier-invoices/DueDateDialog.tsx,component,web,132,purchasing,purchasing.web.05,todo,
@@ -3835,8 +3835,8 @@ src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspa
 src/components/support/__tests__/support-ask-trigger.test.ts,test,web,61,workspace,workspace.web.02,todo,
 src/components/support/__tests__/support-dock.test.ts,test,web,89,workspace,workspace.web.02,todo,
 src/components/support/composer-fit.ts,component,web,87,workspace,workspace.web.02,todo,
-src/components/system/AppErrorBoundary.tsx,component,web,119,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +24/-11; apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
-src/components/system/DeployReloadPrompt.tsx,component,web,131,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +83/-30; apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version) (ported early by web_shell.web.01)
+src/components/system/AppErrorBoundary.tsx,component,web,119,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +24/-11; apps/web/src/components/system/AppErrorBoundary.tsx; at f55bc8614 by web_shell.delta.02: StandaloneMessage from components/standalone (web_shell.web.06, ported early)"
+src/components/system/DeployReloadPrompt.tsx,component,web,131,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +83/-30; apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version); at f55bc8614 by web_shell.delta.02: FORTKNOX_BUILD_ID vs the API's /version through createVisiblePoller; stale-deploy and deploy-navigation (web_shell.api.02, ported early to apps/web/src/lib/browser)"
 src/components/system/RefreshWhenRestored.tsx,component,web,22,web_shell,web_shell.web.06,todo,
 src/components/system/ThemeColorSync.tsx,component,web,28,web_shell,web_shell.web.02,done,apps/web/src/components/system/ThemeColorSync.tsx (ported early by web_shell.web.01)
 src/components/theme-provider.tsx,component,web,11,web_shell,web_shell.web.02,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
@@ -3914,88 +3914,88 @@ src/components/transactions/use-giro-text.ts,component,web,22,banking,banking.we
 src/components/transactions/use-held-underlag.ts,component,web,145,banking,banking.web.11,todo,
 src/components/transactions/use-transaction-underlag.ts,component,web,211,banking,banking.web.12,todo,
 src/components/transactions/view-mode-storage.ts,component,web,52,banking,banking.web.12,todo,
-src/components/ui/__tests__/button-loading-structure.test.ts,test,web,53,web_shell,web_shell.delta.02,todo,
-src/components/ui/__tests__/dialog-escape.test.ts,test,web,160,web_shell,web_shell.delta.02,todo,
-src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,76,web_shell,web_shell.web.02,delta,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+src/components/ui/__tests__/button-loading-structure.test.ts,test,web,53,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
+src/components/ui/__tests__/dialog-escape.test.ts,test,web,160,web_shell,web_shell.delta.02,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
+src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,76,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
 src/components/ui/__tests__/fab-clearance.test.ts,test,web,51,web_shell,web_shell.web.06,todo,
-src/components/ui/__tests__/input-date-picker.test.ts,test,web,82,web_shell,web_shell.delta.02,todo,
-src/components/ui/__tests__/page-header-fold.test.ts,test,web,42,web_shell,web_shell.web.06,todo,
-src/components/ui/__tests__/row-select-checkbox.test.ts,test,web,115,web_shell,web_shell.delta.02,todo,
+src/components/ui/__tests__/input-date-picker.test.ts,test,web,82,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/ui/input-date-picker.test.ts; cases 8/8 (renders under use-intl's IntlProvider in place of platform's tests/i18n-render.ts)
+src/components/ui/__tests__/page-header-fold.test.ts,test,web,42,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: apps/web/src/components/ui/page-header-fold.test.ts; cases 8/8
+src/components/ui/__tests__/row-select-checkbox.test.ts,test,web,115,web_shell,web_shell.delta.02,done,"new at f55bc8614; apps/web/src/components/ui/row-select-checkbox.test.ts; cases 8/8 (the ratchet scans apps/web/src and packages/ui/src; eight call sites at the previous pin are allowed until their owner chunk closes (bookkeeping.delta.05/.06, invoicing.delta.02, banking.delta.05/.06, purchasing.delta.02, integrations_core.delta.03))"
 src/components/ui/__tests__/toast-duration.test.ts,test,web,74,web_shell,web_shell.web.06,todo,
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web,64,web_shell,web_shell.web.03,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
-src/components/ui/__tests__/typed-date.test.ts,test,web,190,web_shell,web_shell.web.06,todo,
-src/components/ui/__tests__/visual-viewport.test.ts,test,web,125,web_shell,web_shell.web.06,todo,
-src/components/ui/account-chip.tsx,component,web,25,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +5/-6; apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs)
-src/components/ui/account-number.tsx,component,web,135,web_shell,web_shell.web.02,delta,"delta b0b481b9d..f55bc8614: +4/-2; apps/web/src/components/ui/account-number.tsx (ledger account-descriptions, useBasReference and useAccounts stubs)"
-src/components/ui/ai-filled-indicator.tsx,component,web,41,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +1/-1; packages/ui/src/components/ai-filled-indicator.tsx
-src/components/ui/attn-line.tsx,component,web,60,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +39/-29; apps/web/src/components/ui/attn-line.tsx
-src/components/ui/badge.tsx,component,web,42,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +13/-16; packages/ui/src/components/badge.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/__tests__/typed-date.test.ts,test,web,190,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
+src/components/ui/__tests__/visual-viewport.test.ts,test,web,125,web_shell,web_shell.web.06,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
+src/components/ui/account-chip.tsx,component,web,25,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +5/-6; apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs); at f55bc8614 by web_shell.delta.02
+src/components/ui/account-number.tsx,component,web,135,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +4/-2; apps/web/src/components/ui/account-number.tsx (ledger account-descriptions, useBasReference and useAccounts stubs); at f55bc8614 by web_shell.delta.02"
+src/components/ui/ai-filled-indicator.tsx,component,web,41,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +1/-1; packages/ui/src/components/ai-filled-indicator.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/attn-line.tsx,component,web,60,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +39/-29; apps/web/src/components/ui/attn-line.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/badge.tsx,component,web,42,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +13/-16; packages/ui/src/components/badge.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
 src/components/ui/bulk-selection-bar.tsx,component,web,59,web_shell,web_shell.web.06,todo,
-src/components/ui/button.tsx,component,web,126,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +59/-37; packages/ui/src/components/button.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/card.tsx,component,web,98,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +35/-19; packages/ui/src/components/card.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/checkbox.tsx,component,web,32,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +6/-3; packages/ui/src/components/checkbox.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/confirm-dialog.tsx,component,web,127,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +29/-4; apps/web/src/components/ui/confirm-dialog.tsx
-src/components/ui/confirmation-dialog.tsx,component,web,118,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +26/-15; apps/web/src/components/ui/confirmation-dialog.tsx
+src/components/ui/button.tsx,component,web,126,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +59/-37; packages/ui/src/components/button.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02: sm, icon-sm and secondary stay beside head's sizes for the pages still at the previous pin (DECISIONS web_shell.delta.02); SpinnerIcon from @fortknox/ui/icons"
+src/components/ui/card.tsx,component,web,98,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +35/-19; packages/ui/src/components/card.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/checkbox.tsx,component,web,32,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +6/-3; packages/ui/src/components/checkbox.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/confirm-dialog.tsx,component,web,127,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +29/-4; apps/web/src/components/ui/confirm-dialog.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/confirmation-dialog.tsx,component,web,118,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +26/-15; apps/web/src/components/ui/confirmation-dialog.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/count-tile.tsx,component,web,39,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: packages/ui/src/components/count-tile.tsx
 src/components/ui/create-drawer.tsx,component,web,73,web_shell,web_shell.web.06,todo,
-src/components/ui/data-list.tsx,component,web,216,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +34/-26; packages/ui/src/components/data-list.tsx
-src/components/ui/destructive-confirm-dialog.tsx,component,web,210,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +7/-16; packages/ui/src/components/destructive-confirm-dialog.tsx
+src/components/ui/data-list.tsx,component,web,216,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +34/-26; packages/ui/src/components/data-list.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/destructive-confirm-dialog.tsx,component,web,210,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +7/-16; packages/ui/src/components/destructive-confirm-dialog.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/detail-columns.tsx,component,web,28,web_shell,web_shell.web.02,done,packages/ui/src/components/detail-columns.tsx
-src/components/ui/detail-section.tsx,component,web,73,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +6/-6; packages/ui/src/components/detail-section.tsx
-src/components/ui/dialog-loading-skeleton.tsx,component,web,23,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/components/ui/dialog-loading-skeleton.tsx
-src/components/ui/dialog.tsx,component,web,379,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +208/-25; packages/ui/src/components/dialog.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/detail-section.tsx,component,web,73,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +6/-6; packages/ui/src/components/detail-section.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/dialog-loading-skeleton.tsx,component,web,23,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/components/ui/dialog-loading-skeleton.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/dialog.tsx,component,web,379,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +208/-25; packages/ui/src/components/dialog.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02: use-intl close label, useKeyboardFit from packages/ui/src/lib/visual-viewport.ts (web_shell.web.06, ported early)"
 src/components/ui/done-chip.tsx,component,web,46,web_shell,web_shell.web.06,todo,
-src/components/ui/dropdown-menu.tsx,component,web,113,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +8/-6; packages/ui/src/components/dropdown-menu.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
-src/components/ui/dry-table-classes.ts,component,web,10,web_shell,web_shell.web.06,todo,
-src/components/ui/dry-table.tsx,component,web,180,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +143/-25; packages/ui/src/components/dry-table.tsx
-src/components/ui/empty-state.tsx,component,web,242,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +153/-48; apps/web/src/components/ui/empty-state.tsx (SupportLink stand-in until web.03)
-src/components/ui/extraction-status.tsx,component,web,86,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +18/-11; apps/web/src/components/ui/extraction-status.tsx (ExtractionStatus type from apps/web/src/lib/hooks/use-document-extraction.ts; the hook lands with web.03)
+src/components/ui/dropdown-menu.tsx,component,web,113,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +8/-6; packages/ui/src/components/dropdown-menu.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package; at f55bc8614 by web_shell.delta.02
+src/components/ui/dry-table-classes.ts,component,web,10,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: packages/ui/src/lib/dry-table-classes.ts
+src/components/ui/dry-table.tsx,component,web,180,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +143/-25; packages/ui/src/components/dry-table.tsx; at f55bc8614 by web_shell.delta.02: RowSelectCheckbox; classes from packages/ui/src/lib/dry-table-classes.ts (web_shell.web.06, ported early)"
+src/components/ui/empty-state.tsx,component,web,242,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +153/-48; apps/web/src/components/ui/empty-state.tsx (SupportLink stand-in until web.03); at f55bc8614 by web_shell.delta.02: icon also takes a LucideIcon for callers at the previous pin (DECISIONS web_shell.delta.02)
+src/components/ui/extraction-status.tsx,component,web,86,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +18/-11; apps/web/src/components/ui/extraction-status.tsx (ExtractionStatus type from apps/web/src/lib/hooks/use-document-extraction.ts; the hook lands with web.03); at f55bc8614 by web_shell.delta.02
 src/components/ui/fab-clearance.ts,component,web,30,web_shell,web_shell.web.06,todo,
-src/components/ui/field-classes.ts,component,web,30,web_shell,web_shell.web.06,todo,
+src/components/ui/field-classes.ts,component,web,30,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: packages/ui/src/lib/field-classes.ts
 src/components/ui/file-dropzone.tsx,component,web,99,web_shell,web_shell.web.06,todo,
 src/components/ui/floating-bulk-bar.tsx,component,web,21,web_shell,web_shell.web.06,todo,
-src/components/ui/help-popover.tsx,component,web,126,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +14/-8; apps/web/src/components/ui/help-popover.tsx
-src/components/ui/info-tooltip.tsx,component,web,192,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +36/-35; packages/ui/src/components/info-tooltip.tsx
-src/components/ui/input.tsx,component,web,268,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +232/-1; packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/help-popover.tsx,component,web,126,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +14/-8; apps/web/src/components/ui/help-popover.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/info-tooltip.tsx,component,web,192,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +36/-35; packages/ui/src/components/info-tooltip.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/input.tsx,component,web,268,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +232/-1; packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02: the typed date field over packages/ui/src/lib/{typed-date,field-classes}.ts (web_shell.web.06, ported early)"
 src/components/ui/intent-link.tsx,component,web,60,web_shell,web_shell.web.06,todo,
-src/components/ui/label.tsx,component,web,45,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +19/-4; packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/open-in-new-tab.tsx,component,web,71,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +6/-2; apps/web/src/components/ui/open-in-new-tab.tsx
+src/components/ui/label.tsx,component,web,45,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +19/-4; packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/open-in-new-tab.tsx,component,web,71,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +6/-2; apps/web/src/components/ui/open-in-new-tab.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/open-on-param.tsx,component,web,44,web_shell,web_shell.web.06,todo,
-src/components/ui/page-header-actions.tsx,component,web,340,web_shell,web_shell.web.06,todo,
-src/components/ui/page-header-fold.ts,component,web,24,web_shell,web_shell.web.06,todo,
-src/components/ui/page-header.tsx,component,web,113,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +74/-3; packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
-src/components/ui/popover-surface.ts,component,web,22,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +9/-8; packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
-src/components/ui/progress.tsx,component,web,28,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +2/-2; packages/ui/src/components/progress.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/page-header-actions.tsx,component,web,340,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: packages/ui/src/components/page-header-actions.tsx
+src/components/ui/page-header-fold.ts,component,web,24,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: packages/ui/src/lib/page-header-fold.ts
+src/components/ui/page-header.tsx,component,web,113,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +74/-3; packages/ui/src/components/page-header.tsx; at f55bc8614 by web_shell.delta.02: PageHeaderActions (web_shell.web.06, ported early); the parent link is TanStack Link (router a peer of @fortknox/ui)"
+src/components/ui/popover-surface.ts,component,web,22,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +9/-8; packages/ui/src/lib/popover-surface.ts; at f55bc8614 by web_shell.delta.02
+src/components/ui/progress.tsx,component,web,28,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +2/-2; packages/ui/src/components/progress.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
 src/components/ui/provider-marks.tsx,component,web,60,web_shell,web_shell.web.02,done,packages/ui/src/components/provider-marks.tsx
 src/components/ui/record-header.tsx,component,web,85,web_shell,web_shell.web.06,todo,
-src/components/ui/retention-notice.tsx,component,web,75,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +7/-8; apps/web/src/components/ui/retention-notice.tsx (tenancy getBranding stub; /settings/backup as a string until the route exists)
+src/components/ui/retention-notice.tsx,component,web,75,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +7/-8; apps/web/src/components/ui/retention-notice.tsx (tenancy getBranding stub; /settings/backup as a string until the route exists); at f55bc8614 by web_shell.delta.02
 src/components/ui/rolling-count.tsx,component,web,36,web_shell,web_shell.web.06,todo,
 src/components/ui/route-load-error.tsx,component,web,14,web_shell,web_shell.web.06,todo,
 src/components/ui/row-status.tsx,component,web,25,web_shell,web_shell.web.02,done,packages/ui/src/components/row-status.tsx
-src/components/ui/segmented-control.tsx,component,web,98,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +10/-12; packages/ui/src/components/segmented-control.tsx
-src/components/ui/select.tsx,component,web,165,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +13/-9; packages/ui/src/components/select.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
-src/components/ui/separator.tsx,component,web,31,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +2/-2; packages/ui/src/components/separator.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/skeleton.tsx,component,web,33,web_shell,web_shell.web.02,delta,delta b0b481b9d..f55bc8614: +20/-2; packages/ui/src/components/skeleton.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/slide-over.tsx,component,web,208,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +109/-28; packages/ui/src/components/slide-over.tsx
-src/components/ui/sortable-row.tsx,component,web,82,web_shell,web_shell.web.03,delta,"delta b0b481b9d..f55bc8614: +18/-4; packages/ui/src/components/sortable-row.tsx (framer-motion -> motion/react, npm_deps ""keep (motion) only where used"")"
-src/components/ui/split-button.tsx,component,web,204,web_shell,web_shell.web.03,delta,"delta b0b481b9d..f55bc8614: +19/-19; apps/web/src/components/ui/split-button.tsx (use-intl, lib/ui-state/client rememberCreateMode); tests apps/web/src/components/ui/support-split.test.tsx"
+src/components/ui/segmented-control.tsx,component,web,98,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +10/-12; packages/ui/src/components/segmented-control.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/select.tsx,component,web,165,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +13/-9; packages/ui/src/components/select.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package; at f55bc8614 by web_shell.delta.02
+src/components/ui/separator.tsx,component,web,31,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +2/-2; packages/ui/src/components/separator.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/skeleton.tsx,component,web,33,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +20/-2; packages/ui/src/components/skeleton.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/slide-over.tsx,component,web,208,web_shell,web_shell.web.03,done,"delta b0b481b9d..f55bc8614: +109/-28; packages/ui/src/components/slide-over.tsx; at f55bc8614 by web_shell.delta.02: use-intl close label, useKeyboardFit from packages/ui/src/lib/visual-viewport.ts"
+src/components/ui/sortable-row.tsx,component,web,82,web_shell,web_shell.web.03,done,"delta b0b481b9d..f55bc8614: +18/-4; packages/ui/src/components/sortable-row.tsx (framer-motion -> motion/react, npm_deps ""keep (motion) only where used""); at f55bc8614 by web_shell.delta.02"
+src/components/ui/split-button.tsx,component,web,204,web_shell,web_shell.web.03,done,"delta b0b481b9d..f55bc8614: +19/-19; apps/web/src/components/ui/split-button.tsx (use-intl, lib/ui-state/client rememberCreateMode); tests apps/web/src/components/ui/support-split.test.tsx; at f55bc8614 by web_shell.delta.02: option icons also take a LucideIcon for callers at the previous pin (DECISIONS web_shell.delta.02); tests apps/web/src/components/ui/support-split.test.tsx"
 src/components/ui/status-glyph.tsx,component,web,43,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: packages/ui/src/components/status-glyph.tsx
 src/components/ui/step-bar.tsx,component,web,47,web_shell,web_shell.web.06,todo,
-src/components/ui/support-link.tsx,component,web,980,web_shell,web_shell.web.03,delta,"delta b0b481b9d..f55bc8614: +455/-132; apps/web/src/components/ui/support-link.tsx (the full dialog over web stubs of workspace src/lib/support/* and documents shrink-image/upload-size: conversations unavailable, so the mail form; tests apps/web/src/components/ui/support-split.test.tsx)"
-src/components/ui/switch.tsx,component,web,30,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +4/-2; packages/ui/src/components/switch.tsx (replaces the Bessel kit file at the same path; Switch from the radix-ui package)
-src/components/ui/table.tsx,component,web,116,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +7/-7; packages/ui/src/components/table.tsx (replaces the Bessel kit file at the same path)
-src/components/ui/tabs.tsx,component,web,61,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +4/-3; packages/ui/src/components/tabs.tsx (replaces the Bessel kit file at the same path; Tabs from the radix-ui package)
-src/components/ui/tag-input.tsx,component,web,127,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +8/-6; packages/ui/src/components/tag-input.tsx
-src/components/ui/textarea.tsx,component,web,24,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +3/-1; packages/ui/src/components/textarea.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/support-link.tsx,component,web,980,web_shell,web_shell.web.03,done,"delta b0b481b9d..f55bc8614: +455/-132; apps/web/src/components/ui/support-link.tsx (the full dialog over web stubs of workspace src/lib/support/* and documents shrink-image/upload-size: conversations unavailable, so the mail form; tests apps/web/src/components/ui/support-split.test.tsx); at f55bc8614 by web_shell.delta.02: the full dialog with the assistant view, dock and composer fit over web stubs of workspace's src/lib/support/*, components/support/{SupportAsk,composer-fit} and documents' shrink-image/upload-size: conversations unavailable and the assistant off, so the mail form; next/dynamic is React.lazy in Suspense; tests apps/web/src/components/ui/support-split.test.tsx, routes/_app/-support-deep-link.test.ts"
+src/components/ui/switch.tsx,component,web,30,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +4/-2; packages/ui/src/components/switch.tsx (replaces the Bessel kit file at the same path; Switch from the radix-ui package); at f55bc8614 by web_shell.delta.02
+src/components/ui/table.tsx,component,web,116,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +7/-7; packages/ui/src/components/table.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
+src/components/ui/tabs.tsx,component,web,61,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +4/-3; packages/ui/src/components/tabs.tsx (replaces the Bessel kit file at the same path; Tabs from the radix-ui package); at f55bc8614 by web_shell.delta.02
+src/components/ui/tag-input.tsx,component,web,127,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +8/-6; packages/ui/src/components/tag-input.tsx; at f55bc8614 by web_shell.delta.02
+src/components/ui/textarea.tsx,component,web,24,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +3/-1; packages/ui/src/components/textarea.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
 src/components/ui/toast-duration.ts,component,web,64,web_shell,web_shell.web.06,todo,
 src/components/ui/toast.tsx,component,web,142,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +15/-13; packages/ui/src/components/toast.tsx (Toast from the radix-ui package; npm_deps @radix-ui/react-toast -> @fortknox/ui)
 src/components/ui/toaster.tsx,component,web,62,web_shell,web_shell.web.03,done,"apps/web/src/components/ui/toaster.tsx (coerceToastNode by web_shell.web.02, Toaster by web_shell.web.03); mounted in apps/web/src/routes/__root.tsx in place of sonner"
 src/components/ui/toolbar-search.tsx,component,web,45,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +16/-13; packages/ui/src/components/toolbar-search.tsx
 src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
-src/components/ui/typed-date.ts,component,web,136,web_shell,web_shell.web.06,todo,
+src/components/ui/typed-date.ts,component,web,136,web_shell,web_shell.web.06,done,"ported early by web_shell.delta.02: packages/ui/src/lib/typed-date.ts (ISO_DATE_RE, isSaneDateString and stockholmYearMonth copied in, private: @fortknox/ui cannot import the web app)"
 src/components/ui/use-toast.tsx,component,web,197,web_shell,web_shell.web.03,delta,delta b0b481b9d..f55bc8614: +10/-0; packages/ui/src/hooks/use-toast.ts (one module-state store for the app and the kit)
 src/components/ui/viewer-lock.tsx,component,web,49,web_shell,web_shell.web.06,todo,
-src/components/ui/visual-viewport.ts,component,web,190,web_shell,web_shell.web.06,todo,
+src/components/ui/visual-viewport.ts,component,web,190,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: packages/ui/src/lib/visual-viewport.ts
 src/components/wiki/ContextView.tsx,component,web,416,agent,agent.web.08,todo,
 src/components/wiki/WikiRecordPage.tsx,component,web,282,agent,agent.web.08,todo,
 src/components/wiki/WikiViews.tsx,component,web,49,agent,agent.web.08,todo,
@@ -6549,23 +6549,23 @@ src/lib/branding/team-brands.ts,lib,api,83,tenancy,tenancy.api.02,done,services/
 src/lib/browser/__tests__/action-failure.test.ts,test,api,95,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
 src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,api,62,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
 src/lib/browser/__tests__/deferred-tab.test.ts,test,api,96,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
-src/lib/browser/__tests__/deploy-navigation.test.ts,test,api,265,web_shell,web_shell.api.02,todo,
+src/lib/browser/__tests__/deploy-navigation.test.ts,test,api,265,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.test.ts; cases 23/23 (the last case watches TanStack Router's link.js in place of next/link)
 src/lib/browser/__tests__/download-file.test.ts,test,api,317,web_shell,web_shell.api.01,delta,delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 10/10
 src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,api,57,web_shell,web_shell.delta.03,todo,
 src/lib/browser/__tests__/pdf-embed.test.ts,test,api,99,web_shell,web_shell.api.02,todo,
 src/lib/browser/__tests__/post-action.test.ts,test,api,157,web_shell,web_shell.api.01,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9
-src/lib/browser/__tests__/stale-deploy.test.ts,test,api,97,web_shell,web_shell.api.02,todo,
-src/lib/browser/__tests__/visible-poller.test.ts,test,api,186,web_shell,web_shell.api.02,todo,
+src/lib/browser/__tests__/stale-deploy.test.ts,test,api,97,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
+src/lib/browser/__tests__/visible-poller.test.ts,test,api,186,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
 src/lib/browser/action-failure.ts,lib,api,56,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/action-failure.ts
 src/lib/browser/copy-to-clipboard.ts,lib,api,46,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/copy-to-clipboard.ts
 src/lib/browser/deferred-tab.ts,lib,api,69,web_shell,web_shell.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/browser/deferred-tab.ts
-src/lib/browser/deploy-navigation.ts,lib,api,269,web_shell,web_shell.api.02,todo,
+src/lib/browser/deploy-navigation.ts,lib,api,269,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.ts (TanStack Router's Link, like next/link, leaves a click on a non-_self target to the browser)"
 src/lib/browser/download-file.ts,lib,api,200,web_shell,web_shell.api.01,delta,delta b0b481b9d..f55bc8614: +61/-10; apps/web/src/lib/browser/download-file.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
 src/lib/browser/panel-request.ts,lib,api,112,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/panel-request.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
 src/lib/browser/pdf-embed.ts,lib,api,61,web_shell,web_shell.api.02,todo,
 src/lib/browser/post-action.ts,lib,api,74,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/post-action.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
-src/lib/browser/stale-deploy.ts,lib,api,56,web_shell,web_shell.api.02,todo,
-src/lib/browser/visible-poller.ts,lib,api,120,web_shell,web_shell.api.02,todo,
+src/lib/browser/stale-deploy.ts,lib,api,56,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.ts (installStaleDeployListener waits for platform's instrumentation-client at f55bc8614, platform.delta.01)"
+src/lib/browser/visible-poller.ts,lib,api,120,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.ts
 src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,api,84,reports,reports.api.10,todo,
 src/lib/budgets/__tests__/copy.test.ts,test,api,77,reports,reports.api.10,todo,
 src/lib/budgets/__tests__/grid.test.ts,test,api,63,reports,reports.api.10,todo,

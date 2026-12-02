@@ -33,7 +33,8 @@ describe.skipIf(WAITING.length > 0)(
         dialog.indexOf("const bootstrap = useCallback"),
       );
       const waitAt = body.indexOf("await whenConversationsReady()");
-      const emailAt = body.indexOf("setView('email')");
+      // Fortknox formats with double quotes (web_shell.delta.02).
+      const emailAt = body.indexOf('setView("email")');
       expect(waitAt).toBeGreaterThan(-1);
       expect(emailAt).toBeGreaterThan(waitAt);
     });

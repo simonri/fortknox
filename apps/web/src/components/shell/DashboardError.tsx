@@ -9,8 +9,7 @@ import { captureBoundaryError } from "@/lib/analytics/client";
  * The dashboard's error boundary (Accounted's src/app/(dashboard)/error.tsx), rendered by DashboardPageBoundary
  * around the `_app` layout's Outlet: an error in any dashboard page renders this inside the shell, and "Försök igen"
  * re-renders the page (Next's reset()). Errors of the shell itself go to AppError in the root layout's
- * AppOutletBoundary. The support link passes no `assistant={false}`: Fortknox's SupportLink has no assistant door
- * until web_shell.delta.02, so it opens the mail form, which is what false asked for.
+ * AppOutletBoundary.
  */
 export function DashboardError({ error, reset }: ErrorComponentProps) {
   useEffect(() => {
@@ -31,7 +30,7 @@ export function DashboardError({ error, reset }: ErrorComponentProps) {
       </h2>
       <p className="text-[13px] text-muted-foreground">
         Ett oväntat fel uppstod. Försök igen eller{" "}
-        <SupportLink variant="inline" subject="Oväntat fel">
+        <SupportLink variant="inline" subject="Oväntat fel" assistant={false}>
           kontakta support
         </SupportLink>{" "}
         om problemet kvarstår.

@@ -3,7 +3,7 @@ package,version,dev,module,replacement,status,notes
 @anthropic-ai/bedrock-sdk,0.29.1,,platform,api: OpenRouter (anthropic/* models); no Bedrock,replaced,services/api/src/api/ai (OpenRouter anthropic/* models)
 @anthropic-ai/sdk,0.95.0,,platform,api: OpenRouter (anthropic/* models) via api/ai; tool-use loop ported to OpenRouter's OpenAI-style tools,todo,
 @firecrawl/anydoc,^0.2.4,,platform,api: python-docx + openpyxl + odfpy text extraction in api/documents/read (office formats),todo,
-@heroicons-animated/react,^1.3.0,,platform,,done,"apps/web/package.json ^1.3.0 (MIT), for apps/web/src/components/icons (web_shell.delta.01)"
+@heroicons-animated/react,^1.3.0,,platform,,done,"packages/ui/package.json ^1.3.0 (MIT), for packages/ui/src/icons (web_shell.delta.01, moved from apps/web by web_shell.delta.02)"
 @hookform/resolvers,^5.4.0,,platform,web: keep (react-hook-form + zod stay in ported forms),todo,
 @libpdf/core,0.5.3,,platform,,todo,
 @radix-ui/react-checkbox,^1.3.7,,platform,web: @fortknox/ui (shadcn),todo,

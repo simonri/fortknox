@@ -1061,9 +1061,9 @@ src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeepi
 src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,12,181,todo,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
-src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,todo,
+src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
 src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,todo,
-src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,todo,
+src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/context-graph/__tests__/node-text.test.ts,test,agent,27,370,todo,
 src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,todo,
 src/components/dashboard/__tests__/nav-modules.test.ts,test,reports,3,56,todo,
@@ -1214,17 +1214,17 @@ src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking
 src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,todo,
 src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,todo,
 src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,todo,
-src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,todo,
-src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,todo,
-src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,delta,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
+src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
+src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
 src/components/ui/__tests__/fab-clearance.test.ts,test,web_shell,5,51,todo,
-src/components/ui/__tests__/input-date-picker.test.ts,test,web_shell,8,82,todo,
-src/components/ui/__tests__/page-header-fold.test.ts,test,web_shell,8,42,todo,
-src/components/ui/__tests__/row-select-checkbox.test.ts,test,web_shell,8,115,todo,
+src/components/ui/__tests__/input-date-picker.test.ts,test,web_shell,8,82,done,new at f55bc8614; apps/web/src/components/ui/input-date-picker.test.ts; cases 8/8 (renders under use-intl's IntlProvider in place of platform's tests/i18n-render.ts)
+src/components/ui/__tests__/page-header-fold.test.ts,test,web_shell,8,42,done,ported early by web_shell.delta.02: apps/web/src/components/ui/page-header-fold.test.ts; cases 8/8
+src/components/ui/__tests__/row-select-checkbox.test.ts,test,web_shell,8,115,done,"new at f55bc8614; apps/web/src/components/ui/row-select-checkbox.test.ts; cases 8/8 (the ratchet scans apps/web/src and packages/ui/src; eight call sites at the previous pin are allowed until their owner chunk closes (bookkeeping.delta.05/.06, invoicing.delta.02, banking.delta.05/.06, purchasing.delta.02, integrations_core.delta.03))"
 src/components/ui/__tests__/toast-duration.test.ts,test,web_shell,9,74,todo,
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
-src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,todo,
-src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,todo,
+src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
+src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
 src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,todo,
@@ -2644,13 +2644,13 @@ src/lib/branding/__tests__/service.test.ts,test,tenancy,13,148,done,"services/ap
 src/lib/browser/__tests__/action-failure.test.ts,test,web_shell,7,95,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
 src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,web_shell,6,62,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
 src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
-src/lib/browser/__tests__/deploy-navigation.test.ts,test,web_shell,23,265,todo,
+src/lib/browser/__tests__/deploy-navigation.test.ts,test,web_shell,23,265,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.test.ts; cases 23/23 (the last case watches TanStack Router's link.js in place of next/link)
 src/lib/browser/__tests__/download-file.test.ts,test,web_shell,14,317,delta,delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 10/10
 src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,web_shell,2,57,todo,
 src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,todo,
 src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9
-src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,todo,
-src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,todo,
+src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
+src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
 src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,reports,8,84,todo,
 src/lib/budgets/__tests__/copy.test.ts,test,reports,7,77,todo,
 src/lib/budgets/__tests__/grid.test.ts,test,reports,4,63,todo,
