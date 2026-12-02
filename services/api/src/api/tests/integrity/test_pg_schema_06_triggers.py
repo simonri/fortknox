@@ -71,7 +71,7 @@ def trigger_name(definition: str) -> str:
 
 
 class TestTheChunksTriggers:
-  def test_the_chunk_has_its_382_new_triggers(self) -> None:
+  async def test_the_chunk_has_its_382_new_triggers(self) -> None:
     assert len(CHUNK_TRIGGERS) == 382
 
   @pytest.mark.parametrize(("table", "definition"), CHUNK_TRIGGERS, ids=[f"{t}.{trigger_name(d)}" for t, d in CHUNK_TRIGGERS])

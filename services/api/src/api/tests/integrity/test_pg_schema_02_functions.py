@@ -28,6 +28,7 @@ from api.tests.fixtures.pg import (
   refused,
   scalar,
   seed_company,
+  step,
 )
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -404,31 +405,32 @@ class TestAudit:
       session, "company_attest_limits", "audit_company_attest_limits_insert", "audit_company_attest_limits_update", "audit_company_attest_limits_delete"
     )
     await attach(session, "company_attest_substitutes", "audit_company_attest_substitutes")
-    await session.execute(text("INSERT INTO company_attest_policies (company_id, updated_by) VALUES (:c, :u)"), {"c": company_id, "u": user_id})
-    await session.execute(text("UPDATE company_attest_policies SET threshold_amount = 5000 WHERE company_id = :c"), {"c": company_id})
+    await step(session, text("INSERT INTO company_attest_policies (company_id, updated_by) VALUES (:c, :u)"), {"c": company_id, "u": user_id})
+    await step(session, text("UPDATE company_attest_policies SET threshold_amount = 5000 WHERE company_id = :c"), {"c": company_id})
     assert [r[:3] for r in await audit_rows(session, "company_attest_policies", company_id)] == [
       ("INSERT", user_id, "Created attest policy"),
       ("UPDATE", user_id, "Updated attest policy"),
     ]
-    limit_id = await scalar(
+    limit_id = uuid4()
+    await step(
       session,
-      "INSERT INTO company_attest_limits (company_id, user_id, max_amount_sek, updated_by) VALUES (:c, :u, 1000, :u) RETURNING id",
-      c=company_id,
-      u=user_id,
+      text("INSERT INTO company_attest_limits (id, company_id, user_id, max_amount_sek, updated_by) VALUES (:i, :c, :u, 1000, :u)"),
+      {"i": limit_id, "c": company_id, "u": user_id},
     )
     await session.execute(text("SELECT set_config('gnubok.attest_limit_actor', :a, true)"), {"a": str(other)})
-    await session.execute(text("DELETE FROM company_attest_limits WHERE id = :i"), {"i": limit_id})
+    await step(session, text("DELETE FROM company_attest_limits WHERE id = :i"), {"i": limit_id})
     assert [r[:3] for r in await audit_rows(session, "company_attest_limits", limit_id)] == [
       ("INSERT", user_id, "Set attest limit"),
       ("DELETE", other, "Removed attest limit"),
     ]
-    substitute_id = await scalar(
+    substitute_id = uuid4()
+    await step(
       session,
-      "INSERT INTO company_attest_substitutes (company_id, user_id, substitute_user_id, starts_on, ends_on, created_by) "
-      + "VALUES (:c, :u, :o, '2026-07-01', '2026-07-31', :u) RETURNING id",
-      c=company_id,
-      u=user_id,
-      o=other,
+      text(
+        "INSERT INTO company_attest_substitutes (id, company_id, user_id, substitute_user_id, starts_on, ends_on, created_by) "
+        + "VALUES (:i, :c, :u, :o, '2026-07-01', '2026-07-31', :u)"
+      ),
+      {"i": substitute_id, "c": company_id, "u": user_id, "o": other},
     )
     assert [r[:3] for r in await audit_rows(session, "company_attest_substitutes", substitute_id)] == [("INSERT", user_id, "Added attest substitute")]
 
@@ -459,15 +461,17 @@ class TestAudit:
     user_id, company_id = await company(session)
     await attach(session, "collection_connections", "audit_collection_connections", "audit_collection_connections_rules")
     await attach(session, "collection_settlements", "audit_collection_settlement_decision")
-    connection_id = await scalar(
+    connection_id = uuid4()
+    await step(
       session,
-      "INSERT INTO collection_connections (company_id, user_id, route, provider_ref, display_name, catalogue_terms_version, consented_by, consented_at) "
-      + "VALUES (:c, :u, 'fake', 'fake', 'Inkasso', 'v1', :u, now()) RETURNING id",
-      c=company_id,
-      u=user_id,
+      text(
+        "INSERT INTO collection_connections (id, company_id, user_id, route, provider_ref, display_name, catalogue_terms_version, consented_by, consented_at) "
+        + "VALUES (:i, :c, :u, 'fake', 'fake', 'Inkasso', 'v1', :u, now())"
+      ),
+      {"i": connection_id, "c": company_id, "u": user_id},
     )
-    await session.execute(text("UPDATE collection_connections SET minimum_amount = 250 WHERE id = :i"), {"i": connection_id})
-    await session.execute(text("UPDATE collection_connections SET display_name = 'Inkasso AB' WHERE id = :i"), {"i": connection_id})
+    await step(session, text("UPDATE collection_connections SET minimum_amount = 250 WHERE id = :i"), {"i": connection_id})
+    await step(session, text("UPDATE collection_connections SET display_name = 'Inkasso AB' WHERE id = :i"), {"i": connection_id})
     rows = await audit_rows(session, "collection_connections", connection_id)
     assert [r[:3] for r in rows] == [
       ("INSERT", user_id, "Created collection_connections record"),
