@@ -25,7 +25,7 @@ from uuid import UUID, uuid4
 import asyncpg
 import pytest
 from api.common.db import DBContext, set_session_context
-from api.tests.fixtures.pg import DEFAULT_LINES, Line, Seeded, as_user, insert_posted_journal_entry, refused, seed_company
+from api.tests.fixtures.pg import DEFAULT_LINES, Line, Seeded, as_user, insert_fiscal_period, insert_posted_journal_entry, refused, seed_company
 from api.tests.fixtures.scratch import asyncpg_dsn, scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,6 +93,13 @@ async def insert_posted_committed(conn: asyncpg.Connection, seeded: Seeded, vouc
 async def year_end_entry(
   session: AsyncSession, seeded: Seeded, voucher_number: int, entry_date: date, description: str, lines: list[tuple[str, int, int]] | None = None
 ) -> UUID:
+  # A vändning is booked on the next year's first day, in that year (enforce_entry_date_in_fiscal_period).
+  period_id = None
+  if entry_date.year == 2027:
+    period_id = await session.scalar(text("SELECT id FROM fiscal_periods WHERE company_id = :c AND name = '2027'"), {"c": seeded.company_id})
+    period_id = period_id or await insert_fiscal_period(
+      session, seeded.user_id, seeded.company_id, period_start=date(2027, 1, 1), period_end=date(2027, 12, 31), name="2027"
+    )
   return await insert_posted_journal_entry(
     session,
     seeded,
@@ -101,6 +108,7 @@ async def year_end_entry(
     description=description,
     source_type="year_end",
     source_id=seeded.fiscal_period_id,
+    fiscal_period_id=period_id,
     lines=[Line(account, debit_amount=debit, credit_amount=credit) for account, debit, credit in lines] if lines else DEFAULT_LINES,
   )
 

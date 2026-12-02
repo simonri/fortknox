@@ -1,0 +1,1 @@
+CREATE TRIGGER vacation_liability_remeasurements_updated_at BEFORE UPDATE ON public.vacation_liability_remeasurements FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

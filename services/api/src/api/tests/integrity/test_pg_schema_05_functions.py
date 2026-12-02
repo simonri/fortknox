@@ -738,10 +738,11 @@ class TestFiscalPeriodFrameworks:
     closed = await insert_fiscal_period(
       session, s.user_id, s.company_id, is_closed=True, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025"
     )
+    # seed_fiscal_period_framework gave each year its row.
     for period in (s.fiscal_period_id, closed):
       await run(
         session,
-        "INSERT INTO fiscal_period_frameworks (company_id, fiscal_period_id, framework, source) VALUES (:c, :p, 'k3', 'annual_report')",
+        "UPDATE fiscal_period_frameworks SET framework = 'k3', source = 'annual_report' WHERE company_id = :c AND fiscal_period_id = :p",
         c=s.company_id,
         p=period,
       )
@@ -1577,6 +1578,8 @@ async def salary_order(session: AsyncSession, s: Seeded, run_id: UUID, employee:
 
 
 async def execute(session: AsyncSession, order: UUID) -> None:
+  # draft -> approved -> submitted -> executed, the walk enforce_payment_order_lifecycle allows.
+  await run(session, "UPDATE payment_orders SET status = 'approved' WHERE id = :o", o=order)
   await run(session, "UPDATE payment_orders SET status = 'submitted', provider = 'open_payments' WHERE id = :o", o=order)
   await run(session, "UPDATE payment_orders SET status = 'executed', executed_at = now() WHERE id = :o", o=order)
 
@@ -1688,24 +1691,30 @@ class TestSalaryBankPayments:
 
 class TestSupplierPaymentBatches:
   async def test_an_invoice_with_an_open_bank_payment_gets_no_batch_item(self, session: AsyncSession) -> None:
-    s = await seed_company(session)
     await attach(session, "supplier_payment_batch_items", "refuse_batch_item_for_invoice_in_payment")
-    invoice, order = await supplier_invoice_order(session, s)
-    batch = await scalar(
-      session,
-      "INSERT INTO supplier_payment_batches (company_id, user_id, format, total_amount, item_count, msg_id, debtor_snapshot) VALUES (:c, :u, 'pain001', 1000, 1, 'MSG-1', '{}') RETURNING id",
-      c=s.company_id,
-      u=s.user_id,
-    )
     item = (
       "INSERT INTO supplier_payment_batch_items (batch_id, company_id, supplier_invoice_id, amount, payment_date, payee_type, payee_bankgiro, payee_name, reference_type, reference) "
       + "VALUES (:b, :c, :i, 1000, '2026-06-30', 'bankgiro', '1234567', 'Lev AB', 'invoice_number', 'LF-1')"
     )
+
+    async def books(status: str) -> tuple[Seeded, UUID, UUID, UUID]:
+      # One company per order status: enforce_payment_order_lifecycle keeps an order from moving between them freely.
+      s = await seed_company(session)
+      invoice, order = await supplier_invoice_order(session, s, status=status)
+      batch = await scalar(
+        session,
+        "INSERT INTO supplier_payment_batches (company_id, user_id, format, total_amount, item_count, msg_id, debtor_snapshot) VALUES (:c, :u, 'pain001', 1000, 1, 'MSG-1', '{}') RETURNING id",
+        c=s.company_id,
+        u=s.user_id,
+      )
+      return s, invoice, order, batch
+
     for status in ("executed", "draft", "awaiting_signature"):
-      await run(session, "UPDATE payment_orders SET status = :st WHERE id = :o", st=status, o=order)
+      s, invoice, _order, batch = await books(status)
       async with refused(session, re.escape(f"supplier invoice {invoice} already has an open bank payment")) as r:
         await run(session, item, b=batch, c=s.company_id, i=invoice)
       assert r.sqlstate == "23514"
+    s, invoice, order, batch = await books("draft")
     await run(session, "UPDATE payment_orders SET status = 'cancelled' WHERE id = :o", o=order)
     await run(session, item, b=batch, c=s.company_id, i=invoice)
 

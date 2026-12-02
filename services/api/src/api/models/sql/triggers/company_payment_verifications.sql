@@ -1,0 +1,1 @@
+CREATE TRIGGER set_updated_at_company_payment_verifications BEFORE UPDATE ON public.company_payment_verifications FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

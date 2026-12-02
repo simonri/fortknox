@@ -12,4 +12,6 @@ CREATE TRIGGER sie_imports_block_migration_reset_source_mutation BEFORE INSERT O
 
 CREATE TRIGGER sie_imports_updated_at BEFORE UPDATE ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
+CREATE TRIGGER stamp_sie_undone_at BEFORE INSERT OR UPDATE ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.stamp_sie_undone_at();
+
 CREATE TRIGGER zz_sie_next_period_review BEFORE UPDATE OF job_state ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.flag_sie_next_period_review();

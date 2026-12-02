@@ -1,0 +1,1 @@
+CREATE TRIGGER asset_transition_splits_block_migration_reset_source_mutation BEFORE INSERT OR DELETE OR UPDATE ON public.asset_transition_splits FOR EACH ROW EXECUTE FUNCTION public.block_migration_reset_source_mutation();

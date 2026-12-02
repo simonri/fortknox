@@ -1,0 +1,1 @@
+CREATE TRIGGER party_person_private_history_append_only BEFORE DELETE OR UPDATE ON public.party_person_private_history FOR EACH ROW EXECUTE FUNCTION public.party_person_private_history_append_only();

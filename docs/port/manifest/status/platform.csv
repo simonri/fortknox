@@ -459,14 +459,14 @@ db_objects,function:user_role_in_company,done,disposition=sql_integrity helper o
 db_objects,function:uuid_generate_v4,done,disposition=sql_keep public wrapper of extensions.uuid_generate_v4 used by the cash_accounts column default; in 0001_baseline
 db_objects,function:validate_annual_report_company_links,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:validate_journal_bank_anchors,delta,delta b0b481b9d..f55bc8614: +16/-2; disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
+db_objects,function:validate_journal_bank_anchors,done,"delta b0b481b9d..f55bc8614: +16/-2; disposition=sql_integrity helper of kept trigger guard_bank_booking_context; replaced in 0011_platform_schema_06 from the head definition (a bank_line slice asserted for its allocated amount, the row's own booking for its amount); tests/integrity/test_pg_schema_06_triggers.py"
 db_objects,function:validate_version_chain,dropped,disposition=drop document hash-chain RPC with no TS or SQL caller (only a grant test); nothing to port
 db_objects,function:voucher_series_labels_valid,done,disposition=sql_integrity used by a CHECK constraint on company_settings (no TS caller); in 0001_baseline
 db_objects,function:webhooks_verification_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:woocommerce_browser_confirmation_server_only,done,"disposition=sql_integrity guard: an end-user request cannot set browser_confirmed_at or activate a WooCommerce connection; after the app.* rewrite it fires whenever app.user_id is set, so the Python server path that confirms must run without a user in context (as Supabase's service role did); in 0003_reviewed_functions"
-db_objects,function:write_audit_log,delta,"delta b0b481b9d..f55bc8614: +56/-11; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_audit_log,done,"delta b0b481b9d..f55bc8614: +56/-11; disposition=sql_integrity; replaced in 0011_platform_schema_06 from the head definition (the session user, else service_request_actor, else the row's user; a party turned person keeps org_number_set only; a bank row keeps only what names it and its booking), auth/JWT rewritten to app.*; tests/integrity/test_pg_schema_06_triggers.py, tests/integrity/test_integrity_triggers.py"
 db_objects,function:write_invoice_delivery_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:write_sie_header_audit,delta,"delta b0b481b9d..f55bc8614: +30/-11; 0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_sie_header_audit,done,"delta b0b481b9d..f55bc8614: +30/-11; disposition=sql_integrity; replaced in 0011_platform_schema_06 from the head definition (who, as write_audit_log), auth/JWT rewritten to app.*; tests/integrity/test_pg_schema_06_triggers.py"
 db_objects,function:write_sie_job_entries,todo,disposition=python_service helper of RPC import_sie_chunk (python_service) (no TS caller); moves with them
 db_objects,function:yield_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 db_objects,trigger:account_dimension_rules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
@@ -669,7 +669,7 @@ db_objects,trigger:employees.aa_enforce_company_writer_role,done,0001_baseline (
 db_objects,trigger:employees.employees_assign_spec_number,done,0003_reviewed_functions (alembic_utils PGTrigger) -> assign_specification_number
 db_objects,trigger:employees.employees_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:employees.trg_enforce_ef_no_owner_employee,done,0001_baseline (alembic_utils PGTrigger) -> enforce_ef_no_owner_employee
-db_objects,trigger:event_log.event_log_no_update,delta,dropped upstream; 0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:event_log.event_log_no_update,dropped,"dropped upstream (event_log_append_only replaces it); DROP TRIGGER in 0011_platform_schema_06, taken out of services/api/src/api/models/sql/triggers/event_log.sql; tests/integrity/test_pg_schema_06_triggers.py"
 db_objects,trigger:expense_claims.audit_expense_claims,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:expense_claims.set_updated_at_expense_claims,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:expense_payout_batches.audit_expense_payout_batches,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
@@ -1924,9 +1924,9 @@ db_objects,function:transactions_link_basis_note_stamp,done,"disposition=sql_int
 db_objects,function:transactions_own_booking_clears_method,done,"disposition=sql_integrity trigger deriving the reconciliation method of a bank row booked by its own verifikat (derived state); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.transactions_own_booking_clears_method.sql, created in 0010_platform_schema_05; tests/integrity/test_pg_schema_05_functions.py"
 db_objects,function:unsettle_payment_order_on_supplier_payment_delete,done,"disposition=sql_integrity trigger deriving the payment order's settlement back when its supplier payment is deleted (status projection); its trigger is platform.schema.06's row; services/api/src/api/models/sql/functions/public.unsettle_payment_order_on_supplier_payment_delete.sql, created in 0010_platform_schema_05; tests/integrity/test_pg_schema_05_functions.py"
 db_objects,function:upsert_budget_lines,replaced,disposition=python_service RPC called from src/lib/budgets/service.ts; no SQL function: ledger's port of that service ports it
-db_objects,function:upsert_budget_lines_preview,todo,new at f55bc8614
-db_objects,function:verified_actor_disagreements,todo,new at f55bc8614
-db_objects,function:verifikat_display_amounts,todo,new at f55bc8614
+db_objects,function:upsert_budget_lines_preview,replaced,disposition=python_service RPC called from src/lib/budgets/service.ts (dryRun) and by upsert_budget_lines (python_service); no SQL function: ledger's port of the budgets service ports it with upsert_budget_lines
+db_objects,function:verified_actor_disagreements,done,"disposition=sql_keep read-only operator diagnostic with no app caller (only tests/pg/journal-entry-verified-principal), as platform.schema.04/05's operator reads (PLAN 4.1 step 5); services/api/src/api/models/sql/functions/public.verified_actor_disagreements.sql, created in 0011_platform_schema_06; tests/integrity/test_pg_schema_06_triggers.py (only verified_uid_differs_from_entry_user can fire: DECISIONS 2026-12-02)"
+db_objects,function:verifikat_display_amounts,replaced,"disposition=python_service helper of list_verifikat_by_amount and list_verifikat_missing_underlag (python_service, bookkeeping), mirrors src/lib/bookkeeping/voucher-display-amount.ts; no SQL function: moves with those RPCs (PLAN 4.1 step 5)"
 db_objects,function:webhooks_sync_event_types,done,"ported early by platform.schema.02; disposition=sql_integrity trigger that derives webhooks.event_types and event_type from each other (PLAN 4.1 step 5): event_types is NOT NULL from 0007_platform_schema_02 and only this trigger fills it; services/api/src/api/models/sql/functions/public.webhooks_sync_event_types.sql, created in 0007_platform_schema_02; tests/integrity/test_pg_schema_02_functions.py"
 db_objects,table:account_reconciliation_settlements,done,"delta b0b481b9d..f55bc8614: +35/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/reconciliation.py, checked by test_models.py"
 db_objects,table:agent_identities,done,"delta b0b481b9d..f55bc8614: +36/-0; created in 0006_platform_schema_01 (services/api/migrations/baseline/0006_platform_schema_01.sql); services/api/src/api/models/agent.py, checked by test_models.py; FK agent_identities_service_account_id_fkey -> service_accounts added by the platform.schema.02 revision that creates the target (schema_chunk.py adds inbound FKs)"
@@ -2074,387 +2074,387 @@ db_objects,table:vat_check_reviews,done,"created in 0007_platform_schema_02 (ser
 db_objects,table:vat_eu_trade_fiscal_years,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/vat.py, checked by test_models.py"
 db_objects,table:vat_momsredovisning_marks,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/vat.py, checked by test_models.py"
 db_objects,table:vendor_logos,done,"created in 0007_platform_schema_02 (services/api/migrations/baseline/0007_platform_schema_02.sql); services/api/src/api/models/platform.py, checked by test_models.py"
-db_objects,trigger:account_reconciliation_attachments.guard_reconciliation_attachment_storage_path,todo,new at f55bc8614
-db_objects,trigger:account_reconciliation_settlements.trg_account_reconciliation_settlements_freeze,todo,new at f55bc8614
-db_objects,trigger:agent_identities.agent_identities_guard,todo,new at f55bc8614
-db_objects,trigger:agent_identities.set_updated_at_agent_identities,todo,new at f55bc8614
-db_objects,trigger:agi_kvittenser.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:agi_kvittenser.agi_kvittenser_append_only,todo,new at f55bc8614
-db_objects,trigger:agi_kvittenser.agi_kvittenser_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:agreement_obligations.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:agreements.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:agreements.audit_manual_agreements,todo,new at f55bc8614
-db_objects,trigger:agreements.audit_manual_agreements_delete,todo,new at f55bc8614
-db_objects,trigger:api_keys.api_keys_guard_service_account,todo,new at f55bc8614
-db_objects,trigger:api_keys.api_keys_revoke_agent_identity,todo,new at f55bc8614
-db_objects,trigger:api_keys.api_keys_set_agent_identity,todo,new at f55bc8614
-db_objects,trigger:arrival_outputs.arrival_outputs_append_only,todo,new at f55bc8614
-db_objects,trigger:arrivals.arrivals_append_only,todo,new at f55bc8614
-db_objects,trigger:asset_components.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:asset_components.asset_components_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:asset_components.asset_components_updated_at,todo,new at f55bc8614
-db_objects,trigger:asset_components.audit_asset_component_derecognition,todo,new at f55bc8614
-db_objects,trigger:asset_components.guard_asset_components,todo,new at f55bc8614
-db_objects,trigger:asset_components.guard_asset_components_impairment,todo,new at f55bc8614
-db_objects,trigger:asset_components.guard_transition_split_components,todo,new at f55bc8614
-db_objects,trigger:asset_components.sync_asset_components_projection,todo,new at f55bc8614
-db_objects,trigger:asset_transition_splits.asset_transition_splits_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:asset_value_adjustments.asset_value_adjustments_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:asset_value_adjustments.guard_asset_value_adjustments,todo,new at f55bc8614
-db_objects,trigger:assets.audit_asset_own_development,todo,new at f55bc8614
-db_objects,trigger:assets.enforce_asset_start_after_posting,todo,new at f55bc8614
-db_objects,trigger:assets.guard_asset_components_projection,todo,new at f55bc8614
-db_objects,trigger:assets.set_asset_tax_plan_applies_from,todo,new at f55bc8614
-db_objects,trigger:autogiro_debits.autogiro_debits_updated_at,todo,new at f55bc8614
-db_objects,trigger:autogiro_mandates.autogiro_mandates_refresh_drafts,todo,new at f55bc8614
-db_objects,trigger:autogiro_mandates.autogiro_mandates_updated_at,todo,new at f55bc8614
-db_objects,trigger:autogiro_settings.autogiro_settings_updated_at,todo,new at f55bc8614
-db_objects,trigger:bank_connection_psus.update_bank_connection_psus_updated_at,todo,new at f55bc8614
-db_objects,trigger:bank_connections.bank_connections_aggregator_immutable,todo,new at f55bc8614
-db_objects,trigger:bank_transaction_parts.update_bank_transaction_parts_updated_at,todo,new at f55bc8614
-db_objects,trigger:beneficial_owner_assessments.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:beneficial_owner_assessments.audit_beneficial_owner_assessments,todo,new at f55bc8614
-db_objects,trigger:beneficial_owner_assessments.beneficial_owner_assessments_append_only,todo,new at f55bc8614
-db_objects,trigger:beneficial_owner_assessments.beneficial_owner_assessments_block_migration_reset_source_mutat,todo,new at f55bc8614
-db_objects,trigger:booking_review_rules.booking_review_rules_immutable,todo,new at f55bc8614
-db_objects,trigger:booking_review_rules.set_updated_at_booking_review_rules,todo,new at f55bc8614
-db_objects,trigger:booking_review_stamps.set_updated_at_booking_review_stamps,todo,new at f55bc8614
-db_objects,trigger:brand_signup_allowlist.brand_signup_allowlist_join_team,todo,new at f55bc8614
-db_objects,trigger:budget_lines.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:budget_lines.audit_budget_lines,todo,new at f55bc8614
-db_objects,trigger:budget_lines.enforce_budget_line_month,todo,new at f55bc8614
-db_objects,trigger:budget_lines.set_updated_at_budget_lines,todo,new at f55bc8614
-db_objects,trigger:budgets.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:budgets.audit_budgets,todo,new at f55bc8614
-db_objects,trigger:budgets.enforce_budget_identity_and_default,todo,new at f55bc8614
-db_objects,trigger:budgets.set_updated_at_budgets,todo,new at f55bc8614
-db_objects,trigger:business_event_entries.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:business_event_entries.business_event_entries_append_only,todo,new at f55bc8614
-db_objects,trigger:business_event_entries.business_event_entries_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:business_event_entries.business_event_entries_guard,todo,new at f55bc8614
-db_objects,trigger:business_events.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:business_events.business_events_append_only,todo,new at f55bc8614
-db_objects,trigger:business_events.business_events_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:byra_task_completions.byra_task_completions_guard,todo,new at f55bc8614
-db_objects,trigger:byra_task_rules.byra_task_rules_guard,todo,new at f55bc8614
-db_objects,trigger:capital_changes.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:capital_changes.audit_capital_changes,todo,new at f55bc8614
-db_objects,trigger:capital_changes.capital_changes_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:capital_changes.capital_changes_guard,todo,new at f55bc8614
-db_objects,trigger:capital_changes.set_updated_at_capital_changes,todo,new at f55bc8614
-db_objects,trigger:cash_accounts.cash_accounts_identity_carries_payee_iban,todo,new at f55bc8614
-db_objects,trigger:cash_forecast_rows.audit_cash_forecast_rows,todo,new at f55bc8614
-db_objects,trigger:cash_forecast_rows.cash_forecast_rows_same_company,todo,new at f55bc8614
-db_objects,trigger:cash_forecast_rows.set_updated_at_cash_forecast_rows,todo,new at f55bc8614
-db_objects,trigger:categorization_templates.trg_categorization_templates_version,todo,new at f55bc8614
-db_objects,trigger:chart_of_accounts.keep_contract_revenue_account_outside_vat,todo,new at f55bc8614
-db_objects,trigger:collection_case_events.collection_case_event_company_guard,todo,new at f55bc8614
-db_objects,trigger:collection_case_events.collection_case_events_immutable,todo,new at f55bc8614
-db_objects,trigger:collection_cases.collection_case_invoice_guard,todo,new at f55bc8614
-db_objects,trigger:collection_cases.collection_cases_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_cases.collection_forward_case_failed,todo,new at f55bc8614
-db_objects,trigger:collection_collected_payments.collection_collected_payment_shape_guard,todo,new at f55bc8614
-db_objects,trigger:collection_collected_payments.collection_collected_payments_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_connection_events.collection_connection_events_immutable,todo,new at f55bc8614
-db_objects,trigger:collection_connections.audit_collection_connections,todo,new at f55bc8614
-db_objects,trigger:collection_connections.audit_collection_connections_rules,todo,new at f55bc8614
-db_objects,trigger:collection_connections.collection_connections_lifecycle,todo,new at f55bc8614
-db_objects,trigger:collection_connections.collection_connections_record_event,todo,new at f55bc8614
-db_objects,trigger:collection_connections.collection_connections_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_payment_forwards.collection_payment_forward_shape_guard,todo,new at f55bc8614
-db_objects,trigger:collection_payment_forwards.collection_payment_forwards_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_settlement_lines.collection_settlement_line_shape_guard,todo,new at f55bc8614
-db_objects,trigger:collection_settlement_lines.collection_settlement_lines_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_settlements.audit_collection_settlement_decision,todo,new at f55bc8614
-db_objects,trigger:collection_settlements.collection_settlement_shape_guard,todo,new at f55bc8614
-db_objects,trigger:collection_settlements.collection_settlements_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_sweep_hits.collection_sweep_hit_shape_guard,todo,new at f55bc8614
-db_objects,trigger:collection_sweep_hits.collection_sweep_hits_updated_at,todo,new at f55bc8614
-db_objects,trigger:collection_sync_state.collection_sync_state_updated_at,todo,new at f55bc8614
-db_objects,trigger:companies.audit_development_expenditure_model,todo,new at f55bc8614
-db_objects,trigger:companies.companies_byra_client_number_follows_team,todo,new at f55bc8614
-db_objects,trigger:companies.ledger_days_company_insert,todo,new at f55bc8614
-db_objects,trigger:companies.sync_fiscal_period_frameworks_on_form_change,todo,new at f55bc8614
-db_objects,trigger:company_attest_limits.audit_company_attest_limits_delete,todo,new at f55bc8614
-db_objects,trigger:company_attest_limits.audit_company_attest_limits_insert,todo,new at f55bc8614
-db_objects,trigger:company_attest_limits.audit_company_attest_limits_update,todo,new at f55bc8614
-db_objects,trigger:company_attest_limits.company_attest_limits_updated_at,todo,new at f55bc8614
-db_objects,trigger:company_attest_policies.audit_company_attest_policies_insert,todo,new at f55bc8614
-db_objects,trigger:company_attest_policies.audit_company_attest_policies_update,todo,new at f55bc8614
-db_objects,trigger:company_attest_policies.company_attest_policies_updated_at,todo,new at f55bc8614
-db_objects,trigger:company_attest_substitutes.audit_company_attest_substitutes,todo,new at f55bc8614
-db_objects,trigger:company_bank_payment_allowances.set_updated_at_company_bank_payment_allowances,todo,new at f55bc8614
-db_objects,trigger:company_formations.set_updated_at_company_formations,todo,new at f55bc8614
-db_objects,trigger:company_grant_settings.set_updated_at_company_grant_settings,todo,new at f55bc8614
-db_objects,trigger:company_grant_uses.set_updated_at_company_grant_uses,todo,new at f55bc8614
-db_objects,trigger:company_grants.company_grants_immutable,todo,new at f55bc8614
-db_objects,trigger:company_grants.set_updated_at_company_grants,todo,new at f55bc8614
-db_objects,trigger:company_group_links.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:company_group_links.audit_company_group_links,todo,new at f55bc8614
-db_objects,trigger:company_group_links.set_updated_at_company_group_links,todo,new at f55bc8614
-db_objects,trigger:company_inboxes.company_inboxes_previous_follow_active,todo,new at f55bc8614
-db_objects,trigger:company_payment_verifications.set_updated_at_company_payment_verifications,todo,new at f55bc8614
-db_objects,trigger:company_portals.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:company_portals.audit_company_portals,todo,new at f55bc8614
-db_objects,trigger:company_portals.company_portals_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:company_portals.set_updated_at_company_portals,todo,new at f55bc8614
-db_objects,trigger:company_questions.set_updated_at_company_questions,todo,new at f55bc8614
-db_objects,trigger:company_roles.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:company_roles.audit_company_roles,todo,new at f55bc8614
-db_objects,trigger:company_roles.company_roles_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:company_roles.company_roles_guard,todo,new at f55bc8614
-db_objects,trigger:company_roles.set_updated_at_company_roles,todo,new at f55bc8614
-db_objects,trigger:company_settings.company_settings_guard_reminders_automatic,todo,new at f55bc8614
-db_objects,trigger:company_settings.company_settings_stamp_reminders_enabled_at,todo,new at f55bc8614
-db_objects,trigger:company_settings.company_settings_sync_company_name,todo,new at f55bc8614
-db_objects,trigger:company_signatory_rules.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:company_signatory_rules.audit_company_signatory_rules,todo,new at f55bc8614
-db_objects,trigger:company_signatory_rules.company_signatory_rules_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:company_signatory_rules.company_signatory_rules_guard,todo,new at f55bc8614
-db_objects,trigger:company_signatory_rules.set_updated_at_company_signatory_rules,todo,new at f55bc8614
-db_objects,trigger:company_suggestions.set_updated_at_company_suggestions,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_bookings.contract_revenue_bookings_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_bookings.guard_contract_revenue_bookings,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_contracts.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_contracts.audit_contract_revenue_contracts,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_contracts.set_updated_at_contract_revenue_contracts,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_settings.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_settings.audit_contract_revenue_settings,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_settings.enforce_contract_revenue_account,todo,new at f55bc8614
-db_objects,trigger:contract_revenue_settings.set_updated_at_contract_revenue_settings,todo,new at f55bc8614
-db_objects,trigger:corporate_decisions.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:corporate_decisions.audit_corporate_decisions,todo,new at f55bc8614
-db_objects,trigger:corporate_decisions.corporate_decisions_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:corporate_decisions.corporate_decisions_guard,todo,new at f55bc8614
-db_objects,trigger:corporate_decisions.set_updated_at_corporate_decisions,todo,new at f55bc8614
-db_objects,trigger:corporate_meetings.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:corporate_meetings.audit_corporate_meetings,todo,new at f55bc8614
-db_objects,trigger:corporate_meetings.corporate_meetings_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:corporate_meetings.corporate_meetings_guard,todo,new at f55bc8614
-db_objects,trigger:corporate_meetings.set_updated_at_corporate_meetings,todo,new at f55bc8614
-db_objects,trigger:counterparty_setoffs.audit_counterparty_setoffs,todo,new at f55bc8614
-db_objects,trigger:counterparty_setoffs.counterparty_setoffs_guard,todo,new at f55bc8614
-db_objects,trigger:counterparty_setoffs.set_updated_at_counterparty_setoffs,todo,new at f55bc8614
-db_objects,trigger:deferred_tax_assessments.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:deferred_tax_assessments.deferred_tax_assessments_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:deferred_tax_assessments.deferred_tax_assessments_updated_at,todo,new at f55bc8614
-db_objects,trigger:deferred_tax_items.deferred_tax_items_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:deferred_tax_items.guard_deferred_tax_items,todo,new at f55bc8614
-db_objects,trigger:depreciation_schedule_components.depreciation_schedule_components_block_migration_reset_source_m,todo,new at f55bc8614
-db_objects,trigger:depreciation_schedule_components.guard_depreciation_schedule_components,todo,new at f55bc8614
-db_objects,trigger:digital_mailbox_connections.digital_mailbox_connections_updated_at,todo,new at f55bc8614
-db_objects,trigger:dividend_distributions.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:dividend_distributions.audit_dividend_distributions,todo,new at f55bc8614
-db_objects,trigger:dividend_distributions.dividend_distributions_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:dividend_distributions.dividend_distributions_guard,todo,new at f55bc8614
-db_objects,trigger:dividends.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:dividends.audit_dividends,todo,new at f55bc8614
-db_objects,trigger:dividends.dividends_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:dividends.dividends_guard,todo,new at f55bc8614
-db_objects,trigger:dividends.set_updated_at_dividends,todo,new at f55bc8614
-db_objects,trigger:document_attachments.block_invoice_attachment_document_deletion,todo,new at f55bc8614
-db_objects,trigger:document_attachments.guard_document_storage_path,todo,new at f55bc8614
-db_objects,trigger:employees.audit_employees_pay_basis,todo,new at f55bc8614
-db_objects,trigger:event_log.event_log_append_only,todo,new at f55bc8614
-db_objects,trigger:finance_lease_postings.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:finance_lease_postings.audit_finance_lease_postings,todo,new at f55bc8614
-db_objects,trigger:finance_leases.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:finance_leases.audit_finance_leases,todo,new at f55bc8614
-db_objects,trigger:finance_leases.set_updated_at_finance_leases,todo,new at f55bc8614
-db_objects,trigger:fiscal_period_frameworks.audit_fiscal_period_frameworks,todo,new at f55bc8614
-db_objects,trigger:fiscal_period_frameworks.set_updated_at_fiscal_period_frameworks,todo,new at f55bc8614
-db_objects,trigger:fiscal_periods.enforce_fiscal_year_law,todo,new at f55bc8614
-db_objects,trigger:fiscal_periods.guard_fiscal_period_redate_budgets,todo,new at f55bc8614
-db_objects,trigger:fiscal_periods.guard_fiscal_period_redate_entries,todo,new at f55bc8614
-db_objects,trigger:fiscal_periods.guard_state_close_lock,todo,new at f55bc8614
-db_objects,trigger:fiscal_periods.seed_fiscal_period_framework,todo,new at f55bc8614
-db_objects,trigger:forenklat_arsbokslut_inputs.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:forenklat_arsbokslut_inputs.audit_forenklat_arsbokslut_inputs,todo,new at f55bc8614
-db_objects,trigger:forenklat_arsbokslut_inputs.forenklat_arsbokslut_inputs_block_migration_reset_source_mutati,todo,new at f55bc8614
-db_objects,trigger:forenklat_arsbokslut_inputs.set_updated_at_forenklat_arsbokslut_inputs,todo,new at f55bc8614
-db_objects,trigger:ink3_underlag_inputs.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:ink3_underlag_inputs.audit_ink3_underlag_inputs,todo,new at f55bc8614
-db_objects,trigger:ink3_underlag_inputs.ink3_underlag_inputs_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:ink3_underlag_inputs.set_updated_at_ink3_underlag_inputs,todo,new at f55bc8614
-db_objects,trigger:inventory_count_rows.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:inventory_count_rows.audit_inventory_count_rows,todo,new at f55bc8614
-db_objects,trigger:inventory_count_rows.inventory_count_rows_guard,todo,new at f55bc8614
-db_objects,trigger:inventory_count_rows.set_updated_at_inventory_count_rows,todo,new at f55bc8614
-db_objects,trigger:inventory_counts.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:inventory_counts.audit_inventory_counts,todo,new at f55bc8614
-db_objects,trigger:inventory_counts.inventory_counts_guard,todo,new at f55bc8614
-db_objects,trigger:inventory_counts.set_updated_at_inventory_counts,todo,new at f55bc8614
-db_objects,trigger:invoice_attachments.audit_invoice_attachments,todo,new at f55bc8614
-db_objects,trigger:invoice_attachments.guard_invoice_attachment,todo,new at f55bc8614
-db_objects,trigger:invoice_payments.block_delete_collected_payment,todo,new at f55bc8614
-db_objects,trigger:invoice_payments.collection_forward_payment_deleted,todo,new at f55bc8614
-db_objects,trigger:invoice_payments.collection_forward_payment_inserted,todo,new at f55bc8614
-db_objects,trigger:invoice_payments.guard_collected_payment_source,todo,new at f55bc8614
-db_objects,trigger:invoice_payments.guard_kontantmetod_carried_payment_row,todo,new at f55bc8614
-db_objects,trigger:invoice_underlag.audit_invoice_underlag,todo,new at f55bc8614
-db_objects,trigger:invoice_underlag.guard_invoice_underlag,todo,new at f55bc8614
-db_objects,trigger:invoice_write_offs.invoice_write_offs_immutable,todo,new at f55bc8614
-db_objects,trigger:invoices.block_cancel_invoice_with_open_collection_case,todo,new at f55bc8614
-db_objects,trigger:invoices.collection_forward_credit_note,todo,new at f55bc8614
-db_objects,trigger:invoices.collection_forward_credit_note_deleted,todo,new at f55bc8614
-db_objects,trigger:invoices.guard_invoice_written_off_status,todo,new at f55bc8614
-db_objects,trigger:invoices.guard_kontantmetod_carry_link,todo,new at f55bc8614
-db_objects,trigger:invoices.invoices_freeze_ore_rounding,todo,new at f55bc8614
-db_objects,trigger:invoices.invoices_sync_autogiro_payer_number,todo,new at f55bc8614
-db_objects,trigger:invoices.trg_invoices_number_value_unique,todo,new at f55bc8614
-db_objects,trigger:journal_entries.guard_bank_row_single_booking,todo,new at f55bc8614
-db_objects,trigger:journal_entries.guard_counterparty_setoff_voucher_date,todo,new at f55bc8614
-db_objects,trigger:journal_entries.guard_customer_loss_voucher_date,todo,new at f55bc8614
-db_objects,trigger:journal_entries.guard_kontantmetod_carried_cash_entry,todo,new at f55bc8614
-db_objects,trigger:journal_entries.guard_kontantmetod_carry_delete,todo,new at f55bc8614
-db_objects,trigger:journal_entries.kontantmetod_carry_on_restore,todo,new at f55bc8614
-db_objects,trigger:journal_entries.kontantmetod_carry_on_reversal,todo,new at f55bc8614
-db_objects,trigger:journal_entries.ledger_days_entries_update,todo,new at f55bc8614
-db_objects,trigger:journal_entries.retain_sie_undo_reversal,todo,new at f55bc8614
-db_objects,trigger:journal_entries.stamp_journal_entry_verified_principal,todo,new at f55bc8614
-db_objects,trigger:journal_entries.zz_enforce_entry_date_in_fiscal_period,todo,new at f55bc8614
-db_objects,trigger:journal_entries.zz_ledger_days_entry_delete,todo,new at f55bc8614
-db_objects,trigger:journal_entry_lines.guard_counterparty_setoff_voucher_lines,todo,new at f55bc8614
-db_objects,trigger:journal_entry_lines.guard_customer_loss_voucher_lines,todo,new at f55bc8614
-db_objects,trigger:journal_entry_lines.ledger_days_lines_delete,todo,new at f55bc8614
-db_objects,trigger:journal_entry_lines.ledger_days_lines_insert,todo,new at f55bc8614
-db_objects,trigger:journal_entry_lines.ledger_days_lines_update,todo,new at f55bc8614
-db_objects,trigger:k10_owner_inputs.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:k10_owner_inputs.audit_k10_owner_inputs,todo,new at f55bc8614
-db_objects,trigger:k10_owner_inputs.k10_owner_inputs_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:k10_owner_inputs.set_updated_at_k10_owner_inputs,todo,new at f55bc8614
-db_objects,trigger:k3_transitions.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:k3_transitions.audit_k3_transitions,todo,new at f55bc8614
-db_objects,trigger:k3_transitions.guard_k3_transitions,todo,new at f55bc8614
-db_objects,trigger:k3_transitions.k3_transitions_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:k3_transitions.k3_transitions_updated_at,todo,new at f55bc8614
-db_objects,trigger:ku20_specification_numbers.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:ku20_specification_numbers.ku20_specification_numbers_block_migration_reset_source_mutatio,todo,new at f55bc8614
-db_objects,trigger:ku31_filings.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:ku31_filings.audit_ku31_filings,todo,new at f55bc8614
-db_objects,trigger:ku31_filings.ku31_filings_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:ku31_filings.set_updated_at_ku31_filings,todo,new at f55bc8614
-db_objects,trigger:ku31_specification_numbers.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:ku31_specification_numbers.ku31_specification_numbers_block_migration_reset_source_mutatio,todo,new at f55bc8614
-db_objects,trigger:ne_declaration_inputs.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:ne_declaration_inputs.audit_ne_declaration_inputs,todo,new at f55bc8614
-db_objects,trigger:ne_declaration_inputs.ne_declaration_inputs_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:ne_declaration_inputs.set_updated_at_ne_declaration_inputs,todo,new at f55bc8614
-db_objects,trigger:oauth_partner_client_secrets.oauth_partner_client_secrets_guard,todo,new at f55bc8614
-db_objects,trigger:owner_loan_interest.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:owner_loan_interest.audit_owner_loan_interest,todo,new at f55bc8614
-db_objects,trigger:owner_loan_interest.owner_loan_interest_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:owner_loan_interest.set_updated_at_owner_loan_interest,todo,new at f55bc8614
-db_objects,trigger:owner_loans.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:owner_loans.audit_owner_loans,todo,new at f55bc8614
-db_objects,trigger:owner_loans.owner_loans_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:owner_loans.owner_loans_guard,todo,new at f55bc8614
-db_objects,trigger:owner_loans.set_updated_at_owner_loans,todo,new at f55bc8614
-db_objects,trigger:parties.parties_share_register_guard,todo,new at f55bc8614
-db_objects,trigger:parties.parties_share_register_note,todo,new at f55bc8614
-db_objects,trigger:party_person_private.party_person_private_keep_replaced,todo,new at f55bc8614
-db_objects,trigger:party_person_private.set_updated_at_party_person_private,todo,new at f55bc8614
-db_objects,trigger:party_person_private_history.party_person_private_history_append_only,todo,new at f55bc8614
-db_objects,trigger:payment_order_batches.audit_payment_order_batches,todo,new at f55bc8614
-db_objects,trigger:payment_order_batches.enforce_payment_order_batch_lifecycle,todo,new at f55bc8614
-db_objects,trigger:payment_order_batches.set_updated_at_payment_order_batches,todo,new at f55bc8614
-db_objects,trigger:payment_order_events.guard_payment_order_event_change,todo,new at f55bc8614
-db_objects,trigger:payment_order_events.refuse_payment_order_events_truncate,todo,new at f55bc8614
-db_objects,trigger:payment_orders.audit_payment_orders,todo,new at f55bc8614
-db_objects,trigger:payment_orders.audit_payment_orders_update,todo,new at f55bc8614
-db_objects,trigger:payment_orders.enforce_payment_order_lifecycle,todo,new at f55bc8614
-db_objects,trigger:payment_orders.freeze_salary_payment_order,todo,new at f55bc8614
-db_objects,trigger:payment_orders.guard_payment_order_delete,todo,new at f55bc8614
-db_objects,trigger:payment_orders.refuse_payment_orders_truncate,todo,new at f55bc8614
-db_objects,trigger:payment_orders.salary_run_paid_by_bank,todo,new at f55bc8614
-db_objects,trigger:payment_orders.set_updated_at_payment_orders,todo,new at f55bc8614
-db_objects,trigger:pending_operation_sequences.set_updated_at_pending_operation_sequences,todo,new at f55bc8614
-db_objects,trigger:pending_operations.guard_collections_batch_insert,todo,new at f55bc8614
-db_objects,trigger:pending_operations.guard_reminder_batch_insert,todo,new at f55bc8614
-db_objects,trigger:pending_operations.pending_operations_assign_number,todo,new at f55bc8614
-db_objects,trigger:pending_operations.pending_operations_sync_suggestion,todo,new at f55bc8614
-db_objects,trigger:pos_connections.set_updated_at_pos_connections,todo,new at f55bc8614
-db_objects,trigger:pos_sales_days.pos_sales_days_freeze_booked,todo,new at f55bc8614
-db_objects,trigger:pos_sales_days.set_updated_at_pos_sales_days,todo,new at f55bc8614
-db_objects,trigger:salary_payment_files.enforce_salary_payment_file_version,todo,new at f55bc8614
-db_objects,trigger:salary_payment_files.refuse_salary_payment_file_in_bank_payment,todo,new at f55bc8614
-db_objects,trigger:salary_runs.guard_salary_run_payment_file_version,todo,new at f55bc8614
-db_objects,trigger:salary_runs.salary_run_recall_guard_bank_payments,todo,new at f55bc8614
-db_objects,trigger:securities_and_contingencies.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:securities_and_contingencies.audit_securities_and_contingencies,todo,new at f55bc8614
-db_objects,trigger:securities_and_contingencies.set_updated_at_securities_and_contingencies,todo,new at f55bc8614
-db_objects,trigger:service_accounts.audit_service_accounts,todo,new at f55bc8614
-db_objects,trigger:service_accounts.service_accounts_agent_identity,todo,new at f55bc8614
-db_objects,trigger:service_accounts.service_accounts_guard,todo,new at f55bc8614
-db_objects,trigger:service_accounts.service_accounts_revoke_keys,todo,new at f55bc8614
-db_objects,trigger:share_classes.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:share_classes.audit_share_classes,todo,new at f55bc8614
-db_objects,trigger:share_classes.set_updated_at_share_classes,todo,new at f55bc8614
-db_objects,trigger:share_classes.share_classes_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:share_classes.share_classes_note_change,todo,new at f55bc8614
-db_objects,trigger:share_register_events.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:share_register_events.audit_share_register_events,todo,new at f55bc8614
-db_objects,trigger:share_register_events.share_register_events_append_only,todo,new at f55bc8614
-db_objects,trigger:share_register_events.share_register_events_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:share_register_events.share_register_events_number,todo,new at f55bc8614
-db_objects,trigger:share_register_events.share_register_events_validate,todo,new at f55bc8614
-db_objects,trigger:share_register_settings.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:share_register_settings.audit_share_register_settings,todo,new at f55bc8614
-db_objects,trigger:share_register_settings.set_updated_at_share_register_settings,todo,new at f55bc8614
-db_objects,trigger:share_register_settings.share_register_settings_setup,todo,new at f55bc8614
-db_objects,trigger:share_register_settings.share_register_settings_setup_note,todo,new at f55bc8614
-db_objects,trigger:shareholder_contributions.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:shareholder_contributions.audit_shareholder_contributions,todo,new at f55bc8614
-db_objects,trigger:shareholder_contributions.set_updated_at_shareholder_contributions,todo,new at f55bc8614
-db_objects,trigger:shareholder_contributions.shareholder_contributions_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:shareholder_contributions.shareholder_contributions_guard,todo,new at f55bc8614
-db_objects,trigger:sie_imports.stamp_sie_undone_at,todo,new at f55bc8614
-db_objects,trigger:signing_request_signers.audit_signing_request_signers,todo,new at f55bc8614
-db_objects,trigger:signing_request_signers.signing_request_signers_guard,todo,new at f55bc8614
-db_objects,trigger:signing_request_signers.signing_signer_consistency,todo,new at f55bc8614
-db_objects,trigger:signing_request_signers.zz_set_updated_at_signing_request_signers,todo,new at f55bc8614
-db_objects,trigger:signing_requests.audit_signing_requests,todo,new at f55bc8614
-db_objects,trigger:signing_requests.signing_requests_guard,todo,new at f55bc8614
-db_objects,trigger:signing_requests.zz_set_updated_at_signing_requests,todo,new at f55bc8614
-db_objects,trigger:signing_signer_private.signing_private_consistency,todo,new at f55bc8614
-db_objects,trigger:signing_signer_private.signing_signer_private_guard,todo,new at f55bc8614
-db_objects,trigger:signing_signer_private.zz_set_updated_at_signing_signer_private,todo,new at f55bc8614
-db_objects,trigger:skattekonto_transactions.audit_skattekonto_transactions_link,todo,new at f55bc8614
-db_objects,trigger:suggestion_log.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:suggestion_log.suggestion_log_append_only,todo,new at f55bc8614
-db_objects,trigger:suggestion_log.suggestion_log_block_migration_reset_source_mutation,todo,new at f55bc8614
-db_objects,trigger:supplier_invoice_payments.guard_kontantmetod_carried_payment_row,todo,new at f55bc8614
-db_objects,trigger:supplier_invoice_payments.settle_payment_order_on_supplier_payment,todo,new at f55bc8614
-db_objects,trigger:supplier_invoice_payments.unsettle_payment_order_on_supplier_payment_delete,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.assign_self_billing_number,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.cancel_open_payment_orders_for_closed_invoice,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.guard_kontantmetod_carry_link,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.guard_self_billing_identity,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.guard_supplier_invoice_attest_marker_insert,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.guard_supplier_invoice_attest_marker_update,todo,new at f55bc8614
-db_objects,trigger:supplier_invoices.inherit_supplier_auto_debit,todo,new at f55bc8614
-db_objects,trigger:supplier_payee_confirmations.audit_supplier_payee_confirmations,todo,new at f55bc8614
-db_objects,trigger:supplier_payment_batch_items.refuse_batch_item_for_invoice_in_payment,todo,new at f55bc8614
-db_objects,trigger:tax_loss_carryforwards.aa_enforce_company_writer_role,todo,new at f55bc8614
-db_objects,trigger:tax_loss_carryforwards.audit_tax_loss_carryforwards,todo,new at f55bc8614
-db_objects,trigger:tax_loss_carryforwards.set_updated_at_tax_loss_carryforwards,todo,new at f55bc8614
-db_objects,trigger:team_members.team_member_managers_all_companies,todo,new at f55bc8614
-db_objects,trigger:team_members.team_member_sync_all_companies,todo,new at f55bc8614
-db_objects,trigger:transaction_voucher_links.audit_transaction_voucher_links_moved,todo,new at f55bc8614
-db_objects,trigger:transaction_voucher_links.audit_transaction_voucher_links_removed,todo,new at f55bc8614
-db_objects,trigger:transaction_voucher_links.bank_split_balance_guard,todo,new at f55bc8614
-db_objects,trigger:transaction_voucher_links.check_voucher_link_is_bank_movement,todo,new at f55bc8614
-db_objects,trigger:transactions.audit_transactions_anchor,todo,new at f55bc8614
-db_objects,trigger:transactions.transactions_link_basis_1_note_stamp,todo,new at f55bc8614
-db_objects,trigger:transactions.transactions_link_basis_2_follows_link,todo,new at f55bc8614
-db_objects,trigger:transactions.transactions_own_booking_clears_method,todo,new at f55bc8614
-db_objects,trigger:usage_consents.usage_consents_updated_at,todo,new at f55bc8614
-db_objects,trigger:usage_statements.usage_statements_updated_at,todo,new at f55bc8614
-db_objects,trigger:vacation_liability_remeasurements.vacation_liability_remeasurements_updated_at,todo,new at f55bc8614
-db_objects,trigger:vat_check_reviews.audit_vat_check_reviews,todo,new at f55bc8614
-db_objects,trigger:vat_momsredovisning_marks.audit_vat_momsredovisning_marks,todo,new at f55bc8614
-db_objects,trigger:vendor_logos.set_updated_at_vendor_logos,todo,new at f55bc8614
-db_objects,trigger:voucher_sequences.voucher_sequences_written_by_numbering_functions,todo,new at f55bc8614
+db_objects,trigger:account_reconciliation_attachments.guard_reconciliation_attachment_storage_path,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/account_reconciliation_attachments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:account_reconciliation_settlements.trg_account_reconciliation_settlements_freeze,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/account_reconciliation_settlements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agent_identities.agent_identities_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agent_identities.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agent_identities.set_updated_at_agent_identities,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agent_identities.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agi_kvittenser.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agi_kvittenser.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agi_kvittenser.agi_kvittenser_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agi_kvittenser.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agi_kvittenser.agi_kvittenser_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agi_kvittenser.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agreement_obligations.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agreement_obligations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agreements.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agreements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agreements.audit_manual_agreements,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agreements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:agreements.audit_manual_agreements_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/agreements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:api_keys.api_keys_guard_service_account,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/api_keys.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:api_keys.api_keys_revoke_agent_identity,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/api_keys.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:api_keys.api_keys_set_agent_identity,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/api_keys.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:arrival_outputs.arrival_outputs_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/arrival_outputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:arrivals.arrivals_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/arrivals.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.asset_components_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.asset_components_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.audit_asset_component_derecognition,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.guard_asset_components,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.guard_asset_components_impairment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.guard_transition_split_components,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_components.sync_asset_components_projection,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_transition_splits.asset_transition_splits_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_transition_splits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_value_adjustments.asset_value_adjustments_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_value_adjustments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:asset_value_adjustments.guard_asset_value_adjustments,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/asset_value_adjustments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:assets.audit_asset_own_development,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/assets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:assets.enforce_asset_start_after_posting,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/assets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:assets.guard_asset_components_projection,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/assets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:assets.set_asset_tax_plan_applies_from,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/assets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:autogiro_debits.autogiro_debits_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/autogiro_debits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:autogiro_mandates.autogiro_mandates_refresh_drafts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/autogiro_mandates.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:autogiro_mandates.autogiro_mandates_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/autogiro_mandates.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:autogiro_settings.autogiro_settings_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/autogiro_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:bank_connection_psus.update_bank_connection_psus_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/bank_connection_psus.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:bank_connections.bank_connections_aggregator_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/bank_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:bank_transaction_parts.update_bank_transaction_parts_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/bank_transaction_parts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:beneficial_owner_assessments.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/beneficial_owner_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:beneficial_owner_assessments.audit_beneficial_owner_assessments,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/beneficial_owner_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:beneficial_owner_assessments.beneficial_owner_assessments_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/beneficial_owner_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:beneficial_owner_assessments.beneficial_owner_assessments_block_migration_reset_source_mutat,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/beneficial_owner_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:booking_review_rules.booking_review_rules_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/booking_review_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:booking_review_rules.set_updated_at_booking_review_rules,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/booking_review_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:booking_review_stamps.set_updated_at_booking_review_stamps,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/booking_review_stamps.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:brand_signup_allowlist.brand_signup_allowlist_join_team,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/brand_signup_allowlist.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budget_lines.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budget_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budget_lines.audit_budget_lines,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budget_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budget_lines.enforce_budget_line_month,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budget_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budget_lines.set_updated_at_budget_lines,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budget_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budgets.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budgets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budgets.audit_budgets,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budgets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budgets.enforce_budget_identity_and_default,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budgets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:budgets.set_updated_at_budgets,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/budgets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_event_entries.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_event_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_event_entries.business_event_entries_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_event_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_event_entries.business_event_entries_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_event_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_event_entries.business_event_entries_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_event_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_events.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_events.business_events_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:business_events.business_events_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/business_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:byra_task_completions.byra_task_completions_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/byra_task_completions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:byra_task_rules.byra_task_rules_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/byra_task_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:capital_changes.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/capital_changes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:capital_changes.audit_capital_changes,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/capital_changes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:capital_changes.capital_changes_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/capital_changes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:capital_changes.capital_changes_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/capital_changes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:capital_changes.set_updated_at_capital_changes,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/capital_changes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:cash_accounts.cash_accounts_identity_carries_payee_iban,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/cash_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:cash_forecast_rows.audit_cash_forecast_rows,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/cash_forecast_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:cash_forecast_rows.cash_forecast_rows_same_company,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/cash_forecast_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:cash_forecast_rows.set_updated_at_cash_forecast_rows,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/cash_forecast_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:categorization_templates.trg_categorization_templates_version,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/categorization_templates.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:chart_of_accounts.keep_contract_revenue_account_outside_vat,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/chart_of_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_case_events.collection_case_event_company_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_case_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_case_events.collection_case_events_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_case_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_cases.collection_case_invoice_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_cases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_cases.collection_cases_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_cases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_cases.collection_forward_case_failed,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_cases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_collected_payments.collection_collected_payment_shape_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_collected_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_collected_payments.collection_collected_payments_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_collected_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connection_events.collection_connection_events_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connection_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connections.audit_collection_connections,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connections.audit_collection_connections_rules,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connections.collection_connections_lifecycle,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connections.collection_connections_record_event,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_connections.collection_connections_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_payment_forwards.collection_payment_forward_shape_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_payment_forwards.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_payment_forwards.collection_payment_forwards_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_payment_forwards.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_settlement_lines.collection_settlement_line_shape_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_settlement_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_settlement_lines.collection_settlement_lines_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_settlement_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_settlements.audit_collection_settlement_decision,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_settlements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_settlements.collection_settlement_shape_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_settlements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_settlements.collection_settlements_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_settlements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_sweep_hits.collection_sweep_hit_shape_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_sweep_hits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_sweep_hits.collection_sweep_hits_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_sweep_hits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:collection_sync_state.collection_sync_state_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/collection_sync_state.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:companies.audit_development_expenditure_model,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/companies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:companies.companies_byra_client_number_follows_team,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/companies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:companies.ledger_days_company_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/companies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:companies.sync_fiscal_period_frameworks_on_form_change,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/companies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_limits.audit_company_attest_limits_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_limits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_limits.audit_company_attest_limits_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_limits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_limits.audit_company_attest_limits_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_limits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_limits.company_attest_limits_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_limits.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_policies.audit_company_attest_policies_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_policies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_policies.audit_company_attest_policies_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_policies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_policies.company_attest_policies_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_policies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_attest_substitutes.audit_company_attest_substitutes,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_attest_substitutes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_bank_payment_allowances.set_updated_at_company_bank_payment_allowances,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_bank_payment_allowances.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_formations.set_updated_at_company_formations,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_formations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_grant_settings.set_updated_at_company_grant_settings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_grant_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_grant_uses.set_updated_at_company_grant_uses,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_grant_uses.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_grants.company_grants_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_grants.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_grants.set_updated_at_company_grants,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_grants.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_group_links.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_group_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_group_links.audit_company_group_links,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_group_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_group_links.set_updated_at_company_group_links,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_group_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_inboxes.company_inboxes_previous_follow_active,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_inboxes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_payment_verifications.set_updated_at_company_payment_verifications,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_payment_verifications.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_portals.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_portals.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_portals.audit_company_portals,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_portals.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_portals.company_portals_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_portals.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_portals.set_updated_at_company_portals,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_portals.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_questions.set_updated_at_company_questions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_questions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_roles.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_roles.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_roles.audit_company_roles,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_roles.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_roles.company_roles_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_roles.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_roles.company_roles_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_roles.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_roles.set_updated_at_company_roles,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_roles.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_settings.company_settings_guard_reminders_automatic,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_settings.company_settings_stamp_reminders_enabled_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_settings.company_settings_sync_company_name,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_signatory_rules.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_signatory_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_signatory_rules.audit_company_signatory_rules,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_signatory_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_signatory_rules.company_signatory_rules_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_signatory_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_signatory_rules.company_signatory_rules_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_signatory_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_signatory_rules.set_updated_at_company_signatory_rules,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_signatory_rules.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:company_suggestions.set_updated_at_company_suggestions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/company_suggestions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_bookings.contract_revenue_bookings_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_bookings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_bookings.guard_contract_revenue_bookings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_bookings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_contracts.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_contracts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_contracts.audit_contract_revenue_contracts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_contracts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_contracts.set_updated_at_contract_revenue_contracts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_contracts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_settings.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_settings.audit_contract_revenue_settings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_settings.enforce_contract_revenue_account,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:contract_revenue_settings.set_updated_at_contract_revenue_settings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/contract_revenue_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_decisions.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_decisions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_decisions.audit_corporate_decisions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_decisions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_decisions.corporate_decisions_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_decisions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_decisions.corporate_decisions_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_decisions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_decisions.set_updated_at_corporate_decisions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_decisions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_meetings.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_meetings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_meetings.audit_corporate_meetings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_meetings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_meetings.corporate_meetings_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_meetings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_meetings.corporate_meetings_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_meetings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:corporate_meetings.set_updated_at_corporate_meetings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/corporate_meetings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:counterparty_setoffs.audit_counterparty_setoffs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/counterparty_setoffs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:counterparty_setoffs.counterparty_setoffs_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/counterparty_setoffs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:counterparty_setoffs.set_updated_at_counterparty_setoffs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/counterparty_setoffs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:deferred_tax_assessments.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/deferred_tax_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:deferred_tax_assessments.deferred_tax_assessments_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/deferred_tax_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:deferred_tax_assessments.deferred_tax_assessments_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/deferred_tax_assessments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:deferred_tax_items.deferred_tax_items_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/deferred_tax_items.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:deferred_tax_items.guard_deferred_tax_items,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/deferred_tax_items.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:depreciation_schedule_components.depreciation_schedule_components_block_migration_reset_source_m,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/depreciation_schedule_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:depreciation_schedule_components.guard_depreciation_schedule_components,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/depreciation_schedule_components.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:digital_mailbox_connections.digital_mailbox_connections_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/digital_mailbox_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividend_distributions.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividend_distributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividend_distributions.audit_dividend_distributions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividend_distributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividend_distributions.dividend_distributions_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividend_distributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividend_distributions.dividend_distributions_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividend_distributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividends.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividends.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividends.audit_dividends,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividends.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividends.dividends_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividends.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividends.dividends_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividends.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:dividends.set_updated_at_dividends,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/dividends.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:document_attachments.block_invoice_attachment_document_deletion,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/document_attachments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:document_attachments.guard_document_storage_path,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/document_attachments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:employees.audit_employees_pay_basis,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/employees.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:event_log.event_log_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/event_log.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:finance_lease_postings.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/finance_lease_postings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:finance_lease_postings.audit_finance_lease_postings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/finance_lease_postings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:finance_leases.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/finance_leases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:finance_leases.audit_finance_leases,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/finance_leases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:finance_leases.set_updated_at_finance_leases,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/finance_leases.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_period_frameworks.audit_fiscal_period_frameworks,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_period_frameworks.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_period_frameworks.set_updated_at_fiscal_period_frameworks,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_period_frameworks.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_periods.enforce_fiscal_year_law,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_periods.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_periods.guard_fiscal_period_redate_budgets,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_periods.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_periods.guard_fiscal_period_redate_entries,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_periods.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_periods.guard_state_close_lock,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_periods.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:fiscal_periods.seed_fiscal_period_framework,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/fiscal_periods.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:forenklat_arsbokslut_inputs.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/forenklat_arsbokslut_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:forenklat_arsbokslut_inputs.audit_forenklat_arsbokslut_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/forenklat_arsbokslut_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:forenklat_arsbokslut_inputs.forenklat_arsbokslut_inputs_block_migration_reset_source_mutati,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/forenklat_arsbokslut_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:forenklat_arsbokslut_inputs.set_updated_at_forenklat_arsbokslut_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/forenklat_arsbokslut_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ink3_underlag_inputs.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ink3_underlag_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ink3_underlag_inputs.audit_ink3_underlag_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ink3_underlag_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ink3_underlag_inputs.ink3_underlag_inputs_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ink3_underlag_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ink3_underlag_inputs.set_updated_at_ink3_underlag_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ink3_underlag_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_count_rows.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_count_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_count_rows.audit_inventory_count_rows,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_count_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_count_rows.inventory_count_rows_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_count_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_count_rows.set_updated_at_inventory_count_rows,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_count_rows.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_counts.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_counts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_counts.audit_inventory_counts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_counts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_counts.inventory_counts_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_counts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:inventory_counts.set_updated_at_inventory_counts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/inventory_counts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_attachments.audit_invoice_attachments,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_attachments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_attachments.guard_invoice_attachment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_attachments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_payments.block_delete_collected_payment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_payments.collection_forward_payment_deleted,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_payments.collection_forward_payment_inserted,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_payments.guard_collected_payment_source,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_payments.guard_kontantmetod_carried_payment_row,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_underlag.audit_invoice_underlag,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_underlag.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_underlag.guard_invoice_underlag,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_underlag.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoice_write_offs.invoice_write_offs_immutable,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoice_write_offs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.block_cancel_invoice_with_open_collection_case,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.collection_forward_credit_note,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.collection_forward_credit_note_deleted,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.guard_invoice_written_off_status,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.guard_kontantmetod_carry_link,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.invoices_freeze_ore_rounding,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.invoices_sync_autogiro_payer_number,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:invoices.trg_invoices_number_value_unique,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.guard_bank_row_single_booking,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.guard_counterparty_setoff_voucher_date,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.guard_customer_loss_voucher_date,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.guard_kontantmetod_carried_cash_entry,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.guard_kontantmetod_carry_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.kontantmetod_carry_on_restore,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.kontantmetod_carry_on_reversal,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.ledger_days_entries_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.retain_sie_undo_reversal,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.stamp_journal_entry_verified_principal,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.zz_enforce_entry_date_in_fiscal_period,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entries.zz_ledger_days_entry_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entries.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entry_lines.guard_counterparty_setoff_voucher_lines,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entry_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entry_lines.guard_customer_loss_voucher_lines,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entry_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entry_lines.ledger_days_lines_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entry_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entry_lines.ledger_days_lines_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entry_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:journal_entry_lines.ledger_days_lines_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/journal_entry_lines.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k10_owner_inputs.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k10_owner_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k10_owner_inputs.audit_k10_owner_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k10_owner_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k10_owner_inputs.k10_owner_inputs_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k10_owner_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k10_owner_inputs.set_updated_at_k10_owner_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k10_owner_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k3_transitions.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k3_transitions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k3_transitions.audit_k3_transitions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k3_transitions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k3_transitions.guard_k3_transitions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k3_transitions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k3_transitions.k3_transitions_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k3_transitions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:k3_transitions.k3_transitions_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/k3_transitions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku20_specification_numbers.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku20_specification_numbers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku20_specification_numbers.ku20_specification_numbers_block_migration_reset_source_mutatio,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku20_specification_numbers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_filings.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_filings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_filings.audit_ku31_filings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_filings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_filings.ku31_filings_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_filings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_filings.set_updated_at_ku31_filings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_filings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_specification_numbers.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_specification_numbers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ku31_specification_numbers.ku31_specification_numbers_block_migration_reset_source_mutatio,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ku31_specification_numbers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ne_declaration_inputs.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ne_declaration_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ne_declaration_inputs.audit_ne_declaration_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ne_declaration_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ne_declaration_inputs.ne_declaration_inputs_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ne_declaration_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:ne_declaration_inputs.set_updated_at_ne_declaration_inputs,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/ne_declaration_inputs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:oauth_partner_client_secrets.oauth_partner_client_secrets_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/oauth_partner_client_secrets.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loan_interest.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loan_interest.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loan_interest.audit_owner_loan_interest,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loan_interest.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loan_interest.owner_loan_interest_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loan_interest.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loan_interest.set_updated_at_owner_loan_interest,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loan_interest.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loans.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loans.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loans.audit_owner_loans,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loans.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loans.owner_loans_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loans.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loans.owner_loans_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loans.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:owner_loans.set_updated_at_owner_loans,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/owner_loans.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:parties.parties_share_register_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/parties.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:parties.parties_share_register_note,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/parties.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:party_person_private.party_person_private_keep_replaced,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/party_person_private.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:party_person_private.set_updated_at_party_person_private,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/party_person_private.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:party_person_private_history.party_person_private_history_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/party_person_private_history.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_order_batches.audit_payment_order_batches,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_order_batches.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_order_batches.enforce_payment_order_batch_lifecycle,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_order_batches.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_order_batches.set_updated_at_payment_order_batches,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_order_batches.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_order_events.guard_payment_order_event_change,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_order_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_order_events.refuse_payment_order_events_truncate,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_order_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.audit_payment_orders,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.audit_payment_orders_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.enforce_payment_order_lifecycle,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.freeze_salary_payment_order,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.guard_payment_order_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.refuse_payment_orders_truncate,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.salary_run_paid_by_bank,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:payment_orders.set_updated_at_payment_orders,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/payment_orders.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pending_operation_sequences.set_updated_at_pending_operation_sequences,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pending_operation_sequences.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pending_operations.guard_collections_batch_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pending_operations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pending_operations.guard_reminder_batch_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pending_operations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pending_operations.pending_operations_assign_number,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pending_operations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pending_operations.pending_operations_sync_suggestion,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pending_operations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pos_connections.set_updated_at_pos_connections,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pos_connections.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pos_sales_days.pos_sales_days_freeze_booked,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pos_sales_days.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:pos_sales_days.set_updated_at_pos_sales_days,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/pos_sales_days.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:salary_payment_files.enforce_salary_payment_file_version,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/salary_payment_files.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:salary_payment_files.refuse_salary_payment_file_in_bank_payment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/salary_payment_files.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:salary_runs.guard_salary_run_payment_file_version,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/salary_runs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:salary_runs.salary_run_recall_guard_bank_payments,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/salary_runs.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:securities_and_contingencies.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/securities_and_contingencies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:securities_and_contingencies.audit_securities_and_contingencies,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/securities_and_contingencies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:securities_and_contingencies.set_updated_at_securities_and_contingencies,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/securities_and_contingencies.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:service_accounts.audit_service_accounts,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/service_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:service_accounts.service_accounts_agent_identity,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/service_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:service_accounts.service_accounts_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/service_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:service_accounts.service_accounts_revoke_keys,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/service_accounts.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_classes.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_classes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_classes.audit_share_classes,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_classes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_classes.set_updated_at_share_classes,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_classes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_classes.share_classes_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_classes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_classes.share_classes_note_change,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_classes.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.audit_share_register_events,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.share_register_events_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.share_register_events_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.share_register_events_number,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_events.share_register_events_validate,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_events.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_settings.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_settings.audit_share_register_settings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_settings.set_updated_at_share_register_settings,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_settings.share_register_settings_setup,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:share_register_settings.share_register_settings_setup_note,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/share_register_settings.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:shareholder_contributions.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/shareholder_contributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:shareholder_contributions.audit_shareholder_contributions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/shareholder_contributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:shareholder_contributions.set_updated_at_shareholder_contributions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/shareholder_contributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:shareholder_contributions.shareholder_contributions_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/shareholder_contributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:shareholder_contributions.shareholder_contributions_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/shareholder_contributions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:sie_imports.stamp_sie_undone_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/sie_imports.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_request_signers.audit_signing_request_signers,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_request_signers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_request_signers.signing_request_signers_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_request_signers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_request_signers.signing_signer_consistency,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_request_signers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_request_signers.zz_set_updated_at_signing_request_signers,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_request_signers.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_requests.audit_signing_requests,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_requests.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_requests.signing_requests_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_requests.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_requests.zz_set_updated_at_signing_requests,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_requests.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_signer_private.signing_private_consistency,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_signer_private.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_signer_private.signing_signer_private_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_signer_private.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:signing_signer_private.zz_set_updated_at_signing_signer_private,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/signing_signer_private.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:skattekonto_transactions.audit_skattekonto_transactions_link,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/skattekonto_transactions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:suggestion_log.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/suggestion_log.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:suggestion_log.suggestion_log_append_only,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/suggestion_log.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:suggestion_log.suggestion_log_block_migration_reset_source_mutation,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/suggestion_log.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoice_payments.guard_kontantmetod_carried_payment_row,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoice_payments.settle_payment_order_on_supplier_payment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoice_payments.unsettle_payment_order_on_supplier_payment_delete,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoice_payments.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.assign_self_billing_number,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.cancel_open_payment_orders_for_closed_invoice,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.guard_kontantmetod_carry_link,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.guard_self_billing_identity,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.guard_supplier_invoice_attest_marker_insert,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.guard_supplier_invoice_attest_marker_update,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_invoices.inherit_supplier_auto_debit,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_invoices.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_payee_confirmations.audit_supplier_payee_confirmations,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_payee_confirmations.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:supplier_payment_batch_items.refuse_batch_item_for_invoice_in_payment,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/supplier_payment_batch_items.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:tax_loss_carryforwards.aa_enforce_company_writer_role,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/tax_loss_carryforwards.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:tax_loss_carryforwards.audit_tax_loss_carryforwards,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/tax_loss_carryforwards.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:tax_loss_carryforwards.set_updated_at_tax_loss_carryforwards,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/tax_loss_carryforwards.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:team_members.team_member_managers_all_companies,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/team_members.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:team_members.team_member_sync_all_companies,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/team_members.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transaction_voucher_links.audit_transaction_voucher_links_moved,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transaction_voucher_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transaction_voucher_links.audit_transaction_voucher_links_removed,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transaction_voucher_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transaction_voucher_links.bank_split_balance_guard,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transaction_voucher_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transaction_voucher_links.check_voucher_link_is_bank_movement,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transaction_voucher_links.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transactions.audit_transactions_anchor,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transactions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transactions.transactions_link_basis_1_note_stamp,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transactions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transactions.transactions_link_basis_2_follows_link,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transactions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:transactions.transactions_own_booking_clears_method,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/transactions.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:usage_consents.usage_consents_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/usage_consents.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:usage_statements.usage_statements_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/usage_statements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:vacation_liability_remeasurements.vacation_liability_remeasurements_updated_at,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/vacation_liability_remeasurements.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:vat_check_reviews.audit_vat_check_reviews,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/vat_check_reviews.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:vat_momsredovisning_marks.audit_vat_momsredovisning_marks,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/vat_momsredovisning_marks.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:vendor_logos.set_updated_at_vendor_logos,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/vendor_logos.sql; tests/integrity/test_pg_schema_06_triggers.py"
+db_objects,trigger:voucher_sequences.voucher_sequences_written_by_numbering_functions,done,"follows its kept function; created in 0011_platform_schema_06 at the head definition, services/api/src/api/models/sql/triggers/voucher_sequences.sql; tests/integrity/test_pg_schema_06_triggers.py"
 db_objects,trigger:webhooks.webhooks_sync_event_types,done,"ported early by platform.schema.02 with its function (0007_platform_schema_02, services/api/src/api/models/sql/triggers/webhooks.sql); tests/integrity/test_pg_schema_02_functions.py"
 chunks,platform.schema.01,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
 chunks,platform.schema.02,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"
@@ -2466,3 +2466,4 @@ db_objects,function:collection_obligation_counts,done,"ported early by platform.
 db_objects,function:contract_revenue_account_in_use,done,"ported early by platform.schema.04; disposition=sql_keep called by the kept enforce_contract_revenue_account (PLAN 4.1 step 5); src/lib/bokslut/pagaende-arbeten/register.ts's port calls it too; services/api/src/api/models/sql/functions/public.contract_revenue_account_in_use.sql, created in 0009_platform_schema_04; tests/integrity/test_pg_schema_04_functions.py"
 chunks,platform.schema.04,done,"109/109 rows closed (87 done, 16 replaced, 1 dropped, 5 done earlier by platform.schema.01-03; join_byra_teams_on_confirmed_email tracked by a channels stub): revision 0009_platform_schema_04; 70 functions kept in SQL (their triggers are platform.schema.06 rows), 15 kept functions replaced at the pin, enforce_company_invitation_role dropped with its trigger (the schema.06 trigger row ported early), 2 Python ports (enqueue_invoice_completion_work, fiscal_year_reset_snapshot) brought to the pin, 16 python_service RPCs and helpers left to the code that calls them; contract_revenue_entry_ids (was replaced), contract_revenue_account_in_use and collection_obligation_counts ported early as sql_keep"
 chunks,platform.schema.05,done,"108/108 rows closed (72 done, 31 replaced, 5 done earlier by platform.schema.01/03): revision 0010_platform_schema_05; 64 functions kept in SQL (50 trigger functions, whose triggers are platform.schema.06 rows; 7 helpers kept SQL calls; 7 operator and sponsor functions without an app caller), with the share_register_range type; 4 kept functions replaced at the pin; 4 Python ports (load_invoice_completion_candidates, save_invoice_completion_page, pre_request_statement_timeout, sync_team_to_company) brought to the pin; 31 python_service RPCs and helpers left to the code that calls them, support_reset_company_for_migration tracked by an import_export stub"
+chunks,platform.schema.06,done,"395/395 rows closed (385 done, 2 replaced, 1 dropped, 7 closed earlier by platform.schema.01/02/04): revision 0011_platform_schema_06; the 381 triggers whose functions stay SQL created at their head definition (webhooks_sync_event_types was ported early), event_log_no_update dropped, write_audit_log, write_sie_header_audit and validate_journal_bank_anchors replaced at the pin, verified_actor_disagreements kept as an operator read, upsert_budget_lines_preview and verifikat_display_amounts left to the Python ports of their callers; tests/integrity/test_pg_schema_06_triggers.py, and the earlier chunks' tests brought to the live triggers"

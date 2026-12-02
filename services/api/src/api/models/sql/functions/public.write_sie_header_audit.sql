@@ -3,13 +3,17 @@ CREATE FUNCTION public.write_sie_header_audit() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_user_id    uuid;
-  v_company_id uuid;
-  v_action     text;
-  v_old_state  jsonb;
-  v_new_state  jsonb;
-  v_record_id  uuid;
-  v_desc       text;
+  v_user_id     uuid;
+  v_company_id  uuid;
+  v_action      text;
+  v_old_state   jsonb;
+  v_new_state   jsonb;
+  v_record_id   uuid;
+  v_desc        text;
+  v_session     uuid;
+  v_actor_type  text;
+  v_actor_label text;
+  v_request     record;
 BEGIN
   IF TG_OP IN ('INSERT','UPDATE') AND NEW.import_batch_id IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.sie_imports WHERE id=NEW.import_batch_id AND company_id=NEW.company_id
@@ -72,14 +76,29 @@ BEGIN
     END IF;
   END IF;
 
-  -- Fall back to app.current_user_id() when the row does not carry user_id
-  v_user_id := COALESCE(v_user_id, app.current_user_id());
+  -- WHO, as in write_audit_log: the session's user, else the person a
+  -- service-role request acts for, else the row's user_id; the credential
+  -- the RPC was handed, else the request's, else 'user'.
+  v_actor_type := app.actor_type();
+  v_actor_label := app.actor_label();
+  v_session := app.current_user_id();
+  IF v_session IS NOT NULL THEN
+    v_user_id := v_session;
+  ELSE
+    SELECT r.user_id, r.actor_type, r.actor_label INTO v_request
+      FROM public.service_request_actor() r;
+    v_user_id := COALESCE(v_request.user_id, v_user_id);
+    IF v_actor_type IS NULL AND v_request.actor_type IS NOT NULL THEN
+      v_actor_type := v_request.actor_type;
+      v_actor_label := v_request.actor_label;
+    END IF;
+  END IF;
 
   INSERT INTO public.audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description, actor_type, actor_label)
   VALUES (
     v_user_id, v_company_id, v_action, TG_TABLE_NAME, v_record_id, v_user_id, v_old_state, v_new_state, v_desc,
-    COALESCE(app.actor_type(), 'user'),
-    app.actor_label()
+    COALESCE(v_actor_type, 'user'),
+    v_actor_label
   );
 
   IF TG_OP = 'DELETE' THEN

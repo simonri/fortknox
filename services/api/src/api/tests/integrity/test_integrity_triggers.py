@@ -440,7 +440,7 @@ class TestAuditLogImmutability:
 
 
 class TestWriteAuditLog:
-  """write_audit_log: who did it comes from the row, else from the app.* session context the request set."""
+  """write_audit_log: who did it comes from the app.* session context the request set, else from the row."""
 
   async def _rule(self, session: AsyncSession, company_id: UUID, user_id: UUID | None) -> UUID:
     return await scalar(
@@ -474,12 +474,12 @@ class TestWriteAuditLog:
     rule_id = await self._rule(session, company_id, user_id)
     assert await self._audit(session, "mapping_rules", rule_id) == [("INSERT", user_id, user_id, "user", None)]
 
-  async def test_the_row_user_wins_over_the_session_user(self, session: AsyncSession) -> None:
+  async def test_the_session_user_wins_over_the_row_user(self, session: AsyncSession) -> None:
     owner, colleague = await insert_user(session), await insert_user(session)
     company_id = await insert_company(session, owner)
     async with as_user(session, colleague, company_id):
       rule_id = await self._rule(session, company_id, owner)
-    assert await self._audit(session, "mapping_rules", rule_id) == [("INSERT", owner, owner, "user", None)]
+    assert await self._audit(session, "mapping_rules", rule_id) == [("INSERT", colleague, colleague, "user", None)]
 
   async def test_a_row_without_a_user_falls_back_to_the_session_user(self, session: AsyncSession) -> None:
     owner, colleague = await insert_user(session), await insert_user(session)

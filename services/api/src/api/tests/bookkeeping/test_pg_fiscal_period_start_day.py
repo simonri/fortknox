@@ -35,12 +35,12 @@ async def _insert_period(session: AsyncSession, company_id: UUID, name: str, sta
 class TestSubsequentPeriodStartDay:
   async def test_allows_a_mid_month_start_when_no_earlier_period_exists(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
-    assert await _insert_period(session, seeded.company_id, "Räkenskapsår 2024/2025", "2024-06-15", "2025-12-31")
+    assert await _insert_period(session, seeded.company_id, "Räkenskapsår 2024/2025", "2024-07-15", "2025-12-31")
 
   async def test_allows_importing_an_earlier_mid_month_period_after_a_later_day_1_period_exists(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     await _insert_period(session, seeded.company_id, "Räkenskapsår 2025", "2025-01-01", "2025-12-31")
-    assert await _insert_period(session, seeded.company_id, "Räkenskapsår 2023/2024", "2023-06-15", "2024-12-31")
+    assert await _insert_period(session, seeded.company_id, "Räkenskapsår 2023/2024", "2023-07-15", "2024-12-31")
 
   async def test_still_rejects_mid_month_start_when_a_strictly_earlier_period_already_exists(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)

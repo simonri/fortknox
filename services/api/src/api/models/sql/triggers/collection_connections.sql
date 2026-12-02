@@ -1,0 +1,9 @@
+CREATE TRIGGER audit_collection_connections AFTER INSERT OR DELETE ON public.collection_connections FOR EACH ROW EXECUTE FUNCTION public.audit_collection_connection();
+
+CREATE TRIGGER audit_collection_connections_rules AFTER UPDATE ON public.collection_connections FOR EACH ROW WHEN (((old.state IS DISTINCT FROM new.state) OR (old.terms_version IS DISTINCT FROM new.terms_version) OR (old.minimum_amount IS DISTINCT FROM new.minimum_amount) OR (old.default_start_step IS DISTINCT FROM new.default_start_step) OR (old.reminder_fee_terms_since IS DISTINCT FROM new.reminder_fee_terms_since) OR (old.late_interest_percent IS DISTINCT FROM new.late_interest_percent) OR (old.late_interest_agreed_since IS DISTINCT FROM new.late_interest_agreed_since) OR (old.distribution_enabled IS DISTINCT FROM new.distribution_enabled) OR (old.ladder_mode IS DISTINCT FROM new.ladder_mode) OR (old.ladder_days_after_due IS DISTINCT FROM new.ladder_days_after_due) OR (old.clearing_account IS DISTINCT FROM new.clearing_account) OR (old.payout_account IS DISTINCT FROM new.payout_account) OR (old.auto_book_collected_payments IS DISTINCT FROM new.auto_book_collected_payments) OR (old.auto_book_settlements IS DISTINCT FROM new.auto_book_settlements))) EXECUTE FUNCTION public.audit_collection_connection();
+
+CREATE TRIGGER collection_connections_lifecycle BEFORE UPDATE ON public.collection_connections FOR EACH ROW EXECUTE FUNCTION public.guard_collection_connection_lifecycle();
+
+CREATE TRIGGER collection_connections_record_event AFTER INSERT OR UPDATE ON public.collection_connections FOR EACH ROW EXECUTE FUNCTION public.record_collection_connection_event();
+
+CREATE TRIGGER collection_connections_updated_at BEFORE UPDATE ON public.collection_connections FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

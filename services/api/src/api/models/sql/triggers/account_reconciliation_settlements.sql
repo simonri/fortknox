@@ -1,0 +1,1 @@
+CREATE TRIGGER trg_account_reconciliation_settlements_freeze BEFORE UPDATE ON public.account_reconciliation_settlements FOR EACH ROW EXECUTE FUNCTION public.account_reconciliation_settlements_freeze();

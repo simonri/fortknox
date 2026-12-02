@@ -355,7 +355,10 @@ class TestFiscalPeriods:
 
   async def test_a_storno_dated_as_its_original_passes_outside_the_year(self, session: AsyncSession) -> None:
     s = await seed_company(session)
+    # A misdated legacy row, written with the guard off as Accounted's insertLegacyEntry does.
+    await run(session, "ALTER TABLE journal_entries DISABLE TRIGGER zz_enforce_entry_date_in_fiscal_period")
     original = await insert_draft_journal_entry(session, s, entry_date=date(2027, 1, 2))
+    await run(session, "ALTER TABLE journal_entries ENABLE TRIGGER zz_enforce_entry_date_in_fiscal_period")
     await attach(session, "journal_entries", "zz_enforce_entry_date_in_fiscal_period")
     insert = "INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description, source_type, status, reverses_id) VALUES (:u, :c, :fp, 0, 'A', :d, 'Storno', 'storno', 'draft', :r)"
     await run(session, insert, u=s.user_id, c=s.company_id, fp=s.fiscal_period_id, d=date(2027, 1, 2), r=original)
@@ -706,6 +709,8 @@ class TestAssets:
     asset = await insert_asset(session, s)
     component = await insert_component(session, s, asset)
     await insert_adjustment(session, s, asset, component, await insert_posted_journal_entry(session, s, voucher_number=2))
+    # As commit_asset_component_replacement derecognises, past guard_asset_components.
+    await run(session, "SELECT set_config('gnubok.asset_component_derecognition', 'on', true)")
     async with refused(session, "ASSET_COMPONENT_IMPAIRED"):
       await run(session, "UPDATE asset_components SET derecognised_at = '2026-06-30' WHERE id = :k", k=component)
     clean = await insert_component(session, s, asset)
@@ -753,9 +758,10 @@ class TestAssets:
 
 
 async def k3_year(session: AsyncSession, s: Seeded) -> None:
+  # seed_fiscal_period_framework gave the year its row when the year was created.
   await run(
     session,
-    "INSERT INTO fiscal_period_frameworks (company_id, fiscal_period_id, framework, source) VALUES (:c, :fp, 'k3', 'company_default')",
+    "UPDATE fiscal_period_frameworks SET framework = 'k3', source = 'company_default' WHERE company_id = :c AND fiscal_period_id = :fp",
     c=s.company_id,
     fp=s.fiscal_period_id,
   )
@@ -770,6 +776,8 @@ async def insert_transition(session: AsyncSession, s: Seeded, **columns: object)
 class TestK3Transitions:
   async def test_fiscal_year_framework_reads_the_year_then_the_company_then_k2(self, session: AsyncSession) -> None:
     s = await seed_company(session)
+    # Without the row seed_fiscal_period_framework gave the year, the year reads the company.
+    await run(session, "DELETE FROM fiscal_period_frameworks WHERE fiscal_period_id = :fp", fp=s.fiscal_period_id)
     framework = "SELECT public.fiscal_year_framework(:c, :fp)"
     assert await scalar(session, framework, c=s.company_id, fp=s.fiscal_period_id) == "k2"
     await run(session, "UPDATE companies SET accounting_framework = 'k3' WHERE id = :c", c=s.company_id)
@@ -1222,12 +1230,16 @@ class TestLockedVouchers:
 class TestSupplierInvoices:
   async def test_an_issued_self_billing_invoice_keeps_its_identity_and_is_not_deleted(self, session: AsyncSession) -> None:
     s = await seed_company(session)
-    billed = await scalar(
+    # Issued as self-billed when written (guard_self_billing_identity refuses turning an invoice into one); its number
+    # comes from the series (assign_self_billing_number) the company settings hold.
+    await run(session, "INSERT INTO company_settings (company_id, user_id) VALUES (:c, :u) ON CONFLICT (company_id) DO NOTHING", c=s.company_id, u=s.user_id)
+    billed = await insert_supplier_invoice(
       session,
-      "UPDATE supplier_invoices SET is_self_billed = true, self_billing_number = 1, supplier_invoice_number = 'SB-1', self_billing_agreement_ref = 'Avtal 1', "
-      + "self_billing_snapshot = '{}', document_id = :d WHERE id = :i RETURNING id",
-      d=await insert_doc(session, s),
-      i=await insert_supplier_invoice(session, s),
+      s,
+      is_self_billed=True,
+      self_billing_agreement_ref="Avtal 1",
+      self_billing_snapshot="{}",
+      document_id=await insert_doc(session, s),
     )
     await attach(session, "supplier_invoices", "guard_self_billing_identity")
     plain = await insert_supplier_invoice(session, s)
@@ -1299,9 +1311,6 @@ class TestEventLog:
   async def test_an_event_row_changes_only_by_removing_its_personal_details(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await attach(session, "event_log", "event_log_append_only")
-    # event_log_no_update (audit_log_immutable) is the trigger the pin replaced with event_log_append_only;
-    # platform.schema.06 drops it (its `removed` row), so it is off for this transaction.
-    await run(session, "ALTER TABLE event_log DISABLE TRIGGER event_log_no_update")
     event = await scalar(
       session,
       "INSERT INTO event_log (user_id, company_id, event_type, data) VALUES (:u, :c, 'invoice.sent', '{\"status\": \"sent\", \"customer_name\": \"Anna\"}') RETURNING sequence",
@@ -1314,7 +1323,6 @@ class TestEventLog:
       await run(session, "UPDATE event_log SET personal_details_removed_at = now(), event_type = 'x' WHERE sequence = :e", e=event)
     await run(session, "UPDATE event_log SET personal_details_removed_at = now() WHERE sequence = :e", e=event)
     assert await scalar(session, "SELECT data FROM event_log WHERE sequence = :e", e=event) == {"status": "sent", "customer_name": None}
-    await run(session, "ALTER TABLE event_log ENABLE TRIGGER event_log_no_update")
 
 
 async def insert_event(session: AsyncSession, s: Seeded, event_type: str, created: str) -> UUID:
@@ -1361,11 +1369,11 @@ class TestOperatorReads:
     drift = "SELECT account_number, stored_debit, journal_debit, stored_credit, journal_credit FROM public.ledger_account_days_drift(:c) WHERE journal_entry_id IS NULL"
     assert await rows(session, drift, c=s.company_id) == []
     await insert_posted_journal_entry(session, s, voucher_number=1)
-    assert await rows(session, drift, c=s.company_id) == [("1930", None, 1000, None, 0), ("3001", None, 0, None, 1000)]
-    summary = "INSERT INTO ledger_account_days (company_id, fiscal_period_id, account_number, entry_date, debit, credit, net_debit, net_credit, line_count) VALUES (:c, :fp, :a, '2026-06-01', :d, :cr, :d, :cr, 1)"
-    await run(session, summary, c=s.company_id, fp=s.fiscal_period_id, a="1930", d=1000, cr=0)
-    await run(session, summary, c=s.company_id, fp=s.fiscal_period_id, a="3001", d=0, cr=900)
-    assert await rows(session, drift, c=s.company_id) == [("3001", 0, 0, 900, 1000)]
+    # ledger_days_on_entries keeps the summaries with the journal; drift shows once a summary row is lost or wrong.
+    assert await rows(session, drift, c=s.company_id) == []
+    await run(session, "DELETE FROM ledger_account_days WHERE company_id = :c AND account_number = '1930'", c=s.company_id)
+    await run(session, "UPDATE ledger_account_days SET credit = 900, net_credit = 900 WHERE company_id = :c AND account_number = '3001'", c=s.company_id)
+    assert await rows(session, drift, c=s.company_id) == [("1930", None, 1000, None, 0), ("3001", 0, 0, 900, 1000)]
 
 
 async def insert_partner_client(session: AsyncSession, slug: str) -> None:

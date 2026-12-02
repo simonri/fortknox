@@ -182,6 +182,8 @@ async def test_none_restrict_to_means_no_allowlist(session: AsyncSession, user: 
 async def test_falls_back_to_companies_name_when_the_settings_lookup_fails(session: AsyncSession, user: User) -> None:
   alpha = await member(session, user, "Alpha AB")
   await rename(session, alpha, "Renamed AB")
+  # sync_company_name_from_settings copied the settings name to companies; the fallback is told apart by a name of its own.
+  await session.execute(text("UPDATE companies SET name = 'Alpha AB' WHERE id = :c"), {"c": alpha})
   await session.execute(text("ALTER TABLE company_settings RENAME TO company_settings_unavailable"))
   scope = await resolve_company_scope(session, user.id)
   assert [c.name for c in scope.companies] == ["Alpha AB"]

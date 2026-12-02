@@ -323,7 +323,7 @@ async def insert_document(
       "id": document_id,
       "u": user_id,
       "c": company_id,
-      "path": f"documents/{user_id}/{document_id}.pdf",
+      "path": f"documents/{company_id}/{user_id}/{document_id}.pdf",
       "name": file_name,
       "sha": "a" * 64,
       "je": journal_entry_id,

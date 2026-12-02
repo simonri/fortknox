@@ -59,8 +59,9 @@ def token(c: str) -> str:
 
 
 async def live_link(session: AsyncSession, user: User, company: UUID, *, status: str = "approved", **sre: Any) -> tuple[str, UUID]:
-  await session.execute(text("UPDATE companies SET name = 'Bolaget AB', org_number = NULL WHERE id = :c"), {"c": company})
   await session.execute(text("UPDATE company_settings SET company_name = 'Ny Firma AB' WHERE company_id = :c"), {"c": company})
+  # after the settings: sync_company_name_from_settings copies their name to companies
+  await session.execute(text("UPDATE companies SET name = 'Bolaget AB', org_number = NULL WHERE id = :c"), {"c": company})
   run_id = await insert_run(session, company, user.id, period_month=6, payment_date="2026-06-25", status=status)
   eid = await insert_employee(session, company, user.id, first_name="Anna", last_name="A", tax_table_number=34, tax_column=1)
   await insert_run_employee(session, company, run_id, eid, **sre)

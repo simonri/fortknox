@@ -327,14 +327,18 @@ class TestHelpers:
     assert await scalar(session, "SELECT public.invoice_attachments_fixed(:i)", i=sent) is True
 
   async def test_posted_entries_naming_bank_row_reads_the_source_and_the_booking_context(self, session: AsyncSession) -> None:
+    # One bank row per booking: guard_bank_row_single_booking refuses a second posted verifikat naming a booked row.
     s = await seed_company(session)
     tx = await insert_transaction(session, s.company_id, s.user_id)
+    tx2 = await insert_transaction(session, s.company_id, s.user_id)
     other = await insert_transaction(session, s.company_id, s.user_id)
-    by_source = await insert_posted_bank_journal_entry(session, s, transaction_id=tx, voucher_number=1, lines=PAID_OUT)
     by_context = await insert_posted_journal_entry(session, s, voucher_number=2, lines=PAID_OUT, bank_booking_context=await booking_context(session, s, tx))
-    await insert_draft_journal_entry(session, s, source_type="bank_transaction", source_id=tx)
+    by_source = await insert_posted_bank_journal_entry(session, s, transaction_id=tx2, voucher_number=1, lines=PAID_OUT)
+    await insert_draft_journal_entry(session, s, source_type="bank_transaction", source_id=other)
     rows = (await session.execute(text("SELECT * FROM public.posted_entries_naming_bank_row(:c, :t)"), {"c": s.company_id, "t": tx})).scalars().all()
-    assert sorted(rows) == sorted([by_source, by_source, by_context])
+    assert rows == [by_context]
+    rows = (await session.execute(text("SELECT * FROM public.posted_entries_naming_bank_row(:c, :t)"), {"c": s.company_id, "t": tx2})).scalars().all()
+    assert set(rows) == {by_source}
     assert (await session.execute(text("SELECT * FROM public.posted_entries_naming_bank_row(:c, :t)"), {"c": s.company_id, "t": other})).all() == []
     elsewhere = await seed_company(session)
     assert (await session.execute(text("SELECT * FROM public.posted_entries_naming_bank_row(:c, :t)"), {"c": elsewhere.company_id, "t": tx})).all() == []
@@ -521,7 +525,8 @@ class TestCollectionPaymentForwards:
     unrelated = await insert_invoice(session, c.s, c.customer_id, total=-100, credited_invoice_id=await insert_invoice(session, c.s, c.customer_id))
     async with refused(session, "credits the case's invoice"):
       await scalar(session, forward, c=c.s.company_id, k=c.case_id, kind="credit_note", p=None, cn=unrelated)
-    forward_id = await scalar(session, forward, c=c.s.company_id, k=c.case_id, kind="payment", p=payment, cn=None)
+    # collection_forward_payment_inserted forwarded the payment when it was recorded.
+    forward_id = await scalar(session, "SELECT id FROM collection_payment_forwards WHERE case_id = :k AND invoice_payment_id = :p", k=c.case_id, p=payment)
     await run(session, "UPDATE collection_payment_forwards SET attempts = 1 WHERE id = :f", f=forward_id)
     async with refused(session, "keeps its company, case and subject"):
       await run(
@@ -1099,13 +1104,16 @@ class TestReplacedFunctions:
     customer_id = await insert_customer(session, s)
     document = await insert_document(session, s, None)
     loose = await insert_document(session, s, None)
+    # Attached while a draft, then sent: guard_invoice_attachment fixes the attachments of a sent invoice.
+    sent = await insert_invoice(session, s, customer_id, status="draft")
     await run(
       session,
       "INSERT INTO invoice_attachments (company_id, invoice_id, document_id) VALUES (:c, :i, :d)",
       c=s.company_id,
-      i=await insert_invoice(session, s, customer_id),
+      i=sent,
       d=document,
     )
+    await run(session, "UPDATE invoices SET status = 'sent' WHERE id = :i", i=sent)
     await run(
       session,
       "INSERT INTO invoice_attachments (company_id, invoice_id, document_id) VALUES (:c, :i, :d)",

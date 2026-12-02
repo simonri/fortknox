@@ -147,7 +147,7 @@ class TestVersionSupersessionOnPostedEntries:
     entry = await insert_entry_at_status(session, s, 1)
     doc = await insert_document(session, s, entry)
     async with as_user(session, s.user_id):
-      new_id = await new_version(session, s.user_id, doc, f"documents/{s.user_id}/replacement.pdf", "b" * 64)
+      new_id = await new_version(session, s.user_id, doc, f"documents/{s.company_id}/{s.user_id}/replacement.pdf", "b" * 64)
     old = (
       await session.execute(text("SELECT is_current_version, superseded_by_id, journal_entry_id FROM document_attachments WHERE id = :d"), {"d": doc})
     ).one()
@@ -163,7 +163,7 @@ class TestVersionSupersessionOnPostedEntries:
     s = await seed_company(session)
     doc = await insert_document(session, s, await insert_entry_at_status(session, s, 1, "reversed"))
     async with as_user(session, s.user_id):
-      assert await new_version(session, s.user_id, doc, f"documents/{s.user_id}/replacement.pdf", "c" * 64)
+      assert await new_version(session, s.user_id, doc, f"documents/{s.company_id}/{s.user_id}/replacement.pdf", "c" * 64)
 
   async def test_rejects_create_document_version_when_the_caller_is_not_a_member_of_the_document_company(self, session: AsyncSession) -> None:
     alice = await seed_company(session)
