@@ -1,11 +1,16 @@
 "use client";
 
+import { CheckIcon } from "@fortknox/ui/icons";
+import {
+  MENU_ITEM_CLASS,
+  MENU_LABEL_CLASS,
+  MENU_SEPARATOR_CLASS,
+} from "@fortknox/ui/lib/field-classes";
 import {
   POPOVER_SURFACE_CLASS,
   RADIX_POPOVER_MOTION_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
 import { cn } from "@fortknox/ui/lib/utils";
-import { Check } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import * as React from "react";
 
@@ -42,11 +47,7 @@ const DropdownMenuItem = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-secondary focus:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      inset && "pl-8",
-      className,
-    )}
+    className={cn(MENU_ITEM_CLASS, inset && "pl-8", className)}
     {...props}
   />
 ));
@@ -58,15 +59,12 @@ const DropdownMenuRadioItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-secondary focus:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className,
-    )}
+    className={cn(MENU_ITEM_CLASS, "pl-8", className)}
     {...props}
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-primary" strokeWidth={2.5} />
+        <CheckIcon className="h-3.5 w-3.5 text-strong" strokeWidth={2} />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -80,10 +78,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn(
-      "px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground",
-      className,
-    )}
+    className={cn(MENU_LABEL_CLASS, className)}
     {...props}
   />
 ));
@@ -95,7 +90,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-border", className)}
+    className={cn(MENU_SEPARATOR_CLASS, className)}
     {...props}
   />
 ));

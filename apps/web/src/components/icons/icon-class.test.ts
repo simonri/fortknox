@@ -1,6 +1,6 @@
 /** Port of Accounted's src/components/icons/__tests__/icon-class.test.ts (web_shell.web.06, ported early by web_shell.delta.01). */
 import { describe, expect, it } from "vitest";
-import { iconBoxProps } from "./icon-class";
+import { iconBoxProps } from "@fortknox/ui/icons/icon-class";
 
 const tokens = (className: string | undefined) =>
   iconBoxProps(className, undefined, {}).className.split(/\s+/);

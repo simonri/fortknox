@@ -48,3 +48,16 @@ export function todayIsoStockholm(now: Date = new Date()): string {
     day: "2-digit",
   }).format(now);
 }
+
+/**
+ * This year and month (1-12) on the Swedish calendar. Accounted's head stockholmYearMonth, verbatim, added ahead of
+ * platform's delta (stub row web:apps/web/src/lib/dates/iso.ts stockholmYearMonth): SupportLink dates its messages
+ * with it (web_shell.delta.02).
+ */
+export function stockholmYearMonth(now: Date = new Date()): {
+  year: number;
+  month: number;
+} {
+  const today = todayIsoStockholm(now);
+  return { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) };
+}
