@@ -1081,7 +1081,7 @@ src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,don
 src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,purchasing,3,36,todo,
 src/components/expenses/__tests__/learned-account-prefill.test.ts,test,purchasing,3,36,todo,
 src/components/extensions/general/__tests__/arcim-document-follow-up.test.ts,test,integrations_core,22,380,todo,
-src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,60,1041,delta,"delta b0b481b9d..f55bc8614: +549/-3; apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 28/28 (+1: the default fetcher sends the API path, method and JSON body through the generated client)"
+src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,60,1041,done,"delta b0b481b9d..f55bc8614 ported, early by integrations_core.delta.02: apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 60/60 (1 needs_stub: foldDocumentImportSlice)"
 src/components/extensions/general/__tests__/arcim-document-import-run-id.test.ts,test,integrations_core,4,92,todo,
 src/components/extensions/general/__tests__/arcim-options-step-imported-years.test.ts,test,integrations_core,19,269,todo,
 src/components/extensions/general/__tests__/arcim-preview-step.test.ts,test,integrations_core,10,313,todo,

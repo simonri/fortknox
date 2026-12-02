@@ -279,7 +279,7 @@ describe("ArcimMigrationWorkspace provider step", () => {
     await renderInApp(wizard);
 
     expect(await screen.findByText("Anslut ytterligare system")).toBeTruthy();
-    expect(screen.getByText("Synka igen")).toBeTruthy();
+    expect(screen.getByText("Kör migreringen igen")).toBeTruthy();
     expect(screen.getByText(/Exempel AB/)).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText("Koppla från Fortnox"));
@@ -387,9 +387,15 @@ describe("ArcimMigrationWorkspace connect step", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("takes the OAuth popup's message from the API origin and ignores any other origin", async () => {
+  it("takes the OAuth popup's message from the API origin and ignores any other origin or window", async () => {
     const calls = stubApi(
       baseRoutes({
+        [`POST ${BASE}/connect`]: () =>
+          json({
+            consentId: "consent-5",
+            authType: "oauth",
+            authUrl: "https://apps.fortnox.example/oauth",
+          }),
         [`GET ${BASE}/preview`]: () =>
           json({
             consent: { id: "consent-5", provider: "fortnox", status: 1 },
@@ -401,27 +407,39 @@ describe("ArcimMigrationWorkspace connect step", () => {
           }),
       }),
     );
+    const popup = { closed: false, close: vi.fn() } as unknown as Window;
+    vi.spyOn(window, "open").mockReturnValue(popup);
     await renderInApp(wizard);
-    await screen.findByText("Välj ditt nuvarande bokföringssystem");
+    fireEvent.click(
+      (await screen.findByText("Fortnox")).closest("button") as HTMLElement,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Logga in i Fortnox" }),
+    );
 
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          origin: "https://evil.example",
-          data: { type: "arcim-oauth-success", consentId: "consent-5" },
-        }),
-      );
-    });
-    expect(calls.some((c) => c.path.startsWith(`${BASE}/preview`))).toBe(false);
+    // The callback page posts from the window the wizard opened; a message is
+    // taken only from that window and from the API's or this page's origin.
+    const post = async (origin: string, source: Window | null) => {
+      const event = new MessageEvent("message", {
+        origin,
+        data: { type: "arcim-oauth-success", consentId: "consent-5" },
+      });
+      Object.defineProperty(event, "source", { value: source });
+      // The preview request goes out after the client resolves its token: let it.
+      await act(async () => {
+        window.dispatchEvent(event);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    };
+    const previewed = () =>
+      calls.some((c) => c.path.startsWith(`${BASE}/preview`));
 
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          origin: API_ORIGIN,
-          data: { type: "arcim-oauth-success", consentId: "consent-5" },
-        }),
-      );
-    });
+    await post("https://evil.example", popup);
+    expect(previewed()).toBe(false);
+    await post(API_ORIGIN, null);
+    expect(previewed()).toBe(false);
+
+    await post(API_ORIGIN, popup);
     expect(await screen.findByText("Anslutet till Fortnox")).toBeTruthy();
     expect(
       calls.some((c) => c.path === `${BASE}/preview?consentId=consent-5`),
@@ -576,6 +594,13 @@ function jobStatus(
       },
     ],
     issues: [],
+    review: {
+      total: 0,
+      acceptable: false,
+      unchanged: false,
+      truncated: false,
+      staleOutsideYears: 0,
+    },
   };
 }
 

@@ -148,3 +148,8 @@ export function isValidExchangeRate(
 ): rate is number {
   return rate != null && rate > 0 && rate < 100000;
 }
+
+/** Resolve after `ms` milliseconds (setTimeout as a promise). */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
