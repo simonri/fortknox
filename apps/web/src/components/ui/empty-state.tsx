@@ -6,6 +6,7 @@ import { type LucideIcon, Plus, TrendingUp, Users } from "lucide-react";
 import type * as React from "react";
 import { useTranslations } from "use-intl";
 import { SupportLink } from "@/components/ui/support-link";
+import { markPortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
@@ -98,6 +99,42 @@ export function EmptyState({
         </div>
       )}
     </div>
+  );
+}
+
+interface LoadErrorProps {
+  /** What could not load, as a sentence ("Kunde inte ladda transaktioner"). Defaults to the generic line. */
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  onRetry: () => void;
+  className?: string;
+}
+
+/**
+ * Non-throwing stub of the f55bc8614 LoadError (web_shell's empty-state delta,
+ * row in docs/port/manifest/stubs/tenancy.csv): a page or list that could not
+ * load says so in the page with "Försök igen", never in a toast. The stub
+ * renders on the current EmptyState, without the error tone and its icon,
+ * which the delta brings.
+ */
+export function LoadError({
+  title,
+  description,
+  onRetry,
+  className,
+}: LoadErrorProps) {
+  markPortStub("src/components/ui/empty-state.tsx:LoadError");
+  const tCommon = useTranslations("common");
+  return (
+    <EmptyState
+      title={title ?? tCommon("load_error")}
+      description={description ?? tCommon("load_error_hint")}
+      className={className}
+    >
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {tCommon("retry")}
+      </Button>
+    </EmptyState>
   );
 }
 

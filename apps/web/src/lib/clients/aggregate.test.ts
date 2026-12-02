@@ -11,6 +11,7 @@ function makeRow(
     companyId: "c-1",
     name: "Alpha AB",
     orgNumber: null,
+    clientNumber: null,
     unbookedCount: 0,
     inboxCount: 0,
     nextDeadline: null,
@@ -21,7 +22,12 @@ function makeRow(
 
 describe("filterClientRows", () => {
   const rows = [
-    makeRow({ companyId: "a", name: "Alfa Bygg AB", orgNumber: "556012-5790" }),
+    makeRow({
+      companyId: "a",
+      name: "Alfa Bygg AB",
+      orgNumber: "556012-5790",
+      clientNumber: "K-1042",
+    }),
     makeRow({
       companyId: "b",
       name: "Beta Konsult AB",
@@ -45,6 +51,15 @@ describe("filterClientRows", () => {
     ).toEqual(["a"]);
     expect(filterClientRows(rows, "559123").map((r) => r.companyId)).toEqual([
       "b",
+    ]);
+  });
+
+  it("matches the byrå's own customer number case-insensitively", () => {
+    expect(filterClientRows(rows, "k-1042").map((r) => r.companyId)).toEqual([
+      "a",
+    ]);
+    expect(filterClientRows(rows, "1042").map((r) => r.companyId)).toEqual([
+      "a",
     ]);
   });
 

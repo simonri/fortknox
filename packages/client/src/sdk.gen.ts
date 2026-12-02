@@ -974,6 +974,9 @@ import type {
   ProposeInvoiceSendResponses,
   PruneAccountsData,
   PruneAccountsResponses,
+  PutClientNumberData,
+  PutClientNumberErrors,
+  PutClientNumberResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -1008,6 +1011,8 @@ import type {
   RegisterPeppolResponses,
   RegistryLookupData,
   RegistryLookupResponses,
+  RemindBankSwitchData,
+  RemindBankSwitchResponses,
   RemoveAttachmentData,
   RemoveAttachmentErrors,
   RemoveAttachmentResponses,
@@ -2758,10 +2763,53 @@ export const addSignupAccess = <ThrowOnError extends boolean = false>(
   >({ url: "/clients/signup-access", ...options });
 
 /**
+ * Set or clear the byrå's customer number for a client
+ *
+ * The byrå sets, changes or clears its own customer number for one client company (crm#1279), from the Klienter
+ * list. Body `{client_number: string | null}`; an empty string clears it. Answers `{data: {company_id,
+ * client_number}}`. The caller must be an owner or admin of a byrå team, the roles that may create client companies,
+ * and the company one of that team's non-archived clients (404 otherwise, so other companies' existence does not
+ * leak). The write keeps the companies_update policy's condition (company admin, which team sync makes every byrå
+ * owner/admin): without it the update matches no row, a 403.
+ */
+export const putClientNumber = <ThrowOnError extends boolean = false>(
+  options: Options<PutClientNumberData, ThrowOnError>,
+): RequestResult<
+  PutClientNumberResponses,
+  PutClientNumberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PutClientNumberResponses,
+    PutClientNumberErrors,
+    ThrowOnError
+  >({ url: "/clients/{company_id}/client-number", ...options });
+
+/**
+ * Ask client companies to switch their bank connection
+ *
+ * A byrå asks its client to switch the bank connection. `{company_id}` mails one client's owners and admins the
+ * campaign announcement (at most once per 7 days per client); `{all: true}` does it for every client that has not
+ * switched yet and answers how many went. The caller must belong to a byrå team, the company must be one of that
+ * team's clients, and the caller must hold a write role in it (any company_members role but viewer), which the team
+ * sync grants every byrå member. Refused with a clear code while the campaign or its mails are off, so a byrå never
+ * presses a button that silently does nothing.
+ */
+export const remindBankSwitch = <ThrowOnError extends boolean = false>(
+  options?: Options<RemindBankSwitchData, ThrowOnError>,
+): RequestResult<RemindBankSwitchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RemindBankSwitchResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/clients/bank-switch/remind", ...options });
+
+/**
  * The byrå cockpit's client overview, for its pages
  *
- * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
- * (GET /clients is the withRouteContext route, which needs one).
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company.
+ * The Klienter list asks for the attest queues with ?attest=1 (fetchClientOverview's includeAttest) and reads the
+ * bank switch campaign its server page computed (bankSwitchCampaign: null while the campaign is off).
  */
 export const byraOverview = <ThrowOnError extends boolean = false>(
   options?: Options<ByraOverviewData, ThrowOnError>,

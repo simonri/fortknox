@@ -2711,13 +2711,74 @@
         }
       }
     },
+    "/clients/{company_id}/client-number": {
+      "put": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Set or clear the byr\u00e5's customer number for a client",
+        "description": "The byr\u00e5 sets, changes or clears its own customer number for one client company (crm#1279), from the Klienter\nlist. Body `{client_number: string | null}`; an empty string clears it. Answers `{data: {company_id,\nclient_number}}`. The caller must be an owner or admin of a byr\u00e5 team, the roles that may create client companies,\nand the company one of that team's non-archived clients (404 otherwise, so other companies' existence does not\nleak). The write keeps the companies_update policy's condition (company admin, which team sync makes every byr\u00e5\nowner/admin): without it the update matches no row, a 403.",
+        "operationId": "put_client_number",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/bank-switch/remind": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Ask client companies to switch their bank connection",
+        "description": "A byr\u00e5 asks its client to switch the bank connection. `{company_id}` mails one client's owners and admins the\ncampaign announcement (at most once per 7 days per client); `{all: true}` does it for every client that has not\nswitched yet and answers how many went. The caller must belong to a byr\u00e5 team, the company must be one of that\nteam's clients, and the caller must hold a write role in it (any company_members role but viewer), which the team\nsync grants every byr\u00e5 member. Refused with a clear code while the campaign or its mails are off, so a byr\u00e5 never\npresses a button that silently does nothing.",
+        "operationId": "remind_bank_switch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/byra/overview": {
       "get": {
         "tags": [
           "teams"
         ],
         "summary": "The byr\u00e5 cockpit's client overview, for its pages",
-        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company\n(GET /clients is the withRouteContext route, which needs one).",
+        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company.\nThe Klienter list asks for the attest queues with ?attest=1 (fetchClientOverview's includeAttest) and reads the\nbank switch campaign its server page computed (bankSwitchCampaign: null while the campaign is off).",
         "operationId": "byra_overview",
         "responses": {
           "200": {

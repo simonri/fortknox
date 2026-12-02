@@ -1871,6 +1871,49 @@ export type AddSignupAccessResponses = {
   200: unknown;
 };
 
+export type PutClientNumberData = {
+  body?: never;
+  path: {
+    /**
+     * Company Id
+     */
+    company_id: string;
+  };
+  query?: never;
+  url: "/clients/{company_id}/client-number";
+};
+
+export type PutClientNumberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PutClientNumberError =
+  PutClientNumberErrors[keyof PutClientNumberErrors];
+
+export type PutClientNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemindBankSwitchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/bank-switch/remind";
+};
+
+export type RemindBankSwitchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ByraOverviewData = {
   body?: never;
   path?: never;

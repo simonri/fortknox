@@ -16,15 +16,19 @@ import { useReplaceRedirect } from "@/lib/navigation/redirect";
  * only aggregates; acting on a client happens by jumping in, which switches
  * the active company.
  *
- * Fortknox: fetchClientOverview is GET /byra/overview. ClientsTable and NewClientCompanyButton sat beside the page
- * (app/(dashboard)/clients/); they live in components/clients/ here.
+ * Fortknox: fetchClientOverview(..., { includeAttest: true }) is GET /byra/overview?attest=1, which also answers the
+ * switch campaign the server page computed (switchCampaign, switchDaysLeft) as `bankSwitchCampaign`. ClientsTable
+ * and NewClientCompanyButton sat beside the page (app/(dashboard)/clients/); they live in components/clients/ here.
+ * Button size="toolbar" is written as "sm" on the current kit (FOLLOWUPS tenancy.delta.01 kit gaps).
  */
 export const Route = createFileRoute("/_app/clients/")({
   component: ClientsPage,
 });
 
 function ClientsPage() {
-  const { data: overview, error } = useQuery(byraOverviewQuery());
+  const { data: overview, error } = useQuery(
+    byraOverviewQuery({ includeAttest: true }),
+  );
   // Not a byrå team member: the cockpit is byrå-exclusive in v1.
   useReplaceRedirect(overview?.redirect);
   const t = useTranslations("clients");
@@ -35,6 +39,10 @@ function ClientsPage() {
   if (overview.redirect !== null) return null;
 
   const canCreate = overview.role === "owner" || overview.role === "admin";
+  // The bank connection switch campaign: the column and the nudges show
+  // while it is on. The route behind the nudge checks the caller's write role
+  // in each client company.
+  const bankSwitchCampaign = overview.bankSwitchCampaign;
 
   return (
     <div className="space-y-8">
@@ -54,7 +62,12 @@ function ClientsPage() {
           </div>
         }
       />
-      <ClientsTable clients={overview.clients} />
+      <ClientsTable
+        clients={overview.clients}
+        bankSwitchCampaign={bankSwitchCampaign}
+        canEditClientNumber={canCreate}
+        canCreate={canCreate}
+      />
     </div>
   );
 }
