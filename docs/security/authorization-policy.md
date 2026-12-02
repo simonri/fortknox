@@ -10,7 +10,7 @@
 >
 > The SIE bulk-delete pair is retired in Accounted too (its section below records that; replacement and undo go through the chunked SIE job, [operations/sie-import-backbone.md](../operations/sie-import-backbone.md)). One statement below is out of date in Accounted itself:
 >
-> - **Journal entries, voucher sequences and invoices no longer block a migration reset.** Accounted's migration `20260826150000_allow_migration_reset_with_accounting_records.sql` removed those three blockers (they stay in the snapshot as retained-data counts); every external-state blocker is unchanged. The "Eligibility and retention contract" paragraph below predates it; [support/company-migration-reset.md](../support/company-migration-reset.md) has the current rule.
+> - **Journal entries, voucher sequences and invoices no longer block a migration reset.** Accounted's migration `20260826150000_allow_migration_reset_with_accounting_records.sql` removed those three blockers (they stay in the snapshot as retained-data counts); every external-state blocker is unchanged. The "Eligibility and retention contract" paragraph below predates it. Accounted's migration-reset runbook was removed upstream without a successor; the current rule is carried by Accounted's pg tests `tests/pg/company-migration-reset.pg.test.ts` and `tests/pg/company-migration-reset-support.pg.test.ts` (the import_export test rows) and by the import_export entry in [port/FOLLOWUPS.md](../port/FOLLOWUPS.md).
 
 # Authorization Policy: Privileged RPCs
 
