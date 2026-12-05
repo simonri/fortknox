@@ -545,7 +545,7 @@ channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,t
 closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,todo,
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,todo,
-events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,todo,
+events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
 import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
 integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,todo,

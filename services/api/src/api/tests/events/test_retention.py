@@ -1,6 +1,6 @@
 """remove_event_personal_details and rollup_agent_telemetry (api.events.retention), the two RPCs the event cleanup cron
-calls, against real Postgres. Accounted had no test of either beyond the cron's mocked rpc calls; these pin the
-plpgsql bodies at the pin, and one run of the cron with nothing replaced."""
+calls, against real Postgres. These pin the plpgsql bodies at the pin, and one run of the cron with nothing replaced;
+the port of Accounted's own pg test of the removal is test_pg_event_personal_details.py."""
 
 import json
 from datetime import UTC, datetime, timedelta
