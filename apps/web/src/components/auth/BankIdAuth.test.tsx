@@ -73,6 +73,43 @@ describe("BankIdAuth", () => {
     expect(screen.getByRole("button", { name: "Starta om" })).toBeTruthy();
   });
 
+  it("on a phone, offers a link to the BankID app instead of navigating on its own (f55bc8614)", async () => {
+    const ua = vi.spyOn(window.navigator, "userAgent", "get");
+    ua.mockReturnValue(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148",
+    );
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith("/start"))
+        return new Response(
+          JSON.stringify({
+            data: {
+              flowId: "flow-1",
+              autoStartToken: "auto-1",
+              qrStartToken: "qr-1",
+              qrStartSecret: "secret-1",
+            },
+          }),
+          { status: 200 },
+        );
+      return new Response(JSON.stringify({ error: "no_session" }), {
+        status: 404,
+      });
+    });
+    const before = window.location.href;
+    render(
+      <IntlProvider locale="sv" messages={sv}>
+        <BankIdAuth mode="link" onComplete={() => {}} />
+      </IntlProvider>,
+    );
+    screen.getByRole("button", { name: /Koppla BankID/ }).click();
+    const link = await screen.findByRole("link", {
+      name: /Öppna BankID-appen/,
+    });
+    expect(link.getAttribute("href")).toContain("autostarttoken=auto-1");
+    expect(window.location.href).toBe(before);
+    ua.mockRestore();
+  });
+
   it("never probes in link mode", async () => {
     render(
       <IntlProvider locale="sv" messages={sv}>

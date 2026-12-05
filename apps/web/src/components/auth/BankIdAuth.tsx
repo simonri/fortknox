@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { apiUrl } from "@/lib/api-base-url";
 import { withApiAuth } from "@/lib/browser/api-auth";
+import { bankIdAutostartHref } from "@/components/bankid/autostart";
 import { BankIdQrCode } from "./BankIdQrCode";
 
 type BankIdStatus =
@@ -106,31 +107,6 @@ function isMobile(): boolean {
 }
 
 /**
- * Launch the BankID app on the same (mobile) device.
- *
- * Uses the universal link https://app.bankid.com/: NOT the bankid:/// custom
- * scheme. A custom-scheme launch has no association with the originating Safari
- * tab, so on iOS the post-auth redirect opens in a NEW tab (git history: commit
- * 3bc652cc reverted a redirect for exactly that reason).
- *
- * redirect:
- *   • iOS     → current URL, so the app navigates back here on success. In
- *               Safari that is this very tab; in a third-party browser or an
- *               in-app web view the OS hands the URL to the default browser
- *               and it lands in a NEW tab. Both work: the flow lives in a
- *               cookie, which every tab of the origin shares, so whichever tab
- *               the user ends up in simply polls and carries on.
- *   • Android → "null": the BankID app returns via the task stack, and a real
- *               redirect URL would spawn a new tab / Chrome instance instead.
- */
-function launchBankIdApp(autoStartToken: string): void {
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  const isIOS = /iPad|iPhone|iPod/.test(ua);
-  const redirect = isIOS ? encodeURIComponent(window.location.href) : "null";
-  window.location.href = `https://app.bankid.com/?autostarttoken=${autoStartToken}&redirect=${redirect}`;
-}
-
-/**
  * BankID authentication flow component.
  * Handles QR code display (desktop) or app deep link (mobile),
  * polling, and result handling.
@@ -146,7 +122,6 @@ export function BankIdAuth({
   const [activeFlowId, setActiveFlowId] = useState<string | null>(null);
   const [hintMessage, setHintMessage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
-  const [launchedApp, setLaunchedApp] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastStartRef = useRef<number>(0);
@@ -251,16 +226,19 @@ export function BankIdAuth({
 
             completedRef.current = true;
             cleanup();
-            if (resumedRef.current) {
-              // We only probed on the chance a flow existed. It does not, so
-              // quietly offer the start button.
-              setStatus("idle");
-            } else {
-              // This tab watched its own order die. Say so: silently reverting to
-              // the start button reads as "it just did nothing".
-              setStatus("failed");
-              setErrorMessage("BankID-sessionen löpte ut. Försök igen.");
-            }
+            // Say so in both cases: silently reverting to the start button reads
+            // as "it just did nothing". A resumed flow gets here only after the
+            // person tapped Fortsätt on the confirm card (the mount probe never
+            // polls through this branch), so the dead order was theirs too, and
+            // a quiet revert left them cycling resume card, BankID, start button.
+            setStatus("failed");
+            setErrorMessage(
+              t(
+                resumedRef.current
+                  ? "bankid_resumed_expired"
+                  : "bankid_session_expired",
+              ),
+            );
             setSession(null);
             setActiveFlowId(null);
             return;
@@ -421,7 +399,7 @@ export function BankIdAuth({
         }
       }, 2000);
     },
-    [cleanup, mode],
+    [cleanup, mode, t],
   );
 
   const startSession = useCallback(async () => {
@@ -432,8 +410,11 @@ export function BankIdAuth({
 
     cleanup();
     resumedRef.current = false;
+    // Drop the previous order before the cooldown and /start: its autostart
+    // token (and QR) belong to a finished or failed order, so a link built
+    // from it would open BankID on an order that no longer exists.
+    setSession(null);
     setActiveFlowId(null);
-    setLaunchedApp(false);
     setStatus("scanning");
     setHintMessage("Starta BankID-appen");
     setErrorMessage("");
@@ -493,14 +474,13 @@ export function BankIdAuth({
       setSession(newSession);
       setActiveFlowId(newSession.flowId);
 
-      // On mobile, open the BankID app on this device. Nothing needs saving
-      // first: /start already set the flow cookie, and a cookie is shared by
-      // every tab of the origin, so whichever tab BankID returns the user to
-      // (this one reloaded, or a brand new one) can resume from it.
-      if (isMobile()) {
-        setLaunchedApp(true);
-        launchBankIdApp(newSession.autoStartToken);
-      }
+      // On mobile the BankID app is opened by the person's own tap on the
+      // link rendered below, never from here: this runs after the awaited
+      // /start (and the cooldown wait), outside the tap that started it, and
+      // mobile browsers drop a universal-link navigation that no tap started.
+      // Safari then loads app.bankid.com in this tab instead, and the flow is
+      // lost. The flow cookie /start set is shared by every tab of the origin,
+      // so whichever tab BankID returns the person to can resume from it.
 
       beginPolling(newSession.flowId);
     } catch (error) {
@@ -712,7 +692,6 @@ export function BankIdAuth({
             <Button
               onClick={startSession}
               variant="ghost"
-              size="sm"
               className="mt-1 h-auto px-0 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
             >
               Försök med BankID igen
@@ -761,7 +740,6 @@ export function BankIdAuth({
               <Button
                 onClick={openBankIdOnDevice}
                 variant="ghost"
-                size="sm"
                 className="gap-1.5 text-muted-foreground"
               >
                 <Monitor className="h-3.5 w-3.5" />
@@ -774,11 +752,20 @@ export function BankIdAuth({
       {isMobile() && (
         <div className="flex flex-col items-center gap-2">
           <Smartphone className="h-8 w-8 text-muted-foreground" />
-          {/* A resumed tab never launched anything, so saying "opening the
-              BankID app" would be a lie followed by silence. */}
           <p className="text-sm text-muted-foreground">
-            {launchedApp ? "Öppnar BankID-appen..." : t("bankid_finish_in_app")}
+            {t("bankid_finish_in_app")}
           </p>
+          {/* A plain link the person taps carries its own activation, so the
+              app opens (as in BankIdChallengeView). A resumed tab never called
+              /start and has no autostart token: the app is already open. */}
+          {session?.autoStartToken && (
+            <Button asChild className="gap-2">
+              <a href={bankIdAutostartHref(session.autoStartToken)}>
+                <BankIdIcon className="invert dark:invert-0" />
+                {t("bankid_open_app")}
+              </a>
+            </Button>
+          )}
         </div>
       )}
 
@@ -788,7 +775,6 @@ export function BankIdAuth({
         onClick={handleCancel}
         disabled={!activeFlowId}
         variant="ghost"
-        size="sm"
         className="text-muted-foreground"
       >
         Avbryt
