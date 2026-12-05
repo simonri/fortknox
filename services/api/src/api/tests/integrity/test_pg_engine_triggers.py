@@ -158,3 +158,39 @@ class TestAmountsNonNegative:
     await self._line(session, entry_id, "3740", "0", "0.25")
     await self._line(session, entry_id, "6110", "0.25", "0")
     assert await scalar(session, "SELECT count(*) FROM journal_entry_lines WHERE journal_entry_id = :je", je=entry_id) == 2
+
+
+# The balance trigger and line_balance give one answer: the amounts are the lines as journal_entry_lines stores them
+# (stored_line_amount, to the öre). line-balance.ts is bookkeeping's (bookkeeping.api.15): needs_stub.
+BALANCE_CASES: list[tuple[str, list[str], list[str]]] = [
+  ("even lines", ["100"], ["60", "40"]),
+  ("one öre apart", ["100"], ["100.01"]),
+  ("raw sums that balance, stored amounts that do not", ["100.004", "100.004"], ["200.01"]),
+  ("raw sums a fifth of an öre apart, stored amounts that balance", ["100.004", "100.004"], ["200"]),
+  ("a half öre, stored up", ["1.005"], ["1.01"]),
+  ("nothing but sub-öre amounts", ["0.004"], ["0.004"]),
+]
+
+
+@pytest.mark.needs_stub("api.bookkeeping.line_balance.line_balance")
+class TestTheBalanceTriggerAndLineBalanceGiveOneAnswer:
+  @pytest.mark.parametrize(("name", "debits", "credit_amounts"), BALANCE_CASES, ids=[c[0] for c in BALANCE_CASES])
+  async def test_case(self, session: AsyncSession, name: str, debits: list[str], credit_amounts: list[str]) -> None:
+    from api.bookkeeping.line_balance import BalanceLine, line_balance, stored_line_amount
+    from sqlalchemy.exc import DBAPIError
+
+    lines: list[BalanceLine] = [{"debit_amount": Decimal(d), "credit_amount": Decimal(0)} for d in debits]
+    lines += [{"debit_amount": Decimal(0), "credit_amount": Decimal(c)} for c in credit_amounts]
+    entry_id = await _posted_header(session)
+    for line in lines:
+      await session.execute(
+        text("INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount) VALUES (:je, '1930', :d, :c)"),
+        {"je": entry_id, "d": stored_line_amount(line.get("debit_amount")), "c": stored_line_amount(line.get("credit_amount"))},
+      )
+    try:
+      async with session.begin_nested():
+        await session.execute(text("SET CONSTRAINTS check_balance_on_posted_insert IMMEDIATE"))
+      accepted = True
+    except DBAPIError:
+      accepted = False
+    assert accepted is line_balance(lines).balanced
