@@ -132,15 +132,16 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
 
 async def require_company_admin(session: AsyncSession, user_id: UUID, company_id: UUID, message_sv: str) -> Any | None:
   """src/lib/operations/access.ts requireCompanyAdmin: None when the caller is owner/admin of the company (the
-  getCompanyRole membership read), else the failure outcome {ok: false, code: 'FORBIDDEN', messageSv, details:
-  {required_roles: ['owner', 'admin']}}. Ported ahead by tenancy.delta.02 (stubs/tenancy.csv) for writeCompanySettings,
+  getCompanyRole membership read), else the failure OperationOutcome (ok False, code FORBIDDEN, message_sv, details
+  {required_roles: ['owner', 'admin']}), the shape the ports' callers read. Ported ahead by tenancy.delta.02 (stubs/tenancy.csv) for writeCompanySettings,
   which the logo and invoice-font routes write through."""
   from api.auth.service import get_company_role
+  from api.invoices.service import OperationOutcome
 
   result = await get_company_role(session, user_id, company_id=company_id)
   if result.ok and result.role in COMPANY_ADMIN_ROLES:
     return None
-  return {"ok": False, "code": "FORBIDDEN", "messageSv": message_sv, "details": {"required_roles": list(COMPANY_ADMIN_ROLES)}}
+  return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=message_sv, details={"required_roles": list(COMPANY_ADMIN_ROLES)})
 
 
 def is_agents_page_enabled(company_id: str | None) -> bool:
