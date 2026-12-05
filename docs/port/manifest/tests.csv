@@ -5237,8 +5237,8 @@ tests/pg/event-personal-details.pg.test.ts,pg_test,events,8,318,todo,
 tests/pg/exchange-rate-cache-stale-rows.pg.test.ts,pg_test,platform,2,123,todo,
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,done,"services/api/src/api/tests/purchasing/test_pg_expense_claims.py; cases 9/9 (RLS reads on company_scope; the RLS write cases through the /expense-claims routes (viewer 403, company from the session; PLAN 4.1 step 4))"
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,done,services/api/src/api/tests/purchasing/test_pg_expense_payout_batch_rpc.py; cases 9/9 (against api.expenses.payout_batch_rpc; the retry and the concurrent pair on a scratch database with committing sessions)
-tests/pg/extension-data-compare-and-set.pg.test.ts,pg_test,integrations_core,2,82,todo,
-tests/pg/extension-data-upsert.pg.test.ts,pg_test,integrations_core,4,141,todo,
+tests/pg/extension-data-compare-and-set.pg.test.ts,pg_test,integrations_core,2,82,done,services/api/src/api/tests/integrations_core/test_pg_extension_data_compare_and_set.py; cases 2/2
+tests/pg/extension-data-upsert.pg.test.ts,pg_test,integrations_core,4,141,done,services/api/src/api/tests/integrations_core/test_pg_extension_data_upsert.py; cases 2/4: 2 test schema-guard.ts defaultConstraintName (replaced by platform.knowledge.02)
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
 tests/pg/external-call-budget.pg.test.ts,pg_test,platform,8,172,todo,
 tests/pg/finance-leases.pg.test.ts,pg_test,platform,6,125,todo,

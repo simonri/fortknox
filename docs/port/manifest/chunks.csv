@@ -548,7 +548,7 @@ documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-register
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,todo,
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
 import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
-integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,todo,
+integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,done,2/2 rows closed; 4/6 cases ported (2 replaced with schema-guard.ts)
 invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices.pg.test.ts,tests/pg/invoice-voucher-books-sale-parity.pg.test.ts,todo,
 invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,todo,
 invoicing.tests.05,invoicing,tests,3,4,3150,tests/pg/migrated-invoice-deduction.pg.test.ts,tests/pg/posting-parity-invoices.pg.test.ts,todo,
