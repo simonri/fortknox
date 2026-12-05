@@ -58,6 +58,17 @@ describe("/reconciliation after the Konton merge", () => {
     });
     expect(redirectOf("?account=1930")).toBeNull();
     expect(redirectOf("?account=1930&autorun=1")).toBeNull();
+    // Next only counts the key as present when its value is truthy: an empty
+    // account still redirects; a repeated key is an array, which is truthy.
+    expect(redirectOf("?account=")).toEqual({
+      href: "/accounts?account=",
+      replace: true,
+    });
+    expect(redirectOf("?account")).toEqual({
+      href: "/accounts?account",
+      replace: true,
+    });
+    expect(redirectOf("?account=&account=1930")).toBeNull();
   });
 
   it.fails("keeps one Konton entry in both menus and no Avstämning list entry (needs_stub reports.web.02/07)", () => {
