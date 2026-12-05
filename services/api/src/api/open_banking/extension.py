@@ -58,7 +58,7 @@ from api.companies import trusted_origin
 from api.companies.capabilities import require_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.events.types import BankConnectionAccountSelectionChanged, BankConnectionConsentGranted, event
-from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, SettingsPanelDefinition
+from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
 from api.money import js_math_round
 from api.open_banking import api_client, retire_connection, session_sharing
 from api.open_banking import sync_lease as lease
@@ -1580,7 +1580,6 @@ enable_banking_extension = Extension(
   id="enable-banking",
   name="Enable Banking (PSD2)",
   version="1.0.0",
-  settings_panel=SettingsPanelDefinition(label="Bankintegration (PSD2)", path="/settings/banking"),
   # Registry-resolved services for core callers (contract: lib/bank-sync/trigger-sync-contract.ts). The agent-triggered
   # sync behind POST /v1/companies/{id}/bank-connections/{connectionId}/sync and the MCP tool.
   services={"triggerConnectionSync": trigger_connection_sync},

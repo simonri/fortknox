@@ -3676,8 +3676,8 @@
         "tags": [
           "integrations"
         ],
-        "summary": "The sector and extension registry the /extensions pages render",
-        "description": "The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,\nwhich read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of\n_generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows\nFORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as\nGET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.",
+        "summary": "The extension registry the /extensions pages render",
+        "description": "The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,\nwhich read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of\n_generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows\nFORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as\nGET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.",
         "operationId": "extension_catalog",
         "parameters": [
           {

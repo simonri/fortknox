@@ -380,7 +380,9 @@ async def dispatch_extension_route(
   await set_session_context(route_session, DBContext(user_id=user.id, company_id=company_id, actor_type="user"))
   scope_session(route_session, company_id)
   try:
-    ctx = create_extension_context(route_session, str(user.id), str(company_id), extension_id, request_id)
+    # Boolean(user.is_anonymous): Fortknox's users have no anonymous sign-in yet (onboarding's sandbox), so it is False.
+    is_anonymous = bool(getattr(user, "is_anonymous", False))
+    ctx = create_extension_context(route_session, str(user.id), str(company_id), extension_id, request_id, is_anonymous)
     response = await run_with_actor(CommitActor(type="user"), lambda: route.handler(handler_request, ctx))
   finally:
     clear_scope(route_session)
@@ -466,7 +468,7 @@ async def delete_extension_data(request: Request, ctx: RouteContext, sector: str
 # ── /extensions/catalog ──────────────────────────────────────────────────────────────────────────────────────────
 
 
-@router.get("/extensions/catalog", summary="The sector and extension registry the /extensions pages render", response_model=None)
+@router.get("/extensions/catalog", summary="The extension registry the /extensions pages render", response_model=None)
 async def extension_catalog(
   request: Request,
   route_session: DBSession,
@@ -474,7 +476,7 @@ async def extension_catalog(
   host: Annotated[str | None, Query(description="The host the SPA is served on (window.location.host)")] = None,
 ) -> Response:
   """The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
-  which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+  which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
   _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
   FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
   GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host."""
@@ -486,7 +488,7 @@ async def extension_catalog(
   if host is None:
     host = request.headers.get("host") or ""
   body = {
-    "sectors": sectors.sectors(),
+    "extensions": sectors.get_all_extensions(),
     "workspaces": sorted(workspace_keys()),
     "appName": await get_request_app_name(host, session=route_session),
   }

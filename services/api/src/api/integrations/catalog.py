@@ -132,8 +132,8 @@ ACCOUNTED_DEFINITIONS: tuple[ExtensionDefinition, ...] = (  # sector-definitions
     "category": "operations",
     "icon": "Calendar",
     "dataPattern": "core",
-    "description": "Fullständig kalendervy med månads-, vecko- och dagsvisning",
-    "longDescription": "Se alla fakturadatum och deadlines i en interaktiv kalender med månads-, vecko- och dagsvy.",
+    "description": "Synka deadlines och fakturornas förfallodagar med Apple Calendar, Google Calendar eller Outlook",
+    "longDescription": "Prenumerera på deadlines och fakturornas förfallodagar i Apple Calendar, Google Calendar eller Outlook. Länken skapar du under Inställningar, Ditt konto.",
     "readsCoreTables": ["invoices", "deadlines", "customers"],
   },
   {
@@ -179,13 +179,6 @@ ACCOUNTED_DEFINITIONS: tuple[ExtensionDefinition, ...] = (  # sector-definitions
     "description": "Hämta företagsinformation automatiskt vid registrering",
     "longDescription": "Fyll i företagsuppgifter automatiskt genom att ange organisationsnummer. Hämtar adress, momsregistrering, F-skattestatus och bankuppgifter från offentliga register via TIC.",
     "hasOwnData": True,
-    "quickAction": {
-      "label": "Företagsprofil",
-      "description": "Visa offentliga uppgifter",
-      "icon": "Briefcase",
-      "href": "/e/general/tic",
-      "order": 10,
-    },
   },
   {
     "slug": "mcp-server",
@@ -250,7 +243,7 @@ ACCOUNTED_DEFINITIONS: tuple[ExtensionDefinition, ...] = (  # sector-definitions
     "icon": "CreditCard",
     "dataPattern": "manual",
     "description": "Betalningslänkar på fakturor och automatisk avprickning via Stripe",
-    "longDescription": "Koppla företagets Stripe-konto så skapas en betalningslänk automatiskt när du skickar en faktura. Betalningar prickas av mot rätt faktura och Stripe-utbetalningar bokförs med avgifter och moms.",
+    "longDescription": "Koppla företagets Stripe-konto så skapas en betalningslänk automatiskt när du skickar en faktura. Betalningar prickas av mot rätt faktura, och Stripe-saldots betalningar, avgifter och utbetalningar hämtas till transaktionsinkorgen, där du bokför dem som vanligt.",
     "hasOwnData": True,
     "subscriptionNotice": "Denna integration kräver ett eget Stripe-konto. Stripes transaktionsavgifter tillkommer enligt ditt avtal med Stripe.",
   },

@@ -94,12 +94,7 @@ vi.mock("@/lib/extensions/catalog", async (importOriginal) => {
         catalogState.pending
           ? new Promise(() => {})
           : Promise.resolve({
-              sectors: [
-                {
-                  slug: "general",
-                  extensions: catalogState.slugs.map((slug) => ({ slug })),
-                },
-              ],
+              extensions: catalogState.slugs.map((slug) => ({ slug })),
               workspaces: [],
               appName: "Fortknox",
             }),

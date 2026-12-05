@@ -182,12 +182,7 @@ vi.mock("@/lib/extensions/catalog", async (importOriginal) => {
     extensionCatalogQuery: () => ({
       queryKey: ["extension-catalog"],
       queryFn: async () => ({
-        sectors: [
-          {
-            slug: "general",
-            extensions: catalogState.slugs.map((slug) => ({ slug })),
-          },
-        ],
+        extensions: catalogState.slugs.map((slug) => ({ slug })),
       }),
     }),
   };

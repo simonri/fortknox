@@ -63,15 +63,7 @@ const unmapped: ExtensionDefinition = {
 };
 
 const CATALOG: ExtensionCatalog = {
-  sectors: [
-    {
-      slug: "general",
-      name: "Generella verktyg",
-      icon: "Layers",
-      description: "Verktyg som passar alla verksamheter",
-      extensions: [tic, cloudBackup, unmapped],
-    },
-  ],
+  extensions: [tic, cloudBackup, unmapped],
   workspaces: ["general/cloud-backup", "general/tic"],
   appName: "Siffra",
 };
@@ -136,17 +128,8 @@ describe("/extensions", () => {
   it("lists every enabled extension in one list, whatever its sector", async () => {
     await renderAt("/extensions", {
       ...CATALOG,
-      sectors: [
-        { ...CATALOG.sectors[0], extensions: [tic] },
-        {
-          // Accounted ships only the general sector; the list does not depend on it.
-          slug: "restaurant" as never,
-          name: "Restaurang",
-          icon: "Utensils",
-          description: "Restaurang",
-          extensions: [{ ...unmapped, sector: "restaurant" as never }],
-        },
-      ],
+      // Accounted ships only the general sector; the list does not depend on it.
+      extensions: [tic, { ...unmapped, sector: "restaurant" as never }],
     });
 
     expect(await screen.findByText("Bolagsuppgifter")).toBeTruthy();
@@ -157,7 +140,7 @@ describe("/extensions", () => {
   it("renders the page with no extensions on a core-only build", async () => {
     await renderAt("/extensions", {
       ...CATALOG,
-      sectors: [{ ...CATALOG.sectors[0], extensions: [] }],
+      extensions: [],
       workspaces: [],
     });
 
@@ -197,12 +180,7 @@ describe("/extensions/$sector/$extension", () => {
   it("leaves out a table without a word, and drops the line when none has one", async () => {
     await renderAt("/extensions/general/tic", {
       ...CATALOG,
-      sectors: [
-        {
-          ...CATALOG.sectors[0],
-          extensions: [{ ...tic, readsCoreTables: ["bank_accounts"] }],
-        },
-      ],
+      extensions: [{ ...tic, readsCoreTables: ["bank_accounts"] }],
     });
 
     expect(

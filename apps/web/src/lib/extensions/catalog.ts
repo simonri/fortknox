@@ -1,15 +1,17 @@
 /**
- * The registry the /extensions pages render. Accounted's server pages imported it (lib/extensions/sectors.ts SECTORS,
- * the keys of _generated/workspace-map.tsx WORKSPACES) and resolved the request's app name (getRequestAppName); here
- * GET /extensions/catalog serves all three, so the pages follow the deployment's FORTKNOX_INTEGRATIONS_ENABLED.
- * getSector and getExtensionDefinition are sectors.ts's helpers over the fetched SECTORS.
+ * The registry the /extensions pages render. Accounted's server pages imported it (lib/extensions/sectors.ts
+ * getAllExtensions, the keys of _generated/workspace-map.tsx WORKSPACES) and resolved the request's app name
+ * (getRequestAppName); here GET /extensions/catalog serves all three, so the pages follow the deployment's
+ * FORTKNOX_INTEGRATIONS_ENABLED. getAllExtensions and getExtensionDefinition are sectors.ts's helpers over the
+ * fetched definitions.
  */
 import { extensionCatalogOptions } from "@fortknox/client";
 import { client } from "@/lib/client";
-import type { ExtensionDefinition, Sector, SectorSlug } from "./types";
+import type { ExtensionDefinition } from "./types";
 
 export interface ExtensionCatalog {
-  sectors: Sector[];
+  /** Every enabled extension's definition, in config order. */
+  extensions: ExtensionDefinition[];
   /** `sector/slug` of each enabled extension with a workspace page (WORKSPACES' keys). */
   workspaces: string[];
   /** The app name the request's host displays (getRequestAppName). */
@@ -25,18 +27,11 @@ export function extensionCatalogQuery() {
   });
 }
 
-export function getSector(
-  catalog: ExtensionCatalog,
-  slug: SectorSlug,
-): Sector | undefined {
-  return catalog.sectors.find((s) => s.slug === slug);
-}
-
-/** sectors.ts getAllExtensions: every enabled extension, sector by sector. */
+/** sectors.ts getAllExtensions: every enabled extension. */
 export function getAllExtensions(
   catalog: ExtensionCatalog,
 ): ExtensionDefinition[] {
-  return catalog.sectors.flatMap((s) => s.extensions);
+  return catalog.extensions;
 }
 
 export function getExtensionDefinition(
@@ -44,8 +39,9 @@ export function getExtensionDefinition(
   sectorSlug: string,
   extensionSlug: string,
 ): ExtensionDefinition | undefined {
-  const sector = catalog.sectors.find((s) => s.slug === sectorSlug);
-  return sector?.extensions.find((e) => e.slug === extensionSlug);
+  return catalog.extensions.find(
+    (e) => e.sector === sectorSlug && e.slug === extensionSlug,
+  );
 }
 
 /** `${sector}/${slug}` in WORKSPACES. */
@@ -58,16 +54,12 @@ export function hasWorkspace(
 }
 
 /**
- * `ENABLED_EXTENSION_IDS.has(id)` (_generated/enabled-extensions.ts): the catalog lists every enabled extension under
- * its sector, keyed by its id (slug). False while the catalog has not loaded.
+ * `ENABLED_EXTENSION_IDS.has(id)` (_generated/enabled-extensions.ts): the catalog lists every enabled extension,
+ * keyed by its id (slug). False while the catalog has not loaded.
  */
 export function isExtensionEnabled(
   catalog: ExtensionCatalog | undefined,
   extensionId: string,
 ): boolean {
-  return (
-    catalog?.sectors.some((s) =>
-      s.extensions.some((e) => e.slug === extensionId),
-    ) ?? false
-  );
+  return catalog?.extensions.some((e) => e.slug === extensionId) ?? false;
 }

@@ -1,4 +1,4 @@
-"""`new Date(string)` as V8 parses it (src/date/dateparser-inl.h), for the integration validators.
+"""`new Date(string)` as V8 parses it (src/date/dateparser-inl.h).
 
 V8 first reads the ES Date Time String Format (`YYYY[-MM[-DD]][THH:mm[:ss[.sss]][Z|±HH:mm]]`, `±YYYYYY` years).
 Whatever is left goes to its legacy parser, which accepts the forms browsers always took: slash dates (`1/2/2099`,
@@ -515,14 +515,3 @@ def js_date_ms(text: str) -> float | None:
   if abs(date_ms) > _MAX_TIME_MS:
     return None
   return float(math.trunc(date_ms))
-
-
-def js_end_of_local_day_ms(now_ms: int) -> int:
-  """`d = new Date(now_ms); d.setHours(23, 59, 59, 999); d.getTime()`: the end of the server's local day.
-
-  setHours reads the local day at `now_ms` with the offset in force then, builds 23:59:59.999 as local wall time and
-  converts it back with the offset in force at that wall time (DateCache::ToUTC), so on a DST changeover day the
-  cutoff takes the offset after the change, not the one in force now."""
-  local_now = now_ms + _offset_ms(now_ms)
-  day = local_now // _MS_PER_DAY
-  return _local_to_utc_ms(day * _MS_PER_DAY + _MS_PER_DAY - 1)

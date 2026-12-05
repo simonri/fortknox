@@ -1,8 +1,8 @@
-"""Port of src/lib/extensions/__tests__/registry.test.ts (8 cases).
+"""Port of src/lib/extensions/__tests__/registry.test.ts (8 cases), plus the consumer shape and the lazy load.
 
 At the pin get() and getAll() are async: they wait for lib/init, which fills the registry when the server boots. Here
-the registry is filled at import (api.integrations.loader), so the reads stay synchronous and the cases call them
-directly. The TS built the handler context on the service-role client rather than the request's cookie client; here
+the reads load the configured integrations synchronously (api.integrations.loader), so they stay synchronous and the
+cases call them directly. The TS built the handler context on the service-role client rather than the request's cookie client; here
 it is built on the emitter's session, which is never anonymous, so the two new cases pin that the factory gets that
 session and that a factory that fails still lets the handler run.
 """
@@ -10,9 +10,11 @@ session and that a factory that fails still lets the handler run.
 from typing import Any, cast
 
 import pytest
+from api.events import bus as bus_module
 from api.events.bus import EventBus
 from api.events.types import JournalEntryCommitted, JournalEntryDrafted, event
-from api.integrations.registry import extension_registry, set_context_factory
+from api.integrations import loader
+from api.integrations.registry import extension_event_consumer, extension_registry, set_context_factory
 from api.integrations.types import Extension, ExtensionContext, ExtensionEventHandler
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -149,3 +151,67 @@ async def test_still_calls_the_handler_without_a_context_when_the_client_cannot_
 
   assert len(handler.calls) == 1
   assert handler.calls[0][1] is None
+
+
+# ── The extension as one event consumer (registry.ts extensionEventConsumer), not cases of the TS test ─────────────
+
+
+class Failing:
+  def __init__(self) -> None:
+    self.calls = 0
+
+  async def __call__(self, _payload: Any, _ctx: Any) -> None:
+    self.calls += 1
+    raise RuntimeError("first handler failed")
+
+
+async def test_one_subscription_per_event_type_named_after_the_consumer(bus: EventBus) -> None:
+  extension_registry.register(
+    make_extension(
+      id="multi-ext",
+      event_handlers=[
+        ExtensionEventHandler("journal_entry.committed", Recorder()),
+        ExtensionEventHandler("journal_entry.committed", Recorder()),
+        ExtensionEventHandler("journal_entry.drafted", Recorder()),
+      ],
+    )
+  )
+
+  [committed_delivery] = bus.handlers_for("journal_entry.committed")
+  [drafted_delivery] = bus.handlers_for("journal_entry.drafted")
+  assert committed_delivery.__name__ == drafted_delivery.__name__ == "ext:multi-ext"
+  assert extension_event_consumer(make_extension()) == {}
+
+
+async def test_every_handler_of_a_type_runs_and_the_first_failure_reaches_the_bus(
+  bus: EventBus, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  errors: list[tuple[Any, ...]] = []
+  monkeypatch.setattr(bus_module.log, "error", lambda *args: errors.append(args))
+  failing, after = Failing(), Recorder()
+  extension_registry.register(
+    make_extension(
+      id="settle-ext",
+      event_handlers=[ExtensionEventHandler("journal_entry.committed", failing), ExtensionEventHandler("journal_entry.committed", after)],
+    )
+  )
+
+  await bus.emit(committed(), session=session)
+
+  assert failing.calls == 1
+  assert len(after.calls) == 1
+  [(message, error, fields)] = errors
+  assert message == "handler failed"
+  assert str(error) == "first handler failed"
+  assert fields["handler"] == "ext:settle-ext"
+
+
+async def test_reads_load_the_configured_integrations_first(monkeypatch: pytest.MonkeyPatch) -> None:
+  # whenInitialized(): a read in a process that has not loaded the integrations yet (the worker) loads them.
+  loads: list[None] = []
+  monkeypatch.setattr(loader, "load_extensions", lambda: loads.append(None))
+
+  extension_registry.get("anything")
+  extension_registry.get_all()
+
+  assert len(loads) == 2

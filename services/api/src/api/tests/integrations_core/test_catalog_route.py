@@ -2,7 +2,8 @@
 
 Accounted's three pages were server components that imported SECTORS and the WORKSPACES map and called
 getRequestAppName(); there was no route and no test of their data. These cases pin the route that replaces those
-imports: the sectors with their enabled extensions, the workspace keys, the request's app name, and the 401.
+imports: the enabled extensions (getAllExtensions; the pin dropped the sector shells), the workspace keys, the
+request's app name, and the 401.
 """
 
 from collections.abc import Iterator
@@ -45,7 +46,7 @@ async def insert_brand(session: AsyncSession, user: User, domain: str = "app.sif
 
 
 class TestCatalogRoute:
-  async def test_shipped_config_lists_the_general_sector_and_its_workspaces(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_shipped_config_lists_the_enabled_extensions_and_their_workspaces(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", None)
 
     response = await client.get(URL)
@@ -53,16 +54,10 @@ class TestCatalogRoute:
     assert response.status_code == 200
     assert response.headers["cache-control"] == "private, no-store"
     body = response.json()
-    assert list(body) == ["sectors", "workspaces", "appName"]
-    [general] = body["sectors"]
-    assert {k: general[k] for k in ("slug", "name", "icon", "description")} == {
-      "slug": "general",
-      "name": "Generella verktyg",
-      "icon": "Layers",
-      "description": "Verktyg som passar alla verksamheter",
-    }
-    assert general["extensions"] == sectors.sectors()[0]["extensions"]
-    assert [e["slug"] for e in general["extensions"]] == list(catalog.ACCOUNTED_ENABLED_IDS)
+    assert list(body) == ["extensions", "workspaces", "appName"]
+    assert body["extensions"] == sectors.get_all_extensions()
+    assert [e["slug"] for e in body["extensions"]] == list(catalog.ACCOUNTED_ENABLED_IDS)
+    assert {e["sector"] for e in body["extensions"]} == {"general"}
     # WORKSPACES as Accounted generated it for the shipped config (calendar, cloud-backup and enable-banking have no
     # workspace page at the pin, and tic lost its own with integrations_core.delta.04).
     assert body["workspaces"] == [
@@ -75,7 +70,7 @@ class TestCatalogRoute:
 
     body = (await client.get(URL)).json()
 
-    [calendar] = body["sectors"][0]["extensions"]
+    [calendar] = body["extensions"]
     assert calendar == {
       "slug": "calendar",
       "name": "Kalender",
@@ -83,19 +78,19 @@ class TestCatalogRoute:
       "category": "operations",
       "icon": "Calendar",
       "dataPattern": "core",
-      "description": "Fullständig kalendervy med månads-, vecko- och dagsvisning",
-      "longDescription": "Se alla fakturadatum och deadlines i en interaktiv kalender med månads-, vecko- och dagsvy.",
+      "description": "Synka deadlines och fakturornas förfallodagar med Apple Calendar, Google Calendar eller Outlook",
+      "longDescription": "Prenumerera på deadlines och fakturornas förfallodagar i Apple Calendar, Google Calendar eller Outlook. Länken skapar du under Inställningar, Ditt konto.",  # noqa: E501
       "readsCoreTables": ["invoices", "deadlines", "customers"],
     }
     # The calendar keeps its definition but has no workspace page at the pin.
     assert body["workspaces"] == []
 
-  async def test_core_only_build_keeps_the_sector_shell_with_no_extensions(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_core_only_build_lists_no_extensions(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "")
 
     body = (await client.get(URL)).json()
 
-    assert [(s["slug"], s["extensions"]) for s in body["sectors"]] == [("general", [])]
+    assert body["extensions"] == []
     assert body["workspaces"] == []
 
   async def test_app_name_is_the_platform_name_on_an_unknown_host(self, client: httpx.AsyncClient) -> None:

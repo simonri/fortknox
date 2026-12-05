@@ -4563,10 +4563,10 @@ export const extensionCatalogQueryKey = (
 ) => createQueryKey("extensionCatalog", options);
 
 /**
- * The sector and extension registry the /extensions pages render
+ * The extension registry the /extensions pages render
  *
  * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
- * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
  * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
  * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
  * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.

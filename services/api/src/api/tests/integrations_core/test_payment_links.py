@@ -134,12 +134,7 @@ class TestMaybeCreatePaymentLinkForInvoice:
       pytest.param({"payment_link_auto": False}, id="the per-invoice toggle is off"),
       pytest.param({"document_type": "proforma"}, id="the document is a proforma"),
       pytest.param({"credited_invoice_id": "orig-1"}, id="the document is a credit note"),
-      # payment-links.ts reads isCreditNoteDocument at the pin (integrations_core.delta.05 wires it in).
-      pytest.param(
-        {"total": -500},
-        id="the document is a credit note imported without a link",
-        marks=pytest.mark.needs_stub("api.bookkeeping.credit_note_state.is_credit_note_document"),
-      ),
+      pytest.param({"total": -500}, id="the document is a credit note imported without a link"),
     ],
   )
   async def test_skips_the_provider_when(self, overrides: dict[str, Any], session: AsyncSession, user: User, company: UUID, log: Log) -> None:
