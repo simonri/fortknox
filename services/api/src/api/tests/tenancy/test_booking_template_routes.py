@@ -1,12 +1,16 @@
 """Ports of the booking-template route tests:
 
-- src/app/api/settings/booking-templates/__tests__/route.test.ts (3)
-- src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts (14)
+- src/app/api/settings/booking-templates/__tests__/route.test.ts (9)
+- src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts (18)
 - src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts (11)
+- src/app/api/settings/booking-templates/import/__tests__/route.test.ts (5, new at the f55bc8614 pin)
 - src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts (4), against the booking_templates.sync actor
 
 The routes run against the migrated database; Accounted's queued Supabase results are rows inserted per test, and a
 failing query is a statement the database refuses.
+
+A line's `dimensions` bag is the pin's BookingTemplateLineSchema (lib/bookkeeping/booking-template-schemas.ts,
+bookkeeping.delta.18): the cases that need the schema to carry it are behind_pin on that row.
 """
 
 import json
@@ -19,7 +23,9 @@ from api.bookkeeping import service as bookkeeping
 from api.common.route_context import request_user
 from api.companies import jobs as company_jobs
 from api.models.user import User
+from api.skatteverket import service as skatteverket
 from api.tests.fixtures.pg import insert_user
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -31,6 +37,15 @@ VALID_LINES = [
   {"account": "5010", "label": "Hyra", "side": "debit", "type": "business"},
   {"account": "1930", "label": "Bank", "side": "credit", "type": "settlement"},
 ]
+TAGGED_LINES = [{**VALID_LINES[0], "dimensions": {"1": "KS01", "6": "P001"}}, VALID_LINES[1]]
+SKV_LINES = [
+  {"account": "1630", "label": "Skattekonto", "side": "debit", "type": "business", "ratio": 1},
+  {"account": "1930", "label": "Företagskonto", "side": "credit", "type": "settlement", "ratio": 1},
+]
+
+LINE_DIMENSIONS_AT_PIN = behind_pin(
+  "files", "src/lib/bookkeeping/booking-template-schemas.ts", "a template line's dimensions bag is the pin's BookingTemplateLineSchema"
+)
 
 
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
@@ -95,6 +110,39 @@ class TestListBookingTemplates:
     assert by_id[str(tpl_1)]["is_hidden"] is False
     assert by_id[str(tpl_2)]["is_hidden"] is True
 
+  async def test_hands_a_2012_firm_the_system_skattekonto_templates_on_2012_its_own_templates_as_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # PH 175: an enskild firma that runs its skattekonto on 2012.
+    await session.execute(text("UPDATE companies SET entity_type = 'enskild_firma' WHERE id = :c"), {"c": company})
+    await session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, entity_type, skattekonto_account) VALUES (:c, :u, 'enskild_firma', '2012')"),
+      {"c": company, "u": user.id},
+    )
+    system = await insert_template(session, is_system=True, name="Insättning skattekonto", lines=SKV_LINES)
+    own = await insert_template(session, company_id=company, name="Egen", lines=SKV_LINES)
+    response = await client.get("/settings/booking-templates")
+    assert response.status_code == 200
+    by_id = {t["id"]: t for t in response.json()["data"]}
+    assert [line["account"] for line in by_id[str(system)]["lines"]] == ["2012", "1930"]
+    assert [line["account"] for line in by_id[str(own)]["lines"]] == ["1630", "1930"]
+
+  async def test_reads_the_skattekonto_account_only_when_a_system_template_names_1630(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    reads: list[Any] = []
+
+    async def resolve(_session: AsyncSession, company_id: Any) -> str:
+      reads.append(company_id)
+      return "1630"
+
+    monkeypatch.setattr(skatteverket, "resolve_skattekonto_account", resolve)
+    await session.execute(text("UPDATE booking_template_library SET is_active = false WHERE is_system"))
+    await insert_template(session, is_system=True, name="Hyra")
+    await insert_template(session, company_id=company, name="Egen", lines=SKV_LINES)
+    assert (await client.get("/settings/booking-templates")).status_code == 200
+    assert reads == []
+
   async def test_falls_back_to_nothing_hidden_when_the_hidden_lookup_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     tpl = await insert_template(session, is_system=True, name="Systemmall")
     await session.execute(text("INSERT INTO booking_template_hidden (template_id, company_id) VALUES (:t, :c)"), {"t": tpl, "c": company})
@@ -151,6 +199,33 @@ class TestListBookingTemplates:
     by_id = {t["id"]: t for t in response.json()["data"]}
     assert by_id[str(older)]["last_used_at"] == "2026-01-01T10:00:00+00:00"
     assert by_id[str(unused_a)]["last_used_at"] is None
+
+
+class TestCreateBookingTemplate:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", "/settings/booking-templates", json={"name": "Hyra", "lines": VALID_LINES})).status_code == 401
+
+  async def test_returns_400_for_a_template_with_fewer_than_two_lines(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    assert (await client.post("/settings/booking-templates", json={"name": "Hyra", "lines": VALID_LINES[:1]})).status_code == 400
+    assert (await session.execute(text("SELECT count(*) FROM booking_template_library WHERE company_id = :c"), {"c": company})).scalar_one() == 0
+
+  @LINE_DIMENSIONS_AT_PIN
+  async def test_keeps_a_company_templates_dimensions(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    response = await client.post("/settings/booking-templates", json={"name": "Hyra", "lines": TAGGED_LINES})
+    assert response.status_code == 201
+    row = await template(session, UUID(response.json()["data"]["id"]))
+    assert (row["company_id"], row["team_id"], row["lines"]) == (company, None, TAGGED_LINES)
+
+  async def test_stores_a_team_template_without_the_dimensions_its_lines_were_sent_with(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    # A tag is one company's own code; a team template is booked by every company of the team.
+    team_id = await new_team(session, user)
+    await make_company(session, user, team_id=team_id)
+    response = await client.post("/settings/booking-templates", json={"name": "Hyra", "lines": TAGGED_LINES, "team_id": str(team_id)})
+    assert response.status_code == 201
+    row = await template(session, UUID(response.json()["data"]["id"]))
+    assert (row["company_id"], row["team_id"], row["lines"]) == (None, team_id, VALID_LINES)
 
 
 # ── PUT /settings/booking-templates/{id} ─────────────────────────────────────────────────────────────────────
@@ -257,6 +332,44 @@ class TestUpdateBookingTemplate:
     assert after["lines"] == VALID_LINES
     assert after["name"] == "Hyra"
 
+  @LINE_DIMENSIONS_AT_PIN
+  async def test_stores_the_dimensions_a_line_carries(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    tpl = await insert_template(session, company_id=company)
+    assert (await client.put(f"/settings/booking-templates/{tpl}", json={"lines": TAGGED_LINES})).status_code == 200
+    assert (await template(session, tpl))["lines"] == TAGGED_LINES
+
+  async def test_stores_a_team_template_without_the_dimensions_a_line_was_sent_with(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # A tag is one company's own code; a team template is booked by every company of the team, so it never carries
+    # one, whoever sends the lines.
+    team_id = await new_team(session, user)
+    await make_company(session, user, team_id=team_id)
+    tpl = await insert_template(session, team_id=team_id)
+    assert (await client.put(f"/settings/booking-templates/{tpl}", json={"name": "Hyra", "lines": TAGGED_LINES})).status_code == 200
+    after = await template(session, tpl)
+    assert (after["name"], after["lines"]) == ("Hyra", VALID_LINES)
+
+  async def test_leaves_a_team_template_update_without_lines_as_the_caller_sent_it(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await new_team(session, user)
+    await make_company(session, user, team_id=team_id)
+    lines = [{**VALID_LINES[0], "ratio": 0.5}, VALID_LINES[1]]
+    tpl = await insert_template(session, team_id=team_id, lines=lines)
+    assert (await client.put(f"/settings/booking-templates/{tpl}", json={"description": "Delad mall"})).status_code == 200
+    after = await template(session, tpl)
+    assert (after["description"], after["lines"]) == ("Delad mall", lines)
+
+  @LINE_DIMENSIONS_AT_PIN
+  async def test_returns_400_for_a_dimensions_bag_a_journal_line_could_not_carry(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    tpl = await insert_template(session, company_id=company)
+    lines = [{**VALID_LINES[0], "dimensions": {"projekt": "P001"}}, VALID_LINES[1]]
+    assert (await client.put(f"/settings/booking-templates/{tpl}", json={"lines": lines})).status_code == 400
+    assert (await template(session, tpl))["lines"] == VALID_LINES
+
+  async def test_answers_its_404_to_a_path_id_that_is_not_a_uuid_before_it_reads(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # Not in Accounted's suite: withRouteContext's uuidParams { id: 'NOT_FOUND' } (lib/api/uuid-params.ts).
+    response = await client.put("/settings/booking-templates/new", json={"name": "Nytt namn"})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
   async def test_drops_unknown_keys_instead_of_forwarding_them_to_the_update(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     tpl = await insert_template(session, company_id=company)
     response = await client.put(f"/settings/booking-templates/{tpl}", json={"name": "Nytt namn", "is_system": True, "company_id": str(uuid4())})
@@ -324,6 +437,14 @@ class TestHideBookingTemplate:
     # The conflict arm does nothing: a concurrent re-hide is a no-op success, never an error.
     assert (await client.post(f"/settings/booking-templates/{tpl}/hide")).status_code == 200
     assert len(await hidden_rows(session, tpl)) == 1
+
+  async def test_hide_and_unhide_answer_their_404_to_a_path_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # Not in Accounted's suite: uuidParams { id: 'NOT_FOUND' } on both doors, and on touch.
+    for method in ("POST", "DELETE"):
+      response = await client.request(method, "/settings/booking-templates/tpl-1/hide")
+      assert response.status_code == 404, method
+      assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert (await client.post("/settings/booking-templates/tpl-1/touch")).status_code == 404
 
   async def test_delete_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "DELETE", f"/settings/booking-templates/{uuid4()}/hide")).status_code == 401
@@ -402,3 +523,64 @@ class TestBookingTemplateSyncCron:
     assert len(triggers) == 1
     assert str(triggers[0]) == "cron[month='*', day='*', day_of_week='*', hour='4', minute='30']"
     assert str(triggers[0].timezone) == "UTC"
+
+
+# ── POST /settings/booking-templates/import ──────────────────────────────────────────────────────────────────
+# The file comes from another company, so a line's dimensions (that company's own cost centre and project codes) are
+# not imported with it.
+
+
+def import_body(lines: list[dict[str, Any]]) -> dict[str, Any]:
+  return {"version": 1, "templates": [{"name": "Hyra", "lines": lines}]}
+
+
+async def company_templates(session: AsyncSession, company_id: UUID) -> list[Any]:
+  return list((await session.execute(text("SELECT * FROM booking_template_library WHERE company_id = :c"), {"c": company_id})).mappings())
+
+
+class TestImportBookingTemplates:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", "/settings/booking-templates/import", json=import_body(VALID_LINES))).status_code == 401
+
+  async def test_returns_400_for_a_template_with_fewer_than_two_lines(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    assert (await client.post("/settings/booking-templates/import", json=import_body(VALID_LINES[:1]))).status_code == 400
+    assert await company_templates(session, company) == []
+
+  async def test_imports_the_templates_into_the_active_company(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    response = await client.post("/settings/booking-templates/import", json=import_body(VALID_LINES))
+    assert response.status_code == 201
+    assert response.json()["imported"] == 1
+    [row] = await company_templates(session, company)
+    assert (row["team_id"], row["name"], row["lines"], row["is_system"]) == (None, "Hyra", VALID_LINES, False)
+
+  async def test_leaves_the_exporting_companys_dimension_codes_out_of_the_imported_lines(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    assert (await client.post("/settings/booking-templates/import", json=import_body(TAGGED_LINES))).status_code == 201
+    [row] = await company_templates(session, company)
+    assert row["lines"] == VALID_LINES
+
+  async def test_imports_a_line_whose_dimensions_bag_this_company_could_not_carry(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    # Not in Accounted's suite: the import schema omits `dimensions`, so a bag is dropped, never judged.
+    lines = [{**VALID_LINES[0], "dimensions": {"projekt": "P001"}}, VALID_LINES[1]]
+    assert (await client.post("/settings/booking-templates/import", json=import_body(lines))).status_code == 201
+    [row] = await company_templates(session, company)
+    assert row["lines"] == VALID_LINES
+
+  async def test_returns_500_when_the_insert_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await refuse_writes(session, "booking_template_library", "BEFORE INSERT")
+    assert (await client.post("/settings/booking-templates/import", json=import_body(VALID_LINES))).status_code == 500
+
+
+class TestExportBookingTemplates:
+  async def test_answers_the_company_templates_as_a_json_attachment(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    # Not in Accounted's suite: the export answers through fileResponse at the pin.
+    await insert_template(session, company_id=company)
+    response = await client.get("/settings/booking-templates/export")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.headers["content-disposition"].startswith('attachment; filename="bokforingsmallar.json"')
+    assert response.json()["version"] == 1
+    assert [t["name"] for t in response.json()["templates"]] == ["Hyra"]
