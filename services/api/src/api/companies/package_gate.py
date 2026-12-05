@@ -3,7 +3,8 @@
 Stub (PLAN 4.10): tenancy owns the port; with_route_context's package gate (platform.delta.03) needs it.
 """
 
-from typing import Any, Literal
+from dataclasses import dataclass
+from typing import Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,11 +16,30 @@ PACKAGE_OFF_CODE = "PACKAGE_OFF"
 PackageOffReason = Literal["turned_off_by_company", "off_in_profile"]
 
 
-def package_off_refusal(package_id: str, reason: PackageOffReason) -> Any:
-  """The PACKAGE_OFF refusal (409) for `package_id`, with its Swedish and English messages and details."""
+class PackageOffDetails(TypedDict):
+  package_id: str
+  package_name: str
+  reason: PackageOffReason
+  resolution: str
+
+
+@dataclass(frozen=True)
+class PackageOffRefusal:
+  code: Literal["PACKAGE_OFF"]
+  package_id: str
+  # Swedish, with the package's name and where to switch it on.
+  message_sv: str
+  message_en: str
+  # The registry status (409).
+  status: int
+  # What the envelopes carry as details.
+  details: PackageOffDetails
+
+
+def package_off_refusal(package_id: str, reason: PackageOffReason) -> PackageOffRefusal:
   raise PortStub("src/lib/modules/package-gate.ts:packageOffRefusal")
 
 
-async def package_start_refusal(session: AsyncSession, company_id: UUID, package_id: str) -> Any:
+async def package_start_refusal(session: AsyncSession, company_id: UUID, package_id: str) -> PackageOffRefusal | None:
   """The refusal for a start door of `package_id`, or None when the package is on."""
   raise PortStub("src/lib/modules/package-gate.ts:packageStartRefusal")

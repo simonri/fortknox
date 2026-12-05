@@ -171,3 +171,4 @@ api.companies.permission_shadow.insert_shadow_row,tenancy,platform.delta.02,src/
 api.companies.permission_shadow.reset_permission_shadow_for_tests,tenancy,platform.delta.02,src/lib/permissions/shadow.ts:resetPermissionShadowForTests
 api.events.run_ledger.start_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:startCronRun
 api.events.run_ledger.finish_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:finishCronRun
+api.events.schedule.scheduled_job_for,events,platform.delta.02,src/lib/cron/schedule.ts:scheduledJobFor

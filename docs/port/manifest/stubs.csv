@@ -853,6 +853,7 @@ api.companies.permission_shadow.insert_shadow_row,tenancy,platform.delta.02,src/
 api.companies.permission_shadow.reset_permission_shadow_for_tests,tenancy,platform.delta.02,src/lib/permissions/shadow.ts:resetPermissionShadowForTests,todo,
 api.events.run_ledger.start_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:startCronRun,todo,
 api.events.run_ledger.finish_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:finishCronRun,todo,
+api.events.schedule.scheduled_job_for,events,platform.delta.02,src/lib/cron/schedule.ts:scheduledJobFor,todo,
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py),todo,
