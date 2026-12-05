@@ -58,10 +58,10 @@ export const Route = createRootRoute({
     ]);
     return { ...config, ...host };
   },
-  // Accounted had no not-found.tsx: Next rendered its built-in 404 inside the root layout. An unmatched URL and a
-  // loader's notFound() that no closer route claims both mark this root match _notFound, and TanStack renders this
-  // component in the root's Outlet, inside the document and the providers. A notFound() thrown while rendering is
-  // caught by AppOutletBoundary below for the same reason.
+  // Accounted's app/not-found.tsx, which Next rendered inside the root layout. An unmatched URL and a loader's
+  // notFound() that no closer route claims both mark this root match _notFound, and TanStack renders this component
+  // in the root's Outlet, inside the document and the providers. A notFound() thrown while rendering is caught by
+  // AppOutletBoundary below for the same reason (inside the dashboard, DashboardPageBoundary catches it first).
   notFoundComponent: NotFound,
   // No errorComponent here: TanStack would wrap this route's own component, the document and every provider, in it.
   // app/error.tsx sat inside the root layout, around {children}: that is AppOutletBoundary around the Outlet below.
@@ -155,7 +155,7 @@ function AppError({ error }: ErrorComponentProps) {
  * Accounted's app/error.tsx, where Next put it: inside the root layout, around {children}. A render error of any page
  * or layout without a closer boundary (the _app shell itself, login, onboarding, select-company) renders AppError
  * here, so the document, the stylesheets, the providers and the toaster stay mounted. A notFound() thrown while
- * rendering renders Next's built-in 404 (NotFound) here too. A navigation clears the error,
+ * rendering renders app/not-found.tsx (NotFound) here too. A navigation clears the error,
  * keyed on the presented leaf match as DashboardPageBoundary is. The providers' own failures reach ErrorBoundary
  * (GlobalError, app/global-error.tsx) outside them.
  */

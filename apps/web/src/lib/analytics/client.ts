@@ -12,3 +12,15 @@ export function captureBoundaryError(
 ): void {
   markPortStub("src/lib/analytics/client.ts:captureBoundaryError");
 }
+
+/**
+ * Stub of Accounted's src/lib/analytics/client.ts captureAnalyticsEvent (platform.api.09), called by
+ * useOnboardingStepEvent (web_shell.web.06). The real one captures a product event when analytics runs; it never
+ * throws and never affects the caller, so the stub is a no-op until the owner ports it.
+ */
+export function captureAnalyticsEvent(
+  _event: string,
+  _properties?: Record<string, unknown>,
+): void {
+  markPortStub("src/lib/analytics/client.ts:captureAnalyticsEvent");
+}

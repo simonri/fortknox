@@ -347,3 +347,55 @@ tests,src/lib/navigation/__tests__/chat-row-rollout.test.ts,done,services/api/sr
 files,src/lib/navigation/__tests__/menu-snapshot.test.ts,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
 tests,src/lib/navigation/__tests__/menu-snapshot.test.ts,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
 chunks,web_shell.api.02,done,"28 of 28 rows closed (10 ported early by web_shell.delta.01/02; 16 done, 2 dropped: root-client-namespaces and its test); original test cases 90/93 (root-client-namespaces 0/3 dropped), the menu-tree cases needs_stub on reports"
+files,src/app/(dashboard)/not-found.tsx,done,"apps/web/src/components/shell/DashboardNotFound.tsx, rendered by DashboardPageBoundary's CatchNotFound inside the shell (a loader's notFound() below _app reaches the root's NotFound, DECISIONS web_shell.web.06)"
+files,src/app/not-found.tsx,done,apps/web/src/components/system/NotFound.tsx (the root route's notFoundComponent and AppOutletBoundary's fallback; replaces Next's built-in 404 kept while Accounted had no not-found.tsx)
+files,src/components/common/FormSubmitRow.tsx,done,apps/web/src/components/common/FormSubmitRow.tsx
+files,src/components/common/open-command-palette.ts,done,apps/web/src/components/common/open-command-palette.ts
+files,src/components/system/RefreshWhenRestored.tsx,done,apps/web/src/components/system/RefreshWhenRestored.tsx (router.refresh is useAppRouter's refresh)
+files,src/components/ui/bulk-selection-bar.tsx,done,apps/web/src/components/ui/bulk-selection-bar.tsx
+files,src/components/ui/create-drawer.tsx,done,packages/ui/src/components/create-drawer.tsx
+files,src/components/ui/done-chip.tsx,done,packages/ui/src/components/done-chip.tsx
+files,src/components/ui/fab-clearance.ts,done,packages/ui/src/lib/fab-clearance.ts (beside its kit readers floating-bulk-bar and step-bar)
+files,src/components/ui/file-dropzone.tsx,done,packages/ui/src/components/file-dropzone.tsx
+files,src/components/ui/floating-bulk-bar.tsx,done,packages/ui/src/components/floating-bulk-bar.tsx
+files,src/components/ui/intent-link.tsx,done,apps/web/src/components/ui/intent-link.tsx (TanStack Link preload={false} plus router.preloadRoute on intent; href kept as the prop name)
+files,src/components/ui/open-on-param.tsx,done,apps/web/src/components/ui/open-on-param.tsx (the parameter dropped through the router's history; no Suspense in the SPA)
+files,src/components/ui/record-header.tsx,done,"apps/web/src/components/ui/record-header.tsx (its Accounted path, which the source-pin layout suites read)"
+files,src/components/ui/rolling-count.tsx,done,packages/ui/src/components/rolling-count.tsx
+files,src/components/ui/route-load-error.tsx,done,apps/web/src/components/ui/route-load-error.tsx (router.refresh is useAppRouter's refresh)
+files,src/components/ui/step-bar.tsx,done,packages/ui/src/components/step-bar.tsx
+files,src/components/ui/viewer-lock.tsx,done,apps/web/src/components/ui/viewer-lock.tsx (router.replace is the history's replace)
+files,src/lib/hooks/use-bank-ledger-suggestions.ts,done,apps/web/src/lib/hooks/use-bank-ledger-suggestions.ts (banking's ledger-suggestion client and view are web stubs)
+files,src/lib/hooks/use-bas-catalog.ts,done,apps/web/src/lib/hooks/use-bas-catalog.ts
+files,src/lib/hooks/use-bulk-selection.ts,done,apps/web/src/lib/hooks/use-bulk-selection.ts
+files,src/lib/hooks/use-clock-value.ts,done,apps/web/src/lib/hooks/use-clock-value.ts
+files,src/lib/hooks/use-combobox-navigation.ts,done,apps/web/src/lib/hooks/use-combobox-navigation.ts
+files,src/lib/hooks/use-export-download.ts,done,"apps/web/src/lib/hooks/use-export-download.ts (url is the API URL, as downloadFile takes it)"
+files,src/lib/hooks/use-filed-vat-period.ts,done,"apps/web/src/lib/hooks/use-filed-vat-period.ts (apiFetch GET /bookkeeping/fiscal-periods/period-status; filed_vat waits for the route's bookkeeping delta, stub row)"
+files,src/lib/hooks/use-is-invoicer.ts,done,apps/web/src/lib/hooks/use-is-invoicer.ts (over auth's invoicer-role stub)
+files,src/lib/hooks/use-media-query.ts,done,apps/web/src/lib/hooks/use-media-query.ts
+files,src/lib/hooks/use-oauth-popup.ts,done,apps/web/src/lib/hooks/use-oauth-popup.ts
+files,src/lib/hooks/use-onboarding-step-event.ts,done,apps/web/src/lib/hooks/use-onboarding-step-event.ts (onboarding's step-event and platform's captureAnalyticsEvent are non-throwing web stubs)
+files,src/lib/hooks/use-payment-file-account.ts,done,"apps/web/src/lib/hooks/use-payment-file-account.ts (SWR as TanStack Query under the same key; GET /salary/payment-account is salary's, stub row)"
+files,src/lib/hooks/use-proposal-preview.ts,done,"apps/web/src/lib/hooks/use-proposal-preview.ts (POST apiUrl(/bookkeeping/proposal-preview) with the bearer token; the route is bookkeeping's, stub row)"
+files,public/logos/billo.png,done,apps/web/public/logos/billo.png
+files,public/logos/copilot.webp,done,apps/web/public/logos/copilot.webp
+files,public/logos/kivra.png,done,apps/web/public/logos/kivra.png
+files,src/components/common/__tests__/palette-pages.test.ts,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (2 run; 35 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+tests,src/components/common/__tests__/palette-pages.test.ts,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (2 run; 35 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+files,src/components/ui/__tests__/fab-clearance.test.ts,done,"apps/web/src/components/ui/fab-clearance.test.ts; cases 5/5 (each waits, skipped, for its subjects' owners: agent.web.02, reports.web.02, banking.delta.06, banking.delta.01, reconciliation.delta.01)"
+tests,src/components/ui/__tests__/fab-clearance.test.ts,done,"apps/web/src/components/ui/fab-clearance.test.ts; cases 5/5 (each waits, skipped, for its subjects' owners: agent.web.02, reports.web.02, banking.delta.06, banking.delta.01, reconciliation.delta.01)"
+files,src/lib/hooks/__tests__/use-bulk-selection.test.ts,done,"apps/web/src/lib/hooks/use-bulk-selection.test.ts; cases 6/6 (the per-list source cases wait, skipped, for each list's owner chunk)"
+tests,src/lib/hooks/__tests__/use-bulk-selection.test.ts,done,"apps/web/src/lib/hooks/use-bulk-selection.test.ts; cases 6/6 (the per-list source cases wait, skipped, for each list's owner chunk)"
+files,src/lib/hooks/__tests__/use-clock-value.test.ts,done,apps/web/src/lib/hooks/use-clock-value.test.ts; cases 5/5
+tests,src/lib/hooks/__tests__/use-clock-value.test.ts,done,apps/web/src/lib/hooks/use-clock-value.test.ts; cases 5/5
+files,src/lib/hooks/__tests__/use-combobox-navigation.test.ts,done,"apps/web/src/lib/hooks/use-combobox-navigation.test.ts; cases 7/7 (the per-combobox source cases wait, skipped, for each component's owner chunk)"
+tests,src/lib/hooks/__tests__/use-combobox-navigation.test.ts,done,"apps/web/src/lib/hooks/use-combobox-navigation.test.ts; cases 7/7 (the per-combobox source cases wait, skipped, for each component's owner chunk)"
+files,src/lib/hooks/__tests__/use-export-download.test.ts,done,apps/web/src/lib/hooks/use-export-download.test.ts; cases 4/4
+tests,src/lib/hooks/__tests__/use-export-download.test.ts,done,apps/web/src/lib/hooks/use-export-download.test.ts; cases 4/4
+files,src/lib/hooks/__tests__/use-oauth-popup.test.ts,done,"apps/web/src/lib/hooks/use-oauth-popup.test.ts; cases 5/5 (the listener scan allows ArcimMigrationWorkspace, AGIPanel and SkatteverketConnectPanel until their delta chunks close)"
+tests,src/lib/hooks/__tests__/use-oauth-popup.test.ts,done,"apps/web/src/lib/hooks/use-oauth-popup.test.ts; cases 5/5 (the listener scan allows ArcimMigrationWorkspace, AGIPanel and SkatteverketConnectPanel until their delta chunks close)"
+files,src/lib/hooks/__tests__/use-proposal-preview.test.ts,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
+tests,src/lib/hooks/__tests__/use-proposal-preview.test.ts,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
+stubs,web:source-pin suites waiting on web_shell.web.06,done,closed by web_shell.web.06: components/ui/record-header.tsx is at the f55bc8614 pin; the two layout suites still wait for their other subjects' owners
+chunks,web_shell.web.06,done,"62 of 62 file rows closed (20 ported early by web_shell.delta.01/02/03; here 42: 13 kit and app components, 2 not-found pages, FormSubmitRow, open-command-palette, RefreshWhenRestored, 13 hooks, 3 logos, 8 test files); original test cases 73/73 (palette-pages 39, fab-clearance 5 and the source-pinning cases wait, skipped, for their subjects' owners); new: vitest kit-web06.test.tsx (16) and a dashboard not-found case in -__root.test.tsx; 10 stubs (platform, onboarding, banking 2, salary, bookkeeping 3 incl. 2 routes, agent fixture)"

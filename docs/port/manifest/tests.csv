@@ -1062,7 +1062,7 @@ src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
 src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
-src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,todo,
+src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (2 run; 36 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
 src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/context-graph/__tests__/node-text.test.ts,test,agent,27,370,todo,
 src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,todo,
@@ -1217,7 +1217,7 @@ src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,
 src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
 src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
 src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
-src/components/ui/__tests__/fab-clearance.test.ts,test,web_shell,5,51,todo,
+src/components/ui/__tests__/fab-clearance.test.ts,test,web_shell,5,51,done,"apps/web/src/components/ui/fab-clearance.test.ts; cases 5/5 (each waits, skipped, for its subjects' owners: agent.web.02, reports.web.02, banking.delta.06, banking.delta.01, reconciliation.delta.01)"
 src/components/ui/__tests__/input-date-picker.test.ts,test,web_shell,8,82,done,new at f55bc8614; apps/web/src/components/ui/input-date-picker.test.ts; cases 8/8 (renders under use-intl's IntlProvider in place of platform's tests/i18n-render.ts)
 src/components/ui/__tests__/page-header-fold.test.ts,test,web_shell,8,42,done,ported early by web_shell.delta.02: apps/web/src/components/ui/page-header-fold.test.ts; cases 8/8
 src/components/ui/__tests__/row-select-checkbox.test.ts,test,web_shell,8,115,done,"new at f55bc8614; apps/web/src/components/ui/row-select-checkbox.test.ts; cases 8/8 (the ratchet scans apps/web/src and packages/ui/src; eight call sites at the previous pin are allowed until their owner chunk closes (bookkeeping.delta.05/.06, invoicing.delta.02, banking.delta.05/.06, purchasing.delta.02, integrations_core.delta.03))"
@@ -3148,12 +3148,12 @@ src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,agent,13,218,todo,
 src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,todo,
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
-src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web_shell,6,86,todo,
-src/lib/hooks/__tests__/use-clock-value.test.ts,test,web_shell,5,73,todo,
-src/lib/hooks/__tests__/use-combobox-navigation.test.ts,test,web_shell,7,87,todo,
-src/lib/hooks/__tests__/use-export-download.test.ts,test,web_shell,4,46,todo,
-src/lib/hooks/__tests__/use-oauth-popup.test.ts,test,web_shell,5,57,todo,
-src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,todo,
+src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web_shell,6,86,done,"apps/web/src/lib/hooks/use-bulk-selection.test.ts; cases 6/6 (the per-list source cases wait, skipped, for each list's owner chunk)"
+src/lib/hooks/__tests__/use-clock-value.test.ts,test,web_shell,5,73,done,apps/web/src/lib/hooks/use-clock-value.test.ts; cases 5/5
+src/lib/hooks/__tests__/use-combobox-navigation.test.ts,test,web_shell,7,87,done,"apps/web/src/lib/hooks/use-combobox-navigation.test.ts; cases 7/7 (the per-combobox source cases wait, skipped, for each component's owner chunk)"
+src/lib/hooks/__tests__/use-export-download.test.ts,test,web_shell,4,46,done,apps/web/src/lib/hooks/use-export-download.test.ts; cases 4/4
+src/lib/hooks/__tests__/use-oauth-popup.test.ts,test,web_shell,5,57,done,"apps/web/src/lib/hooks/use-oauth-popup.test.ts; cases 5/5 (the listener scan allows ArcimMigrationWorkspace, AGIPanel and SkatteverketConnectPanel until their delta chunks close)"
+src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
 src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,todo,
 src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,done,"apps/web/src/lib/hooks/use-worklist-badges.test.tsx (the SWR options as TanStack names, the refresh predicate read off invalidateQueries); cases 4/4"
