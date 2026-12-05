@@ -1,9 +1,9 @@
 # ruff: noqa: E501 (a manifest's prose, verbatim)
-"""Port of src/lib/extensions/__tests__/sectors.test.ts (7 cases), plus the enabled-set switch (catalog).
+"""Port of src/lib/extensions/__tests__/sectors.test.ts (6 cases), plus the enabled-set switch (catalog).
 
 The TS mocked EXTENSION_DEFINITIONS with a definition built from every manifest.json under src/extensions, so the
 test was independent of extensions.config.json: 18 manifests, the schema's 17 ids and the _example-branding fork
-template. Here the same 19 definitions are built from the catalog (which holds the generator's definition for every
+template. Here the same 18 definitions are built from the catalog (which holds the generator's definition for every
 schema id) plus the template's manifest, and stand in for extension_definitions().
 """
 
