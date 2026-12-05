@@ -174,6 +174,13 @@ def _swedish_reason(issue: ZodIssue, value: Any) -> str:
       return "Ogiltigt värde."
 
 
+def swedish_issue_reason(issue: ZodIssue, parsed_input: Any) -> str:
+  """The Swedish reason for one Zod issue, read against the input that was parsed: the dashboard's validation summary
+  (api.common.validate) words its field messages with the same sentences as an agent's field refusal (refusal.ts at
+  the f55bc8614 pin, ported early by platform.delta.03)."""
+  return _swedish_reason(issue, _value_at_path(parsed_input, issue.path))
+
+
 def _value_at_path(parsed_input: Any, path: Sequence[str | int]) -> Any:
   """The value at `path` in `parsed_input`, UNDEFINED where a key is missing (JS `undefined`), None for an explicit null."""
   node = parsed_input

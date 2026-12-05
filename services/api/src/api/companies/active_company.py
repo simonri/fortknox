@@ -119,9 +119,21 @@ async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -
   return await _resolve(session, user_id, gated=True, grace_days=grace_days)
 
 
-async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | None:
+@dataclass(slots=True)
+class ActiveCompanyFacts:
+  """What a resolution learned beyond the id (ActiveCompanyFacts at the f55bc8614 pin, typed early by
+  platform.delta.03 for with_route_context). A resolution may leave it empty, so a caller treats an absent field as
+  "not known", never as "none"."""
+
+  # The caller's role in the resolved company (same membership row).
+  role: str | None = None
+
+
+async def get_active_company_id(session: AsyncSession, user_id: UUID, facts: ActiveCompanyFacts | None = None) -> UUID | None:
   """The user's active company, or None when they positively have no (accessible) non-archived company. A failed
-  query raises CompanyContextError('resolution_failed'): a transient failure must never read as "no companies"."""
+  query raises CompanyContextError('resolution_failed'): a transient failure must never read as "no companies".
+  `facts` receives what the resolution learned beyond the id; this resolution reports nothing yet (tenancy's
+  active-company.ts at the pin reports the role)."""
   try:
     resolved = await _resolve(session, user_id, gated=is_multi_user_enforced(), grace_days=MULTI_USER_GRACE_DAYS)
   except SQLAlchemyError as e:

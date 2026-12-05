@@ -59,6 +59,9 @@ def refused_query(params: dict[str, str], schema: Any) -> int:
 # The pin's field labels and Swedish reasons (lib/api/validate.ts at f55bc8614) arrive with platform.delta.03, which
 # brings api.common.validate to the pin; until then these cases are behind_pin.
 VALIDATE_AT_PIN = behind_pin("files", "src/lib/api/validate.ts", "field labels and Swedish reasons in the Valideringsfel summary")
+# Whether a schema's own message is Swedish ('Ange ...'), and get_error_message reading a body's summary before its
+# errors[], are lib/errors/get-error-message.ts at the pin (platform.delta.05).
+MESSAGES_AT_PIN = behind_pin("files", "src/lib/errors/get-error-message.ts", "ange/anges as Swedish words; the summary before errors[]")
 
 
 class TestValidateBody:
@@ -105,13 +108,14 @@ class TestValidateBody:
     assert "d:" not in body["error"]
     assert "e:" not in body["error"]
 
+  @MESSAGES_AT_PIN
   @pytest.mark.asyncio
   async def test_surfaces_the_actionable_swedish_sentence_to_a_client_that_reads_only_body_error(self) -> None:
     class SwedishSchema(ZodModel):
       period_start: Annotated[ZString, TypeMessage("Ange periodens startdatum")]
 
     _, body = await refused_body(json_request({}), SwedishSchema)
-    assert body["error"] == "Valideringsfel: period_start: Ange periodens startdatum"
+    assert body["error"] == "Valideringsfel: Startdatum: Ange periodens startdatum."
     assert body["errors"][0]["message"] == "Ange periodens startdatum"
 
     # The failing UI path: pages forward `body.error` (a string) into getErrorMessage.
@@ -123,6 +127,7 @@ class TestValidateBody:
     assert "Ange periodens startdatum" in get_error_message(body, status_code=400)
 
   @VALIDATE_AT_PIN
+  @MESSAGES_AT_PIN
   @pytest.mark.asyncio
   async def test_names_a_row_field_by_its_row_and_words_query_refusals_in_swedish_too(self) -> None:
     class Row(ZodModel):

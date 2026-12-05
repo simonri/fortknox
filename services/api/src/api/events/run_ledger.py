@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 LEDGER_CLOSE_BUDGET_MS = 4_000
+# The largest summary the ledger keeps (JSON text length).
+MAX_SUMMARY_BYTES = 4_000
 
 CronRunOutcome = Literal["ok", "failed"]
 
@@ -41,8 +43,14 @@ class CronRunFinish(TypedDict):
 
 
 async def start_cron_run(start: CronRunStart, session: AsyncSession | None = None) -> CronRun | None:
-  raise PortStub("src/lib/cron/run-ledger.ts:startCronRun")
+  """Open the run's row: the run, or None when the ledger is not available. Stub: None, what the TS answers without a
+  ledger client (startCronRun never throws: the run goes on either way), so every cron runs unrecorded until
+  events.api.03 ports the writer."""
+  return None
 
 
 async def finish_cron_run(run: CronRun | None, finish: CronRunFinish, session: AsyncSession | None = None, wait_ms: int = LEDGER_CLOSE_BUDGET_MS) -> None:
+  """Close the run's row. A run the ledger never opened (None) has nothing to close, as in the TS."""
+  if run is None:
+    return
   raise PortStub("src/lib/cron/run-ledger.ts:finishCronRun")
