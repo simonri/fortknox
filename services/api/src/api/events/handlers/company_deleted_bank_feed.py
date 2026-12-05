@@ -6,17 +6,17 @@ is gone.
 Every row that may still hold a consent (any status but 'revoked') goes through the same disconnect a person makes
 (disconnect_bank_feed_connection). The actor is the owner who deleted the company; members are kept on an archived
 company, so the disconnect's membership check holds. Read as the service role did: raw SQL, outside the ORM's tenancy
-filter.
+filter (api.events.repository).
 
 One at a time: each disconnect checks the company's bank configuration token, which the one before it changes. Best
 effort and never raised: the deletion has already happened, and a connection that fails twice is logged without stopping
 the next. Enable Banking rows are not touched here.
 """
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
+from api.events import repository
 from api.events.consumers import ConsumerEvent, EventConsumer, EventConsumerContext, event_consumer
 from api.events.types import CompanyDeleted
 from api.transactions import service as banking
@@ -42,7 +42,7 @@ async def _end(payload: CompanyDeleted, session: AsyncSession) -> None:
   # live company's bank.
   try:
     async with session.begin_nested():
-      company = (await session.execute(text("SELECT archived_at FROM companies WHERE id::text = :id"), {"id": company_id})).first()
+      company = await repository.read_company(session, company_id)
   except Exception as error:
     log.error("deleted company not read; its bank connections were left as they are", {"companyId": company_id, "message": str(error)})  # noqa: TRY400 (create_logger)
     return
@@ -52,18 +52,12 @@ async def _end(payload: CompanyDeleted, session: AsyncSession) -> None:
 
   try:
     async with session.begin_nested():
-      connections = (
-        await session.execute(
-          text("SELECT id FROM bank_connections WHERE company_id::text = :company_id AND aggregator = :aggregator AND status <> 'revoked'"),
-          {"company_id": company_id, "aggregator": banking.OPEN_PAYMENTS_AGGREGATOR},
-        )
-      ).all()
+      connection_ids = await repository.unrevoked_bank_connection_ids(session, company_id, banking.OPEN_PAYMENTS_AGGREGATOR)
   except Exception as error:
     log.error("bank connections of the deleted company not read; none was disconnected", {"companyId": company_id, "message": str(error)})  # noqa: TRY400 (create_logger)
     return
 
-  for row in connections:
-    connection_id = str(row.id)
+  for connection_id in connection_ids:
     # Once more after a failure: a sync that writes the connection between the disconnect's configuration read and its
     # write is refused as BANK_CONFIGURATION_CHANGED, and nothing else reaches this row once the company is hidden.
     failure = await _disconnect_once(session, company_id, user_id, connection_id)

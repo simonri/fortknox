@@ -13,6 +13,9 @@ Best effort inline: a failure raises to the event bus, which logs it as an error
 consumer's name and never fails the sync or the settlement with it (api.events.bus).
 """
 
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent import service as operations
@@ -21,26 +24,44 @@ from api.events.types import SupplierInvoiceMatchConfirmed, TransactionSynced
 from api.reports import service as forecast
 
 
+async def _on_session[T](session: AsyncSession | None, run: Callable[[AsyncSession], Awaitable[T]]) -> T:
+  """The emitter's session, or, for an emit without one (EventBus.emit(session=None)), a session of the handler's own
+  that it commits: the TS handlers always had a client (createServiceClientNoCookies)."""
+  if session is not None:
+    return await run(session)
+  from api.worker import AsyncSessionMaker
+
+  async with AsyncSessionMaker() as own:
+    result = await run(own)
+    await own.commit()
+  return result
+
+
 async def realise_forecast_rows_on_arrival(payload: TransactionSynced, session: AsyncSession | None) -> None:
   transactions = payload.transactions
-  if not payload.company_id or not isinstance(transactions, list) or len(transactions) == 0:
+  company_id = payload.company_id
+  if not company_id or not isinstance(transactions, list) or len(transactions) == 0:
     return
-  await forecast.realise_forecast_rows(session, payload.company_id, list(transactions))
+  rows: list[dict[str, Any]] = list(transactions)
+  await _on_session(session, lambda own: forecast.realise_forecast_rows(own, company_id, rows))
 
 
 async def propose_inbox_bank_matches(payload: TransactionSynced, session: AsyncSession | None) -> None:
   transactions = payload.transactions
-  if not payload.company_id or not isinstance(transactions, list) or len(transactions) == 0:
+  company_id = payload.company_id
+  if not company_id or not isinstance(transactions, list) or len(transactions) == 0:
     return
-  await operations.propose_bank_matches_for_arrived_rows(session, payload.company_id, list(transactions))  # type: ignore[arg-type]
+  rows: list[dict[str, Any]] = list(transactions)
+  await _on_session(session, lambda own: operations.propose_bank_matches_for_arrived_rows(own, company_id, rows))
 
 
 async def follow_receipt_on_supplier_payment(payload: SupplierInvoiceMatchConfirmed, session: AsyncSession | None) -> None:
   supplier_invoice = payload.supplier_invoice
   invoice_id = supplier_invoice.get("id") if isinstance(supplier_invoice, dict) else None
-  if not payload.company_id or not invoice_id:
+  company_id = payload.company_id
+  if not company_id or not invoice_id:
     return
-  follows = await operations.follow_receipts_of_supplier_invoice(session, payload.company_id, payload.user_id, str(invoice_id))  # type: ignore[arg-type]
+  follows = await _on_session(session, lambda own: operations.follow_receipts_of_supplier_invoice(own, company_id, payload.user_id, str(invoice_id)))
   crashed = sum(1 for follow in follows if follow.get("status") == "failed" and follow.get("code") == "UNKNOWN_ERROR")
   if crashed > 0:
     raise RuntimeError(f"inbox companion: {crashed} receipt follow(s) could not run")

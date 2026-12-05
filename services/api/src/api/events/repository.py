@@ -255,3 +255,36 @@ _DEAD_WITH_ERROR = text(
 async def dead_deliveries_with_error(session: AsyncSession, outbox_ids: Sequence[int], error: str) -> list[tuple[int, str, int]]:
   rows = (await session.execute(_DEAD_WITH_ERROR, {"outbox_ids": list(outbox_ids), "error": error})).all()
   return [(int(row.outbox_id), row.consumer_id, int(row.attempts)) for row in rows]
+
+
+# The handlers' reads, as the service role made them: raw SQL outside the ORM's tenancy filter. The uuid cast sits on the
+# parameter, so the primary-key and company_id indexes are used.
+
+_COMPANY = text("SELECT archived_at, name FROM companies WHERE id = CAST(:id AS uuid)")
+_USER_EMAIL = text("SELECT email FROM users WHERE id = CAST(:id AS uuid)")
+_UNREVOKED_CONNECTIONS = text(
+  "SELECT id FROM bank_connections WHERE company_id = CAST(:company_id AS uuid) AND aggregator = :aggregator AND status <> 'revoked'"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class CompanyRecord:
+  archived_at: datetime | None
+  name: str | None
+
+
+async def read_company(session: AsyncSession, company_id: str) -> CompanyRecord | None:
+  row = (await session.execute(_COMPANY, {"id": company_id})).first()
+  return CompanyRecord(archived_at=row.archived_at, name=row.name) if row is not None else None
+
+
+async def read_user_email(session: AsyncSession, user_id: str) -> str | None:
+  """The user's email; None when the user is missing or has none."""
+  row = (await session.execute(_USER_EMAIL, {"id": user_id})).first()
+  return row.email if row is not None else None
+
+
+async def unrevoked_bank_connection_ids(session: AsyncSession, company_id: str, aggregator: str) -> list[str]:
+  """The company's connections of one aggregator that may still hold a consent (any status but 'revoked')."""
+  rows = (await session.execute(_UNREVOKED_CONNECTIONS, {"company_id": company_id, "aggregator": aggregator})).all()
+  return [str(row.id) for row in rows]

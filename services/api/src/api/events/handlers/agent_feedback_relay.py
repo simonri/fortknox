@@ -11,11 +11,11 @@ it.
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
 from api.companies.branding_config import get_branding
+from api.events import repository
 from api.events.consumers import ConsumerEvent, EventConsumer, EventConsumerContext, event_consumer
 from api.events.types import AgentFeedback
 from api.mailer.service import SendEmailOptions, get_email_service
@@ -110,17 +110,16 @@ async def relay_agent_feedback(feedback: AgentFeedback, session: AsyncSession | 
 async def _relay(feedback: AgentFeedback, session: AsyncSession, to: str) -> None:
   try:
     async with session.begin_nested():
-      reporter = (await session.execute(text("SELECT email FROM users WHERE id::text = :id"), {"id": feedback.user_id})).first()
+      sender = await repository.read_user_email(session, feedback.user_id)
   except Exception as error:
     # A failed lookup is not "no email": the report would never reach the desk.
     raise RuntimeError(f"agent feedback relay: reporter lookup failed: {error}") from error
   try:
     async with session.begin_nested():
-      company = (await session.execute(text("SELECT name FROM companies WHERE id::text = :id"), {"id": feedback.company_id})).first()
+      company = await repository.read_company(session, feedback.company_id)
   except Exception:
     # The TS read only the data half of this lookup: a failed read names the company by its id.
     company = None
-  sender = reporter.email if reporter is not None else None
   if not sender:
     log.warn("agent feedback not relayed: reporter has no email", {"company": feedback.company_id})
     return

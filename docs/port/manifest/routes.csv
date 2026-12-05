@@ -361,7 +361,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents/uploads,POST,src/app/api/documents/uploads/route.ts,documents,,route_context,,63,todo,
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,456,delta,delta b0b481b9d..f55bc8614: +208/-24; Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
 /api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,181,done,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py); steps 1 and 2 call remove_event_personal_details and rollup_agent_telemetry, ported into services/api/src/api/events/retention.py; closed by events.delta.01 at f55bc8614"
-/api/events/dispatch/cron,GET,src/app/api/events/dispatch/cron/route.ts,events,,custom,,47,todo,
+/api/events/dispatch/cron,GET,src/app/api/events/dispatch/cron/route.ts,events,,custom,,47,replaced,"Dramatiq actor events.dispatch, * * * * * UTC (services/api/src/api/events/jobs.py)"
 /api/events,GET,src/app/api/events/route.ts,events,,route_context,,365,done,"GET /events (services/api/src/api/events/endpoints.py, read_event_page); the live-membership read stays inline until tenancy ports readLiveMembership; role_allows_scope from api.auth.invoicer_role (stub); closed by events.delta.01 at f55bc8614"
 /api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,,24,delta,delta b0b481b9d..f55bc8614: +1/-4; services/api/src/api/expenses/claim_endpoints.py
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,,32,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
@@ -1289,9 +1289,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/vendor-logos/cron,GET,src/app/api/vendor-logos/cron/route.ts,parties,,custom,,40,todo,
 /api/verifiera,POST,src/app/api/verifiera/route.ts,corporate,,custom,,38,todo,
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
-/api/webhooks/billo,POST,src/app/api/webhooks/billo/route.ts,events,,custom,,91,todo,
+/api/webhooks/billo,POST,src/app/api/webhooks/billo/route.ts,events,,custom,,91,done,POST /webhooks/billo (services/api/src/api/webhooks/mailbox_endpoints.py); after() is the webhooks.digital_mailbox_document actor (services/api/src/api/webhooks/jobs.py); the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py
 /api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)
-/api/webhooks/kivra,POST,src/app/api/webhooks/kivra/route.ts,events,,custom,,106,todo,
+/api/webhooks/kivra,POST,src/app/api/webhooks/kivra/route.ts,events,,custom,,106,done,POST /webhooks/kivra (services/api/src/api/webhooks/mailbox_endpoints.py); after() is the webhooks.digital_mailbox_document actor (services/api/src/api/webhooks/jobs.py); the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py
 /api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,,151,done,"POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py); the delta drops ensureInitialized(), which Fortknox never had (api.events.registry wires at import); closed by events.delta.01 at f55bc8614"
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,,91,todo,
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,todo,

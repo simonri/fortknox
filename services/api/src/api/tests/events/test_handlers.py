@@ -24,6 +24,7 @@ from api.events.handlers.arrival import (
   INBOX_BANK_MATCH_CONSUMER,
   INBOX_RECEIPT_FOLLOW_CONSUMER,
   follow_receipt_on_supplier_payment,
+  propose_inbox_bank_matches,
   realise_forecast_rows_on_arrival,
 )
 from api.events.handlers.company_deleted_bank_feed import DELETED_COMPANY_BANK_FEEDS_CONSUMER, end_bank_feeds_of_deleted_company
@@ -399,12 +400,12 @@ class TestForecastRealiseHandler:
     assert realise.calls == []
 
   @pytest.mark.asyncio
-  async def test_lets_a_failure_through_so_the_bus_logs_it_and_an_outbox_delivery_retries(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_lets_a_failure_through_so_the_bus_logs_it_and_an_outbox_delivery_retries(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     realise = Recorder()
     realise.error = RuntimeError("forecast row update failed: boom")
     monkeypatch.setattr(forecast, "realise_forecast_rows", realise)
     with pytest.raises(RuntimeError, match="boom"):
-      await realise_forecast_rows_on_arrival(synced([{"id": "tx-1"}]), None)
+      await realise_forecast_rows_on_arrival(synced([{"id": "tx-1"}]), session)
 
   def test_is_subscribed_to_transaction_synced_after_the_inbox_match_owned_by_the_ledger(self) -> None:
     from api.events.bus import event_bus, handler_name
@@ -455,15 +456,15 @@ class TestInboxCompanionHandler:
     assert INBOX_RECEIPT_FOLLOW_CONSUMER.event_types == ("supplier_invoice.match_confirmed",)
 
   @pytest.mark.asyncio
-  async def test_an_item_whose_follow_crashed_fails_the_delivery_a_refusal_does_not(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_an_item_whose_follow_crashed_fails_the_delivery_a_refusal_does_not(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     follow = Recorder(
       [{"status": "failed", "code": "INBOX_COMPANION_NOT_PAIRED"}, {"status": "completed", "journal_entry_id": "je-1", "transaction_id": "tx-1"}]
     )
     monkeypatch.setattr(operations, "follow_receipts_of_supplier_invoice", follow)
-    await follow_receipt_on_supplier_payment(confirmed(), None)
+    await follow_receipt_on_supplier_payment(confirmed(), session)
     follow.result = [{"status": "failed", "code": "UNKNOWN_ERROR"}]
     with pytest.raises(RuntimeError, match=r"1 receipt follow\(s\) could not run"):
-      await follow_receipt_on_supplier_payment(confirmed(), None)
+      await follow_receipt_on_supplier_payment(confirmed(), session)
 
   @pytest.mark.asyncio
   async def test_does_nothing_without_a_company_or_an_invoice(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -472,6 +473,70 @@ class TestInboxCompanionHandler:
     await follow_receipt_on_supplier_payment(confirmed(company_id=""), None)
     await follow_receipt_on_supplier_payment(confirmed(invoice={}), None)
     assert follow.calls == []
+
+
+class OwnSession:
+  """api.worker.AsyncSessionMaker for an emit without a session: records each session it opens and its commits."""
+
+  def __init__(self) -> None:
+    self.opened: list[OwnSession] = []
+    self.commits = 0
+
+  def __call__(self) -> "OwnSession":
+    self.opened.append(self)
+    return self
+
+  async def __aenter__(self) -> "OwnSession":
+    return self
+
+  async def __aexit__(self, *exc: object) -> None:
+    return None
+
+  async def commit(self) -> None:
+    self.commits += 1
+
+
+class TestArrivalHandlersWithoutASession:
+  @pytest.fixture
+  def maker(self, monkeypatch: pytest.MonkeyPatch) -> OwnSession:
+    import api.worker
+
+    own = OwnSession()
+    monkeypatch.setattr(api.worker, "AsyncSessionMaker", own)
+    return own
+
+  @pytest.mark.asyncio
+  async def test_each_arrival_handler_opens_and_commits_a_session_of_its_own(self, maker: OwnSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    realise, propose, follow = Recorder({"checked": 0, "realised": 0}), Recorder(), Recorder([])
+    monkeypatch.setattr(forecast, "realise_forecast_rows", realise)
+    monkeypatch.setattr(operations, "propose_bank_matches_for_arrived_rows", propose)
+    monkeypatch.setattr(operations, "follow_receipts_of_supplier_invoice", follow)
+    rows = [{"id": "tx-1"}]
+    await realise_forecast_rows_on_arrival(synced(rows), None)
+    await propose_inbox_bank_matches(synced(rows), None)
+    await follow_receipt_on_supplier_payment(confirmed(), None)
+    assert realise.calls == [(maker, "co-1", rows)]
+    assert propose.calls == [(maker, "co-1", rows)]
+    assert follow.calls == [(maker, "co-1", "user-1", "si-1")]
+    assert (len(maker.opened), maker.commits) == (3, 3)
+
+  @pytest.mark.asyncio
+  async def test_a_failed_owner_call_commits_nothing(self, maker: OwnSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    realise = Recorder()
+    realise.error = RuntimeError("boom")
+    monkeypatch.setattr(forecast, "realise_forecast_rows", realise)
+    with pytest.raises(RuntimeError, match="boom"):
+      await realise_forecast_rows_on_arrival(synced([{"id": "tx-1"}]), None)
+    assert maker.commits == 0
+
+  @pytest.mark.asyncio
+  async def test_an_emitter_session_is_used_as_it_is(self, maker: OwnSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    propose = Recorder()
+    monkeypatch.setattr(operations, "propose_bank_matches_for_arrived_rows", propose)
+    marker = object()
+    await propose_inbox_bank_matches(synced([{"id": "tx-1"}]), marker)  # type: ignore[arg-type]
+    assert propose.calls == [(marker, "co-1", [{"id": "tx-1"}])]
+    assert maker.opened == []
 
 
 def test_subscribe_event_consumers_names_each_subscription_after_its_consumer_in_list_order() -> None:
