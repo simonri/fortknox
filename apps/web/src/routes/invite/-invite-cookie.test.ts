@@ -27,8 +27,8 @@ import {
 const PAGE_PATH = path.resolve(__dirname, "$token.tsx");
 const SRC = fs.readFileSync(PAGE_PATH, "utf8");
 
-/** The invite TTL in seconds: INVITE_TTL_DAYS (7) of api.auth.invite_tokens, pinned by the pytest drift guard. */
-const INVITE_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** The invite TTL in seconds: INVITE_TTL_SECONDS (24 hours) of api.auth.invite_ttl, pinned by the pytest drift guard. */
+const INVITE_TTL_SECONDS = 24 * 60 * 60;
 
 /**
  * Every line of the page that writes the invite cookie. A write is identified
@@ -72,7 +72,7 @@ describe("invite cookie lifetime", () => {
   // The finding. Against the old page this reports 3600 against 604800.
   it("lives exactly as long as the invitation it carries", () => {
     const ttl = INVITE_TTL_SECONDS;
-    expect(ttl).toBe(7 * 24 * 60 * 60); // sanity: the invite TTL really is 7 days
+    expect(ttl).toBe(24 * 60 * 60); // sanity: the invite TTL really is 24 hours
 
     const writes = cookieWriteLines();
     expect(writes.length).toBeGreaterThan(0);

@@ -12,9 +12,9 @@ import { Button } from "@fortknox/ui/components/button";
 import { AlertTriangle, Loader2, Monitor, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import { bankIdAutostartHref } from "@/components/bankid/autostart";
 import { apiUrl } from "@/lib/api-base-url";
 import { withApiAuth } from "@/lib/browser/api-auth";
-import { bankIdAutostartHref } from "@/components/bankid/autostart";
 import { BankIdQrCode } from "./BankIdQrCode";
 
 type BankIdStatus =

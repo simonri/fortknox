@@ -668,8 +668,8 @@ src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
 src/app/api/settings/__tests__/route-lock-date.test.ts,test,tenancy,14,264,todo,
 src/app/api/settings/__tests__/route.test.ts,test,tenancy,92,1940,delta,"delta b0b481b9d..f55bc8614: +790/-1; services/api/src/api/tests/auth/test_settings_route.py; cases 50/50 over tenancy's api.companies.settings_service (PUT /settings, tenancy.api.02): 26 run, the 24 whose save reaches tax's deadline helpers are needs_stub api.deadlines.service.has_tax_relevant_fields (RULINGS 14); seams api.deadlines.service.regenerate_tax_deadlines_for_user (recorder) and api.companies.settings_service.count_open_vacation_balances"
-src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,42,671,delta,delta b0b481b9d..f55bc8614: +202/-49; services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
-src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,46,1128,delta,"delta b0b481b9d..f55bc8614: +356/-0; services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
+src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,42,671,done,delta b0b481b9d..f55bc8614: +202/-49; services/api/src/api/tests/auth/test_api_key_route.py; cases 42/42 (+2 for the uuid path id); member-role outcomes in test_api_keys_member_access.py
+src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,46,1128,done,"delta b0b481b9d..f55bc8614: +356/-0; services/api/src/api/tests/auth/test_api_keys_route.py; cases 46/46 (real keys, service accounts, profiles and partner rows; tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,18,346,delta,delta b0b481b9d..f55bc8614: +89/-27; services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 14/14
 src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,tenancy,11,201,delta,delta b0b481b9d..f55bc8614: +10/-7; services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 11/11
 src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,9,215,delta,delta b0b481b9d..f55bc8614: +112/-1; services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 3/3
@@ -777,8 +777,8 @@ src/app/api/transactions/migration-coverage/__tests__/route.test.ts,test,banking
 src/app/api/transactions/previous-system/__tests__/route.test.ts,test,banking,9,189,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,15,389,delta,delta b0b481b9d..f55bc8614: +146/-0; cases 8/8 (test_transactions_suggest_categories_route.py)
 src/app/api/user/analytics-consent/__tests__/route.test.ts,test,auth,7,66,todo,
-src/app/api/user/preferences/__tests__/route.test.ts,test,auth,14,178,delta,delta b0b481b9d..f55bc8614: +26/-3; services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
-src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,46,529,delta,delta b0b481b9d..f55bc8614: +273/-0; services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
+src/app/api/user/preferences/__tests__/route.test.ts,test,auth,14,178,done,delta b0b481b9d..f55bc8614: +26/-3; services/api/src/api/tests/auth/test_user_routes.py; cases 14/14 (the cleared cookie is the cleared Redis timeout slot)
+src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,46,529,done,"delta b0b481b9d..f55bc8614: +273/-0; services/api/src/api/tests/auth/test_user_routes.py; cases 46/46 (+7 for Zod datetime calendar checks, +4 owner-value pins)"
 src/app/api/v1/api-key/__tests__/route.test.ts,test,public_api,14,288,todo,
 src/app/api/v1/byra/tasks/__tests__/route.test.ts,test,public_api,10,246,todo,
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,public_api,15,653,todo,
@@ -2134,12 +2134,12 @@ src/lib/attribution/__tests__/acting-byra.test.ts,test,tenancy,3,37,todo,
 src/lib/attribution/__tests__/format-actor.test.ts,test,tenancy,23,167,todo,
 src/lib/attribution/__tests__/person-names.test.ts,test,tenancy,8,87,todo,
 src/lib/auth/__tests__/active-company-verdict.test.ts,test,auth,6,70,todo,
-src/lib/auth/__tests__/api-keys.test.ts,test,auth,75,928,delta,delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
+src/lib/auth/__tests__/api-keys.test.ts,test,auth,75,928,done,"delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 75/75 (plus the RPC ports' own cases on Postgres and the Redis window: paused agent, service account, OAuth unbind, retry_after, api_key_refusal)"
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,8,74,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
 src/lib/auth/__tests__/auth-unavailable.test.ts,test,auth,5,57,todo,
 src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,todo,
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
-src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,23,406,delta,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 20/20 (real brands, allowlist and invitation rows; tenancy's brand resolution as a double)"
+src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,23,406,done,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 27/27 (real brands, allowlist, company and byrå-team invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
@@ -2154,23 +2154,23 @@ src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,todo,
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/invite-gone.test.ts,test,auth,2,17,todo,
-src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,delta,delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
+src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/11 (the SELF-HOSTING.md case is skipped: Fortknox has no self-hosting guide yet, FOLLOWUPS)"
 src/lib/auth/__tests__/invoicer-role.test.ts,test,auth,18,281,todo,
 src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,done,apps/web/src/lib/auth/login-email-handoff.test.ts; cases 11/11; ported early by auth.delta.01
 src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,done,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 18/18; brought to f55bc8614 early by auth.delta.01
 src/lib/auth/__tests__/mfa-assurance.test.ts,test,auth,6,50,todo,
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
-src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,todo,
-src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,35,587,delta,delta b0b481b9d..f55bc8614: +278/-3; cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,done,"delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/auth/test_narrow_scopes.py; cases 4/12 (the inclusion cases; the door and SoD cases skip until scope-catalog.ts reaches f55bc8614 in auth.delta.03 with the v1 registry and invoicer-role, RULINGS 14)"
+src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,35,587,done,"delta b0b481b9d..f55bc8614: +278/-3; cases 0/37: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients (the /mcp-oauth routes are mcp's, todo)"
 src/lib/auth/__tests__/oauth-client-auth.test.ts,test,auth,14,208,todo,
 src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
-src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,28,508,delta,delta b0b481b9d..f55bc8614: +140/-0; services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
-src/lib/auth/__tests__/oauth-partner-clients.test.ts,test,auth,14,200,todo,
+src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,28,508,done,delta b0b481b9d..f55bc8614: +140/-0; services/api/src/api/tests/auth/test_oauth_flows.py; cases 28/28 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
+src/lib/auth/__tests__/oauth-partner-clients.test.ts,test,auth,14,200,done,ported early by auth.delta.02: services/api/src/api/tests/auth/test_oauth_partner_clients.py; cases 47/47 (real oauth_partner_clients rows)
 src/lib/auth/__tests__/password-change-result.test.ts,test,auth,4,52,done,services/api/src/api/tests/auth/test_password_change_result.py; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
-src/lib/auth/__tests__/require-auth.test.ts,test,auth,28,479,delta,"delta b0b481b9d..f55bc8614: +52/-0; services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
-src/lib/auth/__tests__/require-write.test.ts,test,auth,22,280,delta,delta b0b481b9d..f55bc8614: +20/-1; services/api/src/api/tests/auth/test_require_write.py; cases 20/20
+src/lib/auth/__tests__/require-auth.test.ts,test,auth,28,479,done,"delta b0b481b9d..f55bc8614: +52/-0; services/api/src/api/tests/auth/test_require_auth.py; cases 27/33 (the signed proxy MFA verdict has no counterpart: has_verified_factor rides in the verified Auth0 token, so its 6 forged, stale, other-session, other-user, other-secret and getUser cases have nothing to forge; its 'takes the verdict' case is TestFactorFromTheToken's claim case, DECISIONS 2026-12-05)"
+src/lib/auth/__tests__/require-write.test.ts,test,auth,22,280,done,delta b0b481b9d..f55bc8614: +20/-1; services/api/src/api/tests/auth/test_require_write.py; cases 22/22
 src/lib/auth/__tests__/resource-psu.test.ts,test,auth,11,158,todo,
 src/lib/auth/__tests__/role-may-write.test.ts,test,auth,2,16,todo,
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
@@ -2178,7 +2178,7 @@ src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/
 src/lib/auth/__tests__/session-client.test.ts,test,auth,17,243,todo,the signOut/signOutEverywhereAndLeave cases ported early by auth.delta.01 to apps/web/src/lib/auth/session-client.test.ts (6 of 17); the rest is auth.api.05's
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
-src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,156,delta,"delta b0b481b9d..f55bc8614: +14/-1; apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (contract cases run against the ported login and register routes; the login password-form markers are dropped, Universal Login takes the password (DECISIONS 2026-11-16 auth.web.01); the sandbox half of the first case is its own skipped case until the sandbox page is ported (FOLLOWUPS))"
+src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,156,done,"delta b0b481b9d..f55bc8614: +14/-1; apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (the login password-form and its f55bc8614 server-side sign-in markers have no counterpart, Universal Login takes the password (DECISIONS 2026-11-16 auth.web.01); the sandbox half, now with the anonymous route, is its own skipped case until the sandbox page is ported (FOLLOWUPS))"
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webauthn-mfa.test.ts,test,auth,3,48,todo,
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
@@ -5743,7 +5743,7 @@ src/lib/agent/composer/__tests__/narrative-voice.test.ts,test,agent,10,163,dropp
 src/lib/agent/composer/__tests__/schemas.test.ts,test,agent,5,54,dropped,deleted upstream at f55bc8614
 src/lib/ai-handoff/__tests__/prompt.test.ts,test,agent,3,31,dropped,deleted upstream at f55bc8614
 src/lib/api/v1/__tests__/scope-registry-parity.test.ts,test,public_api,6,118,dropped,deleted upstream at f55bc8614
-src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
+src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,dropped,deleted upstream at f55bc8614: its 8 resolve_required_scope cases removed from services/api/src/api/tests/auth/test_scope_catalog.py; api/api_keys/scopes.py stays for scopes.ts (auth.delta.03)
 src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,test,closing,5,47,dropped,deleted upstream at f55bc8614
 src/lib/bookkeeping/__tests__/reminder-fee-entries.test.ts,test,bookkeeping,7,160,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/bookkeeping/test_reminder_fee_entries.py; cases 7/7
 src/lib/calendar/__tests__/utils.test.ts,test,tax,5,57,dropped,deleted upstream at f55bc8614

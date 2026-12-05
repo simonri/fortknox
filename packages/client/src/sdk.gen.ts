@@ -3089,6 +3089,11 @@ export const changeEmail = <ThrowOnError extends boolean = false>(
 
 /**
  * List the company's API keys
+ *
+ * The keys homed in the active company (a member sees their own, an owner or admin every member's), plus the
+ * caller's own person keys homed in another company they belong to that reach the active one too. With `scope=mine`,
+ * the caller's own keys in every company they still belong to instead. Each row names its source, the partner behind
+ * a partner sign-in (`client_label`), a colleague's key's owner (`owner_name`) and its service account.
  */
 export const listApiKeys = <ThrowOnError extends boolean = false>(
   options?: Options<ListApiKeysData, ThrowOnError>,

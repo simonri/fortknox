@@ -3326,6 +3326,7 @@
           "api-keys"
         ],
         "summary": "List the company's API keys",
+        "description": "The keys homed in the active company (a member sees their own, an owner or admin every member's), plus the\ncaller's own person keys homed in another company they belong to that reach the active one too. With `scope=mine`,\nthe caller's own keys in every company they still belong to instead. Each row names its source, the partner behind\na partner sign-in (`client_label`), a colleague's key's owner (`owner_name`) and its service account.",
         "operationId": "list_api_keys",
         "responses": {
           "200": {

@@ -4327,6 +4327,11 @@ export const listApiKeysQueryKey = (options?: Options<ListApiKeysData>) =>
 
 /**
  * List the company's API keys
+ *
+ * The keys homed in the active company (a member sees their own, an owner or admin every member's), plus the
+ * caller's own person keys homed in another company they belong to that reach the active one too. With `scope=mine`,
+ * the caller's own keys in every company they still belong to instead. Each row names its source, the partner behind
+ * a partner sign-in (`client_label`), a colleague's key's owner (`owner_name`) and its service account.
  */
 export const listApiKeysOptions = (options?: Options<ListApiKeysData>) =>
   queryOptions<
