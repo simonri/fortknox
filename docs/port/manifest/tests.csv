@@ -2154,7 +2154,7 @@ src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,todo,
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/invite-gone.test.ts,test,auth,2,17,todo,
-src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/11 (the SELF-HOSTING.md case is skipped: Fortknox has no self-hosting guide yet, FOLLOWUPS)"
+src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 11/11 (the SELF-HOSTING.md case reads docs/DEPLOYMENT.md, which now states the 24-hour lifetime)"
 src/lib/auth/__tests__/invoicer-role.test.ts,test,auth,18,281,todo,
 src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,done,apps/web/src/lib/auth/login-email-handoff.test.ts; cases 11/11; ported early by auth.delta.01
 src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,done,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 18/18; brought to f55bc8614 early by auth.delta.01

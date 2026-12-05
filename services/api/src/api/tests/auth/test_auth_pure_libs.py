@@ -4,6 +4,7 @@ safe-return-to and classify-auth-error (same scenarios, same expected values).""
 import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -337,9 +338,11 @@ class TestTheInvitationLifetime:
     # CASA 1.1.2: an activation code expires after a short period; lengthening this is a compliance decision.
     assert (INVITE_TTL_HOURS, INVITE_TTL_SECONDS) == (24, 24 * 60 * 60)
 
-  @pytest.mark.skip(reason="Accounted's docs/SELF-HOSTING.md has no Fortknox counterpart yet (FOLLOWUPS: self-hosting guide)")
   def test_is_the_lifetime_the_self_hosting_guide_states(self) -> None:
-    pass
+    # A document cannot import the constant, so the one that states the lifetime to self-hosters (Accounted's
+    # docs/SELF-HOSTING.md, ported as docs/DEPLOYMENT.md) is read back here and fails when the two drift.
+    guide = (Path(__file__).resolve().parents[6] / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")
+    assert f"valid for {INVITE_TTL_HOURS} hours" in guide
 
 
 # ── safe-return-to.test.ts ───────────────────────────────────────────────────────────────────────────────────

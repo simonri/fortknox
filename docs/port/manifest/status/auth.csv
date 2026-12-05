@@ -19,8 +19,8 @@ files,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth
 tests,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 files,src/lib/auth/__tests__/has-password.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 tests,src/lib/auth/__tests__/has-password.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
-files,src/lib/auth/__tests__/invite-tokens.test.ts,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/11 (the SELF-HOSTING.md case is skipped: Fortknox has no self-hosting guide yet, FOLLOWUPS)"
-tests,src/lib/auth/__tests__/invite-tokens.test.ts,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/11 (the SELF-HOSTING.md case is skipped: Fortknox has no self-hosting guide yet, FOLLOWUPS)"
+files,src/lib/auth/__tests__/invite-tokens.test.ts,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 11/11 (the SELF-HOSTING.md case reads docs/DEPLOYMENT.md, which now states the 24-hour lifetime)"
+tests,src/lib/auth/__tests__/invite-tokens.test.ts,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 11/11 (the SELF-HOSTING.md case reads docs/DEPLOYMENT.md, which now states the 24-hour lifetime)"
 files,src/lib/auth/__tests__/safe-return-to.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 tests,src/lib/auth/__tests__/safe-return-to.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 files,src/lib/auth/__tests__/classify-auth-error.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5

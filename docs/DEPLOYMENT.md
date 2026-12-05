@@ -49,7 +49,7 @@ Accounted shipped a single Next.js image run against a Supabase project, with a 
 
 These came from the self-hosting guide but describe product behavior, so the owning module ports them (PLAN §1 decision 1):
 
-- **Invitations work without mail.** The invite is created and the accept link is returned to the inviter in the app (a copy button under the pending list), with a warn log `email service not configured: invite email skipped`; the token is never logged. Company invites have no re-send: revoke and invite again. (tenancy)
+- **Invitations work without mail.** The invite is created and the accept link is returned to the inviter in the app (a copy button under the pending list), with a warn log `email service not configured: invite email skipped`; the token is never logged. Share the link manually; it is valid for 24 hours. Company invites have no re-send: revoke and invite again. (tenancy)
 - **AI is optional.** Without credentials uploads are stored but not interpreted, the upload UI knows at once, and the assistant answers `503 ai_unconfigured`. The MCP server needs no AI backend. (platform `ai`, agent, documents)
 - **Session timeouts are per-user opt-in** (`user_preferences.auto_logout`, default off). Hosted defaults for opted-in users: 30 minutes idle, 12 hours absolute, a warning 2 minutes before expiry; `0` disables a limit, and a force-all flag applies them to every user. (auth)
 - **Without mail, invoices are still generated as PDFs** but cannot be emailed. (invoicing, channels)
