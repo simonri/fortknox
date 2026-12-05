@@ -8,7 +8,8 @@ import { ChevronDown, Pencil, Trash2, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { SettingsGroup } from "@/components/settings/SettingsRows";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { formatAccountWithName } from "@/lib/bookkeeping/client-account-names";
 import { formatCounterpartyName } from "@/lib/bookkeeping/counterparty-templates";
 import { apiFetch } from "@/lib/extensions/api-fetch";
@@ -32,6 +33,7 @@ function confidenceColor(c: number): string {
 export function CounterpartyTemplatesPanel() {
   const t = useTranslations("settings_counterparty_templates");
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
 
   const SOURCE_LABELS: Record<string, string> = {
     sie_import: t("source_sie_import"),
@@ -47,10 +49,14 @@ export function CounterpartyTemplatesPanel() {
     reverse_charge: t("vat_reverse_charge"),
     export: t("vat_export"),
     exempt: t("vat_exempt"),
+    unknown: t("vat_unknown"),
   };
 
   const [templates, setTemplates] = useState<CategorizationTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The list could not be read: it says so in place of the rows, never the
+  // "no templates yet" state, which is only true after a real answer.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -60,16 +66,23 @@ export function CounterpartyTemplatesPanel() {
   const fetchTemplates = useCallback(async () => {
     try {
       const res = await apiFetch("/settings/counterparty-templates");
-      const json = await res.json();
-      if (json.data) {
-        setTemplates(json.data);
+      if (!res.ok) {
+        setLoadFailed(true);
+        return;
       }
+      const json = await res.json();
+      if (!Array.isArray(json?.data)) {
+        setLoadFailed(true);
+        return;
+      }
+      setTemplates(json.data);
+      setLoadFailed(false);
     } catch {
-      toast({ title: t("toast_fetch_failed"), variant: "destructive" });
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
-  }, [toast, t]);
+  }, []);
 
   useEffect(() => {
     fetchTemplates();
@@ -149,6 +162,14 @@ export function CounterpartyTemplatesPanel() {
             <Skeleton key={i} className="h-4 w-full" />
           ))}
         </div>
+      ) : loadFailed && templates.length === 0 ? (
+        <LoadError
+          title={t("toast_fetch_failed")}
+          onRetry={() => {
+            setIsLoading(true);
+            void fetchTemplates();
+          }}
+        />
       ) : templates.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -161,7 +182,7 @@ export function CounterpartyTemplatesPanel() {
           const isMultiLine = tt.line_pattern && tt.line_pattern.length > 0;
 
           return (
-            <div key={tt.id} className="border-b border-border">
+            <div key={tt.id} className="border-b-hairline">
               {/* Clickable summary row: flat hairline, one line. */}
               <button
                 type="button"
@@ -184,7 +205,7 @@ export function CounterpartyTemplatesPanel() {
                     ) : (
                       <span className="font-mono">
                         {tt.debit_account}
-                        <span className="text-muted-foreground/50"> → </span>
+                        <span className="text-muted-foreground"> → </span>
                         {tt.credit_account}
                       </span>
                     )}
@@ -214,7 +235,7 @@ export function CounterpartyTemplatesPanel() {
                 <div className="space-y-3 px-1 pb-3">
                   {/* Account lines */}
                   <div>
-                    <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">
                       {t("booking_label")}
                     </p>
                     {isMultiLine ? (
@@ -225,7 +246,7 @@ export function CounterpartyTemplatesPanel() {
                             key={i}
                             className="flex items-center gap-2 text-xs"
                           >
-                            <span className="w-14 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                            <span className="w-14 shrink-0 text-xs text-muted-foreground">
                               {lp.side === "debit"
                                 ? t("debit_label")
                                 : t("credit_label")}
@@ -251,7 +272,7 @@ export function CounterpartyTemplatesPanel() {
                     ) : (
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="w-14 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                          <span className="w-14 shrink-0 text-xs text-muted-foreground">
                             {t("debit_label")}
                           </span>
                           <span className="font-mono">
@@ -259,7 +280,7 @@ export function CounterpartyTemplatesPanel() {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="w-14 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                          <span className="w-14 shrink-0 text-xs text-muted-foreground">
                             {t("credit_label")}
                           </span>
                           <span className="font-mono">
@@ -344,7 +365,6 @@ export function CounterpartyTemplatesPanel() {
                       />
                       <Button
                         type="submit"
-                        size="sm"
                         disabled={editName.trim().length < 2}
                         loading={savingId === tt.id}
                       >
@@ -353,7 +373,6 @@ export function CounterpartyTemplatesPanel() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={cancelRename}
                         disabled={savingId === tt.id}
                       >
@@ -364,23 +383,22 @@ export function CounterpartyTemplatesPanel() {
                     <div className="flex justify-end gap-2 pt-1">
                       <Button
                         variant="outline"
-                        size="sm"
                         onClick={() => startRename(tt)}
-                        disabled={deletingId === tt.id}
+                        disabled={!canWrite || deletingId === tt.id}
+                        title={lockedTitle}
                       >
-                        <Pencil className="mr-1.5 h-3 w-3" />
+                        <Pencil className="h-3 w-3" />
                         {t("rename_button")}
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
                         onClick={() => handleDelete(tt.id)}
                         loading={deletingId === tt.id}
+                        disabled={!canWrite}
+                        title={lockedTitle}
                         className="text-destructive hover:text-destructive"
                       >
-                        {deletingId !== tt.id && (
-                          <Trash2 className="mr-1.5 h-3 w-3" />
-                        )}
+                        {deletingId !== tt.id && <Trash2 className="h-3 w-3" />}
                         {t("delete_button")}
                       </Button>
                     </div>

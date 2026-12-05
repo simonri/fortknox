@@ -18,6 +18,12 @@ import {
   SettingsRowEnd,
   SettingsRowNote,
 } from "@/components/settings/SettingsRows";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatDateLong } from "@/lib/utils";
 import type { CalendarFeed } from "@/types";
@@ -31,11 +37,20 @@ export function CalendarFeedSettings() {
   const t = useTranslations("settings_calendar_feed");
   const locale = useLocale();
   const { toast } = useToast();
+  // The feed routes refuse a read-only member; copying and opening the link stay live.
+  const { canWrite, lockedTitle } = useViewerLock();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [feed, setFeed] = useState<CalendarFeedWithUrls | null>(null);
+  // The feed could not be read: the answer's status and body (status null:
+  // no answer at all). Never the "activate" row, which is only true after a
+  // real answer says there is no feed.
+  const [loadError, setLoadError] = useState<{
+    status: number | null;
+    body: unknown;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const { dialogProps: confirmDialogProps, confirm: confirmAction } =
     useDestructiveConfirm();
@@ -46,12 +61,20 @@ export function CalendarFeedSettings() {
 
   const fetchFeed = async () => {
     setIsLoading(true);
-
-    const response = await apiFetch("/calendar/feed");
-    const { data } = await response.json();
-
-    setFeed(data);
-    setIsLoading(false);
+    setLoadError(null);
+    try {
+      const response = await apiFetch("/calendar/feed");
+      const body = await response.json().catch(() => null);
+      if (!response.ok || body === null) {
+        setLoadError({ status: response.status, body });
+        return;
+      }
+      setFeed(body.data ?? null);
+    } catch {
+      setLoadError({ status: null, body: null });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const createFeed = async () => {
@@ -181,6 +204,38 @@ export function CalendarFeedSettings() {
     );
   }
 
+  if (loadError) {
+    // A 4xx is an answer about the company or the person: its sentence, with
+    // no retry. Anything else is a failed read, with one.
+    const status = loadError.status;
+    const aboutCompany =
+      status !== null &&
+      status >= 400 &&
+      status < 500 &&
+      status !== 408 &&
+      status !== 429;
+    return (
+      <SettingsGroup label={t("title")} help={t("description")}>
+        {aboutCompany ? (
+          <EmptyState
+            title={getErrorMessage(loadError.body, {
+              statusCode: status,
+              locale: locale as ErrorLocale,
+            })}
+            description={null}
+            className="pt-4"
+          />
+        ) : (
+          <LoadError
+            title={t("load_failed")}
+            onRetry={() => void fetchFeed()}
+            className="pt-4"
+          />
+        )}
+      </SettingsGroup>
+    );
+  }
+
   if (!feed) {
     return (
       <SettingsGroup label={t("title")} help={t("description")}>
@@ -188,15 +243,16 @@ export function CalendarFeedSettings() {
           <SettingsRowEnd>
             <Button
               variant="outline"
-              size="sm"
               onClick={createFeed}
               loading={isSaving}
+              disabled={!canWrite}
+              title={lockedTitle}
             >
               {isSaving ? (
                 t("creating")
               ) : (
                 <>
-                  <Calendar className="mr-2 h-3.5 w-3.5" />
+                  <Calendar className="h-3.5 w-3.5" />
                   {t("activate_sync")}
                 </>
               )}
@@ -237,8 +293,8 @@ export function CalendarFeedSettings() {
             )}
           </Button>
           <SettingsRowEnd>
-            <Button variant="outline" size="sm" onClick={openWebcal}>
-              <Calendar className="mr-2 h-3.5 w-3.5" />
+            <Button variant="outline" onClick={openWebcal}>
+              <Calendar className="h-3.5 w-3.5" />
               {t("add_to_apple_calendar")}
             </Button>
           </SettingsRowEnd>
@@ -261,15 +317,16 @@ export function CalendarFeedSettings() {
           <SettingsRowEnd>
             <Button
               variant="outline"
-              size="sm"
               onClick={regenerateToken}
               loading={isRegenerating}
+              disabled={!canWrite}
+              title={lockedTitle}
             >
               {isRegenerating ? (
                 t("creating_new_link")
               ) : (
                 <>
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                  <RefreshCw className="h-3.5 w-3.5" />
                   {t("create_new_link")}
                 </>
               )}
@@ -291,7 +348,8 @@ export function CalendarFeedSettings() {
             onCheckedChange={(checked) =>
               updateFeed("include_tax_deadlines", checked)
             }
-            disabled={isSaving}
+            disabled={!canWrite || isSaving}
+            title={lockedTitle}
           />
         </SettingsRow>
 
@@ -306,7 +364,8 @@ export function CalendarFeedSettings() {
             onCheckedChange={(checked) =>
               updateFeed("include_invoices", checked)
             }
-            disabled={isSaving}
+            disabled={!canWrite || isSaving}
+            title={lockedTitle}
           />
         </SettingsRow>
       </SettingsGroup>
