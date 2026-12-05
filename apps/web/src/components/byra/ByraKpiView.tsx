@@ -2,7 +2,7 @@
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useRouter } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
@@ -16,15 +16,18 @@ import {
   KPI_PERIOD_PRESETS,
   type KpiPeriodPreset,
 } from "@/lib/byra/kpi";
-import { performCompanySwitch } from "@/lib/company/switch-client";
+import {
+  companySwitchErrorKey,
+  performCompanySwitch,
+} from "@/lib/company/switch-client";
 import {
   usePathname,
   useSearchParams,
 } from "@/lib/navigation/use-search-params";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 
 // Recharts is heavy: defer the chart so the tiles and table render first
-// (same pattern as components/reports/views/index.tsx). Fortknox: React.lazy
+// (same pattern as components/reports/lazy-views/IncomeStatementView.tsx). Fortknox: React.lazy
 // in place of next/dynamic (the app renders on the client only).
 const LazyIncomeExpenseChart = lazy(() =>
   import("@/components/reports/IncomeExpenseChart").then((m) => ({
@@ -34,7 +37,13 @@ const LazyIncomeExpenseChart = lazy(() =>
 
 function IncomeExpenseChart({ months }: { months: MonthlyDataPoint[] }) {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense
+      fallback={
+        <LateReveal>
+          <Skeleton className="h-64 w-full" />
+        </LateReveal>
+      }
+    >
       <LazyIncomeExpenseChart months={months} />
     </Suspense>
   );
@@ -92,6 +101,7 @@ export default function ByraKpiView({
 }: ByraKpiViewProps) {
   const t = useTranslations("byra");
   const tClients = useTranslations("clients");
+  const tSwitcher = useTranslations("company_switcher");
   const { toast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -151,10 +161,15 @@ export default function ByraKpiView({
   const handleEnter = async (companyId: string) => {
     if (pendingId) return;
     setPendingId(companyId);
-    const result = await performCompanySwitch(companyId, { destination: "/" });
+    // Lands on the person's start page in the company (lib/company/start-page.ts).
+    const result = await performCompanySwitch(companyId);
     if (result?.error) {
       setPendingId(null);
-      toast({ title: tClients("enter_failed"), variant: "destructive" });
+      // The same sentences as the company switcher, as on the client list.
+      toast({
+        title: tSwitcher(companySwitchErrorKey(result.error)),
+        variant: "destructive",
+      });
     }
   };
 
@@ -240,7 +255,7 @@ export default function ByraKpiView({
           onClick={handleAllCompanies}
           aria-pressed={!hasExplicitFilter}
           className={cn(
-            "rounded-full border px-3 py-[5px] text-[13px] transition-colors duration-150",
+            "rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150",
             !hasExplicitFilter
               ? "border-foreground/20 bg-secondary text-foreground"
               : "border-border text-muted-foreground hover:bg-secondary/60",
@@ -257,7 +272,7 @@ export default function ByraKpiView({
               onClick={() => handleToggleCompany(client.companyId)}
               aria-pressed={active}
               className={cn(
-                "rounded-full border px-3 py-[5px] text-[13px] transition-colors duration-150",
+                "rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150",
                 active
                   ? "border-foreground/20 bg-secondary text-foreground"
                   : "border-border text-muted-foreground hover:bg-secondary/60",
@@ -282,25 +297,28 @@ export default function ByraKpiView({
         <AttnLine>{t("kpi_failed_notice", { count: failedCount })}</AttnLine>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* A flat band of headline numbers between hairlines, straight on the panel: no cards inside it. */}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t-hairline border-b-hairline py-4 lg:grid-cols-4">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-lg border border-border p-4">
-            <div className="text-xs text-muted-foreground">{tile.label}</div>
-            <div
+          <div key={tile.label} className="min-w-0">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {tile.label}
+            </dt>
+            <dd
               className={cn(
-                "mt-1 font-sans text-xl tabular-nums",
+                "mt-1 truncate font-display text-2xl tabular-nums text-strong",
                 tile.negative && "text-destructive",
               )}
             >
               {tile.value}
-            </div>
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <IncomeExpenseChart months={months} />
 
-      <div className="overflow-x-auto">
+      <div className="-mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
@@ -336,7 +354,7 @@ export default function ByraKpiView({
                 )}
               >
                 <td className={TD_CLASS}>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 whitespace-nowrap">
                     <span className="font-medium text-foreground">
                       {row.name}
                     </span>
@@ -360,7 +378,7 @@ export default function ByraKpiView({
                 ) : (
                   <>
                     <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                      {formatCurrency(row.revenue)}
+                      {formatRowAmount(row.revenue)}
                     </td>
                     <td
                       className={cn(
@@ -369,7 +387,7 @@ export default function ByraKpiView({
                         row.result < 0 && "text-destructive",
                       )}
                     >
-                      {formatCurrency(row.result)}
+                      {formatRowAmount(row.result)}
                     </td>
                     <td
                       className={cn(
@@ -386,7 +404,7 @@ export default function ByraKpiView({
                         row.cash < 0 && "text-destructive",
                       )}
                     >
-                      {formatCurrency(row.cash)}
+                      {formatRowAmount(row.cash)}
                     </td>
                     <td
                       className={cn(
@@ -394,7 +412,7 @@ export default function ByraKpiView({
                         "text-right tabular-nums text-muted-foreground",
                       )}
                     >
-                      {formatCurrency(row.vatLiability)}
+                      {formatRowAmount(row.vatLiability)}
                     </td>
                     <td className={cn(TD_CLASS, "text-right tabular-nums")}>
                       {row.unbookedCount > 0 ? (
@@ -427,7 +445,7 @@ export default function ByraKpiView({
                       >
                         {row.nextDeadline.title}
                       </span>
-                      <span className="text-muted-foreground tabular-nums">
+                      <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDate(row.nextDeadline.dueDate)}
                       </span>
                     </span>

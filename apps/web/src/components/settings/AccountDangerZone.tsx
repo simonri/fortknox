@@ -13,7 +13,7 @@ import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
   canDeleteAccount,
@@ -28,6 +28,7 @@ import {
 import { AttnLine } from "@/components/ui/attn-line";
 import { RetentionNotice } from "@/components/ui/retention-notice";
 import { SupportLink } from "@/components/ui/support-link";
+import { ACCOUNT_DELETION_HASH } from "@/lib/company/no-company-routes";
 import {
   type ErrorLocale,
   getErrorMessage as getUserErrorMessage,
@@ -39,10 +40,10 @@ import { useAuth } from "@/providers/auth";
 const SIE_EXPORT_HREF: string = "/reports?type=sie";
 
 /**
- * Fortknox: the signed-in email comes from the auth provider (Accounted read supabase.auth.getUser()), the reads and
+ * Fortknox: the signed-in email comes from the auth provider (Accounted read fetchSessionUser()), the reads and
  * the delete go to the API (`/company`, `/account/delete`) through the bearer-authenticated client, and the exit after
- * a deletion is the provider's logout (back to the login page, as router.push('/login') was once the server had
- * signed the session out).
+ * a deletion is the provider's logout to /login (Accounted's signOutAndNavigate('/login', { scope: 'local' })).
+ * SupportLink has no AI assistant in Fortknox yet, so Accounted's `assistant={false}` is its only behavior.
  */
 export function AccountDangerZone() {
   const t = useTranslations("settings_account_danger");
@@ -66,6 +67,22 @@ export function AccountDangerZone() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const scrolledToZone = useRef(false);
+
+  // Deep link (ACCOUNT_DELETION_HREF, from the last-company delete and the
+  // onboarding escape hatch): bring the action into view once the blocker
+  // list has settled, so the user who came here to delete the account sees
+  // the button straight away. After the fetch on purpose: the panel's
+  // scroll reset on navigation (MainContainer) has run by then. Once per
+  // mount; the hash stays, so a shell remount after router.refresh() scrolls
+  // again instead of being reset to the top.
+  useEffect(() => {
+    if (scrolledToZone.current || (blockers === null && !loadError)) return;
+    if (window.location.hash !== `#${ACCOUNT_DELETION_HASH}`) return;
+    scrolledToZone.current = true;
+    zoneRef.current?.scrollIntoView({ block: "center" });
+  }, [blockers, loadError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,9 +161,10 @@ export function AccountDangerZone() {
           setReloadKey((k) => k + 1);
         }
         setError(
-          typeof body?.error === "string" && body.error
-            ? body.error
-            : t("delete_failed_blockers"),
+          getUserErrorMessage(body, {
+            locale: errorLocale,
+            fallback: t("delete_failed_blockers"),
+          }),
         );
         setIsDeleting(false);
         setShowDialog(false);
@@ -155,10 +173,18 @@ export function AccountDangerZone() {
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || t("delete_failed_default"));
+        throw new Error(
+          getUserErrorMessage(body, {
+            locale: errorLocale,
+            fallback: t("delete_failed_default"),
+          }),
+        );
       }
 
-      logout();
+      // The account's sessions are already gone server-side; this removes the
+      // dead session and everything the browser kept for the account before
+      // leaving.
+      logout({ returnTo: "/login" });
     } catch (err) {
       setError(
         err instanceof Error
@@ -173,6 +199,8 @@ export function AccountDangerZone() {
 
   return (
     <>
+      {/* Scroll target of the deep link: marks the top of the zone. */}
+      <div ref={zoneRef} id={ACCOUNT_DELETION_HASH} />
       <SettingsDangerZone label={t("heading")}>
         {/* Owned companies block deletion: functional state, kept visible as
             rows (only the first row carries the label and the why-help). */}
@@ -185,7 +213,7 @@ export function AccountDangerZone() {
             >
               <span className="text-sm">{b.name}</span>
               <SettingsRowEnd>
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" asChild>
                   <Link to="/settings/company">{t("blockers_manage")}</Link>
                 </Button>
               </SettingsRowEnd>
@@ -244,7 +272,7 @@ export function AccountDangerZone() {
             )}
           </div>
           <SettingsRowEnd>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to={SIE_EXPORT_HREF}>
                 <ExternalLink className="mr-2 h-3.5 w-3.5" />
                 {t("export_sie")}
