@@ -877,6 +877,12 @@ async def read_created_key(session: AsyncSession, key_id: UUID, user_id: UUID) -
   return dict(row) if row else None
 
 
+_KEY_COLUMNS = ", ".join(
+  ["id", "key_prefix", "name", "scopes", "mode", "rate_limit_rpm", "unattended_commit_limit", "last_used_at", "revoked_at", "created_at", "client"]
+  + ["user_id", "service_account_id", "company_id"]
+)
+
+
 async def list_company_keys(session: AsyncSession, company_id: UUID, *, only_user_id: UUID | None = None) -> list[dict[str, Any]]:
   """The company's keys, live and revoked, newest first (never the key value); with `only_user_id`, that user's keys
   only (api_keys_select: a key is visible to its owner and to the company's owners and admins)."""
@@ -884,15 +890,18 @@ async def list_company_keys(session: AsyncSession, company_id: UUID, *, only_use
   rows = (
     (
       await session.execute(
-        text(f"""
-        SELECT id, key_prefix, name, scopes, mode, rate_limit_rpm, unattended_commit_limit, last_used_at, revoked_at,
-               created_at, client, user_id
-          FROM api_keys WHERE company_id = :c{own_only} ORDER BY created_at DESC
-      """),
+        text(f"SELECT {_KEY_COLUMNS} FROM api_keys WHERE company_id = :c{own_only} ORDER BY created_at DESC"),
         {"c": company_id, **({} if only_user_id is None else {"u": only_user_id})},
       )
     )
     .mappings()
     .all()
   )
+  return [dict(r) for r in rows]
+
+
+async def list_own_keys(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+  """The user's own keys wherever they are homed, live and revoked, newest first (api_keys_select lets an owner read
+  their own rows)."""
+  rows = (await session.execute(text(f"SELECT {_KEY_COLUMNS} FROM api_keys WHERE user_id = :u ORDER BY created_at DESC"), {"u": user_id})).mappings().all()
   return [dict(r) for r in rows]
