@@ -34,6 +34,9 @@ log = structlog.get_logger("auth/session-timeout")
 SESSION_TIMEOUT_COOKIE = "gnubok-session-timeout"
 SESSION_AUTH_METHOD_HINT_COOKIE = "gnubok-auth-method"
 SESSION_TIMEOUT_REASON_HEADER = "x-session-timeout-reason"
+# The /login `reason` for a session that ended other than by a timeout (signed out on another device, removed, its
+# token refused): the gate sends it when a page request brings a session that is gone.
+SESSION_ENDED_REASON = "ended"
 
 type SessionAuthMethod = Literal["password", "bankid"]
 type SessionTimeoutReason = Literal["idle", "absolute"]

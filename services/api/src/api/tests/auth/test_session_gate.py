@@ -26,6 +26,7 @@ from api.auth.identity import IdentityError, InMemoryIdentityProvider
 from api.auth.proxy import BooksGate, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import create_session_timeout_state, now_ms, sign_session_timeout_state, verify_session_timeout_state
+from api.companies.no_company_routes import ACCOUNT_DELETION_PATH
 from api.settings import Environment, settings
 from structlog.testing import capture_logs
 
@@ -33,6 +34,7 @@ pytestmark = pytest.mark.asyncio
 
 ORIGIN = "http://localhost:3000"
 SESSION_TIMEOUT_REASON = "x-session-timeout-reason"
+SESSION_HEADER = {"authorization": "Bearer web-session"}
 TIMING_RE = r"^mw-auth;dur=\d+, mw-session;dur=\d+, mw-company;dur=\d+, mw-mfa;dur=\d+, mw-total;dur=\d+$"
 
 
@@ -85,6 +87,10 @@ class Gate:
   # users.has_password (POST /account/password sets it); None: the read failed.
   password_set: bool | None = False
   books_gate: BooksGate = field(default_factory=lambda: BooksGate("pass"))
+  # The login stored BankID CompanyRoles for the user (bankid_enrichment).
+  bankid_enrichment: bool = False
+  # Every lookup the gate made (the TS's createServerClient / rpc spies).
+  calls: list[str] = field(default_factory=list)
 
   def normalize_host(self, host: str) -> str:
     return normalize_host(host)
@@ -103,6 +109,7 @@ class Gate:
     return self.password_set
 
   async def get_session_state(self, user_id: str, session_id: str | None) -> str | None:
+    self.calls.append("get_session_state")
     return self.store.get((user_id, session_id))
 
   async def set_session_state(self, user_id: str, session_id: str | None, value: str) -> None:
@@ -115,13 +122,14 @@ class Gate:
     return self.auto_logout
 
   async def resolve_company(self, user_id: str) -> ResolvedCompany:
+    self.calls.append("resolve_company")
     return self.company
 
   async def is_byra_member(self, user_id: str) -> bool:
     return bool(self.byra_roles or self.byra_domains)
 
   async def has_bankid_enrichment(self, user_id: str) -> bool:
-    return False
+    return self.bankid_enrichment
 
   async def byra_brand_domains(self, user_id: str) -> list[str] | None:
     return list(self.byra_domains)
@@ -431,6 +439,17 @@ class TestSignedInOnAuthPages:
 
   async def test_still_bounces_other_authenticated_token_types_off_the_callback(self, gate: Gate) -> None:
     assert (await run(gate, SIGNED_IN, "/auth/callback?token_hash=abc&type=signup")).location == f"{ORIGIN}/"
+    assert (await run(gate, SIGNED_IN, "/auth/confirm?type=signup")).location == f"{ORIGIN}/"
+
+  # The callback holds a hook-built link's token and sends the browser to /auth/confirm, whose button posts back to
+  # the callback with the same query: both legs must pass for a signed-in user too.
+  async def test_lets_an_authenticated_email_change_link_reach_the_confirm_page_and_post_its_click(self, gate: Gate) -> None:
+    for response in [
+      await run(gate, SIGNED_IN, "/auth/confirm?flow=email_change&type=email_change"),
+      await run(gate, SIGNED_IN, "/auth/callback?flow=email_change&type=email_change", method="POST"),
+    ]:
+      assert response.status != 307
+      assert response.location is None
 
 
 # ── MFA step-up and forced enrolment ────────────────────────────────────────────────────────────────────────
@@ -780,6 +799,7 @@ def last_log(logs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 class TestTimingHeaderAndLogLine:
+  # The gate only logs an /api call that brings a web session: Accounted's session cookie, Fortknox's web bearer.
   async def test_page_responses_carry_server_timing_and_log_kind_page_with_the_route(self, gate: Gate) -> None:
     import re
 
@@ -804,7 +824,7 @@ class TestTimingHeaderAndLogLine:
     import re
 
     with capture_logs() as logs:
-      response = await run(gate, SIGNED_IN, "/api/settings")
+      response = await run(gate, SIGNED_IN, "/api/settings", headers=SESSION_HEADER)
     assert re.match(TIMING_RE, response.headers["X-Proxy-Timing"])
     assert "Server-Timing" not in response.headers
     assert last_log(logs)["kind"] == "api"
@@ -829,7 +849,7 @@ class TestTimingHeaderAndLogLine:
     assert ctx["kind"] == "page"
     assert all(isinstance(ctx[k], int) for k in ("totalMs", "authMs", "companyMs"))
     with capture_logs() as logs:
-      api = await run(gate, SIGNED_IN, "/api/settings")
+      api = await run(gate, SIGNED_IN, "/api/settings", headers=SESSION_HEADER)
     assert "Server-Timing" not in api.headers and "X-Proxy-Timing" not in api.headers
     assert last_log(logs)["kind"] == "api"
 
@@ -883,3 +903,138 @@ class TestMfaDisabledAndSelfHosted:
     env.setattr(settings, "REQUIRE_MFA", "true")
     user = make_user(factor=True, aal="aal1", app_metadata={"bankid_linked": True})
     assert (await run(gate, user, "/settings/tax")).status == 200
+
+
+# ── f55bc8614 (auth.delta.03) ────────────────────────────────────────────────────────────────────────────────
+
+
+class TestAnonymousAccessToTheLegalDocuments:
+  @pytest.mark.parametrize("path", ["/terms", "/privacy", "/dpa", "/subprocessors"])
+  async def test_serves_the_document_without_a_login_bounce(self, gate: Gate, path: str) -> None:
+    response = await run(gate, None, path)
+    assert response.status != 307
+    assert response.location is None
+
+  async def test_keeps_an_unlisted_path_under_a_legal_prefix_protected(self, gate: Gate) -> None:
+    response = await run(gate, None, "/privacy-settings")
+    assert response.status == 307
+    assert url_of(response)[0] == "/login"
+
+
+class TestAnonymousAccessToAReminderAnswerLink:
+  async def test_serves_the_link_without_a_login_bounce(self, gate: Gate) -> None:
+    response = await run(gate, None, "/invoice-action/0f3a9c")
+    assert response.status != 307
+    assert response.location is None
+
+  async def test_serves_it_to_a_signed_in_user_without_redirecting_away(self, gate: Gate) -> None:
+    assert (await run(gate, SIGNED_IN, "/invoice-action/0f3a9c")).status != 307
+
+  async def test_keeps_the_bare_prefix_protected(self, gate: Gate) -> None:
+    response = await run(gate, None, "/invoice-actions")
+    assert response.status == 307
+    assert url_of(response)[0] == "/login"
+
+
+class TestASessionTheBrowserBroughtThatHasEnded:
+  """Accounted read the session cookie (`sb-<ref>-auth-token`, or its `.N` chunks); Fortknox's is the web app's bearer
+  on the gate request. A bearer the token check refused reaches the gate as no user."""
+
+  async def test_is_named_on_login_and_the_way_back_is_still_remembered(self, gate: Gate) -> None:
+    response = await run(gate, None, "/settings/tax?tab=moms", headers={"authorization": "Bearer dead"})
+    assert response.location == f"{ORIGIN}/login?next=%2Fsettings%2Ftax%3Ftab%3Dmoms&reason=ended"
+
+  async def test_is_named_on_the_root_page_too(self, gate: Gate) -> None:
+    response = await run(gate, None, "/", headers={"Authorization": "Bearer dead"})
+    assert response.location == f"{ORIGIN}/login?reason=ended"
+
+  async def test_is_not_claimed_for_a_browser_that_brought_no_session(self, gate: Gate) -> None:
+    plain = await run(gate, None, "/settings/tax")
+    other_cookies = await run(gate, None, "/settings/tax", cookies={"gnubok-locale": "sv", "sb-test-auth-token": "x"})
+    assert plain.location == f"{ORIGIN}/login?next=%2Fsettings%2Ftax"
+    assert other_cookies.location == f"{ORIGIN}/login?next=%2Fsettings%2Ftax"
+
+
+class TestPublicApiEndpointsThatNeverReadTheSession:
+  async def test_get_no_lookups_and_no_cookie_writes(self, gate: Gate) -> None:
+    for path in ["/api/version", "/api/health", "/api/log"]:
+      gate.calls.clear()
+      response = await run(gate, SIGNED_IN, path, headers=SESSION_HEADER, cookies={"gnubok-auth-method": "bankid"})
+      assert response.status == 200, path
+      assert gate.calls == [], path
+      assert response.cookies == [], path
+
+  async def test_keeps_the_full_session_handling_on_every_other_api_path_look_alikes_included(self, gate: Gate, env: pytest.MonkeyPatch) -> None:
+    env.setattr(settings, "SESSION_TIMEOUT_FORCE_ALL", "true")
+    for path in ["/api/versions", "/api/version/history", "/api/health-report", "/api/auth/heartbeat"]:
+      gate.calls.clear()
+      await run(gate, SIGNED_IN, path, headers=SESSION_HEADER)
+      assert "get_session_state" in gate.calls, path
+
+
+class TestAUserWhoDeletedTheirLastCompany:
+  @pytest.fixture
+  def no_company(self, gate: Gate) -> Gate:
+    gate.company = ResolvedCompany(None, "sv", degraded=False)
+    return gate
+
+  async def test_reaches_the_delete_account_page_and_profil_instead_of_onboarding(self, no_company: Gate) -> None:
+    # Deleting the account requires owning no companies, so this user is company-less by construction.
+    for path in [ACCOUNT_DELETION_PATH, "/settings/account"]:
+      response = await run(no_company, SIGNED_IN, path)
+      assert response.status == 200, path
+      assert response.location is None, path
+
+  async def test_still_sends_company_pages_to_onboarding(self, no_company: Gate) -> None:
+    assert url_of(await run(no_company, SIGNED_IN, "/settings/company"))[0] == "/onboarding"
+
+
+class TestLandingAfterABankIdLogin:
+  @pytest.fixture
+  def bankid(self, gate: Gate) -> Gate:
+    gate.bankid_enrichment = True
+    return gate
+
+  async def test_sends_a_user_without_a_company_on_to_the_bankid_picker(self, bankid: Gate) -> None:
+    bankid.company = ResolvedCompany(None, "sv", degraded=False)
+    assert url_of(await run(bankid, SIGNED_IN, "/"))[0] == "/select-company"
+
+  async def test_opens_the_active_company_for_a_user_who_has_one_whatever_the_bankid_roles_say(self, bankid: Gate) -> None:
+    response = await run(bankid, SIGNED_IN, "/")
+    assert response.status == 200
+    assert response.location is None
+
+
+class TestSessionlessApiLogLine:
+  async def test_writes_no_line_for_a_sessionless_api_call_a_bearer_mcp_call_still_sends_the_header(self, gate: Gate) -> None:
+    import re
+
+    with capture_logs() as logs:
+      response = await run(gate, None, "/api/extensions/ext/mcp-server/mcp", method="POST", headers={"authorization": "Bearer gnubok_sk_test"})
+    assert re.match(TIMING_RE, response.headers["X-Proxy-Timing"])
+    assert [entry for entry in logs if entry.get("event") == "proxy completed"] == []
+
+
+class TestServerHeldCookieAttributes:
+  """CASA 2.3.1/2.3.2. The Supabase session cookie's own options, its Secure-over-https case, the legacy rewrite and the
+  GoTrue fetch have no counterpart (no Supabase cookie session); the gate's other cookies follow cookie_options."""
+
+  async def test_writes_every_other_proxy_cookie_http_only_company_hint_locale_keeps_script_access(self, gate: Gate) -> None:
+    response = await run(gate, SIGNED_IN, "/settings/tax", cookies={"gnubok-locale": "en"})
+    company = response.cookie("gnubok-company-id")
+    locale = response.cookie("gnubok-locale")
+    assert company is not None and company.http_only is True and company.same_site == "lax"
+    # The web app reads the locale cookie from document.cookie (DECISIONS 2026-12-05, auth.delta.02).
+    assert locale is not None and locale.http_only is False and locale.same_site == "lax"
+    assert company.secure is False and locale.secure is False
+
+  async def test_marks_them_secure_when_the_request_arrived_over_https(self, gate: Gate) -> None:
+    forwarded = await run(
+      gate, SIGNED_IN, "/settings/tax", cookies={"gnubok-locale": "en", "gnubok-company-id": "gone"}, headers={"x-forwarded-proto": "https"}
+    )
+    direct = await run(gate, SIGNED_IN, "/settings/tax", cookies={"gnubok-locale": "en"}, origin="https://app.fortknox.example")
+    for response in (forwarded, direct):
+      assert [c.secure for c in response.cookies] == [True] * len(response.cookies)
+      assert len(response.cookies) >= 2
+    company = forwarded.cookie("gnubok-company-id")
+    assert company is not None and company.value == "company-1" and company.http_only is True

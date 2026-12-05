@@ -41,7 +41,8 @@ async def source_connection(
     await session.execute(
       text(f"""
         INSERT INTO bank_connections (company_id, user_id, provider, bank_name, session_id, status, consent_expires, accounts_data, psu_type, aggregator, bic)
-        VALUES (:c, :u, 'enablebanking', 'SEB', :s, :status, {expires}, CAST(:a AS jsonb), 'personal', :agg, CASE WHEN :agg = 'open_payments' THEN 'SWEDSESS' END)
+        VALUES (:c, :u, 'enablebanking', 'SEB', :s, :status, {expires}, CAST(:a AS jsonb), 'personal', :agg,
+          CASE WHEN :agg = 'open_payments' THEN 'SWEDSESS' END)
         RETURNING id
       """),
       {"c": owner.company_id, "u": owner.user_id, "s": session_id or str(uuid4()), "status": status, "a": json.dumps(accounts), "agg": aggregator},
@@ -178,9 +179,7 @@ class TestAttach:
     source = await source_connection(session, owner, accounts=ACCOUNTS[:1])
     await expect_error(session, target, owner.user_id, source, "BANK_REUSABLE_SESSION_NOT_FOUND", "P0002")
 
-  async def test_refuses_a_third_company_the_targets_account_while_the_targets_row_is_enabled(
-    self, session: AsyncSession, owner: Seeded, target: UUID
-  ) -> None:
+  async def test_refuses_a_third_company_the_targets_account_while_the_targets_row_is_enabled(self, session: AsyncSession, owner: Seeded, target: UUID) -> None:
     await target_cash(session, owner, target, "expired")
     third = await insert_company(session, owner.user_id, name="Tredje AB")
     await insert_company_member(session, third, owner.user_id, "owner")

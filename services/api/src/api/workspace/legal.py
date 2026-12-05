@@ -11,6 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
+# Every legal page path, earlier versions included; the session gate serves these without a session. The value of
+# src/lib/legal/documents.ts LEGAL_PATHS (the LEGAL_DOCUMENTS paths and previousVersionPaths), copied ahead of
+# workspace by auth.delta.03 (RULINGS 1; pinned by tests/auth/test_tenancy_stub_values.py).
+LEGAL_PATHS: tuple[str, ...] = ("/terms", "/terms/2026-10-22", "/privacy", "/dpa", "/subprocessors")
+
 
 async def record_signup_acceptances(session: AsyncSession, user_id: UUID) -> bool:
   raise PortStub("src/lib/legal/acceptance.ts:recordSignupAcceptances")

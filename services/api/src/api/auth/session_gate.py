@@ -359,7 +359,12 @@ async def post_session_gate(request: Request, session: DBSession, info: Optional
   started = now_ms()
   timing = create_proxy_timings()
   user = await timed(timing, "authMs", lambda: gate_user(session, info))
-  verdict = await update_session(ProxyRequest(url=body.url, cookies=body.cookies), user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
+  # The gate request's own bearer is the session the page navigation brings (api.auth.proxy.brought_session): one the
+  # token check refused, or an erased account's, is a session that has ended.
+  authorization = request.headers.get("authorization")
+  headers = {"authorization": authorization} if authorization is not None else {}
+  proxy_request = ProxyRequest(url=body.url, headers=headers, cookies=body.cookies)
+  verdict = await update_session(proxy_request, user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
   return JSONResponse(
     {
       "data": {

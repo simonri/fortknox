@@ -8,8 +8,9 @@ are evaluated, then the source connection's accounts that no company of the acto
 `pending_selection` connection of the target company. Only an Enable Banking session is a source. The attaching
 company's own enabled cash account claims its IBAN only while a connection may still feed it: it is released when no
 connection holds it, or when the one that does is 'expired' or 'revoked' (at a one-session bank a sibling's new login
-ended this company's session). IBANs compare through the kept SQL `normalize_iban`, the one normalization. The kept trigger `guard_bank_provider_session_claim` still runs
-on that insert, so a session whose revocation was claimed (api.auth.bank_session_revocation) cannot be re-attached.
+ended this company's session). IBANs compare through the kept SQL `normalize_iban`, the one normalization. The kept
+trigger `guard_bank_provider_session_claim` still runs on that insert, so a session whose revocation was claimed
+(api.auth.bank_session_revocation) cannot be re-attached.
 
 Like the RPC (SECURITY INVOKER), it runs in the caller's transaction. Accounted's `auth.uid()` is `app.user_id`
 (app.current_user_id()): a signed-in caller may only attach as itself; the API's own calls (no user in the context,

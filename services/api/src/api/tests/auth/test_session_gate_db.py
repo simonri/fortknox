@@ -390,6 +390,21 @@ class TestAdapters:
     assert data["status"] == 307
     assert data["location"] == "https://app.fortknox.example/login?next=%2Fsettings%2Ftax%3Ftab%3D1"
 
+  async def test_the_page_gate_names_a_session_that_has_ended(self, client: httpx.AsyncClient, app: Any) -> None:
+    """The gate request's own bearer is the session the navigation brings: refused by the token check (no user), it
+    is a session that has ended, and /login says so."""
+    from api.common.route_context import request_user
+
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: None
+    try:
+      res = await client.post(
+        "/auth/session-gate", json={"url": "https://app.fortknox.example/settings/tax?tab=1"}, headers={"Authorization": "Bearer expired-token"}
+      )
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.json()["data"]["location"] == "https://app.fortknox.example/login?next=%2Fsettings%2Ftax%3Ftab%3D1&reason=ended"
+
   async def test_the_page_gate_refuses_a_url_that_is_not_absolute_http(self, client: httpx.AsyncClient) -> None:
     for body in ({"url": "/settings/tax"}, {"url": "javascript:alert(1)"}, {"nope": 1}):
       assert (await client.post("/auth/session-gate", json=body)).status_code == 400
@@ -504,7 +519,8 @@ class TestAuthTiming:
     app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=False)
     try:
       with capture_logs() as logs:
-        await client.get("/user/preferences")
+        # The gate only logs an /api call that brings a web session (the web app's bearer).
+        await client.get("/user/preferences", headers={"Authorization": "Bearer web-token"})
     finally:
       app.dependency_overrides[request_user] = previous
     assert self.completed(logs)["authMs"] >= 20
