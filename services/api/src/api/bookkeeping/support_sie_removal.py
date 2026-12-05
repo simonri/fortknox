@@ -32,6 +32,7 @@ statement). Only api.bookkeeping.engine calls it (PLAN 4.3).
 """
 
 import json
+from contextlib import suppress
 from typing import Any
 from uuid import UUID
 
@@ -422,8 +423,13 @@ async def _remove(
         "label": v_actor_label,
       },
     )
-  finally:
-    await set_session_context(session, previous)
+  except BaseException:
+    # A refused statement has aborted the savepoint, whose rollback restores app.*; the caller needs the refusal's
+    # own message, not the reset's (as sanctioned() does). set_session_context sets session.info before it executes.
+    with suppress(Exception):
+      await set_session_context(session, previous)
+    raise
+  await set_session_context(session, previous)
 
   return v_receipt
 

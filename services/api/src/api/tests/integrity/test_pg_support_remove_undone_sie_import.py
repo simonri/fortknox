@@ -448,6 +448,22 @@ class TestSupportRemoveUndoneSieImport:
     assert "SIE_REMOVAL_PERIOD_CLOSED" in await refusal(session, case, case.partial, False)
     assert len(await ledger(session, case)) == PARTIAL * 2 + FULL
 
+  async def test_a_refused_write_surfaces_the_databases_own_message(self, session: AsyncSession, case: Case) -> None:
+    # Not in Accounted's file: a statement refused in the write phase reaches support with its own text (the RPC's
+    # error), and nothing of the removal stays.
+    await session.execute(
+      text("""
+        CREATE FUNCTION pg_temp.refuse_entry_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'test refusal of the delete'; END $$
+      """)
+    )
+    await session.execute(
+      text("CREATE TRIGGER zz_test_refuse_delete BEFORE DELETE ON journal_entries FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_entry_delete()")
+    )
+    assert await refusal(session, case, case.partial, False) == "test refusal of the delete"
+    assert len(await ledger(session, case)) == PARTIAL * 2 + FULL
+    assert await scalar(session, "SELECT coalesce(current_setting('app.actor_label', true), '')") == ""
+
   async def test_refuses_without_a_reason_or_a_support_actor(self, session: AsyncSession, case: Case) -> None:
     with pytest.raises(SieRemovalError, match="SIE_REMOVAL_INVALID_INPUT") as short:
       await remove(session, case, case.partial, reason="short")
@@ -464,6 +480,12 @@ class TestTriggerBranches:
     async with refused(session, "SIE batch entries cannot be deleted"):
       async with sanctioned(session, "gnubok.allow_delete", support_sie_removal=case.full):
         await session.execute(text("DELETE FROM journal_entries WHERE id = :id"), {"id": original["id"]})
+
+  async def test_the_removal_setting_does_not_delete_a_posted_verifikat_of_the_import(self, session: AsyncSession, case: Case) -> None:
+    replacement = (await ledger(session, case))[-1]
+    async with refused(session, "SIE batch entries cannot be deleted"):
+      async with sanctioned(session, "gnubok.allow_delete", support_sie_removal=case.full):
+        await session.execute(text("DELETE FROM journal_entries WHERE id = :id"), {"id": replacement["id"]})
 
   async def test_the_removal_setting_alone_does_not_delete(self, session: AsyncSession, case: Case) -> None:
     original = (await ledger(session, case))[0]
