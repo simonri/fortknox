@@ -3,7 +3,7 @@
 A cron that runs an integration is skipped, before its body, when this installation does not run the integration: a
 skip, not an outage. Accounted answered it 200 {skipped, reason, processed}; a Fortknox cron is a Dramatiq actor (PLAN
 4.5), so the run returns that summary instead. The gate arrives with lib/api/with-cron-context.ts at the pin
-(platform.delta.03): those cases are behind_pin until then.
+(platform.delta.03).
 
 No counterpart: the CRON_SECRET check before the gate, and withServiceCronContext's gate before its Supabase
 configuration check (an actor has no request to authenticate and no service-role client to build).
@@ -14,9 +14,6 @@ from typing import Any
 import pytest
 from api.common.cron_context import CronContext, with_cron_context
 from api.integrations.registry import extension_registry
-from api.tests.port_manifest import behind_pin
-
-CRON_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-cron-context.ts", "the require_extension gate")
 
 
 class Registry:
@@ -37,7 +34,6 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> Registry:
 
 
 class TestWithCronContextExtensionGate:
-  @CRON_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_skips_the_run_when_the_extension_is_not_enabled_before_the_handler_runs(self, registry: Registry) -> None:
     registry.enabled = False
@@ -51,7 +47,6 @@ class TestWithCronContextExtensionGate:
     assert registry.calls == ["shopify"]
     assert ran == []
 
-  @CRON_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_runs_the_handler_when_the_extension_is_enabled(self, registry: Registry) -> None:
     async def handler(ctx: CronContext) -> Any:

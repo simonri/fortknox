@@ -43,7 +43,7 @@ async def auth(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.Monkey
     state.validate_calls.append(key)
     return state.validated
 
-  async def get_active_company_id(s: AsyncSession, user_id: UUID) -> UUID:
+  async def get_active_company_id(s: AsyncSession, user_id: UUID, facts: Any = None) -> UUID:
     return tenant.company_id
 
   monkeypatch.setattr(api_keys_service, "extract_bearer_token", extract_bearer_token)
@@ -243,7 +243,7 @@ class TestMembership:
 
   @pytest.mark.asyncio
   async def test_a_session_without_an_active_company_is_forbidden(self, client: httpx.AsyncClient, auth: Auth, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def none(s: AsyncSession, user_id: UUID) -> None:
+    async def none(s: AsyncSession, user_id: UUID, facts: Any = None) -> None:
       return None
 
     monkeypatch.setattr(companies_service, "get_active_company_id", none)

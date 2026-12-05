@@ -3,7 +3,7 @@ doors (lib/observability/trace-context.ts). The handler runs in the trace of a v
 and the response names it in X-Trace-Id, refusals included. The request id is unchanged.
 
 The doors take the trace with lib/api/with-route-context.ts and with-cron-context.ts at the pin, and trace-context.ts
-(platform.api.10) with them: every case is behind_pin until platform.delta.03 closes. Fortknox crons are Dramatiq
+(platform.api.10, ported early) with them, since platform.delta.03. Fortknox crons are Dramatiq
 actors (PLAN 4.5): a run has no request, so no traceparent header, no X-Trace-Id and no CRON_SECRET refusal to name
 it on. The cron case keeps what an actor has, a new trace per run; the header-and-secret case has no counterpart.
 """
@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 from api.common.route_context import RouteContext, with_route_context
 from api.tests.platform.test_with_route_context import Collaborators, collab, make_client  # noqa: F401 (fixtures)
-from api.tests.port_manifest import behind_pin
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -23,7 +22,7 @@ TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736"
 TRACEPARENT = f"00-{TRACE_ID}-00f067aa0ba902b7-01"
 HEX32 = re.compile(r"^[0-9a-f]{32}$")
 
-pytestmark = [pytest.mark.asyncio, behind_pin("files", "src/lib/api/with-route-context.ts", "the request trace at the route and cron doors")]
+pytestmark = pytest.mark.asyncio
 
 
 def get_trace_id() -> str | None:

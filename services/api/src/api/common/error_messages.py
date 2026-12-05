@@ -264,7 +264,7 @@ _SWEDISH_STRONG_WORDS = frozenset(
     "och", "att", "inte", "är", "ska", "finns", "ingen", "inget", "inga", "redan",
     "bara", "hos", "från", "eller", "utan", "också", "endast", "ännu", "igen",
     "kunde", "gick", "går", "måste", "får", "saknas", "lyckades", "misslyckades",
-    "bifogad", "svarade",
+    "bifogad", "svarade", "ange", "anges",
   ]
 )  # fmt: skip
 _SWEDISH_WEAK_WORDS = frozenset(

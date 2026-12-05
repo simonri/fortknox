@@ -18,7 +18,6 @@ from api.tests.port_manifest import behind_pin
 from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ROUTE_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-route-context.ts", "TRANSIENT_ERROR for a failed resolution, the role in the context")
 ACTIVE_COMPANY_AT_PIN = behind_pin("files", "src/lib/company/active-company.ts", "the resolver reports the caller's role")
 
 RESOLVER_FAILURES: list[tuple[str, Exception]] = [
@@ -61,7 +60,6 @@ class TestResolvingTheActiveCompany:
     assert resolver.calls == []
     assert collab.handler_calls == []
 
-  @ROUTE_CONTEXT_AT_PIN
   @ACTIVE_COMPANY_AT_PIN
   @pytest.mark.asyncio
   async def test_runs_the_handler_in_the_company_the_resolver_answered(self, collab: Collaborators, resolver: Resolver, make_client: Any) -> None:  # noqa: F811
@@ -81,7 +79,6 @@ class TestResolvingTheActiveCompany:
     assert res.json()["error"]["code"] == "COMPANY_CONTEXT_MISSING"
     assert collab.handler_calls == []
 
-  @ROUTE_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   @pytest.mark.parametrize(("label", "error"), RESOLVER_FAILURES, ids=[label for label, _ in RESOLVER_FAILURES])
   async def test_answers_transient_error_503_not_valj_ett_foretag_when_the_resolution_fails(

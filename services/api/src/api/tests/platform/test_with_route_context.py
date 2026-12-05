@@ -313,14 +313,12 @@ class TestWithRouteContext:
 # - x-active-company-id on every answer after the company resolved: handler answers, thrown errors and refusals
 #   alike, rebuilding a response whose headers refuse it.
 
-ROUTE_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-route-context.ts", "the role facts, the commit actor, the tab check and the company header")
 ACTOR_CONTEXT_AT_PIN = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "CommitActor carries the signed-in user's id")
 ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "ACTIVE_COMPANY_CHANGED is registered")
 OTHER_COMPANY = UUID("00000000-0000-4000-8000-0000000000c2")
 
 
 class TestWithRouteContextAtPin:
-  @ROUTE_CONTEXT_AT_PIN
   @ACTOR_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_runs_the_handler_as_the_signed_in_user_and_only_the_handler(self, collab: Collaborators, make_client: Any) -> None:
@@ -340,7 +338,6 @@ class TestWithRouteContextAtPin:
     assert actor == CommitActor(type="user", user_id=user_id)  # type: ignore[call-arg]
     assert get_actor() is None
 
-  @ROUTE_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_hands_the_role_the_resolver_reported_to_the_write_guard_and_to_the_handler(
     self, collab: Collaborators, make_client: Any, session: AsyncSession
@@ -354,7 +351,6 @@ class TestWithRouteContextAtPin:
     [ctx] = collab.handler_calls
     assert (ctx.company_id, ctx.role) == (COMPANY, "member")
 
-  @ROUTE_CONTEXT_AT_PIN
   @pytest.mark.asyncio
   async def test_leaves_the_role_unknown_when_the_resolver_did_not_report_one(self, collab: Collaborators, make_client: Any) -> None:
     client = make_client("/api/test", with_route_context("test.read")(_ok(collab)))
@@ -371,7 +367,6 @@ class TestTheTabCompanyCheck:
     assert res.status_code == 200
     assert len(collab.handler_calls) == 1
 
-  @ROUTE_CONTEXT_AT_PIN
   @ERRORS_AT_PIN
   @pytest.mark.asyncio
   async def test_refuses_a_write_for_another_company_with_active_company_changed_and_runs_nothing(self, collab: Collaborators, make_client: Any) -> None:
@@ -431,7 +426,6 @@ class _HeaderRefusingResponse(Response):
     return Refusing(raw=raw)
 
 
-@ROUTE_CONTEXT_AT_PIN
 class TestTheActiveCompanyHeader:
   @pytest.mark.asyncio
   async def test_names_the_company_on_the_handler_response(self, collab: Collaborators, make_client: Any) -> None:

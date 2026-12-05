@@ -21,7 +21,6 @@ from api.tests.platform.test_with_route_context import COMPANY, REQUEST_ID, Coll
 from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ROUTE_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-route-context.ts", "the role the resolver reported spares the guard its read")
 ACTIVE_COMPANY_AT_PIN = behind_pin("files", "src/lib/company/active-company.ts", "the resolver reports the caller's role")
 REQUIRE_WRITE_AT_PIN = behind_pin("files", "src/lib/auth/require-write.ts", "the viewer's 403 in the FORBIDDEN envelope with ROLE_READ_ONLY")
 
@@ -69,7 +68,6 @@ def write_route(collab: Collaborators) -> Any:  # noqa: F811
 
 
 class TestDatabaseRoundTripsBeforeTheHandler:
-  @ROUTE_CONTEXT_AT_PIN
   @ACTIVE_COMPANY_AT_PIN
   @pytest.mark.asyncio
   async def test_a_write_route_by_a_member_costs_one_query_and_reaches_the_handler(self, collab: Collaborators, db: Database, make_client: Any) -> None:  # noqa: F811
@@ -79,7 +77,6 @@ class TestDatabaseRoundTripsBeforeTheHandler:
     assert len(collab.handler_calls) == 1
     assert db.calls == ["rpc:resolve_active_company"]
 
-  @ROUTE_CONTEXT_AT_PIN
   @ACTIVE_COMPANY_AT_PIN
   @pytest.mark.asyncio
   @pytest.mark.parametrize("role", ["owner", "admin"])
@@ -89,7 +86,6 @@ class TestDatabaseRoundTripsBeforeTheHandler:
     assert res.status_code == 200
     assert db.calls == ["rpc:resolve_active_company"]
 
-  @ROUTE_CONTEXT_AT_PIN
   @ACTIVE_COMPANY_AT_PIN
   @REQUIRE_WRITE_AT_PIN
   @pytest.mark.asyncio
@@ -105,7 +101,6 @@ class TestDatabaseRoundTripsBeforeTheHandler:
     assert collab.handler_calls == []
     assert db.calls == ["rpc:resolve_active_company"]
 
-  @ROUTE_CONTEXT_AT_PIN
   @ACTIVE_COMPANY_AT_PIN
   @pytest.mark.asyncio
   async def test_the_seat_gated_resolver_reports_the_role_the_same_way(

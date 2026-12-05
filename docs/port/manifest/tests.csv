@@ -2473,7 +2473,7 @@ src/lib/bookkeeping/__tests__/engine-business-event-link.test.ts,test,bookkeepin
 src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,bookkeeping,29,815,delta,"delta b0b481b9d..f55bc8614: +11/-3; services/api/src/api/tests/bookkeeping/test_engine_dimension_validation.py; cases 0/29; 29 needs_stub(api.dimensions.service.validate_entry_dimensions: 16, api.dimensions.service.fetch_active_dimension_rules: 13) (the engine wiring with ledger's resolver and rules, on the real registry tables)"
 src/lib/bookkeeping/__tests__/engine-line-insert-busy-retry.test.ts,test,bookkeeping,4,153,todo,
 src/lib/bookkeeping/__tests__/engine-refusal-log-level.test.ts,test,bookkeeping,4,89,todo,
-src/lib/bookkeeping/__tests__/engine.pg.test.ts,pg_test,platform,15,411,delta,"delta b0b481b9d..f55bc8614: +49/-0; services/api/src/api/tests/integrity/test_pg_engine_triggers.py; cases 14/14 (12 run; commit_journal_entry and next_voucher_number cases needs_stub api.bookkeeping.service; the two commits run one after the other in the test transaction); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
+src/lib/bookkeeping/__tests__/engine.pg.test.ts,pg_test,platform,15,411,done,services/api/src/api/tests/integrity/test_pg_engine_triggers.py; cases 15/15 (balance-trigger it.each needs_stub api.bookkeeping.line_balance)
 src/lib/bookkeeping/__tests__/engine.test.ts,test,bookkeeping,66,2589,delta,delta b0b481b9d..f55bc8614: +751/-28; services/api/src/api/tests/bookkeeping/test_engine_ts.py; cases 52/52 (test_engine.py keeps bookkeeping.api.01's further engine cases)
 src/lib/bookkeeping/__tests__/entry-lines.test.ts,test,bookkeeping,15,340,delta,delta b0b481b9d..f55bc8614: +46/-0; services/api/src/api/tests/bookkeeping/test_entry_lines.py; cases 11/11 (chunk sizes and forced columns read off the executed SQL)
 src/lib/bookkeeping/__tests__/errors.test.ts,test,bookkeeping,45,464,delta,"delta b0b481b9d..f55bc8614: +39/-0; services/api/src/api/tests/bookkeeping/test_errors.py; cases 36/41; 5 needs_stub(api.dimensions.service.DimensionValidationError: 3, api.dimensions.service.format_dimension_validation_issues: 1, api.dimensions.service.MandatoryDimensionMissingError: 1) (isBookkeepingError's DimensionValidationError assertion is split into a needs_stub test of its own)"
@@ -2566,7 +2566,7 @@ src/lib/bookkeeping/__tests__/skatteverket-payment.test.ts,test,bookkeeping,7,39
 src/lib/bookkeeping/__tests__/skatteverket-share.test.ts,test,bookkeeping,22,155,todo,
 src/lib/bookkeeping/__tests__/skills-reverse-charge-basis.test.ts,test,bookkeeping,3,80,todo,
 src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,bookkeeping,8,67,done,services/api/src/api/tests/bookkeeping/test_slp_lines.py; cases 8/8
-src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,platform,2,38,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py; cases 2/2
+src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,platform,2,38,done,services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py; cases 2/2 (the pin changed a comment only)
 src/lib/bookkeeping/__tests__/sql-posting-business-events.test.ts,test,bookkeeping,10,193,todo,
 src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,bookkeeping,3,78,todo,"blocked by open stub ledger:src/lib/bookkeeping/bas-data/sru-mapping.ts computeSRUCode (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,bookkeeping,29,213,delta,delta b0b481b9d..f55bc8614: +68/-0; services/api/src/api/tests/bookkeeping/test_suggest_fiscal_period.py; cases 20/20 (plus setUTCMonth overflow cases); also web: apps/web/src/lib/bookkeeping/suggest-fiscal-period.test.ts
@@ -2923,8 +2923,8 @@ src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,
 src/lib/customers/__tests__/search.test.ts,test,parties,21,185,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
 src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,todo,
-src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,delta,delta b0b481b9d..f55bc8614: +143/-1; services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
-src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,todo,
+src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (18 behind_pin on src/lib/dates/iso.ts)
+src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,todo,
 src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,todo,
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,todo,
@@ -3678,7 +3678,7 @@ src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,delta,delta 
 src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,delta,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 12/12; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV
 src/lib/observability/__tests__/timing-headers.test.ts,test,platform,4,48,done,services/api/src/api/tests/platform/test_observability.py; cases 4/4; the VERCEL_ENV/NODE_ENV table is FORTKNOX_ENV's
 src/lib/observability/__tests__/trace-column.test.ts,test,platform,5,42,todo,
-src/lib/observability/__tests__/trace-context.test.ts,test,platform,17,155,todo,
+src/lib/observability/__tests__/trace-context.test.ts,test,platform,17,155,done,services/api/src/api/tests/platform/test_trace_context.py; cases 17/17; ported early by platform.delta.03
 src/lib/onboarding/__tests__/ai-clients-server.test.ts,test,onboarding,18,159,todo,
 src/lib/onboarding/__tests__/ai-clients.test.ts,test,onboarding,32,246,todo,
 src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,onboarding,10,166,todo,

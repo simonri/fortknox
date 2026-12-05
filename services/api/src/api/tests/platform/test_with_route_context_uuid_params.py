@@ -2,8 +2,8 @@
 lib/api/uuid-params.ts ported early by platform.delta.02) and with_route_context's `uuid_params`, which answers a
 route's own not-found for a path id that is not a uuid before the handler runs.
 
-with_route_context takes `uuid_params` with lib/api/with-route-context.ts at the pin (platform.delta.03): those cases
-are behind_pin until then. The routes that declare it arrive with their modules' delta chunks.
+with_route_context takes `uuid_params` with lib/api/with-route-context.ts at the pin (platform.delta.03). Cases that
+need a registry code or a route declaration wait for their own delta chunks.
 """
 
 import re
@@ -20,7 +20,6 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-ROUTE_CONTEXT_AT_PIN = behind_pin("files", "src/lib/api/with-route-context.ts", "the uuid_params option")
 ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "ASSET_COMPONENT_NOT_FOUND is registered")
 ROUTES_AT_PIN = behind_pin("files", "src/app/api/articles/[id]/route.ts", "the session routes declare uuid_params")
 
@@ -60,7 +59,6 @@ def component_route(collab: Collaborators, **options: Any) -> Any:  # noqa: F811
   return with_route_context("test.asset_component", uuid_params=CODES, **options)(handler)  # type: ignore[call-arg]
 
 
-@ROUTE_CONTEXT_AT_PIN
 class TestWithRouteContextUuidParams:
   @pytest.mark.asyncio
   async def test_answers_the_declared_not_found_before_the_handler_for_an_id_that_is_not_a_uuid(self, collab: Collaborators, make_client: Any) -> None:  # noqa: F811

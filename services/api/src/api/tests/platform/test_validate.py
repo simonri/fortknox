@@ -56,9 +56,6 @@ def refused_query(params: dict[str, str], schema: Any) -> int:
   return failed.value.response.status_code
 
 
-# The pin's field labels and Swedish reasons (lib/api/validate.ts at f55bc8614) arrive with platform.delta.03, which
-# brings api.common.validate to the pin; until then these cases are behind_pin.
-VALIDATE_AT_PIN = behind_pin("files", "src/lib/api/validate.ts", "field labels and Swedish reasons in the Valideringsfel summary")
 # Whether a schema's own message is Swedish ('Ange ...'), and get_error_message reading a body's summary before its
 # errors[], are lib/errors/get-error-message.ts at the pin (platform.delta.05).
 MESSAGES_AT_PIN = behind_pin("files", "src/lib/errors/get-error-message.ts", "ange/anges as Swedish words; the summary before errors[]")
@@ -75,7 +72,6 @@ class TestValidateBody:
     data = await validate_body(json_request({"name": "Bob", "age": 25, "email": "bob@test.com"}), TestSchema)
     assert data.email == "bob@test.com"
 
-  @VALIDATE_AT_PIN
   @pytest.mark.asyncio
   async def test_returns_failure_response_on_invalid_body(self) -> None:
     status, body = await refused_body(json_request({"name": "", "age": -5}), TestSchema)
@@ -108,7 +104,6 @@ class TestValidateBody:
     assert "d:" not in body["error"]
     assert "e:" not in body["error"]
 
-  @MESSAGES_AT_PIN
   @pytest.mark.asyncio
   async def test_surfaces_the_actionable_swedish_sentence_to_a_client_that_reads_only_body_error(self) -> None:
     class SwedishSchema(ZodModel):
@@ -126,7 +121,6 @@ class TestValidateBody:
     # Clients that forward the whole body keep the errors[] path.
     assert "Ange periodens startdatum" in get_error_message(body, status_code=400)
 
-  @VALIDATE_AT_PIN
   @MESSAGES_AT_PIN
   @pytest.mark.asyncio
   async def test_names_a_row_field_by_its_row_and_words_query_refusals_in_swedish_too(self) -> None:
