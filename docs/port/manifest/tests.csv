@@ -252,7 +252,7 @@ src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
 src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 24/24
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
 src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
-src/app/api/company/accounting-framework/__tests__/route.test.ts,test,tenancy,2,67,todo,
+src/app/api/company/accounting-framework/__tests__/route.test.ts,test,tenancy,2,67,done,services/api/src/api/tests/tenancy/test_accounting_framework_route.py; cases 2/2 (+1: the company_fallback year) (ported early by tenancy.delta.03)
 src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,todo,
 src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,10,183,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
 src/app/api/company/current/__tests__/route.test.ts,test,tenancy,20,372,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
@@ -745,7 +745,7 @@ src/app/api/team/accept/__tests__/single-use.test.ts,test,tenancy,17,515,done,ne
 src/app/api/team/invite/[id]/__tests__/route.test.ts,test,tenancy,13,246,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 13/13 (plus a non-uuid id case)
 src/app/api/team/invite/__tests__/route.test.ts,test,tenancy,18,391,done,delta b0b481b9d..f55bc8614: +64/-0; services/api/src/api/tests/tenancy/test_team_routes.py; cases 18/18
 src/app/api/team/members/[id]/__tests__/route.test.ts,test,tenancy,27,344,done,delta b0b481b9d..f55bc8614: +103/-0; services/api/src/api/tests/tenancy/test_team_routes.py; cases 27/27 (the companyIds PATCH: route.ts ported early from tenancy.delta.03)
-src/app/api/team/members/__tests__/route.test.ts,test,tenancy,9,265,delta,delta b0b481b9d..f55bc8614: +45/-0; services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
+src/app/api/team/members/__tests__/route.test.ts,test,tenancy,9,265,done,delta b0b481b9d..f55bc8614: +45/-0; services/api/src/api/tests/tenancy/test_team_routes.py TestTeamMembers; cases 9/9
 src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,done,"cases 20/20 (test_transaction_record_route.py; it.each parametrized, 21 pytest items)"
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,banking,37,702,delta,delta b0b481b9d..f55bc8614: +284/-2; cases 24/24 (test_transaction_attach_document_route.py)
 src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,test,banking,5,388,todo,
@@ -963,7 +963,7 @@ src/app/api/v1/companies/[companyId]/webshop-orders/__tests__/webshop-orders.tes
 src/app/api/v1/companies/__tests__/create.test.ts,test,public_api,19,423,todo,
 src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,230,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
-src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,delta,delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1 through GET /api/v1/portfolio/overview with real api_keys rows; the 400/200 envelope assertions needs_stub on v1_validation_error / ok; it.each counted once)
+src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,delta,"delta b0b481b9d..f55bc8614: +159/-47; services/api/src/api/tests/events/test_retry_route.py; cases 8/14; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); every case has a counterpart"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,todo,
@@ -987,7 +987,7 @@ src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,agent,8,109,todo,
 src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,agent,7,94,todo,
 src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,todo,
 src/app/docs/api/errors/[code]/__tests__/route.test.ts,test,public_api,5,67,todo,
-src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,delta,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the TTL drift guard against api.auth.invite_tokens); cases 13/13
+src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the drift guard reads INVITE_TTL_HOURS of apps/web/src/lib/auth/invite-ttl.ts; the equality case is a strict xfail until auth.delta.02 brings get_invite_expiry to 24 hours); cases 14/14
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
 src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,todo,
 src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,todo,
@@ -1157,18 +1157,18 @@ src/components/rules/__tests__/rules-table-bleed.test.ts,test,bookkeeping,2,27,t
 src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,done,apps/web/src/components/settings/account-deletion.test.ts; cases 3/3
 src/components/settings/__tests__/agent-memory-panel-language.test.ts,test,tenancy,6,287,todo,
 src/components/settings/__tests__/agent-memory-panel-read.test.ts,test,tenancy,3,63,todo,
-src/components/settings/__tests__/agent-memory-row.test.ts,test,tenancy,15,178,todo,
+src/components/settings/__tests__/agent-memory-row.test.ts,test,tenancy,15,178,done,apps/web/src/components/settings/agent-memory-row.test.ts; cases 15/15 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/company-deletion.test.ts,test,tenancy,10,110,todo,
 src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,todo,
 src/components/settings/__tests__/connection-shared-names.test.ts,test,tenancy,12,175,todo,
 src/components/settings/__tests__/fab-visibility-row.test.ts,test,tenancy,4,46,todo,
 src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
-src/components/settings/__tests__/members-payload.test.ts,test,tenancy,13,163,delta,delta b0b481b9d..f55bc8614: +37/-4; apps/web/src/components/settings/members-payload.test.ts; cases 11/11
+src/components/settings/__tests__/members-payload.test.ts,test,tenancy,13,163,done,delta b0b481b9d..f55bc8614: +37/-4; apps/web/src/components/settings/members-payload.test.ts; cases 13/13 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/migration-reset-attestation.test.ts,test,tenancy,3,53,todo,
 src/components/settings/__tests__/permission-detail.test.ts,test,tenancy,8,76,todo,
 src/components/settings/__tests__/sales-orders-toggle-placement.test.ts,test,tenancy,4,38,todo,
 src/components/settings/__tests__/scope-card.test.ts,test,tenancy,3,61,todo,
-src/components/settings/__tests__/scope-selection.test.ts,test,tenancy,10,100,todo,
+src/components/settings/__tests__/scope-selection.test.ts,test,tenancy,10,100,done,apps/web/src/components/settings/scope-selection.test.ts; cases 10/10 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/settings-input-date-picker.test.ts,test,tenancy,4,46,todo,
 src/components/settings/__tests__/settings-menu-paths-in-code.test.ts,test,tenancy,1,175,todo,
 src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,todo,
@@ -2803,7 +2803,7 @@ src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,t
 src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,todo,
 src/lib/company/__tests__/settings-writer.test.ts,test,tenancy,6,115,todo,
 src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
-src/lib/company/__tests__/snapshot-statuses.test.ts,test,tenancy,5,77,todo,
+src/lib/company/__tests__/snapshot-statuses.test.ts,test,tenancy,5,77,done,apps/web/src/lib/company/snapshot-statuses.test.ts; cases 5/5 (ported early by tenancy.delta.03)
 src/lib/company/__tests__/start-page-server.test.ts,test,tenancy,8,108,todo,
 src/lib/company/__tests__/start-page.test.ts,test,tenancy,12,101,todo,
 src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,todo,
@@ -3979,10 +3979,10 @@ src/lib/permissions/__tests__/mandate.test.ts,test,tenancy,2,100,todo,
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,tenancy,3,265,todo,
 src/lib/permissions/__tests__/presets.test.ts,test,tenancy,14,130,todo,
 src/lib/permissions/__tests__/shadow.test.ts,test,tenancy,11,259,todo,
-src/lib/portfolio/__tests__/overview.test.ts,test,tenancy,16,343,delta,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/tenancy/test_portfolio_overview_lib.py; cases 16/16
+src/lib/portfolio/__tests__/overview.test.ts,test,tenancy,16,343,done,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/tenancy/test_portfolio_overview_lib.py; cases 16/16 (ported early by tenancy.delta.03)
 src/lib/portfolio/__tests__/runner.test.ts,test,tenancy,9,156,done,services/api/src/api/tests/tenancy/test_portfolio_runner.py; cases 9/9
 src/lib/portfolio/__tests__/scope-utils.test.ts,test,tenancy,14,127,done,services/api/src/api/tests/tenancy/test_portfolio_scope_utils.py; cases 11/14 (the three pickEmbedded cases dropped: no PostgREST embeds; sortCompaniesByName is api.teams.portfolio.sort_companies_by_name)
-src/lib/portfolio/__tests__/scope.test.ts,test,tenancy,16,344,delta,delta b0b481b9d..f55bc8614: +90/-1; services/api/src/api/tests/tenancy/test_portfolio_scope.py; cases 11/11
+src/lib/portfolio/__tests__/scope.test.ts,test,tenancy,16,344,done,delta b0b481b9d..f55bc8614: +90/-1; services/api/src/api/tests/tenancy/test_portfolio_scope.py; cases 16/16 (ported early by tenancy.delta.03)
 src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,test,webshops,4,305,todo,
 src/lib/pos-sales/__tests__/book-day.test.ts,test,webshops,11,239,todo,
 src/lib/pos-sales/__tests__/business-day.test.ts,test,webshops,6,41,todo,
@@ -4477,10 +4477,10 @@ src/lib/sandbox/__tests__/guard.test.ts,test,onboarding,6,59,todo,
 src/lib/security/__tests__/csp.test.ts,test,platform,14,223,delta,delta b0b481b9d..f55bc8614: +8/-0; services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
 src/lib/security/__tests__/next-config-headers.test.ts,test,platform,5,98,delta,delta b0b481b9d..f55bc8614: +45/-5; services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3
 src/lib/service-accounts/__tests__/service.test.ts,test,auth,7,111,todo,
-src/lib/settings/__tests__/filed-vat-question.test.ts,test,tenancy,3,36,todo,
+src/lib/settings/__tests__/filed-vat-question.test.ts,test,tenancy,3,36,done,apps/web/src/lib/settings/filed-vat-question.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/first-sentence.test.ts,test,tenancy,10,95,todo,
 src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,54,delta,delta b0b481b9d..f55bc8614: +7/-0; apps/web/src/lib/settings/mcp-connections.test.ts (vitest); cases 7/7
-src/lib/settings/__tests__/save-error.test.ts,test,tenancy,3,38,todo,
+src/lib/settings/__tests__/save-error.test.ts,test,tenancy,3,38,done,apps/web/src/lib/settings/save-error.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/settings-save-doors.test.ts,test,tenancy,1,35,todo,
 src/lib/signing/__tests__/bankid-provider.test.ts,test,corporate,8,89,todo,
 src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,todo,

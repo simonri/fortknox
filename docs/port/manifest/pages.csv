@@ -172,7 +172,7 @@ url,file,module,lines,status,notes
 /docs/api/reference,src/app/docs/api/reference/page.tsx,public_api,17,todo,
 /docs/api/versioning,src/app/docs/api/versioning/page.tsx,public_api,17,todo,
 /docs/api/webhooks,src/app/docs/api/webhooks/page.tsx,public_api,17,todo,
-/invite/[token],src/app/invite/[token]/page.tsx,tenancy,394,delta,delta b0b481b9d..f55bc8614: +220/-218; apps/web/src/routes/invite/$token.tsx (session email from the auth provider; sign-out is the provider's logout)
+/invite/[token],src/app/invite/[token]/page.tsx,tenancy,394,done,"delta b0b481b9d..f55bc8614: +220/-218; apps/web/src/routes/invite/$token.tsx at the pin (standalone frame, gone reasons via lib/auth/invite-gone.ts, already-joined answer, prepared profile line, cookie lifetime INVITE_TTL_SECONDS); session email from the auth provider, sign-out is the provider's logout returning to /login or /register as reloadTo did"
 /koppla/[token],src/app/koppla/[token]/page.tsx,banking,67,todo,
 /payslip/[token],src/app/payslip/[token]/page.tsx,salary,142,delta,delta b0b481b9d..f55bc8614: +71/-78; apps/web/src/routes/payslip/$token.tsx
 /sandbox/agenter/[id],src/app/sandbox/agenter/[id]/page.tsx,onboarding,28,todo,
