@@ -211,7 +211,8 @@ class TestTheCleanupCronWithNothingReplaced:
     business = await log_event(session, tenant, "invoice.sent", now - timedelta(days=31), PERSONAL)
     await log_event(session, tenant, "mcp.tool_called", now - timedelta(days=200), {"tool": "gnubok_list_invoices", "actorId": "key-1"})
 
-    result = await events_service.cleanup_event_log(session, structlog.get_logger("test"))
+    # The test transaction stands in for the per-call commits: a flush ends each call.
+    result = await events_service.cleanup_event_log(session, structlog.get_logger("test"), commit=session.flush)
 
     assert result.failure is None
     assert result.removed_personal_details >= 1

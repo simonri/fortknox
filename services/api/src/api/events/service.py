@@ -17,10 +17,15 @@ only as anonymous daily counts (ropa id mcp.telemetry).
 
 No call is started after TIME_BUDGET_S; what was not started is named in `deferred` and done by the next night's run,
 which starts from the same cutoffs.
+
+Each call is a transaction of its own, as each PostgREST request was: the caller's `commit` runs after every call that
+succeeded, so a run cut short (a failure, or the worker's time limit) keeps every call it finished. Steps 1 and 3 run
+under the 8 s statement_timeout PostgREST's login role gave them; the rollup sets its own 30 s.
 """
 
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -57,7 +62,20 @@ TELEMETRY_PREFIXES: tuple[TelemetryPrefix, ...] = (
 (event_type, created_at) index serve the delete, which a LIKE alone cannot under the database's collation. Every type
 that matches `like` sorts inside [from, to)."""
 
+ROLE_STATEMENT_TIMEOUT = "8s"
+"""The statement_timeout the `authenticator` login role set on every PostgREST request (service_role has none)."""
+
 _DELETE_TELEMETRY = text("DELETE FROM event_log WHERE event_type >= :from_ AND event_type < :to AND event_type LIKE :like AND created_at < :cutoff")
+
+
+@asynccontextmanager
+async def _call(session: AsyncSession, commit: Callable[[], Awaitable[None]], *, statement_timeout: str | None = None) -> AsyncIterator[None]:
+  """One call of the cleanup as a transaction of its own: a savepoint that a failure rolls back, then the commit."""
+  async with session.begin_nested():
+    if statement_timeout is not None:
+      await session.execute(text("SELECT set_config('statement_timeout', :t, true)"), {"t": statement_timeout})
+    yield
+  await commit()
 
 
 @dataclass(slots=True)
@@ -74,12 +92,14 @@ async def cleanup_event_log(
   session: AsyncSession,
   log: Logger,
   *,
-  now: Callable[[], datetime] = lambda: datetime.now(UTC),
+  commit: Callable[[], Awaitable[None]],
+  now:Callable[[], datetime] = lambda: datetime.now(UTC),
   clock: Callable[[], float] = time.monotonic,
   started_at: float | None = None,
 ) -> CleanupResult:
-  """Run the three steps. Each call runs in a savepoint of its own; the caller commits. A failed step is logged and
-  recorded in `failure` (the first one), never raised."""
+  """Run the three steps. Each call runs in a savepoint, and `commit` (the caller's session.commit) ends its
+  transaction once the call succeeded. A failed step is logged and recorded in `failure` (the first one), never
+  raised."""
   deadline = (clock() if started_at is None else started_at) + TIME_BUDGET_S
   # `setDate(getDate() - n)`: n calendar days back (a UTC process, so no DST shift).
   telemetry_cutoff = now() - timedelta(days=TELEMETRY_RETENTION_DAYS)
@@ -104,8 +124,8 @@ async def cleanup_event_log(
     if out_of_time("personal_details"):
       break
     try:
-      async with session.begin_nested():
-        removed = await retention.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
+      async with _call(session, commit, statement_timeout=ROLE_STATEMENT_TIMEOUT):
+        removed =await retention.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
     except Exception as error:
       personal_details_error = error
       log.exception("removing personal details from events failed")
@@ -123,8 +143,8 @@ async def cleanup_event_log(
     if out_of_time("rollup"):
       break
     try:
-      async with session.begin_nested():
-        rolled = await retention.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
+      async with _call(session, commit):
+        rolled =await retention.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
     except Exception as error:
       rollup_error = error
       log.exception("agent telemetry rollup failed; telemetry purge skipped")
@@ -142,8 +162,8 @@ async def cleanup_event_log(
       if out_of_time("telemetry_purge"):
         break
       try:
-        async with session.begin_nested():
-          deleted = await session.execute(_DELETE_TELEMETRY, {"from_": prefix.from_, "to": prefix.to, "like": prefix.like, "cutoff": telemetry_cutoff})
+        async with _call(session, commit, statement_timeout=ROLE_STATEMENT_TIMEOUT):
+          deleted =await session.execute(_DELETE_TELEMETRY, {"from_": prefix.from_, "to": prefix.to, "like": prefix.like, "cutoff": telemetry_cutoff})
       except Exception as error:
         telemetry_error = telemetry_error or error
         log.exception("event log telemetry cleanup failed", prefix=prefix.like)

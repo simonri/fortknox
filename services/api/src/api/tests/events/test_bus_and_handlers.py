@@ -5,14 +5,18 @@ The TS mocked the service client; here event_log rows are written to the real ta
 failing insert is simulated by replacing `insert_event_log_rows`.
 """
 
+import asyncio
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 import structlog
+from api.common.db.postgres import create_async_engine
 from api.documents import service as documents_service
 from api.events import bus as bus_module
+from api.events import repository as events_repository
 from api.events import retention
 from api.events import service as events_service
 from api.events.bus import EventBus
@@ -34,6 +38,7 @@ from api.events.types import (
   event,
 )
 from api.tests.events.conftest import Tenant, capture_log
+from api.tests.fixtures.scratch import scratch_database
 from api.webhooks.public_events import PUBLIC_WEBHOOK_EVENTS
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -572,6 +577,8 @@ class Cleanup:
     self.on_rpc: dict[str, Any] = {}
     self.on_delete: Any = None
     self.clock = Clock()
+    self.committed: list[str] = []
+    """The call each commit ended, in order (the run's commit stands in for the actor's session.commit)."""
     cleanup = self
 
     async def remove(session: Any, *, p_limit: int) -> int:
@@ -611,11 +618,15 @@ class Cleanup:
   def calls_to(self, name: str) -> list[dict[str, Any]]:
     return [args for n, args in self.rpc_calls if n == name]
 
+  async def commit(self) -> None:
+    self.committed.append(self.timeline[-1])
+
   async def run(self, now: datetime | None = None) -> events_service.CleanupResult:
     current = now or datetime.now(UTC)
     return await events_service.cleanup_event_log(
       self,  # type: ignore[arg-type]
       structlog.get_logger("test"),
+      commit=self.commit,
       now=lambda: current,
       clock=self.clock,
     )
@@ -694,6 +705,8 @@ class TestEventLogCleanup:
     assert str(result.failure) == "boom"
     assert result.deleted_telemetry == 2
     assert cleanup.timeline == [REMOVE, ROLLUP, "delete", "delete"]
+    # The failed delete committed nothing; the calls around it did.
+    assert cleanup.committed == [REMOVE, ROLLUP, "delete"]
 
   @pytest.mark.asyncio
   async def test_starts_no_rollup_after_250_s_names_it_for_the_next_run_and_purges_nothing_uncounted(self, cleanup: Cleanup) -> None:
@@ -734,6 +747,8 @@ class TestEventLogCleanup:
     result = await cleanup.run()
     assert (result.removed_personal_details, result.deleted_telemetry, result.rolled_up_days, result.deferred, result.failure) == (5200, 0, 0, [], None)
     assert cleanup.timeline == [REMOVE, REMOVE, REMOVE, ROLLUP, "delete", "delete"]
+    # Every call is committed on its own, as every PostgREST request was.
+    assert cleanup.committed == cleanup.timeline
     # The database defines the 30 days; the cron only sizes the batch.
     assert cleanup.calls_to(REMOVE) == [{"p_limit": 2000}] * 3
 
@@ -779,7 +794,8 @@ class TestEventsCleanupActor:
       async def commit(self) -> None:
         state["commits"] += 1
 
-    async def fake_cleanup(session: Any, log: Any, **kwargs: Any) -> events_service.CleanupResult:
+    async def fake_cleanup(session: Any, log: Any, *, commit: Any, **kwargs: Any) -> events_service.CleanupResult:
+      state["commit"] = commit
       return state["result"]
 
     monkeypatch.setattr(jobs, "AsyncSessionMaker", FakeSession)
@@ -796,19 +812,76 @@ class TestEventsCleanupActor:
     assert (await actor_world["jobs"]._events_cleanup())["deferred"] == ["rollup"]
 
   @pytest.mark.asyncio
-  async def test_raises_after_committing_when_a_step_failed(self, actor_world: dict[str, Any]) -> None:
+  async def test_raises_when_a_step_failed_and_hands_the_cleanup_its_sessions_commit(self, actor_world: dict[str, Any]) -> None:
     actor_world["result"] = events_service.CleanupResult(telemetry_cutoff=datetime.now(UTC), failure=RuntimeError("rollup down"))
     with pytest.raises(actor_world["jobs"].EventsCleanupFailed, match="rollup down"):
       await actor_world["jobs"]._events_cleanup()
+    # The cleanup commits each call through the actor's session; the actor commits nothing after it.
+    assert actor_world["commits"] == 0
+    await actor_world["commit"]()
     assert actor_world["commits"] == 1
 
   def test_runs_within_the_routes_max_duration_and_is_never_retried(self) -> None:
-    # The TS route's maxDuration = 300: the time budget plus one call in flight fits inside it. A failed run waits for
-    # the next night's run (one 500 in the TS) instead of rerunning the whole cleanup on the worker's retry policy.
+    # The TS route's maxDuration = 300. A failed run waits for the next night's run (one 500 in the TS) instead of
+    # rerunning the whole cleanup on the worker's retry policy; a run the limit cuts short keeps every call it committed
+    # (TestCleanupCommitsEachCall).
     from api.events import jobs as _jobs  # noqa: F401 (declares the actor)
     from api.worker import broker
 
     options = broker.get_actor("events.cleanup").options
     assert options["time_limit"] == 300_000
     assert options["max_retries"] == 0
-    assert (events_service.TIME_BUDGET_S + 30) * 1000 < options["time_limit"]
+
+
+@pytest.fixture(scope="module")
+def cleanup_scratch_url(worker_id: str) -> Iterator[str]:
+  with scratch_database(worker_id, "events_cleanup_commits") as url:
+    yield url
+
+
+class TestCleanupCommitsEachCall:
+  """A run cut short keeps the calls it finished, as each PostgREST request was committed on its own. Needs a database
+  whose transactions really commit (api.tests.fixtures.scratch)."""
+
+  @pytest.mark.asyncio
+  async def test_a_kill_after_two_batches_keeps_both_and_each_batch_runs_under_the_8_s_timeout(
+    self, cleanup_scratch_url: str, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    engine = create_async_engine(dsn=cleanup_scratch_url, application_name="test_events_cleanup_commits", pool_size=2, pool_recycle=-1)
+    try:
+      async with AsyncSession(engine, expire_on_commit=False) as seed:
+        ids = []
+        for n in range(3):
+          outbox_id = await events_repository.enqueue_event(
+            seed, event_type="invoice.created", company_id=None, payload={"n": n}, consumer_ids=["webhooks"]
+          )
+          assert outbox_id is not None
+          ids.append(outbox_id)
+        await seed.execute(text("UPDATE event_deliveries SET status = 'done', done_at = now() WHERE outbox_id = ANY(:ids)"), {"ids": ids})
+        await seed.execute(text("UPDATE event_outbox SET created_at = now() - interval '40 days' WHERE id = ANY(:ids)"), {"ids": ids})
+        await seed.commit()
+
+      real_remove = retention.remove_event_personal_details
+      timeouts: list[str] = []
+
+      async def remove_then_killed(session: AsyncSession, *, p_limit: int) -> int:
+        timeouts.append((await session.execute(text("SELECT current_setting('statement_timeout')"))).scalar_one())
+        if len(timeouts) == 3:
+          # The worker's time limit (or a kill) lands while the third batch runs: nothing catches it.
+          raise asyncio.CancelledError
+        return await real_remove(session, p_limit=p_limit)
+
+      monkeypatch.setattr(events_service, "PERSONAL_DETAILS_BATCH", 1)
+      monkeypatch.setattr(retention, "remove_event_personal_details", remove_then_killed)
+      async with AsyncSession(engine, expire_on_commit=False) as run:
+        with pytest.raises(asyncio.CancelledError):
+          await events_service.cleanup_event_log(run, structlog.get_logger("test"), commit=run.commit)
+
+      assert timeouts == ["8s", "8s", "8s"]
+      async with AsyncSession(engine) as check:
+        removed = (
+          await check.execute(text("SELECT count(*) FROM event_outbox WHERE id = ANY(:ids) AND personal_details_removed_at IS NOT NULL"), {"ids": ids})
+        ).scalar_one()
+      assert removed == 2
+    finally:
+      await engine.dispose()

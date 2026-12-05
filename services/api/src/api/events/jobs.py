@@ -24,15 +24,14 @@ from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
 
 
 class EventsCleanupFailed(RuntimeError):
-  """A step of the cleanup failed (the TS route's errorResponse): the run raises after committing what it did."""
+  """A step of the cleanup failed (the TS route's errorResponse): the run raises, keeping every call it committed."""
 
 
 @with_cron_context("cron.events_cleanup")
 async def _events_cleanup(ctx: CronContext) -> dict[str, Any]:
   started_at = time.monotonic()
   async with AsyncSessionMaker() as session:
-    result = await service.cleanup_event_log(session, ctx.log, started_at=started_at)
-    await session.commit()
+    result = await service.cleanup_event_log(session, ctx.log, commit=session.commit, started_at=started_at)
   ctx.log.info(
     "event log cleanup summary",
     removedPersonalDetails=result.removed_personal_details,
@@ -57,8 +56,9 @@ async def _events_cleanup(ctx: CronContext) -> dict[str, Any]:
   }
 
 
-# The TS route's maxDuration (300 s) holds TIME_BUDGET_S plus one call in flight. A failed run is not retried: the TS
-# cron answered one 500 and left the work to the next night's run.
+# The TS route's maxDuration (300 s). Every call the run finished is committed (api.events.service), so a run the limit
+# cuts short loses only the call in flight, which the next night redoes. A failed run is not retried: the TS cron
+# answered one 500 and left the work to the next night's run.
 CLEANUP_TIME_LIMIT_MS = 300_000
 
 

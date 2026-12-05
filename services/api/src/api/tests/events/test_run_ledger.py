@@ -135,6 +135,19 @@ class TestStartCronRun:
       )
 
   @pytest.mark.asyncio
+  async def test_the_warning_carries_a_null_limit_for_a_path_with_no_schedule_entry(self, log: LogCapture) -> None:
+    # with-cron-context.ts passes limitMs: null for such a path, and the spread of CronRunStart keeps it.
+    unscheduled = CronRunStart(path="/api/unscheduled/cron", operation="cron.unscheduled", limit_ms=None, request_id="cron_2")
+
+    def broken() -> Any:
+      raise RuntimeError("socket hang up")
+
+    assert await start_cron_run(unscheduled, broken) is None
+    [warned] = log.at("warn")
+    assert "limitMs" in warned
+    assert warned["limitMs"] is None
+
+  @pytest.mark.asyncio
   async def test_waits_a_bounded_time_and_keeps_the_run_when_the_write_has_not_answered(
     self, session: AsyncSession, client: Client, monkeypatch: pytest.MonkeyPatch
   ) -> None:

@@ -199,7 +199,7 @@ async def start_cron_run(start: CronRunStart, client: LedgerClient | None | Lite
   where: dict[str, Any] = {
     "path": start.path,
     "operation": start.operation,
-    **({"limitMs": start.limit_ms} if start.limit_ms is not None else {}),
+    "limitMs": start.limit_ms,
     "requestId": start.request_id,
   }
   try:

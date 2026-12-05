@@ -27,7 +27,7 @@ api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/a
 web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)",todo,
 api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
-api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,todo,
+api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,done,services/api/src/api/events/bus.py EventBus.emit (events.api.01); account.deleted from services/api/src/api/users/account.py and company.deleted from services/api/src/api/companies/endpoints.py call it
 api.mail.service.prepare_grant_revocation,channels,auth.api.01,src/lib/mail-search/service.ts:prepareGrantRevocation,todo,
 api.companies.service.normalize_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:normalizeHost,done,ported: services/api/src/api/companies/branding.py (re-exported)
 api.companies.service.resolve_brand_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandByHost,done,ported: services/api/src/api/companies/branding.py (re-exported)
@@ -980,7 +980,7 @@ api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/i
 api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operations/session.ts:sessionFailureResponse,todo,
 api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)",todo,
 api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)",todo,
-api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted),todo,
+api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted),done,services/api/src/api/events/bus.py EventBus.emit (events.api.01); account.deleted from services/api/src/api/users/account.py and company.deleted from services/api/src/api/companies/endpoints.py call it
 api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured,done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)",done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.company_lookup.service.COMPANY_SUGGEST_MAX,company_lookup,tenancy.api.01,"src/lib/company-lookup/types.ts:COMPANY_SUGGEST_MAX (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)",todo,
