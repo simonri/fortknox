@@ -13,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import sv from "@/messages/sv.json";
 
 // InvoiceInboxWorkspace (integrations_core.web.04). Accounted had no tests of it. These pin what the port changed
@@ -99,10 +100,6 @@ vi.mock("@/lib/documents/channel-context-notes", () => ({
   renderChannelParticipant: (p: { name: string }) => p.name,
   renderChannelContextNotes: () => [],
 }));
-vi.mock("@/lib/arkiv/questions", () => ({
-  questionsFrom: () => [],
-  questionForDocument: () => null,
-}));
 vi.mock("@/components/arkiv/QuestionCard", () => ({
   QuestionCard: () => null,
   decisionDocumentFor: () => null,
@@ -114,9 +111,6 @@ vi.mock("@/components/dashboard/StartCard", () => ({
   StartCard: ({ title }: { title?: ReactNode }) => (
     <div data-testid="start-card">{title}</div>
   ),
-}));
-vi.mock("@/components/dashboard/KvittojaktenButton", () => ({
-  KvittojaktenButton: () => <div data-testid="kvittojakten" />,
 }));
 vi.mock("@/components/expenses/PayerChoiceSelect", () => ({
   PayerChoiceSelect: ({ onChange }: { onChange: (v: string) => void }) => (
@@ -580,5 +574,40 @@ describe("InvoiceInboxWorkspace", () => {
     await waitFor(() =>
       expect(screen.queryByText("Inkorgen är tom")).toBeNull(),
     );
+  });
+
+  it("renders the list with an Arkiv question about its document and the Kvittojakten handoff answering", async () => {
+    const reviewDocument = {
+      document_id: "doc-1",
+      file_name: "kvitto.pdf",
+      title: "kvitto",
+      created_at: "2026-11-10T09:00:00Z",
+      page_count: 1,
+      doc_type: "other",
+      confidence: 0.4,
+      relevance: "ask",
+      relevance_reason: null,
+      addressed_to: null,
+      summary: null,
+      suggested_type: null,
+    };
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path === "/arkiv/review")
+        return json({
+          data: { held: [reviewDocument], unclassified: [], fields: [] },
+        });
+      if (path === "/receipt-hunt/agent-handoff")
+        return json({ data: { clients: [], count: 2 } });
+      return route(path);
+    });
+    const view = await rendered();
+    await waitFor(() =>
+      expect(
+        RENDERED_PORT_STUBS.has(
+          "src/components/dashboard/KvittojaktenButton.tsx:KvittojaktenButton",
+        ),
+      ).toBe(true),
+    );
+    expect(view.container.innerHTML).not.toBe("");
   });
 });

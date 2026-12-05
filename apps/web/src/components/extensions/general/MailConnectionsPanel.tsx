@@ -226,13 +226,10 @@ export function MailConnectionsPanel({
         help={t("group_mailboxes_help")}
       >
         {catalogPending ? (
-          <div
-            aria-busy="true"
-            className="flex items-center justify-between gap-8 py-6"
-          >
+          <LateReveal className="flex items-center justify-between gap-8 py-6">
             <Skeleton className="h-4 w-56" />
-            <Skeleton className="h-8 w-28 rounded-full" />
-          </div>
+            <Skeleton className="h-8 w-28 rounded-md" />
+          </LateReveal>
         ) : !mailExtension ? (
           <SettingsRow label={t("none_label")} borderless>
             <SettingsRowNote>{t("not_configured")}</SettingsRowNote>
