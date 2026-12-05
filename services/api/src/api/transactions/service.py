@@ -119,7 +119,7 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
 
 OPEN_PAYMENTS_AGGREGATOR = "open_payments"
 """src/lib/bank-sync/aggregator.ts OPEN_PAYMENTS_AGGREGATOR (bank_connections.aggregator). An owner value copied for
-events.api.03 (RULINGS 1), pinned by tests/events/test_chunk3_handlers.py."""
+events.api.03 (RULINGS 1), pinned by tests/events/test_handlers.py."""
 
 
 async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:

@@ -195,3 +195,6 @@ db_objects,function:failed_pg_cron_runs,done,python_service: services/api/src/ap
 env,AGENT_FEEDBACK_RELAY,done,"FORTKNOX_AGENT_FEEDBACK_RELAY (services/api/src/api/settings.py), read by services/api/src/api/events/handlers/agent_feedback_relay.py"
 env,PEPPOL_ALERT_RECIPIENTS,done,FORTKNOX_PEPPOL_ALERT_RECIPIENTS (services/api/src/api/settings.py); the cron watch's second choice of recipients (peppol's digest reads the same setting when it lands)
 chunks,events.api.03,done,"18/18 files closed; cases 136/138 ported (2 dropped: CRON_SECRET 401, no Supabase configuration)"
+env,BILLO_WEBHOOK_SECRET,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
+env,KIVRA_WEBHOOK_SECRET,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
+env,BILLO_WEBHOOK_URL,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
