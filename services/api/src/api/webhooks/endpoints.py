@@ -1,5 +1,6 @@
 """Inbound and v1 webhook routes.
 
+- POST /webhooks/billo, /webhooks/kivra: digital-mailbox callbacks (api.webhooks.mailbox_endpoints, included here).
 - POST /webhooks/peppol/qvalia: Qvalia's delivery-status callback (port of src/app/api/webhooks/peppol/qvalia/route.ts).
 - POST /v1/webhook-deliveries/{id}/retry (also /api/v1/...): re-enqueue a dead or delivered delivery (port of
   src/app/api/v1/webhook-deliveries/[id]/retry/route.ts). The handler runs behind public_api's withApiV1 port.
@@ -24,10 +25,13 @@ from api.public_v1 import service as public_v1
 from api.webhooks import dispatch_kick
 from api.webhooks import service as url_guard
 from api.webhooks.handler import minimise_payload
+from api.webhooks.mailbox_endpoints import billo_webhook, kivra_webhook
 from api.webhooks.public_events import refused_event_family
 from api.webhooks.verification import verification_allows_delivery, webhook_verification_status
 
 router = APIRouter(tags=["webhooks"])
+router.add_api_route("/webhooks/billo", billo_webhook, methods=["POST"], summary="Billo Mailbox API callback", response_model=None)
+router.add_api_route("/webhooks/kivra", kivra_webhook, methods=["POST"], summary="Kivra Partner API event", response_model=None)
 
 log = create_logger("peppol.qvalia.webhook")
 

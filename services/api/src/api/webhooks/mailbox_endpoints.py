@@ -7,12 +7,12 @@ the request has answered (the pattern of DECISIONS 2026-11-15 for the dispatch k
 digital-mailbox sweep cron, which files every document the arrivals do not yet record, so a redelivery is harmless.
 
 The digital-mailbox code these call (providers, parsers, connections, delivery) is the channels module's
-(api.notifications.digital_mailboxes): stubs until it lands.
+(api.notifications.digital_mailboxes): stubs until it lands. The routes are registered on api.webhooks.endpoints' router.
 """
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,8 +21,6 @@ from api.common.logger import create_logger
 from api.mailer.standard_webhook import verify_standard_webhook_signature
 from api.notifications import digital_mailboxes as mailboxes
 from api.postgres import DBSession
-
-router = APIRouter(tags=["webhooks"])
 
 billo_log = create_logger("digital-mailboxes.billo.webhook")
 kivra_log = create_logger("digital-mailboxes.kivra.webhook")
@@ -41,7 +39,6 @@ def _file_after_response(provider: str, lookup: dict[str, str | None], ref: str,
   enqueue_job(DOCUMENT_ACTOR, provider, lookup, ref, fields)
 
 
-@router.post("/webhooks/billo", summary="Billo Mailbox API callback", response_model=None)
 async def billo_webhook(request: Request, session: DBSession) -> JSONResponse:
   """Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
   six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
@@ -83,7 +80,6 @@ async def billo_webhook(request: Request, session: DBSession) -> JSONResponse:
   return JSONResponse({"data": {"routed": True}})
 
 
-@router.post("/webhooks/kivra", summary="Kivra Partner API event", response_model=None)
 async def kivra_webhook(request: Request, session: DBSession) -> JSONResponse:
   """X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
   five-minute replay window.

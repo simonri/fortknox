@@ -3150,6 +3150,41 @@ export const listEvents = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Billo Mailbox API callback
+ *
+ * Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
+ * six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
+ * left to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.
+ */
+export const billoWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<BilloWebhookData, ThrowOnError>,
+): RequestResult<BilloWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BilloWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/billo", ...options });
+
+/**
+ * Kivra Partner API event
+ *
+ * X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
+ * five-minute replay window.
+ *
+ * integration.created  the company activated the integration: bind it
+ * integration.deleted  the company switched it off: stop reading
+ * content.created      a new content: file it (after the answer)
+ */
+export const kivraWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<KivraWebhookData, ThrowOnError>,
+): RequestResult<KivraWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    KivraWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/kivra", ...options });
+
+/**
  * Qvalia delivery-status callback
  *
  * No session auth by design: authenticity comes from the provider.
@@ -3186,41 +3221,6 @@ export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
     RetryWebhookDeliveryErrors,
     ThrowOnError
   >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });
-
-/**
- * Billo Mailbox API callback
- *
- * Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
- * six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
- * left to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.
- */
-export const billoWebhook = <ThrowOnError extends boolean = false>(
-  options?: Options<BilloWebhookData, ThrowOnError>,
-): RequestResult<BilloWebhookResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    BilloWebhookResponses,
-    unknown,
-    ThrowOnError
-  >({ url: "/webhooks/billo", ...options });
-
-/**
- * Kivra Partner API event
- *
- * X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
- * five-minute replay window.
- *
- * integration.created  the company activated the integration: bind it
- * integration.deleted  the company switched it off: stop reading
- * content.created      a new content: file it (after the answer)
- */
-export const kivraWebhook = <ThrowOnError extends boolean = false>(
-  options?: Options<KivraWebhookData, ThrowOnError>,
-): RequestResult<KivraWebhookResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    KivraWebhookResponses,
-    unknown,
-    ThrowOnError
-  >({ url: "/webhooks/kivra", ...options });
 
 /**
  * Delete Extension Data
