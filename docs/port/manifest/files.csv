@@ -919,8 +919,8 @@ src/app/api/documents/verify/cron/route.ts,route,api,456,documents,documents.api
 src/app/api/events/__tests__/route.test.ts,test,api,898,events,events.api.01,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,api,260,events,events.api.01,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup, TestEventsCleanupActor); cases 10/10 (remove_event_personal_details and rollup_agent_telemetry replaced per test, both tested on real Postgres in tests/events/test_retention.py; real telemetry deletes; a failed step raises in the actor after committing instead of a 500); closed by events.delta.01 at f55bc8614"
 src/app/api/events/cleanup/cron/route.ts,route,api,181,events,events.api.01,done,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py); steps 1 and 2 call remove_event_personal_details and rollup_agent_telemetry, ported into services/api/src/api/events/retention.py; closed by events.delta.01 at f55bc8614"
-src/app/api/events/dispatch/cron/__tests__/route.test.ts,test,api,81,events,events.api.03,todo,
-src/app/api/events/dispatch/cron/route.ts,route,api,47,events,events.api.03,todo,
+src/app/api/events/dispatch/cron/__tests__/route.test.ts,test,api,81,events,events.api.03,done,"services/api/src/api/tests/events/test_outbox.py (TestEventsDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+src/app/api/events/dispatch/cron/route.ts,route,api,47,events,events.api.03,replaced,"Dramatiq actor events.dispatch, * * * * * UTC, time limit 60 s, max_retries 0 (services/api/src/api/events/jobs.py); mode off answers at once without a session; the CRON_SECRET check is gone (PLAN 4.5)"
 src/app/api/events/route.ts,route,api,365,events,events.api.01,done,"GET /events (services/api/src/api/events/endpoints.py, read_event_page); the live-membership read stays inline until tenancy ports readLiveMembership; role_allows_scope from api.auth.invoicer_role (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,api,93,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +9/-5; services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5)
 src/app/api/expense-claims/[id]/route.ts,route,api,24,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +1/-4; services/api/src/api/expenses/claim_endpoints.py delete_expense_claim
@@ -2512,12 +2512,12 @@ src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,todo,
 src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
 src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,todo,
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
-src/app/api/webhooks/billo/__tests__/route.test.ts,test,api,79,events,events.api.03,todo,
-src/app/api/webhooks/billo/route.ts,route,api,91,events,events.api.03,todo,
+src/app/api/webhooks/billo/__tests__/route.test.ts,test,api,79,events,events.api.03,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
+src/app/api/webhooks/billo/route.ts,route,api,91,events,events.api.03,done,services/api/src/api/webhooks/mailbox_endpoints.py (POST /webhooks/billo; after() is the webhooks.digital_mailbox_document actor in services/api/src/api/webhooks/jobs.py; the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py)
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,api,130,events,events.api.01,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
 src/app/api/webhooks/dispatch/cron/route.ts,route,api,63,events,events.api.01,replaced,"Dramatiq actor webhooks.dispatch, * * * * * UTC, time limit 300 s (services/api/src/api/webhooks/jobs.py)"
-src/app/api/webhooks/kivra/__tests__/route.test.ts,test,api,80,events,events.api.03,todo,
-src/app/api/webhooks/kivra/route.ts,route,api,106,events,events.api.03,todo,
+src/app/api/webhooks/kivra/__tests__/route.test.ts,test,api,80,events,events.api.03,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestKivraWebhook); cases 5/5 (4 needs_stub on the channels parser and Kivra signature)
+src/app/api/webhooks/kivra/route.ts,route,api,106,events,events.api.03,done,services/api/src/api/webhooks/mailbox_endpoints.py (POST /webhooks/kivra; after() is the webhooks.digital_mailbox_document actor; the digital-mailbox calls are channels stubs)
 src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,api,254,events,events.api.01,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 15/15 (6 against a transport double, 9 against the real Qvalia transport: shared-secret 401 and record, 7 signed-delivery cases; stub closed by invoicing.api.08)"
 src/app/api/webhooks/peppol/qvalia/route.ts,route,api,151,events,events.api.01,done,"POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py); the delta drops ensureInitialized(), which Fortknox never had (api.events.registry wires at import); closed by events.delta.01 at f55bc8614"
 src/app/api/webshop-orders/[id]/book/route.ts,route,api,91,webshops,webshops.api.01,todo,
@@ -6938,7 +6938,7 @@ src/lib/composition/__tests__/reversal-hooks.test.ts,test,api,428,platform,platf
 src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,api,59,platform,platform.api.09,todo,
 src/lib/composition/__tests__/voucher-block-warnings.test.ts,test,api,128,platform,platform.api.09,todo,
 src/lib/composition/assistant-reads.ts,lib,api,10,platform,platform.api.09,todo,
-src/lib/composition/async-event-consumers.ts,lib,api,27,platform,platform.api.09,todo,
+src/lib/composition/async-event-consumers.ts,lib,api,27,platform,platform.api.09,done,ported early by events.api.03: services/api/src/api/common/async_event_consumers.py (the outbox dispatcher's only consumer import)
 src/lib/composition/bank-line-suggestions.ts,lib,api,22,platform,platform.api.09,todo,
 src/lib/composition/clearing-proposals.ts,lib,api,10,platform,platform.api.09,todo,
 src/lib/composition/closing-reconciliation.ts,lib,api,30,platform,platform.api.09,todo,
@@ -7083,13 +7083,13 @@ src/lib/core/documents/storage-key.ts,lib,api,190,bookkeeping,bookkeeping.api.17
 src/lib/core/documents/storage-proxy.ts,lib,api,313,bookkeeping,bookkeeping.api.12,delta,"delta b0b481b9d..f55bc8614: +98/-23; services/api/src/api/bookkeeping/storage_proxy.py (upstream origin and app URL are FORTKNOX_API_BASE_URL, RULINGS 7; STORAGE_PROXY_ROUTE is /storage); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
 src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,375,bookkeeping,bookkeeping.api.12,delta,"delta b0b481b9d..f55bc8614: +36/-10; services/api/src/api/bookkeeping/supplier_invoice_underlag.py (anchorSupplierInvoiceDocument, firstAnchorableEntry, reanchorOrphanedSupplierInvoiceDocuments early by bookkeeping.api.02; sweepFloatingSupplierInvoiceDocuments by bookkeeping.api.12)"
 src/lib/core/documents/underlag-counts.ts,lib,api,162,bookkeeping,bookkeeping.api.17,todo,
-src/lib/cron/__tests__/run-ledger.test.ts,test,api,144,events,events.api.03,todo,
-src/lib/cron/__tests__/schedule.test.ts,test,api,82,events,events.api.03,todo,
-src/lib/cron/__tests__/watch.test.ts,test,api,470,events,events.api.03,todo,
-src/lib/cron/run-ledger.ts,lib,api,217,events,events.api.03,todo,
-src/lib/cron/schedule.ts,lib,api,107,events,events.api.03,todo,
-src/lib/cron/scheduled-jobs.generated.ts,lib,api,83,events,events.api.03,todo,
-src/lib/cron/watch.ts,lib,api,497,events,events.api.03,todo,
+src/lib/cron/__tests__/run-ledger.test.ts,test,api,144,events,events.api.03,done,services/api/src/api/tests/events/test_run_ledger.py; cases 14/14 (real cron_runs; a refusing or hanging client in place of the mocked one)
+src/lib/cron/__tests__/schedule.test.ts,test,api,82,events,events.api.03,done,services/api/src/api/tests/events/test_cron_schedule.py; cases 8/8 (plus the parity of SCHEDULED_JOBS with crons.csv)
+src/lib/cron/__tests__/watch.test.ts,test,api,470,events,events.api.03,done,"services/api/src/api/tests/events/test_cron_watch.py; cases 28/28 (real cron_runs; the two RPCs answered as the TS mocked them, their SQL ports tested at the end)"
+src/lib/cron/run-ledger.ts,lib,api,217,events,events.api.03,done,"services/api/src/api/events/cron/run_ledger.py (own session per write, committed at once; a write past its wait is left running, never cancelled; off in the test suite unless a client is passed). Wiring it into api.common.cron_context is platform.delta.02's"
+src/lib/cron/schedule.ts,lib,api,107,events,events.api.03,done,services/api/src/api/events/cron/schedule.py
+src/lib/cron/scheduled-jobs.generated.ts,lib,api,83,events,events.api.03,done,services/api/src/api/events/cron/scheduled_jobs.py (kept by hand with Accounted's scheduled paths as keys; checked against crons.csv by services/api/src/api/tests/events/test_cron_schedule.py)
+src/lib/cron/watch.ts,lib,api,497,events,events.api.03,done,services/api/src/api/events/cron/watch.py and services/api/src/api/events/cron/repository.py (each statement commits on its own); the common.cron_runs_watch actor that runs it is platform.api.09's /api/health/cron-runs/cron
 src/lib/crypto/__tests__/aes-gcm.test.ts,test,api,119,platform,platform.api.09,todo,
 src/lib/crypto/aes-gcm.ts,lib,api,34,platform,platform.api.09,todo,
 src/lib/csv-records.ts,lib,api,76,platform,platform.api.09,todo,
@@ -7549,34 +7549,34 @@ src/lib/errors/to-error.ts,lib,api,32,platform,platform.api.10,todo,
 src/lib/errors/user-facing.ts,lib,api,60,platform,platform.api.06,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/common/user_facing.py; ported early by platform.api.04
 src/lib/events/__tests__/bus-outbox.test.ts,test,api,354,events,events.delta.01,done,services/api/src/api/tests/events/test_bus_outbox.py; cases 18/18 (26 with it.each expanded; the consumer-index spies wrap the bus module's imports); closed by events.delta.01 at f55bc8614
 src/lib/events/__tests__/bus.test.ts,test,api,154,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 9/9; closed by events.delta.01 at f55bc8614
-src/lib/events/__tests__/consumer-index.test.ts,test,api,217,events,events.api.03,todo,
+src/lib/events/__tests__/consumer-index.test.ts,test,api,217,events,events.api.03,done,services/api/src/api/tests/events/test_consumer_index.py; cases 14/14 (declared consumers read from the app's bus wiring; import graph from the Python modules' imports)
 src/lib/events/__tests__/event-coverage.test.ts,test,api,95,events,events.delta.01,done,services/api/src/api/tests/events/test_subscriptions.py (TestEventTypeCoverage); cases 3/3 (the union is api.events.types EVENT_PAYLOADS); closed by events.delta.01 at f55bc8614
 src/lib/events/__tests__/first-use-init.test.ts,test,api,184,events,events.delta.01,done,"services/api/src/api/tests/events/test_first_use_init.py; cases 3/7; dropped 4 (a failed init retried by the next event, the extension registry and service getters initialising on first read, a failed read retried: Fortknox wires at import, there is no lazy loader; DECISIONS 2026-12-02); closed by events.delta.01 at f55bc8614"
-src/lib/events/__tests__/outbox-dispatcher.test.ts,test,api,493,events,events.api.03,todo,
-src/lib/events/__tests__/outbox.test.ts,test,api,163,events,events.api.03,todo,
+src/lib/events/__tests__/outbox-dispatcher.test.ts,test,api,493,events,events.api.03,done,"services/api/src/api/tests/events/test_outbox.py (TestDispatchEventOutbox, TestDeferredDeliveries, TestADeliveryWhoseLeaseRanOutOnItsLastAttempt, TestRetryAfterSeconds, TestIsOutboxNotDeployed); cases 25/25 (real outbox rows)"
+src/lib/events/__tests__/outbox.test.ts,test,api,163,events,events.api.03,done,"services/api/src/api/tests/events/test_outbox.py (TestWriteShadowDeliveries, TestKickEventOutboxDispatch, TestInstallEventOutbox); cases 9/10; dropped 1 (no Supabase service configuration: the writer always has the database)"
 src/lib/events/__tests__/subscriptions.fixture.json,test,api,295,events,events.delta.01,done,services/api/src/api/tests/events/subscriptions.fixture.json (verbatim copy); closed by events.delta.01 at f55bc8614
 src/lib/events/__tests__/subscriptions.test.ts,test,api,155,events,events.delta.01,done,"services/api/src/api/tests/events/test_subscriptions.py (TestEventSubscriptions); cases 3/3 (the app's wiring against the fixture, less PENDING_CONSUMERS with their owner chunks; declared consumers are api.events.consumer_index); closed by events.delta.01 at f55bc8614"
 src/lib/events/bus.ts,lib,api,249,events,events.api.01,done,"services/api/src/api/events/bus.py (handlers in savepoints of the emitter's session; run_async handlers via events.run_handler; subscriptions named after their consumer; EVENT_OUTBOX_MODE shadow and the EVENT_DELIVERY_WEBHOOKS deferral with an installed writer, the writer itself is events.api.03's outbox.ts; whenInitialized has no counterpart, wiring is at import); closed by events.delta.01 at f55bc8614"
 src/lib/events/consumer-index.ts,lib,api,198,events,events.api.03,done,ported early by events.delta.01: services/api/src/api/events/consumer_index.py (the enabled extension ids are api.integrations.catalog.configured_extension_ids; EVENT_OUTBOX_MODE and EVENT_DELIVERY_WEBHOOKS are FORTKNOX_ settings); its test consumer-index.test.ts stays with events.api.03
-src/lib/events/consumers.ts,lib,api,81,events,events.api.03,todo,OutboxDeliveryContext ported early by events.delta.02: services/api/src/api/events/consumers.py (session in place of the service-role client); the rest lands with events.api.03
+src/lib/events/consumers.ts,lib,api,81,events,events.api.03,done,"services/api/src/api/events/consumers.py (EventConsumer, EventConsumerContext, ConsumerEvent, event_consumer, subscribe_event_consumers; OutboxDeliveryContext from events.delta.02); the five consumers of this chunk are subscribed through it in services/api/src/api/events/registry.py"
 src/lib/events/dedupe-key.ts,lib,api,23,events,events.api.03,done,ported early by events.delta.01: services/api/src/api/events/dedupe_key.py
-src/lib/events/handlers/__tests__/agent-feedback-relay-handler.test.ts,test,api,136,events,events.api.03,todo,
-src/lib/events/handlers/__tests__/company-deleted-bank-feed-handler.test.ts,test,api,110,events,events.api.03,todo,
+src/lib/events/handlers/__tests__/agent-feedback-relay-handler.test.ts,test,api,136,events,events.api.03,done,"services/api/src/api/tests/events/test_handlers.py (TestAgentFeedbackRelay, TestComposeAgentFeedbackMail); cases 8/8 (real users and companies rows; the failed-delivery log names the consumer)"
+src/lib/events/handlers/__tests__/company-deleted-bank-feed-handler.test.ts,test,api,110,events,events.api.03,done,services/api/src/api/tests/events/test_handlers.py (TestCompanyDeletedBankFeeds); cases 8/8 (real companies and bank_connections rows)
 src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,api,52,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced; the failure is logged under the consumer id document-read); closed by events.delta.01 at f55bc8614
 src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,api,420,events,events.api.01,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler, TestEventLogPublicCatalogueCoverage); cases 20/20 (real event_log rows); closed by events.delta.01 at f55bc8614"
-src/lib/events/handlers/__tests__/forecast-realise-handler.test.ts,test,api,44,events,events.api.03,todo,
-src/lib/events/handlers/__tests__/inbox-bank-match-handler.test.ts,test,api,34,events,events.api.03,todo,
-src/lib/events/handlers/__tests__/inbox-companion-handler.test.ts,test,api,44,events,events.api.03,todo,
-src/lib/events/handlers/agent-feedback-relay-handler.ts,lib,api,114,events,events.api.03,todo,
-src/lib/events/handlers/company-deleted-bank-feed-handler.ts,lib,api,81,events,events.api.03,todo,
+src/lib/events/handlers/__tests__/forecast-realise-handler.test.ts,test,api,44,events,events.api.03,done,services/api/src/api/tests/events/test_handlers.py (TestForecastRealiseHandler); cases 4/4
+src/lib/events/handlers/__tests__/inbox-bank-match-handler.test.ts,test,api,34,events,events.api.03,done,services/api/src/api/tests/events/test_handlers.py (TestInboxBankMatchHandler); cases 2/2
+src/lib/events/handlers/__tests__/inbox-companion-handler.test.ts,test,api,44,events,events.api.03,done,services/api/src/api/tests/events/test_handlers.py (TestInboxCompanionHandler); cases 3/3
+src/lib/events/handlers/agent-feedback-relay-handler.ts,lib,api,114,events,events.api.03,done,services/api/src/api/events/handlers/agent_feedback_relay.py (consumer agent-feedback-relay; the product name in the subject is the branding's app name)
+src/lib/events/handlers/company-deleted-bank-feed-handler.ts,lib,api,81,events,events.api.03,done,services/api/src/api/events/handlers/company_deleted_bank_feed.py (consumer deleted-company-bank-feeds; disconnect_bank_feed_connection is a banking stub)
 src/lib/events/handlers/document-read-handler.ts,lib,api,31,events,events.api.01,done,"services/api/src/api/events/handlers/document_read.py (enqueue_document_read raises to the bus, consumer document-read); closed by events.delta.01 at f55bc8614"
 src/lib/events/handlers/event-log-handler.ts,lib,api,284,events,events.api.01,done,services/api/src/api/events/handlers/event_log.py (PERSISTED_EVENT_TYPES = the public catalogue + INTERNAL_PERSISTED_EVENT_TYPES; write_event_log; journal_entry.committed insert-or-ignore on dedupe_key; every persisted type subscribed); closed by events.delta.01 at f55bc8614
-src/lib/events/handlers/forecast-realise-handler.ts,lib,api,15,events,events.api.03,todo,
-src/lib/events/handlers/inbox-bank-match-handler.ts,lib,api,23,events,events.api.03,todo,
-src/lib/events/handlers/inbox-companion-handler.ts,lib,api,34,events,events.api.03,todo,
+src/lib/events/handlers/forecast-realise-handler.ts,lib,api,15,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer forecast-realise; realise_forecast_rows is a reports stub)
+src/lib/events/handlers/inbox-bank-match-handler.ts,lib,api,23,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer inbox-bank-match; propose_bank_matches_for_arrived_rows is an agent stub)
+src/lib/events/handlers/inbox-companion-handler.ts,lib,api,34,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer inbox-receipt-follow; follow_receipts_of_supplier_invoice is an agent stub)
 src/lib/events/index.ts,lib,api,1,events,events.api.01,done,services/api/src/api/events/bus.py (event_bus)
-src/lib/events/outbox-dispatcher.ts,lib,api,393,events,events.api.03,todo,
-src/lib/events/outbox.ts,lib,api,124,events,events.api.03,todo,
+src/lib/events/outbox-dispatcher.ts,lib,api,393,events,events.api.03,done,"services/api/src/api/events/outbox_dispatcher.py (commits after the claim, each consumer run and each finish; deferred consumers run one at a time on one session, in input order); RPCs in services/api/src/api/events/repository.py"
+src/lib/events/outbox.ts,lib,api,124,events,events.api.03,done,"services/api/src/api/events/outbox.py (the writer enqueues in the emitter's session with a 3 s statement_timeout for its statements only; the kick is the events.dispatch_kick actor on the JobQueueManager, in-process task outside one); installed by services/api/src/api/events/registry.py"
 src/lib/events/types.ts,lib,api,550,events,events.api.01,done,"delta b0b481b9d..f55bc8614: +206/-65; services/api/src/api/events/types.py (101 pydantic payload models, EVENT_PAYLOADS; the 8 types dropped upstream removed, the 25 new ones added; DimensionValueSnapshot keeps its snake_case keys; company_question.* userId nullable; wire_head/wire_tail give collection.* and company.accounting_framework_changed their TS key order)"
 src/lib/expenses/__tests__/claim-verifikat-reversal.test.ts,test,api,113,purchasing,purchasing.api.07,todo,
 src/lib/expenses/__tests__/expense-claim-actions.test.ts,test,api,83,purchasing,purchasing.delta.08,todo,

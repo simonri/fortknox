@@ -21,7 +21,7 @@ path,schedule,module,source,status,notes
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
 /api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC, time_limit 300 s (the route's maxDuration), max_retries 0 (services/api/src/api/events/jobs.py)"
 /api/permissions/shadow-log/cleanup/cron,15 2 * * *,tenancy,vercel,todo,"placeholder actor companies.permissions_shadow_log_cleanup, 15 2 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.companies_permissions_shadow_log_cleanup); the tenancy owner replaces it; added by events.delta.03 at f55bc8614"
-/api/events/dispatch/cron,* * * * *,events,vercel,todo,"placeholder actor events.dispatch, * * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.events_dispatch); the events owner replaces it; added by events.delta.03 at f55bc8614"
+/api/events/dispatch/cron,* * * * *,events,vercel,replaced,"actor events.dispatch, CronTrigger * * * * * UTC (services/api/src/api/events/jobs.py); placeholder removed from services/api/src/api/worker/cron_placeholders.py"
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
 /api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
 /api/pending-operations/expire/cron,30 2 * * *,agent,vercel,todo,

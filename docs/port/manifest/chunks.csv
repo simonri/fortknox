@@ -353,7 +353,7 @@ auth.api.05,auth,api,0,28,3432,src/lib/auth/partner-oauth-callback.ts,src/lib/ui
 auth.web.03,auth,web,0,11,662,src/app/(auth)/auth/confirm/confirm-link-form.tsx,src/lib/ui-state/fab-preference.ts,todo,
 dev_knowledge.package.11,dev_knowledge,package,0,13,1451,.claude/skills/sim-company/SKILL.md,.claude/skills/swedish-travel-expenses/references/vat-on-travel.md,todo,
 dev_knowledge.knowledge.04,dev_knowledge,knowledge,0,4,151,docs/assets/app-vouchers.png,docs/research/payroll-semester-derived-pay.md,todo,
-events.api.03,events,api,0,18,2285,src/app/api/events/dispatch/cron/route.ts,src/lib/webhooks/subscription-event-types.ts,todo,
+events.api.03,events,api,0,18,2285,src/app/api/events/dispatch/cron/route.ts,src/lib/webhooks/subscription-event-types.ts,done,"18/18 files closed; cases 136/138 ported (2 dropped: CRON_SECRET 401, no Supabase configuration)"
 integrations_core.api.02,integrations_core,api,0,2,52,src/lib/extensions/_generated/branding-list.ts,src/lib/extensions/completion-log.ts,todo,
 integrations_core.web.06,integrations_core,web,0,8,1771,src/components/extensions/general/FortnoxTopupSwitch.tsx,src/components/extensions/shared/FeedConnectorPanel.tsx,todo,
 platform.api.09,platform,api,0,49,3467,src/app/api/health/cron-runs/cron/route.ts,src/lib/email/send-signing-request.ts,todo,

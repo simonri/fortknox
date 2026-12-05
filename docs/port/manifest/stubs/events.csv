@@ -90,3 +90,17 @@ api.worker.cron_placeholders.supplier_invoices_attest_mail,purchasing,events.del
 api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts:GET
 api.worker.cron_placeholders.parties_vendor_logos,parties,events.delta.03,src/app/api/vendor-logos/cron/route.ts:GET
 api.worker.cron_placeholders.bookkeeping_delete_expired_rattelse_actor_names,bookkeeping,events.delta.03,supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names
+api.reports.service.realise_forecast_rows,reports,events.api.03,src/lib/forecast/realise.ts:realiseForecastRows
+api.agent.service.propose_bank_matches_for_arrived_rows,agent,events.api.03,src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows
+api.agent.service.follow_receipts_of_supplier_invoice,agent,events.api.03,src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice
+api.transactions.service.disconnect_bank_feed_connection,banking,events.api.03,src/lib/bank-feed/service.ts:disconnectBankFeedConnection
+api.transactions.service.OPEN_PAYMENTS_AGGREGATOR,banking,events.api.03,src/lib/bank-sync/aggregator.ts:OPEN_PAYMENTS_AGGREGATOR (owner value; pinned by tests/events/test_handlers.py)
+api.notifications.digital_mailboxes.get_digital_mailbox_providers,channels,events.api.03,src/lib/digital-mailboxes/providers.ts:getDigitalMailboxProviders
+api.notifications.digital_mailboxes.parse_billo_webhook,channels,events.api.03,src/lib/digital-mailboxes/billo.ts:parseBilloWebhook
+api.notifications.digital_mailboxes.parse_kivra_webhook,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:parseKivraWebhook
+api.notifications.digital_mailboxes.verify_kivra_webhook_signature,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:verifyKivraWebhookSignature
+api.notifications.digital_mailboxes.find_receiving_connection,channels,events.api.03,src/lib/digital-mailboxes/connections.ts:findReceivingConnection
+api.notifications.digital_mailboxes.resolve_inbox_owner,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:resolveInboxOwner
+api.notifications.digital_mailboxes.deliver_mailbox_document,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:deliverMailboxDocument
+api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationCreated
+api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted
