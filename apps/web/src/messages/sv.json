@@ -12913,5 +12913,28 @@
     "service_account_plain": "ett tjänstekonto",
     "api_key_plain": "en API-nyckel",
     "person_unknown": "en användare"
+  },
+  "accounting_framework": {
+    "year_label": "Räkenskapsår",
+    "year_help": "Regelverket gäller per räkenskapsår (BFNAR 2012:4). Ett byte gäller det valda året och de följande år som bara har följt det. Ett stängt eller låst år, eller ett år vars årsredovisning är låst för underskrift, behåller sitt regelverk.",
+    "year_option": "{year}: {framework}",
+    "year_locked_note": "Året är stängt eller låst och behåller sitt regelverk.",
+    "loading": "Hämtar räkenskapsår…",
+    "load_failed": "Räkenskapsåren kunde inte hämtas. Ladda om sidan.",
+    "applies_to": "Bytet gäller {year} och följande år som har följt det.",
+    "reason_label": "Skäl till bytet från K3 till K2",
+    "reason_help": "Skälen lämnas i not i årets årsredovisning (BFNAR 2012:4 punkt 3).",
+    "previously_k2_label": "Företaget har tidigare tillämpat K2 (BFNAR 2016:10, 2008:1 eller 2009:1).",
+    "previously_k2_known": "Ett tidigare räkenskapsår i Fortknox är upprättat enligt K2, så bytet kräver särskilda skäl.",
+    "special_reasons_label": "Skälen är särskilda skäl och inte skatteskäl (BFNAR 2012:4 punkt 2).",
+    "saved_k3": "{year} redovisas nu enligt K3 (BFNAR 2012:1).",
+    "saved_k2": "{year} redovisas nu enligt K2 (BFNAR 2016:10).",
+    "saved_cascade": "{count, plural, one {Ett följande år följer med.} other {# följande år följer med.}}",
+    "previous_year_label": "Enligt vilket regelverk upprättades föregående årsredovisning?",
+    "previous_year_choose": "Välj",
+    "previous_year_k3": "K3 (BFNAR 2012:1)",
+    "previous_year_k2": "K2 (BFNAR 2016:10) eller äldre K2-regelverk",
+    "previous_year_none": "Ingen, bolaget har inte upprättat någon årsredovisning tidigare",
+    "previous_year_help": "Fortknox har inget säkert underlag för det. Ett byte från K3 till K2 ska motiveras i not (BFNAR 2012:4 punkt 3); var föregående årsredovisning upprättad enligt K2 är det inget byte."
   }
 }

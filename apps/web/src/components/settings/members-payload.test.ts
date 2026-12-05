@@ -24,6 +24,7 @@ describe("parseCompanyMembersPayload", () => {
       invitations: [{ id: "i1", email: "bo@example.se" }],
       canInvite: true,
       inviteRequiresUpgrade: false,
+      profileChoice: null,
     });
   });
 
@@ -37,6 +38,7 @@ describe("parseCompanyMembersPayload", () => {
       invitations: [],
       canInvite: false,
       inviteRequiresUpgrade: false,
+      profileChoice: null,
     });
   });
 
@@ -67,6 +69,7 @@ describe("parseCompanyMembersPayload", () => {
       invitations: [],
       canInvite: false,
       inviteRequiresUpgrade: false,
+      profileChoice: null,
     });
   });
 
@@ -87,6 +90,7 @@ describe("parseCompanyMembersPayload", () => {
       invitations: [],
       canInvite: true,
       inviteRequiresUpgrade: false,
+      profileChoice: null,
     });
     expect(
       parseCompanyMembersPayload({
@@ -102,7 +106,41 @@ describe("parseCompanyMembersPayload", () => {
       invitations: [],
       canInvite: true,
       inviteRequiresUpgrade: true,
+      profileChoice: null,
     });
+  });
+
+  it("passes the byrå profile choice through only when it names known profiles", () => {
+    const base = { members: [], invitations: [], canInvite: true };
+    expect(
+      parseCompanyMembersPayload({
+        data: {
+          ...base,
+          profileChoice: { current: null, preselected: "sole-trader" },
+        },
+      })?.profileChoice,
+    ).toEqual({ current: null, preselected: "sole-trader" });
+    expect(
+      parseCompanyMembersPayload({
+        data: {
+          ...base,
+          profileChoice: { current: "retail", preselected: "retail" },
+        },
+      })?.profileChoice,
+    ).toEqual({ current: "retail", preselected: "retail" });
+    // An unknown id keeps the form as it was; the server still requires the pick.
+    expect(
+      parseCompanyMembersPayload({
+        data: {
+          ...base,
+          profileChoice: { current: null, preselected: "freelancer" },
+        },
+      })?.profileChoice,
+    ).toBeNull();
+    expect(
+      parseCompanyMembersPayload({ data: { ...base, profileChoice: "yes" } })
+        ?.profileChoice,
+    ).toBeNull();
   });
 });
 
@@ -118,6 +156,7 @@ describe("parseTeamMembersPayload", () => {
           teamKind: "byra",
           isOwner: true,
           canInvite: true,
+          companies: [{ id: "co-1", name: "Klient AB" }],
         },
       }),
     ).toEqual({
@@ -128,6 +167,7 @@ describe("parseTeamMembersPayload", () => {
       teamKind: "byra",
       isOwner: true,
       canInvite: true,
+      companies: [{ id: "co-1", name: "Klient AB" }],
     });
   });
 
@@ -140,6 +180,23 @@ describe("parseTeamMembersPayload", () => {
       teamKind: null,
       isOwner: false,
       canInvite: false,
+      companies: [],
+    });
+  });
+
+  it("keeps only well-formed companies for the access choice", () => {
+    expect(
+      parseTeamMembersPayload({
+        data: {
+          members: [],
+          companies: [{ id: "co-1", name: "Klient AB" }, { id: 7 }, null],
+        },
+      }),
+    ).toMatchObject({ companies: [{ id: "co-1", name: "Klient AB" }] });
+    expect(
+      parseTeamMembersPayload({ data: { members: [], companies: "oops" } }),
+    ).toMatchObject({
+      companies: [],
     });
   });
 

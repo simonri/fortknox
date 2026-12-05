@@ -53,6 +53,7 @@ from api.companies import (
   profile_endpoints,
   settings_endpoints,
 )
+from api.companies.accounting_framework import company_default_framework, list_fiscal_year_frameworks, pick_current_fiscal_year
 from api.companies.accounting_framework_change import AccountingFrameworkChangeInput, change_accounting_framework
 from api.companies.active_company import get_active_company_id
 from api.companies.company_copies import order_company_copies
@@ -230,6 +231,22 @@ async def search_companies(request: Request, route_session: DBSession, route_use
       {"status": err.status if isinstance(err, parties.ScbApiError) else None, "message": str(err)},
     )
     return error_response_from_code("SCB_LOOKUP_FAILED", request_id=request_id)
+
+
+# ── /company/accounting-framework ────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/company/accounting-framework", summary="The K2/K3 framework of every räkenskapsår", response_model=None)
+@with_route_context("company.accounting_framework.list")
+async def list_accounting_frameworks(ctx: RouteContext) -> Response:
+  """The K2/K3 framework of every räkenskapsår of the active company (oldest first), the year a change applies to by
+  default (the one running today) and the company default the next new year starts from. The settings form reads it;
+  changes go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the
+  settings form at the pin."""
+  years = await list_fiscal_year_frameworks(ctx.session, ctx.company_id)
+  company_framework = await company_default_framework(ctx.session, ctx.company_id)
+  current = pick_current_fiscal_year(years, today_iso_stockholm())
+  return JSONResponse({"data": {"years": years, "current_fiscal_period_id": current["id"] if current else None, "company_framework": company_framework}})
 
 
 # ── /company/current ─────────────────────────────────────────────────────────────────────────────────────────

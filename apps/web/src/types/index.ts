@@ -20,7 +20,7 @@ export type EntityType =
 export type AccountingFramework = "k2" | "k3";
 
 // Company role for multi-tenant access
-export type CompanyRole = "owner" | "admin" | "member" | "viewer";
+export type CompanyRole = "owner" | "admin" | "member" | "viewer" | "invoicer";
 
 // Team (consulting firm grouping). 'personal' teams are the implicit
 // one-per-user grouping; 'byra' teams are ops-created accounting-firm
