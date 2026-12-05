@@ -104,9 +104,10 @@ function InvitePage() {
     if (authLoading) return;
     async function loadInvite() {
       try {
-        const inviteRes = await apiFetch(
-          `/team/accept?token=${encodeURIComponent(token)}`,
-        );
+        // The token travels in a header, never the URL (CASA 2.1.1): GET /team/accept refuses a query-string token.
+        const inviteRes = await apiFetch("/team/accept", {
+          headers: { "X-Invite-Token": token },
+        });
 
         const data = await inviteRes.json();
         if (!inviteRes.ok) {

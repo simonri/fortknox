@@ -11,19 +11,23 @@ Accounted's vi.mocks did: the counterparty matcher and fetchEntryLines; the file
 detectInvoiceFontFileFormat) are faked with the signatures the TS checks only while they are stubs.
 """
 
+import re
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.bookkeeping import rules_service
 from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.common.route_context import request_user
 from api.companies import settings_endpoints
 from api.models.user import User
+from api.money import round_ore_double
 from api.settings import settings
+from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -122,6 +126,34 @@ class TestCounterpartyTemplatesGet:
     assert response.status_code == 400
     assert matcher.calls == []
 
+  async def test_lists_every_active_template_past_the_1000_row_page_id_breaking_occurrence_ties(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, matcher: Matcher
+  ) -> None:
+    # #58 (1000-row cap): one company holds 1,527 active templates; the list ended at PostgREST's first 1,000.
+    await session.execute(
+      text("""
+        INSERT INTO categorization_templates (id, company_id, counterparty_name, debit_account, credit_account, occurrence_count)
+        SELECT gen_random_uuid(), :c, 'leverantor ' || i, '5611', '1930', 1 FROM generate_series(0, 1199) AS i
+      """),
+      {"c": company},
+    )
+    response = await client.get("/settings/counterparty-templates")
+    assert response.status_code == 200
+    ids = [t["id"] for t in response.json()["data"]]
+    assert len(ids) == 1200
+    assert ids == sorted(ids)
+
+  async def test_answers_500_when_the_list_cannot_be_read(
+    self, client: httpx.AsyncClient, company: UUID, matcher: Matcher, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    real_text = settings_endpoints.text
+    monkeypatch.setattr(
+      settings_endpoints,
+      "text",
+      lambda sql: real_text("SELECT boom FROM categorization_templates" if sql.startswith("SELECT * FROM categorization_templates") else sql),
+    )
+    assert (await client.get("/settings/counterparty-templates")).status_code == 500
+
 
 class TestCounterpartyTemplatesDelete:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
@@ -218,7 +250,7 @@ class TestCounterpartyTemplatesRename:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await existing(session, company)
-    real_text = settings_endpoints.text
+    real_text = rules_service.text
 
     def racing(sql: str) -> Any:
       # The twin appears between the check and the update: the unique index rejects the new name.
@@ -227,7 +259,7 @@ class TestCounterpartyTemplatesRename:
         sql = f"WITH twin AS ({twin}) {sql}"
       return real_text(sql)
 
-    monkeypatch.setattr(settings_endpoints, "text", racing)
+    monkeypatch.setattr(rules_service, "text", racing)
     response = await rename(client, "Spotify")
     assert response.status_code == 409
 
@@ -241,6 +273,133 @@ class TestCounterpartyTemplatesRename:
 
 # ── /settings/eu-trade-signal and /settings/ku-signal ────────────────────────────────────────────────────────
 
+EU_TRADE_PURCHASE_RUTOR = ("ruta20", "ruta21", "ruta37")
+EU_TRADE_SALES_RUTOR = ("ruta35", "ruta38", "ruta39")
+EMPTY_RUTOR = {f"ruta{n:02d}": 0 for n in (5, 6, 7, 8, 10, 11, 12, 20, 21, 22, 23, 24, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41, 42, 48, 49, 50, 60, 61, 62)}
+
+
+def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+  """lib/reports/eu-trade.ts euTradeInRutor (reports' stub): the EU-trade boxes that carry an amount."""
+
+  def boxes(keys: tuple[str, ...]) -> list[dict[str, Any]]:
+    return [{"ruta": key[4:], "amount": rutor[key]} for key in keys if (rutor.get(key) or 0) != 0]
+
+  return {"purchases": boxes(EU_TRADE_PURCHASE_RUTOR), "sales": boxes(EU_TRADE_SALES_RUTOR)}
+
+
+@dataclass
+class VatLedger:
+  calls: list[tuple[Any, ...]] = field(default_factory=list)
+  rutor: dict[str, Any] = field(default_factory=lambda: dict(EMPTY_RUTOR))
+
+
+@pytest.fixture
+def vat_ledger(monkeypatch: pytest.MonkeyPatch) -> VatLedger:
+  """loadVatDeclarationLedger as the TS mocked it; euTradeInRutor faked only while it is reports' stub."""
+  fake = VatLedger()
+
+  async def load(_session: AsyncSession, company_id: Any, start: str, end: str) -> dict[str, Any]:
+    fake.calls.append((company_id, start, end))
+    return {"rutor": fake.rutor}
+
+  monkeypatch.setattr(settings_endpoints.reports, "load_vat_declaration_ledger", load)
+  fake_while_stubbed(monkeypatch, settings_endpoints.reports, "eu_trade_in_rutor", eu_trade_in_rutor, {})
+  return fake
+
+
+@pytest.mark.parametrize(
+  ("today", "since"),
+  [
+    # new Date('2026-05-31T00:00:00Z'); setUTCMonth(-15 months) rolls 31 February 2025 forward to 3 March 2025.
+    ("2026-05-31", "2025-03-03"),
+    ("2026-11-15", "2025-08-15"),
+    ("2026-03-31", "2024-12-31"),
+  ],
+)
+async def test_the_signal_window_starts_where_set_utc_month_puts_it(today: str, since: str) -> None:
+  assert settings_endpoints.lookback_since(today) == since
+
+
+class TestEuTradeSignal:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/settings/eu-trade-signal")).status_code == 401
+
+  async def test_reports_eu_sales_from_rutor_35_38_39(self, client: httpx.AsyncClient, company: UUID, vat_ledger: VatLedger) -> None:
+    vat_ledger.rutor = {**EMPTY_RUTOR, "ruta39": 1200}
+    response = await client.get("/settings/eu-trade-signal")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"has_eu_sales": True, "has_eu_purchases": False, "eu_trade_rutor": [{"ruta": "39", "amount": 1200}]}}
+    # Scoped to the active company, from 15 months back to today.
+    [(company_id, since, until)] = vat_ledger.calls
+    assert company_id == company
+    assert since < until
+
+  async def test_reports_eu_purchases_from_rutor_20_21_37_and_not_purchases_outside_the_eu_ruta_22(
+    self, client: httpx.AsyncClient, company: UUID, vat_ledger: VatLedger
+  ) -> None:
+    vat_ledger.rutor = {**EMPTY_RUTOR, "ruta21": 448.41, "ruta22": 16061.04}
+    response = await client.get("/settings/eu-trade-signal")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"has_eu_sales": False, "has_eu_purchases": True, "eu_trade_rutor": [{"ruta": "21", "amount": 448.41}]}}
+
+  async def test_reports_no_eu_trade_when_only_non_eu_boxes_carry_amounts(self, client: httpx.AsyncClient, company: UUID, vat_ledger: VatLedger) -> None:
+    vat_ledger.rutor = {**EMPTY_RUTOR, "ruta22": 500, "ruta36": 900}
+    response = await client.get("/settings/eu-trade-signal")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"has_eu_sales": False, "has_eu_purchases": False, "eu_trade_rutor": []}}
+
+
+async def set_settings_form(session: AsyncSession, company_id: UUID, user: User, entity_type: str) -> None:
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, user_id, entity_type) VALUES (:c, :u, :e)"), {"c": company_id, "u": user.id, "e": entity_type}
+  )
+
+
+def is_owner_loan_interest_account(account_number: str) -> bool:
+  """lib/tax/ku-signal.ts isOwnerLoanInterestAccount (tax's stub): 8400-8429 without 8422 and 8423."""
+  return re.fullmatch(r"84[0-2]\d", account_number) is not None and account_number not in ("8422", "8423")
+
+
+def ku_signal_triggers(lines: list[dict[str, Any]], excluded: Any = frozenset()) -> list[dict[str, Any]]:
+  """lib/tax/ku-signal.ts kuSignalTriggers (tax's stub; its own unit test is tax's), as the route test relies on it."""
+  by_entry: dict[str, list[dict[str, Any]]] = {}
+  for line in lines:
+    if line["journal_entry_id"] not in excluded:
+      by_entry.setdefault(line["journal_entry_id"], []).append(line)
+  interest_by_year: dict[int, dict[str, Any]] = {}
+  dividend_debit = dividend_credit = 0.0
+  for group in by_entry.values():
+    for line in group:
+      if line["account_number"] == "2898":
+        dividend_debit += line["debit_amount"]
+        dividend_credit += line["credit_amount"]
+    loans = [line for line in group if line["account_number"] in ("2393", "2893")]
+    interest = [line for line in group if is_owner_loan_interest_account(line["account_number"])]
+    if not loans or not interest:
+      continue
+    bucket = interest_by_year.setdefault(int(group[0]["entry_date"][:4]), {"amount": 0.0, "interest": set(), "loans": set()})
+    for line in interest:
+      bucket["amount"] += line["debit_amount"] - line["credit_amount"]
+      bucket["interest"].add(line["account_number"])
+    bucket["loans"].update(line["account_number"] for line in loans)
+  triggers: list[dict[str, Any]] = []
+  for year, bucket in sorted(interest_by_year.items(), reverse=True):
+    amount = round_ore_double(bucket["amount"])
+    if amount >= 100:
+      triggers.append(
+        {
+          "kind": "owner_loan_interest",
+          "year": year,
+          "amount": amount,
+          "interest_accounts": sorted(bucket["interest"]),
+          "loan_accounts": sorted(bucket["loans"]),
+        }
+      )
+  dividend = round_ore_double(dividend_debit if dividend_debit > 0 else dividend_credit)
+  if dividend > 0:
+    triggers.append({"kind": "dividend", "account_number": "2898", "amount": dividend})
+  return triggers
+
 
 @dataclass
 class EntryLines:
@@ -250,53 +409,39 @@ class EntryLines:
 
 @pytest.fixture
 def entry_lines(monkeypatch: pytest.MonkeyPatch) -> EntryLines:
+  """fetchEntryLines as the TS mocked it; the ku-signal rule faked only while it is tax's stub."""
   fake = EntryLines()
 
-  async def fetch(session: AsyncSession, **kwargs: Any) -> list[dict[str, Any]]:
+  async def fetch(_session: AsyncSession, **kwargs: Any) -> list[dict[str, Any]]:
     fake.calls.append(kwargs)
     return fake.lines
 
-  monkeypatch.setattr(settings_endpoints.bookkeeping, "fetch_entry_lines", fetch)
+  monkeypatch.setattr(settings_endpoints, "fetch_entry_lines", fetch)
+  fake_while_stubbed(monkeypatch, settings_endpoints.tax, "is_owner_loan_interest_account", is_owner_loan_interest_account, "8410")
+  fake_while_stubbed(monkeypatch, settings_endpoints.tax, "ku_signal_triggers", ku_signal_triggers, [])
   return fake
 
 
-@pytest.mark.parametrize(
-  ("now", "since"),
-  [
-    # new Date('2026-05-31T12:00:00Z'); setMonth(-15 months) rolls 31 February 2025 forward to 3 March 2025.
-    (datetime(2026, 5, 31, 12, tzinfo=UTC), "2025-03-03"),
-    (datetime(2026, 11, 15, 12, tzinfo=UTC), "2025-08-15"),
-    (datetime(2026, 3, 31, 0, tzinfo=UTC), "2024-12-31"),
-  ],
-)
-async def test_the_signal_window_starts_where_set_month_puts_it(now: datetime, since: str) -> None:
-  assert settings_endpoints.lookback_since(now) == since
+def line(entry_id: str, account: str, debit: float, credit: float, entry_date: str = "2026-06-30") -> dict[str, Any]:
+  return {
+    "journal_entry_id": entry_id,
+    "account_number": account,
+    "debit_amount": debit,
+    "credit_amount": credit,
+    "journal_entries": {"entry_date": entry_date},
+  }
 
 
-class TestEuTradeSignal:
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "GET", "/settings/eu-trade-signal")).status_code == 401
+class RecordingQuery:
+  def __init__(self) -> None:
+    self.calls: list[tuple[str, tuple[Any, ...]]] = []
 
-  async def test_reports_eu_sales_when_the_ledger_has_postings_on_the_ps_accounts(
-    self, client: httpx.AsyncClient, company: UUID, entry_lines: EntryLines
-  ) -> None:
-    entry_lines.lines = [{"account_number": "3108"}]
-    response = await client.get("/settings/eu-trade-signal")
-    assert response.status_code == 200
-    assert response.json() == {"data": {"has_eu_sales": True}}
-    call = entry_lines.calls[0]
-    assert (call["company_id"], call["statuses"], call["account_numbers"]) == (company, ["posted", "reversed"], ["3108", "3308", "3107"])
+  def __getattr__(self, name: str) -> Any:
+    def record(*args: Any, **_kwargs: Any) -> "RecordingQuery":
+      self.calls.append((name, args))
+      return self
 
-  async def test_reports_no_eu_sales_for_an_empty_result(self, client: httpx.AsyncClient, company: UUID, entry_lines: EntryLines) -> None:
-    response = await client.get("/settings/eu-trade-signal")
-    assert response.status_code == 200
-    assert response.json() == {"data": {"has_eu_sales": False}}
-
-
-async def set_settings_form(session: AsyncSession, company_id: UUID, user: User, entity_type: str) -> None:
-  await session.execute(
-    text("INSERT INTO company_settings (company_id, user_id, entity_type) VALUES (:c, :u, :e)"), {"c": company_id, "u": user.id, "e": entity_type}
-  )
+    return record
 
 
 class TestKuSignal:
@@ -307,36 +452,57 @@ class TestKuSignal:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
   ) -> None:
     await set_settings_form(session, company, user, "ekonomisk_forening")
-    entry_lines.lines = [{"account_number": "2898"}]
+    entry_lines.lines = [line("je-1", "2898", 0, 50000)]
     response = await client.get("/settings/ku-signal")
-    assert response.json() == {"data": {"has_ku_signal": True}}
+    assert response.json() == {"data": {"has_ku_signal": True, "triggers": [{"kind": "dividend", "account_number": "2898", "amount": 50000}]}}
 
-  async def test_reports_a_ku_signal_when_an_aktiebolag_has_utdelning_or_agarlan_postings(
+  async def test_names_the_interest_and_the_loan_account_when_an_agarlan_carries_interest(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
   ) -> None:
     await set_settings_form(session, company, user, "aktiebolag")
-    entry_lines.lines = [{"account_number": "2898"}]
+    entry_lines.lines = [line("je-1", "8410", 1250.5, 0), line("je-1", "2393", 0, 1250.5)]
     response = await client.get("/settings/ku-signal")
     assert response.status_code == 200
-    assert response.json() == {"data": {"has_ku_signal": True}}
-    assert entry_lines.calls[0]["account_numbers"] == ["2898", "2393", "2893"]
+    assert response.json()["data"]["triggers"] == [
+      {"kind": "owner_loan_interest", "year": 2026, "amount": 1250.5, "interest_accounts": ["8410"], "loan_accounts": ["2393"]}
+    ]
+    # Posted, non-storno verifikat of this company from the previous calendar year on.
+    query = RecordingQuery()
+    entry_lines.calls[0]["filter_entries"](query)
+    assert ("eq", ("company_id", company)) in query.calls
+    assert ("eq", ("status", "posted")) in query.calls
+    assert ("neq", ("source_type", "storno")) in query.calls
 
-  async def test_reports_no_signal_for_an_empty_result(
+  async def test_reports_no_signal_for_an_interest_free_agarlan(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
+  ) -> None:
+    # crm#1171: a loan on 2393/2893 without interest used to fire for every interest-free ägarlån.
+    await set_settings_form(session, company, user, "aktiebolag")
+    entry_lines.lines = [line("je-1", "2393", 0, 4000)]
+    response = await client.get("/settings/ku-signal")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"has_ku_signal": False, "triggers": []}}
+
+  async def test_leaves_the_bokslutsverifikat_out(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
   ) -> None:
     await set_settings_form(session, company, user, "aktiebolag")
+    period_id = await insert_fiscal_period(session, user.id, company, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+    seeded = Seeded(user_id=user.id, company_id=company, fiscal_period_id=period_id)
+    closing_id = await insert_posted_journal_entry(session, seeded, voucher_number=1, entry_date=date(2025, 12, 31))
+    await session.execute(text("UPDATE fiscal_periods SET closing_entry_id = :e WHERE id = :p"), {"e": closing_id, "p": period_id})
+    entry_lines.lines = [line(str(closing_id), "8410", 0, 900), line(str(closing_id), "2393", 900, 0)]
     response = await client.get("/settings/ku-signal")
-    assert response.status_code == 200
-    assert response.json() == {"data": {"has_ku_signal": False}}
+    assert response.json() == {"data": {"has_ku_signal": False, "triggers": []}}
 
   async def test_never_signals_for_enskild_firma_even_with_matching_postings(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
   ) -> None:
     await set_settings_form(session, company, user, "enskild_firma")
-    entry_lines.lines = [{"account_number": "2898"}]
+    entry_lines.lines = [line("je-1", "8410", 500, 0), line("je-1", "2893", 0, 500)]
     response = await client.get("/settings/ku-signal")
     assert response.status_code == 200
-    assert response.json() == {"data": {"has_ku_signal": False}}
+    assert response.json() == {"data": {"has_ku_signal": False, "triggers": []}}
     assert entry_lines.calls == []
 
 
@@ -373,14 +539,35 @@ async def with_settings(session: AsyncSession, company_id: UUID, user: User) -> 
   await session.execute(text("INSERT INTO company_settings (company_id, user_id) VALUES (:c, :u)"), {"c": company_id, "u": user.id})
 
 
+async def member_company(session: AsyncSession, user: User) -> UUID:
+  company_id = await make_company(session, user, role="member")
+  await with_settings(session, company_id, user)
+  return company_id
+
+
+async def font_row(session: AsyncSession, company_id: UUID) -> tuple[Any, ...]:
+  sql = "SELECT invoice_font_family, invoice_custom_font_path, invoice_custom_font_name FROM company_settings WHERE company_id = :c"
+  return tuple((await session.execute(text(sql), {"c": company_id})).one())
+
+
+async def set_logo_url(session: AsyncSession, company_id: UUID, url: str) -> None:
+  await session.execute(text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c"), {"u": url, "c": company_id})
+
+
 @pytest.mark.usefixtures("font_files")
 class TestInvoiceFont:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/settings/invoice-font", **font_upload())).status_code == 401
 
-  async def test_returns_403_for_a_viewer_without_write_permission(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    await viewer(session, user)
-    assert (await client.post("/settings/invoice-font", **font_upload())).status_code == 403
+  async def test_refuses_a_member_with_403_before_anything_reaches_the_bucket_or_the_row(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    company_id = await member_company(session, user)
+    response = await client.post("/settings/invoice-font", **font_upload())
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"
+    assert response.json()["error"]["details"]["required_roles"] == ["owner", "admin"]
+    assert stored("invoice-fonts", company_id) == []
 
   async def test_returns_400_for_a_file_with_an_invalid_font_signature(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post("/settings/invoice-font", **font_upload(signature=b"%PDF"))
@@ -392,11 +579,11 @@ class TestInvoiceFont:
     assert response.status_code == 400
     assert "5 MB" in response.json()["error"]
 
-  async def test_returns_404_when_company_settings_do_not_exist(self, client: httpx.AsyncClient, company: UUID) -> None:
+  async def test_returns_404_and_takes_the_upload_back_when_no_settings_row_was_written(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post("/settings/invoice-font", **font_upload())
     assert response.status_code == 404
-    assert response.json() == {"error": "Inställningarna hittades inte."}
-    # The uploaded file is removed again.
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["message"] == "Inställningarna hittades inte."
     assert stored("invoice-fonts", company) == []
 
   async def test_uploads_a_valid_ttf_and_selects_it_for_invoice_pdfs(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
@@ -442,6 +629,22 @@ class TestInvoiceFont:
     assert response.json() == {"data": {"invoice_font_family": "Helvetica", "invoice_custom_font_path": None, "invoice_custom_font_name": None}}
     assert stored("invoice-fonts", company) == []
 
+  async def test_delete_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "DELETE", "/settings/invoice-font")).status_code == 401
+
+  async def test_delete_refuses_a_member_and_leaves_the_font_in_place(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    path = f"{company_id}/invoice-font-1.ttf"
+    await settings_endpoints.public_files.upload("invoice-fonts", path, b"\x00\x01\x00\x00", "font/ttf")
+    assert (await client.delete("/settings/invoice-font")).status_code == 403
+    assert stored("invoice-fonts", company_id) == ["invoice-font-1.ttf"]
+
+  async def test_delete_keeps_the_file_when_no_settings_row_was_written(self, client: httpx.AsyncClient, company: UUID) -> None:
+    await settings_endpoints.public_files.upload("invoice-fonts", f"{company}/invoice-font-1.ttf", b"\x00\x01\x00\x00", "font/ttf")
+    response = await client.delete("/settings/invoice-font")
+    assert response.status_code == 404
+    assert stored("invoice-fonts", company) == ["invoice-font-1.ttf"]
+
 
 # ── /settings/logo ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -486,9 +689,31 @@ class TestLogo:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))).status_code == 401
 
-  async def test_returns_403_for_a_viewer_without_write_permission(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    await viewer(session, user)
-    assert (await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))).status_code == 403
+  async def test_refuses_a_member_with_403_and_leaves_the_logo_the_company_has(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    await settings_endpoints.public_files.upload("logos", f"{company_id}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    response = await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"
+    assert response.json()["error"]["details"]["required_roles"] == ["owner", "admin"]
+    assert stored("logos", company_id) == ["logo-old.png"]
+
+  async def test_keeps_the_old_logo_and_takes_the_upload_back_when_no_settings_row_was_written(self, client: httpx.AsyncClient, company: UUID) -> None:
+    await settings_endpoints.public_files.upload("logos", f"{company}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    response = await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))
+    assert response.status_code == 404
+    assert stored("logos", company) == ["logo-old.png"]
+
+  async def test_removes_the_old_logo_only_after_the_row_points_at_the_new_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await with_settings(session, company, user)
+    await settings_endpoints.public_files.upload("logos", f"{company}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    response = await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))
+    assert response.status_code == 200
+    [name] = stored("logos", company)
+    assert name != "logo-old.png"
+    assert (await logo_url(session, company) or "").endswith(name)
 
   async def test_returns_400_when_no_file_is_attached(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post("/settings/logo", data={"other": "x"}, files={"unrelated": ("x.txt", b"x", "text/plain")})
@@ -561,50 +786,45 @@ class TestLogo:
     assert name.endswith(".webp")
 
 
-# ── company_settings is owner/admin only (company_settings_update: user_is_company_admin) ────────────────────
-# Not in Accounted's suites: its RLS let a member's update match no row, so these answers are Accounted's.
+class TestDeleteLogo:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "DELETE", "/settings/logo")).status_code == 401
+
+  async def test_refuses_a_member_with_403_and_removes_nothing(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    await settings_endpoints.public_files.upload("logos", f"{company_id}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    assert (await client.delete("/settings/logo")).status_code == 403
+    assert stored("logos", company_id) == ["logo-old.png"]
+
+  async def test_keeps_the_file_when_no_settings_row_was_written_so_logo_url_never_points_at_nothing(self, client: httpx.AsyncClient, company: UUID) -> None:
+    await settings_endpoints.public_files.upload("logos", f"{company}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    assert (await client.delete("/settings/logo")).status_code == 404
+    assert stored("logos", company) == ["logo-old.png"]
+
+  async def test_clears_logo_url_then_removes_the_files(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await with_settings(session, company, user)
+    await set_logo_url(session, company, "https://old.example/logo.png")
+    await settings_endpoints.public_files.upload("logos", f"{company}/logo-old.png", with_magic(PNG_MAGIC), "image/png")
+    response = await client.delete("/settings/logo")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"logo_url": None}}
+    assert await logo_url(session, company) is None
+    assert stored("logos", company) == []
 
 
-async def member_company(session: AsyncSession, user: User) -> UUID:
-  company_id = await make_company(session, user, role="member")
-  await with_settings(session, company_id, user)
-  return company_id
-
-
-async def font_row(session: AsyncSession, company_id: UUID) -> tuple[Any, ...]:
-  sql = "SELECT invoice_font_family, invoice_custom_font_path, invoice_custom_font_name FROM company_settings WHERE company_id = :c"
-  return tuple((await session.execute(text(sql), {"c": company_id})).one())
-
-
-async def set_logo_url(session: AsyncSession, company_id: UUID, url: str) -> None:
-  await session.execute(text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c"), {"u": url, "c": company_id})
+# ── company_settings is owner/admin only ───────────────────────────────────────────────────────────────────
+# At the pin the routes themselves are owner/admin (requireAdmin) and write through writeCompanySettings, which asks
+# the role again: a member is refused before any file or row is touched.
 
 
 @pytest.mark.usefixtures("font_files", "file_magic")
 class TestCompanySettingsAdminOnly:
-  async def test_invoice_font_upload_by_a_member_answers_404_and_removes_the_file(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_invoice_font_upload_by_a_member_is_refused_and_writes_nothing(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await member_company(session, user)
     before = await font_row(session, company_id)
-    response = await client.post("/settings/invoice-font", **font_upload())
-    assert response.status_code == 404
-    assert response.json() == {"error": "Inställningarna hittades inte."}
+    assert (await client.post("/settings/invoice-font", **font_upload())).status_code == 403
     assert stored("invoice-fonts", company_id) == []
     assert await font_row(session, company_id) == before
-
-  async def test_invoice_font_delete_by_a_member_answers_404_and_keeps_the_font(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    company_id = await member_company(session, user)
-    path = f"{company_id}/invoice-font-1.ttf"
-    await session.execute(
-      text("""
-        UPDATE company_settings SET invoice_font_family = 'Custom', invoice_custom_font_path = :p, invoice_custom_font_name = 'brand.ttf'
-        WHERE company_id = :c
-      """),
-      {"p": path, "c": company_id},
-    )
-    response = await client.delete("/settings/invoice-font")
-    assert response.status_code == 404
-    assert response.json() == {"error": "Inställningarna hittades inte."}
-    assert await font_row(session, company_id) == ("Custom", path, "brand.ttf")
 
   async def test_invoice_font_upload_by_an_admin_is_written(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user, role="admin")
@@ -612,23 +832,8 @@ class TestCompanySettingsAdminOnly:
     assert (await client.post("/settings/invoice-font", **font_upload())).status_code == 200
     assert (await font_row(session, company_id))[0] == "Custom"
 
-  async def test_logo_upload_by_a_member_answers_200_without_writing_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_logo_upload_by_a_member_is_refused_without_writing_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await member_company(session, user)
     await set_logo_url(session, company_id, "https://old.example/logo.png")
-    response = await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))
-    assert response.status_code == 200
+    assert (await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))).status_code == 403
     assert await logo_url(session, company_id) == "https://old.example/logo.png"
-
-  async def test_logo_delete_by_a_member_answers_200_without_clearing_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    company_id = await member_company(session, user)
-    await set_logo_url(session, company_id, "https://old.example/logo.png")
-    response = await client.delete("/settings/logo")
-    assert response.status_code == 200
-    assert response.json() == {"data": {"logo_url": None}}
-    assert await logo_url(session, company_id) == "https://old.example/logo.png"
-
-  async def test_logo_delete_by_an_owner_clears_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
-    await with_settings(session, company, user)
-    await set_logo_url(session, company, "https://old.example/logo.png")
-    assert (await client.delete("/settings/logo")).status_code == 200
-    assert await logo_url(session, company) is None
