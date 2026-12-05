@@ -11,6 +11,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
+from uuid import UUID
 
 import pytest
 from api.auth.oauth_flow_crypto import OAuthFlowCryptoError, decrypt_oauth_flow_value, encrypt_oauth_flow_value
@@ -18,9 +19,13 @@ from api.auth.oauth_flows import (
   OAuthFlow,
   OAuthFlowHandoff,
   OAuthFlowIdentity,
+  OAuthFlowStateInspection,
+  UsedOAuthFlow,
   consume_oauth_flow_handoff,
   consume_oauth_flow_state,
   create_oauth_flow,
+  inspect_oauth_flow_handoff,
+  inspect_oauth_flow_state,
   mint_oauth_flow_handoff,
   new_oauth_flow_id,
   peek_oauth_flow_handoff,
@@ -241,8 +246,8 @@ class TestHandoff:
     result = await consume_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket")
     expected = {f: getattr(flow, f) for f in OAuthFlow.__dataclass_fields__}
     assert result == OAuthFlowHandoff(**expected, provider_code="code-1", provider_error=None)
-    # DELETE RETURNING: the code left the database with the read.
-    assert await column(session, "state-1", "id") is None
+    # DELETE RETURNING: the code left the database with the read; only the spent row came back.
+    assert await column(session, "state-1", "handoff_code") is None
 
   async def test_returns_null_for_a_missing_row_and_for_a_tampered_payload(self, session: AsyncSession) -> None:
     assert await consume_oauth_flow_handoff(session, "h", ORIGIN, "skatteverket") is None
@@ -251,6 +256,108 @@ class TestHandoff:
     handoff_id = await mint_oauth_flow_handoff(session, flow, provider_code="code-1")
     await session.execute(text("UPDATE oauth_flows SET handoff_code = 'v1:garbage' WHERE id = 'state-1'"))
     assert await consume_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket") is None
+
+  async def test_puts_the_claimed_row_back_spent_identity_and_times_only_no_secret_no_handoff(self, session: AsyncSession) -> None:
+    flow = await flow_for(session, connector_state="signed-cs")
+    await consume_oauth_flow_state(session, "state-1", "skatteverket")
+    handoff_id = await mint_oauth_flow_handoff(session, flow, provider_code="code-1")
+    before = (await session.execute(text("SELECT created_at, expires_at, used_at FROM oauth_flows WHERE id = 'state-1'"))).one()
+    result = await consume_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket")
+    assert result is not None and result.provider_code == "code-1"
+    row = (await session.execute(text("SELECT * FROM oauth_flows WHERE id = 'state-1'"))).mappings().one()
+    # Exactly these columns: no verifier, connector state or provider result, and no handoff, so no consume can
+    # match the row again.
+    assert {k: v for k, v in row.items() if v is not None} == {
+      "id": "state-1",
+      "kind": "skatteverket",
+      "company_id": UUID(flow.company_id),
+      "user_id": UUID(flow.user_id),
+      "origin": ORIGIN,
+      "redirect_uri": "https://oauth.example/cb",
+      "return_to": "/settings/tax",
+      "created_at": before.created_at,
+      "expires_at": before.expires_at,
+      "used_at": before.used_at,
+    }
+    assert await consume_oauth_flow_state(session, "state-1", "skatteverket") is None
+    assert await consume_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket") is None
+
+  async def test_still_answers_the_claim_when_the_spent_row_cannot_be_put_back(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    flow = await flow_for(session)
+    await consume_oauth_flow_state(session, "state-1", "skatteverket")
+    handoff_id = await mint_oauth_flow_handoff(session, flow, provider_code="code-1")
+    real = session.execute
+    tried: list[str] = []
+
+    async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if str(statement).strip().startswith("INSERT INTO oauth_flows"):
+        tried.append("insert")
+        raise RuntimeError("insert refused")
+      return await real(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+    result = await consume_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket")
+    assert result is not None and result.provider_code == "code-1" and tried == ["insert"]
+
+
+class TestInspect:
+  async def test_reads_the_row_with_no_liveness_filter_and_without_writing(self, session: AsyncSession) -> None:
+    await flow_for(session)
+    before = (await session.execute(text("SELECT * FROM oauth_flows WHERE id = 'state-1'"))).mappings().one()
+    assert (await inspect_oauth_flow_state(session, "state-1", "skatteverket")).status == "live"
+    assert (await inspect_oauth_flow_state(session, "state-1", "other")).status == "unknown"  # type: ignore[arg-type]
+    assert (await session.execute(text("SELECT * FROM oauth_flows WHERE id = 'state-1'"))).mappings().one() == before
+
+  async def test_names_a_consumed_unexpired_state_with_whose_flow_it_was_and_when(self, session: AsyncSession) -> None:
+    flow = await flow_for(session)
+    await consume_oauth_flow_state(session, "state-1", "skatteverket")
+    times = (await session.execute(text("SELECT created_at, used_at FROM oauth_flows WHERE id = 'state-1'"))).one()
+    assert await inspect_oauth_flow_state(session, "state-1", "skatteverket") == OAuthFlowStateInspection(
+      "used",
+      UsedOAuthFlow(
+        user_id=flow.user_id,
+        company_id=flow.company_id,
+        origin=ORIGIN,
+        id="state-1",
+        return_to="/settings/tax",
+        started_at=int(times.created_at.timestamp() * 1000),
+        used_at=int(times.used_at.timestamp() * 1000),
+      ),
+    )
+
+  async def test_tells_unknown_expired_used_or_not_live_and_a_failed_read_apart(self, session: AsyncSession) -> None:
+    assert await inspect_oauth_flow_state(session, "nope", "skatteverket") == OAuthFlowStateInspection("unknown")
+    await flow_for(session, "expired", ttl_seconds=-60)
+    assert await inspect_oauth_flow_state(session, "expired", "skatteverket") == OAuthFlowStateInspection("expired")
+    await flow_for(session, "expired-used", ttl_seconds=-60)
+    await session.execute(text("UPDATE oauth_flows SET used_at = now() - interval '1 minute' WHERE id = 'expired-used'"))
+    assert await inspect_oauth_flow_state(session, "expired-used", "skatteverket") == OAuthFlowStateInspection("expired")
+    await flow_for(session, "live")
+    assert await inspect_oauth_flow_state(session, "live", "skatteverket") == OAuthFlowStateInspection("live")
+
+    class Broken:
+      def begin_nested(self) -> Any:
+        raise RuntimeError("x")
+
+    assert await inspect_oauth_flow_state(Broken(), "live", "skatteverket") == OAuthFlowStateInspection("lookup_failed")  # type: ignore[arg-type]
+
+  async def test_names_why_a_handoff_was_refused_by_its_id_alone(self, session: AsyncSession) -> None:
+    assert await inspect_oauth_flow_handoff(session, "handoff-1", ORIGIN, "skatteverket") == "handoff_unknown"
+    flow = await flow_for(session)
+    await consume_oauth_flow_state(session, "state-1", "skatteverket")
+    handoff_id = await mint_oauth_flow_handoff(session, flow, provider_code="code-1")
+    assert await inspect_oauth_flow_handoff(session, handoff_id, "https://app.example", "skatteverket") == "handoff_wrong_origin"
+    # Live and on this origin: the refusal was a failed read, not the handoff.
+    assert await inspect_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket") == "lookup_failed"
+    assert await column(session, "state-1", "handoff_code") is not None
+    await session.execute(text("UPDATE oauth_flows SET handoff_expires_at = now() - interval '1 minute' WHERE id = 'state-1'"))
+    assert await inspect_oauth_flow_handoff(session, handoff_id, ORIGIN, "skatteverket") == "handoff_expired"
+
+    class Broken:
+      def begin_nested(self) -> Any:
+        raise RuntimeError("x")
+
+    assert await inspect_oauth_flow_handoff(Broken(), handoff_id, ORIGIN, "skatteverket") == "lookup_failed"  # type: ignore[arg-type]
 
 
 class TestPeek:
