@@ -112,6 +112,24 @@ API_KEY_SCOPES: dict[str, ScopeInfo] = {
 
 ALL_SCOPES: list[ApiKeyScope] = list(get_args(ApiKeyScope.__value__))
 
+# Narrow scopes and the broader grants that include them (crm#1548): a door that needs the narrow scope opens for a
+# key holding the broader one too, never the other way round. has_scope reads this; nothing else may widen a scope.
+# Brought forward by auth.delta.02 with scope_satisfied; the three narrow scopes join the catalogue with the rest of
+# scope-catalog.ts at f55bc8614 (auth.delta.03).
+SCOPE_INCLUDED_IN: dict[str, tuple[str, ...]] = {
+  "invoices:draft": ("invoices:write",),
+  "suppliers:register": ("suppliers:write",),
+  "dimensions:read": ("reports:read", "invoices:read"),
+}
+
+
+def scope_satisfied(key_scopes: list[str], required: str) -> bool:
+  """Does a key holding `key_scopes` satisfy a door that requires `required`?"""
+  if required in key_scopes:
+    return True
+  return any(broader in key_scopes for broader in SCOPE_INCLUDED_IN.get(required, ()))
+
+
 # The read-only scopes assigned to keys with no explicit scopes (legacy/null).
 DEFAULT_SCOPES: list[ApiKeyScope] = [
   "transactions:read",
