@@ -44,8 +44,8 @@ def test_should_have_1_sector() -> None:
   assert len(sectors.sectors()) == 1
 
 
-def test_should_have_19_total_extensions() -> None:
-  assert len(get_all_extensions()) == 19
+def test_should_have_18_total_extensions() -> None:
+  assert len(get_all_extensions()) == 18
 
 
 def test_should_have_unique_slugs_within_each_sector() -> None:
@@ -83,7 +83,7 @@ def test_get_extension_definition_returns_none_for_unknown_extension() -> None:
 
 
 def test_get_extensions_by_sector_returns_extensions_for_a_sector() -> None:
-  assert len(get_extensions_by_sector("general")) == 19
+  assert len(get_extensions_by_sector("general")) == 18
 
 
 def test_all_extensions_have_required_fields() -> None:
@@ -142,6 +142,10 @@ def test_setting_selects_ids_in_its_order_and_refuses_unknown_ones(monkeypatch: 
   monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic, bolagsverket,tic")
   assert catalog.configured_extension_ids() == ("tic", "bolagsverket")
   assert [e["slug"] for e in get_all_extensions()] == ["tic", "bolagsverket"]
+  # No shipped workspace has a quickAction since tic lost its workspace page (integrations_core.delta.04).
+  assert sectors.get_extension_nav_items() == []
+  # The nav item of an enabled workspace with a quickAction, as tic's was before.
+  monkeypatch.setattr(catalog, "_WORKSPACE_KEYS_ALL", (*catalog._WORKSPACE_KEYS_ALL, "general/tic"))
   assert sectors.get_extension_nav_items() == [{"href": "/e/general/tic", "label": "Företagsprofil", "icon": "Briefcase"}]
 
   monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic,nope")

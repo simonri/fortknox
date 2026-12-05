@@ -1,4 +1,4 @@
-"""Port of src/lib/extensions/__tests__/context-factory.test.ts (13 cases).
+"""Port of src/lib/extensions/__tests__/context-factory.test.ts (12 cases; the pin dropped storage.getPublicUrl).
 
 The TS mocked the Supabase client; here the settings accessor reads and writes extension_data in the migrated
 database. A database error is forced by an `execute` that raises, where the TS mocked `{ error }`. The logger is
@@ -178,13 +178,6 @@ async def test_settings_clear_throws_when_the_database_returns_an_error(
 
   with pytest.raises(RuntimeError, match="extension_data clear failed"):
     await ctx.settings.clear("my-key")
-
-
-async def test_storage_get_public_url_returns_url_string(session: AsyncSession, user: User, company: UUID) -> None:
-  ctx = make(session, user, company)
-  url = ctx.storage.get_public_url("documents", "path/to/file.pdf")
-  assert isinstance(url, str)
-  assert url.endswith("/storage/v1/object/public/documents/path/to/file.pdf")
 
 
 class RecordingStorage(LocalFileStorage):

@@ -1,12 +1,19 @@
-"""Port of src/lib/extensions/__tests__/registry.test.ts (7 cases)."""
+"""Port of src/lib/extensions/__tests__/registry.test.ts (8 cases).
 
-from typing import Any
+At the pin get() and getAll() are async: they wait for lib/init, which fills the registry when the server boots. Here
+the registry is filled at import (api.integrations.loader), so the reads stay synchronous and the cases call them
+directly. The TS built the handler context on the service-role client rather than the request's cookie client; here
+it is built on the emitter's session, which is never anonymous, so the two new cases pin that the factory gets that
+session and that a factory that fails still lets the handler run.
+"""
+
+from typing import Any, cast
 
 import pytest
 from api.events.bus import EventBus
 from api.events.types import JournalEntryCommitted, JournalEntryDrafted, event
 from api.integrations.registry import extension_registry, set_context_factory
-from api.integrations.types import Extension, ExtensionContext, ExtensionEventHandler, SettingsPanelDefinition
+from api.integrations.types import Extension, ExtensionContext, ExtensionEventHandler
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -71,15 +78,6 @@ async def test_unregister_removes_extension_and_unsubscribes_handlers(bus: Event
   assert handler.calls == []
 
 
-async def test_get_by_capability_filters_correctly() -> None:
-  extension_registry.register(make_extension(id="with-settings", settings_panel=SettingsPanelDefinition(label="Test", path="/test")))
-  extension_registry.register(make_extension(id="without-settings"))
-
-  with_settings = extension_registry.get_by_capability("settings_panel")
-  assert len(with_settings) == 1
-  assert with_settings[0].id == "with-settings"
-
-
 async def test_clear_removes_all_extensions_and_unsubscribes_all_handlers(bus: EventBus) -> None:
   handler1, handler2 = Recorder(), Recorder()
   extension_registry.register(make_extension(id="ext1", event_handlers=[ExtensionEventHandler("journal_entry.committed", handler1)]))
@@ -116,3 +114,38 @@ async def test_handler_receives_extension_context_when_context_factory_is_set(bu
   assert payload.to_wire() == WIRE
   assert ctx is mock_ctx
   assert seen == [(session, "u1", "company-1", "ctx-ext")]
+
+
+# B15: a credit note issued under a v1 API key or an MCP bearer token emitted credit_note.created inside a request
+# with no session cookie: the cookie client was the anon role, the Stripe handler read no invoice row and the credited
+# invoice kept its payment link.
+async def test_builds_the_handler_context_on_the_service_role_client_never_the_request_cookie_client(bus: EventBus, session: AsyncSession) -> None:
+  seen: list[tuple[Any, ...]] = []
+
+  def factory(*args: Any) -> ExtensionContext:
+    seen.append(args)
+    db, _user_id, company_id, extension_id = args
+    return cast(ExtensionContext, {"supabase": db, "company_id": company_id, "extension_id": extension_id})
+
+  set_context_factory(factory)
+  handler = Recorder()
+  extension_registry.register(make_extension(id="svc-ext", event_handlers=[ExtensionEventHandler("journal_entry.committed", handler)]))
+
+  await bus.emit(committed(), session=session)
+
+  assert seen == [(session, "u1", "company-1", "svc-ext")]
+  assert handler.calls[0][1] == {"supabase": session, "company_id": "company-1", "extension_id": "svc-ext"}
+
+
+async def test_still_calls_the_handler_without_a_context_when_the_client_cannot_be_built(bus: EventBus, session: AsyncSession) -> None:
+  def factory(*_args: Any) -> ExtensionContext:
+    raise RuntimeError("supabaseUrl is required.")
+
+  set_context_factory(factory)
+  handler = Recorder()
+  extension_registry.register(make_extension(id="noctx-ext", event_handlers=[ExtensionEventHandler("journal_entry.committed", handler)]))
+
+  await bus.emit(committed(), session=session)
+
+  assert len(handler.calls) == 1
+  assert handler.calls[0][1] is None

@@ -255,6 +255,10 @@ class TestDashboardContext:
   ) -> None:
     await make_company(session, user)
     monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic,bolagsverket")
+    # No shipped workspace has a quickAction since tic lost its workspace page (integrations_core.delta.04).
+    assert (await client.get(URL)).json()["extensionNavItems"] == []
+    # A workspace with a quickAction, as tic's was before, gives its nav item.
+    monkeypatch.setattr(catalog, "_WORKSPACE_KEYS_ALL", (*catalog._WORKSPACE_KEYS_ALL, "general/tic"))
     body = (await client.get(URL)).json()
     assert body["extensionNavItems"] == [{"href": "/e/general/tic", "label": "Företagsprofil", "icon": "Briefcase"}]
     monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "")

@@ -123,8 +123,6 @@ describe("workspace map", () => {
   it("holds the general workspaces Accounted's map holds at the pin, in its order (the API's _WORKSPACE_KEYS_ALL)", () => {
     expect(Object.keys(WORKSPACES)).toEqual([
       "general/arcim-migration",
-      // integrations_core.web.05; removed upstream with delta.04
-      "general/tic",
       // integrations_core.web.04
       "general/invoice-inbox",
     ]);

@@ -64,11 +64,10 @@ class TestCatalogRoute:
     assert general["extensions"] == sectors.sectors()[0]["extensions"]
     assert [e["slug"] for e in general["extensions"]] == list(catalog.ACCOUNTED_ENABLED_IDS)
     # WORKSPACES as Accounted generated it for the shipped config (calendar, cloud-backup and enable-banking have no
-    # workspace page at the pin; tic goes with integrations_core.delta.04).
+    # workspace page at the pin, and tic lost its own with integrations_core.delta.04).
     assert body["workspaces"] == [
       "general/arcim-migration",
       "general/invoice-inbox",
-      "general/tic",
     ]
 
   async def test_definition_keeps_the_generator_keys(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:

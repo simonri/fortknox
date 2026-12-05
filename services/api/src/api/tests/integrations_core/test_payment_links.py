@@ -1,4 +1,4 @@
-"""Port of src/lib/extensions/__tests__/payment-links.test.ts (14 cases; the it.each row is 4 cases here).
+"""Port of src/lib/extensions/__tests__/payment-links.test.ts (15 cases; the it.each row is 5 cases here).
 
 The TS mocked the Supabase client's company_settings read and invoices update; here they run against the migrated
 database (a company_settings row models the opt-in, no row models a missing settings row, an invoices row receives
@@ -134,6 +134,12 @@ class TestMaybeCreatePaymentLinkForInvoice:
       pytest.param({"payment_link_auto": False}, id="the per-invoice toggle is off"),
       pytest.param({"document_type": "proforma"}, id="the document is a proforma"),
       pytest.param({"credited_invoice_id": "orig-1"}, id="the document is a credit note"),
+      # payment-links.ts reads isCreditNoteDocument at the pin (integrations_core.delta.05 wires it in).
+      pytest.param(
+        {"total": -500},
+        id="the document is a credit note imported without a link",
+        marks=pytest.mark.needs_stub("api.bookkeeping.credit_note_state.is_credit_note_document"),
+      ),
     ],
   )
   async def test_skips_the_provider_when(self, overrides: dict[str, Any], session: AsyncSession, user: User, company: UUID, log: Log) -> None:

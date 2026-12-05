@@ -14,11 +14,11 @@ import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sv from "@/messages/sv.json";
 
-// integrations_core.web.05: TicWorkspace, MailConnectionsPanel, WhatsAppLinkPanel (PushNotificationsWorkspace deleted at the pin) and
-// the settings-panel registry. Accounted had no tests of them (0/0). These pin the TS behavior the port keeps (the
-// TIC pre-v2 blob refetch, the error-envelope toast, the WhatsApp link flows) and what the port changed (requests
-// through apiFetch without /api, the mail group gated by the catalog, which loads where Accounted's set was a
-// build-time constant). SettingsRows (tenancy) is a throwing stub, mocked here as plain markup.
+// integrations_core.web.05: MailConnectionsPanel, WhatsAppLinkPanel (PushNotificationsWorkspace deleted at the pin,
+// TicWorkspace with integrations_core.delta.04) and the settings-panel registry. Accounted had no tests of them (0/0).
+// These pin the TS behavior the port keeps (the WhatsApp link flows, the viewer lock) and what the port changed
+// (requests through apiFetch without /api, the mail group gated by the catalog, which loads where Accounted's set was
+// a build-time constant). SettingsRows (tenancy) is a throwing stub, mocked here as plain markup.
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch: apiFetchMock }));
@@ -29,35 +29,17 @@ vi.mock("@fortknox/ui/hooks/use-toast", () => ({
   toast: toastMock,
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
-
+const companyRole = vi.hoisted(() => ({ role: "owner" as string | null }));
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({
     company: { id: "co-1", name: "Alfa AB" },
+    role: companyRole.role,
     companies: [
       { company: { id: "co-1", name: "Alfa AB" }, role: "owner" },
       { company: { id: "co-2", name: "Beta AB" }, role: "owner" },
     ],
   }),
   useCapability: () => true,
-}));
-
-const settingsState = vi.hoisted(() => ({
-  settings: { org_number: "5560000001" } as Record<string, unknown> | null,
-  error: false,
-}));
-vi.mock("@/lib/reference-data/hooks", () => ({
-  useCompanySettings: () => ({
-    settings: settingsState.settings,
-    isLoading: false,
-    error: settingsState.error,
-    updateSettings: () => {},
-    refetch: async () => {},
-  }),
 }));
 
 vi.mock("@/components/settings/SettingsRows", () => ({
@@ -125,7 +107,6 @@ vi.mock("@/lib/extensions/catalog", async (importOriginal) => {
   };
 });
 
-const { default: TicWorkspace } = await import("./TicWorkspace");
 const { MailConnectionsPanel } = await import("./MailConnectionsPanel");
 const { WhatsAppLinkPanel } = await import("./WhatsAppLinkPanel");
 const { getSettingsPanel } = await import(
@@ -160,195 +141,11 @@ function calls(): Call[] {
 beforeEach(() => {
   apiFetchMock.mockReset();
   toastMock.mockReset();
-  settingsState.settings = { org_number: "5560000001" };
-  settingsState.error = false;
+  companyRole.role = "owner";
   catalogState.slugs = [];
   catalogState.pending = false;
 });
 afterEach(() => cleanup());
-
-// ── TicWorkspace ──────────────────────────────────────────────
-
-const WS_PROPS = { userId: "u-1" };
-
-function ticProfile(over: Record<string, unknown> = {}) {
-  return {
-    companyId: 1,
-    orgNumber: "556000-0001",
-    companyName: "Alfa AB",
-    legalEntityType: "Aktiebolag",
-    registrationDate: 0,
-    activityStatus: "active",
-    purpose: null,
-    address: null,
-    registration: { fTax: true, vat: true, payroll: false },
-    sector: null,
-    employeeRange: null,
-    turnoverRange: null,
-    email: null,
-    phone: null,
-    sniCodes: [],
-    bankAccounts: [],
-    beneficialOwners: [],
-    financials: null,
-    financialReports: [],
-    fiscalYear: null,
-    fiscalYearHistory: [],
-    signatory: [],
-    board: null,
-    representatives: [],
-    payrolls: [],
-    statuses: [],
-    fetchedAt: new Date().toISOString(),
-    ...over,
-  };
-}
-
-/** Routes the extension-data reads and writes and the profile lookup. */
-function ticRoutes(cached: unknown, profile: Response | (() => Response)) {
-  apiFetchMock.mockImplementation(
-    async (path: string, init?: { method?: string; body?: string }) => {
-      if (path === "/extensions/general/tic/data" && !init?.method) {
-        return json({
-          data: cached
-            ? [
-                {
-                  id: "d-1",
-                  key: "company_profile",
-                  value: cached,
-                  created_at: "",
-                  updated_at: "",
-                },
-              ]
-            : [],
-        });
-      }
-      if (path === "/extensions/general/tic/data" && init?.method === "POST") {
-        const { key, value } = JSON.parse(init.body ?? "{}");
-        return json({ data: { id: "d-1", key, value } });
-      }
-      if (path.startsWith("/extensions/ext/tic/profile")) {
-        return typeof profile === "function" ? profile() : profile.clone();
-      }
-      throw new Error(`unexpected ${path}`);
-    },
-  );
-}
-
-describe("TicWorkspace", () => {
-  it("renders a cached v2 profile without asking TIC again", async () => {
-    ticRoutes(ticProfile(), json({}, 500));
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    expect(await screen.findByText("Alfa AB")).toBeTruthy();
-    expect(screen.getByText("F-skatt · Moms")).toBeTruthy();
-    expect(calls().some((c) => c.path.includes("/ext/tic/profile"))).toBe(
-      false,
-    );
-  });
-
-  it("refetches over a pre-v2 cached blob (no statuses key), through apiFetch without /api, and saves it", async () => {
-    const { statuses: _drop, ...preV2 } = ticProfile({
-      companyName: "Gammal AB",
-    });
-    ticRoutes(
-      preV2,
-      json({
-        data: ticProfile({
-          companyName: "Ny AB",
-          statuses: [
-            {
-              code: "AB",
-              description: "Aktiv",
-              color: "red",
-              statusDate: "2024-01-02T00:00:00Z",
-              isCeased: false,
-            },
-          ],
-        }),
-      }),
-    );
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    expect(await screen.findByText("Ny AB")).toBeTruthy();
-    expect(screen.queryByText("Gammal AB")).toBeNull();
-    expect(screen.getByText("Status")).toBeTruthy();
-    expect(screen.getByText("2024-01-02")).toBeTruthy();
-    const lookup = calls().find((c) => c.path.includes("/ext/tic/profile"));
-    expect(lookup?.path).toBe(
-      "/extensions/ext/tic/profile?org_number=5560000001",
-    );
-    await waitFor(() =>
-      expect(
-        calls().some(
-          (c) =>
-            c.path === "/extensions/general/tic/data" &&
-            c.init?.method === "POST",
-        ),
-      ).toBe(true),
-    );
-  });
-
-  it("asks for an org number, linking to /settings, when the company has none", async () => {
-    settingsState.settings = { org_number: null };
-    ticRoutes(null, json({}, 500));
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    expect(await screen.findByText("Inget organisationsnummer")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: sv.tic_workspace.go_to_settings }),
-    ).toHaveProperty("href", expect.stringMatching(/\/settings$/));
-    expect(calls().some((c) => c.path.includes("/ext/tic/profile"))).toBe(
-      false,
-    );
-  });
-
-  it("toasts the error envelope's message, not the object, and offers a retry", async () => {
-    ticRoutes(
-      null,
-      json(
-        {
-          error: {
-            code: "TIC_UNAVAILABLE",
-            message: "TIC svarar inte just nu.",
-          },
-        },
-        502,
-      ),
-    );
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    expect(
-      await screen.findByText("Kunde inte hämta företagsprofil"),
-    ).toBeTruthy();
-    expect(toastMock).toHaveBeenCalledTimes(1);
-    const title = toastMock.mock.calls[0][0].title;
-    expect(typeof title).toBe("string");
-    expect(title).not.toBe(sv.tic_workspace.toast_profile_failed);
-    expect(toastMock.mock.calls[0][0].variant).toBe("destructive");
-    expect(
-      screen.getByRole("button", { name: sv.tic_workspace.retry }),
-    ).toBeTruthy();
-  });
-
-  it("falls back to toast_profile_failed for a body without an error", async () => {
-    ticRoutes(null, () => new Response("nope", { status: 500 }));
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    await screen.findByText("Kunde inte hämta företagsprofil");
-    expect(toastMock.mock.calls[0][0].title).toBe(
-      sv.tic_workspace.toast_profile_failed,
-    );
-  });
-
-  it("toasts toast_settings_failed when the settings read settled without a row", async () => {
-    settingsState.settings = null;
-    settingsState.error = true;
-    ticRoutes(null, json({}, 500));
-    render(wrap(<TicWorkspace {...WS_PROPS} />));
-    await waitFor(() =>
-      expect(toastMock).toHaveBeenCalledWith({
-        title: sv.tic_workspace.toast_settings_failed,
-        variant: "destructive",
-      }),
-    );
-  });
-});
 
 // ── MailConnectionsPanel ──────────────────────────────────────
 
@@ -601,14 +398,60 @@ describe("WhatsAppLinkPanel", () => {
       await screen.findByText(new RegExp(sv.settings_whatsapp.load_failed)),
     ).toBeTruthy();
     fail = false;
-    fireEvent.click(
-      screen.getByRole("button", { name: sv.settings_whatsapp.retry }),
-    );
+    // LoadError, the shared failed-load block, with the common retry.
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
     expect(
       await screen.findByRole("button", {
         name: sv.settings_whatsapp.connect_button,
       }),
     ).toBeTruthy();
+  });
+
+  it("refuses linking, unmuting and the default company to a read-only member, but not the revoke", async () => {
+    companyRole.role = "viewer";
+    let linked = false;
+    apiFetchMock.mockImplementation(async () =>
+      json({
+        data: linked
+          ? { linked: true, phoneMasked: "+46 70 *** ** 12", muted: true }
+          : { linked: false },
+      }),
+    );
+    const first = render(wrap(<WhatsAppLinkPanel />));
+    const connect = (await screen.findByRole("button", {
+      name: sv.settings_whatsapp.connect_button,
+    })) as HTMLButtonElement;
+    expect(connect.disabled).toBe(true);
+    expect(connect.title).toBe(sv.common.viewer_disabled_tooltip);
+    first.unmount();
+
+    linked = true;
+    render(wrap(<WhatsAppLinkPanel />));
+    const unmute = (await screen.findByRole("button", {
+      name: sv.settings_whatsapp.unmute_button,
+    })) as HTMLButtonElement;
+    expect(unmute.disabled).toBe(true);
+    expect(
+      (
+        screen.getByLabelText(
+          sv.settings_whatsapp.default_company_label,
+        ) as HTMLSelectElement
+      ).disabled,
+    ).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: sv.settings_whatsapp.revoke_button,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("shows the settings rows' skeleton while the status loads", async () => {
+    apiFetchMock.mockImplementation(() => new Promise(() => {}));
+    const { container } = render(wrap(<WhatsAppLinkPanel />));
+    const busy = container.querySelector('[aria-busy="true"]');
+    expect(busy?.getAttribute("aria-label")).toBe(sv.settings_whatsapp.loading);
   });
 });
 
