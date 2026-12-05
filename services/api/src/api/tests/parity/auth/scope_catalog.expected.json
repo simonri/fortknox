@@ -1,0 +1,957 @@
+{
+  "ALL_SCOPES": [
+    "transactions:read",
+    "transactions:write",
+    "customers:read",
+    "customers:write",
+    "articles:read",
+    "articles:write",
+    "invoices:read",
+    "invoices:draft",
+    "invoices:write",
+    "suppliers:read",
+    "suppliers:register",
+    "suppliers:write",
+    "reports:read",
+    "dimensions:read",
+    "bookkeeping:write",
+    "payroll:read",
+    "payroll:write",
+    "companies:read",
+    "companies:write",
+    "events:read",
+    "webhooks:manage",
+    "service_accounts:manage",
+    "operations:read",
+    "documents:read",
+    "documents:write",
+    "compliance:read",
+    "skatteverket:write",
+    "agent:read",
+    "agent:write",
+    "pending_operations:read",
+    "pending_operations:approve",
+    "reconciliation:read",
+    "reconciliation:write",
+    "reconciliation:signoff",
+    "forecast:write",
+    "tasks:write"
+  ],
+  "API_KEY_SCOPES": {
+    "transactions:read": {
+      "label": "Transaktioner: läs",
+      "description": "Lista transaktioner, mallförslag, kategoriförslag"
+    },
+    "transactions:write": {
+      "label": "Transaktioner: skriv",
+      "description": "Kategorisera, av-kategorisera, ignorera, kvittomatchning, koppling mot faktura"
+    },
+    "customers:read": {
+      "label": "Kunder: läs",
+      "description": "Lista kunder"
+    },
+    "customers:write": {
+      "label": "Kunder: skriv",
+      "description": "Skapa och uppdatera kunder"
+    },
+    "articles:read": {
+      "label": "Artiklar: läs",
+      "description": "Lista artiklar i artikelregistret"
+    },
+    "articles:write": {
+      "label": "Artiklar: skriv",
+      "description": "Skapa och uppdatera artiklar"
+    },
+    "invoices:read": {
+      "label": "Fakturor: läs",
+      "description": "Lista fakturor och kundorder"
+    },
+    "invoices:draft": {
+      "label": "Fakturor: utkast",
+      "description": "Skapa och ändra fakturautkast och offerter; aldrig skicka, bokföra, kreditera eller markera betald"
+    },
+    "invoices:write": {
+      "label": "Fakturor: skriv",
+      "description": "Skapa, skicka, markera betald/skickad; kundorder (skapa, bekräfta, leverera, fakturera)"
+    },
+    "suppliers:read": {
+      "label": "Leverantörer: läs",
+      "description": "Lista leverantörer och leverantörsfakturor, hitta verifikat-kandidater"
+    },
+    "suppliers:register": {
+      "label": "Leverantörer: registrera",
+      "description": "Registrera och ändra leverantörsfakturor som inte bokförs vid registreringen; aldrig godkänna, bokföra, kreditera eller betala"
+    },
+    "suppliers:write": {
+      "label": "Leverantörer: skriv",
+      "description": "Skapa leverantörer; godkänn, kreditera, betal-länka och hantera leverantörsfakturor"
+    },
+    "reports:read": {
+      "label": "Rapporter: läs",
+      "description": "Kontoplan, huvudbok, balansräkning, resultaträkning, moms, KPI, reskontra, perioder, bankavstämning, SIE-export"
+    },
+    "dimensions:read": {
+      "label": "Dimensioner: läs",
+      "description": "Lista dimensioner och deras värden (kostnadsställe, projekt, egna) för att märka rader"
+    },
+    "bookkeeping:write": {
+      "label": "Bokföring: skriv",
+      "description": "Stänga/låsa perioder, ingående balans, bokslut, SIE-import, voucher-gap-förklaringar, kontoplan (skapa/ändra konton), verifikat-anteckningar"
+    },
+    "payroll:read": {
+      "label": "Löner: läs",
+      "description": "Lista anställda, lönekörningar, lönejournal, körjournal"
+    },
+    "payroll:write": {
+      "label": "Löner: skriv",
+      "description": "Skapa lönekörning, beräkna, generera AGI, logga körjournalresor"
+    },
+    "companies:read": {
+      "label": "Företag: läs",
+      "description": "Lista och visa företagsprofiler som API-nyckeln har tillgång till"
+    },
+    "companies:write": {
+      "label": "Företag: skriv",
+      "description": "Skapa nya företag och uppdatera företagsinställningar (gnubok_create_company, stagade verktyg, REST POST /api/v1/companies och PATCH /api/v1/companies/{companyId}/settings)"
+    },
+    "events:read": {
+      "label": "Händelser: läs",
+      "description": "Polla händelseloggen (event_log) som webhook-fallback"
+    },
+    "webhooks:manage": {
+      "label": "Webhooks: hantera",
+      "description": "Skapa, lista, uppdatera och radera webhook-prenumerationer"
+    },
+    "service_accounts:manage": {
+      "label": "Tjänstekonton: hantera",
+      "description": "Skapa, lista och återkalla tjänstekonton och deras nycklar (REST /api/v1/companies/{companyId}/service-accounts; MCP listar och stagar återkallelse, skapar aldrig nycklar); endast ägare och administratörer"
+    },
+    "operations:read": {
+      "label": "Operationer: läs",
+      "description": "Hämta status för långkörande operationer (importer, bokslut, omvärdering)"
+    },
+    "documents:read": {
+      "label": "Dokument: läs",
+      "description": "Lista och hämta dokumentbilagor"
+    },
+    "documents:write": {
+      "label": "Dokument: skriv",
+      "description": "Ladda upp och koppla dokument till verifikationer"
+    },
+    "compliance:read": {
+      "label": "Compliance: läs",
+      "description": "Pre-flight-kontroller: momsstängning, bokslutsberedskap, voucher-gap, IB/UB-kontinuitet; Skatteverket-status (moms + AGI)"
+    },
+    "skatteverket:write": {
+      "label": "Skatteverket: skriv",
+      "description": "Lämna momsdeklaration och arbetsgivardeklaration (AGI) till Skatteverket (stagas; signeras med BankID)"
+    },
+    "agent:read": {
+      "label": "Agent: läs",
+      "description": "Specialiserad bokföringsassistent: profil, laddade specialister/atomer, minnen (briefing + skill-katalog)"
+    },
+    "agent:write": {
+      "label": "Agent: skriv",
+      "description": "Spara och ta bort agentens minnen om företaget (remember_fact, forget_fact), ställa och stänga frågor till företaget och koppla egna förslag till en fråga (ask_question, close_question, link_question_operation) och spara, ändra och ta bort egna skills (create_skill)"
+    },
+    "pending_operations:read": {
+      "label": "Agentförslag: läs",
+      "description": "Lista agentförslag som väntar på ditt godkännande"
+    },
+    "pending_operations:approve": {
+      "label": "Agentförslag: godkänn",
+      "description": "Godkänn eller avvisa agentförslag via API/MCP: då bokförs de utan din granskning i appen"
+    },
+    "reconciliation:read": {
+      "label": "Avstämning: läs",
+      "description": "Konton att stämma av, bryggan per konto och raderna bakom den (bank + skattekonto)"
+    },
+    "reconciliation:write": {
+      "label": "Avstämning: skriv",
+      "description": "Koppla och koppla bort händelser mot verifikat, ignorera rader (MCP stagar; REST skriver direkt)"
+    },
+    "reconciliation:signoff": {
+      "label": "Avstämning: signera",
+      "description": "Markera ett konto som avstämt t.o.m. ett datum och öppna en signering igen (MCP stagar; REST skriver direkt)"
+    },
+    "forecast:write": {
+      "label": "Likviditetsprognos: skriv",
+      "description": "Lägg till, uppdatera och stryk rader i likviditetsprognosen (skrivs direkt, når aldrig bokföringen)"
+    },
+    "tasks:write": {
+      "label": "Byråuppgifter: skriv",
+      "description": "Lägg upp, ändra, ta bort och bocka av byråns återkommande uppgifter per klient (skrivs direkt, når aldrig bokföringen)"
+    }
+  },
+  "DEFAULT_OAUTH_SCOPES": [
+    "transactions:read",
+    "customers:read",
+    "articles:read",
+    "invoices:read",
+    "suppliers:read",
+    "reports:read",
+    "companies:read",
+    "events:read",
+    "operations:read",
+    "documents:read",
+    "compliance:read",
+    "payroll:read",
+    "pending_operations:read"
+  ],
+  "DEFAULT_SCOPES": [
+    "transactions:read",
+    "customers:read",
+    "articles:read",
+    "invoices:read",
+    "suppliers:read",
+    "reports:read"
+  ],
+  "DIRECT_WRITE_SCOPES": [
+    "forecast:write",
+    "tasks:write"
+  ],
+  "RECORD_KIND_DETAIL_SCOPES": {
+    "journal_entry": "reports:read"
+  },
+  "SCOPE_GROUPS": [
+    {
+      "domain": "companies",
+      "label": "Företag",
+      "scopes": [
+        "companies:read",
+        "companies:write"
+      ]
+    },
+    {
+      "domain": "transactions",
+      "label": "Transaktioner",
+      "scopes": [
+        "transactions:read",
+        "transactions:write"
+      ]
+    },
+    {
+      "domain": "reconciliation",
+      "label": "Avstämning",
+      "scopes": [
+        "reconciliation:read",
+        "reconciliation:write",
+        "reconciliation:signoff"
+      ]
+    },
+    {
+      "domain": "customers",
+      "label": "Kunder",
+      "scopes": [
+        "customers:read",
+        "customers:write"
+      ]
+    },
+    {
+      "domain": "articles",
+      "label": "Artiklar",
+      "scopes": [
+        "articles:read",
+        "articles:write"
+      ]
+    },
+    {
+      "domain": "invoices",
+      "label": "Fakturor",
+      "scopes": [
+        "invoices:read",
+        "invoices:draft",
+        "invoices:write"
+      ]
+    },
+    {
+      "domain": "suppliers",
+      "label": "Leverantörer",
+      "scopes": [
+        "suppliers:read",
+        "suppliers:register",
+        "suppliers:write"
+      ]
+    },
+    {
+      "domain": "dimensions",
+      "label": "Dimensioner",
+      "scopes": [
+        "dimensions:read"
+      ]
+    },
+    {
+      "domain": "reports",
+      "label": "Rapporter",
+      "scopes": [
+        "reports:read"
+      ]
+    },
+    {
+      "domain": "forecast",
+      "label": "Likviditetsprognos",
+      "scopes": [
+        "forecast:write"
+      ]
+    },
+    {
+      "domain": "tasks",
+      "label": "Byråuppgifter",
+      "scopes": [
+        "tasks:write"
+      ]
+    },
+    {
+      "domain": "bookkeeping",
+      "label": "Bokföring",
+      "scopes": [
+        "bookkeeping:write"
+      ]
+    },
+    {
+      "domain": "payroll",
+      "label": "Löner",
+      "scopes": [
+        "payroll:read",
+        "payroll:write"
+      ]
+    },
+    {
+      "domain": "documents",
+      "label": "Dokument",
+      "scopes": [
+        "documents:read",
+        "documents:write"
+      ]
+    },
+    {
+      "domain": "pending_operations",
+      "label": "Agentförslag",
+      "scopes": [
+        "pending_operations:read",
+        "pending_operations:approve"
+      ]
+    },
+    {
+      "domain": "agent",
+      "label": "Agent",
+      "scopes": [
+        "agent:read",
+        "agent:write"
+      ]
+    },
+    {
+      "domain": "skatteverket",
+      "label": "Skatteverket",
+      "scopes": [
+        "skatteverket:write"
+      ]
+    },
+    {
+      "domain": "compliance",
+      "label": "Compliance",
+      "scopes": [
+        "compliance:read"
+      ]
+    },
+    {
+      "domain": "events",
+      "label": "Händelser",
+      "scopes": [
+        "events:read"
+      ]
+    },
+    {
+      "domain": "webhooks",
+      "label": "Webhooks",
+      "scopes": [
+        "webhooks:manage"
+      ]
+    },
+    {
+      "domain": "service_accounts",
+      "label": "Tjänstekonton",
+      "scopes": [
+        "service_accounts:manage"
+      ]
+    },
+    {
+      "domain": "operations",
+      "label": "Operationer",
+      "scopes": [
+        "operations:read"
+      ]
+    }
+  ],
+  "SCOPE_INCLUDED_IN": {
+    "invoices:draft": [
+      "invoices:write"
+    ],
+    "suppliers:register": [
+      "suppliers:write"
+    ],
+    "dimensions:read": [
+      "reports:read",
+      "invoices:read"
+    ]
+  },
+  "STAGING_SCOPES": [
+    "transactions:write",
+    "customers:write",
+    "articles:write",
+    "invoices:draft",
+    "invoices:write",
+    "suppliers:register",
+    "suppliers:write",
+    "bookkeeping:write",
+    "payroll:write",
+    "documents:write",
+    "companies:write",
+    "skatteverket:write",
+    "reconciliation:write",
+    "reconciliation:signoff"
+  ],
+  "TOOL_COUNT_BY_SCOPE": {
+    "transactions:read": 25,
+    "transactions:write": 26,
+    "customers:read": 3,
+    "customers:write": 3,
+    "articles:read": 1,
+    "articles:write": 2,
+    "invoices:read": 16,
+    "invoices:draft": 2,
+    "invoices:write": 30,
+    "suppliers:read": 19,
+    "suppliers:register": 0,
+    "suppliers:write": 23,
+    "reports:read": 72,
+    "dimensions:read": 2,
+    "bookkeeping:write": 94,
+    "payroll:read": 15,
+    "payroll:write": 34,
+    "companies:read": 28,
+    "companies:write": 42,
+    "events:read": 0,
+    "webhooks:manage": 0,
+    "service_accounts:manage": 2,
+    "operations:read": 0,
+    "documents:read": 11,
+    "documents:write": 7,
+    "compliance:read": 4,
+    "skatteverket:write": 2,
+    "agent:read": 3,
+    "agent:write": 8,
+    "pending_operations:read": 1,
+    "pending_operations:approve": 3,
+    "reconciliation:read": 1,
+    "reconciliation:write": 2,
+    "reconciliation:signoff": 1,
+    "forecast:write": 2,
+    "tasks:write": 4
+  },
+  "TOOL_SCOPE_MAP": {
+    "gnubok_list_companies": "companies:read",
+    "gnubok_create_company": "companies:write",
+    "gnubok_formation": "companies:write",
+    "gnubok_lookup_company": "companies:read",
+    "gnubok_client_overview": "companies:read",
+    "gnubok_list_byra_tasks": "companies:read",
+    "gnubok_create_byra_task": "tasks:write",
+    "gnubok_update_byra_task": "tasks:write",
+    "gnubok_remove_byra_task": "tasks:write",
+    "gnubok_complete_byra_task": "tasks:write",
+    "gnubok_portfolio_readiness": "reports:read",
+    "gnubok_run_across_companies": "companies:read",
+    "gnubok_stage_across_companies": "companies:read",
+    "gnubok_connect_bank": "companies:read",
+    "gnubok_sync_bank": "transactions:write",
+    "gnubok_list_feed_connections": "transactions:read",
+    "gnubok_backfill_feed": "transactions:write",
+    "gnubok_connect_skatteverket": "companies:read",
+    "gnubok_connect_migration": "companies:read",
+    "gnubok_get_company_settings": "companies:read",
+    "gnubok_get_tax_account_ledger_setting": "companies:read",
+    "gnubok_update_company_settings": "companies:write",
+    "gnubok_list_packages": "companies:read",
+    "gnubok_enable_package": "companies:write",
+    "gnubok_disable_package": "companies:write",
+    "gnubok_list_service_accounts": "service_accounts:manage",
+    "gnubok_revoke_service_account": "service_accounts:manage",
+    "gnubok_list_uncategorized_transactions": "transactions:read",
+    "gnubok_list_cash_accounts": "transactions:read",
+    "gnubok_list_transactions_without_documents": "transactions:read",
+    "gnubok_get_transaction": "transactions:read",
+    "gnubok_create_transactions": "transactions:write",
+    "gnubok_categorize_transaction": "transactions:write",
+    "gnubok_ignore_transaction": "transactions:write",
+    "gnubok_bulk_ignore_transactions": "transactions:write",
+    "gnubok_receipt_matcher": "transactions:write",
+    "gnubok_get_counterparty_templates": "transactions:read",
+    "gnubok_suggest_categories": "transactions:read",
+    "gnubok_match_transaction_to_invoice": "transactions:write",
+    "gnubok_link_transaction_to_journal_entry": "transactions:write",
+    "gnubok_match_batch_allocate": "transactions:write",
+    "gnubok_list_reconciliation_items": "reconciliation:read",
+    "gnubok_reconcile_match": "reconciliation:write",
+    "gnubok_reconcile_unmatch": "reconciliation:write",
+    "gnubok_reconcile_signoff": "reconciliation:signoff",
+    "gnubok_reconcile_residual": "transactions:write",
+    "gnubok_bulk_book_transactions": "transactions:write",
+    "gnubok_bulk_book_inbox_items": "transactions:write",
+    "gnubok_auto_match_period": "transactions:write",
+    "gnubok_book_skattekonto_row": "transactions:write",
+    "gnubok_book_skattekonto_rows": "transactions:write",
+    "gnubok_list_customers": "customers:read",
+    "gnubok_get_party": "customers:read",
+    "gnubok_get_customer": "customers:read",
+    "gnubok_create_customer": "customers:write",
+    "gnubok_update_customer": "customers:write",
+    "gnubok_merge_customers": "customers:write",
+    "gnubok_list_articles": "articles:read",
+    "gnubok_create_article": "articles:write",
+    "gnubok_update_article": "articles:write",
+    "gnubok_list_invoices": "invoices:read",
+    "gnubok_get_invoice": "invoices:read",
+    "gnubok_get_invoice_deliveries": "invoices:read",
+    "gnubok_get_invoice_pdf": "invoices:read",
+    "gnubok_list_invoice_underlag": "invoices:read",
+    "gnubok_create_invoice": "invoices:draft",
+    "gnubok_update_invoice": "invoices:draft",
+    "gnubok_delete_draft_invoice": "invoices:write",
+    "gnubok_send_invoice": "invoices:write",
+    "gnubok_attach_invoice_underlag": "invoices:write",
+    "gnubok_detach_invoice_underlag": "invoices:write",
+    "gnubok_mark_invoice_as_paid": "invoices:write",
+    "gnubok_mark_invoice_as_sent": "invoices:write",
+    "gnubok_register_booked_invoice": "invoices:write",
+    "gnubok_list_sales_orders": "invoices:read",
+    "gnubok_get_sales_order": "invoices:read",
+    "gnubok_create_sales_order": "invoices:write",
+    "gnubok_transition_sales_order": "invoices:write",
+    "gnubok_register_sales_order_delivery": "invoices:write",
+    "gnubok_create_invoice_from_sales_order": "invoices:write",
+    "gnubok_list_recurring_schedules": "invoices:read",
+    "gnubok_create_recurring_schedule": "invoices:write",
+    "gnubok_update_recurring_schedule": "invoices:write",
+    "gnubok_list_suppliers": "suppliers:read",
+    "gnubok_get_supplier": "suppliers:read",
+    "gnubok_list_supplier_invoices": "suppliers:read",
+    "gnubok_get_supplier_invoice": "suppliers:read",
+    "gnubok_get_trial_balance": "reports:read",
+    "gnubok_get_vat_report": "reports:read",
+    "gnubok_vat_review_widget": "reports:read",
+    "gnubok_vat_close_check": "reports:read",
+    "gnubok_list_vat_filings": "reports:read",
+    "gnubok_get_kpi_report": "reports:read",
+    "gnubok_get_income_statement": "reports:read",
+    "gnubok_list_accounts": "reports:read",
+    "gnubok_create_account": "bookkeeping:write",
+    "gnubok_update_account": "bookkeeping:write",
+    "gnubok_set_voucher_note": "bookkeeping:write",
+    "gnubok_cancel_draft_entry": "bookkeeping:write",
+    "gnubok_get_balance_sheet": "reports:read",
+    "gnubok_get_general_ledger": "reports:read",
+    "gnubok_query_journal": "reports:read",
+    "gnubok_get_ar_ledger": "reports:read",
+    "gnubok_get_supplier_ledger": "reports:read",
+    "gnubok_get_cash_forecast": "reports:read",
+    "gnubok_list_cash_forecast_rows": "reports:read",
+    "gnubok_upsert_cash_forecast_rows": "forecast:write",
+    "gnubok_cancel_cash_forecast_row": "forecast:write",
+    "gnubok_list_fiscal_periods": "reports:read",
+    "gnubok_get_reconciliation_status": "reports:read",
+    "gnubok_list_accrual_schedules": "reports:read",
+    "gnubok_list_deadlines": "reports:read",
+    "gnubok_list_dimensions": "dimensions:read",
+    "gnubok_list_dimension_values": "dimensions:read",
+    "gnubok_create_dimension_value": "bookkeeping:write",
+    "gnubok_get_invoice_peppol_readiness": "invoices:read",
+    "gnubok_send_invoice_peppol": "invoices:write",
+    "gnubok_list_invoice_peppol_deliveries": "invoices:read",
+    "gnubok_get_peppol_registration": "companies:read",
+    "gnubok_register_peppol_participant": "companies:write",
+    "gnubok_request_peppol_access": "companies:write",
+    "gnubok_update_arsredovisning_narrative": "bookkeeping:write",
+    "gnubok_update_arsredovisning_compliance": "bookkeeping:write",
+    "gnubok_create_arsredovisning_version": "bookkeeping:write",
+    "gnubok_add_arsredovisning_signature": "bookkeeping:write",
+    "gnubok_list_arsredovisning_signatories": "reports:read",
+    "gnubok_validate_arsredovisning_ixbrl": "reports:read",
+    "gnubok_set_opening_balances_manual": "bookkeeping:write",
+    "gnubok_correct_opening_balances": "bookkeeping:write",
+    "gnubok_preview_opening_balance_split": "reports:read",
+    "gnubok_split_opening_balances_per_project": "bookkeeping:write",
+    "gnubok_list_pos_connections": "transactions:read",
+    "gnubok_list_pos_venues": "transactions:read",
+    "gnubok_connect_pos_venue": "companies:write",
+    "gnubok_disconnect_pos_connection": "companies:write",
+    "gnubok_update_pos_settings": "companies:write",
+    "gnubok_list_pos_sales_days": "transactions:read",
+    "gnubok_get_pos_sales_day": "transactions:read",
+    "gnubok_book_pos_sales_day": "bookkeeping:write",
+    "gnubok_get_pos_clearing_balance": "transactions:read",
+    "gnubok_list_webshop_orders": "transactions:read",
+    "gnubok_get_webshop_order": "transactions:read",
+    "gnubok_book_webshop_order": "bookkeeping:write",
+    "gnubok_book_webshop_day": "bookkeeping:write",
+    "gnubok_get_oss_underlag": "reports:read",
+    "gnubok_get_late_payment_interest": "invoices:read",
+    "gnubok_list_collection_candidates": "invoices:read",
+    "gnubok_get_collection_case": "invoices:read",
+    "gnubok_send_invoice_to_collection": "invoices:write",
+    "gnubok_collection_case_action": "invoices:write",
+    "gnubok_list_collection_settlements": "invoices:read",
+    "gnubok_book_collected_payment": "invoices:write",
+    "gnubok_book_collection_settlement": "bookkeeping:write",
+    "gnubok_record_customer_loss": "invoices:write",
+    "gnubok_get_exchange_rate": "reports:read",
+    "gnubok_list_inventory_counts": "reports:read",
+    "gnubok_get_inventory_count": "reports:read",
+    "gnubok_save_inventory_count": "bookkeeping:write",
+    "gnubok_book_inventory_count": "bookkeeping:write",
+    "gnubok_get_counterparty_balance": "reports:read",
+    "gnubok_book_counterparty_setoff": "invoices:write",
+    "gnubok_delete_supplier_invoice": "suppliers:write",
+    "gnubok_uncredit_supplier_invoice": "suppliers:write",
+    "gnubok_update_supplier_invoice": "suppliers:write",
+    "gnubok_update_supplier_invoice_item_account": "suppliers:write",
+    "gnubok_agi_validate_huvuduppgift": "compliance:read",
+    "gnubok_delete_document": "documents:write",
+    "gnubok_set_document_type": "documents:write",
+    "gnubok_detach_document_from_transaction": "transactions:write",
+    "gnubok_delete_inbox_item": "documents:write",
+    "gnubok_unmatch_inbox_item_transaction": "documents:write",
+    "gnubok_set_inbox_purchase_category": "documents:write",
+    "gnubok_undo_bank_import": "transactions:write",
+    "gnubok_correct_entry_metadata": "bookkeeping:write",
+    "gnubok_correct_entry_lines": "bookkeeping:write",
+    "gnubok_replan_accrual_schedule": "bookkeeping:write",
+    "gnubok_create_accrual_schedule": "bookkeeping:write",
+    "gnubok_cancel_accrual_schedule": "bookkeeping:write",
+    "gnubok_post_asset_value_adjustment": "bookkeeping:write",
+    "gnubok_replace_asset_component": "bookkeeping:write",
+    "gnubok_set_asset_tax_plan": "bookkeeping:write",
+    "gnubok_split_asset_at_k3_transition": "bookkeeping:write",
+    "gnubok_set_deferred_tax_inputs": "bookkeeping:write",
+    "gnubok_set_development_model": "companies:write",
+    "gnubok_get_k3_transition": "reports:read",
+    "gnubok_start_k3_transition": "bookkeeping:write",
+    "gnubok_update_k3_transition": "bookkeeping:write",
+    "gnubok_delete_k3_transition": "bookkeeping:write",
+    "gnubok_commit_k3_transition": "bookkeeping:write",
+    "gnubok_redate_entry": "bookkeeping:write",
+    "gnubok_mark_no_document_required": "bookkeeping:write",
+    "gnubok_get_rattelse_log": "reports:read",
+    "gnubok_get_ink2_declaration": "reports:read",
+    "gnubok_get_ink3_underlag": "reports:read",
+    "gnubok_get_ne_bilaga": "reports:read",
+    "gnubok_get_periodisk_sammanstallning": "reports:read",
+    "gnubok_get_cash_flow_statement": "reports:read",
+    "gnubok_get_behandlingshistorik": "reports:read",
+    "gnubok_get_bokslutsbilagor": "reports:read",
+    "gnubok_get_forenklat_arsbokslut": "reports:read",
+    "gnubok_list_measures": "reports:read",
+    "gnubok_get_measure": "reports:read",
+    "gnubok_explain_measure": "reports:read",
+    "gnubok_list_unexplained": "reports:read",
+    "gnubok_get_unexplained": "reports:read",
+    "gnubok_explain_unexplained": "reports:read",
+    "gnubok_get_vat_settlement_proposal": "reports:read",
+    "gnubok_book_vat_settlement": "bookkeeping:write",
+    "gnubok_mark_vat_period_filed": "bookkeeping:write",
+    "gnubok_unmark_vat_period_filed": "bookkeeping:write",
+    "gnubok_mark_vat_check_reviewed": "bookkeeping:write",
+    "gnubok_acknowledge_opening_balance_review": "bookkeeping:write",
+    "gnubok_mark_not_momsredovisning": "bookkeeping:write",
+    "gnubok_withdraw_not_momsredovisning": "bookkeeping:write",
+    "gnubok_mark_agi_period_filed": "payroll:write",
+    "gnubok_complete_deadline": "bookkeeping:write",
+    "gnubok_delete_deadline": "bookkeeping:write",
+    "gnubok_rename_counterparty_template": "bookkeeping:write",
+    "gnubok_update_counterparty_template": "bookkeeping:write",
+    "gnubok_send_payslips": "payroll:write",
+    "gnubok_revert_salary_run": "payroll:write",
+    "gnubok_unapprove_salary_run": "payroll:write",
+    "gnubok_attach_salary_expense_claims": "payroll:write",
+    "gnubok_list_salary_runs": "payroll:read",
+    "gnubok_add_salary_run_employee": "payroll:write",
+    "gnubok_remove_salary_run_employee": "payroll:write",
+    "gnubok_add_payslip_line": "payroll:write",
+    "gnubok_delete_payslip_line": "payroll:write",
+    "gnubok_correct_salary_run": "payroll:write",
+    "gnubok_mark_salary_run_paid": "payroll:write",
+    "gnubok_list_salary_payment_files": "payroll:read",
+    "gnubok_get_fora_report": "payroll:read",
+    "gnubok_list_worked_days": "payroll:read",
+    "gnubok_set_worked_days": "payroll:write",
+    "gnubok_delete_worked_days": "payroll:write",
+    "gnubok_list_employee_benefits": "payroll:read",
+    "gnubok_add_employee_benefit": "payroll:write",
+    "gnubok_update_employee_benefit": "payroll:write",
+    "gnubok_delete_employee_benefit": "payroll:write",
+    "gnubok_list_employee_recurring_lines": "payroll:read",
+    "gnubok_add_employee_recurring_line": "payroll:write",
+    "gnubok_update_employee_recurring_line": "payroll:write",
+    "gnubok_delete_employee_recurring_line": "payroll:write",
+    "gnubok_delete_employee": "payroll:write",
+    "gnubok_preview_supplier_payment_batch": "suppliers:read",
+    "gnubok_list_supplier_payment_batches": "suppliers:read",
+    "gnubok_get_supplier_payment_batch": "suppliers:read",
+    "gnubok_create_supplier_payment_batch": "suppliers:write",
+    "gnubok_cancel_supplier_payment_batch": "suppliers:write",
+    "gnubok_list_payment_orders": "suppliers:read",
+    "gnubok_get_payment_order": "suppliers:read",
+    "gnubok_get_payments_availability": "suppliers:read",
+    "gnubok_get_payments_usage": "suppliers:read",
+    "gnubok_get_payments_verification": "suppliers:read",
+    "gnubok_prepare_payments": "suppliers:write",
+    "gnubok_cancel_payment_order": "suppliers:write",
+    "gnubok_get_payments_signing_link": "suppliers:read",
+    "gnubok_request_payment_signature": "suppliers:write",
+    "gnubok_request_signature": "documents:write",
+    "gnubok_list_signing_requests": "documents:read",
+    "gnubok_get_signing_request": "documents:read",
+    "gnubok_remind_signer": "documents:write",
+    "gnubok_request_arsredovisning_signatures": "bookkeeping:write",
+    "gnubok_get_share_register": "companies:read",
+    "gnubok_list_share_events": "companies:read",
+    "gnubok_register_share_event": "companies:write",
+    "gnubok_create_share_class": "companies:write",
+    "gnubok_update_share_class": "companies:write",
+    "gnubok_list_company_roles": "companies:read",
+    "gnubok_add_company_role": "companies:write",
+    "gnubok_end_company_role": "companies:write",
+    "gnubok_set_signatory_rule": "companies:write",
+    "gnubok_get_beneficial_owners": "companies:read",
+    "gnubok_confirm_beneficial_owners": "companies:write",
+    "gnubok_get_capital_events": "companies:read",
+    "gnubok_get_ku31_status": "companies:read",
+    "gnubok_create_dividend": "companies:write",
+    "gnubok_book_dividend": "bookkeeping:write",
+    "gnubok_pay_dividend": "bookkeeping:write",
+    "gnubok_create_shareholder_contribution": "bookkeeping:write",
+    "gnubok_create_capital_change": "companies:write",
+    "gnubok_book_capital_change": "bookkeeping:write",
+    "gnubok_get_k10_underlag": "payroll:read",
+    "gnubok_get_owner_loans": "companies:read",
+    "gnubok_get_ku20_status": "companies:read",
+    "gnubok_set_k10_owner_inputs": "companies:write",
+    "gnubok_create_owner_loan": "companies:write",
+    "gnubok_update_owner_loan": "companies:write",
+    "gnubok_set_owner_loan_interest": "companies:write",
+    "gnubok_list_corporate_meetings": "companies:read",
+    "gnubok_get_corporate_meeting": "companies:read",
+    "gnubok_create_corporate_meeting": "companies:write",
+    "gnubok_update_corporate_meeting": "companies:write",
+    "gnubok_record_corporate_decision": "companies:write",
+    "gnubok_hold_corporate_meeting": "companies:write",
+    "gnubok_list_agreements": "companies:read",
+    "gnubok_list_agreement_obligations": "companies:read",
+    "gnubok_create_agreement": "companies:write",
+    "gnubok_update_agreement": "companies:write",
+    "gnubok_end_agreement": "companies:write",
+    "gnubok_list_securities": "companies:read",
+    "gnubok_create_security": "companies:write",
+    "gnubok_update_security": "companies:write",
+    "gnubok_list_group_links": "companies:read",
+    "gnubok_create_group_link": "companies:write",
+    "gnubok_update_group_link": "companies:write",
+    "gnubok_get_attest_policy": "suppliers:read",
+    "gnubok_get_supplier_invoice_attestations": "suppliers:read",
+    "gnubok_confirm_supplier_payee": "suppliers:write",
+    "gnubok_lookup_bankgiro_creditor": "suppliers:read",
+    "gnubok_list_company_giro_numbers": "companies:read",
+    "gnubok_list_bank_feed_banks": "transactions:read",
+    "gnubok_get_bank_feed_bank": "transactions:read",
+    "gnubok_bank_feed_overview": "transactions:read",
+    "gnubok_bank_feed_switch_progress": "transactions:read",
+    "gnubok_bank_feed_connect_link": "transactions:write",
+    "gnubok_book_invoice": "invoices:write",
+    "gnubok_bulk_book_invoices": "invoices:write",
+    "gnubok_book_supplier_invoice": "suppliers:write",
+    "gnubok_list_expense_claims": "suppliers:read",
+    "gnubok_get_expense_claim": "suppliers:read",
+    "gnubok_create_expense_claim": "suppliers:write",
+    "gnubok_delete_expense_claim": "suppliers:write",
+    "gnubok_record_expense_payout": "suppliers:write",
+    "gnubok_match_expense_payout": "transactions:write",
+    "gnubok_create_cash_account": "companies:write",
+    "gnubok_update_cash_account": "companies:write",
+    "gnubok_set_primary_cash_account": "companies:write",
+    "gnubok_set_invoice_payee_default": "companies:write",
+    "gnubok_change_bank_ledgers": "companies:write",
+    "gnubok_create_fiscal_period": "bookkeeping:write",
+    "gnubok_update_fiscal_period": "bookkeeping:write",
+    "gnubok_close_fiscal_period_external": "bookkeeping:write",
+    "gnubok_reopen_fiscal_period_external": "bookkeeping:write",
+    "gnubok_delete_fiscal_period": "bookkeeping:write",
+    "gnubok_delete_account": "bookkeeping:write",
+    "gnubok_activate_accounts": "bookkeeping:write",
+    "gnubok_deactivate_accounts": "bookkeeping:write",
+    "gnubok_set_oss_account_countries": "bookkeeping:write",
+    "gnubok_update_company_tax_profile": "companies:write",
+    "gnubok_update_bookkeeping_lock": "companies:write",
+    "gnubok_create_dimension": "bookkeeping:write",
+    "gnubok_update_dimension": "bookkeeping:write",
+    "gnubok_delete_dimension": "bookkeeping:write",
+    "gnubok_list_dimension_rules": "reports:read",
+    "gnubok_create_dimension_rule": "bookkeeping:write",
+    "gnubok_update_dimension_rule": "bookkeeping:write",
+    "gnubok_delete_dimension_rule": "bookkeeping:write",
+    "gnubok_list_budgets": "reports:read",
+    "gnubok_get_budget": "reports:read",
+    "gnubok_budget_vs_actual": "reports:read",
+    "gnubok_create_budget": "bookkeeping:write",
+    "gnubok_update_budget": "bookkeeping:write",
+    "gnubok_delete_budget": "bookkeeping:write",
+    "gnubok_upsert_budget_lines": "bookkeeping:write",
+    "gnubok_copy_actuals_to_budget": "bookkeeping:write",
+    "gnubok_spread_budget": "bookkeeping:write",
+    "gnubok_list_dimension_retag_log": "reports:read",
+    "gnubok_get_dimension_pnl": "reports:read",
+    "gnubok_get_dimension_cross": "reports:read",
+    "gnubok_get_dimension_cross_lines": "reports:read",
+    "gnubok_tag_journal_lines": "bookkeeping:write",
+    "gnubok_create_document_upload": "transactions:write",
+    "gnubok_complete_document_upload": "transactions:write",
+    "gnubok_upload_document": "transactions:write",
+    "gnubok_list_inbox_items": "transactions:read",
+    "gnubok_get_inbox_item": "transactions:read",
+    "gnubok_list_purchase_categories": "transactions:read",
+    "gnubok_list_unmatched_documents": "transactions:read",
+    "gnubok_get_document_content": "transactions:read",
+    "gnubok_search_records": "documents:read",
+    "gnubok_get_record": "documents:read",
+    "gnubok_get_record_links": "documents:read",
+    "gnubok_get_fact_history": "documents:read",
+    "gnubok_get_source": "documents:read",
+    "gnubok_list_records": "documents:read",
+    "gnubok_read_document": "documents:read",
+    "gnubok_ask_document": "documents:read",
+    "gnubok_resolve_missing": "agent:write",
+    "gnubok_get_neighbourhood": "documents:read",
+    "gnubok_propose_fact": "agent:write",
+    "gnubok_attach_document_to_transaction": "transactions:write",
+    "gnubok_link_document_to_voucher": "bookkeeping:write",
+    "gnubok_link_documents_to_vouchers": "bookkeeping:write",
+    "gnubok_list_mileage_trips": "payroll:read",
+    "gnubok_log_mileage_trip": "payroll:write",
+    "gnubok_book_mileage_period": "bookkeeping:write",
+    "gnubok_list_employees": "payroll:read",
+    "gnubok_get_salary_run": "payroll:read",
+    "gnubok_get_salary_journal": "payroll:read",
+    "gnubok_create_salary_run": "payroll:write",
+    "gnubok_calculate_salary_run": "payroll:write",
+    "gnubok_book_salary_run": "payroll:write",
+    "gnubok_generate_agi": "payroll:write",
+    "gnubok_get_employee": "payroll:read",
+    "gnubok_get_payslip": "payroll:read",
+    "gnubok_list_absence": "payroll:read",
+    "gnubok_update_payslip_line": "payroll:write",
+    "gnubok_set_run_salary": "payroll:write",
+    "gnubok_update_salary_run": "payroll:write",
+    "gnubok_register_absence": "payroll:write",
+    "gnubok_delete_absence": "payroll:write",
+    "gnubok_create_employee": "payroll:write",
+    "gnubok_update_employee": "payroll:write",
+    "gnubok_set_employee_opening_balances": "payroll:write",
+    "gnubok_get_vacation_balance": "payroll:read",
+    "gnubok_close_vacation_year": "payroll:write",
+    "gnubok_close_period": "bookkeeping:write",
+    "gnubok_lock_period": "bookkeeping:write",
+    "gnubok_unlock_period": "bookkeeping:write",
+    "gnubok_run_year_end": "bookkeeping:write",
+    "gnubok_post_kontantmetod_cutoff": "bookkeeping:write",
+    "gnubok_year_end_readiness": "reports:read",
+    "gnubok_set_opening_balances": "bookkeeping:write",
+    "gnubok_run_currency_revaluation": "bookkeeping:write",
+    "gnubok_explain_voucher_gap": "bookkeeping:write",
+    "gnubok_list_voucher_gaps": "reports:read",
+    "gnubok_uncategorize_transaction": "transactions:write",
+    "gnubok_export_sie": "reports:read",
+    "gnubok_audit_package": "reports:read",
+    "gnubok_import_sie": "bookkeeping:write",
+    "gnubok_sie_import_status": "reports:read",
+    "gnubok_sie_preflight": "reports:read",
+    "gnubok_create_sie_upload": "reports:read",
+    "gnubok_generate_rot_rut_file": "invoices:write",
+    "gnubok_create_supplier": "suppliers:write",
+    "gnubok_update_supplier": "suppliers:write",
+    "gnubok_archive_supplier": "suppliers:write",
+    "gnubok_approve_supplier_invoice": "suppliers:write",
+    "gnubok_credit_supplier_invoice": "suppliers:write",
+    "gnubok_create_supplier_invoice_from_inbox": "suppliers:write",
+    "gnubok_set_inbox_extracted_data": "suppliers:write",
+    "gnubok_register_booked_supplier_invoice": "suppliers:write",
+    "gnubok_find_voucher_candidates_for_supplier_invoice": "suppliers:read",
+    "gnubok_link_supplier_invoice_to_voucher": "suppliers:write",
+    "gnubok_convert_invoice": "invoices:write",
+    "gnubok_set_quote_status": "invoices:write",
+    "gnubok_cancel_quote_or_proforma": "invoices:write",
+    "gnubok_credit_invoice": "invoices:write",
+    "gnubok_link_credit_note_to_invoice": "invoices:write",
+    "gnubok_create_voucher": "bookkeeping:write",
+    "gnubok_correct_entry": "bookkeeping:write",
+    "gnubok_reverse_journal_entry": "bookkeeping:write",
+    "gnubok_get_agent_briefing": "agent:read",
+    "gnubok_get_task": "agent:read",
+    "gnubok_remember_fact": "agent:write",
+    "gnubok_forget_fact": "agent:write",
+    "gnubok_ask_question": "agent:write",
+    "gnubok_close_question": "agent:write",
+    "gnubok_link_question_operation": "agent:write",
+    "gnubok_list_questions": "agent:read",
+    "gnubok_create_skill": "agent:write",
+    "gnubok_list_pending_operations": "pending_operations:read",
+    "gnubok_approve_pending_operation": "pending_operations:approve",
+    "gnubok_approve_from_view": "pending_operations:approve",
+    "gnubok_reject_pending_operation": "pending_operations:approve",
+    "gnubok_vat_declaration_validate": "compliance:read",
+    "gnubok_vat_declaration_status": "compliance:read",
+    "gnubok_agi_status": "compliance:read",
+    "gnubok_vat_declaration_submit": "skatteverket:write",
+    "gnubok_agi_submit": "skatteverket:write",
+    "gnubok_link_invoice_to_voucher": "invoices:write",
+    "gnubok_undo_sie_import": "bookkeeping:write",
+    "gnubok_post_annual_depreciation": "bookkeeping:write",
+    "gnubok_import_rot_rut_beslut": "invoices:write",
+    "gnubok_list_rot_rut_payout_requests": "invoices:read",
+    "gnubok_settle_rot_rut_payout": "transactions:write",
+    "gnubok_link_rot_rut_payout_voucher": "invoices:write",
+    "gnubok_list_assets": "reports:read",
+    "gnubok_get_asset": "reports:read",
+    "gnubok_create_asset": "bookkeeping:write",
+    "gnubok_update_asset": "bookkeeping:write",
+    "gnubok_dispose_asset": "bookkeeping:write",
+    "gnubok_delete_asset": "bookkeeping:write",
+    "gnubok_list_verifikat_without_documents": "transactions:read",
+    "gnubok_receipt_hunt_worklist": "transactions:read",
+    "gnubok_find_voucher_candidates_for_invoice": "invoices:read",
+    "gnubok_propose_dispositioner": "reports:read",
+    "gnubok_propose_accruals": "reports:read",
+    "gnubok_propose_annual_depreciation": "reports:read",
+    "gnubok_preview_arsredovisning": "reports:read",
+    "gnubok_validate_arsredovisning": "reports:read",
+    "gnubok_list_arsredovisning_versions": "reports:read",
+    "gnubok_get_arsredovisning_filing_status": "reports:read",
+    "gnubok_preview_ef_declaration": "reports:read",
+    "gnubok_list_tax_loss_carryforwards": "reports:read",
+    "gnubok_get_tax_loss_carryforward": "reports:read",
+    "gnubok_save_tax_loss_carryforward": "bookkeeping:write"
+  },
+  "UNSCOPED_TOOLS": {
+    "__set": [
+      "gnubok_search_tools",
+      "gnubok_list_skills",
+      "gnubok_load_skill",
+      "gnubok_feedback",
+      "gnubok_call_tool",
+      "gnubok_stage_tool",
+      "gnubok_withdraw_pending_operation"
+    ]
+  },
+  "argumentScopeFor": "__fn",
+  "findStageApproveConflict": "__fn",
+  "scopeKind": "__fn",
+  "scopeSatisfied": "__fn"
+}

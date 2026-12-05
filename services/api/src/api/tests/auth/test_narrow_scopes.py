@@ -2,16 +2,17 @@
 invoices:draft, suppliers:register and dimensions:read. Each is included in its broader grant (SCOPE_INCLUDED_IN), so
 no existing key loses a door; a key holding only the narrow scope opens exactly the doors pinned here.
 
-The inclusion cases run against api.api_keys.service.has_scope and scope_catalog.scope_satisfied. The door cases read
-the catalogue's TOOL_SCOPE_MAP and the v1 endpoint registry, and the invoicer case lib/auth/invoicer-role.ts: they wait
-for scope-catalog.ts at f55bc8614 (auth.delta.03) and the owners of those registries, and are skipped until then.
+The inclusion cases run against api.api_keys.service.has_scope and scope_catalog.scope_satisfied, the door cases'
+MCP halves against the catalogue's TOOL_SCOPE_MAP (at f55bc8614 since auth.delta.03). Their v1 halves read the v1
+endpoint registry (listEndpoints, public_api.api.12) and the invoicer case lib/auth/invoicer-role.ts (auth.api.04):
+those are skipped until their owners land; each split case keeps its scenario name.
 """
 
 import pytest
-from api.api_keys.scope_catalog import ALL_SCOPES, SCOPE_INCLUDED_IN, find_stage_approve_conflict, scope_satisfied
+from api.api_keys.scope_catalog import ALL_SCOPES, SCOPE_INCLUDED_IN, TOOL_SCOPE_MAP, find_stage_approve_conflict, scope_satisfied
 from api.api_keys.service import has_scope
 
-AWAITS_CATALOGUE = pytest.mark.skip(reason="the narrow scopes' doors land with scope-catalog.ts at f55bc8614 (auth.delta.03) and the v1 registry")
+AWAITS_V1_REGISTRY = pytest.mark.skip(reason="listEndpoints (src/lib/api/v1/registry.ts, public_api.api.12) is not ported yet (RULINGS 14)")
 
 
 class TestScopeInclusion:
@@ -49,14 +50,39 @@ class TestScopeInclusion:
           assert scope_satisfied([other], scope) is False, (other, scope)
 
 
-@AWAITS_CATALOGUE
+def tools_on(scope: str) -> list[str]:
+  return sorted(tool for tool, s in TOOL_SCOPE_MAP.items() if s == scope)
+
+
 class TestInvoicesDraftOpensOnlyTheDraftDoors:
+  @AWAITS_V1_REGISTRY
   def test_v1_create_bulk_create_and_the_draft_patch(self) -> None: ...
 
-  def test_mcp_the_staged_create_and_draft_update(self) -> None: ...
+  def test_mcp_the_staged_create_and_draft_update(self) -> None:
+    assert tools_on("invoices:draft") == ["gnubok_create_invoice", "gnubok_update_invoice"]
 
-  def test_every_door_out_of_draft_stays_on_invoices_write(self) -> None: ...
+  def test_every_door_out_of_draft_stays_on_invoices_write_which_a_draft_only_key_never_satisfies(self) -> None:
+    """The MCP half; the v1 half (send, send-peppol, credit, mark-paid, mark-sent, book, cancel, quote-status, DELETE,
+    bulk-book) reads the v1 registry and is skipped with it."""
+    assert has_scope(["invoices:read", "invoices:draft"], "invoices:write") is False
+    for tool in [
+      "gnubok_send_invoice",
+      "gnubok_send_invoice_peppol",
+      "gnubok_credit_invoice",
+      "gnubok_mark_invoice_as_paid",
+      "gnubok_mark_invoice_as_sent",
+      "gnubok_book_invoice",
+      "gnubok_bulk_book_invoices",
+      "gnubok_delete_draft_invoice",
+      "gnubok_convert_invoice",
+      "gnubok_set_quote_status",
+    ]:
+      assert TOOL_SCOPE_MAP[tool] == "invoices:write", tool
 
+  @AWAITS_V1_REGISTRY
+  def test_every_v1_door_out_of_draft_stays_on_invoices_write(self) -> None: ...
+
+  @pytest.mark.skip(reason="src/lib/auth/invoicer-role.ts lands with auth.api.04 (RULINGS 14)")
   def test_an_invoicer_membership_keeps_the_draft_doors_it_reached_through_invoices_write(self) -> None: ...
 
   def test_stages_so_a_key_holding_it_and_pending_operations_approve_is_a_sod_conflict(self) -> None:
@@ -64,13 +90,22 @@ class TestInvoicesDraftOpensOnlyTheDraftDoors:
     assert find_stage_approve_conflict(["suppliers:register", "pending_operations:approve"]) == "suppliers:register"
 
 
-@AWAITS_CATALOGUE
 class TestSuppliersRegisterOpensOnlyRegistrationAndItsEdit:
-  def test_v1_register_and_the_registered_only_patch_no_mcp_tool(self) -> None: ...
+  def test_no_mcp_tool(self) -> None:
+    """The MCP half of 'v1: register and the registered-only PATCH; no MCP tool'."""
+    assert tools_on("suppliers:register") == []
 
+  @AWAITS_V1_REGISTRY
+  def test_v1_register_and_the_registered_only_patch(self) -> None: ...
+
+  @AWAITS_V1_REGISTRY
   def test_approve_book_credit_pay_and_delete_stay_on_suppliers_write(self) -> None: ...
 
 
-@AWAITS_CATALOGUE
 class TestDimensionsRead:
-  def test_opens_the_dimension_list_v1_and_mcp_and_nothing_else(self) -> None: ...
+  def test_opens_the_dimension_list_over_mcp_and_nothing_else(self) -> None:
+    """The MCP half; the v1 half (GET /companies/:companyId/dimensions only) reads the v1 registry."""
+    assert tools_on("dimensions:read") == ["gnubok_list_dimension_values", "gnubok_list_dimensions"]
+
+  @AWAITS_V1_REGISTRY
+  def test_opens_the_dimension_list_over_v1_and_nothing_else(self) -> None: ...

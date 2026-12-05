@@ -1,7 +1,9 @@
-"""The API-key scope catalogue (port of src/lib/auth/scope-catalog.ts, ported early by auth.api.01).
+"""The API-key scope catalogue (port of src/lib/auth/scope-catalog.ts, ported early by auth.api.01, at f55bc8614 by
+auth.delta.03).
 
-The values are Accounted's, copied from the TS module (scope names are wire identifiers, PLAN 1 decision 2; labels
-and descriptions are user-visible Swedish). No server imports: safe for any caller.
+The values are Accounted's, generated from the TS module (scope names are wire identifiers, PLAN 1 decision 2; labels
+and descriptions are user-visible Swedish); tests/auth/test_scope_catalog_parity.py pins them to a dump of the module.
+No server imports: safe for any caller.
 """
 
 # ruff: noqa: E501
@@ -16,10 +18,13 @@ type ApiKeyScope = Literal[
   "articles:read",
   "articles:write",
   "invoices:read",
+  "invoices:draft",
   "invoices:write",
   "suppliers:read",
+  "suppliers:register",
   "suppliers:write",
   "reports:read",
+  "dimensions:read",
   "bookkeeping:write",
   "payroll:read",
   "payroll:write",
@@ -27,6 +32,7 @@ type ApiKeyScope = Literal[
   "companies:write",
   "events:read",
   "webhooks:manage",
+  "service_accounts:manage",
   "operations:read",
   "documents:read",
   "documents:write",
@@ -39,6 +45,8 @@ type ApiKeyScope = Literal[
   "reconciliation:read",
   "reconciliation:write",
   "reconciliation:signoff",
+  "forecast:write",
+  "tasks:write",
 ]
 
 
@@ -55,13 +63,22 @@ API_KEY_SCOPES: dict[str, ScopeInfo] = {
   "articles:read": {"label": "Artiklar: läs", "description": "Lista artiklar i artikelregistret"},
   "articles:write": {"label": "Artiklar: skriv", "description": "Skapa och uppdatera artiklar"},
   "invoices:read": {"label": "Fakturor: läs", "description": "Lista fakturor och kundorder"},
+  "invoices:draft": {
+    "label": "Fakturor: utkast",
+    "description": "Skapa och ändra fakturautkast och offerter; aldrig skicka, bokföra, kreditera eller markera betald",
+  },
   "invoices:write": {"label": "Fakturor: skriv", "description": "Skapa, skicka, markera betald/skickad; kundorder (skapa, bekräfta, leverera, fakturera)"},
   "suppliers:read": {"label": "Leverantörer: läs", "description": "Lista leverantörer och leverantörsfakturor, hitta verifikat-kandidater"},
+  "suppliers:register": {
+    "label": "Leverantörer: registrera",
+    "description": "Registrera och ändra leverantörsfakturor som inte bokförs vid registreringen; aldrig godkänna, bokföra, kreditera eller betala",
+  },
   "suppliers:write": {"label": "Leverantörer: skriv", "description": "Skapa leverantörer; godkänn, kreditera, betal-länka och hantera leverantörsfakturor"},
   "reports:read": {
     "label": "Rapporter: läs",
     "description": "Kontoplan, huvudbok, balansräkning, resultaträkning, moms, KPI, reskontra, perioder, bankavstämning, SIE-export",
   },
+  "dimensions:read": {"label": "Dimensioner: läs", "description": "Lista dimensioner och deras värden (kostnadsställe, projekt, egna) för att märka rader"},
   "bookkeeping:write": {
     "label": "Bokföring: skriv",
     "description": "Stänga/låsa perioder, ingående balans, bokslut, SIE-import, voucher-gap-förklaringar, kontoplan (skapa/ändra konton), verifikat-anteckningar",
@@ -75,6 +92,10 @@ API_KEY_SCOPES: dict[str, ScopeInfo] = {
   },
   "events:read": {"label": "Händelser: läs", "description": "Polla händelseloggen (event_log) som webhook-fallback"},
   "webhooks:manage": {"label": "Webhooks: hantera", "description": "Skapa, lista, uppdatera och radera webhook-prenumerationer"},
+  "service_accounts:manage": {
+    "label": "Tjänstekonton: hantera",
+    "description": "Skapa, lista och återkalla tjänstekonton och deras nycklar (REST /api/v1/companies/{companyId}/service-accounts; MCP listar och stagar återkallelse, skapar aldrig nycklar); endast ägare och administratörer",
+  },
   "operations:read": {"label": "Operationer: läs", "description": "Hämta status för långkörande operationer (importer, bokslut, omvärdering)"},
   "documents:read": {"label": "Dokument: läs", "description": "Lista och hämta dokumentbilagor"},
   "documents:write": {"label": "Dokument: skriv", "description": "Ladda upp och koppla dokument till verifikationer"},
@@ -92,7 +113,7 @@ API_KEY_SCOPES: dict[str, ScopeInfo] = {
   },
   "agent:write": {
     "label": "Agent: skriv",
-    "description": "Spara och ta bort agentens minnen om företaget (remember_fact, forget_fact) och spara egna skills (create_skill)",
+    "description": "Spara och ta bort agentens minnen om företaget (remember_fact, forget_fact), ställa och stänga frågor till företaget och koppla egna förslag till en fråga (ask_question, close_question, link_question_operation) och spara, ändra och ta bort egna skills (create_skill)",
   },
   "pending_operations:read": {"label": "Agentförslag: läs", "description": "Lista agentförslag som väntar på ditt godkännande"},
   "pending_operations:approve": {
@@ -108,18 +129,29 @@ API_KEY_SCOPES: dict[str, ScopeInfo] = {
     "label": "Avstämning: signera",
     "description": "Markera ett konto som avstämt t.o.m. ett datum och öppna en signering igen (MCP stagar; REST skriver direkt)",
   },
+  "forecast:write": {
+    "label": "Likviditetsprognos: skriv",
+    "description": "Lägg till, uppdatera och stryk rader i likviditetsprognosen (skrivs direkt, når aldrig bokföringen)",
+  },
+  "tasks:write": {
+    "label": "Byråuppgifter: skriv",
+    "description": "Lägg upp, ändra, ta bort och bocka av byråns återkommande uppgifter per klient (skrivs direkt, når aldrig bokföringen)",
+  },
 }
 
 ALL_SCOPES: list[ApiKeyScope] = list(get_args(ApiKeyScope.__value__))
 
 # Narrow scopes and the broader grants that include them (crm#1548): a door that needs the narrow scope opens for a
-# key holding the broader one too, never the other way round. has_scope reads this; nothing else may widen a scope.
-# Brought forward by auth.delta.02 with scope_satisfied; the three narrow scopes join the catalogue with the rest of
-# scope-catalog.ts at f55bc8614 (auth.delta.03).
+# key holding the broader one too, so moving a door onto a narrow scope never takes it from an existing key. Inclusion
+# runs one way only: a narrow scope never satisfies a broader door. has_scope reads this; nothing else may widen a
+# scope.
 SCOPE_INCLUDED_IN: dict[str, tuple[str, ...]] = {
   "invoices:draft": ("invoices:write",),
   "suppliers:register": ("suppliers:write",),
-  "dimensions:read": ("reports:read", "invoices:read"),
+  "dimensions:read": (
+    "reports:read",
+    "invoices:read",
+  ),
 }
 
 
@@ -157,12 +189,14 @@ DEFAULT_OAUTH_SCOPES: list[ApiKeyScope] = [
   "pending_operations:read",
 ]
 
-# Scopes whose MCP tools stage bookkeeping for approval (findStageApproveConflict).
+# Scopes whose MCP tools stage bookkeeping for approval (find_stage_approve_conflict).
 STAGING_SCOPES: list[ApiKeyScope] = [
   "transactions:write",
   "customers:write",
   "articles:write",
+  "invoices:draft",
   "invoices:write",
+  "suppliers:register",
   "suppliers:write",
   "bookkeeping:write",
   "payroll:write",
@@ -172,6 +206,15 @@ STAGING_SCOPES: list[ApiKeyScope] = [
   "reconciliation:write",
   "reconciliation:signoff",
 ]
+
+# Scopes whose MCP writes commit on the call instead of staging for a person's approval (OperationMcpBinding.direct).
+# Only data that never reaches the books belongs here: forecast:write writes the liquidity forecast's rows (planning
+# data no verifikat reads, decision 2026-10-28), and tasks:write the accounting firm's recurring tasks (#4166). Every
+# scope that creates or changes räkenskapsinformation stages (STAGING_SCOPES).
+DIRECT_WRITE_SCOPES: tuple[ApiKeyScope, ...] = (
+  "forecast:write",
+  "tasks:write",
+)
 
 
 def find_stage_approve_conflict(scopes: list[str]) -> str | None:
@@ -195,9 +238,12 @@ SCOPE_GROUPS: list[ScopeGroup] = [
   {"domain": "reconciliation", "label": "Avstämning", "scopes": ["reconciliation:read", "reconciliation:write", "reconciliation:signoff"]},
   {"domain": "customers", "label": "Kunder", "scopes": ["customers:read", "customers:write"]},
   {"domain": "articles", "label": "Artiklar", "scopes": ["articles:read", "articles:write"]},
-  {"domain": "invoices", "label": "Fakturor", "scopes": ["invoices:read", "invoices:write"]},
-  {"domain": "suppliers", "label": "Leverantörer", "scopes": ["suppliers:read", "suppliers:write"]},
+  {"domain": "invoices", "label": "Fakturor", "scopes": ["invoices:read", "invoices:draft", "invoices:write"]},
+  {"domain": "suppliers", "label": "Leverantörer", "scopes": ["suppliers:read", "suppliers:register", "suppliers:write"]},
+  {"domain": "dimensions", "label": "Dimensioner", "scopes": ["dimensions:read"]},
   {"domain": "reports", "label": "Rapporter", "scopes": ["reports:read"]},
+  {"domain": "forecast", "label": "Likviditetsprognos", "scopes": ["forecast:write"]},
+  {"domain": "tasks", "label": "Byråuppgifter", "scopes": ["tasks:write"]},
   {"domain": "bookkeeping", "label": "Bokföring", "scopes": ["bookkeeping:write"]},
   {"domain": "payroll", "label": "Löner", "scopes": ["payroll:read", "payroll:write"]},
   {"domain": "documents", "label": "Dokument", "scopes": ["documents:read", "documents:write"]},
@@ -207,6 +253,7 @@ SCOPE_GROUPS: list[ScopeGroup] = [
   {"domain": "compliance", "label": "Compliance", "scopes": ["compliance:read"]},
   {"domain": "events", "label": "Händelser", "scopes": ["events:read"]},
   {"domain": "webhooks", "label": "Webhooks", "scopes": ["webhooks:manage"]},
+  {"domain": "service_accounts", "label": "Tjänstekonton", "scopes": ["service_accounts:manage"]},
   {"domain": "operations", "label": "Operationer", "scopes": ["operations:read"]},
 ]
 
@@ -216,27 +263,44 @@ def scope_kind(scope: str) -> Literal["read", "write"]:
   return "read" if scope.endswith(":read") else "write"
 
 
-# MCP tool name -> required scope. Tools not in the map are available to any authenticated key.
+# MCP tool name -> required scope. Every registered tool is in exactly one of this map and UNSCOPED_TOOLS; the
+# dispatcher refuses a tool in neither, so a new tool without a scope fails closed instead of opening to every key.
 TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_list_companies": "companies:read",
   "gnubok_create_company": "companies:write",
+  "gnubok_formation": "companies:write",
   "gnubok_lookup_company": "companies:read",
   "gnubok_client_overview": "companies:read",
+  "gnubok_list_byra_tasks": "companies:read",
+  "gnubok_create_byra_task": "tasks:write",
+  "gnubok_update_byra_task": "tasks:write",
+  "gnubok_remove_byra_task": "tasks:write",
+  "gnubok_complete_byra_task": "tasks:write",
   "gnubok_portfolio_readiness": "reports:read",
   "gnubok_run_across_companies": "companies:read",
   "gnubok_stage_across_companies": "companies:read",
   "gnubok_connect_bank": "companies:read",
   "gnubok_sync_bank": "transactions:write",
+  "gnubok_list_feed_connections": "transactions:read",
+  "gnubok_backfill_feed": "transactions:write",
   "gnubok_connect_skatteverket": "companies:read",
   "gnubok_connect_migration": "companies:read",
   "gnubok_get_company_settings": "companies:read",
+  "gnubok_get_tax_account_ledger_setting": "companies:read",
   "gnubok_update_company_settings": "companies:write",
+  "gnubok_list_packages": "companies:read",
+  "gnubok_enable_package": "companies:write",
+  "gnubok_disable_package": "companies:write",
+  "gnubok_list_service_accounts": "service_accounts:manage",
+  "gnubok_revoke_service_account": "service_accounts:manage",
   "gnubok_list_uncategorized_transactions": "transactions:read",
   "gnubok_list_cash_accounts": "transactions:read",
   "gnubok_list_transactions_without_documents": "transactions:read",
+  "gnubok_get_transaction": "transactions:read",
   "gnubok_create_transactions": "transactions:write",
   "gnubok_categorize_transaction": "transactions:write",
   "gnubok_ignore_transaction": "transactions:write",
+  "gnubok_bulk_ignore_transactions": "transactions:write",
   "gnubok_receipt_matcher": "transactions:write",
   "gnubok_get_counterparty_templates": "transactions:read",
   "gnubok_suggest_categories": "transactions:read",
@@ -254,20 +318,28 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_book_skattekonto_row": "transactions:write",
   "gnubok_book_skattekonto_rows": "transactions:write",
   "gnubok_list_customers": "customers:read",
+  "gnubok_get_party": "customers:read",
+  "gnubok_get_customer": "customers:read",
   "gnubok_create_customer": "customers:write",
   "gnubok_update_customer": "customers:write",
+  "gnubok_merge_customers": "customers:write",
   "gnubok_list_articles": "articles:read",
   "gnubok_create_article": "articles:write",
   "gnubok_update_article": "articles:write",
   "gnubok_list_invoices": "invoices:read",
   "gnubok_get_invoice": "invoices:read",
   "gnubok_get_invoice_deliveries": "invoices:read",
-  "gnubok_create_invoice": "invoices:write",
-  "gnubok_update_invoice": "invoices:write",
+  "gnubok_get_invoice_pdf": "invoices:read",
+  "gnubok_list_invoice_underlag": "invoices:read",
+  "gnubok_create_invoice": "invoices:draft",
+  "gnubok_update_invoice": "invoices:draft",
   "gnubok_delete_draft_invoice": "invoices:write",
   "gnubok_send_invoice": "invoices:write",
+  "gnubok_attach_invoice_underlag": "invoices:write",
+  "gnubok_detach_invoice_underlag": "invoices:write",
   "gnubok_mark_invoice_as_paid": "invoices:write",
   "gnubok_mark_invoice_as_sent": "invoices:write",
+  "gnubok_register_booked_invoice": "invoices:write",
   "gnubok_list_sales_orders": "invoices:read",
   "gnubok_get_sales_order": "invoices:read",
   "gnubok_create_sales_order": "invoices:write",
@@ -278,7 +350,9 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_create_recurring_schedule": "invoices:write",
   "gnubok_update_recurring_schedule": "invoices:write",
   "gnubok_list_suppliers": "suppliers:read",
+  "gnubok_get_supplier": "suppliers:read",
   "gnubok_list_supplier_invoices": "suppliers:read",
+  "gnubok_get_supplier_invoice": "suppliers:read",
   "gnubok_get_trial_balance": "reports:read",
   "gnubok_get_vat_report": "reports:read",
   "gnubok_vat_review_widget": "reports:read",
@@ -290,16 +364,22 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_create_account": "bookkeeping:write",
   "gnubok_update_account": "bookkeeping:write",
   "gnubok_set_voucher_note": "bookkeeping:write",
+  "gnubok_cancel_draft_entry": "bookkeeping:write",
   "gnubok_get_balance_sheet": "reports:read",
   "gnubok_get_general_ledger": "reports:read",
   "gnubok_query_journal": "reports:read",
   "gnubok_get_ar_ledger": "reports:read",
   "gnubok_get_supplier_ledger": "reports:read",
+  "gnubok_get_cash_forecast": "reports:read",
+  "gnubok_list_cash_forecast_rows": "reports:read",
+  "gnubok_upsert_cash_forecast_rows": "forecast:write",
+  "gnubok_cancel_cash_forecast_row": "forecast:write",
   "gnubok_list_fiscal_periods": "reports:read",
   "gnubok_get_reconciliation_status": "reports:read",
   "gnubok_list_accrual_schedules": "reports:read",
-  "gnubok_list_dimensions": "reports:read",
-  "gnubok_list_dimension_values": "reports:read",
+  "gnubok_list_deadlines": "reports:read",
+  "gnubok_list_dimensions": "dimensions:read",
+  "gnubok_list_dimension_values": "dimensions:read",
   "gnubok_create_dimension_value": "bookkeeping:write",
   "gnubok_get_invoice_peppol_readiness": "invoices:read",
   "gnubok_send_invoice_peppol": "invoices:write",
@@ -311,35 +391,100 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_update_arsredovisning_compliance": "bookkeeping:write",
   "gnubok_create_arsredovisning_version": "bookkeeping:write",
   "gnubok_add_arsredovisning_signature": "bookkeeping:write",
+  "gnubok_list_arsredovisning_signatories": "reports:read",
   "gnubok_validate_arsredovisning_ixbrl": "reports:read",
   "gnubok_set_opening_balances_manual": "bookkeeping:write",
   "gnubok_correct_opening_balances": "bookkeeping:write",
   "gnubok_preview_opening_balance_split": "reports:read",
   "gnubok_split_opening_balances_per_project": "bookkeeping:write",
+  "gnubok_list_pos_connections": "transactions:read",
+  "gnubok_list_pos_venues": "transactions:read",
+  "gnubok_connect_pos_venue": "companies:write",
+  "gnubok_disconnect_pos_connection": "companies:write",
+  "gnubok_update_pos_settings": "companies:write",
+  "gnubok_list_pos_sales_days": "transactions:read",
+  "gnubok_get_pos_sales_day": "transactions:read",
+  "gnubok_book_pos_sales_day": "bookkeeping:write",
+  "gnubok_get_pos_clearing_balance": "transactions:read",
+  "gnubok_list_webshop_orders": "transactions:read",
+  "gnubok_get_webshop_order": "transactions:read",
+  "gnubok_book_webshop_order": "bookkeeping:write",
+  "gnubok_book_webshop_day": "bookkeeping:write",
+  "gnubok_get_oss_underlag": "reports:read",
+  "gnubok_get_late_payment_interest": "invoices:read",
+  "gnubok_list_collection_candidates": "invoices:read",
+  "gnubok_get_collection_case": "invoices:read",
+  "gnubok_send_invoice_to_collection": "invoices:write",
+  "gnubok_collection_case_action": "invoices:write",
+  "gnubok_list_collection_settlements": "invoices:read",
+  "gnubok_book_collected_payment": "invoices:write",
+  "gnubok_book_collection_settlement": "bookkeeping:write",
+  "gnubok_record_customer_loss": "invoices:write",
+  "gnubok_get_exchange_rate": "reports:read",
+  "gnubok_list_inventory_counts": "reports:read",
+  "gnubok_get_inventory_count": "reports:read",
+  "gnubok_save_inventory_count": "bookkeeping:write",
+  "gnubok_book_inventory_count": "bookkeeping:write",
+  "gnubok_get_counterparty_balance": "reports:read",
+  "gnubok_book_counterparty_setoff": "invoices:write",
   "gnubok_delete_supplier_invoice": "suppliers:write",
   "gnubok_uncredit_supplier_invoice": "suppliers:write",
+  "gnubok_update_supplier_invoice": "suppliers:write",
   "gnubok_update_supplier_invoice_item_account": "suppliers:write",
   "gnubok_agi_validate_huvuduppgift": "compliance:read",
   "gnubok_delete_document": "documents:write",
+  "gnubok_set_document_type": "documents:write",
   "gnubok_detach_document_from_transaction": "transactions:write",
   "gnubok_delete_inbox_item": "documents:write",
   "gnubok_unmatch_inbox_item_transaction": "documents:write",
+  "gnubok_set_inbox_purchase_category": "documents:write",
   "gnubok_undo_bank_import": "transactions:write",
   "gnubok_correct_entry_metadata": "bookkeeping:write",
   "gnubok_correct_entry_lines": "bookkeeping:write",
+  "gnubok_replan_accrual_schedule": "bookkeeping:write",
+  "gnubok_create_accrual_schedule": "bookkeeping:write",
+  "gnubok_cancel_accrual_schedule": "bookkeeping:write",
+  "gnubok_post_asset_value_adjustment": "bookkeeping:write",
+  "gnubok_replace_asset_component": "bookkeeping:write",
+  "gnubok_set_asset_tax_plan": "bookkeeping:write",
+  "gnubok_split_asset_at_k3_transition": "bookkeeping:write",
+  "gnubok_set_deferred_tax_inputs": "bookkeeping:write",
+  "gnubok_set_development_model": "companies:write",
+  "gnubok_get_k3_transition": "reports:read",
+  "gnubok_start_k3_transition": "bookkeeping:write",
+  "gnubok_update_k3_transition": "bookkeeping:write",
+  "gnubok_delete_k3_transition": "bookkeeping:write",
+  "gnubok_commit_k3_transition": "bookkeeping:write",
   "gnubok_redate_entry": "bookkeeping:write",
   "gnubok_mark_no_document_required": "bookkeeping:write",
   "gnubok_get_rattelse_log": "reports:read",
   "gnubok_get_ink2_declaration": "reports:read",
+  "gnubok_get_ink3_underlag": "reports:read",
   "gnubok_get_ne_bilaga": "reports:read",
   "gnubok_get_periodisk_sammanstallning": "reports:read",
   "gnubok_get_cash_flow_statement": "reports:read",
   "gnubok_get_behandlingshistorik": "reports:read",
   "gnubok_get_bokslutsbilagor": "reports:read",
+  "gnubok_get_forenklat_arsbokslut": "reports:read",
+  "gnubok_list_measures": "reports:read",
+  "gnubok_get_measure": "reports:read",
+  "gnubok_explain_measure": "reports:read",
+  "gnubok_list_unexplained": "reports:read",
+  "gnubok_get_unexplained": "reports:read",
+  "gnubok_explain_unexplained": "reports:read",
   "gnubok_get_vat_settlement_proposal": "reports:read",
   "gnubok_book_vat_settlement": "bookkeeping:write",
   "gnubok_mark_vat_period_filed": "bookkeeping:write",
   "gnubok_unmark_vat_period_filed": "bookkeeping:write",
+  "gnubok_mark_vat_check_reviewed": "bookkeeping:write",
+  "gnubok_acknowledge_opening_balance_review": "bookkeeping:write",
+  "gnubok_mark_not_momsredovisning": "bookkeeping:write",
+  "gnubok_withdraw_not_momsredovisning": "bookkeeping:write",
+  "gnubok_mark_agi_period_filed": "payroll:write",
+  "gnubok_complete_deadline": "bookkeeping:write",
+  "gnubok_delete_deadline": "bookkeeping:write",
+  "gnubok_rename_counterparty_template": "bookkeeping:write",
+  "gnubok_update_counterparty_template": "bookkeeping:write",
   "gnubok_send_payslips": "payroll:write",
   "gnubok_revert_salary_run": "payroll:write",
   "gnubok_unapprove_salary_run": "payroll:write",
@@ -352,6 +497,7 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_correct_salary_run": "payroll:write",
   "gnubok_mark_salary_run_paid": "payroll:write",
   "gnubok_list_salary_payment_files": "payroll:read",
+  "gnubok_get_fora_report": "payroll:read",
   "gnubok_list_worked_days": "payroll:read",
   "gnubok_set_worked_days": "payroll:write",
   "gnubok_delete_worked_days": "payroll:write",
@@ -369,10 +515,78 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_get_supplier_payment_batch": "suppliers:read",
   "gnubok_create_supplier_payment_batch": "suppliers:write",
   "gnubok_cancel_supplier_payment_batch": "suppliers:write",
+  "gnubok_list_payment_orders": "suppliers:read",
+  "gnubok_get_payment_order": "suppliers:read",
+  "gnubok_get_payments_availability": "suppliers:read",
+  "gnubok_get_payments_usage": "suppliers:read",
+  "gnubok_get_payments_verification": "suppliers:read",
+  "gnubok_prepare_payments": "suppliers:write",
+  "gnubok_cancel_payment_order": "suppliers:write",
+  "gnubok_get_payments_signing_link": "suppliers:read",
+  "gnubok_request_payment_signature": "suppliers:write",
+  "gnubok_request_signature": "documents:write",
+  "gnubok_list_signing_requests": "documents:read",
+  "gnubok_get_signing_request": "documents:read",
+  "gnubok_remind_signer": "documents:write",
+  "gnubok_request_arsredovisning_signatures": "bookkeeping:write",
+  "gnubok_get_share_register": "companies:read",
+  "gnubok_list_share_events": "companies:read",
+  "gnubok_register_share_event": "companies:write",
+  "gnubok_create_share_class": "companies:write",
+  "gnubok_update_share_class": "companies:write",
+  "gnubok_list_company_roles": "companies:read",
+  "gnubok_add_company_role": "companies:write",
+  "gnubok_end_company_role": "companies:write",
+  "gnubok_set_signatory_rule": "companies:write",
+  "gnubok_get_beneficial_owners": "companies:read",
+  "gnubok_confirm_beneficial_owners": "companies:write",
+  "gnubok_get_capital_events": "companies:read",
+  "gnubok_get_ku31_status": "companies:read",
+  "gnubok_create_dividend": "companies:write",
+  "gnubok_book_dividend": "bookkeeping:write",
+  "gnubok_pay_dividend": "bookkeeping:write",
+  "gnubok_create_shareholder_contribution": "bookkeeping:write",
+  "gnubok_create_capital_change": "companies:write",
+  "gnubok_book_capital_change": "bookkeeping:write",
+  "gnubok_get_k10_underlag": "payroll:read",
+  "gnubok_get_owner_loans": "companies:read",
+  "gnubok_get_ku20_status": "companies:read",
+  "gnubok_set_k10_owner_inputs": "companies:write",
+  "gnubok_create_owner_loan": "companies:write",
+  "gnubok_update_owner_loan": "companies:write",
+  "gnubok_set_owner_loan_interest": "companies:write",
+  "gnubok_list_corporate_meetings": "companies:read",
+  "gnubok_get_corporate_meeting": "companies:read",
+  "gnubok_create_corporate_meeting": "companies:write",
+  "gnubok_update_corporate_meeting": "companies:write",
+  "gnubok_record_corporate_decision": "companies:write",
+  "gnubok_hold_corporate_meeting": "companies:write",
+  "gnubok_list_agreements": "companies:read",
+  "gnubok_list_agreement_obligations": "companies:read",
+  "gnubok_create_agreement": "companies:write",
+  "gnubok_update_agreement": "companies:write",
+  "gnubok_end_agreement": "companies:write",
+  "gnubok_list_securities": "companies:read",
+  "gnubok_create_security": "companies:write",
+  "gnubok_update_security": "companies:write",
+  "gnubok_list_group_links": "companies:read",
+  "gnubok_create_group_link": "companies:write",
+  "gnubok_update_group_link": "companies:write",
+  "gnubok_get_attest_policy": "suppliers:read",
+  "gnubok_get_supplier_invoice_attestations": "suppliers:read",
+  "gnubok_confirm_supplier_payee": "suppliers:write",
+  "gnubok_lookup_bankgiro_creditor": "suppliers:read",
+  "gnubok_list_company_giro_numbers": "companies:read",
+  "gnubok_list_bank_feed_banks": "transactions:read",
+  "gnubok_get_bank_feed_bank": "transactions:read",
+  "gnubok_bank_feed_overview": "transactions:read",
+  "gnubok_bank_feed_switch_progress": "transactions:read",
+  "gnubok_bank_feed_connect_link": "transactions:write",
   "gnubok_book_invoice": "invoices:write",
   "gnubok_bulk_book_invoices": "invoices:write",
   "gnubok_book_supplier_invoice": "suppliers:write",
   "gnubok_list_expense_claims": "suppliers:read",
+  "gnubok_get_expense_claim": "suppliers:read",
   "gnubok_create_expense_claim": "suppliers:write",
   "gnubok_delete_expense_claim": "suppliers:write",
   "gnubok_record_expense_payout": "suppliers:write",
@@ -381,13 +595,16 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_update_cash_account": "companies:write",
   "gnubok_set_primary_cash_account": "companies:write",
   "gnubok_set_invoice_payee_default": "companies:write",
+  "gnubok_change_bank_ledgers": "companies:write",
   "gnubok_create_fiscal_period": "bookkeeping:write",
   "gnubok_update_fiscal_period": "bookkeeping:write",
   "gnubok_close_fiscal_period_external": "bookkeeping:write",
   "gnubok_reopen_fiscal_period_external": "bookkeeping:write",
+  "gnubok_delete_fiscal_period": "bookkeeping:write",
   "gnubok_delete_account": "bookkeeping:write",
   "gnubok_activate_accounts": "bookkeeping:write",
   "gnubok_deactivate_accounts": "bookkeeping:write",
+  "gnubok_set_oss_account_countries": "bookkeeping:write",
   "gnubok_update_company_tax_profile": "companies:write",
   "gnubok_update_bookkeeping_lock": "companies:write",
   "gnubok_create_dimension": "bookkeeping:write",
@@ -397,14 +614,26 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_create_dimension_rule": "bookkeeping:write",
   "gnubok_update_dimension_rule": "bookkeeping:write",
   "gnubok_delete_dimension_rule": "bookkeeping:write",
+  "gnubok_list_budgets": "reports:read",
+  "gnubok_get_budget": "reports:read",
+  "gnubok_budget_vs_actual": "reports:read",
+  "gnubok_create_budget": "bookkeeping:write",
+  "gnubok_update_budget": "bookkeeping:write",
+  "gnubok_delete_budget": "bookkeeping:write",
+  "gnubok_upsert_budget_lines": "bookkeeping:write",
+  "gnubok_copy_actuals_to_budget": "bookkeeping:write",
+  "gnubok_spread_budget": "bookkeeping:write",
   "gnubok_list_dimension_retag_log": "reports:read",
   "gnubok_get_dimension_pnl": "reports:read",
+  "gnubok_get_dimension_cross": "reports:read",
+  "gnubok_get_dimension_cross_lines": "reports:read",
   "gnubok_tag_journal_lines": "bookkeeping:write",
   "gnubok_create_document_upload": "transactions:write",
   "gnubok_complete_document_upload": "transactions:write",
   "gnubok_upload_document": "transactions:write",
   "gnubok_list_inbox_items": "transactions:read",
   "gnubok_get_inbox_item": "transactions:read",
+  "gnubok_list_purchase_categories": "transactions:read",
   "gnubok_list_unmatched_documents": "transactions:read",
   "gnubok_get_document_content": "transactions:read",
   "gnubok_search_records": "documents:read",
@@ -463,15 +692,20 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_create_sie_upload": "reports:read",
   "gnubok_generate_rot_rut_file": "invoices:write",
   "gnubok_create_supplier": "suppliers:write",
+  "gnubok_update_supplier": "suppliers:write",
+  "gnubok_archive_supplier": "suppliers:write",
   "gnubok_approve_supplier_invoice": "suppliers:write",
   "gnubok_credit_supplier_invoice": "suppliers:write",
   "gnubok_create_supplier_invoice_from_inbox": "suppliers:write",
   "gnubok_set_inbox_extracted_data": "suppliers:write",
+  "gnubok_register_booked_supplier_invoice": "suppliers:write",
   "gnubok_find_voucher_candidates_for_supplier_invoice": "suppliers:read",
   "gnubok_link_supplier_invoice_to_voucher": "suppliers:write",
   "gnubok_convert_invoice": "invoices:write",
   "gnubok_set_quote_status": "invoices:write",
+  "gnubok_cancel_quote_or_proforma": "invoices:write",
   "gnubok_credit_invoice": "invoices:write",
+  "gnubok_link_credit_note_to_invoice": "invoices:write",
   "gnubok_create_voucher": "bookkeeping:write",
   "gnubok_correct_entry": "bookkeeping:write",
   "gnubok_reverse_journal_entry": "bookkeeping:write",
@@ -479,9 +713,14 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_get_task": "agent:read",
   "gnubok_remember_fact": "agent:write",
   "gnubok_forget_fact": "agent:write",
+  "gnubok_ask_question": "agent:write",
+  "gnubok_close_question": "agent:write",
+  "gnubok_link_question_operation": "agent:write",
+  "gnubok_list_questions": "agent:read",
   "gnubok_create_skill": "agent:write",
   "gnubok_list_pending_operations": "pending_operations:read",
   "gnubok_approve_pending_operation": "pending_operations:approve",
+  "gnubok_approve_from_view": "pending_operations:approve",
   "gnubok_reject_pending_operation": "pending_operations:approve",
   "gnubok_vat_declaration_validate": "compliance:read",
   "gnubok_vat_declaration_status": "compliance:read",
@@ -500,6 +739,7 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_create_asset": "bookkeeping:write",
   "gnubok_update_asset": "bookkeeping:write",
   "gnubok_dispose_asset": "bookkeeping:write",
+  "gnubok_delete_asset": "bookkeeping:write",
   "gnubok_list_verifikat_without_documents": "transactions:read",
   "gnubok_receipt_hunt_worklist": "transactions:read",
   "gnubok_find_voucher_candidates_for_invoice": "invoices:read",
@@ -511,6 +751,63 @@ TOOL_SCOPE_MAP: dict[str, ApiKeyScope] = {
   "gnubok_list_arsredovisning_versions": "reports:read",
   "gnubok_get_arsredovisning_filing_status": "reports:read",
   "gnubok_preview_ef_declaration": "reports:read",
+  "gnubok_list_tax_loss_carryforwards": "reports:read",
+  "gnubok_get_tax_loss_carryforward": "reports:read",
+  "gnubok_save_tax_loss_carryforward": "bookkeeping:write",
+}
+
+# The tools that deliberately need no scope (available to any authenticated key). Discovery, static skill bodies and
+# the feedback channel stay open so an agent can orient itself before its key's scopes are known; private skill bodies
+# are gated at dispatch. The two bridges carry no data of their own: the dispatcher checks the scope of the tool they
+# name. The stager takes its own staged operation back: ownership is the gate (the operation must carry the calling key
+# as its stager), so no single scope fits and pending_operations:approve must not be needed.
+UNSCOPED_TOOLS: frozenset[str] = frozenset(
+  {
+    "gnubok_search_tools",
+    "gnubok_list_skills",
+    "gnubok_load_skill",
+    "gnubok_feedback",
+    "gnubok_call_tool",
+    "gnubok_stage_tool",
+    "gnubok_withdraw_pending_operation",
+  }
+)
+
+# gnubok_get_record opens a ledger record only under the scope of the tool that reads it on its own: a documents:read
+# key must not read a bank row or an invoice through the archive. The kind is the record_ref prefix, which these kinds
+# require (a bare uuid resolves the archive kinds only).
+_RECORD_KIND_SCOPES: dict[str, ApiKeyScope] = {
+  "transaction": "transactions:read",
+  "invoice": "invoices:read",
+  "supplier_invoice": "suppliers:read",
+  "skattekonto_transaction": "reconciliation:read",
+}
+
+
+def argument_scope_for(tool_name: str, args: dict[str, object]) -> ApiKeyScope | None:
+  """A scope a call needs on top of its TOOL_SCOPE_MAP entry, decided by the call's arguments. gnubok_get_party reads
+  a customer's party under customers:read; through supplier_id, or a bare party_id that may be a supplier's, it also
+  needs suppliers:read."""
+  if tool_name == "gnubok_get_party":
+
+    def given(key: str) -> bool:
+      value = args.get(key)
+      return isinstance(value, str) and value.strip() != ""
+
+    return "suppliers:read" if given("supplier_id") or given("party_id") else None
+  if tool_name == "gnubok_get_record":
+    record_ref = args.get("record_ref")
+    kind = record_ref.strip().split(":")[0] if isinstance(record_ref, str) else ""
+    return _RECORD_KIND_SCOPES.get(kind)
+  return None
+
+
+# The part of a gnubok_get_record answer a kind serves only under a further scope, while the rest stays under
+# documents:read. A journal_entry's lines, status and correction history are the ledger, read under the scope of
+# gnubok_query_journal; its header and documents are not. The tool reads the key's scopes from the dispatcher and
+# answers without the part when they are missing, as gnubok_propose_accruals does for payroll detail.
+RECORD_KIND_DETAIL_SCOPES: dict[str, ApiKeyScope] = {
+  "journal_entry": "reports:read",
 }
 
 
@@ -521,5 +818,5 @@ def _tool_counts() -> dict[str, int]:
   return counts
 
 
-# How many MCP tools each scope unlocks.
+# How many MCP tools each scope unlocks (0: the scope only gates REST endpoints).
 TOOL_COUNT_BY_SCOPE: dict[str, int] = _tool_counts()
