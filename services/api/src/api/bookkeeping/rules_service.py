@@ -6,12 +6,15 @@ The TS read the pre-ladder columns (is_active) when the ladder migration had not
 the ladder columns from its baseline, so that fallback has nothing to do and is not ported.
 """
 
+import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
@@ -141,3 +144,96 @@ async def set_rule_mode(session: AsyncSession, company_id: UUID, rule_id: str, m
     .one_or_none()
   )
   return pg_row(row) if row is not None else None
+
+
+# counterpartyTemplateKey and renameCounterpartyTemplate (the pin's lib/rules/service.ts), ported ahead by
+# tenancy.delta.02 for PATCH /settings/counterparty-templates (stubs/tenancy.csv): upstream moved the route's own
+# rename here, its logic unchanged.
+
+type RenameRefusal = Literal["NAME_TOO_SHORT", "NOT_FOUND", "NAME_TAKEN"]
+
+
+@dataclass(frozen=True, slots=True)
+class RenameOutcome:
+  """{ok: true, template, changed, previousName} or {ok: false, reason}."""
+
+  ok: bool
+  template: dict[str, Any] | None = None
+  changed: bool = False
+  previous_name: str | None = None
+  reason: RenameRefusal | None = None
+
+
+def counterparty_template_key(value: str) -> str:
+  """counterpartyTemplateKey: stored names are lowercase, single-spaced keys (the matcher compares them against
+  normalized bank descriptions); a user-typed name gets the same shape."""
+  return re.sub(r"\s+", " ", value.lower()).strip()
+
+
+async def rename_counterparty_template(session: AsyncSession, company_id: UUID, template_id: str, name: str, *, dry_run: bool = False) -> RenameOutcome:
+  """renameCounterpartyTemplate: rename an active counterparty template, keeping the old name as an alias so the
+  matcher and the learn path keep landing on this row. A dry run reads and refuses as the rename would and answers the
+  template as it would be. A failed read or write raises the database error."""
+  new_name = counterparty_template_key(name)
+  if len(new_name) < 2:
+    return RenameOutcome(ok=False, reason="NAME_TOO_SHORT")
+
+  async with session.begin_nested():
+    current = (
+      (
+        await session.execute(
+          text("SELECT * FROM categorization_templates WHERE id = :id AND company_id = :c AND is_active = true"), {"id": template_id, "c": company_id}
+        )
+      )
+      .mappings()
+      .one_or_none()
+    )
+  if current is None:
+    return RenameOutcome(ok=False, reason="NOT_FOUND")
+  previous_name = current["counterparty_name"]
+  if previous_name == new_name:
+    return RenameOutcome(ok=True, template=pg_row(current), changed=False, previous_name=previous_name)
+
+  # (company_id, counterparty_name) is UNIQUE and includes soft-deleted rows. An active twin is a real conflict the
+  # user can see and resolve; an inactive twin is invisible to them, so it is removed instead of blocking the rename.
+  async with session.begin_nested():
+    twins = (
+      await session.execute(
+        text("SELECT id, is_active FROM categorization_templates WHERE company_id = :c AND counterparty_name = :n AND id <> :id LIMIT 2"),
+        {"c": company_id, "n": new_name, "id": template_id},
+      )
+    ).all()
+  twin = twins[0] if twins else None
+  if twin is not None and twin.is_active:
+    return RenameOutcome(ok=False, reason="NAME_TAKEN")
+
+  aliases = list(current["counterparty_aliases"] or [])
+  if previous_name not in aliases:
+    aliases.append(previous_name)
+
+  if dry_run:
+    template = {**pg_row(current), "counterparty_name": new_name, "counterparty_aliases": aliases}
+    return RenameOutcome(ok=True, template=template, changed=True, previous_name=previous_name)
+
+  if twin is not None:
+    async with session.begin_nested():
+      await session.execute(text("DELETE FROM categorization_templates WHERE id = :id AND company_id = :c"), {"id": twin.id, "c": company_id})
+
+  try:
+    async with session.begin_nested():
+      updated = (
+        (
+          await session.execute(
+            text("UPDATE categorization_templates SET counterparty_name = :n, counterparty_aliases = :a WHERE id = :id AND company_id = :c RETURNING *"),
+            {"n": new_name, "a": aliases, "id": template_id, "c": company_id},
+          )
+        )
+        .mappings()
+        .one()
+      )
+  except DBAPIError as e:
+    # Lost the race against another rename or the learn path: the unique (company_id, counterparty_name) index.
+    if getattr(getattr(e.orig, "__cause__", None), "sqlstate", None) == "23505":
+      return RenameOutcome(ok=False, reason="NAME_TAKEN")
+    raise
+  return RenameOutcome(ok=True, template=pg_row(updated), changed=True, previous_name=previous_name)

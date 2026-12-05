@@ -1,6 +1,6 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 from uuid import UUID
@@ -92,17 +92,55 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
-def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:
+def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_failure_codes: Sequence[str] = ()) -> Any:
   """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
-  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv)."""
-  raise PortStub("src/lib/operations/session.ts:sessionFailureResponse")
+  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv). A code in
+  `write_failure_codes` is a failed database write: its own envelope with the database reason under details.reason.
+
+  Ported ahead by tenancy.delta.02 (stubs/tenancy.csv): the settings save's BOOKKEEPING_LOCK_REOPENS_FILED_VAT refusal
+  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys). No Fortknox outcome
+  carries a `remediation` yet, so none is passed on; agent brings that with lib/operations."""
+  from api.common.error_messages import get_error_message
+  from api.common.errors import error_response, error_response_from_code
+  from api.common.js_error import UNDEFINED
+
+  def field(*names: str) -> Any:
+    for name in names:
+      value = outcome.get(name) if isinstance(outcome, Mapping) else getattr(outcome, name, None)
+      if value is not None:
+        return value
+    return None
+
+  code = field("code")
+  error = field("error")
+  details = field("details")
+  message_sv = field("message_sv", "messageSv")
+  message_en = field("message_en", "messageEn")
+  if code in write_failure_codes:
+    return error_response_from_code(code, log, request_id=request_id, details={"reason": get_error_message(error)})
+  if error is not None:
+    return error_response(error, log, request_id=request_id, details=details if details is not None else UNDEFINED)
+  return error_response_from_code(
+    code,
+    log,
+    request_id=request_id,
+    details=details if details is not None else UNDEFINED,
+    message_sv=message_sv or None,
+    message_en=message_en if message_sv and message_en else None,
+  )
 
 
 async def require_company_admin(session: AsyncSession, user_id: UUID, company_id: UUID, message_sv: str) -> Any | None:
   """src/lib/operations/access.ts requireCompanyAdmin: None when the caller is owner/admin of the company (the
   getCompanyRole membership read), else the failure outcome {ok: false, code: 'FORBIDDEN', messageSv, details:
-  {required_roles: ['owner', 'admin']}}."""
-  raise PortStub("src/lib/operations/access.ts:requireCompanyAdmin")
+  {required_roles: ['owner', 'admin']}}. Ported ahead by tenancy.delta.02 (stubs/tenancy.csv) for writeCompanySettings,
+  which the logo and invoice-font routes write through."""
+  from api.auth.service import get_company_role
+
+  result = await get_company_role(session, user_id, company_id=company_id)
+  if result.ok and result.role in COMPANY_ADMIN_ROLES:
+    return None
+  return {"ok": False, "code": "FORBIDDEN", "messageSv": message_sv, "details": {"required_roles": list(COMPANY_ADMIN_ROLES)}}
 
 
 def is_agents_page_enabled(company_id: str | None) -> bool:

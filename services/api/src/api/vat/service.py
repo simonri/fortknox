@@ -230,3 +230,21 @@ def vat_number_country_prefix(vat_number: str | None) -> str | None:
   """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
   dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
   raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")
+
+
+async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:
+  """src/lib/vat/filed-periods-reopened.ts filedVatPeriodsReopenedBy: the filed momsdeklaration periods
+  ({tax_period, period_start, period_end, filed_on}, earliest first) that are locked today (start on or before
+  `before`) and open after the move (end after `after`, or every one when the lock is removed); [] when nothing is
+  locked today or the lock moves forward. Ported ahead by tenancy.delta.02 for PUT /settings (stubs/tenancy.csv), over
+  the list_vat_filings stub."""
+  if before is None:
+    return []
+  if after is not None and after >= before:
+    return []
+  reopened = [
+    {"tax_period": f["tax_period"], "period_start": f["period_start"], "period_end": f["period_end"], "filed_on": f["filed_on"]}
+    for f in await list_vat_filings(session, company_id)
+    if f["period_start"] <= before and (after is None or f["period_end"] > after)
+  ]
+  return sorted(reopened, key=lambda p: p["period_start"])

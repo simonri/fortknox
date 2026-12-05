@@ -24,9 +24,10 @@ Every door gets the same rules and side effects:
 A dry run performs every read and every check and writes nothing.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Date, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -34,12 +35,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent import service as operations
 from api.cash_accounts import service as cash_accounts
+from api.common.port_stub import PortStub
 from api.companies.entity_type import fiscal_year_locked_to_calendar, is_entity_type
 from api.deadlines import service as tax_deadlines
 from api.dimensions import service as dimensions
 from api.models.tenancy import CompanySettings
 
 SETTINGS_NOT_FOUND = "Inställningarna hittades inte."
+
+# Which door a save came through (the event's LockDateChangeVia): the settings page, a direct v1 call, the approval of
+# a staged change, or the automatic lock.
+type LockDateChangeVia = Literal["app", "api", "approval", "auto_lock"]
+
+# filedVatPeriodsReopenedBy(session, company_id, before, after): the filed periods ({tax_period, ...}) a lock date move
+# reopens. Passed in by the door (lib/vat is a block the settings kernel may not import).
+type ReopenedFiledVatLookup = Callable[[AsyncSession, Any, str | None, str | None], Awaitable[list[dict[str, Any]]]]
 
 # Every column the settings body can write (toUpdatePayload), in the TS's order.
 UPDATE_COLUMNS: tuple[str, ...] = (
@@ -260,6 +270,26 @@ def _lock_warnings(old_settings: dict[str, Any] | None, body: dict[str, Any]) ->
   ]
 
 
+def _value_text(value: Any) -> Any:
+  """A date column's value as the ISO text PostgREST carried."""
+  return value.isoformat() if hasattr(value, "isoformat") else value
+
+
+def _reopened_filed_vat_warnings(periods: list[dict[str, Any]]) -> list[dict[str, str]]:
+  """reopenedFiledVatWarnings: a lock date move reopened filed momsdeklaration periods: book the correction and file
+  again."""
+  if not periods:
+    return []
+  names = ", ".join(str(p["tax_period"]) for p in periods)
+  return [
+    {
+      "code": "BOOKKEEPING_LOCK_REOPENED_FILED_VAT",
+      "message_sv": f"Deklarerade momsperioder öppnades igen ({names}). Bokför rättelsen och lämna en rättad momsdeklaration för perioden.",
+      "message_en": f"Filed VAT periods were reopened ({names}). Book the correction and file a corrected VAT return for the period.",
+    }
+  ]
+
+
 def _dimension_codes_imported_warning(count: int) -> dict[str, str]:
   return {
     "code": "DIMENSION_CODES_IMPORTED",
@@ -310,10 +340,19 @@ async def update_company_settings(
   *,
   dry_run: bool = False,
   admin_verified: bool = False,
+  via: LockDateChangeVia | None = None,
+  find_reopened_filed_vat_periods: ReopenedFiledVatLookup | None = None,
+  refuse_reopening_filed_vat: bool = False,
 ) -> SettingsOutcome:
   """Save these settings (the validated settings body's supplied keys: absent keys are left alone, an explicit None
-  clears). Answers ok with data {settings, deadlines_regenerated, dimension_codes_imported} (or a dry-run preview),
-  or a refusal code."""
+  clears). Answers ok with data {settings, deadlines_regenerated, dimension_codes_imported, reminders_turned_off} (or
+  a dry-run preview), or a refusal code.
+
+  `via` is the door the save came through; `find_reopened_filed_vat_periods` (filedVatPeriodsReopenedBy) names the
+  filed momsdeklaration periods a lock date move reopens, which `refuse_reopening_filed_vat` refuses
+  (BOOKKEEPING_LOCK_REOPENS_FILED_VAT) and an acknowledged move is warned about. These options and
+  reminders_turned_off are the pin's, ported ahead of tenancy.delta.07 for the settings route (tenancy.delta.02); a
+  door that passes no lookup keeps the previous pin's behavior."""
   body = dict(changes)
 
   # The stored row: the fallback for every cross-field rule, and the "before" side of a dry-run preview.
@@ -411,6 +450,28 @@ async def update_company_settings(
   if touches_ps and _truthy(effective_ps) and (not _truthy(effective_vat_registered) or not _truthy(effective_eu)):
     return _refuse("SETTINGS_PS_REQUIRES_VAT_AND_EU_TRADE")
 
+  # The filed momsdeklaration periods a lock date move reopens, worked out once for every door: each door refuses them
+  # unacknowledged. A failed read fails closed.
+  previous_lock_date = _value_text(old.get("bookkeeping_locked_through"))
+  reopened_filed_vat_periods: list[dict[str, Any]] = []
+  if "bookkeeping_locked_through" in body and find_reopened_filed_vat_periods is not None:
+    try:
+      next_lock_date = _value_text(body["bookkeeping_locked_through"])
+      reopened_filed_vat_periods = await find_reopened_filed_vat_periods(session, company_id, previous_lock_date, next_lock_date)
+    except PortStub:
+      raise
+    except Exception as e:
+      log.error("filed VAT periods read failed before a lock date move", error=repr(e))  # noqa: TRY400 - logged as the TS log.error did
+      return SettingsOutcome(ok=False, code="UNKNOWN_ERROR", error=e)
+  if reopened_filed_vat_periods and refuse_reopening_filed_vat:
+    names = ", ".join(str(p["tax_period"]) for p in reopened_filed_vat_periods)
+    return _refuse(
+      "BOOKKEEPING_LOCK_REOPENS_FILED_VAT",
+      f"Låsdatumet skulle öppna momsperioder som redan är deklarerade ({names}). Bekräfta med acknowledge_filed_vat_periods om en rättelse ska bokföras där.",
+      {"filed_periods": reopened_filed_vat_periods, "acknowledge_with": "acknowledge_filed_vat_periods"},
+    )
+  lock_move_warnings = [*_lock_warnings(old_settings, body), *_reopened_filed_vat_warnings(reopened_filed_vat_periods)]
+
   # The supplied keys of the payload (toUpdatePayload then suppliedChanges).
   payload = {k: body[k] for k in UPDATE_COLUMNS if k in body}
 
@@ -444,7 +505,7 @@ async def update_company_settings(
         "proposed": {**old_settings, **payload},
         "deadlines_will_regenerate": will_regenerate,
         "dimension_codes_will_import": turns_dimensions_on,
-        "warnings": _lock_warnings(old_settings, body),
+        "warnings": lock_move_warnings,
       },
     )
 
@@ -471,6 +532,8 @@ async def update_company_settings(
     return _refuse("NOT_FOUND", SETTINGS_NOT_FOUND, {"resource": "company_settings"})
   data = dict(row)
 
+  reminders_turned_off = old_settings is not None and old_settings.get("send_invoice_reminders") is True and data.get("send_invoice_reminders") is not True
+
   deadlines_regenerated = False
   if tax_deadlines.should_regenerate_tax_deadlines(tax_fields_in_body, await count_system_deadlines()):
     try:
@@ -482,7 +545,7 @@ async def update_company_settings(
       # A failed regeneration never fails the save.
       log.error("failed to regenerate tax deadlines", error=repr(e))  # noqa: TRY400 - logged as the TS log.error did
 
-  warnings = _lock_warnings(old_settings, body)
+  warnings = list(lock_move_warnings)
 
   dimension_codes_imported: int | None = None
   if turns_dimensions_on:
@@ -501,6 +564,11 @@ async def update_company_settings(
 
   return SettingsOutcome(
     ok=True,
-    data={"settings": data, "deadlines_regenerated": deadlines_regenerated, "dimension_codes_imported": dimension_codes_imported},
+    data={
+      "settings": data,
+      "deadlines_regenerated": deadlines_regenerated,
+      "dimension_codes_imported": dimension_codes_imported,
+      "reminders_turned_off": reminders_turned_off,
+    },
     warnings=warnings,
   )

@@ -8,8 +8,8 @@
   GET              /settings/booking-templates/export    company templates as JSON
   POST             /settings/booking-templates/import    import exported templates
   GET/DELETE/PATCH /settings/counterparty-templates      learned templates: list / match, soft delete, rename
-  GET              /settings/eu-trade-signal             EU sales postings in the ledger
-  GET              /settings/ku-signal                   kontrolluppgift-relevant postings
+  GET              /settings/eu-trade-signal             EU trade in the ledger, read as the momsdeklaration reads it
+  GET              /settings/ku-signal                   kontrolluppgift triggers (ägarlån interest, utdelning)
   POST/DELETE      /settings/invoice-font                custom invoice font
   POST/DELETE      /settings/logo                        company logo
 
@@ -21,19 +21,25 @@ import functools
 import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import UploadFile
 from starlette.responses import Response
 
+from api.agent import service as operations
+from api.bookkeeping import rules_service
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.service import BookingTemplateCategory, BookingTemplateEntityType, BookingTemplateLineSchema
+from api.bookkeeping.template_library import library_lines_for_skattekonto, library_lines_touch_skattekonto, lines_without_dimensions
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
+from api.common.file_response import file_response
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
@@ -43,7 +49,11 @@ from api.common.zod import OMIT, ZodModel, ZodValidationError, ZString, max_len,
 from api.companies import public_files
 from api.companies.entity_type import is_entity_type, uses_ink2
 from api.companies.router import router
+from api.companies.settings_writer import write_company_settings
 from api.invoices import service as invoices
+from api.reports import service as reports
+from api.skatteverket import service as skatteverket
+from api.tax import service as tax
 
 
 def _value(value: Any) -> Any:
@@ -107,6 +117,8 @@ class ImportTemplateSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)] = ""
   category: BookingTemplateCategory = "other"
   entity_type: BookingTemplateEntityType = "all"
+  # BookingTemplateLineSchema.omit({ dimensions: true }): the import drops the bag (lines_without_dimensions) instead
+  # of judging it, as an omitted key is stripped.
   lines: Annotated[list[BookingTemplateLineSchema], min_len(2)]  # type: ignore[valid-type]
 
 
@@ -115,8 +127,20 @@ class ImportPayloadSchema(ZodModel):
   templates: Annotated[list[ImportTemplateSchema], min_len(1), max_len(100)]
 
 
+def _line_dicts(lines: list[Any]) -> list[dict[str, Any]]:
+  return [zod_output(line) if isinstance(line, ZodModel) else line for line in lines]
+
+
 def _lines_json(lines: Any) -> str:
-  return json.dumps(zod_output(lines) if not isinstance(lines, list) else [zod_output(line) if isinstance(line, ZodModel) else line for line in lines])
+  return json.dumps(zod_output(lines) if not isinstance(lines, list) else _line_dicts(lines))
+
+
+def _malformed_id(ctx: RouteContext, id: str) -> JSONResponse | None:
+  """withRouteContext's `uuidParams: { id: 'NOT_FOUND' }`: a path id that is not a uuid names no row, so the route
+  answers its not-found before anything queries with it (after the auth, company and role gates)."""
+  if is_uuid(id):
+    return None
+  return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id, reason="path parameter id is not a uuid")
 
 
 async def _insert_templates(ctx: RouteContext, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -204,9 +228,22 @@ async def list_booking_templates(ctx: RouteContext) -> Response:
       return 1
     return 0
 
+  # System templates name the skattekonto as 1630; a company that runs it on 2012 (an enskild firma, PH 175) gets them
+  # on 2012, so every client that applies one books where the skattekonto guards look.
+  skattekonto_account = (
+    await skatteverket.resolve_skattekonto_account(session, ctx.company_id)
+    if any(t["is_system"] and library_lines_touch_skattekonto(t["lines"] if isinstance(t["lines"], list) else None) for t in templates)
+    else None
+  )
+
+  def decorate(t: Any) -> dict[str, Any]:
+    row = _row(t)
+    if t["is_system"] and isinstance(t["lines"], list):
+      row["lines"] = library_lines_for_skattekonto(t["lines"], skattekonto_account)
+    return {**row, "last_used_at": _value(usage.get(str(t["id"]))), "is_hidden": str(t["id"]) in hidden}
+
   ordered = sorted(templates, key=functools.cmp_to_key(by_usage))
-  decorated = [{**_row(t), "last_used_at": _value(usage.get(str(t["id"]))), "is_hidden": str(t["id"]) in hidden} for t in ordered]
-  return JSONResponse({"data": decorated})
+  return JSONResponse({"data": [decorate(t) for t in ordered]})
 
 
 @router.post("/settings/booking-templates", summary="Create a booking template", response_model=None)
@@ -235,7 +272,9 @@ async def create_booking_template(request: Request, ctx: RouteContext) -> Respon
             "description": body.description,
             "category": body.category,
             "entity_type": body.entity_type,
-            "lines": _lines_json(body.lines),
+            # A team template is stored without the dimensions on its lines: the codes are one company's own, and
+            # every company of the team books the template.
+            "lines": _lines_json(lines_without_dimensions(_line_dicts(body.lines)) if team_id else body.lines),
           }
         ],
       )
@@ -273,6 +312,10 @@ async def delete_booking_template(request: Request, ctx: RouteContext) -> Respon
 @router.put("/settings/booking-templates/{id}", summary="Update a booking template", response_model=None)
 @with_route_context("booking_template.update", require_write=True)
 async def update_booking_template(request: Request, ctx: RouteContext, id: str) -> Response:
+  """A team template's lines are stored without dimensions: the codes are one company's own, and every company of
+  the team books the template."""
+  if (malformed := _malformed_id(ctx, id)) is not None:
+    return malformed
   session = ctx.session
   try:
     patch = await validate_body(request, sparse_patch_body(UpdateBookingTemplateSchema))
@@ -309,6 +352,10 @@ async def update_booking_template(request: Request, ctx: RouteContext, id: str) 
     # A non-system template with neither scope should not exist; refuse rather than let anyone edit an orphan.
     return JSONResponse({"error": "Mallen hittades inte"}, status_code=404)
 
+  # A team template (a team and no company: the table allows no other mix) never stores dimensions on its lines,
+  # whoever sends them.
+  if existing.company_id is None and existing.team_id is not None and patch.get("lines"):
+    patch = {**patch, "lines": lines_without_dimensions(_line_dicts(patch["lines"]))}
   values = {key: (_lines_json(value) if key == "lines" else value) for key, value in patch.items()}
   sets = ", ".join(f"{key} = CAST(:{key} AS jsonb)" if key == "lines" else f"{key} = :{key}" for key in values)
   try:
@@ -341,6 +388,8 @@ async def update_booking_template(request: Request, ctx: RouteContext, id: str) 
 @router.post("/settings/booking-templates/{id}/hide", summary="Hide a system template for the active company", response_model=None)
 @with_route_context("booking_template.hide", require_write=True)
 async def hide_booking_template(ctx: RouteContext, id: str) -> Response:
+  if (malformed := _malformed_id(ctx, id)) is not None:
+    return malformed
   session = ctx.session
   try:
     async with session.begin_nested():
@@ -379,6 +428,8 @@ async def hide_booking_template(ctx: RouteContext, id: str) -> Response:
 @router.delete("/settings/booking-templates/{id}/hide", summary="Unhide a system template for the active company", response_model=None)
 @with_route_context("booking_template.unhide", require_write=True)
 async def unhide_booking_template(ctx: RouteContext, id: str) -> Response:
+  if (malformed := _malformed_id(ctx, id)) is not None:
+    return malformed
   # Unhide is idempotent: deleting a row that does not exist is a success.
   try:
     async with ctx.session.begin_nested():
@@ -393,6 +444,8 @@ async def unhide_booking_template(ctx: RouteContext, id: str) -> Response:
 @router.post("/settings/booking-templates/{id}/touch", summary="Record that a template was applied", response_model=None)
 @with_route_context("booking_template.touch", require_write=True)
 async def touch_booking_template(ctx: RouteContext, id: str) -> Response:
+  if (malformed := _malformed_id(ctx, id)) is not None:
+    return malformed
   try:
     async with ctx.session.begin_nested():
       await ctx.session.execute(
@@ -427,9 +480,10 @@ async def export_booking_templates(ctx: RouteContext) -> Response:
       )
   except SQLAlchemyError as e:
     return _db_error(e)
-  return Response(
-    json.dumps({"version": 1, "templates": [dict(r) for r in rows]}, indent=2, ensure_ascii=False),
-    headers={"Content-Type": "application/json", "Content-Disposition": 'attachment; filename="bokforingsmallar.json"'},
+  return file_response(
+    json.dumps({"version": 1, "templates": [dict(r) for r in rows]}, indent=2, ensure_ascii=False).encode(),
+    filename="bokforingsmallar.json",
+    content_type="application/json",
   )
 
 
@@ -454,7 +508,8 @@ async def import_booking_templates(request: Request, ctx: RouteContext) -> Respo
       "description": t.description,
       "category": t.category,
       "entity_type": t.entity_type,
-      "lines": _lines_json(t.lines),
+      # A line's dimensions are not imported: the codes are the exporting company's own, not this company's.
+      "lines": _lines_json(lines_without_dimensions(_line_dicts(t.lines))),
     }
     for t in payload.templates
   ]
@@ -474,13 +529,6 @@ class RenameCounterpartyTemplateSchema(ZodModel):
   counterparty_name: Annotated[ZString, trim(), min_len(1), max_len(100)]
 
 
-def to_template_key(value: str) -> str:
-  """Stored names are lowercase, single-spaced keys (the matcher compares them against normalized descriptions)."""
-  import re
-
-  return re.sub(r"\s+", " ", value.lower()).strip()
-
-
 @router.get("/settings/counterparty-templates", summary="Learned counterparty templates, or the match for a name", response_model=None)
 @with_route_context("counterparty_template.list")
 async def list_counterparty_templates(request: Request, ctx: RouteContext) -> Response:
@@ -492,12 +540,13 @@ async def list_counterparty_templates(request: Request, ctx: RouteContext) -> Re
     probe = {"id": "probe", "merchant_name": None, "description": counterparty}
     match = await bookkeeping.find_counterparty_template(ctx.session, ctx.company_id, probe)
     return JSONResponse({"data": {"template": match.template, "match_method": match.match_method, "confidence": match.confidence} if match else None})
+  # Every active template (Accounted paged past PostgREST's 1,000-row page); id breaks occurrence_count ties.
   try:
     async with ctx.session.begin_nested():
       rows = (
         (
           await ctx.session.execute(
-            text("SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true ORDER BY occurrence_count DESC"), {"c": ctx.company_id}
+            text("SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true ORDER BY occurrence_count DESC, id"), {"c": ctx.company_id}
           )
         )
         .mappings()
@@ -529,7 +578,32 @@ async def delete_counterparty_template(request: Request, ctx: RouteContext) -> R
   return JSONResponse({"data": {"success": True}})
 
 
-def _conflict(ctx: RouteContext) -> JSONResponse:
+@router.patch("/settings/counterparty-templates", summary="Rename a learned counterparty template", response_model=None)
+@with_route_context("counterparty_template.rename", require_write=True)
+async def rename_counterparty_template(request: Request, ctx: RouteContext) -> Response:
+  """Rename a learned template (rules_service.rename_counterparty_template, the same rename
+  gnubok_rename_counterparty_template stages). The old name is kept as an alias so the matcher and the learn path
+  keep landing on this row for the merchant it was learned from."""
+  try:
+    body = await validate_body(request, RenameCounterpartyTemplateSchema)
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    outcome = await rules_service.rename_counterparty_template(ctx.session, ctx.company_id, body.id, body.counterparty_name)
+  except SQLAlchemyError as e:
+    return _db_error(e)
+  if outcome.ok:
+    return JSONResponse({"data": outcome.template})
+  if outcome.reason == "NAME_TOO_SHORT":
+    return error_response_from_code(
+      "VALIDATION_ERROR",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv="Namnet måste vara minst två tecken",
+      message_en="The name must be at least two characters",
+    )
+  if outcome.reason == "NOT_FOUND":
+    return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id, message_sv="Mallen hittades inte", message_en="Template not found")
   return error_response_from_code(
     "CONFLICT",
     ctx.log,
@@ -539,120 +613,41 @@ def _conflict(ctx: RouteContext) -> JSONResponse:
   )
 
 
-@router.patch("/settings/counterparty-templates", summary="Rename a learned counterparty template", response_model=None)
-@with_route_context("counterparty_template.rename", require_write=True)
-async def rename_counterparty_template(request: Request, ctx: RouteContext) -> Response:
-  session = ctx.session
-  try:
-    body = await validate_body(request, RenameCounterpartyTemplateSchema)
-  except ValidationFailed as failed:
-    return failed.response
-  new_name = to_template_key(body.counterparty_name)
-  if len(new_name) < 2:
-    return error_response_from_code(
-      "VALIDATION_ERROR",
-      ctx.log,
-      request_id=ctx.request_id,
-      message_sv="Namnet måste vara minst två tecken",
-      message_en="The name must be at least two characters",
-    )
-
-  try:
-    async with session.begin_nested():
-      current = (
-        (
-          await session.execute(
-            text("SELECT * FROM categorization_templates WHERE id = :id AND company_id = :c AND is_active = true"), {"id": body.id, "c": ctx.company_id}
-          )
-        )
-        .mappings()
-        .one_or_none()
-      )
-  except SQLAlchemyError as e:
-    return _db_error(e)
-  if current is None:
-    return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id, message_sv="Mallen hittades inte", message_en="Template not found")
-  if current["counterparty_name"] == new_name:
-    return JSONResponse({"data": _row(current)})
-
-  # (company_id, counterparty_name) is UNIQUE including soft-deleted rows. An active twin is a real conflict; an
-  # inactive twin is invisible to the user, so it is removed instead of blocking the rename.
-  try:
-    async with session.begin_nested():
-      twins = (
-        await session.execute(
-          text("SELECT id, is_active FROM categorization_templates WHERE company_id = :c AND counterparty_name = :n AND id <> :id LIMIT 2"),
-          {"c": ctx.company_id, "n": new_name, "id": body.id},
-        )
-      ).all()
-  except SQLAlchemyError as e:
-    return _db_error(e)
-  twin = twins[0] if twins else None
-  if twin is not None and twin.is_active:
-    return _conflict(ctx)
-  if twin is not None:
-    try:
-      async with session.begin_nested():
-        await session.execute(text("DELETE FROM categorization_templates WHERE id = :id AND company_id = :c"), {"id": twin.id, "c": ctx.company_id})
-    except SQLAlchemyError as e:
-      return _db_error(e)
-
-  aliases = list(current["counterparty_aliases"] or [])
-  if current["counterparty_name"] not in aliases:
-    aliases.append(current["counterparty_name"])
-
-  try:
-    async with session.begin_nested():
-      updated = (
-        (
-          await session.execute(
-            text("UPDATE categorization_templates SET counterparty_name = :n, counterparty_aliases = :a WHERE id = :id AND company_id = :c RETURNING *"),
-            {"n": new_name, "a": aliases, "id": body.id, "c": ctx.company_id},
-          )
-        )
-        .mappings()
-        .one()
-      )
-  except DBAPIError as e:
-    # Lost the race against another rename or the learn path: the unique index rejected the new name.
-    if getattr(getattr(e.orig, "__cause__", None), "sqlstate", None) == "23505":
-      return _conflict(ctx)
-    return _db_error(e)
-  except SQLAlchemyError as e:
-    return _db_error(e)
-  return JSONResponse({"data": _row(updated)})
-
-
 # ── Ledger signals ───────────────────────────────────────────────────────────────────────────────────────────
 
-# Accounts whose postings indicate EU B2B sales: 3108 goods, 3308 services, 3107 triangulation.
-EU_SALES_ACCOUNTS = ["3108", "3308", "3107"]
-# Accounts whose postings indicate a kontrolluppgifter obligation: 2898 outtagen vinstutdelning (KU31), 2393/2893 lån
-# från närstående (KU20). 2091 is deliberately not a signal: every closed year moves balanserad vinst.
-KU_SIGNAL_ACCOUNTS = ["2898", "2393", "2893"]
+# How far back to look for EU trade.
 LOOKBACK_MONTHS = 15
 
 
-def lookback_since(now: datetime | None = None) -> str:
-  """`d = new Date(); d.setMonth(d.getMonth() - LOOKBACK_MONTHS)`, as its UTC date (Accounted ran in UTC). setMonth
+def lookback_since(today: str) -> str:
+  """`since = new Date(`${today}T00:00:00Z`); since.setUTCMonth(since.getUTCMonth() - 15)` as its date. setUTCMonth
   keeps the day and rolls an overflow forward (31 May - 15 months = 3 March), unlike a clamping month delta."""
-  now = now or datetime.now(UTC)
-  year, month0 = divmod(now.year * 12 + now.month - 1 - LOOKBACK_MONTHS, 12)
-  return (date(year, month0 + 1, 1) + timedelta(days=now.day - 1)).isoformat()
+  day = date.fromisoformat(today)
+  year, month0 = divmod(day.year * 12 + day.month - 1 - LOOKBACK_MONTHS, 12)
+  return (date(year, month0 + 1, 1) + timedelta(days=day.day - 1)).isoformat()
 
 
-@router.get("/settings/eu-trade-signal", summary="Whether the ledger shows EU sales", response_model=None)
+@router.get("/settings/eu-trade-signal", summary="Whether the ledger shows EU trade", response_model=None)
 @with_route_context("settings.eu_trade_signal")
 async def eu_trade_signal(ctx: RouteContext) -> Response:
-  lines = await bookkeeping.fetch_entry_lines(
-    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=lookback_since(), account_numbers=EU_SALES_ACCOUNTS
-  )
-  return JSONResponse({"data": {"has_eu_sales": len(lines) > 0}})
+  """EU trade in the ledger over the last 15 months, read as the momsdeklaration reads it (the same rutor, the
+  company's own momskoder included): has_eu_sales (rutor 35, 38, 39) is a periodisk sammanställning obligation (SFL 35
+  kap.); has_eu_purchases (rutor 20, 21, 37), with EU sales, makes helårsmoms due earlier. The settings page prompts
+  with it; it never flips the flags itself."""
+  today = today_iso_stockholm()
+  ledger = await reports.load_vat_declaration_ledger(ctx.session, ctx.company_id, lookback_since(today), today)
+  trade = reports.eu_trade_in_rutor(ledger["rutor"])
+  purchases, sales = trade["purchases"], trade["sales"]
+  return JSONResponse({"data": {"has_eu_sales": len(sales) > 0, "has_eu_purchases": len(purchases) > 0, "eu_trade_rutor": [*purchases, *sales]}})
 
 
 @router.get("/settings/ku-signal", summary="Whether the ledger shows kontrolluppgift-relevant postings", response_model=None)
 @with_route_context("settings.ku_signal")
 async def ku_signal(ctx: RouteContext) -> Response:
+  """An aktiebolag (or ekonomisk förening) whose ledger shows interest paid on a loan from the owner, or utdelning,
+  owes kontrolluppgifter on 31 January (SFL 17 kap., 24 kap. 1 §), and AGI covers neither. The rule is the tax
+  module's (lib/tax/ku-signal.ts); the answer names what triggered it. The window is the previous and the current
+  calendar year. The settings page prompts with it; it never flips the flag itself."""
   entity_type = None
   try:
     async with ctx.session.begin_nested():
@@ -662,13 +657,64 @@ async def ku_signal(ctx: RouteContext) -> Response:
   except SQLAlchemyError as e:
     # Best-effort signal: no signal, but the failure stays observable.
     ctx.log.warning("ku-signal: company_settings lookup failed", code=getattr(getattr(e, "orig", None), "sqlstate", None))
-  # KU31 on utdelning and KU20 on interest apply to every form that files INK2.
+  # KU31 on utdelning and the kontrolluppgift on interest to members apply to every form that files INK2.
   if not is_entity_type(entity_type) or not uses_ink2(entity_type):
-    return JSONResponse({"data": {"has_ku_signal": False}})
-  lines = await bookkeeping.fetch_entry_lines(
-    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=lookback_since(), account_numbers=KU_SIGNAL_ACCOUNTS
+    return JSONResponse({"data": {"has_ku_signal": False, "triggers": []}})
+
+  since = f"{int(today_iso_stockholm()[:4]) - 1}-01-01"
+  company_id = ctx.company_id
+
+  def entries(q: EntryLinesQuery) -> EntryLinesQuery:
+    return q.eq("company_id", company_id).eq("status", "posted").neq("source_type", "storno").gte("entry_date", since)
+
+  def lines_filter(q: EntryLinesQuery) -> EntryLinesQuery:
+    # The loan, dividend and räntekostnad accounts; the rule pairs them per verifikat.
+    accounts = [*tax.OWNER_LOAN_ACCOUNTS, tax.DIVIDEND_ACCOUNT]
+    return q.where("account_number = ANY(:ku_accounts) OR (account_number >= '8400' AND account_number <= '8429')", ku_accounts=accounts)
+
+  rows = await fetch_entry_lines(
+    ctx.session,
+    entry_columns="id, entry_date",
+    line_columns="journal_entry_id, account_number, debit_amount, credit_amount",
+    filter_entries=entries,
+    filter_lines=lines_filter,
   )
-  return JSONResponse({"data": {"has_ku_signal": len(lines) > 0}})
+  closing_ids: set[str] = set()
+  try:
+    async with ctx.session.begin_nested():
+      closing_ids = {
+        str(r.closing_entry_id)
+        for r in (
+          await ctx.session.execute(
+            text("SELECT closing_entry_id FROM fiscal_periods WHERE company_id = :c AND closing_entry_id IS NOT NULL"), {"c": company_id}
+          )
+        ).all()
+      }
+  except SQLAlchemyError as e:
+    ctx.log.warning("ku-signal: fiscal_periods lookup failed", code=getattr(getattr(e, "orig", None), "sqlstate", None))
+
+  lines = [
+    {
+      "journal_entry_id": str(r["journal_entry_id"]),
+      "account_number": r["account_number"],
+      "debit_amount": _signal_amount(r["debit_amount"]),
+      "credit_amount": _signal_amount(r["credit_amount"]),
+      "entry_date": _value(r["journal_entries"]["entry_date"]),
+    }
+    for r in rows
+    if r["account_number"] == tax.DIVIDEND_ACCOUNT or r["account_number"] in tax.OWNER_LOAN_ACCOUNTS or tax.is_owner_loan_interest_account(r["account_number"])
+  ]
+  triggers = tax.ku_signal_triggers(lines, closing_ids)
+  return JSONResponse({"data": {"has_ku_signal": len(triggers) > 0, "triggers": triggers}})
+
+
+def _signal_amount(value: Any) -> float:
+  """`Number(x) || 0`: the amount as the TS rule sums it (a double); NaN and null are 0."""
+  try:
+    number = float(value)
+  except (TypeError, ValueError):
+    return 0.0
+  return 0.0 if number != number else number
 
 
 # ── /settings/invoice-font ───────────────────────────────────────────────────────────────────────────────────
@@ -695,23 +741,14 @@ async def _form_file(request: Request) -> UploadFile | None:
   return file if isinstance(file, UploadFile) else None
 
 
-async def _update_font_settings(ctx: RouteContext, values: dict[str, Any]) -> Literal["ok", "missing"]:
-  # company_settings_update is owner/admin only (user_is_company_admin): a member's update matches no row, which
-  # Accounted's .single() reported as PGRST116, so "missing".
-  row = (
-    await ctx.session.execute(
-      text("""
-        UPDATE company_settings SET invoice_font_family = :family, invoice_custom_font_path = :path, invoice_custom_font_name = :name
-        WHERE company_id = :c AND public.user_is_company_admin(company_id) RETURNING company_id
-      """),
-      {**values, "c": ctx.company_id},
-    )
-  ).all()
-  return "ok" if len(row) == 1 else "missing"
+async def _write_settings(ctx: RouteContext, columns: dict[str, Any]) -> Response | None:
+  """writeCompanySettings for the active company; None once written, else the operation failure's envelope."""
+  saved = await write_company_settings(ctx.session, ctx.user.id, ctx.company_id, columns)
+  return None if saved.ok else operations.session_failure_response(saved, ctx.log, ctx.request_id)
 
 
 @router.post("/settings/invoice-font", summary="Upload a custom invoice font", response_model=None)
-@with_route_context("settings.invoice-font.upload", require_write=True)
+@with_route_context("settings.invoice-font.upload", require_admin=True)
 async def upload_invoice_font(request: Request, ctx: RouteContext) -> Response:
   file = await _form_file(request)
   if file is None:
@@ -737,15 +774,10 @@ async def upload_invoice_font(request: Request, ctx: RouteContext) -> Response:
     return JSONResponse({"error": f"Uppladdning misslyckades: {get_error_message(e)}"}, status_code=500)
 
   display_name = safe_display_name(name, file_format)
-  try:
-    async with ctx.session.begin_nested():
-      outcome = await _update_font_settings(ctx, {"family": "Custom", "path": storage_path, "name": display_name})
-  except SQLAlchemyError as e:
+  failed = await _write_settings(ctx, {"invoice_font_family": "Custom", "invoice_custom_font_path": storage_path, "invoice_custom_font_name": display_name})
+  if failed is not None:
     await public_files.remove(INVOICE_FONTS_BUCKET, [storage_path])
-    return _db_error(e)
-  if outcome == "missing":
-    await public_files.remove(INVOICE_FONTS_BUCKET, [storage_path])
-    return JSONResponse({"error": "Inställningarna hittades inte."}, status_code=404)
+    return failed
 
   obsolete = [f"{ctx.company_id}/{stored}" for stored in await public_files.list_names(INVOICE_FONTS_BUCKET, str(ctx.company_id)) if stored != file_name]
   if obsolete:
@@ -755,15 +787,11 @@ async def upload_invoice_font(request: Request, ctx: RouteContext) -> Response:
 
 
 @router.delete("/settings/invoice-font", summary="Remove the custom invoice font", response_model=None)
-@with_route_context("settings.invoice-font.delete", require_write=True)
+@with_route_context("settings.invoice-font.delete", require_admin=True)
 async def delete_invoice_font(ctx: RouteContext) -> Response:
-  try:
-    async with ctx.session.begin_nested():
-      outcome = await _update_font_settings(ctx, {"family": "Helvetica", "path": None, "name": None})
-  except SQLAlchemyError as e:
-    return _db_error(e)
-  if outcome == "missing":
-    return JSONResponse({"error": "Inställningarna hittades inte."}, status_code=404)
+  failed = await _write_settings(ctx, {"invoice_font_family": "Helvetica", "invoice_custom_font_path": None, "invoice_custom_font_name": None})
+  if failed is not None:
+    return failed
   existing = await public_files.list_names(INVOICE_FONTS_BUCKET, str(ctx.company_id))
   if existing:
     await public_files.remove(INVOICE_FONTS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
@@ -780,7 +808,7 @@ LOGO_TYPE_ERROR = "Otillåten filtyp. Tillåtna: PNG, JPG, WebP."
 
 
 @router.post("/settings/logo", summary="Upload the company logo", response_model=None)
-@with_route_context("settings.logo.upload", require_write=True)
+@with_route_context("settings.logo.upload", require_admin=True)
 async def upload_logo(request: Request, ctx: RouteContext) -> Response:
   file = await _form_file(request)
   if file is None:
@@ -795,10 +823,9 @@ async def upload_logo(request: Request, ctx: RouteContext) -> Response:
     return JSONResponse({"error": LOGO_TYPE_ERROR}, status_code=400)
   storage_path = f"{ctx.company_id}/logo-{_now_ms()}.{extension}"
 
-  # Remove previous logo files so orphans do not pile up.
+  # The files the company has now, removed only once the row points at the new one: a write that did not land keeps
+  # the logo it had.
   existing = await public_files.list_names(LOGOS_BUCKET, str(ctx.company_id))
-  if existing:
-    await public_files.remove(LOGOS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
 
   try:
     await public_files.upload(LOGOS_BUCKET, storage_path, content, detected)
@@ -806,28 +833,24 @@ async def upload_logo(request: Request, ctx: RouteContext) -> Response:
     return JSONResponse({"error": f"Uppladdning misslyckades: {get_error_message(e)}"}, status_code=500)
 
   logo_url = public_files.public_url(LOGOS_BUCKET, storage_path)
-  # company_settings_update is owner/admin only (user_is_company_admin): a member's update writes nothing and,
-  # as in Accounted, still answers 200.
-  try:
-    async with ctx.session.begin_nested():
-      await ctx.session.execute(
-        text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c AND public.user_is_company_admin(company_id)"),
-        {"u": logo_url, "c": ctx.company_id},
-      )
-  except SQLAlchemyError:
-    return JSONResponse({"error": "Kunde inte uppdatera inställningar"}, status_code=500)
+  failed = await _write_settings(ctx, {"logo_url": logo_url})
+  if failed is not None:
+    await public_files.remove(LOGOS_BUCKET, [storage_path])
+    return failed
+
+  if existing:
+    await public_files.remove(LOGOS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
   return JSONResponse({"data": {"logo_url": logo_url}})
 
 
 @router.delete("/settings/logo", summary="Remove the company logo", response_model=None)
-@with_route_context("settings.logo.delete", require_write=True)
+@with_route_context("settings.logo.delete", require_admin=True)
 async def delete_logo(ctx: RouteContext) -> Response:
-  logo_url = (await ctx.session.execute(text("SELECT logo_url FROM company_settings WHERE company_id = :c"), {"c": ctx.company_id})).scalar_one_or_none()
-  if logo_url:
-    existing = await public_files.list_names(LOGOS_BUCKET, str(ctx.company_id))
-    if existing:
-      await public_files.remove(LOGOS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
-  await ctx.session.execute(
-    text("UPDATE company_settings SET logo_url = NULL WHERE company_id = :c AND public.user_is_company_admin(company_id)"), {"c": ctx.company_id}
-  )
+  # The row first: a refused write leaves the file its logo_url points at.
+  failed = await _write_settings(ctx, {"logo_url": None})
+  if failed is not None:
+    return failed
+  existing = await public_files.list_names(LOGOS_BUCKET, str(ctx.company_id))
+  if existing:
+    await public_files.remove(LOGOS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
   return JSONResponse({"data": {"logo_url": None}})

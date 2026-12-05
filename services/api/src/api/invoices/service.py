@@ -867,3 +867,12 @@ async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, 
     actor=input_["actor"],
     payment_account=input_.get("paymentAccount"),
   )
+
+
+async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:
+  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches: reject the company's pending reminder_daily_batch
+  operations as superseded (reminders turned off); the number withdrawn, raising on a failed write. Stub (PLAN 4.10)
+  for tenancy.delta.02 (PUT /settings)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")

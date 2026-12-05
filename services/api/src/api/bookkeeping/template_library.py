@@ -72,6 +72,34 @@ def get_template_scope(template: Mapping[str, Any]) -> TemplateScope:
 SCOPE_LABELS: dict[TemplateScope, str] = {"system": "Standard", "team": "Team", "company": "Företag"}
 
 
+# libraryLinesTouchSkattekonto, libraryLinesForSkattekonto and linesWithoutDimensions (the pin's template-library.ts)
+# were ported ahead by tenancy.delta.02 for the booking-template routes (stubs/tenancy.csv); bookkeeping.delta.22
+# brings the rest of the file to the pin.
+
+
+def library_lines_touch_skattekonto(lines: Sequence[Mapping[str, Any]] | None) -> bool:
+  """libraryLinesTouchSkattekonto: whether a library template's lines name the skattekonto (1630)."""
+  from api.skatteverket.service import template_touches_skattekonto
+
+  return template_touches_skattekonto([line.get("account") for line in lines or []])
+
+
+def library_lines_for_skattekonto(lines: list[dict[str, Any]], skattekonto_account: str | None) -> list[dict[str, Any]]:
+  """libraryLinesForSkattekonto: a system library template's lines with 1630 booked on the company's skattekonto
+  account (2012 for an enskild firma that runs it there, PH 175); the lines as they are otherwise."""
+  from api.skatteverket.service import template_skattekonto_account
+
+  if not skattekonto_account or not library_lines_touch_skattekonto(lines):
+    return lines
+  return [{**line, "account": template_skattekonto_account(line["account"], skattekonto_account)} for line in lines]
+
+
+def lines_without_dimensions(lines: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """linesWithoutDimensions: the lines without their dimensions bag (a team template, or an imported one, never
+  carries another company's codes)."""
+  return [{key: value for key, value in line.items() if key != "dimensions"} for line in lines]
+
+
 def _vat_rate_to_treatment(rate: float) -> str | None:
   if rate == 0.25:
     return "standard_25"
