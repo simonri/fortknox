@@ -1003,6 +1003,20 @@ export type SearchCompaniesResponses = {
   200: unknown;
 };
 
+export type ListAccountingFrameworksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-framework";
+};
+
+export type ListAccountingFrameworksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetCurrentCompanyData = {
   body?: never;
   path?: never;

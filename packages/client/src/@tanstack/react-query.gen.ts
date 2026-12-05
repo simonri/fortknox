@@ -269,6 +269,7 @@ import {
   linkToVoucher,
   linkVoucher,
   listAbsence,
+  listAccountingFrameworks,
   listAccounts,
   listAccruals,
   listApiKeys,
@@ -953,6 +954,7 @@ import type {
   LinkVoucherError,
   ListAbsenceData,
   ListAbsenceError,
+  ListAccountingFrameworksData,
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
@@ -2706,6 +2708,39 @@ export const searchCompaniesOptions = (
       return data;
     },
     queryKey: searchCompaniesQueryKey(options),
+  });
+
+export const listAccountingFrameworksQueryKey = (
+  options?: Options<ListAccountingFrameworksData>,
+) => createQueryKey("listAccountingFrameworks", options);
+
+/**
+ * The K2/K3 framework of every räkenskapsår
+ *
+ * The K2/K3 framework of every räkenskapsår of the active company (oldest first), the year a change applies to by
+ * default (the one running today) and the company default the next new year starts from. The settings form reads it;
+ * changes go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the
+ * settings form at the pin.
+ */
+export const listAccountingFrameworksOptions = (
+  options?: Options<ListAccountingFrameworksData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAccountingFrameworksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAccountingFrameworks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAccountingFrameworksQueryKey(options),
   });
 
 export const getCurrentCompanyQueryKey = (

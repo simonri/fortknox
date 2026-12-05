@@ -689,6 +689,8 @@ import type {
   ListAbsenceData,
   ListAbsenceErrors,
   ListAbsenceResponses,
+  ListAccountingFrameworksData,
+  ListAccountingFrameworksResponses,
   ListAccountsData,
   ListAccountsResponses,
   ListAccrualsData,
@@ -2153,6 +2155,27 @@ export const searchCompanies = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/company/search", ...options });
+
+/**
+ * The K2/K3 framework of every räkenskapsår
+ *
+ * The K2/K3 framework of every räkenskapsår of the active company (oldest first), the year a change applies to by
+ * default (the one running today) and the company default the next new year starts from. The settings form reads it;
+ * changes go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the
+ * settings form at the pin.
+ */
+export const listAccountingFrameworks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAccountingFrameworksData, ThrowOnError>,
+): RequestResult<ListAccountingFrameworksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListAccountingFrameworksResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/accounting-framework",
+    ...options,
+  });
 
 /**
  * The active company id

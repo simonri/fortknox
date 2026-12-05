@@ -1363,6 +1363,31 @@
         }
       }
     },
+    "/company/accounting-framework": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The K2/K3 framework of every r\u00e4kenskaps\u00e5r",
+        "description": "The K2/K3 framework of every r\u00e4kenskaps\u00e5r of the active company (oldest first), the year a change applies to by\ndefault (the one running today) and the company default the next new year starts from. The settings form reads it;\nchanges go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the\nsettings form at the pin.",
+        "operationId": "list_accounting_frameworks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/company/current": {
       "get": {
         "tags": [
