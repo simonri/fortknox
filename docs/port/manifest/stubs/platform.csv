@@ -163,3 +163,11 @@ api.reports.service.report_to_workbook,reports,platform.delta.01,src/lib/reports
 api.bookkeeping.service.storage_token_from_authorization,bookkeeping,platform.delta.01,"src/lib/core/documents/storage-proxy.ts:storageTokenFromAuthorization (the storage route's header token; until bookkeeping.delta.28 every /storage GET, HEAD and PUT raises PortStub, and MCP upload and signed download are down: the MCP tools' ?token= URLs are refused as token_in_url at the pin even once it lands)"
 api.bookkeeping.service.resolve_upstream_storage_url_with_token,bookkeeping,platform.delta.01,"src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl (three-argument form at the pin: token_in_url, api_key_as_token); bookkeeping.delta.28 folds it into resolve_upstream_storage_url and updates services/api/src/api/storage/endpoints.py's import"
 web:apps/web/src/lib/browser/stale-deploy.ts,web_shell,platform.delta.01,"src/lib/browser/stale-deploy.ts:installStaleDeployListener (no-op, returns a no-op uninstall: the stale-deploy reload prompt is absent until web_shell.api.02)"
+api.auth.invoicer_role.invoicer_route_access,auth,platform.delta.02,src/lib/auth/invoicer-role.ts:invoicerRouteAccess
+api.auth.company_scoped_client.create_company_scoped_session,auth,platform.delta.02,src/lib/auth/company-scoped-client.ts:createCompanyScopedClient
+api.companies.package_gate.package_start_refusal,tenancy,platform.delta.02,src/lib/modules/package-gate.ts:packageStartRefusal
+api.companies.package_gate.package_off_refusal,tenancy,platform.delta.02,src/lib/modules/package-gate.ts:packageOffRefusal
+api.companies.permission_shadow.insert_shadow_row,tenancy,platform.delta.02,src/lib/permissions/shadow-writer.ts:insertShadowRow
+api.companies.permission_shadow.reset_permission_shadow_for_tests,tenancy,platform.delta.02,src/lib/permissions/shadow.ts:resetPermissionShadowForTests
+api.events.run_ledger.start_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:startCronRun
+api.events.run_ledger.finish_cron_run,events,platform.delta.02,src/lib/cron/run-ledger.ts:finishCronRun

@@ -27,7 +27,7 @@ ID = "7f3c2a10-1b2c-4d5e-8f90-123456789abc"
 
 class ShadowRows:
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    from api.companies import permission_shadow  # type: ignore[attr-defined]
+    from api.companies import permission_shadow
 
     self.rows: list[dict[str, Any]] = []
     self.monkeypatch = monkeypatch

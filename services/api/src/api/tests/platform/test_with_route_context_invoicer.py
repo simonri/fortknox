@@ -25,7 +25,7 @@ class Scoped:
   """The company-scoped session the invoicer's scoped routes get: a recorder over auth's factory."""
 
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    from api.auth import company_scoped_client  # type: ignore[attr-defined]
+    from api.auth import company_scoped_client
 
     self.calls: list[dict[str, Any]] = []
     self.session = object()
