@@ -85,7 +85,9 @@ def _apply_context(session: Session, _transaction: SessionTransaction, connectio
 
 
 # The flags the integrity triggers honour, and the value each expects. app.sie_repair_job carries the id of the
-# repair job instead (pass sie_repair_job=).
+# repair job instead (pass sie_repair_job=), and gnubok.support_sie_removal / gnubok.support_sie_renumber the id of
+# the SIE import support removes or renumbers (support_sie_removal= / support_sie_renumber=; only
+# api.bookkeeping.support_sie_removal passes them).
 SANCTION_FLAGS: dict[str, str] = {
   "gnubok.allow_delete": "true",
   "gnubok.allow_line_rattelse": "true",
@@ -101,7 +103,13 @@ SANCTION_FLAGS: dict[str, str] = {
 
 
 @asynccontextmanager
-async def sanctioned(session: AsyncSession, *flags: str, sie_repair_job: UUID | None = None) -> AsyncIterator[None]:
+async def sanctioned(
+  session: AsyncSession,
+  *flags: str,
+  sie_repair_job: UUID | None = None,
+  support_sie_removal: UUID | None = None,
+  support_sie_renumber: UUID | None = None,
+) -> AsyncIterator[None]:
   """Set the given permission flags with SET LOCAL semantics for the block, as Accounted's RPCs did.
 
   Pending ORM changes are flushed before the flags are cleared, so the writes the block made are the ones the
@@ -112,6 +120,10 @@ async def sanctioned(session: AsyncSession, *flags: str, sie_repair_job: UUID | 
   values: dict[str, str] = {f: SANCTION_FLAGS[f] for f in flags}
   if sie_repair_job is not None:
     values["app.sie_repair_job"] = str(sie_repair_job)
+  if support_sie_removal is not None:
+    values["gnubok.support_sie_removal"] = str(support_sie_removal)
+  if support_sie_renumber is not None:
+    values["gnubok.support_sie_renumber"] = str(support_sie_renumber)
   if not values:
     raise ValueError("sanctioned() needs at least one flag")
 

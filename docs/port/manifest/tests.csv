@@ -5596,7 +5596,7 @@ tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,done,serv
 tests/pg/supplier-payment-link-basis.pg.test.ts,pg_test,purchasing,8,178,todo,
 tests/pg/suppliers-default-purchase-category-port-children.pg.test.ts,pg_test,parties,2,67,todo,
 tests/pg/suppliers-org-number-canonical.pg.test.ts,pg_test,parties,4,133,todo,
-tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,workspace,10,511,held,NEEDS USER: Accounted's 2026-11-20 founder exception to hard rules 1 and 4 (support removal of an undone SIE import); not ported until the user approves
+tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,workspace,10,511,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,todo,
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
