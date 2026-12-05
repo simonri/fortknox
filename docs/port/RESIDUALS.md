@@ -358,5 +358,5 @@ All six schema chunks closed; the gate fixed what platform.schema.02 left partia
 - `api_keys_set_agent_identity` / `api_keys_guard_service_account` refuse a service-account key mint inside a user session; the porter of the service-account API (auth.api.05, public_api.api.14) must mint outside that context (FOLLOWUPS).
 - Downgrade of 0006 raises NotImplementedError (it drops tables).
 - build_baseline.py --check fails on TYPE share_register_range; the tool is retired, not a gate.
-- 21 functions still read python_or_sql_review with no `disposition=` note (19 done, 1 dropped, 1 held); predate the re-pin.
+- 20 functions still read python_or_sql_review with no `disposition=` note (19 done, 1 dropped); predate the re-pin. (The 21st, support_remove_undone_sie_import, was held; it is python_service since RULINGS 16.)
 - scripts/land.sh reported an old merged PR (#8) as landed; fixed in this change to use only an open PR for the branch.
