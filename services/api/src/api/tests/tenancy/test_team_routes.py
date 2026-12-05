@@ -815,8 +815,39 @@ class TestTeamMembers:
     await byra_with_caller(session, user)
     assert (await client.get(f"/team/members?teamId={uuid4()}")).status_code == 404
 
+  async def test_lists_the_team_companies_and_which_ones_each_limited_member_reaches(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    team_id = await byra_with_caller(session, user, role="owner")
+    konsult = await add_user(session, "konsult@byra.se")
+    await add_member(session, team_id, konsult, "member", joined_at=datetime(2026, 2, 2, tzinfo=UTC))
+    company_a = await team_client(session, team_id, "Alfa AB")
+    company_b = await team_client(session, team_id, "Beta AB")
+    company_c = await team_client(session, team_id, "Gamma AB")
+    elsewhere = await make_company(session, user, active=False, name="Annan AB")
+    await session.execute(text("UPDATE team_members SET all_companies = false WHERE team_id = :t AND user_id = :u"), {"t": team_id, "u": konsult})
+    await session.execute(text("DELETE FROM company_members WHERE user_id = :u"), {"u": konsult})
+    await session.execute(
+      text("""
+        INSERT INTO company_members (company_id, user_id, role, source)
+        VALUES (:a, :u, 'member', 'team'), (:b, :u, 'member', 'direct'), (:e, :u, 'member', 'direct')
+      """),
+      {"a": company_a, "b": company_b, "e": elsewhere, "u": konsult},
+    )
+    invite_id = await add_team_invite(session, team_id, user.id, email="ny@byra.se")
+    await session.execute(text("UPDATE team_invitations SET company_ids = ARRAY[CAST(:a AS uuid)] WHERE id = :i"), {"a": company_a, "i": invite_id})
 
-# ── /team/members/{id} ───────────────────────────────────────────────────────────────────────────────────────
+    data = (await client.get("/team/members")).json()["data"]
+
+    assert [c["id"] for c in data["companies"]] == [str(company_a), str(company_b), str(company_c)]
+    me = next(m for m in data["members"] if m["user_id"] == str(user.id))
+    assert (me["all_companies"], me["company_ids"], me["direct_company_ids"]) == (True, [], [])
+    limited = next(m for m in data["members"] if m["user_id"] == str(konsult))
+    assert (limited["all_companies"], limited["company_ids"], limited["direct_company_ids"]) == (False, [str(company_a)], [str(company_b)])
+    assert data["invitations"][0]["company_ids"] == [str(company_a)]
+
+
+# ── /team/members/{id}───────────────────────────────────────────────────────────────────────────────────────
 
 
 async def roster(

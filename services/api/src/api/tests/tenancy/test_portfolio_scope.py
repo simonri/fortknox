@@ -1,4 +1,4 @@
-"""Port of src/lib/portfolio/__tests__/scope.test.ts (11 cases, all ported).
+"""Port of src/lib/portfolio/__tests__/scope.test.ts (16 cases, all ported).
 
 The mocked getUserCompanies/getByraMembership become memberships, teams and company_settings rows in the test
 database; the generated company ids replace uuid(n), so expected orders are written with the ids each case created.
@@ -11,7 +11,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.companies import active_company
+from api.companies.entitlements import MultiUserState
 from api.models.user import User
+from api.settings import settings
 from api.teams import portfolio
 from api.teams.portfolio import SCOPE_MAX_COMPANIES, ScopedCompany, resolve_company_scope
 from api.tests.fixtures.pg import insert_user
@@ -187,3 +190,84 @@ async def test_falls_back_to_companies_name_when_the_settings_lookup_fails(sessi
   await session.execute(text("ALTER TABLE company_settings RENAME TO company_settings_unavailable"))
   scope = await resolve_company_scope(session, user.id)
   assert [c.name for c in scope.companies] == ["Alpha AB"]
+
+
+async def test_leaves_an_invoicing_only_membership_out_of_every_portfolio_read_even_when_named(session: AsyncSession, user: User) -> None:
+  own = await member(session, user, "Egna AB", role="owner")
+  seller = await member(session, user, "Säljbolaget AB", role="invoicer")
+
+  every = await resolve_company_scope(session, user.id)
+  assert [c.company_id for c in every.companies] == [own]
+
+  named = await resolve_company_scope(session, user.id, companies=[seller, own])
+  assert [c.company_id for c in named.companies] == [own]
+  assert named.unresolved == [seller]
+
+
+FROZEN = MultiUserState("frozen", None)
+
+
+@pytest.fixture
+def seat_states(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+  """The seat gate's per-company state read answers frozen for every company (getMultiUserState mocked, as the TS
+  did); the gate itself follows MULTI_USER_SEAT_GATE, off unless a case turns it on."""
+  reads: list[str] = []
+
+  async def state(session: AsyncSession, company_id: str) -> MultiUserState:
+    reads.append(company_id)
+    return FROZEN
+
+  monkeypatch.setattr(active_company, "get_multi_user_state", state)
+  monkeypatch.setattr(settings, "MULTI_USER_SEAT_GATE", "")
+  monkeypatch.setattr(settings, "SELF_HOSTED", "")
+  return reads
+
+
+class TestMultiUserSeatGate:
+  async def test_drops_a_frozen_non_owner_membership_into_dormant_and_keeps_owners(
+    self, session: AsyncSession, user: User, seat_states: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "MULTI_USER_SEAT_GATE", "true")
+    owned = await member(session, user, "Owned AB", role="owner")
+    frozen = await member(session, user, "Frozen AB", role="member")
+
+    scope = await resolve_company_scope(session, user.id)
+
+    assert [c.company_id for c in scope.companies] == [owned]
+    assert scope.dormant == [frozen]
+    # Owners pass without a state read.
+    assert seat_states == [frozen]
+
+  async def test_reports_an_explicit_frozen_id_as_dormant_not_unresolved(
+    self, session: AsyncSession, user: User, seat_states: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "MULTI_USER_SEAT_GATE", "true")
+    frozen = await member(session, user, "Frozen AB", role="admin")
+    stranger = str(uuid4())
+
+    scope = await resolve_company_scope(session, user.id, companies=[frozen, stranger])
+
+    assert scope.companies == []
+    assert scope.dormant == [frozen]
+    assert scope.unresolved == [stranger]
+
+  async def test_applies_the_gate_before_the_cap_so_a_frozen_company_never_takes_a_slot(
+    self, session: AsyncSession, user: User, seat_states: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "MULTI_USER_SEAT_GATE", "true")
+    ids = [await member(session, user, f"Bolag {i + 1:02d}", role="member" if i == 0 else "owner") for i in range(SCOPE_MAX_COMPANIES + 1)]
+
+    scope = await resolve_company_scope(session, user.id)
+
+    assert len(scope.companies) == SCOPE_MAX_COMPANIES
+    assert scope.truncated is False
+    assert scope.dormant == [ids[0]]
+
+  async def test_reads_no_seat_state_while_the_gate_is_off(self, session: AsyncSession, user: User, seat_states: list[str]) -> None:
+    company = await member(session, user, "Member AB", role="member")
+
+    scope = await resolve_company_scope(session, user.id)
+
+    assert [c.company_id for c in scope.companies] == [company]
+    assert scope.dormant == []
+    assert seat_states == []

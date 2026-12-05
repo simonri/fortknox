@@ -18,10 +18,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.invoicer_role import is_invoicer_role
 from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.invariants.uuid import is_uuid
 from api.common.logger import create_logger
 from api.common.zod import OMIT, RefineCtx, ZCoerceInt, ZodModel, ZodValidationError, ZString, gte, js_trim, lte, parse, zod_refine
+from api.companies.active_company import resolve_dormant_company_ids
 from api.public_v1 import service as public_v1
 from api.teams import byra
 
@@ -120,6 +122,9 @@ class ResolvedCompanyScope:
   remaining_company_ids: list[str]
   # Explicit ids that are not an accessible non-archived membership.
   unresolved: list[str]
+  # Selected companies paused for this user by the multi-user seat gate (non-owner in a frozen company). Never in
+  # `companies`; empty while the gate is off.
+  dormant: list[str] = field(default_factory=list)
   # The caller's byrå team, when they have one.
   team: dict[str, str] | None = None
 
@@ -165,6 +170,9 @@ async def resolve_company_scope(
       continue
     if restrict is not None and m.id.lower() not in restrict:
       continue
+    # A portfolio read spans the books (bank, deadlines, the ledger): an invoicing-only membership never enters it.
+    if is_invoicer_role(m.role):
+      continue
     accessible[m.id.lower()] = ScopedCompany(company_id=m.id, name=m.name, org_number=m.org_number, entity_type=m.entity_type, role=m.role, team_id=m.team_id)
 
   byra_membership = await byra.get_byra_membership(session, user_id)
@@ -181,6 +189,13 @@ async def resolve_company_scope(
 
   selected = exclude_companies(selected, exclude)
 
+  # Seat gate, before names and the cap so a paused company takes no slot. Owners are exempt; no read at all while
+  # the gate is off.
+  dormant_ids = await resolve_dormant_company_ids(session, [{"company_id": c.company_id, "role": c.role} for c in selected])
+  dormant = [c.company_id for c in selected if c.company_id in dormant_ids]
+  if dormant:
+    selected = [c for c in selected if c.company_id not in dormant_ids]
+
   if selected:
     names = await _display_names(session, [c.company_id for c in selected])
     selected = [
@@ -191,7 +206,12 @@ async def resolve_company_scope(
 
   capped = cap_companies(selected, SCOPE_MAX_COMPANIES)
   return ResolvedCompanyScope(
-    companies=capped.companies, truncated=capped.truncated, remaining_company_ids=capped.remaining_company_ids, unresolved=unresolved, team=team
+    companies=capped.companies,
+    truncated=capped.truncated,
+    remaining_company_ids=capped.remaining_company_ids,
+    unresolved=unresolved,
+    dormant=dormant,
+    team=team,
   )
 
 
@@ -205,7 +225,7 @@ DEADLINE_KIND_TYPES: dict[str, tuple[str, ...]] = {
   "vat": ("moms_monthly", "moms_quarterly", "moms_yearly", "oss_quarterly", "ioss_monthly"),
   "agi": ("arbetsgivardeklaration",),
   "f_skatt": ("f_skatt", "skatteinbetalning"),
-  "inkomstdeklaration": ("inkomstdeklaration_ef", "inkomstdeklaration_ab"),
+  "inkomstdeklaration": ("inkomstdeklaration_ef", "inkomstdeklaration_ab", "inkomstdeklaration_ideell_forening"),
   "arsredovisning": ("arsredovisning", "arsstamma"),
 }
 
@@ -368,23 +388,27 @@ def parse_portfolio_query(params: Any) -> ParsedPortfolioQuery | ZodValidationEr
   return ParsedPortfolioQuery(selector=selector, exclude=exclude_ids, filters=filters)
 
 
-def _serialize_deadline(deadline: dict[str, Any]) -> dict[str, Any]:
+def _portfolio_deadline_to_wire(deadline: dict[str, Any]) -> dict[str, Any]:
   return {"title": deadline["title"], "due_date": deadline["dueDate"], "tax_deadline_type": deadline["taxDeadlineType"], "urgency": deadline["urgency"]}
 
 
-def serialize_row(row: dict[str, Any]) -> dict[str, Any]:
+def portfolio_row_to_wire(row: dict[str, Any]) -> dict[str, Any]:
+  """One overview row on the wire (snake_case): the v1 portfolio endpoint and the MCP client_overview tool return this
+  same shape, deadlines[] included, so a deadline_kind filter shows the deadline that matched on both doors
+  (next_deadline is the earliest of any kind)."""
   return {
     "company_id": row["companyId"],
     "name": row["name"],
     "org_number": row["orgNumber"],
+    "client_number": row.get("clientNumber"),
     "entity_type": row["entityType"],
     "role": row["role"],
     "team_id": row["teamId"],
     "unbooked_count": row["unbookedCount"],
     "inbox_count": row["inboxCount"],
-    "next_deadline": _serialize_deadline(row["nextDeadline"]) if row.get("nextDeadline") else None,
+    "next_deadline": _portfolio_deadline_to_wire(row["nextDeadline"]) if row.get("nextDeadline") else None,
     "last_booked_date": row["lastBookedDate"],
-    "deadlines": [_serialize_deadline(d) for d in row.get("deadlines") or []],
+    "deadlines": [_portfolio_deadline_to_wire(d) for d in row.get("deadlines") or []],
   }
 
 
@@ -400,9 +424,9 @@ async def portfolio_overview_data(session: AsyncSession, user_id: Any, parsed: P
   overview = await fetch_portfolio_overview(session, scope, parsed.filters)
   return {
     "team": overview.team,
-    "scope": {"truncated": scope.truncated, "remaining_company_ids": scope.remaining_company_ids, "unresolved": scope.unresolved},
+    "scope": {"truncated": scope.truncated, "remaining_company_ids": scope.remaining_company_ids, "unresolved": scope.unresolved, "dormant": scope.dormant},
     "summary": overview.summary,
-    "companies": [serialize_row(row) for row in overview.companies],
+    "companies": [portfolio_row_to_wire(row) for row in overview.companies],
   }
 
 

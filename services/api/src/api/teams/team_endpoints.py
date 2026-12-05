@@ -608,7 +608,9 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
   try:
     async with session.begin_nested():
       members = (
-        await session.execute(text("SELECT id, team_id, user_id, role, joined_at FROM team_members WHERE team_id = :t ORDER BY joined_at ASC"), {"t": team_id})
+        await session.execute(
+          text("SELECT id, team_id, user_id, role, joined_at, all_companies FROM team_members WHERE team_id = :t ORDER BY joined_at ASC"), {"t": team_id}
+        )
       ).all()
   except SQLAlchemyError:
     return JSONResponse({"error": "Kunde inte hämta teammedlemmar."}, status_code=500)
@@ -635,7 +637,7 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
         invite_rows = (
           await session.execute(
             text("""
-              SELECT id, email, role, status, created_at, expires_at FROM team_invitations
+              SELECT id, email, role, status, created_at, expires_at, company_ids FROM team_invitations
               WHERE team_id = :t AND status = 'pending' ORDER BY created_at ASC
             """),
             {"t": team_id},
@@ -651,9 +653,39 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
         "status": i.status,
         "created_at": _db_iso(i.created_at),
         "expires_at": _db_iso(i.expires_at),
+        "company_ids": [str(c) for c in i.company_ids] if i.company_ids is not None else None,
       }
       for i in invite_rows
     ]
+
+  # Which client companies each member reaches, for the managers who choose it: the team's clients, and for every
+  # member limited to chosen companies the ones they have. A membership added directly on a company (source='direct')
+  # is listed apart: the team choice cannot remove it. A failed read fails the request, as fetchAllRows threw.
+  companies: list[dict[str, Any]] = []
+  reach: dict[Any, dict[str, list[str]]] = {}
+  if can_invite:
+    company_rows = (
+      await session.execute(
+        text("SELECT id, name FROM companies WHERE team_id = :t AND archived_at IS NULL ORDER BY name ASC, id ASC"),
+        {"t": team_id},
+      )
+    ).all()
+    companies = [{"id": str(c.id), "name": c.name} for c in company_rows]
+    limited_user_ids = [m.user_id for m in members if m.all_companies is False]
+    if limited_user_ids and companies:
+      team_company_ids = {c["id"] for c in companies}
+      reach_rows = (
+        await session.execute(
+          text("SELECT company_id, user_id, source FROM company_members WHERE user_id IN :ids ORDER BY id ASC").bindparams(bindparam("ids", expanding=True)),
+          {"ids": limited_user_ids},
+        )
+      ).all()
+      for row in reach_rows:
+        company_id = str(row.company_id)
+        if company_id not in team_company_ids:
+          continue
+        entry = reach.setdefault(row.user_id, {"team": [], "direct": []})
+        (entry["direct"] if row.source == "direct" else entry["team"]).append(company_id)
 
   return JSONResponse(
     {
@@ -666,10 +698,15 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
             "role": m.role,
             "joined_at": _db_iso(m.joined_at),
             "is_current_user": m.user_id == user.id,
+            "all_companies": m.all_companies is not False,
+            "company_ids": reach.get(m.user_id, {}).get("team", []),
+            "direct_company_ids": reach.get(m.user_id, {}).get("direct", []),
           }
           for m in members
         ],
         "invitations": invitations,
+        # The team's client companies, for the access choice (managers only).
+        "companies": companies,
         "teamName": team_name,
         "teamId": str(team_id),
         "teamKind": team_kind,
