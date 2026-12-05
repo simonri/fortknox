@@ -25,12 +25,18 @@ import {
 const branding = getBranding();
 const connectorName = branding.appName.toLowerCase();
 
+/** claude.ai's connector list, where a Team member finds the connector their owner added. */
+export const CLAUDE_CONNECTORS_HOME =
+  AI_CLIENTS.find((c) => c.id === "claude")?.home ??
+  "https://claude.ai/customize/connectors";
+
 /** The clients the Settings tiles offer, in display order. */
 export const CONNECT_TARGETS = [
   "claude",
   "chatgpt",
   "grok",
   "gemini",
+  "copilot",
   "claude-code",
   "cursor",
   "other",
@@ -44,10 +50,13 @@ export type ConnectTarget = (typeof CONNECT_TARGETS)[number];
  */
 type StepSet =
   | "claude_signin"
+  | "claude_team"
   | "claude_desktop"
   | "chatgpt"
   | "grok"
   | "gemini"
+  | "copilot"
+  | "copilot_key"
   | "code_plugin"
   | "code_signin"
   | "code_key"
@@ -59,9 +68,12 @@ interface Mode {
   steps: number;
   /** i18n key for the mode's segment label; omitted when there is one mode. */
   label?: string;
-  snippet: (origin: string) => string;
+  /** What to copy; omitted when there is nothing to paste. */
+  snippet?: (origin: string) => string;
   /** i18n key for a line above the snippet. */
   snippetLabel?: string;
+  /** Where the Open button goes in this mode, overriding the client's page. */
+  href?: string;
 }
 
 const MODES: Record<ConnectTarget, Mode[]> = {
@@ -78,6 +90,16 @@ const MODES: Record<ConnectTarget, Mode[]> = {
       snippet: (origin) =>
         mcpServerUrl({ origin, client: "claude-connector", eagerAuth: true }),
       snippetLabel: "claude_manual_label",
+    },
+    {
+      // On Claude Team and Enterprise only an owner adds a custom connector;
+      // every other member clicks Connect on the one already there, so the
+      // prefilled Add link is a dead end for them. Each member still signs in
+      // to us on their own: the connector is shared, the grant is personal.
+      set: "claude_team",
+      steps: 3,
+      label: "mode_team",
+      href: CLAUDE_CONNECTORS_HOME,
     },
     {
       set: "claude_desktop",
@@ -133,6 +155,30 @@ const MODES: Record<ConnectTarget, Mode[]> = {
       // Google's eligibility rules for custom apps, so a user outside them
       // learns it here rather than from a missing menu in Gemini.
       snippetLabel: "gemini_availability_label",
+    },
+  ],
+  // Copilot Studio adds the server as a tool in an agent (Model Context
+  // Protocol in its onboarding wizard). With OAuth 2.0 and Dynamic discovery
+  // it registers itself and each user signs in; the eager flag answers its
+  // tokenless discovery call with the 401 challenge. With an API key it sends
+  // the key in the header the maker names, so no challenge is needed. The last
+  // step of each mode keeps the tool on User authentication: with Agent author
+  // authentication every person who chats with the agent acts on the maker's
+  // sign-in or key (learn.microsoft.com/microsoft-copilot-studio/
+  // configure-no-maker-authentication).
+  copilot: [
+    {
+      set: "copilot",
+      steps: 5,
+      label: "mode_signin",
+      snippet: (origin) =>
+        mcpServerUrl({ origin, client: "copilot", eagerAuth: true }),
+    },
+    {
+      set: "copilot_key",
+      steps: 4,
+      label: "mode_key",
+      snippet: (origin) => mcpServerUrl({ origin, client: "copilot" }),
     },
   ],
   "claude-code": [
@@ -199,6 +245,8 @@ function openHref(target: ConnectTarget, origin: string): string | null {
       return AI_CLIENTS.find((c) => c.id === target)?.home ?? null;
     case "gemini":
       return "https://gemini.google.com/";
+    case "copilot":
+      return "https://copilotstudio.microsoft.com/";
     default:
       return null;
   }
@@ -217,9 +265,9 @@ export function connectSnippet(
   target: ConnectTarget,
   modeIndex: number,
   origin: string,
-): string {
+): string | null {
   const modes = MODES[target];
-  return (modes[modeIndex] ?? modes[0]).snippet(origin);
+  return (modes[modeIndex] ?? modes[0]).snippet?.(origin) ?? null;
 }
 
 export { openHref as connectOpenHref };
@@ -228,6 +276,7 @@ export function ConnectClientDialog({
   target,
   origin,
   onClose,
+  initialSet,
 }: {
   target: ConnectTarget | null;
   /**
@@ -237,18 +286,28 @@ export function ConnectClientDialog({
    */
   origin: string;
   onClose: () => void;
+  /** The mode to open on, when the caller knows better than the first one. */
+  initialSet?: StepSet;
 }) {
   const t = useTranslations("settings_api_keys");
   const targetName = useConnectTargetName();
-  const [modeIndex, setModeIndex] = useState(0);
+  // null until the user picks a mode: the dialog then opens on initialSet.
+  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
 
   const modes = target ? MODES[target] : [];
+  const modeIndex =
+    pickedIndex ??
+    Math.max(
+      0,
+      modes.findIndex((m) => m.set === initialSet),
+    );
   const mode = modes[modeIndex] ?? modes[0];
-  const href = target && origin ? openHref(target, origin) : null;
+  const href =
+    mode?.href ?? (target && origin ? openHref(target, origin) : null);
   const name = target ? targetName(target) : "";
 
   function close() {
-    setModeIndex(0);
+    setPickedIndex(null);
     onClose();
   }
 
@@ -268,7 +327,7 @@ export function ConnectClientDialog({
               <SettingsSeg
                 aria-label={t("connect_mode_aria")}
                 value={String(modeIndex)}
-                onChange={(v) => setModeIndex(Number(v))}
+                onChange={(v) => setPickedIndex(Number(v))}
                 options={modes.map((m, i) => ({
                   value: String(i),
                   label: t(m.label ?? "mode_signin"),
@@ -282,7 +341,7 @@ export function ConnectClientDialog({
                   key={n}
                   className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-3 text-sm"
                 >
-                  <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-[11px] tabular-nums text-muted-foreground">
+                  <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-xs tabular-nums text-muted-foreground">
                     {n}
                   </span>
                   <span>
@@ -303,7 +362,7 @@ export function ConnectClientDialog({
                 {t(mode.snippetLabel)}
               </p>
             )}
-            {origin ? (
+            {origin && mode.snippet ? (
               <CopyBlock
                 text={mode.snippet(origin)}
                 copyAriaLabel={t("copy_aria")}

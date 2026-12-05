@@ -63,12 +63,13 @@ describe("MCP server URL (web copy of onboarding's checklist.ts)", () => {
 });
 
 describe("ConnectClientDialog snippets", () => {
-  it("offers the seven targets in display order", () => {
+  it("offers the eight targets in display order", () => {
     expect(CONNECT_TARGETS).toEqual([
       "claude",
       "chatgpt",
       "grok",
       "gemini",
+      "copilot",
       "claude-code",
       "cursor",
       "other",
@@ -76,7 +77,9 @@ describe("ConnectClientDialog snippets", () => {
   });
 
   it("keeps the bridge's wire identifiers in the Claude Desktop config", () => {
-    const snippet = connectSnippet("claude", 1, API);
+    // Mode 1 is Team/Enterprise, which copies nothing: the owner's connector is already there.
+    expect(connectSnippet("claude", 1, API)).toBeNull();
+    const snippet = connectSnippet("claude", 2, API) ?? "";
     expect(JSON.parse(snippet)).toEqual({
       mcpServers: {
         fortknox: {
@@ -106,7 +109,7 @@ describe("ConnectClientDialog snippets", () => {
 
   it("falls back to the first mode and gives Cursor its url config", () => {
     expect(connectSnippet("other", 5, API)).toBe(`${MCP}&client=other`);
-    expect(JSON.parse(connectSnippet("cursor", 0, API))).toEqual({
+    expect(JSON.parse(connectSnippet("cursor", 0, API) ?? "")).toEqual({
       mcpServers: { fortknox: { url: `${MCP}&client=cursor` } },
     });
   });
