@@ -6,10 +6,12 @@ the persisted link). The read and persist failures are forced by an `execute` th
 the TS mocked a throwing client or `{ error }`.
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.integrations.payment_links import apply_payment_link_to_invoice, maybe_create_payment_link_for_invoice
 from api.integrations.registry import extension_registry
 from api.integrations.types import Extension
@@ -281,3 +283,24 @@ class TestApplyPaymentLinkToInvoice:
     assert passed[:3] == (session, str(company), "user-1")
     assert passed[3]["invoice_number"] == "F-2026-0042"
     assert invoice["invoice_number"] is None
+
+
+# bookkeeping's is_credit_note_document carries the TS body while its stub stands (integrations_core.delta.05):
+# `!!invoice.credited_invoice_id || Number(invoice.total ?? 0) < 0`.
+@pytest.mark.parametrize(
+  ("invoice", "expected"),
+  [
+    ({"total": None}, False),
+    ({}, False),
+    ({"total": 0}, False),
+    ({"total": "-1"}, True),
+    ({"total": ""}, False),
+    ({"total": "abc"}, False),
+    ({"total": Decimal("-0.01")}, True),
+    ({"total": 100.5}, False),
+    ({"credited_invoice_id": "orig-1", "total": 500}, True),
+    ({"credited_invoice_id": "", "total": 500}, False),
+  ],
+)
+async def test_is_credit_note_document_reads_total_as_js_number(invoice: dict[str, Any], expected: bool) -> None:
+  assert is_credit_note_document(invoice) is expected
