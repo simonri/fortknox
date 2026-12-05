@@ -3666,7 +3666,7 @@ src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,todo,
 src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,21,173,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
 src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,todo,
 src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,todo,
-src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not when Next reads ?account= as present: an empty value redirects, a repeated key does not); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
+src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
 src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,todo,
 src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,todo,
 src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,todo,

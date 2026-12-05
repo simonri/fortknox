@@ -281,7 +281,9 @@ describe("PeppolReceiveSettings", () => {
     });
   });
 
-  it("shows the registration, the sends line and an unknown error code as the generic failure", async () => {
+  // The catalogs are at f55bc8614 (web_shell.delta.04/.05), whose sends line reads "... använda denna månad"; this
+  // case follows at tenancy.delta.04 (PeppolReceiveSettings) and must pass, unmarked, once that closes.
+  it.fails("shows the registration, the sends line and an unknown error code as the generic failure (behind_pin tenancy.delta.04)", async () => {
     respond = () =>
       json({
         data: peppol({
