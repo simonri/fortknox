@@ -3427,7 +3427,17 @@
     "access_write": "Read and write",
     "access_read": "Read only",
     "access_label": "Access in {name}",
-    "companies_read_only": "{count} read only"
+    "companies_read_only": "{count} read only",
+    "group_dimensions": "Dimensions",
+    "group_service_accounts": "Service accounts",
+    "group_forecast": "Liquidity forecast",
+    "group_tasks": "Firm tasks",
+    "scope_forecast_write": "Write: add, update and cancel rows in the liquidity forecast (written directly, never reaches the books)",
+    "scope_tasks_write": "Write: set up, change, remove and tick off the accounting firm's recurring tasks per client (written directly, never reaches the books)",
+    "scope_invoices_draft": "Draft: create and edit draft invoices and quotes, never send, book, credit or mark paid",
+    "scope_suppliers_register": "Register: register and edit supplier invoices that post nothing at registration, never approve, book or pay",
+    "scope_dimensions_read": "Read: dimensions and their values, to tag lines (included in Invoices and Reports read)",
+    "scope_service_accounts_manage": "Manage: create, list and revoke service accounts and their keys (owners and admins only)"
   },
   "settings_oauth_clients": {
     "title": "OAuth clients",

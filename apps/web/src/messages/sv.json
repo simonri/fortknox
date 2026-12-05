@@ -3427,7 +3427,17 @@
     "access_write": "Läsa och skriva",
     "access_read": "Bara läsa",
     "access_label": "Åtkomst i {name}",
-    "companies_read_only": "{count} bara läsa"
+    "companies_read_only": "{count} bara läsa",
+    "group_dimensions": "Dimensioner",
+    "group_service_accounts": "Tjänstekonton",
+    "group_forecast": "Likviditetsprognos",
+    "group_tasks": "Byråuppgifter",
+    "scope_forecast_write": "Skriv: lägg till, uppdatera och stryk rader i likviditetsprognosen (skrivs direkt, når aldrig bokföringen)",
+    "scope_tasks_write": "Skriv: lägg upp, ändra, ta bort och bocka av byråns återkommande uppgifter per klient (skrivs direkt, når aldrig bokföringen)",
+    "scope_invoices_draft": "Utkast: skapa och ändra fakturautkast och offerter, aldrig skicka, bokföra, kreditera eller markera betald",
+    "scope_suppliers_register": "Registrera: registrera och ändra leverantörsfakturor som inte bokförs vid registreringen, aldrig godkänna, bokföra eller betala",
+    "scope_dimensions_read": "Läs: dimensioner och deras värden, för att märka rader (ingår i Fakturor och Rapporter läs)",
+    "scope_service_accounts_manage": "Hantera: skapa, lista och återkalla tjänstekonton och deras nycklar (endast ägare och administratörer)"
   },
   "settings_oauth_clients": {
     "title": "OAuth-klienter",

@@ -11,9 +11,11 @@ The TS mocked the Supabase client; here the gate's lookups are a double (`Gate`)
 - the session-timeout cookie is the Redis slot of (user, session) (`store`), the auth-method hint stays a cookie.
 - `company`, the byrå/brand/client rows, the host brand and the allowlist answer are the TS's mocked query results.
 
-Dropped (3 of 92), Supabase cookie plumbing with no counterpart under bearer tokens: "carries the cookies that clear
-a dead session" (auth-js's stale-refresh-token cleanup), "carries the rotated auth cookie instead of re-minting it
-next request" and "carries the rotated auth cookie on the 403" (auth-js's token rotation through setAll).
+Dropped (19 of 125 at f55bc8614), with no counterpart under bearer tokens: the Supabase cookie plumbing ("carries the
+cookies that clear a dead session", "carries the rotated auth cookie instead of re-minting it next request", "carries
+the rotated auth cookie on the 403", "treats a dead refresh token on an API call as signed out", "logs the refused
+refresh auth-js reports as one quiet line"), the forwarded no-verified-factor verdict (4) and active-company verdict
+(6), and the Supabase session cookie's options, its Secure-over-https case, the legacy rewrite and the GoTrue fetch (4).
 """
 
 from collections.abc import Iterator
