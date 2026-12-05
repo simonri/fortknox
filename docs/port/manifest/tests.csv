@@ -3126,7 +3126,7 @@ src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,8,1
 src/lib/expenses/__tests__/learned-account.test.ts,test,purchasing,6,45,todo,
 src/lib/expenses/__tests__/list-expense-claims.test.ts,test,purchasing,2,52,todo,
 src/lib/expenses/__tests__/payer.test.ts,test,purchasing,14,108,delta,delta b0b481b9d..f55bc8614: +45/-0; services/api/src/api/tests/purchasing/test_payer.py; cases 9/9
-src/lib/extensions/__tests__/completion-log.test.ts,test,integrations_core,5,40,todo,
+src/lib/extensions/__tests__/completion-log.test.ts,test,integrations_core,5,40,done,services/api/src/api/tests/integrations_core/test_completion_log.py; cases 5/5
 src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,12,157,done,"delta b0b481b9d..f55bc8614: +0/-8 ported: services/api/src/api/tests/integrations_core/test_context_factory.py; cases 12/12 (the storage cases left with ctx.storage in delta.05; +2: is_anonymous, no storage or cash-account services)"
 src/lib/extensions/__tests__/i18n.test.ts,test,integrations_core,2,61,done,"new upstream, ported: apps/web/src/lib/extensions/i18n.test.ts; cases 34/34 (17 manifest icons pinned as a fixture: Fortknox has no manifest files; 16 enabled from ENABLED_EXTENSION_IDS); also services/api/src/api/tests/integrations_core/test_i18n.py (2)"
 src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,276,done,delta b0b481b9d..f55bc8614: +1/-0 ported: services/api/src/api/tests/integrations_core/test_payment_links.py; cases 15/15 (it.each as 5 parametrized cases: 18 tests; the unlinked negative-total credit note runs since delta.05 reads isCreditNoteDocument through bookkeeping's non-throwing stub)

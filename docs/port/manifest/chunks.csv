@@ -354,7 +354,7 @@ auth.web.03,auth,web,0,11,662,src/app/(auth)/auth/confirm/confirm-link-form.tsx,
 dev_knowledge.package.11,dev_knowledge,package,0,13,1451,.claude/skills/sim-company/SKILL.md,.claude/skills/swedish-travel-expenses/references/vat-on-travel.md,todo,
 dev_knowledge.knowledge.04,dev_knowledge,knowledge,0,4,151,docs/assets/app-vouchers.png,docs/research/payroll-semester-derived-pay.md,todo,
 events.api.03,events,api,0,18,2285,src/app/api/events/dispatch/cron/route.ts,src/lib/webhooks/subscription-event-types.ts,todo,
-integrations_core.api.02,integrations_core,api,0,2,52,src/lib/extensions/_generated/branding-list.ts,src/lib/extensions/completion-log.ts,todo,
+integrations_core.api.02,integrations_core,api,0,2,52,src/lib/extensions/_generated/branding-list.ts,src/lib/extensions/completion-log.ts,done,"3/3 rows closed (completion-log.ts done early by delta.01, completion-log.test.ts done cases 5/5, branding-list.ts replaced); no new stubs"
 integrations_core.web.06,integrations_core,web,0,8,1771,src/components/extensions/general/FortnoxTopupSwitch.tsx,src/components/extensions/shared/FeedConnectorPanel.tsx,todo,
 platform.api.09,platform,api,0,49,3467,src/app/api/health/cron-runs/cron/route.ts,src/lib/email/send-signing-request.ts,todo,
 platform.api.10,platform,api,0,43,2589,src/lib/email/signing-completed-templates.ts,src/lib/status-display.ts,todo,
