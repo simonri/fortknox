@@ -144,7 +144,7 @@ class TestAuthAndValidation:
     res = await book(client, "tx-1", {"fiscal_period_id": VALID_UUID})
     assert res.status_code == 400
     assert res.json()["error"].startswith("Valideringsfel: ")
-    assert "entry_date" in res.json()["error"]
+    assert "Datum: Obligatoriskt fält saknas" in res.json()["error"]
 
   async def test_returns_404_when_transaction_not_found(self, client: httpx.AsyncClient, company: UUID, fakes: Fakes) -> None:
     res = await book(client, uuid4())

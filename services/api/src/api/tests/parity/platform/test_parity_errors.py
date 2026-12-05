@@ -77,9 +77,16 @@ def _check(fixture: Any, fn: Callable[..., Any], assert_parity: Any) -> None:
   assert_parity(fn, fixture)
 
 
+# The strong words 'ange'/'anges' of get-error-message.ts at the f55bc8614 pin, ported early by platform.delta.03 (the
+# validation summary keeps a schema's own 'Ange ...' message). The recording is at b0b481b9d: a text that scores only
+# on them takes the pin's answer; drop this when platform.delta.05 re-records.
+LOOKS_AT_PIN = {"Kundordern saknar kund. Ange en kund innan du fakturerar.": True}
+
+
 def test_swedish_heuristics_match_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_swedish.expected.json.gz")
   assert len(fixture.cases) == 5048
+  fixture.cases[:] = [type(c)(args=c.args, result={**c.result, "looks": LOOKS_AT_PIN[c.args[0]]}) if c.args[0] in LOOKS_AT_PIN else c for c in fixture.cases]
   assert_parity(lambda text: {"user": is_swedish_user_message(text), "looks": looks_like_user_facing_swedish(text)}, fixture)
 
 
