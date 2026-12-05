@@ -4,9 +4,12 @@ import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { PLAN_PRICES } from "@/components/settings/billing-plans";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
+import {
+  type ErrorLocale,
+  getErrorMessage as getUserErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { BillingPlan } from "@/lib/stripe/client";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -36,6 +39,7 @@ export function BillingActions({
   className?: string;
 }) {
   const t = useTranslations("settings_billing");
+  const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -52,10 +56,13 @@ export function BillingActions({
         url?: string;
         error?: string | { message?: string };
       };
-      const errorMessage =
-        typeof data.error === "string" ? data.error : data.error?.message;
       if (!res.ok || !data.url)
-        throw new Error(errorMessage || t("checkout_failed"));
+        throw new Error(
+          getUserErrorMessage(data, {
+            locale: errorLocale,
+            fallback: t("checkout_failed"),
+          }),
+        );
       window.location.href = data.url;
     } catch (e) {
       toast({
@@ -71,7 +78,6 @@ export function BillingActions({
     return (
       <Button
         variant="outline"
-        size="sm"
         onClick={() => go("/billing/portal")}
         disabled={loading}
       >

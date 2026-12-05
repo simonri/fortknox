@@ -173,7 +173,6 @@ export function ConnectorSettingsSection() {
           <SettingsRowEnd>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setReloadKey((k) => k + 1)}
             >
               {t("load_retry")}
@@ -204,12 +203,7 @@ export function ConnectorSettingsSection() {
             )}
             {status.configured ? (
               <SettingsRowEnd>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  loading={syncing}
-                  onClick={runSync}
-                >
+                <Button variant="outline" loading={syncing} onClick={runSync}>
                   {!syncing && (
                     <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
                   )}
