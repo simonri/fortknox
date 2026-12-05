@@ -75,4 +75,4 @@ Executors read only the pinned tree. Only the orchestrator moves the pin, betwee
    twice.
 5. Run the delta waves: `wave_args.py 0` first prints only the `platform.schema.NN` chunks; land them, then run
    wave 0 again and waves 1-6 as usual. Each module runs its `<module>.delta.NN` chunks before its new todo chunks.
-   Rows with status `held` wait for the user and are never scheduled.
+   Rows with status `held` would wait for the user and never be scheduled; since RULINGS 16 a re-pin holds none.
