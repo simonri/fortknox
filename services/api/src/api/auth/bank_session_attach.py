@@ -1,10 +1,14 @@
 """Reusing a shared Enable Banking consent in another company: the port of the `attach_shared_bank_session` RPC
-(db_objects: auth, python_service; migration 20260922080840_attach_shared_bank_session_atomically).
+(db_objects: auth, python_service; migration 20260922080840_attach_shared_bank_session_atomically, at its head body of
+20261125120100_attach_shared_session_own_released_account).
 
 Session reuse is a checked insertion, not a new bank authorization. Every non-archived company the actor is a member
 of is locked with the kept SQL helper `lock_cash_account_company` (in company-id order) before the current IBAN claims
 are evaluated, then the source connection's accounts that no company of the actor already claims are copied into a new
-`pending_selection` connection of the target company. The kept trigger `guard_bank_provider_session_claim` still runs
+`pending_selection` connection of the target company. Only an Enable Banking session is a source. The attaching
+company's own enabled cash account claims its IBAN only while a connection may still feed it: it is released when no
+connection holds it, or when the one that does is 'expired' or 'revoked' (at a one-session bank a sibling's new login
+ended this company's session). IBANs compare through the kept SQL `normalize_iban`, the one normalization. The kept trigger `guard_bank_provider_session_claim` still runs
 on that insert, so a session whose revocation was claimed (api.auth.bank_session_revocation) cannot be re-attached.
 
 Like the RPC (SECURITY INVOKER), it runs in the caller's transaction. Accounted's `auth.uid()` is `app.user_id`
@@ -25,7 +29,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 _WRITER_ROLES = ("owner", "admin", "member")
 _STRIPPED_KEYS = ("ledger_account", "claimed_by_company_id", "claimed_by_company_name", "deselected_elsewhere")
 _CURRENCY = re.compile(r"[A-Z]{3}")
-_WHITESPACE = re.compile(r"\s")
 
 
 class BankSessionAttachError(Exception):
@@ -41,14 +44,6 @@ class AttachReceipt(TypedDict):
   account_count: int
   bank_name: str | None
   consent_expires: datetime | None
-
-
-def _norm_iban(value: Any) -> str | None:
-  """nullif(upper(regexp_replace(iban, '\\s', '', 'g')), ''): NULL stays NULL."""
-  if value is None:
-    return None
-  normalized = _WHITESPACE.sub("", value if isinstance(value, str) else json.dumps(value)).upper()
-  return normalized or None
 
 
 def _text(value: Any) -> str | None:
@@ -118,7 +113,7 @@ async def attach_shared_bank_session(session: AsyncSession, company_id: UUID, us
         SELECT *, jsonb_typeof(coalesce(accounts_data, '[]')) AS accounts_type FROM bank_connections
          WHERE id = :id AND company_id = ANY(:cs) AND company_id <> :c AND user_id = :u
            AND status = 'active' AND session_id IS NOT NULL AND consent_expires > clock_timestamp()
-           AND superseded_by IS NULL
+           AND superseded_by IS NULL AND aggregator = 'enable_banking'
       """),
       {"id": source_connection_id, "cs": companies, "c": company_id, "u": user_id},
     )
@@ -137,21 +132,25 @@ async def attach_shared_bank_session(session: AsyncSession, company_id: UUID, us
   if source.accounts_type != "array":
     raise BankSessionAttachError("BANK_ATTACH_SOURCE_INVALID", "PT409")
 
-  # The IBANs the actor's companies already claim: enabled cash accounts, and enabled accounts of the actor's live
+  # The IBANs the actor's companies already claim: enabled cash accounts (the attaching company's own only while a
+  # connection may still feed it; an unreadable binding stays a claim), and enabled accounts of the actor's live
   # connections outside the source's company.
   claimed_cash = (
     await session.execute(
       text("""
-        SELECT DISTINCT nullif(upper(regexp_replace(iban, '\\s', '', 'g')), '') FROM cash_accounts
-         WHERE company_id = ANY(:cs) AND enabled
+        SELECT DISTINCT normalize_iban(c.iban) FROM cash_accounts c
+         WHERE c.company_id = ANY(:cs) AND c.enabled
+           AND (c.company_id <> :c OR (c.bank_connection_id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM bank_connections fb WHERE fb.id = c.bank_connection_id
+               AND fb.company_id = :c AND fb.status IN ('expired', 'revoked'))))
       """),
-      {"cs": companies},
+      {"cs": companies, "c": company_id},
     )
   ).scalars()
   claimed_connections = (
     await session.execute(
       text("""
-        SELECT DISTINCT nullif(upper(regexp_replace(a->>'iban', '\\s', '', 'g')), '')
+        SELECT DISTINCT normalize_iban(a->>'iban')
           FROM bank_connections b, LATERAL jsonb_array_elements(coalesce(b.accounts_data, '[]')) a
          WHERE b.company_id = ANY(:cs) AND b.company_id <> :source_company AND b.user_id = :u
            AND b.status IN ('active', 'pending_selection') AND coalesce((a->>'enabled')::boolean, true)
@@ -160,11 +159,22 @@ async def attach_shared_bank_session(session: AsyncSession, company_id: UUID, us
     )
   ).scalars()
   claimed = {iban for iban in [*claimed_cash, *claimed_connections] if iban is not None}
+  # normalize_iban(v_account->>'iban') of each source account, in array order.
+  source_ibans = (
+    await session.execute(
+      text("""
+        SELECT normalize_iban(t.a->>'iban')
+          FROM bank_connections b, LATERAL jsonb_array_elements(coalesce(b.accounts_data, '[]')) WITH ORDINALITY AS t(a, n)
+         WHERE b.id = :id
+         ORDER BY t.n
+      """),
+      {"id": source_connection_id},
+    )
+  ).scalars()
 
   accounts: list[dict[str, Any]] = []
   seen: list[str] = []
-  for account in source.accounts_data or []:
-    iban = _norm_iban(_text(account.get("iban"))) if isinstance(account, dict) else None
+  for account, iban in zip(source.accounts_data or [], source_ibans, strict=True):
     # Preserve the existing conservative offer rule: no no-IBAN accounts, and at most one resource per IBAN even for
     # multi-currency resources.
     if iban is None or iban in seen or iban in claimed:
