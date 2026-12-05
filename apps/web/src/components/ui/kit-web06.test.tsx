@@ -180,8 +180,8 @@ describe("kit pieces", () => {
     expect((columns[0] as HTMLElement).style.transform).toBe(
       "translateY(-4.6em)",
     );
-    render(<RollingCount value={-3} />);
-    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
+    const negative = render(<RollingCount value={-3} />);
+    expect(negative.container.querySelector(".sr-only")?.textContent).toBe("0");
   });
 
   it("FileDropzone opens the picker on Enter and hands over a dropped file", () => {

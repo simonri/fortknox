@@ -522,7 +522,7 @@ describe("the palette finds the inbox, the review page and absence by the words 
   );
 
   // The action lost the word "inkorg", not the words it is found by.
-  treeIt.each(["transaktion", "boka", "bokför", "kategorisera"])(
+  it.each(["transaktion", "boka", "bokför", "kategorisera"])(
     '"%s" still opens the bank rows first',
     (word) => {
       expect(firstHit(word)).toBe("/transactions");

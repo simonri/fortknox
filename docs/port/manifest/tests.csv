@@ -1062,7 +1062,7 @@ src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
 src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
-src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (2 run; 36 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (3 run, the actions-only bank rows case among them; 34 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
 src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/context-graph/__tests__/node-text.test.ts,test,agent,27,370,todo,
 src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,todo,
