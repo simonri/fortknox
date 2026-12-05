@@ -11,7 +11,7 @@ into the status overlay (manifest/status/<module>.csv), in whichever file alread
   upstream become `delta` (done) or `dropped` (todo);
 - db_objects compare the definition hashes of docs/port/schema/base (the base replay) and docs/port/schema (head):
   changed or dropped done objects become `delta`, new ones are todo;
-- the HELD rows become `held`: open, but in no chunk, until the user decides.
+- the HELD rows (none since RULINGS 16) become `held`: open, but in no chunk, until the user decides.
 
 The delta rows that need work in a closed chunk are listed in manifest/delta.csv (frozen at the re-pin) and cut into
 chunks: schema-level objects (tables, kept SQL functions, triggers, seeds) into `platform.schema.NN` (wave 0, before
@@ -38,14 +38,13 @@ DELTA_FIELDS = ["chunk", "table", "key", "module", "change", "added", "removed",
 SCHEMA_DISPOSITIONS = ("sql_integrity", "sql_keep", "python_or_sql_review", "follows_function")
 TYPE_ORDER = {"table": 0, "function": 1, "trigger": 2}
 
-# Accounted's 2026-11-20 founder exception to Hard Rules 1 and 4 (migration 20261120140000): the enforcement
-# trigger bodies it changes and the support function it adds, with its test. Fortknox's CLAUDE.md forbids touching
-# the migration-017 enforcement triggers, so nothing of it is scheduled until the user decides.
-HELD_NOTE = ("NEEDS USER: Accounted's 2026-11-20 founder exception to hard rules 1 and 4 (support removal of an undone "
-             "SIE import); not ported until the user approves")
-HELD_FILES = ("tests/pg/support-remove-undone-sie-import.pg.test.ts",)
-HELD_DB = ("function:enforce_journal_entry_immutability", "function:enforce_period_lock", "function:retain_sie_batch_entry",
-           "function:support_remove_undone_sie_import")
+# Rows a re-pin holds for the user: open, but in no chunk, until the user decides. Empty: the only rows ever held,
+# Accounted's 2026-11-20 founder exception to Hard Rules 1 and 4 (migration 20261120140000), were approved on
+# 2026-12-05 and ported, and the user ruled that no Accounted feature is held back for approval (RULINGS 16). A
+# future re-pin ports every upstream change like any other.
+HELD_NOTE = "NEEDS USER: held for the user's decision; not ported until the user approves"
+HELD_FILES: tuple[str, ...] = ()
+HELD_DB: tuple[str, ...] = ()
 
 
 # ---------------------------------------------------------------------------------------------------- git changes

@@ -589,7 +589,7 @@ def main() -> int:
         c["chunk"] = row["chunk"]
         file_chunk[c["path"]] = row["chunk"]
   in_done_chunk: list[dict] = []
-  # Rows held for the user (tools/repin.py HELD) are in no chunk.
+  # Rows held for the user (tools/repin.py HELD, empty since RULINGS 16) are in no chunk.
   unchunked = set(repin.HELD_FILES) if change is not None else set()
   for t in [f for f in files if f["kind"] in TEST_KINDS and "chunk" not in f]:
     if t["path"] in unchunked:

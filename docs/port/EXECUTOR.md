@@ -55,7 +55,8 @@ ruling 15).
      add a row to your module's file only when no file holds the key. `--check` refuses a key in two files.
    - A row with status `delta` inside a todo chunk was ported early at the previous pin: bring that port to the
      pinned tree (as a delta chunk does) and close it with the chunk.
-   - Never port or close a row with status `held`: it waits for the user.
+   - No row is `held` (RULINGS 16: every Accounted feature is ported, none waits for approval). Should a re-pin ever
+     mark one, it is in no chunk and you leave it.
    - Then run `python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-f55bc8614 --check`,
      which merges the overlay into the CSVs, and commit both.
 7. **Check.**
@@ -110,8 +111,10 @@ decided (`python_or_sql_review`) and triggers, each `new`, `modified` or `remove
   `disposition=<d> <reason>` note. One that stays SQL is created here; one that moves to Python is closed with that
   note and ported by the chunk whose code calls it.
 - Any change to a trigger or a kept function ships with an integrity test (`services/api/src/api/tests/integrity/`).
-- Rows with status `held` (the enforcement-trigger changes of migration 20261120140000) are not in any chunk. Leave
-  them; the migration-017 enforcement triggers are not touched without the user's approval.
+- An upstream change to an enforcement trigger (migration 017's, or a guard like retain_sie_batch_entry) is ported
+  like any other kept function: a new revision with the head body, the usual app.* / sanctioned() rewrites, and an
+  integrity test. The one founder-approved exception Accounted has made to them, the support removal of an undone SIE
+  import (migration 20261120140000), is ported (revision 0013_support_sie_removal, RULINGS 16); no row is `held`.
 - Close each row as above (rows the re-pin added sit in `status/platform.csv`), then the chunks row. Run
   `uv run task test` (from `services/api`), not just a module suite: a schema change can break any module.
 
