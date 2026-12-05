@@ -5,28 +5,52 @@ import {
   SettingsGroup,
   SettingsInput,
   SettingsRow,
+  SettingsRowNote,
 } from "@/components/settings/SettingsRows";
 import {
   isEntityType,
   usesPersonnummerAsOrgNumber,
 } from "@/lib/company/entity-type";
+import { lockedOrgNumber } from "@/lib/company/org-number-rule";
 import type { CompanySettings } from "@/types";
 
 interface CompanyInfoFormProps {
   settings: CompanySettings;
+  /** companies.org_number, the second stored copy the lock reads. */
+  companyOrgNumber?: string | null;
+  /**
+   * Opens the delete-company dialog from the locked org number row. Passed
+   * only where that way out exists (the section decides: owner, not a
+   * sandbox); without it the row is the plain locked field.
+   */
+  onWrongCompany?: () => void;
 }
 
-export function CompanyInfoForm({ settings }: CompanyInfoFormProps) {
+/**
+ * Fortknox: SettingsRow's `help` takes a node, not Accounted's render function with the popover's close (that comes
+ * with SettingsRows at the pin, tenancy.delta.04), so the wrong-company link opens the dialog over the popover.
+ */
+export function CompanyInfoForm({
+  settings,
+  companyOrgNumber,
+  onWrongCompany,
+}: CompanyInfoFormProps) {
   const t = useTranslations("settings_company");
-  const orgLocked = settings.onboarding_complete === true;
+  // Fixed once the company has a valid number on either stored copy: the
+  // rule the save applies (lib/company/org-number-rule.ts). A saved fill-in
+  // lands in the settings copy, so the field locks as soon as it is saved.
+  const orgLocked =
+    lockedOrgNumber(settings.org_number, companyOrgNumber) !== null;
+  const isPersonnummerForm =
+    isEntityType(settings.entity_type) &&
+    usesPersonnummerAsOrgNumber(settings.entity_type);
   // Säte belongs to a legal person; a form whose org number is the owner's
   // personnummer (enskild firma) has none.
-  const hasRegisteredOffice = !(
-    isEntityType(settings.entity_type) &&
-    usesPersonnummerAsOrgNumber(settings.entity_type)
-  );
+  const hasRegisteredOffice = !isPersonnummerForm;
+  // No label: the top bar already names the page Företagsuppgifter, and this
+  // is the group that name is about.
   return (
-    <SettingsGroup label={t("company_info_heading")}>
+    <SettingsGroup>
       <SettingsRow
         label={t("company_name_label")}
         htmlFor="company_name"
@@ -42,7 +66,28 @@ export function CompanyInfoForm({ settings }: CompanyInfoFormProps) {
       <SettingsRow
         label={t("org_number_label")}
         htmlFor="org_number"
-        help={orgLocked ? t("org_number_locked") : undefined}
+        help={
+          !orgLocked ? undefined : onWrongCompany ? (
+            // A locked field alone is a dead end: an owner who set up the
+            // wrong company comes here to change the number. The way out
+            // sits in the same "?" that says it cannot change.
+            <>
+              <p>{t("org_number_locked")}</p>
+              <p className="mt-2">
+                {t("org_number_wrong_company")}{" "}
+                <button
+                  type="button"
+                  onClick={() => onWrongCompany()}
+                  className="underline underline-offset-2 transition-colors duration-150 hover:text-foreground"
+                >
+                  {t("org_number_wrong_company_action")}
+                </button>
+              </p>
+            </>
+          ) : (
+            t("org_number_locked")
+          )
+        }
         align="baseline"
       >
         <SettingsInput
@@ -50,7 +95,30 @@ export function CompanyInfoForm({ settings }: CompanyInfoFormProps) {
           name="org_number"
           defaultValue={settings.org_number || ""}
           disabled={orgLocked}
+          placeholder={
+            orgLocked
+              ? undefined
+              : t(
+                  isPersonnummerForm
+                    ? "org_number_placeholder_ef"
+                    : "org_number_placeholder",
+                )
+          }
+          inputMode="numeric"
+          autoComplete="off"
+          className="tabular-nums"
         />
+        {/* No valid number yet: the company fills it in itself. Said before
+            the save, not after it, that a saved valid number is final. */}
+        {!orgLocked && (
+          <SettingsRowNote className="basis-full">
+            {t(
+              isPersonnummerForm
+                ? "org_number_fill_note_ef"
+                : "org_number_fill_note",
+            )}
+          </SettingsRowNote>
+        )}
       </SettingsRow>
       <SettingsRow
         label={t("address_label")}
@@ -89,7 +157,13 @@ export function CompanyInfoForm({ settings }: CompanyInfoFormProps) {
           help={t("registered_office_help")}
           align="baseline"
         >
+          {/* Keyed on the stored säte: the field starts from settings the
+              browser may have held since before the säte was stored somewhere
+              else (the annual report fetches a missing one from the register).
+              When the fresh settings arrive the field starts over from them,
+              so a save here cannot put the old empty value back. */}
           <SettingsInput
+            key={settings.registered_office || ""}
             id="registered_office"
             name="registered_office"
             defaultValue={settings.registered_office || ""}

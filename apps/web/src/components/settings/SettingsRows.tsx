@@ -529,20 +529,23 @@ export function SettingsSeg<T extends string>({
 }
 
 /** Terracotta-tinted trailing block for destructive actions. */
+// At the pin (ported ahead by tenancy.delta.03 for CompanyDangerZone's zone-level help; the rest of this file comes
+// to the pin with tenancy.delta.04).
 export function SettingsDangerZone({
   label,
+  help,
   children,
 }: {
   label: string;
+  /** Zone-level help ("?" after the label) for what holds for every row. */
+  help?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10 border-t border-destructive/30 pt-3">
-      <p
-        data-ph-unmask=""
-        className="px-1 text-[11px] font-medium uppercase tracking-wider text-destructive/80"
-      >
-        {label}
+    <section className="mt-10 border-t-hairline pt-3">
+      <p className="flex items-center gap-2 px-1 text-xs font-medium text-destructive/80">
+        <span data-ph-unmask="">{label}</span>
+        {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
       </p>
       <div>{children}</div>
     </section>

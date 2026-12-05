@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { CompanyDangerZone } from "@/components/settings/CompanyDangerZone";
 import { CompanyInfoForm } from "@/components/settings/CompanyInfoForm";
 import { CompanyProfileSection } from "@/components/settings/CompanyProfileSection";
+import type { CompanyDeleteDoor } from "@/components/settings/company-deletion";
 import { LogoUpload } from "@/components/settings/LogoUpload";
 import { SettingsFormWrapper } from "@/components/settings/SettingsFormWrapper";
 import { SettingsLoadError } from "@/components/settings/SettingsLoadError";
@@ -12,6 +13,7 @@ import { SettingsLoadingSkeleton } from "@/components/settings/SettingsLoadingSk
 import { SettingsSectionHeader } from "@/components/settings/SettingsRows";
 import { ShareCapitalForm } from "@/components/settings/ShareCapitalForm";
 import { useSettings } from "@/components/settings/useSettings";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
 import type { CompanySettings } from "@/types";
 
@@ -20,6 +22,17 @@ export function CompanySettingsContent() {
   const tNav = useTranslations("settings_nav");
   const tIntro = useTranslations("settings_intro");
   const { settings, isLoading, updateSettings, refetch } = useSettings();
+  // Brought to the pin by tenancy.delta.03 for the delete-company dialog's two
+  // doors (the rest of this section comes with tenancy.delta.06).
+  const { role, isSandbox, company } = useCompany();
+  // The delete-company dialog lives in the danger zone at the foot of the
+  // page and has two doors: its own row, and the locked org number row at the
+  // top, where an owner who set up the wrong company looks for a way out.
+  const [deleteDoor, setDeleteDoor] = useState<CompanyDeleteDoor | null>(null);
+  // "Delete this company and add the right one" needs both halves: deleting
+  // is the owner's alone (CompanyDangerZone renders nothing for anyone else),
+  // and a sandbox has no "Lägg till företag" to continue to.
+  const canReplaceCompany = role === "owner" && !isSandbox;
 
   // Members moved to their own section (2026-09-24): old links to
   // /settings/company#members land there instead.
@@ -100,7 +113,13 @@ export function CompanySettingsContent() {
       />
 
       <SettingsFormWrapper onSave={handleSave}>
-        <CompanyInfoForm settings={settings} />
+        <CompanyInfoForm
+          settings={settings}
+          companyOrgNumber={company?.org_number ?? null}
+          onWrongCompany={
+            canReplaceCompany ? () => setDeleteDoor("wrong_company") : undefined
+          }
+        />
         {settings.entity_type === "aktiebolag" && (
           <ShareCapitalForm
             settings={{
@@ -119,7 +138,10 @@ export function CompanySettingsContent() {
       <CompanyProfileSection />
 
       <div id="archive-start-fresh" ref={scrollToArchive}>
-        <CompanyDangerZone />
+        <CompanyDangerZone
+          deleteDoor={deleteDoor}
+          onDeleteDoorChange={setDeleteDoor}
+        />
       </div>
     </div>
   );
