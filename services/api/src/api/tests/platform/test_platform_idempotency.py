@@ -333,6 +333,22 @@ class TestClaimIdempotencyKey:
     await self.holding(session, self.create_key(seeded))
 
   @pytest.mark.asyncio
+  @pytest.mark.parametrize("key", ["\t", " \n ", "\r\n"])
+  async def test_claims_a_key_of_tabs_or_newlines_as_btrim_trims_only_spaces(self, session: AsyncSession, key: str) -> None:
+    seeded = await seed_company(session)
+    answer = await idempotency_service._claim_in_database(session, self.company_key(seeded, key=key))
+    assert answer is not None and answer["outcome"] == "claimed"
+    [row] = await _rows(session, seeded.user_id)
+    assert (row.key, row.state) == (key, "in_progress")
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("key", ["", "   "])
+  async def test_refuses_a_key_that_is_empty_after_trimming_spaces(self, session: AsyncSession, key: str) -> None:
+    seeded = await seed_company(session)
+    with pytest.raises(ValueError, match="key"):
+      await idempotency_service._claim_in_database(session, self.company_key(seeded, key=key))
+
+  @pytest.mark.asyncio
   async def test_falls_back_to_the_lookup_of_step_1_when_the_claim_cannot_be_made_and_stores_after_the_write(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

@@ -198,7 +198,7 @@ async def claim_idempotency_key(session: AsyncSession, target: IdempotencyClaimT
 
 async def _claim_in_database(session: AsyncSession, target: IdempotencyClaimTarget) -> dict[str, Any] | None:
   """The claim_idempotency_key RPC (python_service): its outcome, shaped as the function's jsonb answer."""
-  if not target.user_id or not target.scope or target.request_hash is None or not (target.key or "").strip():
+  if not target.user_id or not target.scope or target.request_hash is None or not (target.key or "").strip(" "):
     raise ValueError("claim_idempotency_key: user, scope, key and request hash are required")
   # Tenancy: a key is scoped to (user, company). Only a company create, which has no company yet, is claimed per
   # (user, scope).
