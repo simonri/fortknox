@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.callback import router as auth_callback_router
+from api.auth.cookie_options import http_only_cookie_options, request_protocol_from_headers
 from api.auth.email_hook import router as auth_email_hook_router
 from api.auth.logout import router as auth_logout_router
 from api.auth.require_auth import OptionalUserInfo, require_auth
@@ -25,8 +26,8 @@ from api.auth.signup import router as auth_flow_router
 from api.common.error_messages import get_error_message
 from api.common.js_json import json_parse
 from api.common.zod import safe_parse, zod_output
+from api.companies.start_page import stored_start_pages
 from api.postgres import DBSession
-from api.settings import Environment, settings
 from api.users.account import delete_account, set_password
 from api.users.account_email import change_email
 from api.users.identity_sync import sync_full_name
@@ -102,7 +103,10 @@ async def set_locale(request: Request, session: DBSession, info: OptionalUserInf
     return JSONResponse({"error": "Could not save language preference"}, status_code=500)
 
   response = JSONResponse({"data": {"locale": locale}})
-  response.set_cookie(LOCALE_COOKIE, locale, path="/", samesite="lax", secure=settings.ENV == Environment.production, max_age=60 * 60 * 24 * 365)
+  # Accounted made it HttpOnly (only its server reads it). The SPA reads it from document.cookie (i18n/config.ts),
+  # so it stays readable here; the attributes are otherwise the HttpOnly helper's (DECISIONS 2026-12-05).
+  options = http_only_cookie_options(60 * 60 * 24 * 365, request_protocol_from_headers(request.headers))
+  response.set_cookie(LOCALE_COOKIE, locale, path=options["path"], samesite=options["same_site"], secure=options["secure"], max_age=options.get("max_age"))
   return response
 
 
@@ -113,12 +117,19 @@ async def get_preferences(session: DBSession, info: OptionalUserInfo) -> JSONRes
     return auth.error
   assert auth.user is not None
 
-  row = (await session.execute(text("SELECT hide_assistant_fab, auto_logout FROM user_preferences WHERE user_id = :u"), {"u": auth.user.id})).one_or_none()
+  row = (
+    await session.execute(text("SELECT hide_assistant_fab, auto_logout, ui_state FROM user_preferences WHERE user_id = :u"), {"u": auth.user.id})
+  ).one_or_none()
+  ui_state = row.ui_state if row and isinstance(row.ui_state, dict) else {}
   return JSONResponse(
     {
       "data": {
         "hide_assistant_fab": bool(row.hide_assistant_fab) if row else False,
         "auto_logout": bool(row.auto_logout) if row else False,
+        # Read here so the settings row has one place to ask; written through /user/ui-state, where it is stored.
+        "support_fab_hidden": ui_state.get("support_fab_hidden") is True,
+        # Startsida per company, for the settings row: written through /user/ui-state like support_fab_hidden.
+        "start_page": stored_start_pages(ui_state.get("start_page")),
       }
     }
   )
@@ -206,7 +217,7 @@ async def set_ui_state(request: Request, session: DBSession, info: OptionalUserI
   for retired in ("shell", "nav_collapsed", "nav_folds"):
     patch.pop(retired, None)
   merged: dict[str, Any] = {**current, **patch}
-  for key in ("create_mode", "agent_panel", "trial_expired_ack"):
+  for key in ("create_mode", "agent_panel", "trial_expired_ack", "first_thing_closed", "hem_questions_passed", "setup_skipped", "start_page"):
     if key in patch:
       merged[key] = {**(current.get(key) or {}), **patch[key]}
 
