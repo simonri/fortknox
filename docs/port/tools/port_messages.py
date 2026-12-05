@@ -6,8 +6,8 @@
   python3 docs/port/tools/port_messages.py en --no-carry  # head only, once every module delta chunk has closed
 
 PLAN 4.7 copies the catalogs verbatim; PLAN 1 (Naming, decision 2) says only user-visible branding becomes Fortknox
-and wire identifiers keep their names. The file is copied as text, never parsed and re-serialised, so formatting,
-key order and Accounted's duplicate keys survive byte for byte. Only JSON string *values* are rewritten (keys such as
+and wire identifiers keep their names. With --no-carry the file is copied as text, never parsed and re-serialised, so
+formatting, key order and Accounted's duplicate keys survive byte for byte (see Carry below for the default). Only JSON string *values* are rewritten (keys such as
 `tab_accounted` or `source_accounted` are lookup identifiers and stay):
 
   accounted.se           -> fortknox.example   (the placeholder domain, DECISIONS tenancy.api.02)
