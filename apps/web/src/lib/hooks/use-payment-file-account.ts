@@ -27,7 +27,9 @@ async function fetchPaymentFileAccount(
  * fixes the run's account to its verifikat's.
  *
  * Fortknox: SWR becomes TanStack Query under the same key ([url, companyId, runStatus]); shouldRetryOnError false
- * is retry false, and mutate is refetch. The route is salary's GET /salary/payment-account (salary.api.12,
+ * is retry false, and mutate is refetch. SWR's defaults are spelled out over the app's QueryClient ones: staleTime 0
+ * and refetchOnWindowFocus true re-read the account on every mount and window focus. A null SWR key is
+ * enabled false, and like it neither answers (no cached account from a reader that may read it) nor refreshes. The route is salary's GET /salary/payment-account (salary.api.12,
  * stubs/web_shell.csv): until it lands the read fails and `account` stays undefined.
  */
 export function usePaymentFileAccount(
@@ -46,9 +48,11 @@ export function usePaymentFileAccount(
     queryFn: () => fetchPaymentFileAccount(url),
     enabled,
     retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
   const refresh = useCallback(() => {
-    void refetch();
-  }, [refetch]);
-  return { account: data, refresh };
+    if (enabled) void refetch();
+  }, [enabled, refetch]);
+  return { account: enabled ? data : undefined, refresh };
 }
