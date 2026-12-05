@@ -81,6 +81,18 @@ def classify_proxy_request(pathname: str, headers: Mapping[str, str]) -> ProxyRe
   return "page"
 
 
+def should_log_proxy_completion(kind: ProxyRequestKind, brought_session: bool) -> bool:
+  """Whether the gate writes its "proxy completed" line for this request. An /api request that brings no web session
+  (a Bearer MCP or v1 call, a cron, a webhook, the OAuth token endpoint) costs the gate nothing: its line said nothing
+  the route's own line does not, and was half of the MCP endpoint's log volume. Pages always log, signed in or not.
+
+  Accounted read the session from its cookie names (`sb-<ref>-auth-token` or a `.N` chunk); Fortknox's web session is
+  the Auth0 bearer of the web app, so the gate says whether the request brought one (api.auth.proxy)."""
+  if kind != "api":
+    return True
+  return brought_session
+
+
 _NUMERIC_RE = js_re(r"^\d+$")
 # Prefixes whose tail is a secret (invite tokens, payslip links, PKCE).
 _TOKEN_PREFIXES = ("/invite", "/payslip", "/auth")
