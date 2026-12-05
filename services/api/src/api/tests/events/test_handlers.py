@@ -224,7 +224,14 @@ async def connection(session: AsyncSession, tenant: Tenant, *, aggregator: str =
   connection_id = uuid4()
   await session.execute(
     text("INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, aggregator, bic) VALUES (:id, :u, :c, 'Testbanken', :s, :a, :bic)"),
-    {"id": connection_id, "u": tenant.user_id, "c": tenant.company_id, "s": status, "a": aggregator, "bic": "ESSESESS" if aggregator == "open_payments" else None},
+    {
+      "id": connection_id,
+      "u": tenant.user_id,
+      "c": tenant.company_id,
+      "s": status,
+      "a": aggregator,
+      "bic": "ESSESESS" if aggregator == "open_payments" else None,
+    },
   )
   return str(connection_id)
 
@@ -475,4 +482,3 @@ def test_subscribe_event_consumers_names_each_subscription_after_its_consumer_in
   for off in unsubscribe:
     off()
   assert bus.handlers_for("transaction.synced") == []
-

@@ -44,6 +44,10 @@ def is_relay_worthy(feedback: AgentFeedback) -> bool:
   return feedback.sentiment != "positive" or bool((feedback.suggestion or "").strip())
 
 
+def _or_dash(value: str | None) -> str:
+  return value if value is not None else "-"
+
+
 def _escape_html(value: str) -> str:
   return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
@@ -63,7 +67,7 @@ def compose_agent_feedback_mail(feedback: AgentFeedback, *, email: str, company_
   subject = f"Din AI-agents rapport till {get_branding().app_name} ({company})"[:180]
   facts = [
     f"Företag: {company} ({feedback.company_id})",
-    f"Verktyg: {feedback.tool_name if feedback.tool_name is not None else '-'} · Skill: {feedback.skill_slug if feedback.skill_slug is not None else '-'} · Sentiment: {feedback.sentiment}",
+    f"Verktyg: {_or_dash(feedback.tool_name)} · Skill: {_or_dash(feedback.skill_slug)} · Sentiment: {feedback.sentiment}",
     f"Klient: {feedback.actor_label if feedback.actor_label is not None else '-'} ({feedback.actor_type})",
     *([f"Session: {feedback.session_id}"] if feedback.session_id else []),
   ]

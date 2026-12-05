@@ -44,7 +44,7 @@ async def _end(payload: CompanyDeleted, session: AsyncSession) -> None:
     async with session.begin_nested():
       company = (await session.execute(text("SELECT archived_at FROM companies WHERE id::text = :id"), {"id": company_id})).first()
   except Exception as error:
-    log.error("deleted company not read; its bank connections were left as they are", {"companyId": company_id, "message": str(error)})
+    log.error("deleted company not read; its bank connections were left as they are", {"companyId": company_id, "message": str(error)})  # noqa: TRY400 (create_logger)
     return
   if company is None or company.archived_at is None:
     log.warn("company.deleted for a company that is not archived; its bank connections were left as they are", {"companyId": company_id})
@@ -59,7 +59,7 @@ async def _end(payload: CompanyDeleted, session: AsyncSession) -> None:
         )
       ).all()
   except Exception as error:
-    log.error("bank connections of the deleted company not read; none was disconnected", {"companyId": company_id, "message": str(error)})
+    log.error("bank connections of the deleted company not read; none was disconnected", {"companyId": company_id, "message": str(error)})  # noqa: TRY400 (create_logger)
     return
 
   for row in connections:

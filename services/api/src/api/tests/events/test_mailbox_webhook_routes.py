@@ -171,6 +171,8 @@ class TestKivraWebhook:
   @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_kivra_webhook")
   async def test_acknowledges_content_for_a_company_that_is_not_connected_without_filing_anything(self, client: httpx.AsyncClient, kivra: World) -> None:
     kivra.find.result = None
-    response = await client.post("/webhooks/kivra", **kivra_request({"id": "event_4", "event_type": "content.created", "data": {"company_key": "ck", "content_key": "cc"}}))
+    response = await client.post(
+      "/webhooks/kivra", **kivra_request({"id": "event_4", "event_type": "content.created", "data": {"company_key": "ck", "content_key": "cc"}})
+    )
     assert response.json() == {"data": {"routed": False}}
     assert kivra.after == []

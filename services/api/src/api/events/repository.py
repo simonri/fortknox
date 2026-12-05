@@ -40,14 +40,18 @@ class ClaimedDelivery:
   """What the bus recorded at the emit; 'deferred' means the dispatcher runs the consumer."""
 
 
-_INSERT_OUTBOX = text(
-  """
+_INSERT_OUTBOX = (
+  text(
+    """
   INSERT INTO event_outbox (company_id, event_type, payload, dedupe_key)
   VALUES ((SELECT c.id FROM companies c WHERE c.id = :company_id), :event_type, :payload, :dedupe_key)
   ON CONFLICT (dedupe_key) DO NOTHING
   RETURNING id
   """
-).bindparams(bindparam("payload", type_=JSONB)).columns(id=BigInteger)
+  )
+  .bindparams(bindparam("payload", type_=JSONB))
+  .columns(id=BigInteger)
+)
 
 _INSERT_DELIVERIES = text(
   """

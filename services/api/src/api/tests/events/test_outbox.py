@@ -446,7 +446,9 @@ class TestADeliveryWhoseLeaseRanOutOnItsLastAttempt:
     dead = await self.claimed_at_cap(session, {"webhooks": "ok"})
     # Another dispatcher still runs this one: its lease has not run out.
     running = await enqueue(session, {"webhooks": "ok"}, attempts=DISPATCH_MAX_ATTEMPTS)
-    await session.execute(text("UPDATE event_deliveries SET status = 'claimed', lease_until = now() + interval '1 minute' WHERE outbox_id = :id"), {"id": running})
+    await session.execute(
+      text("UPDATE event_deliveries SET status = 'claimed', lease_until = now() + interval '1 minute' WHERE outbox_id = :id"), {"id": running}
+    )
     # A delivery of another event that died earlier, with the same text: not this cycle's.
     earlier = await enqueue(session, {"attest-notify": "ok"}, attempts=DISPATCH_MAX_ATTEMPTS)
     await session.execute(
@@ -469,7 +471,9 @@ class TestADeliveryWhoseLeaseRanOutOnItsLastAttempt:
     assert (await statuses(session, dead))["webhooks"] == ("dead", 8, "lease expired on the last attempt")
 
   @pytest.mark.asyncio
-  async def test_reads_nothing_more_when_no_delivery_is_on_its_last_attempt(self, session: AsyncSession, shadow: None, log: LogCapture, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_reads_nothing_more_when_no_delivery_is_on_its_last_attempt(
+    self, session: AsyncSession, shadow: None, log: LogCapture, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     reads: list[Any] = []
 
     async def no_read(*args: Any) -> list[Any]:
@@ -495,7 +499,9 @@ class TestADeliveryWhoseLeaseRanOutOnItsLastAttempt:
     assert (error["msg"], error["outboxId"]) == ("event outbox delivery dead", dead)
 
   @pytest.mark.asyncio
-  async def test_never_stops_the_dispatch_when_the_read_fails(self, session: AsyncSession, shadow: None, rpc: Calls, log: LogCapture, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_never_stops_the_dispatch_when_the_read_fails(
+    self, session: AsyncSession, shadow: None, rpc: Calls, log: LogCapture, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     async def broken(*args: Any, **kwargs: Any) -> Any:
       raise PgError("XX000", "read broke")
 
@@ -696,9 +702,7 @@ class TestEventsDispatchCron:
 
   @pytest.mark.asyncio
   async def test_runs_one_dispatch_cycle_in_shadow_mode_and_answers_its_summary(self, shadow: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    summary = outbox_dispatcher.OutboxDispatchSummary(
-      mode="shadow", batches=2, claimed=230, completed=229, ran=12, retried=1, dead=0, oldest_age_ms=41_000
-    )
+    summary = outbox_dispatcher.OutboxDispatchSummary(mode="shadow", batches=2, claimed=230, completed=229, ran=12, retried=1, dead=0, oldest_age_ms=41_000)
     calls: list[dict[str, Any]] = []
 
     class FakeSession:

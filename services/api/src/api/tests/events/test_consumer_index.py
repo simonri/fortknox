@@ -61,9 +61,7 @@ class TestEventConsumerIndex:
       names = [handler_name(handler) for handler in event_bus.handlers_for(event_type)]
       if names:
         declared[event_type] = names
-    expected = {
-      event_type: kept for event_type, ids in index_for_this_run().items() if (kept := [c for c in ids if c not in PENDING_CONSUMERS])
-    }
+    expected = {event_type: kept for event_type, ids in index_for_this_run().items() if (kept := [c for c in ids if c not in PENDING_CONSUMERS])}
     assert {t: sorted(c) for t, c in declared.items()} == {t: sorted(c) for t, c in expected.items()}
 
   def test_keeps_event_log_inline_it_is_never_an_outbox_consumer(self) -> None:

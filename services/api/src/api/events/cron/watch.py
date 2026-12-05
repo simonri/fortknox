@@ -192,7 +192,9 @@ async def _record_schedule_verdicts(session: AsyncSession, now: datetime, result
   latest = {path: _ms(started) for path, started in await repository.cron_latest_runs(session, [job.path for job in SCHEDULED_JOBS])}
   verdicts = schedule_verdicts(SCHEDULED_JOBS, latest, _ms(now))
   for job in verdicts.expected:
-    await repository.insert_watch_row(session, path=job.path, operation="cron.watch", status="expected", started_at=now, limit_ms=job.max_duration_seconds * 1000)
+    await repository.insert_watch_row(
+      session, path=job.path, operation="cron.watch", status="expected", started_at=now, limit_ms=job.max_duration_seconds * 1000
+    )
     result.expected += 1
   for job in verdicts.missed:
     since = iso_string(_at(latest.get(job.path, _ms(now))))
@@ -284,7 +286,7 @@ async def _release(session: AsyncSession, log: Logger, ids: Sequence[str]) -> bo
       await repository.release_claims(session, chunk)
     except Exception as err:
       released = False
-      log.error("cron watch claims could not be released", {"alert": True, "reason": _error_text(err)})
+      log.error("cron watch claims could not be released", {"alert": True, "reason": _error_text(err)})  # noqa: TRY400 (create_logger)
   return released
 
 
@@ -359,9 +361,10 @@ async def _report_problems(session: AsyncSession, log: Logger, now: datetime, re
     return
   lines = [digest_line(job) for job in jobs]
   subject = f"[{get_branding().app_name.lower()} cron] {len(jobs)} jobb har problem"
+  runs_text = "ny avvikelse" if result.reported_runs == 1 else "nya avvikelser"
+  jobs_text = "schemalagt jobb" if len(jobs) == 1 else "schemalagda jobb"
   intro = (
-    f"Körningsloggen visar {result.reported_runs} {'ny avvikelse' if result.reported_runs == 1 else 'nya avvikelser'} i {len(jobs)} "
-    f"{'schemalagt jobb' if len(jobs) == 1 else 'schemalagda jobb'}. Ett jobb av samma slag tas upp igen tidigast om {QUIET_HOURS} timmar."
+    f"Körningsloggen visar {result.reported_runs} {runs_text} i {len(jobs)} {jobs_text}. Ett jobb av samma slag tas upp igen tidigast om {QUIET_HOURS} timmar."
   )
   sent = False
   reason = "send failed"
@@ -419,7 +422,7 @@ async def watch_cron_runs(session: AsyncSession, log: Logger, now: datetime | No
       await work()
     except Exception as err:
       result.errors += 1
-      log.error(f"cron watch: {name} failed", {"alert": True, "reason": _error_text(err)})
+      log.error(f"cron watch: {name} failed", {"alert": True, "reason": _error_text(err)})  # noqa: TRY400 (create_logger)
 
   async def close() -> None:
     result.timed_out = await _close_killed_runs(session, at)

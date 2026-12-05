@@ -274,9 +274,11 @@ class TestAJobThatFailed:
     await world.run("reported", path=noisy, status="failed", started_at=ago(5 * HOUR), alerted_at=ago(5 * HOUR))
     await world.session.execute(
       text(
-        "INSERT INTO cron_runs (path, operation, status, started_at, finished_at, limit_ms, http_status) "  # noqa: ISC002
-        "SELECT :path, 'x', 'failed', t, t, 300000, 200 FROM (SELECT CAST(:start AS timestamptz) + make_interval(secs => i) AS t "
-        "FROM generate_series(0, 619) AS i) s"
+        """
+        INSERT INTO cron_runs (path, operation, status, started_at, finished_at, limit_ms, http_status)
+        SELECT :path, 'x', 'failed', t, t, 300000, 200
+          FROM (SELECT CAST(:start AS timestamptz) + make_interval(secs => i) AS t FROM generate_series(0, 619) AS i) s
+        """
       ),
       {"path": noisy, "start": ago(4 * HOUR)},
     )
@@ -555,10 +557,14 @@ class TestDigestLine:
         ],
       )
     )
-    assert line == (
-      f"{PAYMENTS} | 1 körning avbröts vid tidsgränsen (300 s), 1 körning misslyckades, ingen körning inom schemat | "
-      "2026-11-10 04:30 till 2026-11-10 05:30 UTC | HTTP 500 | No finish was recorded: the platform killed the run at its time limit."
-    )
+    parts = [
+      PAYMENTS,
+      "1 körning avbröts vid tidsgränsen (300 s), 1 körning misslyckades, ingen körning inom schemat",
+      "2026-11-10 04:30 till 2026-11-10 05:30 UTC",
+      "HTTP 500",
+      "No finish was recorded: the platform killed the run at its time limit.",
+    ]
+    assert line == " | ".join(parts)
 
 
 class TestTheRpcPorts:

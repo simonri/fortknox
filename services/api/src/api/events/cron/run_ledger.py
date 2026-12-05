@@ -166,7 +166,7 @@ def storable_error(error: Any) -> str | None:
 async def _insert(client: LedgerClient, row: dict[str, Any]) -> None:
   columns = ", ".join(row)
   values = ", ".join(f":{name}" for name in row)
-  statement = text(f"INSERT INTO cron_runs ({columns}) VALUES ({values})")  # noqa: S608 (column names are this module's)
+  statement = text(f"INSERT INTO cron_runs ({columns}) VALUES ({values})")
   if "summary" in row:
     statement = statement.bindparams(bindparam("summary", type_=JSONB))
   async with client() as session:
