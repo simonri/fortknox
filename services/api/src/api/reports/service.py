@@ -297,3 +297,10 @@ def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str,
 def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
   """The lönejournal's column totals, Math.round(x*100)/100 each."""
   raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")
+
+
+async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
+  """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
+  realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
+  consumer of transaction.synced)."""
+  raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")

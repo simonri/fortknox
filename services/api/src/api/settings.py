@@ -43,6 +43,13 @@ class Settings(BaseSettings):
   # Where /support/contact mail goes (lib/support.ts SUPPORT_RECIPIENT_EMAIL); empty falls back to the branding's
   # support address.
   SUPPORT_RECIPIENT_EMAIL: str = ""
+  # "true" relays an agent's gnubok_feedback report to SUPPORT_RECIPIENT_EMAIL as a support ticket
+  # (api.events.handlers.agent_feedback_relay; Accounted's AGENT_FEEDBACK_RELAY). Off unless both are set.
+  AGENT_FEEDBACK_RELAY: str = ""
+  # Who gets the cron watch digest (api.events.cron.watch, Accounted's OPS_ALERT_RECIPIENTS), comma separated; empty
+  # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
+  OPS_ALERT_RECIPIENTS: str = ""
+  PEPPOL_ALERT_RECIPIENTS: str = ""
   # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
   # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
