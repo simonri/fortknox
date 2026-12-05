@@ -200,7 +200,7 @@ class TestACompanyInvitationIsUsedOnce:
   ) -> None:
     company_id, invite_id = await company_invitation(session)
     logged: list[tuple[str, dict[str, Any]]] = []
-    monkeypatch.setattr(pending_invites.log, "error", lambda message, *_a, **fields: logged.append((message, fields)))
+    monkeypatch.setattr(pending_invites.log, "error", lambda message, *args: logged.append((message, args[0] if args else {})))
     with monkeypatch.context() as patch:
       fail_sql(patch, "INSERT INTO company_members")
       failed_release = fail_sql(patch, "SET status = 'pending'")
@@ -208,7 +208,7 @@ class TestACompanyInvitationIsUsedOnce:
     assert failed_release
     assert await company_members(session, company_id, user.id) == 0
     [(message, fields)] = [entry for entry in logged if "could not give the invitation claim back" in entry[0]]
-    assert (fields["table"], fields["invitation_id"]) == ("company_invitations", str(invite_id))
+    assert (fields["table"], fields["invitationId"]) == ("company_invitations", str(invite_id))
     assert message.startswith("[pending-invites]")
 
   async def test_treats_an_existing_membership_as_the_invitation_fulfilled_409_and_the_token_is_spent(

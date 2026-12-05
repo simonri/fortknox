@@ -99,7 +99,7 @@ async def set_team_member_companies(session: AsyncSession, team_member_id: Any, 
   await session.execute(
     text("""
       INSERT INTO company_members (company_id, user_id, role, source)
-      SELECT DISTINCT chosen.id, :u, 'member', 'team' FROM unnest(CAST(:ids AS uuid[])) AS chosen(id)
+      SELECT DISTINCT chosen.id, CAST(:u AS uuid), 'member', 'team' FROM unnest(CAST(:ids AS uuid[])) AS chosen(id)
       ON CONFLICT (company_id, user_id) DO NOTHING
     """),
     {"u": member.user_id, "ids": ids},

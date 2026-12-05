@@ -77,7 +77,7 @@ async def _claim_pending_invitation(session: AsyncSession, table: InvitationTabl
         )
       ).all()
   except SQLAlchemyError as e:
-    log.error("[pending-invites] invitation claim failed", table=table, invitation_id=str(invitation_id), error=repr(e))  # noqa: TRY400 - console.error, as the TS logged it
+    log.error("[pending-invites] invitation claim failed", {"table": table, "invitationId": str(invitation_id), "error": e})  # noqa: TRY400 - console.error, as the TS logged it
     return "error"
   return "claimed" if rows else "gone"
 
@@ -92,9 +92,7 @@ async def _release_invitation_claim(session: AsyncSession, table: InvitationTabl
   except SQLAlchemyError as e:
     log.error(  # noqa: TRY400 - console.error, as the TS logged it
       "[pending-invites] could not give the invitation claim back: it is spent without a membership",
-      table=table,
-      invitation_id=str(invitation_id),
-      error=repr(e),
+      {"table": table, "invitationId": str(invitation_id), "error": e},
     )
 
 
