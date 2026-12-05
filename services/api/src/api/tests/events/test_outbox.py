@@ -8,12 +8,13 @@ The consumer the dispatcher can run is a stand-in webhooks consumer, as the TS m
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 import pytest_asyncio
+from api.common.db.postgres import create_async_engine
 from api.events import jobs, outbox, outbox_dispatcher, repository
 from api.events.bus import EventBus, ShadowDelivery
 from api.events.consumers import ConsumerEvent, EventConsumerContext, event_consumer
@@ -31,6 +32,7 @@ from api.events.outbox_dispatcher import (
 from api.events.types import SupplierInvoiceRegistered, event
 from api.settings import settings
 from api.tests.events.conftest import LogCapture, capture_log
+from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -730,3 +732,46 @@ class TestEventsDispatchCron:
 
     options = broker.get_actor("events.dispatch").options
     assert (options["time_limit"], options["max_retries"]) == (jobs.DISPATCH_TIME_LIMIT_MS, 0)
+
+
+@pytest.fixture(scope="module")
+def scratch_url(worker_id: str) -> Iterator[str]:
+  with scratch_database(worker_id, "event_outbox_timeout") as url:
+    yield url
+
+
+class TestAConsumerCutOffMidQuery:
+  """The timeout cancels the consumer while its statement runs on the dispatcher's session. Needs a database whose
+  transactions really commit (api.tests.fixtures.scratch): a cancelled statement invalidates the connection's
+  transaction, which inside the `session` fixture's outer transaction nothing but the fixture can roll back."""
+
+  @pytest.mark.asyncio
+  async def test_records_the_timeout_and_carries_on_with_the_batch(
+    self, scratch_url: str, shadow: None, rpc: Calls, handle: Handle, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(outbox_dispatcher, "HANDLER_TIMEOUT_MS", 200)
+    engine = create_async_engine(dsn=scratch_url, application_name="test_event_outbox_timeout", pool_size=2, pool_recycle=-1)
+    try:
+      async with AsyncSession(engine, expire_on_commit=False) as seed:
+        slow = await enqueue(seed, {"webhooks": "deferred"}, payload={"n": 1})
+        fine = await enqueue(seed, {"webhooks": "deferred"}, payload={"n": 2})
+        await seed.commit()
+
+      async with AsyncSession(engine, expire_on_commit=False) as dispatcher:
+
+        async def query(ev: ConsumerEvent) -> None:
+          if ev.payload["n"] == 1:  # type: ignore[index]
+            await dispatcher.execute(text("SELECT pg_sleep(3)"))
+
+        handle.effect = query
+        summary = await dispatch_event_outbox(dispatcher, now=lambda: NOW_MS)
+
+      assert len(handle.calls) == 2
+      assert rpc.calls[1] == ("complete_event_deliveries", {"outbox_ids": [fine], "consumer_ids": ["webhooks"], "attempts": [1]})
+      assert (rpc.calls[2][0], rpc.calls[2][1]["outbox_id"], rpc.calls[2][1]["error"]) == ("fail_event_delivery", slow, "timed out after 200 ms")
+      assert (summary.ran, summary.completed, summary.retried, summary.dead) == (2, 1, 1, 0)
+      async with AsyncSession(engine) as check:
+        assert await statuses(check, slow) == {"webhooks": ("pending", 1, "timed out after 200 ms")}
+        assert (await statuses(check, fine))["webhooks"][0] == "done"
+    finally:
+      await engine.dispose()

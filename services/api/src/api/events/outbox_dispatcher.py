@@ -24,7 +24,9 @@ dead (report_dead_on_lease_expiry).
 Transactions: the SQL functions were SECURITY DEFINER RPCs that each committed on their own. The dispatcher commits
 after the claim (so a killed run keeps the attempt it was charged, which is what makes a delivery dead after 8 expired
 leases), after each consumer run and after each finish. Each consumer runs in a savepoint, so one that fails leaves the
-others' writes intact. The TS ran up to ASYNC_CONCURRENCY consumers at once; one AsyncSession runs one statement at a
+others' writes intact; after a consumer raises or times out the session is rolled back before its failure is recorded,
+as a timeout can cancel it mid-statement and leave the session refusing every statement until then (the claim and the
+runs before it are committed already). The TS ran up to ASYNC_CONCURRENCY consumers at once; one AsyncSession runs one statement at a
 time, so they run one after another here, in input order (DECISIONS 2026-12-05, events.api.03).
 
 Two callers: the per-minute cron (the events.dispatch actor) and the kick after an emit that enqueued something
@@ -340,8 +342,10 @@ async def _run_deferred(session: AsyncSession, consumers: Mapping[str, EventCons
     async with session.begin_nested():
       await asyncio.wait_for(run(), HANDLER_TIMEOUT_MS / 1000)
   except TimeoutError:
+    await session.rollback()
     return f"timed out after {HANDLER_TIMEOUT_MS} ms"
   except Exception as error:
+    await session.rollback()
     return str(error)
   await session.commit()
   return None

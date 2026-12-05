@@ -196,7 +196,12 @@ async def start_cron_run(start: CronRunStart, client: LedgerClient | None | Lite
   """Open the run's row. Returns the run, or None when the ledger is not available or refused the write: the run goes
   on either way. The id is made here, not by the database, so a start that is slow to land can still be closed by the
   finish."""
-  where = {"path": start.path}
+  where: dict[str, Any] = {
+    "path": start.path,
+    "operation": start.operation,
+    **({"limitMs": start.limit_ms} if start.limit_ms is not None else {}),
+    "requestId": start.request_id,
+  }
   try:
     ledger = _ledger_client() if client == "default" else client
     if ledger is None:

@@ -126,6 +126,13 @@ class TestStartCronRun:
 
     assert await start_cron_run(START, broken) is None
     assert log.messages("warn") == ["cron run start could not be recorded"] * 2
+    for warned in log.at("warn"):
+      assert (warned["path"], warned["operation"], warned["limitMs"], warned["requestId"]) == (
+        "/api/payments/orders/status/cron",
+        "cron.payment_order_status",
+        300_000,
+        "cron_1",
+      )
 
   @pytest.mark.asyncio
   async def test_waits_a_bounded_time_and_keeps_the_run_when_the_write_has_not_answered(
