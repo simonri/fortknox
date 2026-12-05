@@ -13,6 +13,9 @@ export interface RefreshCompanyProfileResult {
   // Error *codes*, translated by the caller (same pattern as company/actions.ts):
   //   unauthorized | org_number_invalid | persist_failed | not_found
   error?: string;
+  /** The day the lookup budget resumes (Accounted's tic-refresh.ts at the pin): on `paused`, and on a fetch that
+   *  left sections incomplete. Absent until the API's tic_refresh answers it. */
+  resumesOn?: string;
 }
 
 export async function refreshCompanyProfileAction(

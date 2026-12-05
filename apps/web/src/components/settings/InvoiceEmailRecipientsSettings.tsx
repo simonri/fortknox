@@ -10,9 +10,8 @@ import {
   SettingsRow,
   SettingsTextarea,
 } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import { useCompany } from "@/contexts/CompanyContext";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 import {
   EMAIL_PATTERN,
   MAX_INVOICE_EMAIL_COPY_RECIPIENTS,
@@ -35,6 +34,7 @@ export function InvoiceEmailRecipientsSettings({
 }: InvoiceEmailRecipientsSettingsProps) {
   const t = useTranslations("settings_invoice_email_recipients");
   const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const { role } = useCompany();
   // What is shown is exactly what is sent: no implicit fallback address.
   const serverReplyTo = settings.invoice_email_reply_to ?? "";
@@ -102,36 +102,17 @@ export function InvoiceEmailRecipientsSettings({
     };
 
     setIsSaving(true);
-    try {
-      const response = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-      if (!response.ok) {
-        const result = await response.json();
-        throw new Error(
-          typeof result.error === "string" ? result.error : t("save_failed"),
-        );
-      }
+    const saved = await saveSettings(updates, {
+      failedTitle: t("save_failed_title"),
+    });
+    setIsSaving(false);
+    if (!saved) return;
 
-      onUpdate(updates);
-      setReplyTo(replyToAddress);
-      setCcText(listText(cc));
-      setBccText(listText(bcc));
-      toast({ title: t("saved_title"), description: t("saved_description") });
-    } catch (error) {
-      toast({
-        title: t("save_failed_title"),
-        description:
-          error instanceof Error
-            ? getUserErrorMessage(error)
-            : t("save_failed"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    onUpdate(updates);
+    setReplyTo(replyToAddress);
+    setCcText(listText(cc));
+    setBccText(listText(bcc));
+    toast({ title: t("saved_title"), description: t("saved_description") });
   }
 
   return (
@@ -180,7 +161,7 @@ export function InvoiceEmailRecipientsSettings({
       </SettingsRow>
 
       <div className="flex justify-end px-1 pt-4">
-        <Button type="button" size="sm" onClick={save} disabled={isSaving}>
+        <Button type="button" onClick={save} disabled={isSaving}>
           {isSaving ? t("saving") : t("save")}
         </Button>
       </div>

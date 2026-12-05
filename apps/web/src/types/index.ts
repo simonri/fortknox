@@ -138,7 +138,8 @@ export type FiscalYearResetBlockerCode =
   | "rot_rut_state"
   | "cross_year_reference"
   | "retained_import_history"
-  | "unfinished_import";
+  | "unfinished_import"
+  | "sie_import_in_place";
 
 export interface FiscalYearResetBlocker {
   code: FiscalYearResetBlockerCode;

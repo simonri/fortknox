@@ -1,6 +1,5 @@
 "use client";
 
-import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -12,11 +11,11 @@ import {
   SettingsSeg,
   SettingsTextarea,
 } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import {
   INVOICE_EMAIL_DEFAULT_TEXTS,
   INVOICE_EMAIL_PLACEHOLDER_KEYS,
 } from "@/lib/email/invoice-templates";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import type {
   CompanySettings,
@@ -103,7 +102,7 @@ export function InvoiceEmailTextsSettings({
   onUpdate,
 }: InvoiceEmailTextsSettingsProps) {
   const t = useTranslations("settings_email_texts");
-  const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const { canWrite } = useCanWrite();
   const [lang, setLang] = useState<Lang>("sv");
   const [texts, setTexts] = useState<DisplayTexts>(() =>
@@ -130,20 +129,15 @@ export function InvoiceEmailTextsSettings({
       const overrides = toOverrides(display);
       const serialized = JSON.stringify(overrides);
       if (serialized === lastSavedRef.current) return;
-      try {
-        const response = await apiFetch("/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ invoice_email_texts: overrides }),
-        });
-        if (!response.ok) throw new Error();
-        lastSavedRef.current = serialized;
-        onUpdate({ invoice_email_texts: overrides });
-      } catch {
-        toast({ title: t("toast_save_failed"), variant: "destructive" });
-      }
+      const saved = await saveSettings(
+        { invoice_email_texts: overrides },
+        { failedTitle: t("toast_save_failed") },
+      );
+      if (!saved) return;
+      lastSavedRef.current = serialized;
+      onUpdate({ invoice_email_texts: overrides });
     },
-    [onUpdate, toast, t],
+    [onUpdate, saveSettings, t],
   );
 
   const handleBlur = () => {
@@ -185,7 +179,7 @@ export function InvoiceEmailTextsSettings({
         </div>
       }
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-1 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b-hairline px-1 py-3">
         <SettingsSeg
           value={lang}
           onChange={setLang}
