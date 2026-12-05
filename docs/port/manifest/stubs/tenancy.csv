@@ -153,7 +153,7 @@ web:apps/web/src/lib/navigation/settings-sections.ts,web_shell,tenancy.delta.01,
 "web:apps/web/src/lib/auth/invoicer-role.ts isInvoicerRole,isInvoicerPagePath",auth,tenancy.delta.01,"src/lib/auth/invoicer-role.ts:isInvoicerRole (the one-line test copied),isInvoicerPagePath (throws; settings-sections)"
 api.reports.service.load_vat_declaration_ledger,reports,tenancy.delta.02,src/lib/reports/vat-declaration.ts:loadVatDeclarationLedger (GET /settings/eu-trade-signal)
 api.reports.service.eu_trade_in_rutor,reports,tenancy.delta.02,src/lib/reports/eu-trade.ts:euTradeInRutor (re-exported by lib/vat/eu-trade.ts; GET /settings/eu-trade-signal)
-api.tax.service.ku_signal_triggers,tax,tenancy.delta.02,src/lib/tax/ku-signal.ts:kuSignalTriggers (GET /settings/ku-signal)
+api.tax.service.ku_signal_triggers,tax,tenancy.delta.02,src/lib/tax/ku-signal.ts:kuSignalTriggers (GET /settings/ku-signal; line and trigger amounts are Decimal)
 api.tax.service.is_owner_loan_interest_account,tax,tenancy.delta.02,src/lib/tax/ku-signal.ts:isOwnerLoanInterestAccount (GET /settings/ku-signal)
 "api.tax.service.OWNER_LOAN_ACCOUNTS,DIVIDEND_ACCOUNT",tax,tenancy.delta.02,"src/lib/tax/ku-signal.ts:OWNER_LOAN_ACCOUNTS,DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py)"
 api.invoices.service.withdraw_pending_reminder_batches,invoicing,tenancy.delta.02,src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches (PUT /settings when reminders go off)

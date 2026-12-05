@@ -211,7 +211,11 @@ function RegisterClient() {
     const inviteToken = searchParams.get("invite");
     if (!inviteToken) return;
 
-    fetch(apiUrl(`/team/accept?token=${encodeURIComponent(inviteToken)}`))
+    // The token rides in a header, never in the request URL.
+    fetch(apiUrl("/team/accept"), {
+      headers: { "X-Invite-Token": inviteToken },
+      cache: "no-store",
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.data?.email) {

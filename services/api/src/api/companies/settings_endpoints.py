@@ -20,7 +20,7 @@ those policies held are explicit here: the caller's non-archived memberships and
 import functools
 import json
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any
 
 from fastapi import Request
@@ -704,17 +704,19 @@ async def ku_signal(ctx: RouteContext) -> Response:
     for r in rows
     if r["account_number"] == tax.DIVIDEND_ACCOUNT or r["account_number"] in tax.OWNER_LOAN_ACCOUNTS or tax.is_owner_loan_interest_account(r["account_number"])
   ]
-  triggers = tax.ku_signal_triggers(lines, closing_ids)
+  triggers = [{key: _value(v) for key, v in trigger.items()} for trigger in tax.ku_signal_triggers(lines, closing_ids)]
   return JSONResponse({"data": {"has_ku_signal": len(triggers) > 0, "triggers": triggers}})
 
 
-def _signal_amount(value: Any) -> float:
-  """`Number(x) || 0`: the amount as the TS rule sums it (a double); NaN and null are 0."""
+def _signal_amount(value: Any) -> Decimal:
+  """`Number(x) || 0` on a numeric money column: null, NaN and anything unparseable are 0."""
+  if value is None:
+    return Decimal(0)
   try:
-    number = float(value)
-  except (TypeError, ValueError):
-    return 0.0
-  return 0.0 if number != number else number
+    amount = value if isinstance(value, Decimal) else Decimal(str(value))
+  except (InvalidOperation, ValueError):
+    return Decimal(0)
+  return Decimal(0) if amount.is_nan() else amount
 
 
 # ── /settings/invoice-font ───────────────────────────────────────────────────────────────────────────────────

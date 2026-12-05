@@ -14,6 +14,7 @@ detectInvoiceFontFileFormat) are faked with the signatures the TS checks only wh
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,7 +26,7 @@ from api.bookkeeping.service import CounterpartyTemplateMatch
 from api.common.route_context import request_user
 from api.companies import settings_endpoints
 from api.models.user import User
-from api.money import round_ore_double
+from api.money import round_ore
 from api.settings import settings
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
@@ -367,7 +368,7 @@ def ku_signal_triggers(lines: list[dict[str, Any]], excluded: Any = frozenset())
     if line["journal_entry_id"] not in excluded:
       by_entry.setdefault(line["journal_entry_id"], []).append(line)
   interest_by_year: dict[int, dict[str, Any]] = {}
-  dividend_debit = dividend_credit = 0.0
+  dividend_debit = dividend_credit = Decimal(0)
   for group in by_entry.values():
     for line in group:
       if line["account_number"] == "2898":
@@ -377,14 +378,14 @@ def ku_signal_triggers(lines: list[dict[str, Any]], excluded: Any = frozenset())
     interest = [line for line in group if is_owner_loan_interest_account(line["account_number"])]
     if not loans or not interest:
       continue
-    bucket = interest_by_year.setdefault(int(group[0]["entry_date"][:4]), {"amount": 0.0, "interest": set(), "loans": set()})
+    bucket = interest_by_year.setdefault(int(group[0]["entry_date"][:4]), {"amount": Decimal(0), "interest": set(), "loans": set()})
     for line in interest:
       bucket["amount"] += line["debit_amount"] - line["credit_amount"]
       bucket["interest"].add(line["account_number"])
     bucket["loans"].update(line["account_number"] for line in loans)
   triggers: list[dict[str, Any]] = []
   for year, bucket in sorted(interest_by_year.items(), reverse=True):
-    amount = round_ore_double(bucket["amount"])
+    amount = round_ore(bucket["amount"])
     if amount >= 100:
       triggers.append(
         {
@@ -395,7 +396,7 @@ def ku_signal_triggers(lines: list[dict[str, Any]], excluded: Any = frozenset())
           "loan_accounts": sorted(bucket["loans"]),
         }
       )
-  dividend = round_ore_double(dividend_debit if dividend_debit > 0 else dividend_credit)
+  dividend = round_ore(dividend_debit if dividend_debit > 0 else dividend_credit)
   if dividend > 0:
     triggers.append({"kind": "dividend", "account_number": "2898", "amount": dividend})
   return triggers
@@ -422,12 +423,13 @@ def entry_lines(monkeypatch: pytest.MonkeyPatch) -> EntryLines:
   return fake
 
 
-def line(entry_id: str, account: str, debit: float, credit: float, entry_date: str = "2026-06-30") -> dict[str, Any]:
+def line(entry_id: str, account: str, debit: float | str | None, credit: float | str | None, entry_date: str = "2026-06-30") -> dict[str, Any]:
+  """A row as fetch_entry_lines returns it: the numeric money columns as Decimal (None stays a SQL null)."""
   return {
     "journal_entry_id": entry_id,
     "account_number": account,
-    "debit_amount": debit,
-    "credit_amount": credit,
+    "debit_amount": None if debit is None else Decimal(str(debit)),
+    "credit_amount": None if credit is None else Decimal(str(credit)),
     "journal_entries": {"entry_date": entry_date},
   }
 
@@ -504,6 +506,30 @@ class TestKuSignal:
     assert response.status_code == 200
     assert response.json() == {"data": {"has_ku_signal": False, "triggers": []}}
     assert entry_lines.calls == []
+
+  async def test_hands_the_rule_decimal_amounts_with_null_as_zero(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Money stays Decimal (CLAUDE.md hard rule 6): 0.1 + 0.2 must not drift on the way to the 100 kr floor.
+    await set_settings_form(session, company, user, "aktiebolag")
+    seen: list[dict[str, Any]] = []
+
+    def spy(lines: list[dict[str, Any]], excluded: Any = frozenset()) -> list[dict[str, Any]]:
+      seen.extend(lines)
+      return ku_signal_triggers(lines, excluded)
+
+    monkeypatch.setattr(settings_endpoints.tax, "ku_signal_triggers", spy)
+    entry_lines.lines = [line("je-1", "8410", "99.9", None), line("je-1", "8410", "0.1", "NaN"), line("je-1", "2393", None, "100")]
+    response = await client.get("/settings/ku-signal")
+    assert [(type(x["debit_amount"]), type(x["credit_amount"])) for x in seen] == [(Decimal, Decimal)] * 3
+    assert [(x["debit_amount"], x["credit_amount"]) for x in seen] == [
+      (Decimal("99.9"), Decimal(0)),
+      (Decimal("0.1"), Decimal(0)),
+      (Decimal(0), Decimal("100")),
+    ]
+    assert response.json()["data"]["triggers"] == [
+      {"kind": "owner_loan_interest", "year": 2026, "amount": 100, "interest_accounts": ["8410"], "loan_accounts": ["2393"]}
+    ]
 
 
 # ── /settings/invoice-font ───────────────────────────────────────────────────────────────────────────────────

@@ -35,5 +35,6 @@ def is_owner_loan_interest_account(account_number: str) -> bool:
 def ku_signal_triggers(lines: list[dict[str, Any]], excluded_entry_ids: Set[str] = frozenset()) -> list[dict[str, Any]]:
   """src/lib/tax/ku-signal.ts kuSignalTriggers: what in these posted, non-storno lines owes kontrolluppgifter
   (interest on an ägarlån per year from the 100 kr floor, most recent year first; utdelning), the verifikat in
-  `excluded_entry_ids` (the bokslutsverifikat) left out. Stub (PLAN 4.10) for tenancy.delta.02."""
+  `excluded_entry_ids` (the bokslutsverifikat) left out. Line debit_amount/credit_amount and the trigger amounts are
+  Decimal (numeric money columns, RULINGS 2). Stub (PLAN 4.10) for tenancy.delta.02."""
   raise PortStub("src/lib/tax/ku-signal.ts:kuSignalTriggers")
