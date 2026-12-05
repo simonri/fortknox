@@ -206,10 +206,7 @@
     "suppliers:read",
     "reports:read"
   ],
-  "DIRECT_WRITE_SCOPES": [
-    "forecast:write",
-    "tasks:write"
-  ],
+  "DIRECT_WRITE_SCOPES": ["forecast:write", "tasks:write"],
   "RECORD_KIND_DETAIL_SCOPES": {
     "journal_entry": "reports:read"
   },
@@ -217,18 +214,12 @@
     {
       "domain": "companies",
       "label": "Företag",
-      "scopes": [
-        "companies:read",
-        "companies:write"
-      ]
+      "scopes": ["companies:read", "companies:write"]
     },
     {
       "domain": "transactions",
       "label": "Transaktioner",
-      "scopes": [
-        "transactions:read",
-        "transactions:write"
-      ]
+      "scopes": ["transactions:read", "transactions:write"]
     },
     {
       "domain": "reconciliation",
@@ -242,158 +233,103 @@
     {
       "domain": "customers",
       "label": "Kunder",
-      "scopes": [
-        "customers:read",
-        "customers:write"
-      ]
+      "scopes": ["customers:read", "customers:write"]
     },
     {
       "domain": "articles",
       "label": "Artiklar",
-      "scopes": [
-        "articles:read",
-        "articles:write"
-      ]
+      "scopes": ["articles:read", "articles:write"]
     },
     {
       "domain": "invoices",
       "label": "Fakturor",
-      "scopes": [
-        "invoices:read",
-        "invoices:draft",
-        "invoices:write"
-      ]
+      "scopes": ["invoices:read", "invoices:draft", "invoices:write"]
     },
     {
       "domain": "suppliers",
       "label": "Leverantörer",
-      "scopes": [
-        "suppliers:read",
-        "suppliers:register",
-        "suppliers:write"
-      ]
+      "scopes": ["suppliers:read", "suppliers:register", "suppliers:write"]
     },
     {
       "domain": "dimensions",
       "label": "Dimensioner",
-      "scopes": [
-        "dimensions:read"
-      ]
+      "scopes": ["dimensions:read"]
     },
     {
       "domain": "reports",
       "label": "Rapporter",
-      "scopes": [
-        "reports:read"
-      ]
+      "scopes": ["reports:read"]
     },
     {
       "domain": "forecast",
       "label": "Likviditetsprognos",
-      "scopes": [
-        "forecast:write"
-      ]
+      "scopes": ["forecast:write"]
     },
     {
       "domain": "tasks",
       "label": "Byråuppgifter",
-      "scopes": [
-        "tasks:write"
-      ]
+      "scopes": ["tasks:write"]
     },
     {
       "domain": "bookkeeping",
       "label": "Bokföring",
-      "scopes": [
-        "bookkeeping:write"
-      ]
+      "scopes": ["bookkeeping:write"]
     },
     {
       "domain": "payroll",
       "label": "Löner",
-      "scopes": [
-        "payroll:read",
-        "payroll:write"
-      ]
+      "scopes": ["payroll:read", "payroll:write"]
     },
     {
       "domain": "documents",
       "label": "Dokument",
-      "scopes": [
-        "documents:read",
-        "documents:write"
-      ]
+      "scopes": ["documents:read", "documents:write"]
     },
     {
       "domain": "pending_operations",
       "label": "Agentförslag",
-      "scopes": [
-        "pending_operations:read",
-        "pending_operations:approve"
-      ]
+      "scopes": ["pending_operations:read", "pending_operations:approve"]
     },
     {
       "domain": "agent",
       "label": "Agent",
-      "scopes": [
-        "agent:read",
-        "agent:write"
-      ]
+      "scopes": ["agent:read", "agent:write"]
     },
     {
       "domain": "skatteverket",
       "label": "Skatteverket",
-      "scopes": [
-        "skatteverket:write"
-      ]
+      "scopes": ["skatteverket:write"]
     },
     {
       "domain": "compliance",
       "label": "Compliance",
-      "scopes": [
-        "compliance:read"
-      ]
+      "scopes": ["compliance:read"]
     },
     {
       "domain": "events",
       "label": "Händelser",
-      "scopes": [
-        "events:read"
-      ]
+      "scopes": ["events:read"]
     },
     {
       "domain": "webhooks",
       "label": "Webhooks",
-      "scopes": [
-        "webhooks:manage"
-      ]
+      "scopes": ["webhooks:manage"]
     },
     {
       "domain": "service_accounts",
       "label": "Tjänstekonton",
-      "scopes": [
-        "service_accounts:manage"
-      ]
+      "scopes": ["service_accounts:manage"]
     },
     {
       "domain": "operations",
       "label": "Operationer",
-      "scopes": [
-        "operations:read"
-      ]
+      "scopes": ["operations:read"]
     }
   ],
   "SCOPE_INCLUDED_IN": {
-    "invoices:draft": [
-      "invoices:write"
-    ],
-    "suppliers:register": [
-      "suppliers:write"
-    ],
-    "dimensions:read": [
-      "reports:read",
-      "invoices:read"
-    ]
+    "invoices:draft": ["invoices:write"],
+    "suppliers:register": ["suppliers:write"],
+    "dimensions:read": ["reports:read", "invoices:read"]
   },
   "STAGING_SCOPES": [
     "transactions:write",
