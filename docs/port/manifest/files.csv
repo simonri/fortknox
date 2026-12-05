@@ -275,7 +275,7 @@ src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,api,70
 src/app/.well-known/oauth-protected-resource/route.ts,route,api,12,mcp,mcp.api.01,todo,
 src/app/.well-known/skills/__tests__/directory-redirect.test.ts,test,api,29,public_api,public_api.api.01,todo,
 src/app/.well-known/skills/index.json/route.ts,route,api,40,public_api,public_api.api.01,todo,
-src/app/__tests__/robots.test.ts,test,api,79,web_shell,web_shell.api.02,todo,
+src/app/__tests__/robots.test.ts,test,api,79,web_shell,web_shell.api.02,done,"apps/web/src/routes/-robots.test.ts: reads public/robots.txt; the allow/deny cases evaluate it with the RFC 9309 rules of parties' parser (lib/vendor-logos/robots.ts, parties.api.05) inline, a prefix matcher since the file has no wildcards; cases 4/4"
 src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
 src/app/api/account/delete/route.ts,route,api,151,auth,auth.api.01,delta,"delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/users/account.py delete_account, POST /account/delete (event and mail-grant seams are stubs of events and channels)"
 src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,api,126,auth,auth.api.04,todo,
@@ -2602,7 +2602,7 @@ src/app/manifest.ts,lib,api,40,web_shell,web_shell.api.01,done,"delta b0b481b9d.
 src/app/not-found.tsx,layout,web,21,web_shell,web_shell.web.06,todo,
 src/app/payslip/[token]/loading.tsx,layout,web,20,salary,salary.web.01,delta,delta b0b481b9d..f55bc8614: +13/-13; apps/web/src/routes/payslip/$token.tsx PayslipLoading (pendingComponent and the in-flight read)
 src/app/payslip/[token]/page.tsx,page,web,142,salary,salary.web.01,delta,"delta b0b481b9d..f55bc8614: +71/-78; apps/web/src/routes/payslip/$token.tsx (the server component's service-client reads are GET /payslip/{token} in services/api/src/api/salary/document_endpoints.py, tests/salary/test_public_payslip_page_route.py)"
-src/app/robots.ts,lib,api,41,web_shell,web_shell.api.02,todo,
+src/app/robots.ts,lib,api,41,web_shell,web_shell.api.02,done,"apps/web/public/robots.txt: the rendered file as Next served it (resolveRobots of the rules), static on the SPA host; constant and not host-aware, so no API route as the manifest has (DECISIONS)"
 src/app/sandbox/agenter/[id]/item.tsx,component,web,10,onboarding,onboarding.web.01,todo,
 src/app/sandbox/agenter/[id]/page.tsx,page,web,28,onboarding,onboarding.web.01,todo,
 src/app/sandbox/agenter/fixtures.tsx,component,web,307,onboarding,onboarding.web.01,todo,
@@ -5029,10 +5029,10 @@ src/extensions/general/zettle/lib/settings-actions.ts,extension,api,47,webshops,
 src/extensions/general/zettle/manifest.json,extension,api,23,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/types.ts,extension,api,125,webshops,webshops.api.04,todo,
 src/i18n/__tests__/message-keys.test.ts,test,api,102,web_shell,web_shell.api.01,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
-src/i18n/__tests__/root-client-namespaces.test.ts,test,api,24,web_shell,web_shell.api.02,todo,
+src/i18n/__tests__/root-client-namespaces.test.ts,test,api,24,web_shell,web_shell.api.02,dropped,"its subject is dropped (DECISIONS 2026-12-02, web_shell.delta.01); cases 0/3"
 src/i18n/config.ts,lib,api,34,web_shell,web_shell.api.01,done,apps/web/src/i18n/config.ts
 src/i18n/request.ts,lib,api,13,web_shell,web_shell.api.01,done,apps/web/src/i18n/request.ts (use-intl request config for the SPA; tests apps/web/src/i18n/request.test.ts)
-src/i18n/root-client-namespaces.ts,lib,api,47,web_shell,web_shell.api.02,todo,
+src/i18n/root-client-namespaces.ts,lib,api,47,web_shell,web_shell.api.02,dropped,"the SPA's root route provides the whole catalog; Accounted's pick only saved inlined HTML a static SPA does not have (DECISIONS 2026-12-02, web_shell.delta.01)"
 src/instrumentation-client.ts,lib,api,30,platform,platform.api.01,delta,delta b0b481b9d..f55bc8614: +19/-81; apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); called at module load in apps/web/src/router.tsx; /rl proxied by the Vite dev server; production /rl is a web_shell FOLLOWUP
 src/instrumentation.ts,lib,api,86,platform,platform.api.01,delta,"delta b0b481b9d..f55bc8614: +32/-6; services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
 src/lib/__tests__/concurrency.test.ts,test,api,64,platform,platform.api.03,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03 with src/lib/concurrency.ts)
@@ -6552,7 +6552,7 @@ src/lib/browser/__tests__/deferred-tab.test.ts,test,api,96,web_shell,web_shell.a
 src/lib/browser/__tests__/deploy-navigation.test.ts,test,api,265,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.test.ts; cases 23/23 (the last case watches TanStack Router's link.js in place of next/link)
 src/lib/browser/__tests__/download-file.test.ts,test,api,317,web_shell,web_shell.api.01,done,"delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 14/14 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05, the web getErrorMessage copy)"
 src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,api,57,web_shell,web_shell.delta.03,done,"apps/web/src/lib/browser/hand-rolled-downloads.test.ts (vitest over apps/web/src and packages/ui/src; the new-tab guard also matches apiUrl(); 3 ports still at b0b481b9d that save by hand are listed behind_pin with their delta chunks (salary.delta.01/03, invoicing.delta.01) and a third case keeps that list shrinking); cases 2/2"
-src/lib/browser/__tests__/pdf-embed.test.ts,test,api,99,web_shell,web_shell.api.02,todo,
+src/lib/browser/__tests__/pdf-embed.test.ts,test,api,99,web_shell,web_shell.api.02,done,apps/web/src/lib/browser/pdf-embed.test.ts; cases 9/9
 src/lib/browser/__tests__/post-action.test.ts,test,api,157,web_shell,web_shell.api.01,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05)
 src/lib/browser/__tests__/stale-deploy.test.ts,test,api,97,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
 src/lib/browser/__tests__/visible-poller.test.ts,test,api,186,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
@@ -6562,7 +6562,7 @@ src/lib/browser/deferred-tab.ts,lib,api,69,web_shell,web_shell.api.01,done,delta
 src/lib/browser/deploy-navigation.ts,lib,api,269,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.ts (TanStack Router's Link, like next/link, leaves a click on a non-_self target to the browser)"
 src/lib/browser/download-file.ts,lib,api,200,web_shell,web_shell.api.01,done,"delta b0b481b9d..f55bc8614: +61/-10; apps/web/src/lib/browser/download-file.ts (bearer token via apps/web/src/lib/browser/api-auth.ts); at f55bc8614 by web_shell.delta.03: postJson (through withApiAuth), preferServerFilename, errorContext, body on a refusal, RENDERED_DOWNLOAD_TIMEOUT_MS, startBrowserDownload (an anchor carries no bearer: FOLLOWUPS)"
 src/lib/browser/panel-request.ts,lib,api,112,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/panel-request.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
-src/lib/browser/pdf-embed.ts,lib,api,61,web_shell,web_shell.api.02,todo,
+src/lib/browser/pdf-embed.ts,lib,api,61,web_shell,web_shell.api.02,done,"apps/web/src/lib/browser/pdf-embed.ts (verbatim; Fortknox callers hand it blob: URLs from useInlineDocumentUrl or signed storage URLs, which the same-origin read serves as in Accounted)"
 src/lib/browser/post-action.ts,lib,api,74,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/post-action.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
 src/lib/browser/stale-deploy.ts,lib,api,56,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.ts (installStaleDeployListener waits for platform's instrumentation-client at f55bc8614, platform.delta.01)"
 src/lib/browser/visible-poller.ts,lib,api,120,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.ts
@@ -8652,9 +8652,9 @@ src/lib/links/link-basis.ts,lib,api,213,bookkeeping,bookkeeping.api.17,todo,
 src/lib/links/record-links.ts,lib,api,499,bookkeeping,bookkeeping.api.18,todo,
 src/lib/links/stamp.ts,lib,api,31,bookkeeping,bookkeeping.api.18,todo,
 src/lib/links/voucher-links.ts,lib,api,195,bookkeeping,bookkeeping.api.18,todo,
-src/lib/lists/__tests__/collect-pages.test.ts,test,api,92,web_shell,web_shell.api.02,todo,
+src/lib/lists/__tests__/collect-pages.test.ts,test,api,92,web_shell,web_shell.api.02,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
-src/lib/lists/collect-pages.ts,lib,api,61,web_shell,web_shell.api.02,todo,
+src/lib/lists/collect-pages.ts,lib,api,61,web_shell,web_shell.api.02,done,apps/web/src/lib/lists/collect-pages.ts (verbatim; the server routes that cap at MAX_ROWS_PER_REQUEST are their modules' ports)
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.ts
 src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"
 src/lib/mail-search/service.ts,lib,api,183,channels,channels.api.04,todo,
@@ -8712,23 +8712,23 @@ src/lib/modules/signup-profile.ts,lib,api,46,tenancy,tenancy.api.07,todo,
 src/lib/modules/stored-profile.ts,lib,api,31,tenancy,tenancy.api.07,todo,
 src/lib/money.ts,lib,api,432,platform,platform.api.06,delta,"delta b0b481b9d..f55bc8614: +277/-1; services/api/src/api/money.py (truncate_to_whole_kronor, ORE_TOLERANCE, equal_ore, is_zero_ore, sum_ore added; parity tests/parity/platform/test_parity_utils.py); also web: apps/web/src/lib/money.ts (tenancy.web.01; roundOre also for integrations_core.web.03)"
 src/lib/navigation/__tests__/__snapshots__/menu-snapshot.test.ts.snap,test,api,0,web_shell,web_shell.delta.03,done,"apps/web/src/lib/navigation/__snapshots__/menu-snapshot.test.ts.snap (copied verbatim beside where menu-snapshot.test.ts, web_shell.api.02, lands; its subject is reports' nav-v3)"
-src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,api,133,web_shell,web_shell.api.02,todo,
-src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,api,34,web_shell,web_shell.api.02,todo,
-src/lib/navigation/__tests__/favorites.test.ts,test,api,151,web_shell,web_shell.api.02,todo,
+src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,api,133,web_shell,web_shell.api.02,done,"navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out, it.fails needs_stub reports.web.07; cases 8/8"
+src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,api,34,web_shell,web_shell.api.02,done,services/api/src/api/tests/web_shell/test_nav_rollouts.py TestTheChattRow (navRollouts is the server's; the two switch cases needs_stub platform.api.10); cases 3/3
+src/lib/navigation/__tests__/favorites.test.ts,test,api,151,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/favorites.test.ts: the three cases on the real menu are it.fails needs_stub reports.web.07 (nav-v3); cases 19/19
 src/lib/navigation/__tests__/list-context.test.ts,test,api,173,web_shell,web_shell.api.01,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
-src/lib/navigation/__tests__/menu-snapshot.test.ts,test,api,107,web_shell,web_shell.api.02,todo,
-src/lib/navigation/__tests__/nav-gates.test.ts,test,api,201,web_shell,web_shell.api.02,todo,
+src/lib/navigation/__tests__/menu-snapshot.test.ts,test,api,107,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
+src/lib/navigation/__tests__/nav-gates.test.ts,test,api,201,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/nav-gates.test.ts: four cases are it.fails needs_stub (the real menu reports.web.02, the invoicer role auth.api.04, keepsShareRegister tenancy.api.03); cases 17/17"
 src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,api,46,web_shell,web_shell.delta.03,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
-src/lib/navigation/__tests__/restored-render.test.ts,test,api,39,web_shell,web_shell.api.02,todo,
-src/lib/navigation/__tests__/rollouts-off.test.ts,test,api,125,web_shell,web_shell.api.02,todo,
-src/lib/navigation/__tests__/settings-sections.test.ts,test,api,101,web_shell,web_shell.api.02,todo,
-src/lib/navigation/favorites.ts,lib,api,65,web_shell,web_shell.api.02,todo,
+src/lib/navigation/__tests__/restored-render.test.ts,test,api,39,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
+src/lib/navigation/__tests__/rollouts-off.test.ts,test,api,125,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/rollouts-off.test.ts: every case reads reports' nav-v3 (reports.web.07): it.fails where the empty stub fails, it.skip where it would pass vacuously, all needs_stub; cases 8/8"
+src/lib/navigation/__tests__/settings-sections.test.ts,test,api,101,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
+src/lib/navigation/favorites.ts,lib,api,65,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/favorites.ts; NAV_FAVORITES_CAP's server spelling is the RULINGS 1 value stub api.web_shell.service.NAV_FAVORITES_CAP that auth.delta.02 adds on port/auth, closed once it lands"
 src/lib/navigation/list-context.ts,lib,api,121,web_shell,web_shell.api.01,done,"delta b0b481b9d..f55bc8614: +27/-3; apps/web/src/lib/navigation/list-context.ts; at f55bc8614 by web_shell.delta.03: href, listReturnHref"
 src/lib/navigation/nav-gates.ts,lib,api,189,web_shell,web_shell.api.02,done,ported early by web_shell.delta.01: apps/web/src/lib/navigation/nav-gates.ts
 src/lib/navigation/nav-rollouts.ts,lib,api,64,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.01: services/api/src/api/web_shell/nav_rollouts.py (the layout resolves the rollouts on the server, GET /dashboard/context navGate; unported flags answer off, the chat row on)"
 src/lib/navigation/palette-aliases.ts,lib,api,62,web_shell,web_shell.api.02,done,ported early by web_shell.delta.01: apps/web/src/lib/navigation/palette-aliases.ts
-src/lib/navigation/restored-render.ts,lib,api,37,web_shell,web_shell.api.02,todo,
-src/lib/navigation/settings-sections.ts,lib,api,140,web_shell,web_shell.api.02,todo,
+src/lib/navigation/restored-render.ts,lib,api,37,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/restored-render.ts (verbatim; its consumer RefreshWhenRestored is web_shell.web.06)
+src/lib/navigation/settings-sections.ts,lib,api,140,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/settings-sections.ts (verbatim; tenancy's useSettingsNavItems still keeps its own copy until its delta row, FOLLOWUPS; the assistant's UI map, agent.api.16, ports its server reading)"
 src/lib/notices/__tests__/aggregate.test.ts,test,api,229,agent,agent.api.06,todo,
 src/lib/notices/__tests__/categories.test.ts,test,api,774,agent,agent.api.06,todo,
 src/lib/notices/aggregate.ts,lib,api,149,agent,agent.api.06,todo,

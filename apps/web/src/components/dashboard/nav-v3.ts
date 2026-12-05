@@ -85,6 +85,11 @@ export interface NavPlace {
 
 export const NAV_V3_AREAS: NavV3Area[] = [];
 
+export function areaCreate(_area: NavV3Area): NavV3Create | undefined {
+  markPortStub("src/components/dashboard/nav-v3.ts:areaCreate");
+  return undefined;
+}
+
 export function areaCreatePage(_area: NavV3Area): NavV3Create | undefined {
   markPortStub("src/components/dashboard/nav-v3.ts:areaCreatePage");
   return undefined;

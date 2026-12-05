@@ -372,7 +372,7 @@ tenancy.api.07,tenancy,api,0,12,3083,src/lib/modules/manifest.ts,src/lib/permiss
 tenancy.api.08,tenancy,api,0,9,1841,src/lib/permissions/doors.ts,src/lib/settings/save-error.ts,todo,
 tenancy.web.08,tenancy,web,0,34,3448,src/app/(dashboard)/byra/tasks/page.tsx,src/components/settings/scope-labels.ts,todo,
 tenancy.web.09,tenancy,web,0,11,2410,src/components/settings/scope-selection.ts,src/lib/attribution/use-attribution.ts,todo,
-web_shell.api.02,web_shell,api,0,13,1212,src/app/robots.ts,src/lib/navigation/settings-sections.ts,todo,
+web_shell.api.02,web_shell,api,0,13,1212,src/app/robots.ts,src/lib/navigation/settings-sections.ts,done,"28 of 28 rows closed (10 ported early by web_shell.delta.01/02; 16 done, 2 dropped: root-client-namespaces and its test); original test cases 90/93 (root-client-namespaces 0/3 dropped), the menu-tree cases needs_stub on reports"
 web_shell.web.06,web_shell,web,0,49,3466,public/logos/billo.png,src/lib/hooks/use-proposal-preview.ts,todo,
 web_shell.web.07,web_shell,web,0,3,163,src/lib/hooks/use-report-data.ts,src/lib/hooks/use-url-sort.ts,todo,
 bookkeeping.api.13,bookkeeping,api,1,46,3167,src/app/api/bookkeeping/accruals/[id]/cancel/route.ts,src/lib/bookkeeping/accruals/business-events.ts,todo,

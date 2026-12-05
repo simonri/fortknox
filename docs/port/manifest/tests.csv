@@ -43,7 +43,7 @@ src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,5,86,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,3,70,todo,
 src/app/.well-known/skills/__tests__/directory-redirect.test.ts,test,public_api,2,29,todo,
-src/app/__tests__/robots.test.ts,test,web_shell,4,79,todo,
+src/app/__tests__/robots.test.ts,test,web_shell,4,79,done,apps/web/src/routes/-robots.test.ts: reads public/robots.txt; the allow/deny cases evaluate it with the RFC 9309 rules of parties' parser inline; cases 4/4
 src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
 src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,auth,8,126,todo,
 src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,todo,
@@ -1914,7 +1914,7 @@ src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,26,349,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
-src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,todo,
+src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,dropped,"its subject is dropped (DECISIONS 2026-12-02, web_shell.delta.01); cases 0/3"
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,268,delta,"delta b0b481b9d..f55bc8614: +10/-13; services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,platform,14,98,delta,delta b0b481b9d..f55bc8614: +19/-1; services/api/src/api/tests/platform/test_format.py; cases 12/12
@@ -2647,7 +2647,7 @@ src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,done,apps/web
 src/lib/browser/__tests__/deploy-navigation.test.ts,test,web_shell,23,265,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.test.ts; cases 23/23 (the last case watches TanStack Router's link.js in place of next/link)
 src/lib/browser/__tests__/download-file.test.ts,test,web_shell,14,317,done,"delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 14/14 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05, the web getErrorMessage copy)"
 src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,web_shell,2,57,done,"apps/web/src/lib/browser/hand-rolled-downloads.test.ts (vitest over apps/web/src and packages/ui/src; the new-tab guard also matches apiUrl(); 3 ports still at b0b481b9d that save by hand are listed behind_pin with their delta chunks (salary.delta.01/03, invoicing.delta.01) and a third case keeps that list shrinking); cases 2/2"
-src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,todo,
+src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,done,apps/web/src/lib/browser/pdf-embed.test.ts; cases 9/9
 src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05)
 src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
 src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
@@ -3631,7 +3631,7 @@ src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,todo,
 src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,todo,
 src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,todo,
 src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,todo,
-src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,todo,
+src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/measures/__tests__/explain-year-end.test.ts,test,reports,2,59,todo,
 src/lib/measures/__tests__/explain.test.ts,test,reports,11,143,todo,
@@ -3660,16 +3660,16 @@ src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,todo,
 src/lib/modules/__tests__/profiles.test.ts,test,tenancy,11,121,todo,
 src/lib/modules/__tests__/resolve.test.ts,test,tenancy,13,109,todo,
 src/lib/modules/__tests__/signup-profile.test.ts,test,tenancy,3,43,todo,
-src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,todo,
-src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,web_shell,3,34,todo,
-src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,todo,
+src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,done,"navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out, it.fails needs_stub reports.web.07; cases 8/8"
+src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,web_shell,3,34,done,services/api/src/api/tests/web_shell/test_nav_rollouts.py TestTheChattRow (navRollouts is the server's; the two switch cases needs_stub platform.api.10); cases 3/3
+src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,done,apps/web/src/lib/navigation/favorites.test.ts: the three cases on the real menu are it.fails needs_stub reports.web.07 (nav-v3); cases 19/19
 src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,21,173,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
-src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,todo,
-src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,todo,
+src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
+src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,done,"apps/web/src/lib/navigation/nav-gates.test.ts: four cases are it.fails needs_stub (the real menu reports.web.02, the invoicer role auth.api.04, keepsShareRegister tenancy.api.03); cases 17/17"
 src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
-src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,todo,
-src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,todo,
-src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,todo,
+src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
+src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,"apps/web/src/lib/navigation/rollouts-off.test.ts: every case reads reports' nav-v3 (reports.web.07): it.fails where the empty stub fails, it.skip where it would pass vacuously, all needs_stub; cases 8/8"
+src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,todo,
