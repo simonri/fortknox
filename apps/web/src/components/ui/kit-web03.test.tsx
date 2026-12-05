@@ -25,6 +25,7 @@ import { TagInput } from "@fortknox/ui/components/tag-input";
 import { Textarea } from "@fortknox/ui/components/textarea";
 import {
   TOOLBAR_FIELD_CLASS,
+  TOOLBAR_SEARCH_END_CLASS,
   ToolbarSearch,
 } from "@fortknox/ui/components/toolbar-search";
 import { reducer, toast, useToast } from "@fortknox/ui/hooks/use-toast";
@@ -144,6 +145,27 @@ describe("Toaster", () => {
     });
     expect(seen).toBe(1);
   });
+
+  it("gives each toast its time on screen unless the caller set one (web_shell.delta.03)", () => {
+    let durations: (number | undefined)[] = [];
+    function Probe() {
+      durations = useToast().toasts.map((t) => t.duration);
+      return null;
+    }
+    render(<Probe />);
+    act(() => {
+      toast({ title: "Sparat" });
+    });
+    expect(durations).toEqual([3000]);
+    act(() => {
+      toast({ variant: "destructive", title: "Fel" });
+    });
+    expect(durations).toEqual([5000]);
+    act(() => {
+      toast({ title: "Sparat", duration: 1234 });
+    });
+    expect(durations).toEqual([1234]);
+  });
 });
 
 describe("SlideOver", () => {
@@ -238,13 +260,23 @@ describe("Textarea", () => {
 });
 
 describe("ToolbarSearch", () => {
-  it("is a 32px pill search field with the icon", () => {
-    render(<ToolbarSearch placeholder="Sök" />);
+  it("is a 32px Stil v3 search field with the magnifier inside", () => {
+    const { container } = render(<ToolbarSearch placeholder="Sök" />);
     const input = screen.getByPlaceholderText("Sök");
     expect(input.getAttribute("type")).toBe("search");
     expect(input.className).toContain("h-8");
-    expect(input.className).toContain("rounded-full");
-    expect(TOOLBAR_FIELD_CLASS).toBe("h-8 rounded-full px-3.5 text-[13px]");
+    expect(input.className).toContain("rounded-md");
+    expect(input.className).not.toContain("rounded-full");
+    expect(input.className).toContain("pl-8");
+    // The magnifier lets clicks through to the field under it.
+    expect(
+      container.querySelector('[aria-hidden="true"].pointer-events-none'),
+    ).not.toBeNull();
+    // Since Stil v3 the toolbar field class is field-classes.ts's, re-exported.
+    expect(TOOLBAR_FIELD_CLASS).toBe("h-8 w-auto");
+    expect(TOOLBAR_SEARCH_END_CLASS).toBe(
+      "min-w-40 max-w-none flex-1 sm:ml-auto sm:w-60 sm:flex-none",
+    );
   });
 });
 

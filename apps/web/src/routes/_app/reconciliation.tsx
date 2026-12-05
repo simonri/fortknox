@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import { ReconciliationWorkspace } from "@/components/reconciliation/ReconciliationWorkspace";
 
@@ -11,8 +11,19 @@ import { ReconciliationWorkspace } from "@/components/reconciliation/Reconciliat
  * Fortknox: the server component read fiscal_periods for the picker's first paint and wrapped the workspace in a
  * Suspense for useSearchParams. Neither carries over: the route has no server read (FyPicker reads the company's
  * cached periods, the same list) and the router-state search params need no boundary.
+ *
+ * The Avstämning account list merged into Konton (2026-10-18): the bare
+ * address lands on that list; ?account= still opens one account's
+ * reconciliation here. The query string is forwarded (?autorun=1).
+ * Fortknox: Accounted's next.config.ts redirect (temporary, `missing` the
+ * account query) as a replace from the route, as the other next.config
+ * redirects became (web_shell.delta.03, src/lib/navigation/__tests__/reconciliation-redirect.test.ts).
  */
 export const Route = createFileRoute("/_app/reconciliation")({
+  beforeLoad: ({ location }) => {
+    if (!new URLSearchParams(location.searchStr).has("account"))
+      throw redirect({ href: `/accounts${location.searchStr}`, replace: true });
+  },
   component: ReconciliationPage,
   pendingComponent: ListPageSkeleton,
 });

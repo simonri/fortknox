@@ -23,6 +23,53 @@ export function readNavigationDraft<S>(
   throw new PortStub("src/lib/onboarding/navigation.ts:readNavigationDraft");
 }
 
+/** What a flow writes into each browser entry it owns. */
+export interface HistoryMarker {
+  index: number;
+  /** How many entries directly behind this one the flow pushed itself, in draft order. */
+  depth: number;
+}
+
+export type BackMove =
+  | { kind: "history"; distance: number }
+  | { kind: "restore"; index: number }
+  | { kind: "fallback" };
+
+export function readHistoryMarker(
+  _historyState: unknown,
+  _key: string,
+): HistoryMarker | null {
+  throw new PortStub("src/lib/onboarding/navigation.ts:readHistoryMarker");
+}
+
+export function resumeDraft<S>(
+  _saved: NavigationDraft<S> | null,
+  _marker: HistoryMarker | null,
+): { draft: NavigationDraft<S> | null; depth: number } {
+  throw new PortStub("src/lib/onboarding/navigation.ts:resumeDraft");
+}
+
+export function previousStepIndex<S>(_draft: NavigationDraft<S>): number {
+  throw new PortStub("src/lib/onboarding/navigation.ts:previousStepIndex");
+}
+
+export function backMove(
+  _index: number,
+  _depth: number,
+  _target: number,
+): BackMove {
+  throw new PortStub("src/lib/onboarding/navigation.ts:backMove");
+}
+
+export function replaceNavigation<S>(
+  _draft: NavigationDraft<S> | null,
+  _step: string,
+  _state: S,
+  _now: number,
+): NavigationDraft<S> {
+  throw new PortStub("src/lib/onboarding/navigation.ts:replaceNavigation");
+}
+
 export function recordNavigation<S>(
   _draft: NavigationDraft<S> | null,
   _step: string,

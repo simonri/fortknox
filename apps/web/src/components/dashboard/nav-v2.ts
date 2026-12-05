@@ -94,3 +94,7 @@ export interface NavV2Item extends NavGateFlags {
   labelKey: string;
   sub?: NavV2Item[];
 }
+
+// The menu tree, empty until reports ports it (reconciliation-redirect.test.ts, web_shell.delta.03, reads both).
+export const NAV_V2_TOP: NavV2Item[] = [];
+export const NAV_V2_COMPANY: NavV2Item[] = [];

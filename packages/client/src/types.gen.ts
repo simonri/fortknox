@@ -2625,37 +2625,6 @@ export type DashboardContextResponses = {
   200: unknown;
 };
 
-export type WorklistBadgesData = {
-  body?: never;
-  path?: never;
-  query: {
-    /**
-     * Company Id
-     *
-     * The company whose worklist the nav shows (the active company)
-     */
-    company_id: string;
-  };
-  url: "/dashboard/worklist-badges";
-};
-
-export type WorklistBadgesErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type WorklistBadgesError =
-  WorklistBadgesErrors[keyof WorklistBadgesErrors];
-
-export type WorklistBadgesResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ManifestData = {
   body?: never;
   path?: never;
