@@ -1507,6 +1507,10 @@ export const getSettings = <ThrowOnError extends boolean = false>(
 
 /**
  * Save the company settings
+ *
+ * Moving the lock date back over a filed momsperiod is refused here as on the API and MCP doors (409
+ * BOOKKEEPING_LOCK_REOPENS_FILED_VAT, the periods in details.filed_periods) until the save carries
+ * acknowledge_filed_vat_periods: the page shows the periods, the person confirms, and the save comes again.
  */
 export const updateSettings = <ThrowOnError extends boolean = false>(
   options?: Options<UpdateSettingsData, ThrowOnError>,
@@ -1841,6 +1845,9 @@ export const createBookingTemplate = <ThrowOnError extends boolean = false>(
 
 /**
  * Update a booking template
+ *
+ * A team template's lines are stored without dimensions: the codes are one company's own, and every company of
+ * the team books the template.
  */
 export const updateBookingTemplate = <ThrowOnError extends boolean = false>(
   options: Options<UpdateBookingTemplateData, ThrowOnError>,
@@ -1987,6 +1994,10 @@ export const listCounterpartyTemplates = <ThrowOnError extends boolean = false>(
 
 /**
  * Rename a learned counterparty template
+ *
+ * Rename a learned template (rules_service.rename_counterparty_template, the same rename
+ * gnubok_rename_counterparty_template stages). The old name is kept as an alias so the matcher and the learn path
+ * keep landing on this row for the merchant it was learned from.
  */
 export const renameCounterpartyTemplate = <
   ThrowOnError extends boolean = false,
@@ -2004,7 +2015,12 @@ export const renameCounterpartyTemplate = <
   });
 
 /**
- * Whether the ledger shows EU sales
+ * Whether the ledger shows EU trade
+ *
+ * EU trade in the ledger over the last 15 months, read as the momsdeklaration reads it (the same rutor, the
+ * company's own momskoder included): has_eu_sales (rutor 35, 38, 39) is a periodisk sammanställning obligation (SFL 35
+ * kap.); has_eu_purchases (rutor 20, 21, 37), with EU sales, makes helårsmoms due earlier. The settings page prompts
+ * with it; it never flips the flags itself.
  */
 export const euTradeSignal = <ThrowOnError extends boolean = false>(
   options?: Options<EuTradeSignalData, ThrowOnError>,
@@ -2021,6 +2037,11 @@ export const euTradeSignal = <ThrowOnError extends boolean = false>(
 
 /**
  * Whether the ledger shows kontrolluppgift-relevant postings
+ *
+ * An aktiebolag (or ekonomisk förening) whose ledger shows interest paid on a loan from the owner, or utdelning,
+ * owes kontrolluppgifter on 31 January (SFL 17 kap., 24 kap. 1 §), and AGI covers neither. The rule is the tax
+ * module's (lib/tax/ku-signal.ts); the answer names what triggered it. The window is the previous and the current
+ * calendar year. The settings page prompts with it; it never flips the flag itself.
  */
 export const kuSignal = <ThrowOnError extends boolean = false>(
   options?: Options<KuSignalData, ThrowOnError>,
@@ -2843,6 +2864,12 @@ export const newClientContext = <ThrowOnError extends boolean = false>(
 
 /**
  * Invite info for an invite token (public)
+ *
+ * Validates an invite token (the X-Invite-Token header) and returns invite info for the invite page. The token is
+ * read from the header only: a request that carries `token` in its query string is refused, so the token never lands
+ * in a URL this application serves (CASA 2.1.1). Every answer is no-store: the URL is the same for every invitation,
+ * so a cache keyed on it must never keep one invitation's answer for the next. An invitation that is no longer pending
+ * answers 410 with a `reason`, or 200 `alreadyMember` for the signed-in person who already joined.
  */
 export const getInviteInfo = <ThrowOnError extends boolean = false>(
   options?: Options<GetInviteInfoData, ThrowOnError>,
@@ -2855,6 +2882,10 @@ export const getInviteInfo = <ThrowOnError extends boolean = false>(
 
 /**
  * Accept a company or byrå-team invitation
+ *
+ * Accepts a company or byrå-team invite after the user has signed up. An invitation is used once: both kinds are
+ * spent through the same claim (api.companies.pending_invites), and a second accept of the same token, concurrent or
+ * later, finds nothing to claim, is refused as an invitation that is no longer pending, and creates nothing.
  */
 export const acceptInvite = <ThrowOnError extends boolean = false>(
   options?: Options<AcceptInviteData, ThrowOnError>,
@@ -2943,6 +2974,8 @@ export const removeTeamMember = <ThrowOnError extends boolean = false>(
 
 /**
  * Change a byrå team member's role
+ *
+ * Change a byrå team member's role, or, with `{ companyIds }`, which client companies they reach.
  */
 export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
   options: Options<UpdateTeamMemberRoleData, ThrowOnError>,

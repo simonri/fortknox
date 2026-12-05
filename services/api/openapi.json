@@ -290,6 +290,7 @@
           "companies"
         ],
         "summary": "Save the company settings",
+        "description": "Moving the lock date back over a filed momsperiod is refused here as on the API and MCP doors (409\nBOOKKEEPING_LOCK_REOPENS_FILED_VAT, the periods in details.filed_periods) until the save carries\nacknowledge_filed_vat_periods: the page shows the periods, the person confirms, and the save comes again.",
         "operationId": "update_settings",
         "responses": {
           "200": {
@@ -872,6 +873,7 @@
           "companies"
         ],
         "summary": "Update a booking template",
+        "description": "A team template's lines are stored without dimensions: the codes are one company's own, and every company of\nthe team books the template.",
         "operationId": "update_booking_template",
         "security": [
           {
@@ -1142,6 +1144,7 @@
           "companies"
         ],
         "summary": "Rename a learned counterparty template",
+        "description": "Rename a learned template (rules_service.rename_counterparty_template, the same rename\ngnubok_rename_counterparty_template stages). The old name is kept as an alias so the matcher and the learn path\nkeep landing on this row for the merchant it was learned from.",
         "operationId": "rename_counterparty_template",
         "responses": {
           "200": {
@@ -1165,7 +1168,8 @@
         "tags": [
           "companies"
         ],
-        "summary": "Whether the ledger shows EU sales",
+        "summary": "Whether the ledger shows EU trade",
+        "description": "EU trade in the ledger over the last 15 months, read as the momsdeklaration reads it (the same rutor, the\ncompany's own momskoder included): has_eu_sales (rutor 35, 38, 39) is a periodisk sammanst\u00e4llning obligation (SFL 35\nkap.); has_eu_purchases (rutor 20, 21, 37), with EU sales, makes hel\u00e5rsmoms due earlier. The settings page prompts\nwith it; it never flips the flags itself.",
         "operationId": "eu_trade_signal",
         "responses": {
           "200": {
@@ -1190,6 +1194,7 @@
           "companies"
         ],
         "summary": "Whether the ledger shows kontrolluppgift-relevant postings",
+        "description": "An aktiebolag (or ekonomisk f\u00f6rening) whose ledger shows interest paid on a loan from the owner, or utdelning,\nowes kontrolluppgifter on 31 January (SFL 17 kap., 24 kap. 1 \u00a7), and AGI covers neither. The rule is the tax\nmodule's (lib/tax/ku-signal.ts); the answer names what triggered it. The window is the previous and the current\ncalendar year. The settings page prompts with it; it never flips the flag itself.",
         "operationId": "ku_signal",
         "responses": {
           "200": {
@@ -2836,6 +2841,7 @@
           "teams"
         ],
         "summary": "Invite info for an invite token (public)",
+        "description": "Validates an invite token (the X-Invite-Token header) and returns invite info for the invite page. The token is\nread from the header only: a request that carries `token` in its query string is refused, so the token never lands\nin a URL this application serves (CASA 2.1.1). Every answer is no-store: the URL is the same for every invitation,\nso a cache keyed on it must never keep one invitation's answer for the next. An invitation that is no longer pending\nanswers 410 with a `reason`, or 200 `alreadyMember` for the signed-in person who already joined.",
         "operationId": "get_invite_info",
         "responses": {
           "200": {
@@ -2853,6 +2859,7 @@
           "teams"
         ],
         "summary": "Accept a company or byr\u00e5-team invitation",
+        "description": "Accepts a company or byr\u00e5-team invite after the user has signed up. An invitation is used once: both kinds are\nspent through the same claim (api.companies.pending_invites), and a second accept of the same token, concurrent or\nlater, finds nothing to claim, is refused as an invitation that is no longer pending, and creates nothing.",
         "operationId": "accept_invite",
         "responses": {
           "200": {
@@ -2988,6 +2995,7 @@
           "teams"
         ],
         "summary": "Change a byr\u00e5 team member's role",
+        "description": "Change a byr\u00e5 team member's role, or, with `{ companyIds }`, which client companies they reach.",
         "operationId": "update_team_member_role",
         "security": [
           {

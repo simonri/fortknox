@@ -8,6 +8,9 @@ Accounted's TS source until the owner replaces it with its port.
 - lib/bookkeeping/booking-template-schemas.ts: BookingTemplateLineSchema
 - lib/operations/access.ts: COMPANY_ADMIN_ROLES = ['owner', 'admin'] (agent's; tenancy.delta.01)
 - lib/api/schemas.ts: CheckOrgNumberBodySchema = { org_number: z.string().trim().min(1).max(20) } (platform's; tenancy.delta.01)
+- lib/tax/ku-signal.ts: OWNER_LOAN_ACCOUNTS = ['2393', '2893'], DIVIDEND_ACCOUNT = '2898' (tax's; tenancy.delta.02)
+- lib/auth/invite-token-header.ts: INVITE_TOKEN_HEADER = 'X-Invite-Token'; lib/auth/invite-gone.ts: INVITE_GONE_REASONS (auth's; tenancy.delta.02)
+- lib/skatteverket/skattekonto-account.ts: SKATTEKONTO_ACCOUNT_DEFAULT = '1630' (skatteverket's; tenancy.delta.02)
 """
 
 from typing import get_args
@@ -94,3 +97,22 @@ def test_check_org_number_body_schema(body: dict[str, object], ok: bool, parsed:
   else:
     with pytest.raises(ZodValidationError):
       parse(CheckOrgNumberBodySchema, body)
+
+
+def test_ku_signal_accounts() -> None:
+  from api.tax import service as tax
+
+  assert (tax.OWNER_LOAN_ACCOUNTS, tax.DIVIDEND_ACCOUNT) == (("2393", "2893"), "2898")
+
+
+def test_invite_token_header_and_gone_reasons() -> None:
+  from api.auth import service as auth
+
+  assert auth.INVITE_TOKEN_HEADER == "X-Invite-Token"
+  assert auth.INVITE_GONE_REASONS == ("used", "used_other_account", "revoked", "expired")
+
+
+def test_skattekonto_account_default() -> None:
+  from api.skatteverket import service as skatteverket
+
+  assert skatteverket.SKATTEKONTO_ACCOUNT_DEFAULT == "1630"
