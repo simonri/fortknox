@@ -2160,7 +2160,7 @@ src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,done,apps/we
 src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,done,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 18/18; brought to f55bc8614 early by auth.delta.01
 src/lib/auth/__tests__/mfa-assurance.test.ts,test,auth,6,50,dropped,cases 0/6: mfa-assurance.ts is replaced (the factor state is a verified token claim)
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
-src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,done,"delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/auth/test_narrow_scopes.py; cases 6/12 in full, 3 more in part (v1 halves wait for public_api.api.12, the invoicer case for auth.api.04)"
+src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,done,"delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/auth/test_narrow_scopes.py; cases 7/12 in full, 3 more in part (v1 halves wait for public_api.api.12)"
 src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,35,587,done,"delta b0b481b9d..f55bc8614: +278/-3; cases 0/37: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients (the /mcp-oauth routes are mcp's, todo)"
 src/lib/auth/__tests__/oauth-client-auth.test.ts,test,auth,14,208,dropped,cases 0/14: oauth-client-auth.ts is replaced by Auth0 DCR
 src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11

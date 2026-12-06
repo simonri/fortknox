@@ -4,13 +4,14 @@ no existing key loses a door; a key holding only the narrow scope opens exactly 
 
 The inclusion cases run against api.api_keys.service.has_scope and scope_catalog.scope_satisfied, the door cases'
 MCP halves against the catalogue's TOOL_SCOPE_MAP (at f55bc8614 since auth.delta.03). Their v1 halves read the v1
-endpoint registry (listEndpoints, public_api.api.12) and the invoicer case lib/auth/invoicer-role.ts (auth.api.04):
-those are skipped until their owners land; each split case keeps its scenario name.
+endpoint registry (listEndpoints, public_api.api.12): those are skipped until their owner lands; each split case keeps its
+scenario name. The invoicer case runs against api.auth.invoicer_role.
 """
 
 import pytest
 from api.api_keys.scope_catalog import ALL_SCOPES, SCOPE_INCLUDED_IN, TOOL_SCOPE_MAP, find_stage_approve_conflict, scope_satisfied
 from api.api_keys.service import has_scope
+from api.auth.invoicer_role import INVOICER_API_SCOPES, role_allows_scope
 
 AWAITS_V1_REGISTRY = pytest.mark.skip(reason="listEndpoints (src/lib/api/v1/registry.ts, public_api.api.12) is not ported yet (RULINGS 14)")
 
@@ -82,8 +83,11 @@ class TestInvoicesDraftOpensOnlyTheDraftDoors:
   @AWAITS_V1_REGISTRY
   def test_every_v1_door_out_of_draft_stays_on_invoices_write(self) -> None: ...
 
-  @pytest.mark.skip(reason="src/lib/auth/invoicer-role.ts lands with auth.api.04 (RULINGS 14)")
-  def test_an_invoicer_membership_keeps_the_draft_doors_it_reached_through_invoices_write(self) -> None: ...
+  def test_an_invoicer_membership_keeps_the_draft_doors_it_reached_through_invoices_write(self) -> None:
+    assert "invoices:draft" in INVOICER_API_SCOPES
+    assert role_allows_scope("invoicer", "invoices:draft") is True
+    assert role_allows_scope("invoicer", "suppliers:register") is False
+    assert role_allows_scope("invoicer", "dimensions:read") is False
 
   def test_stages_so_a_key_holding_it_and_pending_operations_approve_is_a_sod_conflict(self) -> None:
     assert find_stage_approve_conflict(["invoices:draft", "pending_operations:approve"]) == "invoices:draft"
