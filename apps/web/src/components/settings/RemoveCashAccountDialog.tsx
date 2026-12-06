@@ -11,12 +11,14 @@ import {
 } from "@fortknox/ui/components/dialog";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
+import { CASH_ACCOUNT_ARCHIVABLE_REMOVAL_CODES } from "@/lib/cash-accounts/archive-codes";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 interface RemovalPreview {
@@ -27,7 +29,17 @@ interface RemovalPreview {
 type RemovalState =
   | { kind: "checking" }
   | { kind: "ready"; preview: RemovalPreview }
-  | { kind: "refused"; message: string };
+  /** `toBank`: a bank connection holds the account, so the way out is Kopplingar. */
+  | { kind: "refused"; message: string; toBank?: boolean }
+  /** Removal must keep the rows (PH 222): archiving is offered instead. */
+  | { kind: "archivable"; message: string; open: number };
+
+/** The refusal that is lifted by disconnecting the bank under Kopplingar. */
+const BANK_CONNECTED_CODE = "CASH_ACCOUNT_REMOVE_BANK_CONNECTED";
+
+function errorCode(json: unknown): string | undefined {
+  return (json as { error?: { code?: string } } | null)?.error?.code;
+}
 
 interface Props {
   /** The account to remove; null keeps the dialog closed. */
@@ -44,6 +56,15 @@ interface Props {
  * is either the outcome ("Kontot och dess 162 obokförda transaktioner tas
  * bort") or the reason it cannot go, with the way out when there is one.
  * There is no second copy of the rule here.
+ *
+ * When removal must keep the rows (something on the account is booked,
+ * ignored, matched or in use, or its ledger already holds history), the
+ * dialog asks the archive dry run and offers "Arkivera" (PH 222): the
+ * account is turned off and leaves Konton, every row stays.
+ *
+ * Fortknox (tenancy.delta.04): POST /cash-accounts/{id}/archive is banking's and not served yet, so until it lands
+ * the archive dry run fails into the refusal with the route's message. DialogContent's size="confirm" is written as
+ * the previous width class (kit gap).
  */
 export function RemoveCashAccountDialog({
   account,
@@ -92,16 +113,46 @@ function RemoveCashAccountBody({
               underlag: Number(json.data.underlag ?? 0),
             },
           });
-        } else {
+          return;
+        }
+        const message = getErrorMessage(json, {
+          context: "settings",
+          statusCode: res.status,
+          locale,
+        });
+        const code = errorCode(json);
+        if (!code || !CASH_ACCOUNT_ARCHIVABLE_REMOVAL_CODES.includes(code)) {
           setState({
             kind: "refused",
-            message: getErrorMessage(json, {
-              context: "settings",
-              statusCode: res.status,
-              locale,
-            }),
+            message,
+            toBank: code === BANK_CONNECTED_CODE,
           });
+          return;
         }
+        // The rows must stay: ask whether the account can be archived instead.
+        const archiveRes = await apiFetch(
+          `/cash-accounts/${account.id}/archive?dry_run=true`,
+          { method: "POST" },
+        );
+        const archiveJson = await archiveRes.json().catch(() => null);
+        if (cancelled) return;
+        setState(
+          archiveRes.ok && archiveJson?.data
+            ? {
+                kind: "archivable",
+                message,
+                open: Number(archiveJson.data.open_transactions ?? 0),
+              }
+            : {
+                kind: "refused",
+                message: getErrorMessage(archiveJson, {
+                  context: "settings",
+                  statusCode: archiveRes.status,
+                  locale,
+                }),
+                toBank: errorCode(archiveJson) === BANK_CONNECTED_CODE,
+              },
+        );
       })
       .catch((err) => {
         if (!cancelled)
@@ -132,6 +183,7 @@ function RemoveCashAccountBody({
             statusCode: res.status,
             locale,
           }),
+          toBank: errorCode(json) === BANK_CONNECTED_CODE,
         });
         return;
       }
@@ -155,18 +207,53 @@ function RemoveCashAccountBody({
     }
   };
 
+  const handleArchive = async () => {
+    setPending(true);
+    try {
+      const res = await apiFetch(`/cash-accounts/${account.id}/archive`, {
+        method: "POST",
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setState({
+          kind: "refused",
+          message: getErrorMessage(json, {
+            context: "settings",
+            statusCode: res.status,
+            locale,
+          }),
+          toBank: errorCode(json) === BANK_CONNECTED_CODE,
+        });
+        return;
+      }
+      await onRemoved();
+      toast({
+        title: t("archive_done_title"),
+        description: t("archive_done_body", { account: account.label }),
+      });
+      onClose();
+    } catch (err) {
+      toast({
+        title: t("archive_failed"),
+        description: getErrorMessage(err, { context: "settings", locale }),
+        variant: "destructive",
+      });
+    } finally {
+      setPending(false);
+    }
+  };
+
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent className="sm:min-w-[460px] sm:max-w-md">
         <DialogHeader>
           {/* data-ph-mask: the title names the account (user data). */}
-          <DialogTitle
-            data-ph-mask=""
-            className="font-display text-lg tracking-tight"
-          >
+          <DialogTitle data-ph-mask="" className="text-lg">
             {state.kind === "refused"
               ? t("remove_refused_title", { account: account.label })
-              : t("remove_confirm_title", { account: account.label })}
+              : state.kind === "archivable"
+                ? t("archive_offer_title", { account: account.label })
+                : t("remove_confirm_title", { account: account.label })}
           </DialogTitle>
           {state.kind === "checking" ? (
             <DialogDescription className="sr-only">
@@ -179,6 +266,11 @@ function RemoveCashAccountBody({
             >
               {state.kind === "refused" ? (
                 state.message
+              ) : state.kind === "archivable" ? (
+                <>
+                  {state.message}{" "}
+                  {t("archive_offer_body", { count: state.open })}
+                </>
               ) : (
                 <>
                   {t("remove_confirm_body", {
@@ -205,9 +297,27 @@ function RemoveCashAccountBody({
         )}
         <DialogFooter className="gap-2 sm:gap-2">
           {state.kind === "refused" ? (
-            <Button variant="ghost" onClick={onClose}>
-              {tCommon("close")}
-            </Button>
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                {tCommon("close")}
+              </Button>
+              {state.toBank && (
+                <Button asChild>
+                  <Link to={"/settings/connections" as string} onClick={onClose}>
+                    {t("remove_refused_to_bank")}
+                  </Link>
+                </Button>
+              )}
+            </>
+          ) : state.kind === "archivable" ? (
+            <>
+              <Button variant="ghost" onClick={onClose} disabled={pending}>
+                {tCommon("cancel")}
+              </Button>
+              <Button onClick={() => void handleArchive()} loading={pending}>
+                {t("archive_action")}
+              </Button>
+            </>
           ) : (
             <>
               <Button variant="ghost" onClick={onClose} disabled={pending}>
