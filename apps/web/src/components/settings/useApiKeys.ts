@@ -18,6 +18,8 @@ export interface ApiKeyRow {
   revoked_at: string | null;
   created_at: string;
   client?: string | null;
+  /** The partner's name for a key minted through a partner (client 'partner:<slug>'); null otherwise. */
+  client_label?: string | null;
   source?: "signin" | "manual";
   /** Per-key company allowlist; null = every company the owner belongs to. */
   company_ids?: string[] | null;
@@ -25,6 +27,10 @@ export interface ApiKeyRow {
   read_only_company_ids?: string[] | null;
   /** The caller's own key: only the owner may change its companies. */
   is_own?: boolean;
+  /** Whose key a colleague's row is (full name, else e-mail); null for the caller's own. */
+  owner_name?: string | null;
+  /** The service account the key belongs to; null for a person's key. */
+  service_account?: { id: string; name: string } | null;
 }
 
 /**

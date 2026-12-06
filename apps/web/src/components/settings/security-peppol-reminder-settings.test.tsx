@@ -271,7 +271,9 @@ describe("PeppolReceiveSettings", () => {
     expect(
       screen.getByText(sv.settings_peppol.access_enabled_receiving),
     ).toBeTruthy();
-    expect(screen.getByText("3 av 10 sändningar använda")).toBeTruthy();
+    expect(
+      screen.getByText("3 av 10 sändningar använda denna månad"),
+    ).toBeTruthy();
     expect(screen.getByText(sv.settings_peppol.status_failed)).toBeTruthy();
     expect(
       screen.getByText(
