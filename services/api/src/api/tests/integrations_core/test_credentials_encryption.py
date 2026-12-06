@@ -1,10 +1,9 @@
 """PLAN 4.8: integrations_core's credential encryption, the Fernet helper on FORTKNOX_CREDENTIALS_ENCRYPTION_KEY."""
 
 import pytest
-from cryptography.fernet import Fernet
-
 from api.common import encryption
 from api.exceptions import InternalError
+from cryptography.fernet import Fernet
 
 
 @pytest.fixture
