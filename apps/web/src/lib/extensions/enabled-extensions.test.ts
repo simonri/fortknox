@@ -9,11 +9,16 @@ import {
 } from "./enabled-extensions";
 
 // The API's api.integrations.catalog spells the same two lists; the web build and the API read one variable.
-const CATALOG_PY = resolve(__dirname, "../../../../../services/api/src/api/integrations/catalog.py");
+const CATALOG_PY = resolve(
+  __dirname,
+  "../../../../../services/api/src/api/integrations/catalog.py",
+);
 
 function pythonTuple(name: string): string[] {
   const source = readFileSync(CATALOG_PY, "utf8");
-  const match = source.match(new RegExp(`^${name}: tuple\\[str, \\.\\.\\.\\] = \\(([^)]*)\\)`, "m"));
+  const match = source.match(
+    new RegExp(`^${name}: tuple\\[str, \\.\\.\\.\\] = \\(([^)]*)\\)`, "m"),
+  );
   if (!match) throw new Error(`${name} not found in catalog.py`);
   return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
@@ -30,7 +35,10 @@ describe("parseEnabledExtensionIds", () => {
   });
 
   it("selects ids in config order, trimmed and without duplicates", () => {
-    expect(parseEnabledExtensionIds("tic, bolagsverket,tic")).toEqual(["tic", "bolagsverket"]);
+    expect(parseEnabledExtensionIds("tic, bolagsverket,tic")).toEqual([
+      "tic",
+      "bolagsverket",
+    ]);
   });
 
   it("refuses an id the schema does not list", () => {
@@ -40,7 +48,9 @@ describe("parseEnabledExtensionIds", () => {
   });
 
   it("builds ENABLED_EXTENSION_IDS from the build's variable", () => {
-    expect([...ENABLED_EXTENSION_IDS]).toEqual(parseEnabledExtensionIds(import.meta.env.FORTKNOX_INTEGRATIONS_ENABLED));
+    expect([...ENABLED_EXTENSION_IDS]).toEqual(
+      parseEnabledExtensionIds(import.meta.env.FORTKNOX_INTEGRATIONS_ENABLED),
+    );
   });
 
   it("lists the same ids as the API's catalog", () => {
