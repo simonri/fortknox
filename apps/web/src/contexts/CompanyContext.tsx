@@ -98,6 +98,15 @@ export interface CompanyContextValue {
    * greyed with a lock instead of hiding them. Optional; absent = none.
    */
   lockedCompanyIds?: string[];
+  /**
+   * Whether the built-in assistant chat is switched on for the company (copied at the pin by tenancy.delta.05 for
+   * AccountSettingsContent; web_shell's layout fills it). Absent reads as on.
+   */
+  assistantChatEnabled?: boolean;
+  /**
+   * Whether the company has the support assistant (copied at the pin by tenancy.delta.05). Absent reads as no.
+   */
+  supportAssistant?: boolean;
 }
 
 const CompanyContext = createContext<CompanyContextValue | null>(null);
@@ -122,6 +131,15 @@ export function useCompany(): CompanyContextValue {
 
 export function useCompanyOptional(): CompanyContextValue | null {
   return useContext(CompanyContext);
+}
+
+/**
+ * Whether the built-in assistant chat is switched on (see
+ * CompanyContextValue.assistantChatEnabled). Copied at the pin by tenancy.delta.05.
+ */
+export function useAssistantChatEnabled(): boolean {
+  const ctx = useContext(CompanyContext);
+  return ctx?.assistantChatEnabled !== false;
 }
 
 /**

@@ -1,6 +1,10 @@
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
 import type { TemplateGroup } from "@/lib/bookkeeping/template-groups";
-import { isReverseChargeVatAccount } from "@/lib/bookkeeping/vat-entries";
+import {
+  isReverseChargeBasisLeg,
+  isReverseChargeVatAccount,
+  RC_BASIS_OFFSET_ACCOUNT,
+} from "@/lib/bookkeeping/vat-entries";
 import { roundOre } from "@/lib/money";
 import type {
   BookingTemplateLibrary,
@@ -14,7 +18,8 @@ import type {
 /**
  * Copy of Accounted's src/lib/bookkeeping/template-library.ts (bookkeeping.api.08; the server-side port is
  * services/api/src/api/bookkeeping/template_library.py). Replaces the tenancy.web.01 and integrations_core.web.03
- * stubs.
+ * stubs. linesWithoutDimensions, reverseChargeBasisPairLegs and templateShareLines are added at the pin by
+ * tenancy.delta.05 for TemplateForm (stubs/tenancy.csv); bookkeeping.delta.22 brings the rest of the file there.
  */
 
 export type { FormLine };
@@ -126,6 +131,48 @@ export function getTemplateScope(template: {
   if (template.is_system) return "system";
   if (template.team_id) return "team";
   return "company";
+}
+
+/**
+ * The lines without their dimensions: how a team template is stored and
+ * edited. A dimension tag is one company's own cost centre or project code,
+ * and a team template is booked by every company of the team, so it carries
+ * none.
+ */
+export function linesWithoutDimensions<L extends { dimensions?: unknown }>(
+  lines: readonly L[],
+): Array<Omit<L, "dimensions">> {
+  return lines.map(({ dimensions: _dimensions, ...line }) => line);
+}
+
+/**
+ * The legs of a reverse-charge basis pair booked beside the user's own cost
+ * line (45xx D / 4598 K, as a momskod generates it, crm#1096). The pair nets
+ * to zero and is no part of the payment: never the total, the settlement leg
+ * or one of the shares the cost is split by. Only beside the 4598 offset:
+ * without it a 45xx line is the cost line itself.
+ */
+export function reverseChargeBasisPairLegs(
+  accounts: readonly string[],
+): (account: string) => boolean {
+  const hasOffset = accounts.includes(RC_BASIS_OFFSET_ACCOUNT);
+  return (account) => hasOffset && isReverseChargeBasisLeg(account);
+}
+
+/**
+ * The cost/revenue lines whose ratios split a template's total, as the
+ * template editor shows and checks them: the business lines without a
+ * basis pair's legs.
+ */
+export function templateShareLines(
+  lines: BookingTemplateLibraryLine[],
+): BookingTemplateLibraryLine[] {
+  const isBasisPairLeg = reverseChargeBasisPairLegs(
+    lines.map((l) => l.account),
+  );
+  return lines.filter(
+    (l) => l.type === "business" && !isBasisPairLeg(l.account),
+  );
 }
 
 export const SCOPE_LABELS: Record<

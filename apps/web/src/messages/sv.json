@@ -2747,7 +2747,18 @@
     "dismiss_aria": "Stäng",
     "not_enabled_title": "Bankintegration (PSD2) är inte aktiverad",
     "not_enabled_description": "Aktivera tillägget Enable Banking för att koppla ditt bankkonto och automatiskt hämta transaktioner.",
-    "go_to_extensions": "Gå till Tillägg"
+    "go_to_extensions": "Gå till Tillägg",
+    "op_group": "Ny bankkoppling",
+    "op_connect_label": "Koppla banken med BankID",
+    "op_connect_help": "Bankdata hämtas via Open Payments Europe AB, betalningsinstitut under Finansinspektionens tillsyn. Kopplingen kan bara läsa, aldrig flytta pengar.",
+    "op_connect_button": "Koppla bank",
+    "eb_connect_open": "Anslut en bank via den tidigare kopplingen",
+    "eb_only_uncovered": "Här finns bara de banker som {button} under {group} inte når än. SEB, Swedbank, Handelsbanken, Nordea och de flesta andra banker kopplar du där.",
+    "eb_bank_elsewhere_one": "{bank} kopplar du med {button} under {group} ovan.",
+    "eb_bank_elsewhere_many": "Fler banker som matchar kopplar du med {button} under {group} ovan.",
+    "eb_closed_to_new": "Den tidigare kopplingen tar inte emot nya banker eller förnyelser. Koppla banken med {button} under {group} ovan, eller importera kontoutdrag som fil om den nya kopplingen inte når banken.",
+    "eb_closed_to_new_file": "Den tidigare kopplingen tar inte emot nya banker eller förnyelser. Importera kontoutdrag som fil i stället.",
+    "eb_closed_to_new_import": "Importera bankfil"
   },
   "settings_skatteverket": {
     "connected_title": "Skatteverket anslutet",
@@ -13130,5 +13141,13 @@
     "previous_year_k2": "K2 (BFNAR 2016:10) eller äldre K2-regelverk",
     "previous_year_none": "Ingen, bolaget har inte upprättat någon årsredovisning tidigare",
     "previous_year_help": "Fortknox har inget säkert underlag för det. Ett byte från K3 till K2 ska motiveras i not (BFNAR 2012:4 punkt 3); var föregående årsredovisning upprättad enligt K2 är det inget byte."
+  },
+  "voucher_lines": {
+    "account": "Konto",
+    "description": "Beskrivning",
+    "debit": "Debet",
+    "credit": "Kredit",
+    "total": "Summa",
+    "more_rows": "+ {count, plural, one {# rad till} other {# rader till}}"
   }
 }

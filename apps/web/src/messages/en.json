@@ -2747,7 +2747,18 @@
     "dismiss_aria": "Close",
     "not_enabled_title": "Bank integration (PSD2) is not enabled",
     "not_enabled_description": "Enable the Enable Banking extension to link your bank account and fetch transactions automatically.",
-    "go_to_extensions": "Go to Extensions"
+    "go_to_extensions": "Go to Extensions",
+    "op_group": "New bank connection",
+    "op_connect_label": "Connect the bank with BankID",
+    "op_connect_help": "Bank data is fetched through Open Payments Europe AB, a payment institution supervised by Finansinspektionen. The connection can only read, never move money.",
+    "op_connect_button": "Connect bank",
+    "eb_connect_open": "Connect a bank through the earlier connection",
+    "eb_only_uncovered": "Only the banks that {button} under {group} does not reach yet are listed here. SEB, Swedbank, Handelsbanken, Nordea and most other banks are connected there.",
+    "eb_bank_elsewhere_one": "{bank} is connected with {button} under {group} above.",
+    "eb_bank_elsewhere_many": "More matching banks are connected with {button} under {group} above.",
+    "eb_closed_to_new": "The earlier connection takes no new banks or renewals. Connect the bank with {button} under {group} above, or import bank statements as files if the new connection does not reach the bank.",
+    "eb_closed_to_new_file": "The earlier connection takes no new banks or renewals. Import bank statements as files instead.",
+    "eb_closed_to_new_import": "Import a bank file"
   },
   "settings_skatteverket": {
     "connected_title": "Skatteverket connected",
@@ -13130,5 +13141,13 @@
     "previous_year_k2": "K2 (BFNAR 2016:10) or an older K2 framework",
     "previous_year_none": "None, the company has not prepared an annual report before",
     "previous_year_help": "Fortknox holds no reliable record of it. A switch from K3 to K2 is explained in a note (BFNAR 2012:4 point 3); if the previous annual report was prepared under K2, there is no switch."
+  },
+  "voucher_lines": {
+    "account": "Account",
+    "description": "Description",
+    "debit": "Debit",
+    "credit": "Credit",
+    "total": "Total",
+    "more_rows": "+ {count, plural, one {# more row} other {# more rows}}"
   }
 }
