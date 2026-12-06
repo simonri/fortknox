@@ -735,5 +735,5 @@ salary.delta.15,salary,delta,3,6,3192,src/lib/salary/register-locks.ts,src/lib/s
 salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.submitted,todo,
 import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,todo,
 mcp.delta.01,mcp,delta,6,1,22,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,todo,
-auth.delta.05,auth,delta,0,2,0,src/app/api/v1/api-key/route.ts,src/app/api/v1/byra/tasks/route.ts,todo,
+auth.delta.05,auth,delta,0,2,0,src/app/api/v1/api-key/route.ts,src/app/api/v1/byra/tasks/route.ts,done,"both registry rows closed: the public /api/v1 segments api-key and byra joined api.auth.mfa_gate.ACCOUNTED_PUBLIC_V1_SEGMENTS (test_session_gate_db.py pins the set to routes.csv); the routes themselves stay todo for public_api.api.14, which owns their files"
 events.delta.03,events,delta,0,25,0,/api/bank/open-payments/switch-reminders/cron,SELECT public.delete_expired_rattelse_actor_names(),todo,

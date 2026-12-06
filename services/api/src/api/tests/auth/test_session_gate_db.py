@@ -166,6 +166,10 @@ class TestAccountedApiPath:
     assert api_path_skips_mfa_gate_internal("/v1/auth/me", True, "PATCH") is False
     assert api_path_skips_mfa_gate_internal("/v1/mcp-connector", True) is False
     assert api_path_skips_mfa_gate_internal("/v1/companies/c1/invoices", True) is True
+    assert accounted_api_path("/v1/api-key") == "/api/v1/api-key"
+    assert accounted_api_path("/v1/byra/tasks") == "/api/v1/byra/tasks"
+    assert api_path_skips_mfa_gate_internal("/v1/api-key", True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/byra/tasks", True) is True
 
   def test_the_public_v1_segments_are_exactly_accounteds_public_api(self) -> None:
     # A segment the last re-pin added joins the set in auth's delta chunk.

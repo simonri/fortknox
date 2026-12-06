@@ -51,7 +51,7 @@ def api_path_skips_mfa_gate(pathname: str, has_authorization_header: bool, metho
 # Only these are Accounted's API-key surface under `/v1`. Fortknox's own `/v1` routes (/v1/auth/me, which the web
 # token calls, and /v1/mcp-connector) are web-session routes and are spelled as internal paths, so the session
 # timeout and the MFA gate apply to them as to every other web-session route.
-ACCOUNTED_PUBLIC_V1_SEGMENTS = frozenset({"companies", "health", "openapi.json", "operations", "portfolio", "webhook-deliveries"})
+ACCOUNTED_PUBLIC_V1_SEGMENTS = frozenset({"api-key", "byra", "companies", "health", "openapi.json", "operations", "portfolio", "webhook-deliveries"})
 
 
 def accounted_internal_path(pathname: str) -> str:
