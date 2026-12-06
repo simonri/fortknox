@@ -119,6 +119,12 @@ class TestDeletedCompanyArchive:
     assert res.json()["error"]["code"] == "NOT_FOUND"
     assert libs.calls["authorize"] == []
 
+  async def test_returns_404_for_a_uuid_with_a_trailing_newline_without_a_lookup(self, client: httpx.AsyncClient, libs: Recorder) -> None:
+    res = await client.get(archive_url(f"{COMPANY}%0A"))
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "NOT_FOUND"
+    assert libs.calls["authorize"] == []
+
   async def test_returns_404_when_the_person_may_not_export_this_company(self, client: httpx.AsyncClient, libs: Recorder) -> None:
     libs.access = DeletedCompanyExportAccess(ok=False, reason="not_found")
     res = await client.get(archive_url())

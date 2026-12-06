@@ -65,7 +65,7 @@ async def deleted_company_archive(company_id: str, request: Request, session: DB
   assert auth.user is not None
   user_id = auth.user.id
 
-  if not UUID_RE.match(company_id):
+  if not UUID_RE.fullmatch(company_id):
     return private_no_store(error_response_from_code("NOT_FOUND", archive_log, reason="company id is not a uuid"))
   company = UUID(company_id)
 

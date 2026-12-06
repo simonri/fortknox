@@ -1,13 +1,15 @@
 """Port of src/lib/auth/__tests__/invoicer-role.test.ts.
 
 The source-tree guards read Fortknox's tree instead of Accounted's: a named route must be a route of the API app (its
-path minus /api, a path parameter for `[id]`) and a named page a route of the web app. "lets no scoped route open its
-own service-role client" has no counterpart: Fortknox has no service-role client, every route runs on the request's
-company-scoped session (DECISIONS 2026-12-06).
+path minus /api, a path parameter for `[id]`) whose endpoint is with_route_context's wrapper, and a named page a route
+of the web app. "lets no scoped route open its own service-role client" has no counterpart: Fortknox has no
+service-role client, every route runs on the request's company-scoped session (DECISIONS 2026-12-06).
 """
 
 import re
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from api.app import app
@@ -23,9 +25,21 @@ from api.auth.invoicer_role import (
   is_invoicer_page_path,
   role_allows_scope,
 )
+from api.common import route_context
+from fastapi.routing import APIRoute
 
 ID = "7f3c2a10-1b2c-4d5e-8f90-123456789abc"
 WEB_ROUTES = Path(__file__).resolve().parents[6] / "apps" / "web" / "src" / "routes"
+
+
+def _api_routes() -> Iterator[tuple[str, APIRoute]]:
+  """Every API route with its full path, through the routers FastAPI keeps as included-router branches."""
+  for route in app.router.routes:
+    if isinstance(route, APIRoute):
+      yield route.path_format, route
+    for context in getattr(route, "effective_route_contexts", list)():
+      if isinstance(context.original_route, APIRoute):
+        yield context.path_format, context.original_route
 
 
 class TestTheInvoicerAllowlist:
@@ -97,9 +111,19 @@ class TestTheInvoicerAllowlist:
       "invoices:write",
     ]
 
-  def test_names_only_routes_that_exist(self) -> None:
-    served = {(method.upper(), re.sub(r"\{[^}]+\}", "[id]", path)) for path, operations in app.openapi()["paths"].items() for method in operations}
-    missing = {key for key in INVOICER_ROUTES if (key.split(" ")[0], key.split(" ")[1].removeprefix("/api")) not in served}
+  def test_names_only_routes_that_exist_and_go_through_with_route_context(self) -> None:
+    served: dict[tuple[str, str], list[Callable[..., Any]]] = {}
+    for path, route in _api_routes():
+      for method in route.methods:
+        served.setdefault((method, re.sub(r"\{[^}]+\}", "[id]", path)), []).append(route.endpoint)
+    missing = set()
+    for key in INVOICER_ROUTES:
+      endpoints = served.get((key.split(" ")[0], key.split(" ")[1].removeprefix("/api")))
+      if not endpoints:
+        missing.add(key)
+        continue
+      for endpoint in endpoints:
+        assert endpoint.__code__.co_filename == route_context.__file__, key
     # Routes whose owner chunk has not landed yet (invoicing's archived-pdf, vat's validate).
     assert missing <= {"GET /api/invoices/[id]/archived-pdf", "POST /api/vat/validate"}
 
