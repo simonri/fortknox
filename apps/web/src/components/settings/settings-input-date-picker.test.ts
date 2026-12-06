@@ -7,8 +7,8 @@ import { SettingsInput } from "./SettingsRows";
  * Port of Accounted's src/components/settings/__tests__/settings-input-date-picker.test.ts (tenancy.delta.05).
  *
  * At the pin SettingsInput hands a date to the shared Input, whose typed date field (crm#1954) is the kit's
- * components/ui/input.tsx delta (web_shell.web.02, packages/ui/src/components/input.tsx). Until web_shell brings the
- * kit's Input there, SettingsInput keeps the native date input (DECISIONS tenancy.delta.04) and these cases wait
+ * components/ui/input.tsx delta (web_shell.delta.02, packages/ui/src/components/input.tsx). Until web_shell.delta.02
+ * brings the kit's Input there, SettingsInput keeps the native date input (DECISIONS tenancy.delta.04) and these cases wait
  * for it, skipped; that delta switches SettingsInput over and turns them on.
  */
 
@@ -25,7 +25,7 @@ const attr = (tag: string | undefined, name: string) =>
 // notices, POS start) render SettingsInput, not the shared Input. They take the
 // shared typed date field (crm#1954): a click places the cursor, a date can be
 // typed, and the calendar opens from its icon.
-describe.skip("SettingsInput: a date field is the shared typed date field (waits on web_shell.web.02's Input)", () => {
+describe.skip("SettingsInput: a date field is the shared typed date field (waits on web_shell.delta.02's Input)", () => {
   it("renders a text field with the calendar button", () => {
     const html = render({
       type: "date",
