@@ -198,6 +198,50 @@ class TestAdapters:
     monkeypatch.setattr(session_gate, "gate_user", no_user)
     assert (await client.get("/health")).status_code in (200, 503)
 
+  @pytest.mark.parametrize(("method", "path"), [("GET", "/version"), ("GET", "/health"), ("POST", "/log")])
+  async def test_the_public_probes_and_the_log_sink_get_no_account_lookups_and_no_cookie_writes(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch, method: str, path: str
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+    from api.users.service import user_service
+
+    lookups: list[str] = []
+
+    async def is_anonymized_sub(*_args: Any) -> bool:
+      lookups.append("is_anonymized_sub")
+      return False
+
+    async def get_or_create_by_sub(*_args: Any, **_kwargs: Any) -> Any:
+      lookups.append("get_or_create_by_sub")
+      return user
+
+    # Both branches that would otherwise look the account up are live: the session timeout applies to every
+    # session, and an aal1 session of an enrolled user is one the MFA gate could refuse.
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_FORCE_ALL", "true")
+    monkeypatch.setattr(user_service, "is_anonymized_sub", is_anonymized_sub)
+    monkeypatch.setattr(user_service, "get_or_create_by_sub", get_or_create_by_sub)
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(
+      sub=user.auth0_sub, email=user.email, session_id="session-probe", aal="aal1", has_verified_factor=True
+    )
+    try:
+      res = await client.request(
+        method,
+        path,
+        headers={"Authorization": "Bearer web-token", "Cookie": "gnubok-auth-method=bankid"},
+        json={"level": "info", "message": "probe"} if method == "POST" else None,
+      )
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.status_code not in (401, 403), res.text
+    assert lookups == []
+    assert [v for k, v in res.headers.multi_items() if k == "set-cookie"] == []
+
   async def test_an_expired_web_session_gets_the_gates_401_through_a_real_route(
     self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
   ) -> None:

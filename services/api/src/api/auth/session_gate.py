@@ -25,7 +25,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from api.auth.brand_signup_gate import is_email_on_brand_allowlist
 from api.auth.mfa import mfa_step_up_applies
 from api.auth.mfa_gate import accounted_internal_path, api_path_skips_mfa_gate
-from api.auth.proxy import BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
+from api.auth.proxy import SESSIONLESS_API_PATHS, BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.proxy_timing import create_proxy_timings, now_ms, timed
 from api.auth.require_auth import OptionalUserInfo, UnmarkedUserInfo, has_verified_factor
 from api.auth.schemas import UserInfo
@@ -301,6 +301,9 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   leftover auth-method hint cookie)."""
   path = request.url.path
   if is_page_route_path(path):
+    return
+  # The public probes and the log sink never read the session: no account lookups, no cookie writes.
+  if accounted_api_path(path) in SESSIONLESS_API_PATHS:
     return
   # Accounted's authMs timed getUser(); here the token was verified by the request_user dependency before this
   # runs, so authMs times the account lookups that stand in for getUser (the erased check, the user row).
