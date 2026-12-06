@@ -5,8 +5,9 @@ import datetime as dt
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, Field, TypeAdapter
+from pydantic import AfterValidator, ConfigDict, Field, TypeAdapter, model_validator
 
+from api.agent.pending_operation_limits import BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS, PersonRejectionCategory, SharedAcknowledgmentGroup
 from api.audit.schemas import AuditTrailQuery as AuditTrailQuerySchema
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
@@ -17,6 +18,7 @@ from api.common.api_schemas._shared import (
   TimeString,
   Uuid,
   VatRatePercent,
+  empty_as_undefined,
   is_single_sided_line,
   one_of,
 )
@@ -31,13 +33,13 @@ from api.common.api_schemas.enums import (
   TaxDeadlineTypeSchema,
 )
 from api.common.api_schemas.invoices import ArticleTypeSchema
-from api.common.api_schemas.journal import InlineRattelseLineSchema
-from api.common.api_schemas.parties import _country_code
+from api.common.api_schemas.parties import INDIVIDUAL_ORG_NUMBER_MESSAGE, _country_code
 from api.common.zod import (
   OMIT,
   RefineCtx,
   ZBool,
   ZCoerceInt,
+  ZCoerceNumber,
   ZInt,
   ZMoney,
   ZNumber,
@@ -55,6 +57,12 @@ from api.common.zod import (
   trim,
   zod_refine,
 )
+from api.customers.personal_number_shape import is_org_number_refused_on_individual
+from api.customers.service import normalize_rerouted_personal_number, org_number_holds_personal_number
+from api.reconciliation.limits import MAX_BANK_ROW_SPLIT
+from api.reports.behandlingshistorik_types import BehandlingshistorikCategory
+from api.reports.vat_declaration_checks import VatDeclarationCheckCode
+from api.sie.article_import_types import ARTICLE_MATCH_MAX_ROWS
 from api.vat.service import COUNTRY_CONSISTENCY_MESSAGES, AccountVatBox, AccountVatTreatment, check_country_consistency
 
 __all__ = ["AuditTrailQuerySchema"]
@@ -123,11 +131,33 @@ class VatFilingPeriodSchema(_VatFilingPeriod):
   pass
 
 
+class VatSettlementPeriodSchema(_VatFilingPeriod):
+  """The period of a reviewed momsredovisning on the dashboard voucher door (CreateDashboardJournalEntrySchema)."""
+
+  fiscal_period_id: Uuid = OMIT
+
+
 class MarkVatFilingSchema(_VatFilingPeriod):
   # Swedish calendar date the declaration was filed.
   filed_on: SaneIsoDate
   # Skatteverket's reference (kvittensnummer); omit to keep a stored one, null to clear it.
   reference: Annotated[ZString, trim(), max_len(200)] | None = None
+
+
+class VatCheckReviewTargetSchema(_VatFilingPeriod):
+  """One momsdeklaration finding of one VAT period, the key of a review (lib/vat/check-reviews.ts, crm#1171)."""
+
+  # Yearly only, optional: the räkenskapsår the period is, instead of the year it ends in.
+  fiscal_period_id: Uuid = OMIT
+  # The finding's code, as declaration_checks (gnubok_vat_close_check) reports it.
+  check_code: VatDeclarationCheckCode
+
+
+class MarkVatCheckReviewedSchema(VatCheckReviewTargetSchema):
+  # What was checked (max 1000 characters).
+  note: Annotated[ZString, trim(), max_len(1000)] = OMIT
+  # The finding as seen (a dry run answers it); refused as VAT_CHECK_CHANGED when the figures moved since.
+  expected_fingerprint: Annotated[ZString, regex(r"^v[0-9]+:[0-9a-f]{16}$")] = OMIT
 
 
 # ── Accounts ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -163,6 +193,20 @@ class UpdateAccountSchema(ZodModel):
   sru_code: ZString | None = None
 
 
+class _OssAccountCountry(ZodModel):
+  account_number: Annotated[ZString, min_len(1), max_len(10)]
+  # ISO 3166-1 alpha-2 of another EU country; "EU" on a VAT account shared by every country; null clears.
+  country: ZString | None
+  # Percent, e.g. 19 or 25.5. Sales accounts only.
+  vat_rate: ZNumber | None = None
+
+
+class SetOssAccountCountriesSchema(ZodModel):
+  """Which EU country each OSS account is for (unionsordningen): lib/vat/oss-account-countries.ts decides."""
+
+  accounts: Annotated[list[_OssAccountCountry], min_len(1), max_len(200)]
+
+
 class PruneAccountsSchema(ZodModel):
   """A looser account-number shape on purpose: imported sub-accounts ('19301') are what the prune flow removes."""
 
@@ -190,7 +234,7 @@ class BankLinkSchema(ZodModel):
   transaction_id: Uuid
   # One verifikat, or several settled by this one transaction (1:N, #1553).
   journal_entry_id: Uuid = OMIT
-  allocations: Annotated[list[_BankLinkAllocation], min_len(2), max_len(50)] = OMIT
+  allocations: Annotated[list[_BankLinkAllocation], min_len(2), max_len(MAX_BANK_ROW_SPLIT)] = OMIT
   account_number: AccountNumber = OMIT
 
   @zod_refine
@@ -278,19 +322,23 @@ class EventsQuerySchema(ZodModel):
 
 
 class PendingOperationsQuerySchema(ZodModel):
-  status: Literal["pending", "committed", "rejected", "failed_partial"] = "pending"
+  status: Literal["pending", "committed", "rejected", "failed_partial", "unknown"] = "pending"
   limit: Annotated[ZCoerceInt, gte(1), lte(100)] = 50
   offset: Annotated[ZCoerceInt, gte(0)] = 0
   order: Literal["asc", "desc"] = "desc"
 
 
 class PendingOperationsBulkSchema(ZodModel):
-  ids: Annotated[list[Uuid], min_len(1), max_len(100)]
+  ids: Annotated[list[Uuid], min_len(1), max_len(BULK_IDS_MAX)]
+  # The routine high-risk groups the person acknowledged in the bulk dialog (lib/pending-operations/shared-acknowledgment.ts).
+  acknowledged_groups: Annotated[list[SharedAcknowledgmentGroup], max_len(len(SHARED_ACKNOWLEDGMENT_GROUPS))] = OMIT
 
 
 class PendingOperationsBulkRejectSchema(ZodModel):
-  ids: Annotated[list[Uuid], min_len(1), max_len(100)]
-  rejection_category: Literal["wrong_category", "wrong_amount", "duplicate", "wrong_period", "other"] = OMIT
+  """The same id list plus the person's category (required) and an optional reason, applied to every row."""
+
+  ids: Annotated[list[Uuid], min_len(1), max_len(BULK_IDS_MAX)]
+  rejection_category: PersonRejectionCategory
   rejection_reason: Annotated[ZString, max_len(2000)] = OMIT
 
 
@@ -303,8 +351,47 @@ class BehandlingshistorikQuerySchema(ZodModel):
   period_id: Annotated[ZString, min_len(1)]
   from_date: IsoDate = OMIT
   to_date: IsoDate = OMIT
-  category: Literal["verifikation", "kontoplan", "installningar", "period", "import", "atkomst", "ovrigt"] = OMIT
+  # The report's own list, so a new category (beslut) cannot drift out of the filter the way arkiv did.
+  category: BehandlingshistorikCategory = OMIT
   format: Literal["json", "csv", "xlsx", "pdf"] = "json"
+
+
+def _pfond_fonder(value: str) -> list[dict[str, float]]:
+  from api.common.js_json import js_to_number
+
+  fonder = []
+  for pair in value.split(","):
+    year, balance = pair.split(":")
+    fonder.append({"cohort_year": js_to_number(year), "balance": js_to_number(balance)})
+  return fonder
+
+
+# Earlier years' EF periodiseringsfonder as "år:belopp" pairs separated by commas ("2019:50000,2021:30000").
+type _EfPfondFonderParam = Annotated[
+  ZString,
+  regex(r"^\d{4}:\d+(\.\d{1,2})?(,\d{4}:\d+(\.\d{1,2})?)*$", "Ange periodiseringsfonderna som år:belopp, till exempel 2019:50000,2021:30000"),
+  transform(_pfond_fonder),
+  refine(lambda fonder: len(fonder) <= 10, "Högst 10 periodiseringsfonder"),
+  refine(lambda fonder: len({fond["cohort_year"] for fond in fonder}) == len(fonder), "Varje avsättningsår får bara finnas en gång"),
+]
+# An absent or empty field means "not entered" (coercing '' would read it as 0).
+type _EfAmount = Annotated[ZCoerceNumber, empty_as_undefined()]
+type _EfNonNegativeAmount = Annotated[Annotated[ZCoerceNumber, gte(0)], empty_as_undefined()]
+
+
+class EfDeclarationPreviewQuerySchema(ZodModel):
+  """GET /bookkeeping/fiscal-periods/{id}/ef-declaration: the year-end wizard's NE-bilaga inputs."""
+
+  category: Literal["full", "pensioner", "passive"] = OMIT
+  kapitalunderlag: _EfAmount = OMIT
+  sparatFordelningsbelopp: _EfNonNegativeAmount = OMIT
+  expansionsfondKapitalunderlag: _EfAmount = OMIT
+  priorYearSchablonavdrag: _EfNonNegativeAmount = OMIT
+  priorYearActualCharged: _EfNonNegativeAmount = OMIT
+  pfondDesiredAmount: _EfNonNegativeAmount = OMIT
+  pfondExistingFonder: Annotated[_EfPfondFonderParam, empty_as_undefined()] = OMIT
+  expansionsfondExistingBalance: _EfNonNegativeAmount = OMIT
+  expansionsfondDesiredChange: _EfAmount = OMIT
 
 
 class VacationLiabilityQuerySchema(ZodModel):
@@ -312,7 +399,32 @@ class VacationLiabilityQuerySchema(ZodModel):
 
   period_id: Uuid = OMIT
   year: Annotated[ZCoerceInt, gte(2000), lte(2100)] = OMIT
+  # A date of its own (a month end) instead of the period's end or Dec 31.
+  as_of: IsoDate = OMIT
   format: Literal["json", "xlsx", "pdf"] = "json"
+
+
+type _PreviewToken = Annotated[ZString, regex(r"^pv1\.[A-Za-z0-9_-]{43}$", "Ogiltig förhandsgranskning")]
+
+
+class VacationLiabilityReconcileSchema(ZodModel):
+  """POST /salary/vacation-liability/reconcile: stäm av semesterlöneskuld per datum."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  as_of: SaneIsoDate
+  dry_run: ZBool = OMIT
+  preview_token: _PreviewToken = OMIT
+
+
+class VacationLiabilityMethodSchema(ZodModel):
+  """POST /salary/vacation-liability/method: how the semesterlöneskuld is booked."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  method: Literal["accrual", "remeasure"]
+  dry_run: ZBool = OMIT
+  preview_token: _PreviewToken = OMIT
 
 
 # ── Voucher gaps ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -358,6 +470,11 @@ class OpeningBalanceCorrectSchema(OpeningBalanceExecuteSchema):
   cascade: ZBool = OMIT
 
 
+# Imported here, not at the top: journal imports this module for VatSettlementPeriodSchema (z.lazy), which is defined
+# above, so either module can be imported first.
+from api.common.api_schemas.journal import InlineRattelseLineSchema  # noqa: E402
+
+
 class OpeningBalanceCorrectInlineSchema(ZodModel):
   """Inline (no-storno) IB correction, BFL 5 kap 5 § track 2."""
 
@@ -388,12 +505,21 @@ class OpeningBalanceSplitApplySchema(ZodModel):
 
 type _CountryCode = Annotated[ZString, AfterValidator(_country_code)]
 type _PaymentTerms = Annotated[ZInt, gte(0), lte(365)]
+# What a register row states of the type (TypeStated in lib/import/shared/stated-fields.ts).
+type _StatedType = Literal["type", "business"] | None
+
+
+def _false() -> bool:
+  return False
 
 
 class ImportedCustomerRowSchema(ZodModel):
   row_index: ZInt
   name: Annotated[ZString, min_len(1)]
   customer_type: CustomerTypeSchema
+  # What the file (or the review step) states of the type and the country: an update writes only that.
+  customer_type_stated: _StatedType = Field(default_factory=_none)
+  country_stated: ZBool = Field(default_factory=_false)
   customer_number: Annotated[ZString, trim(), max_len(32)] | None = Field(default_factory=_none)
   org_number: ZString | None
   email: ZString | None
@@ -404,18 +530,32 @@ class ImportedCustomerRowSchema(ZodModel):
   city: ZString | None
   country: _CountryCode
   vat_number: ZString | None
-  default_payment_terms: _PaymentTerms
+  default_payment_terms: _PaymentTerms | None
   notes: ZString | None
   confirmed_duplicate_of: Uuid | None = Field(default_factory=_none)
 
   @zod_refine
   def _refine(self) -> "ImportedCustomerRowSchema":
-    # Repeated from the preview so a hand-built request cannot import an EU business with country SE (#2025).
+    # Repeated from the preview so a hand-built request cannot import an EU business with country SE (#2025), or an
+    # individual with an org number that is not a personnummer.
     ctx = RefineCtx()
     issue = check_country_consistency(party_type=self.customer_type, country=self.country, vat_number=self.vat_number)
     if issue:
       ctx.add(COUNTRY_CONSISTENCY_MESSAGES[issue]["en"], ["country"])
+    if is_org_number_refused_on_individual(self.customer_type, self.org_number):
+      ctx.add(INDIVIDUAL_ORG_NUMBER_MESSAGE, ["org_number"])
     ctx.done()
+    return self
+
+  @model_validator(mode="after")
+  def _transform(self) -> "ImportedCustomerRowSchema":
+    # An individual's personnummer arrives in the org number column: it moves to personal_number (the route
+    # encrypts it) and org_number is left empty. The new key follows the row's own, as {...row, personal_number}.
+    personal_number = None
+    if org_number_holds_personal_number(self.customer_type, self.org_number):
+      personal_number = normalize_rerouted_personal_number(self.org_number)  # type: ignore[arg-type]
+      object.__setattr__(self, "org_number", None)
+    object.__setattr__(self, "__pydantic_extra__", {"personal_number": personal_number})
     return self
 
 
@@ -428,6 +568,10 @@ class ImportedSupplierRowSchema(ZodModel):
   row_index: ZInt
   name: Annotated[ZString, min_len(1)]
   supplier_type: SupplierTypeSchema
+  # What the file (or the review step) states of the type, the country and the currency: an update writes only that.
+  supplier_type_stated: _StatedType = Field(default_factory=_none)
+  country_stated: ZBool = Field(default_factory=_false)
+  default_currency_stated: ZBool = Field(default_factory=_false)
   org_number: ZString | None
   email: ZString | None
   phone: ZString | None
@@ -442,7 +586,7 @@ class ImportedSupplierRowSchema(ZodModel):
   bank_account: ZString | None
   iban: ZString | None
   bic: ZString | None
-  default_payment_terms: _PaymentTerms
+  default_payment_terms: _PaymentTerms | None
   default_currency: ZString
   notes: ZString | None
   confirmed_duplicate_of: Uuid | None = Field(default_factory=_none)
@@ -474,6 +618,17 @@ class ImportedArticleRowSchema(ZodModel):
 class ArticleImportExecuteSchema(ZodModel):
   rows: Annotated[list[ImportedArticleRowSchema], min_len(1, "At least one row is required")]
   update_duplicates: ZBool
+
+
+class _ArticleMatchRow(ZodModel):
+  article_number: ZString | None
+  name: ZString
+
+
+class ArticleImportMatchSchema(ZodModel):
+  """POST /import/articles/match: the keys a browser-parsed article file is matched on, in batches."""
+
+  rows: Annotated[list[_ArticleMatchRow], min_len(1, "At least one row is required"), max_len(ARTICLE_MATCH_MAX_ROWS)]
 
 
 type _ColumnIndex = Annotated[ZInt, gte(0)] | None

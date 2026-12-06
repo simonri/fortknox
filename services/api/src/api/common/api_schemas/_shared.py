@@ -7,7 +7,25 @@ from pydantic import WrapValidator
 
 from api.bookkeeping.service import count_calendar_months
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema, SaneIsoDateSchema
-from api.common.zod import UNDEFINED, OneOf, RefineCtx, ZMoney, ZString, email, gt, gte, js_trim, lt, max_len, refine, regex, trim, union_branch, uuid, zod_issue
+from api.common.zod import (
+  UNDEFINED,
+  OneOf,
+  RefineCtx,
+  ZMoney,
+  ZString,
+  email,
+  gt,
+  gte,
+  js_trim,
+  lt,
+  max_len,
+  refine,
+  regex,
+  trim,
+  union_branch,
+  uuid,
+  zod_issue,
+)
 from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, MAX_INVOICE_EMAIL_COPY_RECIPIENTS, is_invoice_line_posting_account
 
 type Uuid = Annotated[ZString, uuid()]
@@ -24,19 +42,21 @@ def _same(value: Any, option: Any) -> bool:
   return value == option
 
 
-def one_of(options: Iterable[Any], message: str = "Invalid input", code: str = "invalid_union") -> OneOf:
+def one_of(options: Iterable[Any], message: str | Callable[[Any], str] = "Invalid input", code: str = "invalid_union") -> OneOf:
   """z.union([z.literal(a), z.literal(b), ...]): every option failing is Zod's invalid_union "Invalid input" (or the
   union's own `error`). z.enum/z.literal with `{ error }` pass code "invalid_value". A missing key or a wrong type
-  gets the same issue (api.common.zod.issues_of reads it off the OneOf)."""
+  gets the same issue (api.common.zod.issues_of reads it off the OneOf). An `error: (issue) => ...` function is a
+  callable of the input (UNDEFINED for a missing key)."""
   values = tuple(options)
+  message_of = message if callable(message) else (lambda _value: message)
 
   def check(value: Any) -> Any:
     for option in values:
       if _same(value, option):
         return option
-    raise zod_issue(code, message)
+    raise zod_issue(code, message_of(value))
 
-  return OneOf(check, values, message, code)
+  return OneOf(check, values, message_of(UNDEFINED), code)
 
 
 def literal_or(predicate: Callable[[Any], Any], literal: Any = "") -> Callable[[Any], Any]:

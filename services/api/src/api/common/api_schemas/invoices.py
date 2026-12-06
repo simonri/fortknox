@@ -4,6 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field, WrapValidator, model_validator
 
+from api.bookkeeping.bank_leg import is_cash_ledger
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
   AccountNumber,
@@ -21,7 +22,6 @@ from api.common.api_schemas._shared import (
   literal_or,
   validate_accrual_period,
 )
-from api.bookkeeping.bank_leg import is_cash_ledger
 from api.common.api_schemas.enums import CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
 from api.common.shared_types import INVOICE_QR_MODES
 from api.common.whatwg_url import url_protocol
@@ -52,6 +52,8 @@ from api.common.zod import (
   zod_refine,
 )
 from api.dimensions.service import DimensionsBagSchema
+from api.invoices.delivery_address import InvoiceDeliveryAddressSchema
+from api.invoices.line_quantity import LINE_QUANTITY_MESSAGES, line_quantity_issue
 from api.invoices.service import (
   ARTICLE_HOUSEWORK_TYPE_VALUES,
   DEDUCTION_LINE_ERRORS,
@@ -64,8 +66,6 @@ from api.invoices.service import (
   mentions_period_placeholder,
   normalize_housework_type,
 )
-from api.invoices.delivery_address import InvoiceDeliveryAddressSchema
-from api.invoices.line_quantity import LINE_QUANTITY_MESSAGES, line_quantity_issue
 from api.vat.service import is_assigned_country_code, normalize_country_code
 
 # z.enum(DEDUCTION_TYPES), z.enum(INVOICE_VAT_TREATMENT_OVERRIDES): the owner's aliases.

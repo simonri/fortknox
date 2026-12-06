@@ -5,6 +5,7 @@ parsed data as JSON text, and every issue's code, path and message, in order).""
 
 import importlib
 import pkgutil
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -31,40 +32,65 @@ _NEAR_VALID_STUB_BLOCKED_MAX = 1_320
 _NEAR_VALID_STUB_PARTIAL_MAX = 6
 
 
-# Owner enums the f55bc8614 pin extended whose owner port is still at b0b481b9d: the delta row that brings it to the
-# pin, and the values the pin added. While that row is open (pending_repin), a recorded result is compared with those
-# values taken out of Zod's option lists, and a body that sends one of them is counted as behind the owner instead of
-# compared; once the owner's delta closes, every such body is compared as recorded (DECISIONS platform.delta.03).
-_OWNER_LAG: tuple[tuple[str, tuple[str, ...]], ...] = (
-  ("src/types/index.ts", ("CAD",)),  # CURRENCIES (platform.delta.08)
-  ("src/lib/company/entity-type.ts", ("bostadsrattsforening",)),  # ENTITY_TYPES (tenancy.delta.07)
-  ("src/lib/invoices/invoice-vat-override.ts", ("reverse_charge_domestic", "outside_scope")),  # invoicing.delta.15
-  ("src/lib/bookkeeping/dimension-rule-policy.ts", ("pos_daily_sales",)),  # API_VOUCHER_SOURCE_TYPES (ledger.delta.01)
+# Owner values the f55bc8614 pin extended whose owner port is still at b0b481b9d: the delta row that brings it to the
+# pin, the values the pin added, and where Zod's result shows them: an enum's option list ("a"|"b" in a message), the
+# API voucher doors' joined list ("a, b"), or a defaulted key of the parsed data ('"key":"default"'). While that row
+# is open (pending_repin), a recorded result is compared with those values taken out, and a body that sends one of
+# them is counted as behind the owner instead of compared; once the owner's delta closes, every such body is compared
+# as recorded (DECISIONS platform.delta.03).
+_OWNER_LAG: tuple[tuple[str, tuple[str, ...], str], ...] = (
+  ("src/types/index.ts", ("CAD",), "options"),  # CURRENCIES (platform.delta.08)
+  ("src/lib/company/entity-type.ts", ("bostadsrattsforening",), "options"),  # ENTITY_TYPES (tenancy.delta.07)
+  ("src/lib/invoices/invoice-vat-override.ts", ("reverse_charge_domestic", "outside_scope"), "options"),  # invoicing.delta.15
+  ("src/lib/bookkeeping/dimension-rule-policy.ts", ("pos_daily_sales",), "joined"),  # API_VOUCHER_SOURCE_TYPES (ledger.delta.01)
+  ("src/lib/salary/calculation-policy.ts", ("vacation_day_value", "daily_divisor"), "data"),  # SalaryCalculationPolicySchema
 )
 
 
-def _lagging_values() -> tuple[str, ...]:
+def _lagging() -> tuple[tuple[str, str], ...]:
   pending = pending_repin("files")
-  return tuple(value for key, values in _OWNER_LAG if key in pending for value in values)
+  out: list[tuple[str, str]] = []
+  for key, values, form in _OWNER_LAG:
+    if key not in pending:
+      continue
+    if form == "data":
+      out.append((f'"{values[0]}":"{values[1]}"', form))
+    else:
+      out += [(value, form) for value in values]
+  return tuple(out)
 
 
-_LAGGING = _lagging_values()
+_LAGGING = _lagging()
 
 
-def _without_lagging(result: dict[str, Any]) -> dict[str, Any]:
-  if not _LAGGING or result["success"]:
-    return result
+def _rebrand(message: str) -> str:
+  """User-visible prose says Fortknox (PLAN 1 naming), as the structured-error registry's rebrand() does."""
+  message = re.sub(r"\b([Aa])n Accounted(?!://)", r"\1 Fortknox", message)
+  return re.sub(r"Accounted(?!://)", "Fortknox", message)
+
+
+def _expected(result: dict[str, Any]) -> dict[str, Any]:
+  """The recorded result as the port must answer it: rebranded, without the lagging owner values."""
+  if result["success"]:
+    data = result["data"]
+    for value, form in _LAGGING:
+      if form == "data":
+        data = data.replace(f",{value}", "").replace(f"{value},", "")
+    return {**result, "data": data}
   issues = []
   for issue in result["issues"]:
-    message = issue["message"]
-    for value in _LAGGING:
-      message = message.replace(f'|"{value}"', "").replace(f'"{value}"|', "").replace(f", {value}", "")
+    message = _rebrand(issue["message"])
+    for value, form in _LAGGING:
+      if form == "options":
+        message = message.replace(f'|"{value}"', "").replace(f'"{value}"|', "")
+      elif form == "joined":
+        message = message.replace(f", {value}", "")
     issues.append({**issue, "message": message})
   return {**result, "issues": issues}
 
 
 def _sends_lagging(body: str) -> bool:
-  return any(f'"{value}"' in body for value in _LAGGING)
+  return any((value.split(":")[0] if form == "data" else f'"{value}"') in body for value, form in _LAGGING)
 
 
 def _schema(name: str) -> Any:
@@ -112,7 +138,7 @@ def _compare(fixture: Any) -> dict[str, Any]:
   error_skips: list[Any] = []
   for i, case in enumerate(fixture.cases):
     name, body = case.args
-    expected = _without_lagging(case.result)
+    expected = _expected(case.result)
     try:
       ported, skipped = _zod_issues(name, body)
     except PortStub:
