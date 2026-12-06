@@ -26,10 +26,6 @@ interface CompanyInfoFormProps {
   onWrongCompany?: () => void;
 }
 
-/**
- * Fortknox: SettingsRow's `help` takes a node, not Accounted's render function with the popover's close (that comes
- * with SettingsRows at the pin, tenancy.delta.04), so the wrong-company link opens the dialog over the popover.
- */
 export function CompanyInfoForm({
   settings,
   companyOrgNumber,
@@ -67,26 +63,32 @@ export function CompanyInfoForm({
         label={t("org_number_label")}
         htmlFor="org_number"
         help={
-          !orgLocked ? undefined : onWrongCompany ? (
-            // A locked field alone is a dead end: an owner who set up the
-            // wrong company comes here to change the number. The way out
-            // sits in the same "?" that says it cannot change.
-            <>
-              <p>{t("org_number_locked")}</p>
-              <p className="mt-2">
-                {t("org_number_wrong_company")}{" "}
-                <button
-                  type="button"
-                  onClick={() => onWrongCompany()}
-                  className="underline underline-offset-2 transition-colors duration-150 hover:text-foreground"
-                >
-                  {t("org_number_wrong_company_action")}
-                </button>
-              </p>
-            </>
-          ) : (
-            t("org_number_locked")
-          )
+          !orgLocked
+            ? undefined
+            : onWrongCompany
+              ? // A locked field alone is a dead end: an owner who set up the
+                // wrong company comes here to change the number. The way out
+                // sits in the same "?" that says it cannot change, and taking
+                // it closes the popover before the delete dialog opens.
+                (close) => (
+                  <>
+                    <p>{t("org_number_locked")}</p>
+                    <p className="mt-2">
+                      {t("org_number_wrong_company")}{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          onWrongCompany();
+                        }}
+                        className="underline underline-offset-2 transition-colors duration-150 hover:text-foreground"
+                      >
+                        {t("org_number_wrong_company_action")}
+                      </button>
+                    </p>
+                  </>
+                )
+              : t("org_number_locked")
         }
         align="baseline"
       >

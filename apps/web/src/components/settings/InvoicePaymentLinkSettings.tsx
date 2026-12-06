@@ -1,7 +1,6 @@
 "use client";
 
 import { Switch } from "@fortknox/ui/components/switch";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -9,7 +8,7 @@ import {
   SettingsRow,
   SettingsRowEnd,
 } from "@/components/settings/SettingsRows";
-import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import type { CompanySettings } from "@/types";
 
 interface InvoicePaymentLinkSettingsProps {
@@ -27,27 +26,20 @@ export function InvoicePaymentLinkSettings({
   onUpdate,
 }: InvoicePaymentLinkSettingsProps) {
   const t = useTranslations("settings_payment_links");
-  const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const [isSaving, setIsSaving] = useState(false);
 
   const saveToggle = useCallback(
     async (value: boolean) => {
       setIsSaving(true);
-      try {
-        const response = await apiFetch("/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ invoice_payment_links_enabled: value }),
-        });
-        if (!response.ok) throw new Error();
-        onUpdate({ invoice_payment_links_enabled: value });
-      } catch {
-        toast({ title: t("toast_save_failed"), variant: "destructive" });
-      } finally {
-        setIsSaving(false);
-      }
+      const saved = await saveSettings(
+        { invoice_payment_links_enabled: value },
+        { failedTitle: t("toast_save_failed") },
+      );
+      if (saved) onUpdate({ invoice_payment_links_enabled: value });
+      setIsSaving(false);
     },
-    [onUpdate, toast, t],
+    [onUpdate, saveSettings, t],
   );
 
   return (

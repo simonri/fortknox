@@ -9,9 +9,17 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 
+/**
+ * Popover body: the page's help text (i18n `help_*` keys per namespace). A
+ * function receives `close`, for help that carries an action which opens
+ * something else (a dialog) and should take the popover down with it.
+ */
+export type HelpPopoverContent =
+  | React.ReactNode
+  | ((close: () => void) => React.ReactNode);
+
 interface HelpPopoverProps {
-  /** Popover body: the page's help text (i18n `help_*` keys per namespace). */
-  children: React.ReactNode;
+  children: HelpPopoverContent;
   className?: string;
 }
 
@@ -121,7 +129,9 @@ export function HelpPopover({ children, className }: HelpPopoverProps) {
             )}
             style={{ top: pos.top, left: pos.left }}
           >
-            {children}
+            {typeof children === "function"
+              ? children(() => setOpen(false))
+              : children}
           </div>,
           document.body,
         )}

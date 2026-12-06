@@ -81,6 +81,14 @@ export const SETTINGS_SECTION_PARENT: Record<string, string> = {
 export function useSettingsNavItems(): {
   items: SettingsNavItem[];
   groups: SettingsNavGroup[];
+  /**
+   * Every visible section, grouped: the phone's section picker, which has no
+   * area sidebar beside it and so also lists a section the shell files under
+   * Agenter. Fortknox: the same as `groups` until tenancy.delta.06 brings this
+   * hook to the pin (the Agenter split and the Hjälp row); added early by
+   * tenancy.delta.04 for SettingsRail.
+   */
+  allGroups: SettingsNavGroup[];
   /** Search-only entries that link out of settings (import, export). */
   searchLinks: SettingsNavItem[];
 } {
@@ -173,5 +181,5 @@ export function useSettingsNavItems(): {
     items: items.filter((i) => i.group === key),
   })).filter((g) => g.items.length > 0);
 
-  return { items, groups, searchLinks };
+  return { items, groups, allGroups: groups, searchLinks };
 }

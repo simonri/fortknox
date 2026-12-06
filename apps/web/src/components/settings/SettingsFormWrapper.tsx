@@ -1,14 +1,17 @@
 "use client";
 
 import { Button } from "@fortknox/ui/components/button";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Check, Lock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
-import { apiFetch } from "@/lib/extensions/api-fetch";
+import { SettingsViewerScope } from "@/components/settings/SettingsRows";
+import {
+  type SaveSettingsOptions,
+  useSaveSettings,
+} from "@/components/settings/use-save-settings";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { cn } from "@/lib/utils";
+import type { CompanySettings } from "@/types";
 
 type SaveResult =
   | Record<string, unknown>
@@ -20,6 +23,10 @@ type SaveResult =
 interface SettingsFormWrapperProps {
   children: React.ReactNode;
   onSave?: (formData: FormData) => SaveResult;
+  /** Asked before this form's save reopens filed momsperioder (see SaveSettingsOptions). */
+  confirmReopeningFiledVat?: SaveSettingsOptions["confirmReopeningFiledVat"];
+  /** The save waits for something in the form, such as a required confirmation. */
+  saveDisabled?: boolean;
   className?: string;
 }
 
@@ -27,14 +34,18 @@ interface SettingsFormWrapperProps {
  * Form shell for settings sections saving to PUT /api/settings. The save
  * affordance is a sticky bar that fades in only when the form is dirty
  * (Fönster concept): a quiet page until you actually change something.
+ *
+ * Fortknox (tenancy.delta.04): lucide's Check and Lock for CheckIcon and LockClosedIcon (kit gap).
  */
 export function SettingsFormWrapper({
   children,
   onSave,
+  confirmReopeningFiledVat,
+  saveDisabled = false,
   className,
 }: SettingsFormWrapperProps) {
   const t = useTranslations("settings_company");
-  const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const { canWrite } = useCanWrite();
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -74,55 +85,23 @@ export function SettingsFormWrapper({
       setIsSaving(true);
       setSaved(false);
 
-      try {
-        const response = await apiFetch("/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updates),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          // Surface the specific Zod field message when the API sent a
-          // validation_error envelope: generic "Validation failed" is useless
-          // to the user.
-          if (
-            result?.type === "validation_error" &&
-            Array.isArray(result.errors) &&
-            result.errors.length > 0
-          ) {
-            const messages = result.errors
-              .map((e: { message?: string }) => e.message)
-              .filter(
-                (m: unknown): m is string =>
-                  typeof m === "string" && m.length > 0,
-              );
-            if (messages.length > 0) {
-              throw new Error(messages.join(" • "));
-            }
-          }
-          throw new Error(result.error || t("wrapper_save_failed_default"));
-        }
-
-        onSuccess?.(result.data ?? updates);
+      const result = await saveSettings(updates as Partial<CompanySettings>, {
+        failedTitle: t("wrapper_save_failed_title"),
+        confirmReopeningFiledVat,
+      });
+      if (result) {
+        onSuccess?.(
+          (result.data as Record<string, unknown> | undefined) ??
+            (updates as Record<string, unknown>),
+        );
         setDirty(false);
         setSaved(true);
         timerRef.current = setTimeout(() => setSaved(false), 2000);
-      } catch (error) {
-        toast({
-          title: t("wrapper_save_failed_title"),
-          description:
-            error instanceof Error
-              ? getUserErrorMessage(error)
-              : t("wrapper_try_again"),
-          variant: "destructive",
-        });
       }
 
       setIsSaving(false);
     },
-    [onSave, toast, t],
+    [onSave, confirmReopeningFiledVat, saveSettings, t],
   );
 
   const barVisible = dirty || isSaving || saved;
@@ -140,49 +119,16 @@ export function SettingsFormWrapper({
       }}
       className={className}
     >
-      {children}
+      {/* Saves company settings: a read-only member's rows are locked. */}
+      <SettingsViewerScope>{children}</SettingsViewerScope>
 
-      {/* Sticky save bar: invisible until the form is dirty. The gradient
-          lets rows scroll away underneath without a hard edge. */}
-      <div
-        className={cn(
-          "sticky bottom-0 flex items-center gap-4 bg-gradient-to-t from-background via-background/95 to-transparent px-1 transition-opacity duration-150",
-          barVisible
-            ? "mt-2 pb-3 pt-6 opacity-100"
-            : "pointer-events-none h-0 overflow-hidden py-0 opacity-0",
-        )}
-        aria-hidden={!barVisible}
-      >
-        <Button
-          type="submit"
-          disabled={!canWrite}
-          loading={isSaving}
-          size="sm"
-          tabIndex={barVisible ? 0 : -1}
-          title={!canWrite ? t("wrapper_readonly_tooltip") : undefined}
-        >
-          {isSaving ? (
-            t("wrapper_saving")
-          ) : !canWrite ? (
-            <>
-              <Lock className="mr-2 h-3.5 w-3.5" />
-              {t("wrapper_save_changes")}
-            </>
-          ) : (
-            t("wrapper_save_changes")
-          )}
-        </Button>
-        {saved ? (
-          <span className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in duration-150">
-            <Check className="h-3.5 w-3.5" />
-            {t("wrapper_saved")}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            {t("wrapper_unsaved")}
-          </span>
-        )}
-      </div>
+      <SettingsSaveBar
+        visible={barVisible}
+        saving={isSaving}
+        saved={saved}
+        canWrite={canWrite}
+        disabled={saveDisabled}
+      />
     </form>
   );
 }
@@ -209,9 +155,6 @@ interface SettingsSaveBarProps {
  * until something changed. SettingsFormWrapper renders it for the forms
  * that save to /api/settings; a section that saves elsewhere (the first
  * fiscal year) renders it directly with `onSave`.
- *
- * Ported ahead by tenancy.delta.03 for FiscalPeriodEditor; SettingsFormWrapper itself renders it once
- * tenancy.delta.04 brings this file to the pin (its own bar above is the old copy of the same markup).
  */
 export function SettingsSaveBar({
   visible,
