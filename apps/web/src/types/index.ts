@@ -647,6 +647,8 @@ export interface CompanySettings {
 
   // Automation
   send_invoice_reminders: boolean;
+  /** When send_invoice_reminders last went on (trigger-maintained); null while off. */
+  reminders_enabled_at?: string | null;
   reminder_days_level_1: number;
   reminder_days_level_2: number;
   reminder_days_level_3: number;

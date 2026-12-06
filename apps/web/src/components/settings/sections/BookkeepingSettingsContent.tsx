@@ -6,9 +6,8 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { AccountingFrameworkForm } from "@/components/settings/AccountingFrameworkForm";
 import { DimensionsToggle } from "@/components/settings/DimensionsToggle";
-import { MileageToggle } from "@/components/settings/MileageToggle";
+import { NavGateToggle } from "@/components/settings/NavGateToggle";
 import { PeriodLockingSettings } from "@/components/settings/PeriodLockingSettings";
-import { SalesOrdersToggle } from "@/components/settings/SalesOrdersToggle";
 import { SettingsFormWrapper } from "@/components/settings/SettingsFormWrapper";
 import { SettingsLoadError } from "@/components/settings/SettingsLoadError";
 import { SettingsLoadingSkeleton } from "@/components/settings/SettingsLoadingSkeleton";
@@ -239,8 +238,17 @@ export function BookkeepingSettingsContent() {
           </Link>
         </SettingsRow>
         <DimensionsToggle />
-        <MileageToggle />
-        <SalesOrdersToggle />
+        <NavGateToggle
+          setting="mileage_enabled"
+          namespace="mileage"
+          href="/mileage"
+        />
+        {/* At the pin Kundorder's switch sits in InvoicingSettingsContent; it moves there with tenancy.delta.06. */}
+        <NavGateToggle
+          setting="sales_orders_enabled"
+          namespace="sales_orders"
+          href="/sales-orders"
+        />
       </SettingsGroup>
 
       <SettingsGroup>

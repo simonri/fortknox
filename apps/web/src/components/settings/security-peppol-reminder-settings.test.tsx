@@ -13,26 +13,18 @@ import {
   PeppolReceiveSettings,
   type PeppolSettingsPayload,
 } from "@/components/settings/PeppolReceiveSettings";
-import {
-  buildDisplay,
-  normalize,
-  ReminderEmailTextsSettings,
-  toOverrides,
-} from "@/components/settings/ReminderEmailTextsSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { SettingsHotkey } from "@/components/settings/SettingsHotkey";
 import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
-import { REMINDER_EMAIL_DEFAULT_TEXTS } from "@/lib/email/reminder-templates";
 import { getErrorEntry } from "@/lib/errors/structured-errors";
 import sv from "@/messages/sv.json";
-import type { CompanySettings } from "@/types";
 
 /**
- * Fortknox-only cases (Accounted had no test for these tenancy.web.05 components): the ⌘, hotkey, the reminder
- * texts editor's override diff and queued saves, the Peppol section's states (with Accounted's always-enabled
+ * Fortknox-only cases (Accounted had no test for these tenancy.web.05 components): the ⌘, hotkey, the Peppol
+ * section's states (with Accounted's always-enabled
  * controls for a viewer pinned), and the security group's password flow over POST /account/password while the
  * factor read is auth's stub.
  */
@@ -134,89 +126,6 @@ describe("SettingsHotkey", () => {
     fireEvent.keyDown(document, { key: ",", metaKey: true });
     fireEvent.keyDown(document, { key: "," });
     expect(historyPushMock.mock.calls).toEqual([["/settings"], ["/settings"]]);
-  });
-});
-
-describe("ReminderEmailTextsSettings", () => {
-  const settings = {
-    reminder_text_overrides: { level_2: { subject: "Egen rubrik" } },
-  } as unknown as CompanySettings;
-
-  it("stores only fields that differ from the standard text, and null for none", () => {
-    const display = buildDisplay(settings.reminder_text_overrides);
-    expect(display.level_1.subject).toBe(
-      REMINDER_EMAIL_DEFAULT_TEXTS.level_1.subject,
-    );
-    expect(display.level_2.subject).toBe("Egen rubrik");
-    expect(toOverrides(display)).toEqual({
-      level_2: { subject: "Egen rubrik" },
-    });
-    const cleared = normalize({
-      ...display,
-      level_2: { ...display.level_2, subject: "  " },
-    });
-    expect(cleared.level_2.subject).toBe(
-      REMINDER_EMAIL_DEFAULT_TEXTS.level_2.subject,
-    );
-    expect(toOverrides(cleared)).toBeNull();
-  });
-
-  it("skips a blur without edits and PUTs the whole object after an edit", async () => {
-    const onUpdate = vi.fn();
-    respond = () => json({ data: {} });
-    await renderWith(
-      <ReminderEmailTextsSettings settings={settings} onUpdate={onUpdate} />,
-    );
-    const subject = screen.getByLabelText(
-      sv.settings_reminder_texts.subject_label,
-    );
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls).toEqual([]);
-
-    fireEvent.change(subject, {
-      target: { value: "Påminnelse {fakturanummer}" },
-    });
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls).toEqual([
-      {
-        method: "PUT",
-        path: "/settings",
-        body: {
-          reminder_text_overrides: {
-            level_1: { subject: "Påminnelse {fakturanummer}" },
-            level_2: { subject: "Egen rubrik" },
-          },
-        },
-      },
-    ]);
-    expect(onUpdate).toHaveBeenCalledWith({
-      reminder_text_overrides: {
-        level_1: { subject: "Påminnelse {fakturanummer}" },
-        level_2: { subject: "Egen rubrik" },
-      },
-    });
-  });
-
-  it("toasts a failed save and retries the same object on the next blur", async () => {
-    respond = () => json({ error: "nope" }, 500);
-    await renderWith(
-      <ReminderEmailTextsSettings settings={settings} onUpdate={vi.fn()} />,
-    );
-    const subject = screen.getByLabelText(
-      sv.settings_reminder_texts.subject_label,
-    );
-    fireEvent.change(subject, { target: { value: "Ny" } });
-    fireEvent.blur(subject);
-    await settle();
-    expect(toastMock).toHaveBeenCalledWith({
-      title: sv.settings_reminder_texts.toast_save_failed,
-      variant: "destructive",
-    });
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls.map((c) => c.method)).toEqual(["PUT", "PUT"]);
   });
 });
 

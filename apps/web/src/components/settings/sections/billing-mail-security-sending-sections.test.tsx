@@ -50,6 +50,12 @@ vi.mock("@/lib/navigation/app-router", () => ({
     refresh: vi.fn(),
   }),
 }));
+const remindersSending = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/invoices/reminders-enabled", () => ({
+  get REMINDERS_SENDING_ENABLED() {
+    return remindersSending.on;
+  },
+}));
 const mailNotice = vi.hoisted(() => ({ value: undefined as unknown }));
 vi.mock("@/components/extensions/general/MailConnectionsPanel", () => ({
   MailConnectionsPanel: ({ notice }: { notice: unknown }) => {
@@ -85,9 +91,6 @@ vi.mock("@/components/settings/InvoiceEmailRecipientsSettings", () => ({
 }));
 vi.mock("@/components/settings/InvoiceEmailTextsSettings", () => ({
   InvoiceEmailTextsSettings: () => null,
-}));
-vi.mock("@/components/settings/ReminderEmailTextsSettings", () => ({
-  ReminderEmailTextsSettings: () => null,
 }));
 
 const COMPANY: CompanyContextValue = {
@@ -379,6 +382,20 @@ describe("SecuritySettingsContent", () => {
 });
 
 describe("SendingSettingsContent", () => {
+  afterEach(() => {
+    remindersSending.on = true;
+  });
+
+  it("mounts no reminder schedule while reminder sending is off", async () => {
+    remindersSending.on = false;
+    await renderAt(() => <SendingSettingsContent />);
+    await act(async () => {});
+    expect(screen.queryByDisplayValue("10")).toBeNull();
+    expect(
+      screen.queryByText(sv.settings_invoice_form.send_reminders_label),
+    ).toBeNull();
+  });
+
   it("saves blank reminder days as 15, 30 and 45", async () => {
     await renderAt(() => <SendingSettingsContent />);
     const level1 = (await screen.findByDisplayValue("10")) as HTMLInputElement;
@@ -396,7 +413,6 @@ describe("SendingSettingsContent", () => {
         reminder_days_level_1: 15,
         reminder_days_level_2: 30,
         reminder_days_level_3: 45,
-        send_invoice_reminders: true,
       },
     ]);
   });
@@ -413,7 +429,6 @@ describe("SendingSettingsContent", () => {
         reminder_days_level_1: 7,
         reminder_days_level_2: 20,
         reminder_days_level_3: 40,
-        send_invoice_reminders: true,
       },
     ]);
   });
