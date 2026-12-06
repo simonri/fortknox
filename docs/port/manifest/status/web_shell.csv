@@ -358,7 +358,7 @@ files,src/components/ui/done-chip.tsx,done,packages/ui/src/components/done-chip.
 files,src/components/ui/fab-clearance.ts,done,packages/ui/src/lib/fab-clearance.ts (beside its kit readers floating-bulk-bar and step-bar)
 files,src/components/ui/file-dropzone.tsx,done,packages/ui/src/components/file-dropzone.tsx
 files,src/components/ui/floating-bulk-bar.tsx,done,packages/ui/src/components/floating-bulk-bar.tsx
-files,src/components/ui/intent-link.tsx,done,apps/web/src/components/ui/intent-link.tsx (TanStack Link preload={false} plus router.preloadRoute on intent; href kept as the prop name)
+files,src/components/ui/intent-link.tsx,done,"apps/web/src/components/ui/intent-link.tsx (TanStack Link preload={false} plus router.preloadRoute on intent over the href split into path, parsed search and hash; href kept as the prop name; intent-link.test.tsx)"
 files,src/components/ui/open-on-param.tsx,done,apps/web/src/components/ui/open-on-param.tsx (the parameter dropped through the router's history; no Suspense in the SPA)
 files,src/components/ui/record-header.tsx,done,"apps/web/src/components/ui/record-header.tsx (its Accounted path, which the source-pin layout suites read)"
 files,src/components/ui/rolling-count.tsx,done,packages/ui/src/components/rolling-count.tsx
@@ -376,7 +376,7 @@ files,src/lib/hooks/use-is-invoicer.ts,done,apps/web/src/lib/hooks/use-is-invoic
 files,src/lib/hooks/use-media-query.ts,done,apps/web/src/lib/hooks/use-media-query.ts
 files,src/lib/hooks/use-oauth-popup.ts,done,apps/web/src/lib/hooks/use-oauth-popup.ts
 files,src/lib/hooks/use-onboarding-step-event.ts,done,apps/web/src/lib/hooks/use-onboarding-step-event.ts (onboarding's step-event and platform's captureAnalyticsEvent are non-throwing web stubs)
-files,src/lib/hooks/use-payment-file-account.ts,done,"apps/web/src/lib/hooks/use-payment-file-account.ts (SWR as TanStack Query under the same key; GET /salary/payment-account is salary's, stub row)"
+files,src/lib/hooks/use-payment-file-account.ts,done,"apps/web/src/lib/hooks/use-payment-file-account.ts (SWR as TanStack Query under the same key, SWR's staleTime 0 and focus revalidation spelled out, a disabled read answers and refreshes nothing as a null key; use-payment-file-account.test.tsx; GET /salary/payment-account is salary's, stub row)"
 files,src/lib/hooks/use-proposal-preview.ts,done,"apps/web/src/lib/hooks/use-proposal-preview.ts (POST apiUrl(/bookkeeping/proposal-preview) with the bearer token; the route is bookkeeping's, stub row)"
 files,public/logos/billo.png,done,apps/web/public/logos/billo.png
 files,public/logos/copilot.webp,done,apps/web/public/logos/copilot.webp
@@ -399,3 +399,9 @@ files,src/lib/hooks/__tests__/use-proposal-preview.test.ts,done,apps/web/src/lib
 tests,src/lib/hooks/__tests__/use-proposal-preview.test.ts,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
 stubs,web:source-pin suites waiting on web_shell.web.06,done,closed by web_shell.web.06: components/ui/record-header.tsx is at the f55bc8614 pin; the two layout suites still wait for their other subjects' owners
 chunks,web_shell.web.06,done,"62 of 62 file rows closed (20 ported early by web_shell.delta.01/02/03; here 42: 13 kit and app components, 2 not-found pages, FormSubmitRow, open-command-palette, RefreshWhenRestored, 13 hooks, 3 logos, 8 test files); original test cases 73/73 (palette-pages 39, fab-clearance 5 and the source-pinning cases wait, skipped, for their subjects' owners); new: vitest kit-web06.test.tsx (16) and a dashboard not-found case in -__root.test.tsx; 10 stubs (platform, onboarding, banking 2, salary, bookkeeping 3 incl. 2 routes, agent fixture)"
+files,src/lib/hooks/use-report-data.ts,done,"apps/web/src/lib/hooks/use-report-data.ts (verbatim; over the web copy of lib/reports/report-data.ts, stubs/web_shell.csv); Fortknox hook test use-report-data.test.ts"
+files,src/lib/hooks/use-report-pages.ts,done,"apps/web/src/lib/hooks/use-report-pages.ts (verbatim; over the web copy of lib/reports/report-data.ts, stubs/web_shell.csv)"
+files,src/lib/hooks/use-url-sort.ts,done,"apps/web/src/lib/hooks/use-url-sort.ts (next/navigation: useAppRouter and lib/navigation/use-search-params)"
+files,src/lib/hooks/__tests__/use-url-sort.test.ts,done,apps/web/src/lib/hooks/use-url-sort.test.ts; cases 4/4
+tests,src/lib/hooks/__tests__/use-url-sort.test.ts,done,apps/web/src/lib/hooks/use-url-sort.test.ts; cases 4/4
+chunks,web_shell.web.07,done,"4 of 4 file rows closed: use-report-data, use-report-pages, use-url-sort and its test (cases 4/4); new: vitest use-report-data.test.ts (5); 2 stubs (reports: web copies of report-data.ts with bearer auth, data-status.ts types)"

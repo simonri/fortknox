@@ -3155,7 +3155,7 @@ src/lib/hooks/__tests__/use-export-download.test.ts,test,web_shell,4,46,done,app
 src/lib/hooks/__tests__/use-oauth-popup.test.ts,test,web_shell,5,57,done,"apps/web/src/lib/hooks/use-oauth-popup.test.ts; cases 5/5 (the listener scan allows ArcimMigrationWorkspace, AGIPanel and SkatteverketConnectPanel until their delta chunks close)"
 src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
-src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,todo,
+src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,done,apps/web/src/lib/hooks/use-url-sort.test.ts; cases 4/4
 src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,done,"apps/web/src/lib/hooks/use-worklist-badges.test.tsx (the SWR options as TanStack names, the refresh predicate read off invalidateQueries); cases 4/4"
 src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,delta,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
