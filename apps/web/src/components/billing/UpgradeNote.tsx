@@ -9,6 +9,8 @@ import { markPortStub } from "@/lib/port-stub";
 export function UpgradeNote(_props: {
   children?: ReactNode;
   className?: string;
+  /** The link's text (PeppolReceiveSettings passes its own). */
+  linkLabel?: string;
 }) {
   markPortStub("src/components/billing/UpgradeNote.tsx:UpgradeNote");
   return null;

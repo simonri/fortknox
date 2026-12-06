@@ -143,6 +143,7 @@ function peppol(
       sent_count: 0,
       remaining_sends: null,
     },
+    plan_required: false,
     participant: { ok: true, code: null },
     registration: null,
     ...overrides,
@@ -163,19 +164,71 @@ describe("PeppolReceiveSettings", () => {
     expect(screen.queryByText(sv.settings_peppol.request_button)).toBeNull();
   });
 
-  it("posts the access request with wants_receiving and keeps the controls enabled for a viewer, as Accounted did", async () => {
-    respond = (call) =>
-      call.method === "POST"
-        ? json({ data: { access: {} } }, 201)
-        : json({ data: peppol() });
+  it("locks the access request for a viewer", async () => {
+    respond = () => json({ data: peppol() });
     await renderWith(<PeppolReceiveSettings />, { ...COMPANY, role: "viewer" });
     const button = screen.getByText(
       sv.settings_peppol.request_button,
     ) as HTMLButtonElement;
     const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    // useCanWrite() bound as an object: `!canWrite` is never true (FOLLOWUPS tenancy.web.05).
-    expect(button.disabled).toBe(false);
-    expect(checkbox.disabled).toBe(false);
+    expect(button.disabled).toBe(true);
+    expect(checkbox.disabled).toBe(true);
+  });
+
+  it("offers no new request for a row the operators switched off", async () => {
+    respond = () =>
+      json({
+        data: peppol({
+          access: { ...peppol().access, status: "disabled" },
+        }),
+      });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(screen.getByText(sv.settings_peppol.access_disabled)).toBeTruthy();
+    expect(screen.queryByText(sv.settings_peppol.request_button)).toBeNull();
+  });
+
+  it("leaves the access line to the upgrade note without a paid plan and says so after a request", async () => {
+    respond = (call) =>
+      call.method === "POST"
+        ? json({ data: { access: {}, plan_required: true } }, 201)
+        : json({ data: peppol({ plan_required: true }) });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(screen.queryByText(sv.settings_peppol.access_none)).toBeNull();
+    fireEvent.click(screen.getByText(sv.settings_peppol.request_button));
+    await settle();
+    expect(toastMock).toHaveBeenCalledWith({
+      title: sv.settings_peppol.request_plan_required_title,
+      description: sv.settings_peppol.request_plan_required_description,
+    });
+  });
+
+  it("offers the receiving switch once the company can send, before the receive grant", async () => {
+    respond = () =>
+      json({
+        data: peppol({
+          access: {
+            ...peppol().access,
+            status: "enabled",
+            send_enabled: true,
+          },
+        }),
+      });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(
+      screen.getByRole("switch", { name: sv.settings_peppol.enable_label }),
+    ).toBeTruthy();
+  });
+
+  it("posts the access request with wants_receiving", async () => {
+    respond = (call) =>
+      call.method === "POST"
+        ? json({ data: { access: {} } }, 201)
+        : json({ data: peppol() });
+    await renderWith(<PeppolReceiveSettings />);
+    const button = screen.getByText(
+      sv.settings_peppol.request_button,
+    ) as HTMLButtonElement;
+    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
     fireEvent.click(checkbox);
     fireEvent.click(button);
     await settle();

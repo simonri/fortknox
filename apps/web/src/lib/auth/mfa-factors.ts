@@ -37,8 +37,29 @@ export async function fetchOwnSecurityStatus(): Promise<OwnSecurityStatus> {
  */
 export async function unenrollOwnMfaFactor(
   _factorId: string,
-): Promise<{ error: { message?: string } | null }> {
+): Promise<{ error: OwnMfaError | null }> {
   throw new PortStub(
     "src/components/settings/SecuritySettings.tsx:auth.mfa.unenroll",
+  );
+}
+
+/** The error shape `isInsufficientAal` reads (session-client's AuthClientError, the fields used). */
+export interface OwnMfaError {
+  code?: string;
+  message?: string;
+  message_en?: string;
+}
+
+/**
+ * GoTrue refused because the session is below AAL2 (step up via /mfa/verify). Copied from Accounted's
+ * src/lib/auth/session-client.ts (auth.api.05's row) by tenancy.delta.04, for SecuritySettings at the pin; auth's
+ * port of session-client replaces this file.
+ */
+export function isInsufficientAal(error: OwnMfaError | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "insufficient_aal" ||
+    /aal2/i.test(error.message ?? "") ||
+    /aal2/i.test(error.message_en ?? "")
   );
 }
