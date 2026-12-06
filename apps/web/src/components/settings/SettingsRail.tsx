@@ -160,8 +160,7 @@ export function SettingsRail({ display }: SettingsRailProps) {
       !(segment in SETTINGS_SECTION_PARENT)
         ? {
             href: `/settings/${segment}`,
-            label:
-              ownKey && t.has(ownKey as never) ? t(ownKey as never) : null,
+            label: ownKey && t.has(ownKey as never) ? t(ownKey as never) : null,
           }
         : null;
     const labelOf = (i: SettingsNavItem) =>

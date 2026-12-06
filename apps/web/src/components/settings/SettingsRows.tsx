@@ -27,10 +27,7 @@ import {
 } from "@/components/ui/help-popover";
 import { ViewerLock } from "@/components/ui/viewer-lock";
 import { cn } from "@/lib/utils";
-import {
-  SettingsTopBarPortal,
-  useSettingsTopBarSlots,
-} from "./SettingsTopBar";
+import { SettingsTopBarPortal, useSettingsTopBarSlots } from "./SettingsTopBar";
 
 /**
  * The Fönster settings language (approved concept 2026-07-25,
@@ -541,10 +538,7 @@ export function SettingsSelect({
                  typeahead skip them; they render as muted eyebrow headers. */
               // biome-ignore lint/suspicious/noArrayIndexKey: optgroups carry no id; Accounted keyed them by position
               <SelectGroup key={`group-${index}`}>
-                <SelectLabel
-                  data-ph-unmask=""
-                  className="text-xs"
-                >
+                <SelectLabel data-ph-unmask="" className="text-xs">
                   {entry.label}
                 </SelectLabel>
                 {entry.options.map((option) => (

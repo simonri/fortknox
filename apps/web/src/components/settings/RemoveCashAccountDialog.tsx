@@ -14,11 +14,11 @@ import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { CASH_ACCOUNT_ARCHIVABLE_REMOVAL_CODES } from "@/lib/cash-accounts/archive-codes";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
-import { CASH_ACCOUNT_ARCHIVABLE_REMOVAL_CODES } from "@/lib/cash-accounts/archive-codes";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 interface RemovalPreview {
@@ -303,7 +303,10 @@ function RemoveCashAccountBody({
               </Button>
               {state.toBank && (
                 <Button asChild>
-                  <Link to={"/settings/connections" as string} onClick={onClose}>
+                  <Link
+                    to={"/settings/connections" as string}
+                    onClick={onClose}
+                  >
                     {t("remove_refused_to_bank")}
                   </Link>
                 </Button>

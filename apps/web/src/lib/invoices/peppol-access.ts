@@ -8,5 +8,7 @@
 export function peppolReceivingOn(
   registrationStatus: string | null | undefined,
 ): boolean {
-  return registrationStatus === "registered" || registrationStatus === "pending";
+  return (
+    registrationStatus === "registered" || registrationStatus === "pending"
+  );
 }

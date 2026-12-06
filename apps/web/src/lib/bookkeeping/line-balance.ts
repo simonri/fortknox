@@ -29,7 +29,7 @@ export interface LineBalance {
  * text amount reads as parseFloat reads it; an empty or unreadable amount is 0.
  */
 export function storedLineAmount(amount: LineAmount): number {
-  const value = typeof amount === "string" ? parseFloat(amount) : amount;
+  const value = typeof amount === "string" ? Number.parseFloat(amount) : amount;
   return roundOre(value || 0);
 }
 

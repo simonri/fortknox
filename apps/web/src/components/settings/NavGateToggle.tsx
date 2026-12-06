@@ -33,7 +33,11 @@ interface NavGateToggleProps {
  * tenancy.delta.04 as the successor of MileageToggle and SalesOrdersToggle, which the pin deleted. Lucide's
  * ExternalLink for ArrowTopRightOnSquareIcon (kit gap).
  */
-export function NavGateToggle({ setting, namespace, href }: NavGateToggleProps) {
+export function NavGateToggle({
+  setting,
+  namespace,
+  href,
+}: NavGateToggleProps) {
   const t = useTranslations(namespace);
   const { settings, updateSettings } = useSettings();
   const { canWrite } = useCanWrite();

@@ -31,9 +31,9 @@ function parseHexColor(hex: string): { r: number; g: number; b: number } {
   const m = /^#([0-9A-Fa-f]{6})$/.exec(hex.trim());
   if (!m) throw new Error(`Invalid hex color: ${hex}`);
   const value = m[1];
-  const r = parseInt(value.slice(0, 2), 16) / 255;
-  const g = parseInt(value.slice(2, 4), 16) / 255;
-  const b = parseInt(value.slice(4, 6), 16) / 255;
+  const r = Number.parseInt(value.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(value.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(value.slice(4, 6), 16) / 255;
   return { r, g, b };
 }
 

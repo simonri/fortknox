@@ -10,7 +10,9 @@ export function partnerClientValue(slug: string): string {
 }
 
 /** The slug behind an api_keys.client value, or null when it is not a partner's. */
-export function partnerSlugOf(client: string | null | undefined): string | null {
+export function partnerSlugOf(
+  client: string | null | undefined,
+): string | null {
   if (typeof client !== "string") return null;
   return /^partner:([a-z][a-z0-9_]{1,39})$/.exec(client)?.[1] ?? null;
 }

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import {
   act,
   cleanup,
@@ -7,7 +9,6 @@ import {
   screen,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PickerCompany } from "@/components/settings/CompanyPickerList";

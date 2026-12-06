@@ -90,9 +90,7 @@ export function SIEOpeningBalanceReview({
         `/bookkeeping/fiscal-periods/${period.id}/opening-balance-review/sie-file`,
       );
       const body = await response.json();
-      setFile(
-        response.ok ? (body.data as FileOpeningBalance | null) : null,
-      );
+      setFile(response.ok ? (body.data as FileOpeningBalance | null) : null);
     } catch {
       setFile(null);
     }

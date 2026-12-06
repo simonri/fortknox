@@ -31,10 +31,7 @@ import {
   useConnectTargetName,
 } from "@/components/settings/ConnectClientDialog";
 import { KeyCompaniesDialog } from "@/components/settings/KeyCompaniesDialog";
-import {
-  SettingsGroup,
-  SettingsSeg,
-} from "@/components/settings/SettingsRows";
+import { SettingsGroup, SettingsSeg } from "@/components/settings/SettingsRows";
 import {
   grantedScopeGroups,
   groupLabelKey,
@@ -185,9 +182,9 @@ export function PermissionDetail({
                 {": "}
                 {held
                   .map((scope) =>
-                    scopeVerb(t(scopeLabelKey(scope) as never)).toLocaleLowerCase(
-                      locale,
-                    ),
+                    scopeVerb(
+                      t(scopeLabelKey(scope) as never),
+                    ).toLocaleLowerCase(locale),
                   )
                   .join(", ")}
               </span>
@@ -228,8 +225,8 @@ function PermissionSummary({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Accounted's focusable tooltip trigger, kept as it rendered */}
         <span
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Accounted's focusable tooltip trigger, kept as it rendered
           tabIndex={0}
           // The span truncates itself (not its column), so the column does
           // not clip the focus ring.
@@ -489,8 +486,7 @@ export function McpConnectionsPanel({
                     key: string,
                     values: { appName: string },
                   ) => string;
-                  const set =
-                    plan === "team" ? "claude_team" : "claude_signin";
+                  const set = plan === "team" ? "claude_team" : "claude_signin";
                   return (
                     <li
                       key={n}
