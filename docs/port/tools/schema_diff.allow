@@ -22,8 +22,9 @@
 + ^function public\.enforce_accrual_(installment|schedule)_delete_guard\(\)  # accrual delete guards
 + ^trigger public\.accrual_(schedule_installments|schedules)\.enforce_accrual_(installment|schedule)_delete_guard  # accrual delete guards
 
-# Held for the user (status held, workspace.csv): support_remove_undone_sie_import is the founder exception to hard rules
-# 1 and 4 that the held enforcement-trigger changes of 20261120140000 name, so build_baseline.py counts it kept. It
-# calls fiscal_year_reset_snapshot, which otherwise is a Python port (bookkeeping/fiscal_year_reset_rpc.py).
-- ^function public\.support_remove_undone_sie_import\(uuid,uuid,text,text,boolean\) returns jsonb plpgsql security definer volatility v set search_path=public$  # held for the user
-- ^function public\.fiscal_year_reset_snapshot\(uuid,uuid\) returns jsonb plpgsql security definer volatility v set search_path=public$  # Python port; kept only by the held support_remove_undone_sie_import
+# The support removal of an undone SIE import (RULINGS 16): the head bodies of enforce_journal_entry_immutability,
+# enforce_period_lock and retain_sie_batch_entry name support_remove_undone_sie_import (to_regprocedure), so
+# build_baseline.py counts it, and fiscal_year_reset_snapshot which it calls, kept. Both are Python ports
+# (api.bookkeeping.support_sie_removal, fiscal_year_reset_rpc); revision 0013 drops that owner clause (DECISIONS 2026-12-05).
+- ^function public\.support_remove_undone_sie_import\(uuid,uuid,text,text,boolean\) returns jsonb plpgsql security definer volatility v set search_path=public$  # python_service, named by the head trigger bodies
+- ^function public\.fiscal_year_reset_snapshot\(uuid,uuid\) returns jsonb plpgsql security definer volatility v set search_path=public$  # Python port; kept only through support_remove_undone_sie_import

@@ -92,6 +92,19 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Renumbering by support_remove_undone_sie_import (crm#1954): a posted
+  -- verifikat of the one replacement import it names gets its old-system
+  -- number. Only voucher_number (and updated_at) may change, and only while
+  -- api.bookkeeping.support_sie_removal holds the flag (sanctioned()).
+  IF OLD.status = 'posted' AND NEW.status = 'posted'
+     AND coalesce(current_setting('gnubok.support_sie_renumber', true), '') <> '' THEN
+    IF current_setting('gnubok.support_sie_renumber', true) = OLD.import_batch_id::text
+       AND (to_jsonb(NEW) - 'voucher_number' - 'updated_at')
+         = (to_jsonb(OLD) - 'voucher_number' - 'updated_at') THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+
   RAISE EXCEPTION 'Cannot modify a % journal entry (id: %). Committed entries are immutable per Bokforingslagen.',
     OLD.status, OLD.id;
 END;

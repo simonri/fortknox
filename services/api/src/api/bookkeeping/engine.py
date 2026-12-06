@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_backfill
 from api.assets import service as assets
-from api.bookkeeping import journal_rpc, payment_sync
+from api.bookkeeping import journal_rpc, payment_sync, support_sie_removal
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.line_side import credit_natural
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_code, pg_error_message, pg_row
@@ -906,6 +906,15 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   """The delete_last_voucher RPC (api.bookkeeping.journal_rpc), the engine's door for removing a draft or the last
   verifikat of a series. Raises journal_rpc.RpcError with the SQL's message on a refusal."""
   return await journal_rpc.delete_last_voucher(session, company_id, entry_id)
+
+
+async def support_remove_undone_sie_import(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, reason: str | None, actor_label: str | None, dry_run: bool | None = True
+) -> dict[str, Any]:
+  """The support removal of an undone SIE import (api.bookkeeping.support_sie_removal; Accounted's founder exception
+  to Hard Rules 1 and 4, RULINGS 16): the engine's door for deleting its verifikat and stornos and renumbering the
+  replacement import. A dry run unless dry_run is False. Raises SieRemovalError (SIE_REMOVAL_*) on a refusal."""
+  return await support_sie_removal.support_remove_undone_sie_import(session, company_id, import_id, reason, actor_label, dry_run)
 
 
 async def correct_entry_metadata(

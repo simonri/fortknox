@@ -51,6 +51,17 @@ All approved as recorded. Close the rows they held open.
 
 15. **Only the orchestrator moves the Accounted source.** Chunk, fix, gate and land agents never fetch, pull, merge or otherwise change the Accounted copy the manifest is generated from. That holds even when a user message asks to "pull" Accounted: that request is the orchestrator's, which re-pins between waves, never while agents run. An agent that sees such a request ports at the pin, says so in its result and moves on. Always pass `--accounted` with the pinned tree to `inventory.py` and `wave_args.py`; never rely on their default path.
 
+## 2026-12-05: the founder exception, and nothing held back
+
+16. **Accounted's founder exception is ported, and no Accounted feature waits for approval.** The user approved on
+    2026-12-05: "yes port Accounted's founder-approved exception for removing an undone SIE import. assume we port
+    everything." Migration 20261120140000 (support_remove_undone_sie_import and its branches in
+    enforce_journal_entry_immutability, enforce_period_lock and retain_sie_batch_entry) is ported like any other
+    Accounted feature (revision 0013_support_sie_removal, api.bookkeeping.support_sie_removal). "Assume we port
+    everything" means no Accounted feature is held back for the user's approval in future: a re-pin marks no row
+    `held`, and an upstream change to an enforcement trigger is ported (translate, don't improve) with an integrity
+    test, never worked around.
+
 ## Standing rule (applies to every module from now on)
 
 There is no "awaiting user confirmation" state. When the plan doesn't settle a question, choose what best preserves
