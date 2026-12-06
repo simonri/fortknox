@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@fortknox/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -18,12 +19,19 @@ import {
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { readPdfPreviewMeta } from "@/lib/invoices/editor/preview-request";
-import { fetchFirstActiveCustomer } from "@/lib/parties/first-customer";
+import { useCustomers } from "@/lib/reference-data/hooks";
 import type { CompanySettings } from "@/types";
 
 interface InvoicePreviewCardProps {
   settings: CompanySettings;
 }
+
+/**
+ * Fortknox (tenancy.delta.04, at f55bc8614): the head draws the PDF itself on Safari and iOS (PdfCanvasPreview over
+ * unpdf, invoicing.web.09's), which Fortknox's web app does not have yet, so every browser gets the <object> embed
+ * (FOLLOWUPS tenancy.delta.04). Lucide's Eye for EyeIcon; Button size "sm" for "toolbar" and the dialog's width as
+ * a class for size="wide" (kit gaps).
+ */
 
 export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
   const t = useTranslations("settings_invoicing_preview");
@@ -39,10 +47,12 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
   const currentUrlRef = useRef<string | null>(null);
 
   const sampleItemDescription = t("sample_item_description");
+  // The sample invoice's customer: the first of the cached register.
+  const { customers } = useCustomers();
+  const sampleCustomerId = customers[0]?.id ?? null;
 
   useEffect(() => {
     if (!open || !company?.id) return;
-    const companyId = company.id;
 
     let cancelled = false;
     const controller = new AbortController();
@@ -59,11 +69,6 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
       setError(null);
 
       try {
-        // Fortknox: parties' customers read in place of the browser Supabase query; a failed read throws, as
-        // customerError was thrown.
-        const customer = await fetchFirstActiveCustomer(companyId);
-        if (cancelled) return;
-
         // Non-momsregistrerade säljare ska inte få en exempel-rad med 25 %
         // VAT: förhandsvisningen är hårdkodad sample-data, inte ett val
         // användaren gjort, så vi följer settings.vat_registered direkt här
@@ -75,7 +80,7 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            customer_id: customer?.id,
+            customer_id: sampleCustomerId ?? undefined,
             // Sample number, the placeholder the route uses for its mock
             // customer. Without one the bank-app QR (and the Swish message)
             // cannot be built, so the preview beside "QR-kod på fakturan"
@@ -144,7 +149,14 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, settings, company?.id, sampleItemDescription, locale]);
+  }, [
+    open,
+    settings,
+    company?.id,
+    sampleItemDescription,
+    locale,
+    sampleCustomerId,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -157,16 +169,13 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/* Quiet header-action trigger (Fönster): the preview lives in the
-          section header's action slot, not as a card in the page flow. */}
+      {/* The trigger sits in the settings top bar (the section header's
+          action slot), so it takes the top bar's 32px outline button. */}
       <DialogTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
-        >
-          <Eye className="h-3.5 w-3.5" />
+        <Button variant="outline" size="sm">
+          <Eye className="h-4 w-4" aria-hidden />
           {t("preview_button")}
-        </button>
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
@@ -181,7 +190,7 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
         )}
 
         {!isLoading && error && (
-          <div className="flex h-[70vh] w-full items-center justify-center rounded-lg border border-border bg-muted/30 px-6 text-center">
+          <div className="flex h-[70vh] w-full items-center justify-center rounded-lg px-6 text-center bg-control shadow-raised">
             <p className="text-sm text-destructive">
               {t("error")}: {error}
             </p>
@@ -206,7 +215,7 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
             data={blobUrl}
             type="application/pdf"
             title={t("iframe_title")}
-            className="w-full h-[70vh] rounded-lg border border-border"
+            className="w-full h-[70vh] rounded-lg bg-control shadow-raised"
           >
             <p className="p-4 text-sm text-muted-foreground">
               {t("error")}:{" "}

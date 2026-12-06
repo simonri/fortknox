@@ -23,6 +23,11 @@ import { useLocale, useTranslations } from "use-intl";
 import { SettingsGroup } from "@/components/settings/SettingsRows";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatDateLong } from "@/lib/utils";
 
@@ -43,6 +48,7 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
   const t = useTranslations("settings_oauth_clients");
   const locale = useLocale();
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
   const { dialogProps: revokeDialogProps, confirm: confirmRevoke } =
     useDestructiveConfirm();
 
@@ -86,7 +92,10 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
 
       if (!res.ok) {
         toast({
-          title: json.error ?? t("toast_register_failed"),
+          title: getErrorMessage(json, {
+            locale: locale as ErrorLocale,
+            fallback: t("toast_register_failed"),
+          }),
           variant: "destructive",
         });
         return;
@@ -118,7 +127,10 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         toast({
-          title: body?.error || t("toast_revoke_failed"),
+          title: getErrorMessage(body, {
+            locale: locale as ErrorLocale,
+            fallback: t("toast_revoke_failed"),
+          }),
           variant: "destructive",
         });
         return;
@@ -137,12 +149,16 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
             mirrors SettingsGroup's label line; the "?" holds the old panel
             description. */}
         <div className="flex items-center justify-between gap-4 px-1">
-          <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <span>{t("title")}</span>
             <HelpPopover className="shrink-0">{t("description")}</HelpPopover>
           </p>
-          <Button size="sm" onClick={() => setShowCreateDialog(true)}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
+          <Button
+            onClick={() => setShowCreateDialog(true)}
+            disabled={!canWrite}
+            title={lockedTitle}
+          >
+            <Plus className="h-3.5 w-3.5" />
             {t("register_uri")}
           </Button>
         </div>
@@ -163,7 +179,7 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
           clients.map((c) => (
             <div
               key={c.id}
-              className="flex items-center gap-3 border-b border-border px-1 py-3"
+              className="flex items-center gap-3 border-b-hairline px-1 py-3"
             >
               <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="truncate text-sm">{c.client_name}</span>
@@ -178,6 +194,8 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
                 variant="ghost"
                 size="icon-sm"
                 className="shrink-0 text-muted-foreground hover:text-destructive"
+                disabled={!canWrite}
+                title={lockedTitle}
                 onClick={() => handleRevoke(c.id, c.client_name)}
                 aria-label={t("revoke_aria", { name: c.client_name })}
               >
@@ -196,7 +214,7 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
               {t.rich("register_dialog_description", {
                 bold: (chunks) => <span className="font-medium">{chunks}</span>,
                 code: (chunks) => (
-                  <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[11px]">
+                  <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs">
                     {chunks}
                   </code>
                 ),
