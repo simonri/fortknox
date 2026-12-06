@@ -1155,25 +1155,25 @@ src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,reports,3,82,
 src/components/rules/__tests__/hand-written-rules.test.ts,test,bookkeeping,5,84,todo,
 src/components/rules/__tests__/rules-table-bleed.test.ts,test,bookkeeping,2,27,todo,
 src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,done,apps/web/src/components/settings/account-deletion.test.ts; cases 3/3
-src/components/settings/__tests__/agent-memory-panel-language.test.ts,test,tenancy,6,287,todo,
-src/components/settings/__tests__/agent-memory-panel-read.test.ts,test,tenancy,3,63,todo,
+src/components/settings/__tests__/agent-memory-panel-language.test.ts,test,tenancy,6,287,done,delta new at f55bc8614; apps/web/src/components/settings/agent-memory-panel-language.test.ts (vitest); cases 6/6 (the two company-card memory-line cases skipIf until agent's wiki catalog namespace lands; looksSwedish a private copy of the replaced swedish-ui-literal check)
+src/components/settings/__tests__/agent-memory-panel-read.test.ts,test,tenancy,3,63,done,delta new at f55bc8614; apps/web/src/components/settings/agent-memory-panel-read.test.ts (vitest; the read recorded through apiFetch); cases 3/3
 src/components/settings/__tests__/agent-memory-row.test.ts,test,tenancy,15,178,done,apps/web/src/components/settings/agent-memory-row.test.ts; cases 15/15 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/company-deletion.test.ts,test,tenancy,10,110,todo,
-src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,todo,
-src/components/settings/__tests__/connection-shared-names.test.ts,test,tenancy,12,175,todo,
+src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,done,delta new at f55bc8614; apps/web/src/components/settings/company-page-one-title.test.ts (vitest); cases 2/2
+src/components/settings/__tests__/connection-shared-names.test.ts,test,tenancy,12,175,done,delta new at f55bc8614; apps/web/src/components/settings/connection-shared-names.test.ts (vitest); cases 12/12
 src/components/settings/__tests__/fab-visibility-row.test.ts,test,tenancy,4,46,todo,
 src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
 src/components/settings/__tests__/members-payload.test.ts,test,tenancy,13,163,done,delta b0b481b9d..f55bc8614: +37/-4; apps/web/src/components/settings/members-payload.test.ts; cases 13/13 (ported early by tenancy.delta.03)
-src/components/settings/__tests__/migration-reset-attestation.test.ts,test,tenancy,3,53,todo,
-src/components/settings/__tests__/permission-detail.test.ts,test,tenancy,8,76,todo,
-src/components/settings/__tests__/sales-orders-toggle-placement.test.ts,test,tenancy,4,38,todo,
-src/components/settings/__tests__/scope-card.test.ts,test,tenancy,3,61,todo,
+src/components/settings/__tests__/migration-reset-attestation.test.ts,test,tenancy,3,53,done,"delta new at f55bc8614; apps/web/src/components/settings/migration-reset-attestation.test.ts (vitest, the two catalog cases) and services/api/src/api/tests/tenancy/test_migration_reset_attestation.py (the schema case, behind_pin until platform.delta.03 brings CompanyMigrationResetSchema's message to the pin); cases 3/3"
+src/components/settings/__tests__/permission-detail.test.ts,test,tenancy,8,76,done,delta new at f55bc8614; apps/web/src/components/settings/permission-detail.test.ts (vitest); cases 8/8
+src/components/settings/__tests__/sales-orders-toggle-placement.test.ts,test,tenancy,4,38,done,delta new at f55bc8614; apps/web/src/components/settings/sales-orders-toggle-placement.test.ts (vitest); cases 4/4 (the Kundorder switch moved to InvoicingSettingsContent by tenancy.delta.05)
+src/components/settings/__tests__/scope-card.test.ts,test,tenancy,3,61,done,delta new at f55bc8614; apps/web/src/components/settings/scope-card.test.ts (vitest); cases 3/3
 src/components/settings/__tests__/scope-selection.test.ts,test,tenancy,10,100,done,apps/web/src/components/settings/scope-selection.test.ts; cases 10/10 (ported early by tenancy.delta.03)
-src/components/settings/__tests__/settings-input-date-picker.test.ts,test,tenancy,4,46,todo,
-src/components/settings/__tests__/settings-menu-paths-in-code.test.ts,test,tenancy,1,175,todo,
-src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,todo,
-src/components/settings/__tests__/template-form-dimensions.test.ts,test,tenancy,7,121,todo,
-src/components/settings/__tests__/template-ratio-input.test.ts,test,tenancy,3,39,todo,
+src/components/settings/__tests__/settings-input-date-picker.test.ts,test,tenancy,4,46,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-input-date-picker.test.ts (vitest); cases 4/4, skipped until web_shell.web.02 brings the kit's typed date Input (SettingsInput keeps the native date input, DECISIONS tenancy.delta.04)"
+src/components/settings/__tests__/settings-menu-paths-in-code.test.ts,test,tenancy,1,175,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-menu-paths-in-code.test.ts (vitest); cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (read through dynamic imports, with lib/legal/documents.ts and the TypeScript parser)"
+src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-menu-paths.test.ts (vitest); cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture"
+src/components/settings/__tests__/template-form-dimensions.test.ts,test,tenancy,7,121,done,delta new at f55bc8614; apps/web/src/components/settings/template-form-dimensions.test.ts (vitest); cases 7/7
+src/components/settings/__tests__/template-ratio-input.test.ts,test,tenancy,3,39,done,delta new at f55bc8614; apps/web/src/components/settings/template-ratio-input.test.ts (vitest; the anchor in the double-quoted source); cases 3/3
 src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,skatteverket,5,82,todo,
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/dark-mode-grounds.test.ts,test,agent,3,55,todo,
