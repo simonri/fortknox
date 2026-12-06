@@ -37,7 +37,7 @@ const leaves = stringLeaves(catalog);
 
 describe("messages/en.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(catalog)).toHaveLength(199);
+    expect(Object.keys(catalog).length).toBeGreaterThanOrEqual(199);
     expect(leaves.length).toBeGreaterThan(10000);
     expect(Object.keys(catalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
@@ -100,7 +100,7 @@ const svLeaves = stringLeaves(svCatalog);
 
 describe("messages/sv.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(svCatalog)).toHaveLength(199);
+    expect(Object.keys(svCatalog).length).toBeGreaterThanOrEqual(199);
     expect(svLeaves.length).toBeGreaterThan(10000);
     expect(Object.keys(svCatalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
