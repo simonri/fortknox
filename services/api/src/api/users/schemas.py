@@ -23,6 +23,14 @@ class PreferencesBody(ZodModel):
   auto_logout: ZBool | None = None
 
 
+class AnalyticsConsentBody(ZodModel):
+  """z.object({ granted: z.boolean() }).strict()."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  granted: ZBool
+
+
 class ProfileBody(ZodModel):
   full_name: Annotated[ZString, min_len(1), max_len(100)]
 

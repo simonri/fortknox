@@ -3113,6 +3113,12 @@ REGISTRY: dict[str, E] = {
     "AGI data is incomplete: verify the company has org number, contact name, phone, and email.",
   ),
   "COMPANY_NOT_FOUND": E(404, "Företaget kunde inte hittas.", "Company not found."),
+  # Owner value of auth.api.04 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
+  "DELETED_COMPANY_EXPORT_CLOSED": E(
+    410,
+    "Tiden för att ladda ner arkivet för det raderade företaget har gått ut. Kontakta supporten om du behöver uppgifter ur bokföringen.",
+    "The window for downloading this deleted company's archive has closed (18 months after the deletion). The records are sealed; contact support for accounting records still under the BFL retention period.",
+  ),
   "NO_COMPANY_YET": E(
     409,
     "Kontot har inget företag ännu. Skapa företaget i appen och försök igen.",

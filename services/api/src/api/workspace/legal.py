@@ -19,3 +19,9 @@ LEGAL_PATHS: tuple[str, ...] = ("/terms", "/terms/2026-10-22", "/privacy", "/dpa
 
 async def record_signup_acceptances(session: AsyncSession, user_id: UUID) -> bool:
   raise PortStub("src/lib/legal/acceptance.ts:recordSignupAcceptances")
+
+
+async def store_analytics_consent(session: AsyncSession, user_id: UUID, granted: bool) -> None:
+  """storeAnalyticsConsent: upsert user_preferences (user_id, analytics_consent, analytics_consent_at now) on user_id;
+  raises on a failed write (the TS threw `Failed to store analytics consent: <message>`)."""
+  raise PortStub("src/lib/legal/acceptance.ts:storeAnalyticsConsent")

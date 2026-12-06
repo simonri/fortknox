@@ -30,6 +30,8 @@ class Factor:
   id: str
   factor_type: str
   status: FactorStatus
+  # GoTrue's friendly_name; Auth0's authentication method `name`, when it has one.
+  friendly_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +73,11 @@ class IdentityProvider(Protocol):
   async def get_user(self, sub: str) -> IdentityUser | None: ...
 
   async def list_factors(self, sub: str) -> list[Factor]: ...
+
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    """Remove one of the user's MFA factors (GoTrue's mfa.unenroll; Auth0 DELETE
+    /users/{id}/authentication-methods/{method}). GoTrue's AAL2 rule for a verified factor is the caller's to apply."""
+    ...
 
   async def update_user(
     self,
@@ -178,6 +185,13 @@ class InMemoryIdentityProvider:
     self._check("list_factors", sub, {})
     user = self.users.get(sub)
     return list(user.factors) if user else []
+
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    self._check("delete_factor", sub, {"factor_id": factor_id})
+    user = self.users.get(sub)
+    if user is None or not any(f.id == factor_id for f in user.factors):
+      raise IdentityError("Factor not found", code="mfa_factor_not_found", status=404)
+    user.factors = [f for f in user.factors if f.id != factor_id]
 
   async def update_user(
     self,
@@ -309,10 +323,26 @@ class Auth0ManagementProvider:
     data = await self._request("GET", f"/users/{_quote(sub)}/authentication-methods") or []
     methods = data.get("authenticators", data) if isinstance(data, dict) else data
     return [
-      Factor(id=str(m.get("id")), factor_type=str(m.get("type")), status="verified" if m.get("confirmed") else "unverified")
+      Factor(
+        id=str(m.get("id")),
+        factor_type=_factor_type(str(m.get("type"))),
+        status="verified" if m.get("confirmed") else "unverified",
+        friendly_name=m.get("name") if isinstance(m.get("name"), str) else None,
+      )
       for m in methods
       if m.get("type") not in ("password", "email")
     ]
+
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    async with httpx.AsyncClient(timeout=10.0) as client:
+      token = await self._bearer(client)
+      response = await client.delete(
+        f"{self._base}/api/v2/users/{_quote(sub)}/authentication-methods/{_quote(factor_id)}", headers={"Authorization": f"Bearer {token}"}
+      )
+    if response.status_code == 404:
+      raise IdentityError("Factor not found", code="mfa_factor_not_found", status=404)
+    if response.status_code >= 400:
+      raise _auth0_error(response)
 
   async def update_user(
     self,
@@ -470,6 +500,14 @@ def _auth0_signup_error(response: httpx.Response) -> IdentityError | None:
   if code in ("bad.email", "invalid_email"):
     return IdentityError(message, code="email_address_invalid", status=400)
   return _auth0_error(response)
+
+
+# Auth0 splits GoTrue's `webauthn` factor type in two; the others (totp, phone, ...) keep their names.
+_WEBAUTHN_TYPES = frozenset({"webauthn-roaming", "webauthn-platform"})
+
+
+def _factor_type(auth0_type: str) -> str:
+  return "webauthn" if auth0_type in _WEBAUTHN_TYPES else auth0_type
 
 
 def _quote(value: str) -> str:
