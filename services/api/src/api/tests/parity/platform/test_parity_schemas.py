@@ -32,32 +32,36 @@ _NEAR_VALID_STUB_BLOCKED_MAX = 1_320
 _NEAR_VALID_STUB_PARTIAL_MAX = 6
 
 
-# Owner values the f55bc8614 pin extended whose owner port is still at b0b481b9d: the delta row that brings it to the
-# pin, the values the pin added, and where Zod's result shows them: an enum's option list ("a"|"b" in a message), the
-# API voucher doors' joined list ("a, b"), or a defaulted key of the parsed data ('"key":"default"'). While that row
-# is open (pending_repin), a recorded result is compared with those values taken out, and a body that sends one of
-# them is counted as behind the owner instead of compared; once the owner's delta closes, every such body is compared
-# as recorded (DECISIONS platform.delta.03).
-_OWNER_LAG: tuple[tuple[str, tuple[str, ...], str], ...] = (
-  ("src/types/index.ts", ("CAD",), "options"),  # CURRENCIES (platform.delta.08)
-  ("src/lib/company/entity-type.ts", ("bostadsrattsforening",), "options"),  # ENTITY_TYPES (tenancy.delta.07)
-  ("src/lib/invoices/invoice-vat-override.ts", ("reverse_charge_domestic", "outside_scope"), "options"),  # invoicing.delta.15
-  ("src/lib/bookkeeping/dimension-rule-policy.ts", ("pos_daily_sales",), "joined"),  # API_VOUCHER_SOURCE_TYPES (ledger.delta.01)
-  ("src/lib/salary/calculation-policy.ts", ("vacation_day_value", "daily_divisor"), "data"),  # SalaryCalculationPolicySchema
+# Owner values the f55bc8614 pin extended whose owner port is still at b0b481b9d. Each entry: the delta row that brings
+# the owner to the pin, where the recorded result shows the difference ("message" or "data"), the pin's rendering and
+# the port's, and the values a body sends that only the pin accepts. While that row is open (pending_repin), the
+# recorded result is compared with the pin's rendering replaced by the port's, and a body sending one of those values
+# is counted as behind the owner instead of compared; once the owner's delta closes, every body is compared as
+# recorded (DECISIONS platform.delta.03).
+def _options(values: tuple[str, ...]) -> str:
+  return "|".join(f'"{value}"' for value in values)
+
+
+_CURRENCIES_PIN = ("SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF", "CAD")
+_ENTITY_TYPES_PIN = ("enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening")
+_VAT_OVERRIDES_PIN = ("standard", "export", "reverse_charge", "reverse_charge_domestic", "outside_scope")
+_OWNER_LAG: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
+  # CURRENCIES (types/index.ts, platform.delta.08)
+  ("src/types/index.ts", "message", _options(_CURRENCIES_PIN), _options(_CURRENCIES_PIN[:-1]), ("CAD",)),
+  # ENTITY_TYPES (tenancy.delta.07)
+  ("src/lib/company/entity-type.ts", "message", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
+  # INVOICE_VAT_TREATMENT_OVERRIDES (invoicing.delta.15)
+  ("src/lib/invoices/invoice-vat-override.ts", "message", _options(_VAT_OVERRIDES_PIN), _options(_VAT_OVERRIDES_PIN[:3]), _VAT_OVERRIDES_PIN[3:]),
+  # DIMENSION_RULE_POLICY's enforced types in the API voucher doors' source_type message (ledger.delta.01)
+  ("src/lib/bookkeeping/dimension-rule-policy.ts", "message", "webshop_order, pos_daily_sales, ", "webshop_order, ", ("pos_daily_sales",)),
+  # SalaryCalculationPolicySchema's new defaulted key (salary's delta of calculation-policy.ts)
+  ("src/lib/salary/calculation-policy.ts", "data", ',"vacation_day_value":"daily_divisor"', "", ("vacation_day_value",)),
 )
 
 
-def _lagging() -> tuple[tuple[str, str], ...]:
+def _lagging() -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
   pending = pending_repin("files")
-  out: list[tuple[str, str]] = []
-  for key, values, form in _OWNER_LAG:
-    if key not in pending:
-      continue
-    if form == "data":
-      out.append((f'"{values[0]}":"{values[1]}"', form))
-    else:
-      out += [(value, form) for value in values]
-  return tuple(out)
+  return tuple((where, pin, port, sent) for key, where, pin, port, sent in _OWNER_LAG if key in pending)
 
 
 _LAGGING = _lagging()
@@ -70,27 +74,25 @@ def _rebrand(message: str) -> str:
 
 
 def _expected(result: dict[str, Any]) -> dict[str, Any]:
-  """The recorded result as the port must answer it: rebranded, without the lagging owner values."""
+  """The recorded result as the port must answer it: rebranded, with the lagging owner values' rendering the port's."""
   if result["success"]:
     data = result["data"]
-    for value, form in _LAGGING:
-      if form == "data":
-        data = data.replace(f",{value}", "").replace(f"{value},", "")
+    for where, pin, port, _sent in _LAGGING:
+      if where == "data":
+        data = data.replace(pin, port)
     return {**result, "data": data}
   issues = []
   for issue in result["issues"]:
     message = _rebrand(issue["message"])
-    for value, form in _LAGGING:
-      if form == "options":
-        message = message.replace(f'|"{value}"', "").replace(f'"{value}"|', "")
-      elif form == "joined":
-        message = message.replace(f", {value}", "")
+    for where, pin, port, _sent in _LAGGING:
+      if where == "message":
+        message = message.replace(pin, port)
     issues.append({**issue, "message": message})
   return {**result, "issues": issues}
 
 
 def _sends_lagging(body: str) -> bool:
-  return any((value.split(":")[0] if form == "data" else f'"{value}"') in body for value, form in _LAGGING)
+  return any(f'"{value}"' in body for _where, _pin, _port, sent in _LAGGING for value in sent)
 
 
 def _schema(name: str) -> Any:

@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, Field
 
+from api.cash_accounts.card_ledger import CASH_OR_CARD_LEDGER_PATTERN
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
   AccountNumber,
@@ -40,6 +41,8 @@ from api.common.zod import (
 )
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
+from api.expenses.expense_claim_vat import ExpenseClaimReverseChargeKind
+from api.expenses.mileage_counter_accounts import MileageCounterAccount
 
 # ── Dimensions PR6: bulk retro-tagging workbench ─────────────────────────────────────────────────────────────
 
@@ -112,6 +115,8 @@ class CreateExpenseClaimSchema(ZodModel):
   inbox_item_id: Uuid | None = None
   # Kostnadsställe/projekt for the cost line(s); per-line bags win per key.
   dimensions: DimensionsBagSchema = OMIT
+  # Omvänd skattskyldighet on the generated lines (crm#1028): a service from a seller abroad that charged no VAT.
+  reverse_charge: ExpenseClaimReverseChargeKind = OMIT
   # Advanced booking: full verifikat lines in claim currency (balance is checked in the service).
   lines: Annotated[list[_ExpenseClaimLine], min_len(2), max_len(20)] = OMIT
 
@@ -120,6 +125,10 @@ class CreateExpenseClaimSchema(ZodModel):
     ctx = RefineCtx()
     if self.lines is None and self.vat_amount >= self.amount:
       ctx.add("Momsen måste vara mindre än totalbeloppet.", ["vat_amount"])
+    if self.reverse_charge and self.vat_amount > 0:
+      ctx.add("Vid omvänd skattskyldighet har kvittot ingen moms: ange momsen 0.", ["vat_amount"])
+    if self.reverse_charge and self.lines is not None:
+      ctx.add("Omvänd skattskyldighet bokförs på de genererade raderna: skicka antingen reverse_charge eller lines.", ["reverse_charge"])
     if not self.employee_id and not js_trim(self.claimant_name or ""):
       ctx.add("Ange vem utlägget avser: välj anställd eller skriv ett namn.", ["claimant_name"])
     ctx.done()
@@ -212,7 +221,8 @@ class _MileagePeriod(ZodModel):
 
 class BookMileagePeriodSchema(_MileagePeriod):
   entry_date: SaneIsoDate
-  counter_account: Literal["2820", "2893", "1930"] = "2820"
+  # Omitted: the legal form's default for the trips (mileageCounterAccounts).
+  counter_account: MileageCounterAccount = OMIT
   employee_id: Uuid = OMIT
 
 
@@ -250,6 +260,7 @@ BANK_FILE_FORMAT_IDS = (
   "northmill",
   "wise",
   "wise_statement",
+  "mynt",
   "generic_csv",
   "camt053",
 )
@@ -266,6 +277,7 @@ type _BankFileFormatId = Literal[
   "northmill",
   "wise",
   "wise_statement",
+  "mynt",
   "generic_csv",
   "camt053",
 ]
@@ -285,6 +297,16 @@ class BankFileCheckDuplicatesSchema(ZodModel):
 
   transactions: Annotated[list[_BankFileRow], min_len(1), max_len(20000)]
   format: _BankFileFormatId
+  # The ledger the rows will settle on, when the wizard knows it (crm#1204): a 19xx bank ledger or a card ledger.
+  settlement_account: Annotated[ZString, regex(CASH_OR_CARD_LEDGER_PATTERN)] = OMIT
+
+
+class BankFileAccountIdentitySchema(ZodModel):
+  """The statement's own bank account as the parse route read it from the file, sent back with execute."""
+
+  iban: Annotated[ZString, max_len(64)] | None
+  clearing: Annotated[ZString, max_len(32)] | None
+  account_number: Annotated[ZString, max_len(64)] | None
 
 
 class _SkattekontoRow(ZodModel):
@@ -316,7 +338,10 @@ class CompanyMigrationResetSchema(ZodModel):
     min_len(20, "Beskriv varför migreringen behöver göras om med minst 20 tecken"),
     max_len(1000, "Beskrivningen får vara högst 1 000 tecken"),
   ]
-  confirm_no_filed_declarations: Annotated[bool, one_of((True,), "Bekräfta att inga deklarationer eller årsredovisningar har lämnats in", "invalid_value")]
+  # The attestation covers filings made on the basis of this company's bookkeeping here, through any channel.
+  confirm_no_filed_declarations: Annotated[
+    bool, one_of((True,), "Bekräfta att inga deklarationer eller årsredovisningar har lämnats in med den här bokföringen som underlag", "invalid_value")
+  ]
   confirm_retained_archive: Annotated[bool, one_of((True,), "Bekräfta att den tidigare företagskopian sparas som arkiv", "invalid_value")]
 
 
@@ -329,6 +354,19 @@ class FiscalYearResetSchema(ZodModel):
     min_len(1, "Ange räkenskapsårets namn exakt som det visas"),
     max_len(200, "Räkenskapsårets namn får vara högst 200 tecken"),
   ]
+
+
+class FiscalYearReopenSchema(ZodModel):
+  """Owner reopen of a year closed with a bokslut (crm#1290): the year's name restated, and the statement that the
+  årsredovisning was not signed, adopted or filed. A false statement is passed on: the database refuses it."""
+
+  confirm_name: Annotated[
+    ZString,
+    trim(),
+    min_len(1, "Ange räkenskapsårets namn exakt som det visas"),
+    max_len(200, "Räkenskapsårets namn får vara högst 200 tecken"),
+  ]
+  confirm_annual_report_not_adopted: ZBool
 
 
 class NoticeDismissSchema(ZodModel):
@@ -388,6 +426,8 @@ class CreateSalesOrderSchema(ZodModel):
   currency: CurrencySchema = OMIT
   your_reference: Annotated[ZString, max_len(200)] | None = None
   our_reference: Annotated[ZString, max_len(200)] | None = None
+  # Märkning for the order's invoices; null or blank leaves each invoice to the customer card's.
+  invoice_marking: Annotated[ZString, max_len(200)] | None = None
   notes: Annotated[ZString, max_len(4000)] | None = None
   default_dimensions: DimensionsBagSchema = OMIT
   items: Annotated[list[SalesOrderItemSchema], min_len(1, "Minst en orderrad krävs"), max_len(500)]
@@ -402,6 +442,7 @@ class UpdateSalesOrderSchema(ZodModel):
   currency: CurrencySchema = OMIT
   your_reference: Annotated[ZString, max_len(200)] | None = None
   our_reference: Annotated[ZString, max_len(200)] | None = None
+  invoice_marking: Annotated[ZString, max_len(200)] | None = None
   notes: Annotated[ZString, max_len(4000)] | None = None
   default_dimensions: DimensionsBagSchema = OMIT
   items: Annotated[list[SalesOrderItemSchema], min_len(1), max_len(500)] = OMIT
@@ -495,6 +536,12 @@ class CompanySearchQuerySchema(ZodModel):
   q: Annotated[ZString, trim(), min_len(3), max_len(120)]
 
 
+class CheckOrgNumberBodySchema(ZodModel):
+  """POST /company/check-org-number: in the body, never the URL (a sole trader's org number is a personnummer)."""
+
+  org_number: Annotated[ZString, trim(), min_len(1), max_len(20)]
+
+
 class PartyRegistryLookupQuerySchema(ZodModel):
   org_number: Annotated[ZString, trim(), min_len(1), max_len(20)]
 
@@ -522,3 +569,10 @@ class PartyAliasActionSchema(ZodModel):
       ctx.add("name is required for rename", ["name"])
     ctx.done()
     return self
+
+
+class PackageSwitchBodySchema(ZodModel):
+  """POST /packages/{packageId} (the Anpassa page): switch a package on or off; dry_run answers what it means."""
+
+  enabled: ZBool
+  dry_run: ZBool = OMIT
