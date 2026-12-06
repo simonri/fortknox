@@ -2368,7 +2368,6 @@
     "wrapper_saving": "Saving...",
     "wrapper_save_changes": "Save changes",
     "wrapper_readonly_tooltip": "You have read-only access to this company",
-    "company_info_heading": "Company details",
     "fp_save": "Save change",
     "fp_saving": "Saving...",
     "fp_blocked_reason_posted": "{count, plural, =1 {# posted voucher already exists in the period.} other {# posted vouchers already exist in the period.}}",

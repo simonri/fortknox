@@ -243,12 +243,6 @@ export function BookkeepingSettingsContent() {
           namespace="mileage"
           href="/mileage"
         />
-        {/* At the pin Kundorder's switch sits in InvoicingSettingsContent; it moves there with tenancy.delta.06. */}
-        <NavGateToggle
-          setting="sales_orders_enabled"
-          namespace="sales_orders"
-          href="/sales-orders"
-        />
       </SettingsGroup>
 
       <SettingsGroup>

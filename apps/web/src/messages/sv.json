@@ -2368,7 +2368,6 @@
     "wrapper_saving": "Sparar...",
     "wrapper_save_changes": "Spara ändringar",
     "wrapper_readonly_tooltip": "Du har endast läsbehörighet i detta företag",
-    "company_info_heading": "Företagsuppgifter",
     "fp_save": "Spara ändring",
     "fp_saving": "Sparar...",
     "fp_blocked_reason_posted": "{count, plural, =1 {# bokförd verifikation finns redan i perioden.} other {# bokförda verifikationer finns redan i perioden.}}",
