@@ -11,16 +11,25 @@ import {
   SettingsRow,
   SettingsSelect,
 } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import {
   buildVoucherSeriesOptions,
   isStandardVoucherSeriesMap,
+  resolveDefaultSeriesForSource,
   STANDARD_VOUCHER_SERIES_MAP,
+  type VoucherSeriesMap,
 } from "@/lib/bookkeeping/voucher-series-resolver";
-import { getErrorMessage } from "@/lib/errors/get-error-message";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn } from "@/lib/utils";
 import type { CompanySettings, JournalEntrySourceType } from "@/types";
+
+/**
+ * Every letter a series can be. The pin's buildVoucherSeriesOptions(labels) lists the presets, then every other
+ * letter A-Z; the web copy (bookkeeping.delta.23 brings it to the pin) still takes the letters to add, and given all
+ * of them answers the same list.
+ */
+const ALL_SERIES_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 // Subset of source_types presented to the user. The DB column accepts every
 // JournalEntrySourceType, but several values (storno, correction, etc.) are
@@ -111,6 +120,8 @@ export function VoucherSeriesPerSourceTypeForm({
   const tCommon = useTranslations("dashboard");
   const t = useTranslations("settings_bookkeeping");
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
+  const saveSettings = useSaveSettings();
   const initialMap = settings.default_voucher_series_per_source_type || {};
   const [draft, setDraft] = useState<
     Partial<Record<JournalEntrySourceType, string>>
@@ -120,27 +131,16 @@ export function VoucherSeriesPerSourceTypeForm({
   const method: "accrual" | "cash" =
     settings.accounting_method === "cash" ? "cash" : "accrual";
 
-  // Same closed list as the manual verifikat form and the per-bankkonto
-  // picker: the fixed Swedish presets, then any letter already configured in
-  // settings that the presets do not cover. The saved map is read alongside
-  // the draft so a non-preset letter stays selectable after the user changes
-  // that row away from it (otherwise a misclick could not be undone without
-  // a reload) and so a letter that lands in settings after mount is offered.
-  // A free A-Z list would let a typo start an undocumented series. Names
-  // come from the company's own voucher_series_labels, presets as fallback.
+  // Same list as the manual verifikat form and the per-bankkonto picker: the
+  // Swedish presets, then every other letter A-Z. Names come from the
+  // company's own voucher_series_labels, presets as fallback.
   const seriesOptions = useMemo(
     () =>
-      buildVoucherSeriesOptions(settings.voucher_series_labels, [
-        settings.default_voucher_series,
-        ...Object.values(settings.default_voucher_series_per_source_type ?? {}),
-        ...Object.values(draft),
-      ]),
-    [
-      settings.voucher_series_labels,
-      settings.default_voucher_series,
-      settings.default_voucher_series_per_source_type,
-      draft,
-    ],
+      buildVoucherSeriesOptions(
+        settings.voucher_series_labels,
+        ALL_SERIES_LETTERS,
+      ),
+    [settings.voucher_series_labels],
   );
 
   const handleChange = (sourceType: JournalEntrySourceType, value: string) => {
@@ -161,25 +161,16 @@ export function VoucherSeriesPerSourceTypeForm({
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const res = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          default_voucher_series_per_source_type: draft,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast({
-          title: "Kunde inte spara",
-          description: getErrorMessage(json, {
-            context: "settings",
-            statusCode: res.status,
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
+      const saved = await saveSettings(
+        {
+          default_voucher_series_per_source_type: draft as Record<
+            JournalEntrySourceType,
+            string
+          >,
+        },
+        { failedTitle: "Kunde inte spara" },
+      );
+      if (!saved) return;
       onSettingsUpdated({
         default_voucher_series_per_source_type: draft as Record<
           JournalEntrySourceType,
@@ -189,12 +180,6 @@ export function VoucherSeriesPerSourceTypeForm({
       toast({
         title: "Verifikationsserier sparade",
         description: "Nya verifikat använder de uppdaterade serierna.",
-      });
-    } catch (err) {
-      toast({
-        title: "Kunde inte spara",
-        description: getErrorMessage(err, { context: "settings" }),
-        variant: "destructive",
       });
     } finally {
       setIsSaving(false);
@@ -226,7 +211,9 @@ export function VoucherSeriesPerSourceTypeForm({
       >
         <SettingsSelect
           id={`series-${key}`}
-          value={(draft[key] as string | undefined) || "A"}
+          // The letter the engine books with: a type without its own key
+          // shows the series it falls back to (Skattekonto follows System).
+          value={resolveDefaultSeriesForSource(draft as VoucherSeriesMap, key)}
           onChange={(e) => handleChange(key, e.target.value)}
           className="font-mono"
         >
@@ -283,9 +270,9 @@ export function VoucherSeriesPerSourceTypeForm({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={handleUseStandardSet}
-            disabled={onStandardSet || isSaving}
+            disabled={!canWrite || onStandardSet || isSaving}
+            title={lockedTitle}
           >
             {t("series_standard_set_button")}
           </Button>
@@ -295,9 +282,9 @@ export function VoucherSeriesPerSourceTypeForm({
         </div>
         <Button
           type="button"
-          size="sm"
           onClick={handleSave}
-          disabled={!hasChanges}
+          disabled={!canWrite || !hasChanges}
+          title={lockedTitle}
           loading={isSaving}
         >
           Spara serier

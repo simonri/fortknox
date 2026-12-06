@@ -19,6 +19,10 @@ import {
   SettingsGroup,
   SettingsInput,
 } from "@/components/settings/SettingsRows";
+import {
+  type TeamCompany,
+  TeamCompanyAccessDialog,
+} from "@/components/settings/TeamCompanyAccessDialog";
 import { AttnLine } from "@/components/ui/attn-line";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -31,7 +35,8 @@ import { cn, formatDateLong } from "@/lib/utils";
 // Role dropdowns use the Radix Select for its styled popup (the native
 // <select> list cannot be styled and clashes with the panel), but the
 // TRIGGER keeps the flat quiet SettingsSelect look: borderless, dashed
-// underline on hover, no box. Shared by the member rows and the invite form.
+// underline on hover, no box. Shared by the member rows and the invite form,
+// and by the company member list (CompanyMembersSection).
 export const ROLE_TRIGGER_CLASS =
   "h-auto w-auto shrink-0 gap-1.5 rounded-none border-0 border-b border-dashed border-transparent bg-transparent px-0 py-1 text-sm " +
   "hover:border-border focus:border-solid focus:border-foreground/50 focus:ring-0";
@@ -43,6 +48,11 @@ interface TeamMember {
   role: "owner" | "admin" | "member";
   joined_at: string | null;
   is_current_user: boolean;
+  /** false: only the companies in company_ids and direct_company_ids. */
+  all_companies?: boolean;
+  company_ids?: string[];
+  /** Memberships added directly on a company: the team choice cannot remove them. */
+  direct_company_ids?: string[];
 }
 
 interface TeamInvitation {
@@ -52,6 +62,22 @@ interface TeamInvitation {
   status: string;
   created_at: string;
   expires_at: string;
+  /** The companies the invitation grants; null for every company. */
+  company_ids?: string[] | null;
+}
+
+/** What the company access dialog is open for: the invite form or one member. */
+type AccessTarget = { kind: "invite" } | { kind: "member"; member: TeamMember };
+
+/** The companies a member reaches, or null for every company. */
+function memberCompanyIds(member: TeamMember): string[] | null {
+  if (member.all_companies !== false) return null;
+  return [
+    ...new Set([
+      ...(member.company_ids ?? []),
+      ...(member.direct_company_ids ?? []),
+    ]),
+  ];
 }
 
 /**
@@ -104,6 +130,19 @@ export function TeamPanel() {
   // Confirm-up-front (UI convention 10): removal opens a dialog describing
   // the outcome; the DELETE only fires from its confirm button.
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
+  // Which client companies a member reaches: the team's clients, the invite
+  // form's choice (null = every company) and the open access dialog.
+  const [companies, setCompanies] = useState<TeamCompany[]>([]);
+  const [inviteCompanyIds, setInviteCompanyIds] = useState<string[] | null>(
+    null,
+  );
+  const [accessTarget, setAccessTarget] = useState<AccessTarget | null>(null);
+  const [savingAccess, setSavingAccess] = useState(false);
+
+  const accessLabel = (ids: string[] | null) =>
+    ids === null
+      ? t("access_all")
+      : t("access_some", { count: ids.length, total: companies.length });
 
   const roleLabel = (role: string) => {
     switch (role) {
@@ -162,6 +201,7 @@ export function TeamPanel() {
         }
         setMembers(parsed.members);
         setInvitations(parsed.invitations);
+        setCompanies(parsed.companies);
         setTeamId(parsed.teamId);
         setIsOwner(parsed.isOwner);
         // Management affordances follow the API's own gate: byrå owner/admin.
@@ -318,6 +358,9 @@ export function TeamPanel() {
           email,
           role: inviteRole,
           ...(teamId ? { teamId } : {}),
+          ...(inviteRole === "member" && inviteCompanyIds
+            ? { companyIds: inviteCompanyIds }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => null);
@@ -344,11 +387,46 @@ export function TeamPanel() {
       });
       setInviteEmail("");
       setInviteRole("member");
+      setInviteCompanyIds(null);
       void fetchMembers();
     } catch {
       toast({ title: t("invite_failed"), variant: "destructive" });
     } finally {
       setIsSending(false);
+    }
+  };
+
+  // The invite form only keeps the choice; a member row saves it right away.
+  const handleSaveAccess = async (value: string[] | null) => {
+    if (!accessTarget) return;
+    if (accessTarget.kind === "invite") {
+      setInviteCompanyIds(value);
+      setAccessTarget(null);
+      return;
+    }
+    const { member } = accessTarget;
+    setSavingAccess(true);
+    try {
+      const res = await apiFetch(`/team/members/${member.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyIds: value }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast({
+          title: errorTitle(data, t("access_save_failed")),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: t("access_saved_toast") });
+      setAccessTarget(null);
+      void fetchMembers();
+    } catch {
+      toast({ title: t("access_save_failed"), variant: "destructive" });
+    } finally {
+      setSavingAccess(false);
     }
   };
 
@@ -406,7 +484,7 @@ export function TeamPanel() {
         return (
           <div
             key={member.id}
-            className="flex items-center gap-3 border-b border-border px-1 py-3"
+            className="flex items-center gap-3 border-b-hairline px-1 py-3"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/60">
               <span className="text-xs font-medium text-muted-foreground">
@@ -421,6 +499,24 @@ export function TeamPanel() {
                 </span>
               )}
             </p>
+            {/* Owners and admins always have every company: only a member
+                row carries the choice. */}
+            {canManage && companies.length > 0 && member.role === "member" && (
+              <button
+                type="button"
+                onClick={() => setAccessTarget({ kind: "member", member })}
+                className={cn(
+                  ROLE_TRIGGER_CLASS,
+                  "text-xs text-muted-foreground hover:text-foreground",
+                )}
+                aria-label={t("access_aria", {
+                  access: accessLabel(memberCompanyIds(member)),
+                  email: member.email,
+                })}
+              >
+                {accessLabel(memberCompanyIds(member))}
+              </button>
+            )}
             {roleEditable ? (
               <Select
                 value={member.role}
@@ -468,7 +564,7 @@ export function TeamPanel() {
           return (
             <div
               key={inv.id}
-              className="flex items-center gap-3 border-b border-border px-1 py-3"
+              className="flex items-center gap-3 border-b-hairline px-1 py-3"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
                 <Mail className="h-3.5 w-3.5 text-muted-foreground" />
@@ -482,6 +578,9 @@ export function TeamPanel() {
                     : t("invite_expires", {
                         date: formatDateLong(inv.expires_at),
                       })}
+                  {inv.company_ids && inv.company_ids.length > 0 && (
+                    <> · {accessLabel(inv.company_ids)}</>
+                  )}
                 </span>
               </p>
               <span className="shrink-0 text-xs text-muted-foreground">
@@ -522,7 +621,7 @@ export function TeamPanel() {
       {canManage && shareInvite && (
         <div className="px-1 pt-3" role="status" aria-live="polite">
           {shareInvite.sent ? (
-            <p className="text-[12.5px] leading-5 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               {t("invite_link_sent", { email: shareInvite.email })}{" "}
               <button
                 type="button"
@@ -562,9 +661,17 @@ export function TeamPanel() {
             onChange={(e) => setInviteEmail(e.target.value)}
             disabled={isSending}
             required
-            className="border-border sm:flex-1"
+            // The field class grows along the row (flex-1); stacked on a phone that same rule would collapse its height, so it holds its own there.
+            className="flex-none border-border sm:flex-1"
           />
-          <Select value={inviteRole} onValueChange={setInviteRole}>
+          <Select
+            value={inviteRole}
+            onValueChange={(role) => {
+              setInviteRole(role);
+              // Admins always have every company.
+              if (role !== "member") setInviteCompanyIds(null);
+            }}
+          >
             <SelectTrigger
               className={ROLE_TRIGGER_CLASS}
               aria-label={t("invite_role_label")}
@@ -576,13 +683,25 @@ export function TeamPanel() {
               <SelectItem value="admin">{t("role_admin")}</SelectItem>
             </SelectContent>
           </Select>
+          {inviteRole === "member" && companies.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setAccessTarget({ kind: "invite" })}
+              disabled={isSending}
+              className={cn(ROLE_TRIGGER_CLASS, "text-left")}
+              aria-label={t("invite_access_aria", {
+                access: accessLabel(inviteCompanyIds),
+              })}
+            >
+              {accessLabel(inviteCompanyIds)}
+            </button>
+          )}
           <Button
             type="submit"
-            size="sm"
             disabled={!inviteEmail.trim()}
             loading={isSending}
           >
-            {!isSending && <Plus className="mr-2 h-4 w-4" />}
+            {!isSending && <Plus className="h-4 w-4" />}
             {t("invite_button")}
           </Button>
         </form>
@@ -610,6 +729,35 @@ export function TeamPanel() {
           if (removeTarget) await handleRemove(removeTarget);
         }}
       />
+
+      {canManage && (
+        <TeamCompanyAccessDialog
+          open={accessTarget !== null}
+          onOpenChange={(open) => {
+            if (!open && !savingAccess) setAccessTarget(null);
+          }}
+          description={
+            accessTarget?.kind === "member"
+              ? t("access_dialog_description", {
+                  email: accessTarget.member.email,
+                })
+              : t("access_dialog_description_invite")
+          }
+          companies={companies}
+          value={
+            accessTarget?.kind === "member"
+              ? memberCompanyIds(accessTarget.member)
+              : inviteCompanyIds
+          }
+          lockedIds={
+            accessTarget?.kind === "member"
+              ? (accessTarget.member.direct_company_ids ?? [])
+              : []
+          }
+          saving={savingAccess}
+          onSave={(value) => void handleSaveAccess(value)}
+        />
+      )}
     </SettingsGroup>
   );
 }

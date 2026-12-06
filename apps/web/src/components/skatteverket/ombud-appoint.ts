@@ -1,4 +1,5 @@
 import { PortStub } from "@/lib/port-stub";
+import type { OmbudCheckOutcome } from "@/lib/skatteverket/ombud-appointment";
 
 /**
  * Stub of Accounted's src/components/skatteverket/ombud-appoint.ts (skatteverket.web.01) useOmbudAppointWithToasts,
@@ -6,11 +7,8 @@ import { PortStub } from "@/lib/port-stub";
  * mounts; skatteverket replaces it with the port. Row: docs/port/manifest/stubs/tenancy.csv.
  */
 
-export type OmbudVerifyResult =
-  | "granted"
-  | "not_yet"
-  | "rate_limited"
-  | "failed";
+/** What a check found (ombudCheckOutcome), or why it could not ask (the pin's union, tenancy.delta.05). */
+export type OmbudVerifyResult = OmbudCheckOutcome | "rate_limited" | "failed";
 
 export function useOmbudAppointWithToasts(
   _onVerified: (result: OmbudVerifyResult) => void,

@@ -3,10 +3,7 @@
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect } from "react";
 import { useTranslations } from "use-intl";
-import {
-  SettingsBackLink,
-  SettingsSectionHeader,
-} from "@/components/settings/SettingsRows";
+import { SettingsBackLink } from "@/components/settings/SettingsRows";
 import { SkatteverketConnectPanel } from "@/components/settings/SkatteverketConnectPanel";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
@@ -20,7 +17,6 @@ import { useSearchParams } from "@/lib/navigation/use-search-params";
 export function SkatteverketSettingsContent() {
   const t = useTranslations("settings_skatteverket");
   const tNav = useTranslations("settings_nav");
-  const tIntro = useTranslations("settings_intro");
   const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -58,11 +54,8 @@ export function SkatteverketSettingsContent() {
         href="/settings/connections"
         label={tNav("connections")}
       />
-      <SettingsSectionHeader
-        title={tNav("skatteverket")}
-        intro={tIntro("skatteverket")}
-      />
-      <SkatteverketConnectPanel />
+      {/* The panel draws the header: what the "?" explains depends on whether the ombud step is there. */}
+      <SkatteverketConnectPanel title={tNav("skatteverket")} />
     </div>
   );
 }

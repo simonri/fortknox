@@ -36,22 +36,35 @@ export interface ApiKeyRow {
 /**
  * The active company's live API keys, shared by the connections list and the
  * developer section so a key created or revoked in one shows in the other.
+ * With `mine` (the byrå cockpit), the caller's own keys in every company
+ * instead: the cockpit sits above the clients, and a connection reaches the
+ * companies picked when it was made, not the one left open.
  * `companies` is the caller's company list for the company pickers (the
  * route's `meta.companies`); a picker only appears when it holds two or more.
  *
  * Fortknox: the two calls are the API's GET /settings/api-keys and DELETE /settings/api-keys/{id} (Accounted's
  * paths without /api) through apiFetch.
  */
-export function useApiKeys() {
+export function useApiKeys({ mine = false }: { mine?: boolean } = {}) {
   const t = useTranslations("settings_api_keys");
   const { toast } = useToast();
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [companies, setCompanies] = useState<PickerCompany[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed: what is connected is unknown, so the panel says so
+  // instead of showing an empty list (and the connect-Claude hero) to a user
+  // who may already be connected.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const refetch = useCallback(async () => {
     try {
-      const res = await apiFetch("/settings/api-keys");
+      const res = await apiFetch(
+        mine ? "/settings/api-keys?scope=mine" : "/settings/api-keys",
+      );
+      if (!res.ok) {
+        setLoadFailed(true);
+        return;
+      }
       const json = await res.json();
       if (json.data) {
         setKeys(json.data.filter((k: ApiKeyRow) => !k.revoked_at));
@@ -59,12 +72,13 @@ export function useApiKeys() {
       setCompanies(
         Array.isArray(json.meta?.companies) ? json.meta.companies : [],
       );
+      setLoadFailed(false);
     } catch {
-      toast({ title: t("toast_fetch_failed"), variant: "destructive" });
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
-  }, [toast, t]);
+  }, [mine]);
 
   useEffect(() => {
     refetch();
@@ -94,5 +108,5 @@ export function useApiKeys() {
     [toast, t],
   );
 
-  return { keys, companies, isLoading, refetch, revoke };
+  return { keys, companies, isLoading, loadFailed, refetch, revoke };
 }

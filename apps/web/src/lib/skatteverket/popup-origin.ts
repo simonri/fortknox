@@ -13,3 +13,11 @@ export function isAllowedSkvPopupOrigin(
     "src/lib/skatteverket/popup-origin.ts:isAllowedSkvPopupOrigin",
   );
 }
+
+/** isAllowedSkvPopupOrigin against this window, the check useOAuthPopup takes (copied at the pin, tenancy.delta.05). */
+export function isSkvPopupOrigin(origin: string): boolean {
+  return isAllowedSkvPopupOrigin(origin, window.location.origin);
+}
+
+/** What the Skatteverket callback page posts back to its opener. */
+export type SkvPopupMessage = { type?: string; reason?: unknown };
