@@ -81,6 +81,12 @@ def org_number_holds_personal_number(customer_type: str | None, org_number: str 
   return customer_type == "individual" and _non_blank(org_number) and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
 
 
+def is_org_number_refused_on_individual(customer_type: str | None, org_number: str | None) -> bool:
+  """An individual (privatperson) has no org number: anything there that is not its personnummer is refused. The
+  f55bc8614 pin's rule, ported early by platform.delta.03 for lib/api/schemas.ts (stubs/platform.csv)."""
+  return customer_type == "individual" and _non_blank(org_number) and not looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
+
+
 def normalize_rerouted_personal_number(org_number: str) -> str:
   """The personnummer as stored once lifted out of org_number: separators kept, whitespace dropped ("19900101 1234"
   passes the shape check yet fails PERSONAL_NUMBER_INPUT_RE and the legacy-plaintext reveal regex)."""

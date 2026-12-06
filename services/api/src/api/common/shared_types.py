@@ -374,6 +374,14 @@ CURRENCIES: tuple[Currency, ...] = get_args(Currency.__value__)
 # Currencies that need an exchange rate to reach SEK.
 FOREIGN_CURRENCIES: tuple[Currency, ...] = tuple(c for c in CURRENCIES if c != "SEK")
 
+# Two runtime values of the f55bc8614 pin, ported early by platform.delta.03 for lib/api/schemas.ts (the rest of
+# types/index.ts at the pin is its own delta row). The basis box of a reverse-charge purchase from another EU
+# country (goods ruta 20, services ruta 21), and who issues a company card.
+type SupplierInvoiceReverseChargeKind = Literal["eu_goods", "eu_services"]
+SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS: tuple[SupplierInvoiceReverseChargeKind, ...] = get_args(SupplierInvoiceReverseChargeKind.__value__)
+type CardIssuer = Literal["eurocard", "seb_kort", "amex", "handelsbanken", "first_card", "danske", "swedbank", "qred", "mynt", "pleo", "other"]
+CARD_ISSUERS: tuple[CardIssuer, ...] = get_args(CardIssuer.__value__)
+
 
 # The one payment QR code an invoice PDF prints (migration 20261004004343).
 # company_settings.invoice_qr_mode is the company default; invoices.qr_mode

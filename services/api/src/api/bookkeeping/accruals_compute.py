@@ -6,8 +6,10 @@ All dates are ISO strings (YYYY-MM-DD) handled numerically, independent of serve
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from api.bookkeeping.js_dates import civil_from_days, days_from_civil
 from api.common.js_json import js_to_number
@@ -55,6 +57,24 @@ def count_calendar_months(period_start: str, period_end: str) -> int:
   if months < 1:
     raise ValueError(f"Period end {period_end} precedes period start {period_start}")
   return months
+
+
+def accrual_covers_only_invoice_month(invoice_date: str, period_start: str, period_end: str) -> bool:
+  """The whole period lies in the invoice's own month (ported early by platform.delta.03, stubs/platform.csv)."""
+  invoice_month = invoice_date[0:7]
+  return period_start[0:7] == invoice_month and period_end[0:7] == invoice_month
+
+
+def invoice_month_only_accrual_rows(invoice_date: str, items: Sequence[Any]) -> list[int]:
+  """Indexes of the rows whose periodisering period lies wholly in the invoice month; rows without both dates carry
+  no periodisering and are skipped (ported early by platform.delta.03, stubs/platform.csv)."""
+  rows: list[int] = []
+  for index, item in enumerate(items):
+    start = getattr(item, "accrual_period_start", None)
+    end = getattr(item, "accrual_period_end", None)
+    if start and end and accrual_covers_only_invoice_month(invoice_date, start, end):
+      rows.append(index)
+  return rows
 
 
 def list_calendar_months(period_start: str, period_end: str) -> list[str]:

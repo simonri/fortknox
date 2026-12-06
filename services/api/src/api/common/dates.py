@@ -118,3 +118,10 @@ def today_iso_stockholm(now: datetime | None = None) -> str:
   elif now.tzinfo is None:
     now = now.replace(tzinfo=UTC)
   return now.astimezone(_STOCKHOLM).date().isoformat()
+
+
+def stockholm_year_month(now: datetime | None = None) -> tuple[int, int]:
+  """This year and month (1-12) on the Swedish calendar (lib/dates/iso.ts stockholmYearMonth at the f55bc8614 pin,
+  ported early by platform.delta.03 for lib/api/schemas.ts)."""
+  today = today_iso_stockholm(now)
+  return int(today[0:4]), int(today[5:7])

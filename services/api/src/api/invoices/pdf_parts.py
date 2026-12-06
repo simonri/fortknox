@@ -466,6 +466,13 @@ class ResolvedBranding:
 _ALLOWED_FONTS = frozenset((*STANDARD_PDF_FONT_FAMILIES, *BUNDLED_INVOICE_FONT_FAMILIES))
 DEFAULT_BRANDING = ResolvedBranding(primary_color="#1a1a1a", accent_color="#666666", font_family="Helvetica")
 
+# branding-constants.ts at the f55bc8614 pin, ported early by platform.delta.03 (the settings schema reads them,
+# stubs/platform.csv): the #RRGGBB format the colour CHECKs enforce (a JS regex source) and the text lengths the
+# settings save accepts.
+INVOICE_COLOR_PATTERN = r"^#[0-9A-Fa-f]{6}$"
+INVOICE_HEADER_TEXT_MAX_LENGTH = 200
+INVOICE_FOOTER_TEXT_MAX_LENGTH = 500
+
 
 def branding_from_company_settings(company: Mapping[str, Any]) -> InvoiceBranding:
   return InvoiceBranding(

@@ -14,6 +14,7 @@ from api.common.js_json import js_stringify, json_parse
 from api.common.port_stub import PortStub
 from api.common.zod import js_trim, safe_parse, url, zod_output
 from api.money import to_double
+from api.tests.port_manifest import pending_repin
 from pydantic import BaseModel
 
 _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in pkgutil.iter_modules(api_schemas.__path__)]
@@ -28,6 +29,42 @@ _NEAR_VALID_SUCCESSES_MIN = 2_581
 _NEAR_VALID_SUCCESS_SCHEMAS_MIN = 176
 _NEAR_VALID_STUB_BLOCKED_MAX = 1_320
 _NEAR_VALID_STUB_PARTIAL_MAX = 6
+
+
+# Owner enums the f55bc8614 pin extended whose owner port is still at b0b481b9d: the delta row that brings it to the
+# pin, and the values the pin added. While that row is open (pending_repin), a recorded result is compared with those
+# values taken out of Zod's option lists, and a body that sends one of them is counted as behind the owner instead of
+# compared; once the owner's delta closes, every such body is compared as recorded (DECISIONS platform.delta.03).
+_OWNER_LAG: tuple[tuple[str, tuple[str, ...]], ...] = (
+  ("src/types/index.ts", ("CAD",)),  # CURRENCIES (platform.delta.08)
+  ("src/lib/company/entity-type.ts", ("bostadsrattsforening",)),  # ENTITY_TYPES (tenancy.delta.07)
+  ("src/lib/invoices/invoice-vat-override.ts", ("reverse_charge_domestic", "outside_scope")),  # invoicing.delta.15
+  ("src/lib/bookkeeping/dimension-rule-policy.ts", ("pos_daily_sales",)),  # API_VOUCHER_SOURCE_TYPES (ledger.delta.01)
+)
+
+
+def _lagging_values() -> tuple[str, ...]:
+  pending = pending_repin("files")
+  return tuple(value for key, values in _OWNER_LAG if key in pending for value in values)
+
+
+_LAGGING = _lagging_values()
+
+
+def _without_lagging(result: dict[str, Any]) -> dict[str, Any]:
+  if not _LAGGING or result["success"]:
+    return result
+  issues = []
+  for issue in result["issues"]:
+    message = issue["message"]
+    for value in _LAGGING:
+      message = message.replace(f'|"{value}"', "").replace(f'"{value}"|', "").replace(f", {value}", "")
+    issues.append({**issue, "message": message})
+  return {**result, "issues": issues}
+
+
+def _sends_lagging(body: str) -> bool:
+  return any(f'"{value}"' in body for value in _LAGGING)
 
 
 def _schema(name: str) -> Any:
@@ -67,33 +104,44 @@ def _subsequence(part: list[Any], whole: list[Any]) -> bool:
 def _compare(fixture: Any) -> dict[str, Any]:
   """Every recorded body through the port. A body that reaches an unported stub counts as blocked: on a valid
   body the stub raises (`blocked`); on a failed one the refinement that reached it stops early and keeps the issues
-  it added (`stub_partial`), which must be Zod's issues in Zod's order with only the stub's share missing."""
+  it added (`stub_partial`), which must be Zod's issues in Zod's order with only the stub's share missing. A body
+  that differs only by an owner enum behind the pin counts as `owner_behind` (_OWNER_LAG)."""
   mismatches: list[Any] = []
-  blocked = stub_partial = successes = 0
+  blocked = stub_partial = successes = owner_behind = 0
   success_schemas: set[str] = set()
   error_skips: list[Any] = []
   for i, case in enumerate(fixture.cases):
     name, body = case.args
+    expected = _without_lagging(case.result)
     try:
       ported, skipped = _zod_issues(name, body)
     except PortStub:
       blocked += 1
       continue
-    if case.result["success"]:
+    if ported != expected and _sends_lagging(body):
+      owner_behind += 1
+      continue
+    if expected["success"]:
       successes += 1
       success_schemas.add(name)
     error_skips += [(i, name, fn) for reason, fn in skipped if reason == "error"]
-    if any(reason == "stub" for reason, _ in skipped) and ported != case.result:
+    if any(reason == "stub" for reason, _ in skipped) and ported != expected:
       stub_partial += 1
-      if not (ported["success"] is False and case.result["success"] is False and _subsequence(ported["issues"], case.result["issues"])):
-        mismatches.append((i, name, body[:200], case.result, ported))
+      if not (ported["success"] is False and expected["success"] is False and _subsequence(ported["issues"], expected["issues"])):
+        mismatches.append((i, name, body[:200], expected, ported))
       continue
-    if ported != case.result:
-      mismatches.append((i, name, body[:200], case.result, ported))
+    if ported != expected:
+      mismatches.append((i, name, body[:200], expected, ported))
   assert not mismatches[:5], f"{len(mismatches)} bodies differ"
   # A refinement that cannot read a partial object is a Python-only divergence (Zod's refinement ran to the end).
   assert not error_skips[:5]
-  return {"blocked": blocked, "stub_partial": stub_partial, "successes": successes, "success_schemas": len(success_schemas)}
+  return {
+    "blocked": blocked,
+    "stub_partial": stub_partial,
+    "successes": successes,
+    "success_schemas": len(success_schemas),
+    "owner_behind": owner_behind,
+  }
 
 
 def _zod_url_ok(value: str) -> bool:
