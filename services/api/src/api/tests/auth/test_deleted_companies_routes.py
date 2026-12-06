@@ -70,7 +70,7 @@ def libs(monkeypatch: pytest.MonkeyPatch) -> Recorder:
     rec.calls["estimate"].append((company_id, scope))
     return ArchiveSizeEstimate(total_bytes=1234, document_bytes=1000, document_count=3)
 
-  def stream(session: Any, company_id: UUID, **options: Any) -> AsyncIterator[bytes]:
+  def stream(company_id: UUID, **options: Any) -> AsyncIterator[bytes]:
     rec.calls["stream"].append((company_id, options))
 
     async def chunks() -> AsyncIterator[bytes]:

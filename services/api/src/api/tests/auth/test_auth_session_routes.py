@@ -147,6 +147,17 @@ class TestPostAuthMfaUnenroll:
     assert res.status_code == 200
     assert [f.id for f in idp.users[SUB].factors] == [FACTOR_ID]
 
+  async def test_never_deletes_a_method_that_is_not_a_listed_mfa_factor(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+    # Auth0 lists the password and email methods under authentication-methods too; they are no MFA factor, and the
+    # route must not delete one at AAL1 because the AAL2 rule never saw it.
+    async def delete_anything(sub: str, factor_id: str) -> None:
+      idp.calls.append(("delete_factor", sub, {"factor_id": factor_id}))
+
+    idp.delete_factor = delete_anything  # type: ignore[method-assign]
+    res = await unenroll(client, {"factorId": "password|dev_abc"})
+    assert res.status_code == 404
+    assert idp.calls_to("delete_factor") == []
+
   async def test_passes_the_providers_refusal_through(self, client: httpx.AsyncClient) -> None:
     res = await unenroll(client, {"factorId": "totp|dev_unknown"})
     assert res.status_code == 404

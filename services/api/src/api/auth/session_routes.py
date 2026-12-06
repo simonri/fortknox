@@ -123,7 +123,11 @@ async def _unenroll(info: UserInfo, factor_id: str) -> JSONResponse:
   try:
     factors = await provider.list_factors(info.sub)
     factor = next((f for f in factors if f.id == factor_id), None)
-    if factor is not None and factor.status == "verified" and info.aal != "aal2":
+    # Only a listed MFA factor can be removed here (GoTrue's unenroll knew no other), never the password or email
+    # method Auth0 also lists under authentication-methods.
+    if factor is None:
+      raise IdentityError("Factor not found", code="mfa_factor_not_found", status=404)
+    if factor.status == "verified" and info.aal != "aal2":
       raise IdentityError(AAL2_REQUIRED_TO_UNENROLL, code="insufficient_aal", status=403)
     await provider.delete_factor(info.sub, factor_id)
     # require_auth's cached answer must not outlive the factor it describes.

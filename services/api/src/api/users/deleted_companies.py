@@ -104,7 +104,7 @@ async def deleted_company_archive(company_id: str, request: Request, session: DB
   }
   archive_log.info("deleted company archive requested", **log_context)
 
-  archive = full_archive_export.stream_full_archive(session, company, scope="all", include_documents=True)
+  archive = full_archive_export.stream_full_archive(company, scope="all", include_documents=True)
   return StreamingResponse(
     _logged(archive, log_context),
     status_code=200,
