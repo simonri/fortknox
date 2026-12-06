@@ -329,7 +329,8 @@ async def upsert_absence(request: Request, ctx: RouteContext, employee_id: str) 
     day={
       "absence_date": body["absence_date"],
       "absence_type": body["absence_type"],
-      "hours": body["hours"],
+      # Omitted at the f55bc8614 pin means one scheduled day of the employee; 8 (the previous default) until salary ports it.
+      "hours": body.get("hours", 8),
       "notes": body.get("notes"),
       "salary_run_employee_id": body.get("salary_run_employee_id"),
     },

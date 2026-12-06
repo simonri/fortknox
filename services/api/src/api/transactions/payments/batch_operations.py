@@ -130,7 +130,7 @@ async def create_payment_batch(ctx: PaymentBatchOperationContext, input_: Mappin
     planned = await plan_supplier_payment_batch(ctx.session, ctx.company_id, input_)
     if not planned["ok"]:
       return _create_failure(planned)
-    return OperationOutcome(ok=True, dry_run=True, preview=plan_preview(planned["plan"], input_["format"]))
+    return OperationOutcome(ok=True, dry_run=True, preview=plan_preview(planned["plan"], input_.get("format", "pain001")))
   result = await create_supplier_payment_batch(ctx.session, ctx.company_id, ctx.user_id, input_)
   if not result["ok"]:
     return _create_failure(result)

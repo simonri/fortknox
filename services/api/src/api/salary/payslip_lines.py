@@ -107,6 +107,12 @@ async def create_payslip_line(
   category_error = validate_vacation_category_line(body)
   if category_error:
     return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "vacation_category", "message": category_error}}
+  # Bridge to lib/api/schemas.ts at the f55bc8614 pin (platform.delta.03) until salary brings this file there: the
+  # request no longer carries the line flags or, for a text row, an amount. A missing amount is refused (text rows
+  # are not ported yet) and the flags keep the previous request defaults.
+  if body.get("amount") is None:
+    return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "amount", "message": "Belopp krävs"}}
+  body = {"is_taxable": True, "is_avgift_basis": True, "is_vacation_basis": True, "is_gross_deduction": False, "is_net_deduction": False, **body}
   account_number = body.get("account_number") or get_line_item_account(body["item_type"])
   row = {
     "salary_run_employee_id": sre["data"]["id"],

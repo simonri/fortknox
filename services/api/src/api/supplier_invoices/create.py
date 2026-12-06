@@ -156,6 +156,17 @@ async def create_supplier_invoice(
   if supplier_error is not None or supplier is None or supplier.get("archived_at"):
     return _fail("SUPPLIER_NOT_FOUND")
 
+  # Bridge to lib/api/schemas.ts at the f55bc8614 pin (platform.delta.03) until purchasing brings this file there: a
+  # self-billing invoice (numbered from the company series) is not registered by this port yet, and an omitted
+  # due_date is invoice_date + the supplier's default_payment_terms (30 days when unset), the rule the schema states.
+  if body.get("is_self_billed"):
+    return _invalid("is_self_billed is not supported yet")
+  if body.get("due_date") is None:
+    from api.common.dates import add_days_iso
+
+    terms = supplier.get("default_payment_terms")
+    body = {**body, "due_date": add_days_iso(str(body["invoice_date"]), 30 if terms is None else int(terms))}
+
   # The treatment is a booking contract: an EU or non-EU supplier defaults to reverse charge, and vat_treatment follows
   # the resolved flag so the two never disagree.
   foreign_supplier = supplier.get("supplier_type") in ("eu_business", "non_eu_business")

@@ -69,7 +69,7 @@ def _account_failure(account_number: str | None) -> dict[str, Any] | None:
   return None
 
 
-def _amount_failure(item_type: str, amount: float) -> dict[str, Any] | None:
+def _amount_failure(item_type: str, amount: float | None) -> dict[str, Any] | None:
   message = validate_recurring_line_amount(item_type, amount)
   return _validation_failure("amount", message) if message else None
 
@@ -98,7 +98,7 @@ async def create_employee_recurring_line(
   session: AsyncSession, *, company_id: Any, employee_id: str, user_id: Any, body: dict[str, Any], dry_run: bool = False
 ) -> dict[str, Any]:
   invalid = (
-    _amount_failure(body["item_type"], body["amount"])
+    _amount_failure(body["item_type"], body.get("amount"))
     or _period_failure(body["valid_from"], body.get("valid_to"))
     or _account_failure(body.get("account_number"))
   )
@@ -113,7 +113,7 @@ async def create_employee_recurring_line(
     "user_id": str(user_id),
     "item_type": body["item_type"],
     "description": body["description"],
-    "amount": _round_ore(body["amount"]),
+    "amount": _round_ore(body.get("amount") or 0),  # a text row has no amount: omitted is 0 (f55bc8614 pin)
     "account_number": body.get("account_number"),
     "valid_from": body["valid_from"],
     "valid_to": body.get("valid_to"),

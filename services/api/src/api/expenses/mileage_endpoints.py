@@ -180,7 +180,8 @@ async def book_mileage(request: Request, ctx: RouteContext) -> Response:
     from_=str(body["from"]),
     to=str(body["to"]),
     entry_date=str(body["entry_date"]),
-    counter_account=body["counter_account"],
+    # Omitted at the f55bc8614 pin means the legal form's default; 2820 (the previous default) until purchasing ports it.
+    counter_account=body.get("counter_account", "2820"),
     employee_id=str(body["employee_id"]) if body.get("employee_id") else None,
   )
   if not result.ok:
