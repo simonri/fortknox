@@ -385,6 +385,11 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-attn: hsl(var(--attn));
   --color-warm-accent: hsl(var(--warm-accent));
+  /* Stil v3 names (Accounted f55bc8614) bridged onto the current palette until web_shell brings the Stil v3 tokens:
+     text-strong and ring-strong, the bg-control surface and its shadow-raised lift. */
+  --color-strong: hsl(var(--foreground));
+  --color-control: hsl(var(--card));
+  --shadow-raised: 0 0 0 0.5px hsl(var(--border)), var(--shadow-sm);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -395,6 +400,34 @@
 
 * {
   border-color: hsl(var(--border));
+}
+
+/* Hairline dividers (Stil v3, Accounted f55bc8614): half a CSS pixel, drawn in the current palette's border tone
+   until web_shell brings the Stil v3 --line token. */
+@utility border-hairline {
+  border-style: solid;
+  border-width: 0.5px;
+  border-color: hsl(var(--border));
+}
+@utility border-b-hairline {
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-bottom-color: hsl(var(--border));
+}
+@utility border-t-hairline {
+  border-top-style: solid;
+  border-top-width: 0.5px;
+  border-top-color: hsl(var(--border));
+}
+@utility border-l-hairline {
+  border-left-style: solid;
+  border-left-width: 0.5px;
+  border-left-color: hsl(var(--border));
+}
+@utility border-r-hairline {
+  border-right-style: solid;
+  border-right-width: 0.5px;
+  border-right-color: hsl(var(--border));
 }
 
 body {

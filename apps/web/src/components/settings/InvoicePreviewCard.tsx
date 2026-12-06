@@ -12,6 +12,10 @@ import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { Eye } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import {
+  PdfCanvasPreview,
+  useDrawsPdfInPage,
+} from "@/components/invoices/PdfCanvasPreview";
 import { useCompany } from "@/contexts/CompanyContext";
 import {
   type ErrorLocale,
@@ -27,9 +31,8 @@ interface InvoicePreviewCardProps {
 }
 
 /**
- * Fortknox (tenancy.delta.04, at f55bc8614): the head draws the PDF itself on Safari and iOS (PdfCanvasPreview over
- * unpdf, invoicing.web.09's), which Fortknox's web app does not have yet, so every browser gets the <object> embed
- * (FOLLOWUPS tenancy.delta.04). Lucide's Eye for EyeIcon; Button size "sm" for "toolbar" and the dialog's width as
+ * Fortknox (tenancy.delta.04, at f55bc8614): PdfCanvasPreview is invoicing.web.09's stub until it lands (stubs
+ * tenancy.csv), so useDrawsPdfInPage is false and every browser gets the <object> embed. Lucide's Eye for EyeIcon; Button size "sm" for "toolbar" and the dialog's width as
  * a class for size="wide" (kit gaps).
  */
 
@@ -39,12 +42,18 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
   const { company } = useCompany();
   const [open, setOpen] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  // The same PDF's bytes for PdfCanvasPreview, which cannot fetch the blob:
+  // URL back under the app's connect-src (accounted#178).
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The preview renders without payment details (X-Invoice-Missing: payee)
   // instead of refusing: say what a real invoice would lack above the PDF.
   const [payeeNotice, setPayeeNotice] = useState<string | null>(null);
   const currentUrlRef = useRef<string | null>(null);
+  // Safari and every iOS browser leave the <object> blank for a blob: PDF
+  // (crm#1689): there the page draws the PDF itself.
+  const drawsInPage = useDrawsPdfInPage();
 
   const sampleItemDescription = t("sample_item_description");
   // The sample invoice's customer: the first of the cached register.
@@ -135,6 +144,7 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
         if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
         currentUrlRef.current = url;
         setBlobUrl(url);
+        setPdfBlob(blob);
         setIsLoading(false);
       } catch (err) {
         if (cancelled) return;
@@ -201,7 +211,29 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
           <p className="text-xs text-muted-foreground">{payeeNotice}</p>
         )}
 
-        {!isLoading && !error && blobUrl && (
+        {!isLoading && !error && blobUrl && pdfBlob && drawsInPage && (
+          <PdfCanvasPreview
+            file={pdfBlob}
+            fit="width"
+            title={t("iframe_title")}
+            className="h-[70vh] w-full"
+            fallback={
+              <p className="p-4 text-sm text-muted-foreground">
+                {t("error")}:{" "}
+                <a
+                  href={blobUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  {t("iframe_title")}
+                </a>
+              </p>
+            }
+          />
+        )}
+
+        {!isLoading && !error && blobUrl && !drawsInPage && (
           // <object> + type="application/pdf" invokes Chrome's PDF plugin
           // directly. <iframe> went through Chrome's frame pipeline first
           // and intermittently surfaced "Det här innehållet har blockerats"
