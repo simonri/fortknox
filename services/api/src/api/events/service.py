@@ -93,7 +93,7 @@ async def cleanup_event_log(
   log: Logger,
   *,
   commit: Callable[[], Awaitable[None]],
-  now:Callable[[], datetime] = lambda: datetime.now(UTC),
+  now: Callable[[], datetime] = lambda: datetime.now(UTC),
   clock: Callable[[], float] = time.monotonic,
   started_at: float | None = None,
 ) -> CleanupResult:
@@ -125,7 +125,7 @@ async def cleanup_event_log(
       break
     try:
       async with _call(session, commit, statement_timeout=ROLE_STATEMENT_TIMEOUT):
-        removed =await retention.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
+        removed = await retention.remove_event_personal_details(session, p_limit=PERSONAL_DETAILS_BATCH)
     except Exception as error:
       personal_details_error = error
       log.exception("removing personal details from events failed")
@@ -144,7 +144,7 @@ async def cleanup_event_log(
       break
     try:
       async with _call(session, commit):
-        rolled =await retention.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
+        rolled = await retention.rollup_agent_telemetry(session, p_since=rollup_since, p_max_days=1)
     except Exception as error:
       rollup_error = error
       log.exception("agent telemetry rollup failed; telemetry purge skipped")
@@ -163,7 +163,7 @@ async def cleanup_event_log(
         break
       try:
         async with _call(session, commit, statement_timeout=ROLE_STATEMENT_TIMEOUT):
-          deleted =await session.execute(_DELETE_TELEMETRY, {"from_": prefix.from_, "to": prefix.to, "like": prefix.like, "cutoff": telemetry_cutoff})
+          deleted = await session.execute(_DELETE_TELEMETRY, {"from_": prefix.from_, "to": prefix.to, "like": prefix.like, "cutoff": telemetry_cutoff})
       except Exception as error:
         telemetry_error = telemetry_error or error
         log.exception("event log telemetry cleanup failed", prefix=prefix.like)

@@ -852,9 +852,7 @@ class TestCleanupCommitsEachCall:
       async with AsyncSession(engine, expire_on_commit=False) as seed:
         ids = []
         for n in range(3):
-          outbox_id = await events_repository.enqueue_event(
-            seed, event_type="invoice.created", company_id=None, payload={"n": n}, consumer_ids=["webhooks"]
-          )
+          outbox_id = await events_repository.enqueue_event(seed, event_type="invoice.created", company_id=None, payload={"n": n}, consumer_ids=["webhooks"])
           assert outbox_id is not None
           ids.append(outbox_id)
         await seed.execute(text("UPDATE event_deliveries SET status = 'done', done_at = now() WHERE outbox_id = ANY(:ids)"), {"ids": ids})
