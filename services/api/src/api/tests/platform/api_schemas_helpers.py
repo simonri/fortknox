@@ -3,13 +3,8 @@
 from typing import Any
 
 from api.common.zod import SafeParseResult, ZodIssue, safe_parse, zod_output
-from api.tests.port_manifest import behind_pin
 
 VALID_UUID = "550e8400-e29b-41d4-a716-446655440000"
-
-# schemas.test.ts cases of the f55bc8614 pin whose rules lib/api/schemas.ts gains at that pin: behind_pin until
-# platform.delta.03 brings api.common.api_schemas there.
-SCHEMAS_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "schemas.test.ts at the f55bc8614 pin")
 
 # lib/reconciliation/limits.ts: Math.floor((MAX_ROWS_PER_REQUEST - 1) / 2), MAX_ROWS_PER_REQUEST being 1000.
 MAX_BANK_ROW_SPLIT = 499

@@ -10,9 +10,6 @@ from typing import Any
 import pytest
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.zod import safe_parse
-from api.tests.port_manifest import behind_pin
-
-SCHEMAS_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "upplupen kostnad (29xx) and the past-months 17xx rule on supplier lines")
 
 
 @pytest.fixture(autouse=True)
@@ -60,28 +57,23 @@ class TestPeriodiseringBalanceAccount:
   def test_accepts_a_17xx_forutbetald_kostnad_as_before(self) -> None:
     assert ok(invoice(period("2026-10-01", "2027-09-30", "1730")))
 
-  @SCHEMAS_AT_PIN
   def test_accepts_a_29xx_upplupen_kostnad_for_months_before_the_invoice_month(self) -> None:
     for account in ("2990", "2960"):
       assert ok(invoice(period("2026-07-01", "2026-09-30", account))), account
 
-  @SCHEMAS_AT_PIN
   def test_accepts_a_single_month_29xx_period_before_the_invoice_month(self) -> None:
     raw = invoice(period("2026-09-01", "2026-09-30", "2990"))
     assert issues(raw) == []
     assert ok(raw)
 
-  @SCHEMAS_AT_PIN
   def test_refuses_a_29xx_period_lying_only_in_the_invoice_month(self) -> None:
     raw = invoice(period("2026-10-01", "2026-10-31", "2990"))
     assert not ok(raw)
     assert any(i["path"] == "items.0.accrual_period_end" and re.search(r"Dela raden", i["message"]) for i in issues(raw))
 
-  @SCHEMAS_AT_PIN
   def test_accepts_a_previous_fiscal_year_period_nov_dec_cost_on_a_january_invoice(self) -> None:
     assert ok(invoice(period("2025-11-01", "2025-12-31", "2990"), invoice_date="2026-01-20", due_date="2026-02-19"))
 
-  @SCHEMAS_AT_PIN
   def test_refuses_a_29xx_period_that_runs_into_the_invoice_month_asking_for_a_split(self) -> None:
     raw = invoice(period("2026-09-01", "2026-10-31", "2990"))
     assert not ok(raw)
@@ -106,7 +98,6 @@ class TestA17xxDeferralOfPastMonths:
   """accounted#113: a förutbetald kostnad (17xx) of months that ended before the invoice month would book them all
   on the invoice date."""
 
-  @SCHEMAS_AT_PIN
   def test_refuses_aug_sep_on_1790_on_an_october_invoice_naming_2990_on_the_account_field(self) -> None:
     raw = invoice(period("2026-08-01", "2026-09-30", "1790"))
     assert not ok(raw)
@@ -115,7 +106,6 @@ class TestA17xxDeferralOfPastMonths:
     assert found[0]["path"] == "items.0.accrual_balance_account"
     assert re.search(r"välj 2990", found[0]["message"])
 
-  @SCHEMAS_AT_PIN
   def test_names_2960_for_a_rantekostnad_84xx(self) -> None:
     found = issues(invoice(period("2026-07-01", "2026-09-30", "1740", account_number="8410")))
     assert len(found) == 1

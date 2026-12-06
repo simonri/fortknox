@@ -32,7 +32,8 @@ from api.common.api_schemas.invoices import (
   UpdateInvoiceSchema,
 )
 from api.common.api_schemas.settings import UpdateSettingsSchema
-from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, VALID_UUID, data, find, invoice, invoice_item, issues, ok, paths
+from api.tests.platform.api_schemas_helpers import VALID_UUID, data, find, invoice, invoice_item, issues, ok, paths
+from api.tests.port_manifest import behind_pin
 
 DEDUCTION_STUB = "api.invoices.service.deduction_line_issues"
 COUNTRY_STUB = "api.vat.service.normalize_country_code"
@@ -62,7 +63,7 @@ class TestEnumSchemas:
     for val in ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]:
       assert ok(VatTreatmentSchema, val)
 
-  @SCHEMAS_AT_PIN
+  @behind_pin("files", "src/types/index.ts", "CURRENCIES gains CAD at the pin")
   def test_currency_schema_accepts_supported_currencies(self) -> None:
     for c in ["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF", "CAD"]:
       assert ok(CurrencySchema, c)
@@ -354,11 +355,9 @@ class TestCreateInvoiceSchemaFieldRules:
     assert not ok(CreateInvoiceSchema, invoice(items=[invoice_item(description="")]))
 
   # #3553: a 0 x 0 information row and a deduction as a negative quantity ride beside a billable row.
-  @SCHEMAS_AT_PIN
   def test_accepts_an_item_with_zero_quantity_beside_a_billable_one(self) -> None:
     assert ok(CreateInvoiceSchema, invoice(items=[invoice_item(), invoice_item(quantity=0, unit_price=0)]))
 
-  @SCHEMAS_AT_PIN
   def test_accepts_an_item_with_negative_quantity_beside_a_billable_one(self) -> None:
     assert ok(CreateInvoiceSchema, invoice(items=[invoice_item(quantity=10), invoice_item(quantity=-5)]))
 
@@ -411,11 +410,9 @@ class TestCreateInvoiceItemSchema:
 
   # #3553: a 0 x 0 information row (Peppol carries no text rows) and a deduction as a negative quantity at a
   # positive price.
-  @SCHEMAS_AT_PIN
   def test_accepts_a_product_row_with_zero_quantity_and_price(self) -> None:
     assert ok(CreateInvoiceItemSchema, invoice_item(quantity=0, unit_price=0))
 
-  @SCHEMAS_AT_PIN
   def test_accepts_a_product_row_with_a_negative_quantity(self) -> None:
     assert ok(CreateInvoiceItemSchema, invoice_item(quantity=-2, unit_price=1000))
 
@@ -468,17 +465,14 @@ class TestMarkInvoicePaidSchema:
     assert ok(MarkInvoicePaidSchema, {"payment_date": "2024-07-15", "exchange_rate_difference": 150.50, "notes": "Paid via Wise"})
 
   # crm#1823: the account the payment landed on.
-  @SCHEMAS_AT_PIN
   def test_accepts_a_19xx_payment_account(self) -> None:
     assert data(MarkInvoicePaidSchema, {"payment_account": "1931"})["payment_account"] == "1931"
 
-  @SCHEMAS_AT_PIN
   def test_rejects_a_payment_account_outside_19xx_or_sent_as_a_number(self) -> None:
     assert not ok(MarkInvoicePaidSchema, {"payment_account": "1686"})
     assert not ok(MarkInvoicePaidSchema, {"payment_account": "2440"})
     assert not ok(MarkInvoicePaidSchema, {"payment_account": 1931})
 
-  @SCHEMAS_AT_PIN
   def test_rejects_payment_account_together_with_custom_lines(self) -> None:
     raw = {
       "payment_account": "1931",

@@ -25,7 +25,7 @@ _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in
 _MONEY_NAMES = (
   "amount|price|price_excl_vat|cost|salvage_value|exchange_rate|belopp|saldo|salary|hourly_rate|monthly_value|market_value",
   "ytd_gross|ytd_tax|ytd_net|liability|liability_avgifter|debt|amount_override|basis_override|tax_withheld_override",
-  "aktiekapital|preliminary_tax_monthly|decided_total|exchange_rate_difference|amount_in_currency|amount_sek",
+  "aktiekapital|preliminary_tax_monthly|decided_total|exchange_rate_difference|amount_in_currency|amount_sek|accumulated_depreciation",
 )
 _MONEY_NAME = re.compile(rf"(^|_)({'|'.join(_MONEY_NAMES)})$")
 

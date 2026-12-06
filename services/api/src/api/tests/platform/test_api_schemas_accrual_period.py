@@ -10,9 +10,7 @@ import pytest
 from api.common.api_schemas.invoices import CreateInvoiceItemSchema
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceItemSchema, CreateSupplierInvoiceSchema
 from api.common.zod import safe_parse
-from api.tests.port_manifest import behind_pin
 
-SCHEMAS_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "the periodisering period and account rules on invoice lines")
 SUPPLIER_ID = "11111111-1111-4111-8111-111111111111"
 
 
@@ -60,11 +58,9 @@ def ok(schema: Any, raw: Any) -> bool:
 
 
 class TestCreateSupplierInvoiceSchemaPeriodiseringPeriod:
-  @SCHEMAS_AT_PIN
   def test_accepts_november_only_on_an_october_invoice(self) -> None:
     assert ok(CreateSupplierInvoiceSchema, supplier_invoice("2026-11-01", "2026-11-30"))
 
-  @SCHEMAS_AT_PIN
   def test_refuses_a_period_lying_only_in_the_invoice_month_on_the_row(self) -> None:
     raw = supplier_invoice("2026-10-01", "2026-10-31")
     assert not ok(CreateSupplierInvoiceSchema, raw)
@@ -85,12 +81,10 @@ class TestCreateSupplierInvoiceSchemaPeriodiseringPeriod:
 
 
 class TestInvoiceLineSchemasAOneMonthPeriodPassesTheRowRules:
-  @SCHEMAS_AT_PIN
   def test_supplier_line(self) -> None:
     raw = {"description": "Lokalhyra", "amount": 5000, "account_number": "5010", "accrual_period_start": "2026-11-01", "accrual_period_end": "2026-11-30"}
     assert ok(CreateSupplierInvoiceItemSchema, raw)
 
-  @SCHEMAS_AT_PIN
   def test_customer_line(self) -> None:
     raw = {
       "description": "Support november",
@@ -134,12 +128,10 @@ class TestCreateInvoiceItemSchemaPeriodiseringAccount:
       "accrual_balance_account": account,
     }
 
-  @SCHEMAS_AT_PIN
   def test_accepts_1790_and_1750_as_an_upplupen_intakt_and_2970_as_a_forutbetald(self) -> None:
     for account in ("1790", "1750", "2970"):
       assert ok(CreateInvoiceItemSchema, self.customer_line(account)), account
 
-  @SCHEMAS_AT_PIN
   def test_refuses_an_account_outside_17xx_29xx(self) -> None:
     for account in ("1510", "3001", "179", "17900"):
       raw = self.customer_line(account)

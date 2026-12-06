@@ -8,7 +8,6 @@ from api.common.api_schemas.invoices import CreateInvoiceItemSchema, CreateInvoi
 from api.common.zod import parse, safe_parse
 from api.invoices.service import DEDUCTION_LINE_ERRORS
 from api.tests.platform.api_schemas_helpers import ok
-from api.tests.port_manifest import behind_pin
 
 UUID = "00000000-0000-4000-8000-000000000001"
 DEDUCTION_STUB = "api.invoices.service.deduction_line_issues"
@@ -80,7 +79,6 @@ class TestCreateInvoiceSchemaGronTeknik:
 class TestRotRutPayoutFileSchemaOneFilePerKind:
   """The payout file takes every kind: the HUS file for ROT/RUT, the Begaran file for grön teknik."""
 
-  @behind_pin("files", "src/lib/api/schemas.ts", "RotRutPayoutFileSchema takes gron_teknik")
   def test_takes_rot_rut_and_gron_teknik_and_refuses_anything_else(self) -> None:
     def body(deduction_type: str) -> dict[str, Any]:
       return {"deduction_type": deduction_type, "invoice_ids": [UUID]}

@@ -13,17 +13,8 @@ from api.common.api_schemas.purchasing import CreateSupplierInvoiceItemSchema, C
 from api.common.api_schemas.salary import CreateEmployeeSchema, CreateSalaryLineItemSchema, UpdateEmployeeSchema, UpdateSalaryLineItemSchema
 from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.common.zod import parse, safe_parse
-from api.tests.platform.api_schemas_helpers import (
-  SCHEMAS_AT_PIN,
-  VALID_UUID,
-  data,
-  invoice,
-  invoice_item,
-  issues,
-  journal_entry_line,
-  ok,
-  supplier_invoice_item,
-)
+from api.tests.platform.api_schemas_helpers import VALID_UUID, data, invoice, invoice_item, issues, journal_entry_line, ok, supplier_invoice_item
+from api.tests.port_manifest import behind_pin
 
 JAMKNING_STUB = "api.salary.service.validate_jamkning"
 HOUSEWORK_STUB = "api.invoices.service.normalize_housework_type"
@@ -176,15 +167,15 @@ CLEARABLE = [
   "address_line1",
   "postal_code",
   "city",
-  pytest.param("fora_fok_id", marks=SCHEMAS_AT_PIN),
-  pytest.param("fora_fok_start_date", marks=SCHEMAS_AT_PIN),
+  "fora_fok_id",
+  "fora_fok_start_date",
   "vaxa_stod_start",
   "vaxa_stod_end",
   "jamkning_percentage",
   "jamkning_valid_from",
   "jamkning_valid_to",
-  pytest.param("extra_tax_amount", marks=SCHEMAS_AT_PIN),
-  pytest.param("extra_tax_percentage", marks=SCHEMAS_AT_PIN),
+  "extra_tax_amount",
+  "extra_tax_percentage",
 ]
 CLEARABLE_NAMES = [f.values[0] if hasattr(f, "values") else f for f in CLEARABLE]
 
@@ -193,7 +184,6 @@ class TestEmployeeSemestertillaggRateBound:
   """crm#1529: the employee forms send the percentage field as a fraction; a kollektivavtal tillägg such as 0,8 %
   (0.008) must fit the 0..0.05 bound."""
 
-  @SCHEMAS_AT_PIN
   @pytest.mark.needs_stub(JAMKNING_STUB)
   def test_accepts_0_8_percent_on_create_and_update_and_defaults_to_the_statutory_0_43_percent(self) -> None:
     create = {**BASE_EMPLOYEE, "vacation_rule": "sammaloneregeln"}
@@ -215,7 +205,6 @@ class TestUpdateEmployeeSchemaClearingOptionalFields:
   def test_accepts_null_and_keeps_it_in_the_parsed_patch(self, field: str) -> None:
     assert data(UpdateEmployeeSchema, {field: None}) == {field: None}
 
-  @SCHEMAS_AT_PIN
   def test_accepts_null_on_exactly_the_nullable_columns_nothing_else(self) -> None:
     accepts_null = sorted(
       name
@@ -355,7 +344,7 @@ class TestHouseworkTypeSchema:
 
 
 class TestSalaryCalculationPolicyAndEngangsskattShapes:
-  @SCHEMAS_AT_PIN
+  @behind_pin("files", "src/lib/salary/calculation-policy.ts", "vacation_day_value in the full policy object")
   def test_update_settings_schema_stores_the_full_policy_object_with_defaults_filled(self) -> None:
     assert data(UpdateSettingsSchema, {"salary_calculation_policy": {"sick_rate": "annual_hourly"}})["salary_calculation_policy"] == {
       "partial_month": "workdays",
@@ -404,7 +393,6 @@ OWNER_EMPLOYEE: dict[str, Any] = {**BASE_EMPLOYEE, "first_name": "Test", "last_n
 class TestVacationDaysPerYearMinimum:
   """vacation_days_per_year: 25-day minimum except with vacation_rule none (agent feedback seq 828138)."""
 
-  @SCHEMAS_AT_PIN
   @pytest.mark.needs_stub(JAMKNING_STUB)
   def test_accepts_0_days_for_a_company_owner_with_vacation_rule_none(self) -> None:
     assert data(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_rule": "none", "vacation_days_per_year": 0})["vacation_days_per_year"] == 0
@@ -423,7 +411,6 @@ class TestVacationDaysPerYearMinimum:
     assert not ok(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_days_per_year": 41})
     assert data(CreateEmployeeSchema, OWNER_EMPLOYEE)["vacation_days_per_year"] == 25
 
-  @SCHEMAS_AT_PIN
   def test_update_checks_the_pair_when_the_body_carries_both_keys(self) -> None:
     assert ok(UpdateEmployeeSchema, {"vacation_rule": "none", "vacation_days_per_year": 0})
     assert not ok(UpdateEmployeeSchema, {"vacation_rule": "procentregeln", "vacation_days_per_year": 20})

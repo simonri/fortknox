@@ -2,7 +2,7 @@
 
 import pytest
 from api.common.api_schemas.parties import CreateCustomerSchema, CreateSupplierSchema, UpdateSupplierSchema
-from api.tests.platform.api_schemas_helpers import SCHEMAS_AT_PIN, customer, data, issues, ok, supplier
+from api.tests.platform.api_schemas_helpers import customer, data, issues, ok, supplier
 
 COUNTRY_STUB = "api.vat.service.default_country_for_party"
 
@@ -40,7 +40,6 @@ class TestCreateCustomerSchemaAccepts:
     # betalning direkt, issue #2070
     assert ok(CreateCustomerSchema, customer(default_payment_terms=0))
 
-  @SCHEMAS_AT_PIN
   def test_reads_an_empty_or_whitespace_only_email_as_no_email(self) -> None:
     for email in ["", "   "]:
       assert "email" not in data(CreateCustomerSchema, customer(email=email))
@@ -117,7 +116,6 @@ class TestCreateCustomerSchemaPersonnummerPlacement:
     assert parsed["org_number"] == "556677-8899"
     assert "personal_number" not in parsed
 
-  @SCHEMAS_AT_PIN
   def test_refuses_a_legal_entity_organisationsnummer_on_an_individual_which_has_no_org_number(self) -> None:
     assert issues(CreateCustomerSchema, {"name": "X", "customer_type": "individual", "org_number": "556677-8899"})[0].path == ["org_number"]
 

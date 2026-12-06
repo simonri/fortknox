@@ -157,7 +157,7 @@ def _upper(value: Any) -> Any:
 # Fora uppmärkning: the FOK code (trimmed, upper case) and the date it applies from, set together.
 type _ForaFokId = Annotated[ZString, trim(), BeforeValidator(_upper), regex(FORA_FOK_ID_PATTERN, FORA_FOK_ID_FORMAT)]
 # Förhöjt skatteavdrag (SFL 11 kap. 22 §): whole kronor per run, or a requested total percentage. At most one.
-type _ExtraTaxAmount = Annotated[ZNumber, int_check(EXTRA_TAX_AMOUNT_RANGE), gte(1, EXTRA_TAX_AMOUNT_RANGE), lte(EXTRA_TAX_AMOUNT_MAX, EXTRA_TAX_AMOUNT_RANGE)]
+type _ExtraTaxAmount = Annotated[ZMoney, int_check(EXTRA_TAX_AMOUNT_RANGE), gte(1, EXTRA_TAX_AMOUNT_RANGE), lte(EXTRA_TAX_AMOUNT_MAX, EXTRA_TAX_AMOUNT_RANGE)]
 type _ExtraTaxPercentage = Annotated[ZNumber, refine(is_storable_extra_tax_percentage, EXTRA_TAX_PERCENTAGE_RANGE)]
 
 

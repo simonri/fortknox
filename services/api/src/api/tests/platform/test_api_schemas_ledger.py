@@ -17,7 +17,7 @@ from api.common.api_schemas.periods import (
   VatDeclarationQuerySchema,
 )
 from api.common.api_schemas.purchasing import UpdateSupplierInvoiceSchema
-from api.tests.platform.api_schemas_helpers import MAX_BANK_ROW_SPLIT, SCHEMAS_AT_PIN, VALID_UUID, customer, data, find, issues, journal_entry_line, ok
+from api.tests.platform.api_schemas_helpers import MAX_BANK_ROW_SPLIT, VALID_UUID, customer, data, find, issues, journal_entry_line, ok
 
 TWO_SIDED = [
   journal_entry_line(account_number="6200", debit_amount=500, credit_amount=0),
@@ -115,7 +115,6 @@ class TestBankLinkSchema:
   def test_rejects_non_uuid_values(self) -> None:
     assert not ok(BankLinkSchema, {"transaction_id": "txn-123", "journal_entry_id": "je-456"})
 
-  @SCHEMAS_AT_PIN
   def test_accepts_a_split_over_max_bank_row_split_verifikat_and_refuses_one_more(self) -> None:
     def slices(n: int) -> list[dict[str, object]]:
       return [{"journal_entry_id": str(uuid4()), "amount": 100} for _ in range(n)]
@@ -135,11 +134,9 @@ def extra_row(account: object, amount: object, description: str | None = None) -
 
 
 class TestMatchBatchSchema:
-  @SCHEMAS_AT_PIN
   def test_accepts_a_batch_of_max_bank_row_split_invoices_a_rot_rut_payout_pays_one_per_buyer(self) -> None:
     assert ok(MatchBatchSchema, {"allocations": batch_allocations(MAX_BANK_ROW_SPLIT)})
 
-  @SCHEMAS_AT_PIN
   def test_refuses_one_allocation_more_naming_the_cap(self) -> None:
     got = issues(MatchBatchSchema, {"allocations": batch_allocations(MAX_BANK_ROW_SPLIT + 1)})
     assert got[0].message == f"At most {MAX_BANK_ROW_SPLIT} allocations per batch"
@@ -149,7 +146,6 @@ class TestMatchBatchSchema:
     fees = [extra_row("6570", 15, "Stripe"), extra_row("6040", 1), extra_row("6064", 1), extra_row("6570", 1), extra_row("6590", 1)]
     assert ok(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": fees})
 
-  @SCHEMAS_AT_PIN
   def test_fees_refuses_a_sixth_row_an_account_outside_class_6_a_number_account_and_a_zero_amount(self) -> None:
     assert not ok(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": [extra_row("6570", 1) for _ in range(6)]})
     for account_number in ["4535", "1930", "657"]:
@@ -158,7 +154,6 @@ class TestMatchBatchSchema:
     assert not ok(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": [extra_row("6570", 0)]})
     assert not ok(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": [{"account": "6570", "amount": 1, "description": "x" * 101}]})
 
-  @SCHEMAS_AT_PIN
   def test_fees_refuses_fees_as_large_as_the_invoices_they_settle(self) -> None:
     assert issues(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": [extra_row("6570", 200)]})[0].path == ["fees"]
     assert ok(MatchBatchSchema, {"allocations": batch_allocations(2), "fees": [extra_row("6570", 199.99)]})
@@ -169,11 +164,9 @@ class TestMatchBatchSchema:
     raw = {"allocations": batch_allocations(2, "supplier_invoice"), "supplier_debts": [extra_row("2440", 12546.5, "Faktura 4411"), extra_row("2448", 1)]}
     assert ok(MatchBatchSchema, raw)
 
-  @SCHEMAS_AT_PIN
   def test_supplier_debts_refuses_debt_rows_on_a_customer_batch(self) -> None:
     assert issues(MatchBatchSchema, {"allocations": batch_allocations(2), "supplier_debts": [extra_row("2440", 50)]})[0].path == ["supplier_debts"]
 
-  @SCHEMAS_AT_PIN
   def test_supplier_debts_refuses_an_account_outside_244x_a_number_account_a_zero_or_negative_amount_and_a_long_text(self) -> None:
     for account_number in ["2450", "2640", "6570", "244"]:
       assert not ok(MatchBatchSchema, {"allocations": batch_allocations(1, "supplier_invoice"), "supplier_debts": [extra_row(account_number, 1)]})
@@ -185,7 +178,6 @@ class TestMatchBatchSchema:
     ]:
       assert not ok(MatchBatchSchema, {"allocations": batch_allocations(1, "supplier_invoice"), "supplier_debts": supplier_debts})
 
-  @SCHEMAS_AT_PIN
   def test_supplier_debts_refuses_a_sixth_extra_row_fee_and_debt_rows_together(self) -> None:
     fees = [{"account": "6570", "amount": 1} for _ in range(3)]
     three = [extra_row("2440", 1) for _ in range(3)]
@@ -199,12 +191,10 @@ class TestMatchBatchSchema:
     raw = {"allocations": batch_allocations(1), "customer_receivables": [extra_row("1510", 1250, "Faktura 9001"), extra_row("1518", 1)]}
     assert ok(MatchBatchSchema, raw)
 
-  @SCHEMAS_AT_PIN
   def test_customer_receivables_refuses_receivable_rows_on_a_supplier_batch(self) -> None:
     raw = {"allocations": batch_allocations(2, "supplier_invoice"), "customer_receivables": [extra_row("1510", 50)]}
     assert issues(MatchBatchSchema, raw)[0].path == ["customer_receivables"]
 
-  @SCHEMAS_AT_PIN
   def test_customer_receivables_refuses_an_account_outside_151x_a_number_account_a_zero_or_negative_amount_and_a_long_text(self) -> None:
     for account_number in ["1930", "2440", "1520", "151"]:
       assert not ok(MatchBatchSchema, {"allocations": batch_allocations(1), "customer_receivables": [extra_row(account_number, 1)]})
@@ -216,7 +206,6 @@ class TestMatchBatchSchema:
     ]:
       assert not ok(MatchBatchSchema, {"allocations": batch_allocations(1), "customer_receivables": customer_receivables})
 
-  @SCHEMAS_AT_PIN
   def test_customer_receivables_refuses_a_sixth_extra_row_fee_and_receivable_rows_together(self) -> None:
     fees = [{"account": "6570", "amount": 1} for _ in range(3)]
     three = [extra_row("1510", 1) for _ in range(3)]
@@ -304,7 +293,6 @@ class TestUpdateSupplierSchema:
     assert ok(UpdateSupplierSchema, {"name": "New Supplier", "bankgiro": "5050-1055"})
 
   # The register's one rule set: an update that sends a bankgiro sends one a payment file can route, as a create must.
-  @SCHEMAS_AT_PIN
   def test_refuses_a_bankgiro_whose_check_digit_is_wrong(self) -> None:
     assert not ok(UpdateSupplierSchema, {"bankgiro": "999-8888"})
 
