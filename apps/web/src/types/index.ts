@@ -603,6 +603,10 @@ export interface CompanySettings {
   // Invoice PDF settings
   ore_rounding: boolean;
   invoice_show_ocr: boolean;
+  // The OCR reference carries Bankgirot's length digit before the check
+  // digit (lib/invoices/ocr-reference.ts). Optional in TS: a row read before
+  // the column's migration has it absent, which prints the plain form.
+  invoice_ocr_length_digit?: boolean;
   invoice_show_bankgiro: boolean;
   invoice_show_plusgiro: boolean;
   invoice_show_swish: boolean;
@@ -613,10 +617,19 @@ export interface CompanySettings {
   // overrides it per invoice.
   invoice_qr_mode: InvoiceQrMode;
   invoice_show_logo: boolean;
+  // Print the article number column on the invoice PDF and send it as the
+  // seller's item identifier in the e-invoice (default false, crm#1084).
+  invoice_show_article_number?: boolean;
   invoice_show_company_name: boolean;
   invoice_company_name_position: "header" | "footer";
   invoice_late_fee_text: string | null;
   invoice_credit_terms_text: string | null;
+  // The English texts of the two above, printed on an invoice to an
+  // English-language customer; null or blank prints the Swedish text
+  // (lib/invoices/fine-print.ts, crm#1735). Optional: absent on a row read
+  // before migration 20261109183000.
+  invoice_late_fee_text_en?: string | null;
+  invoice_credit_terms_text_en?: string | null;
 
   // Opt-in for the invoice payment-link feature (default false): shows the
   // payment-link field in the invoice editor and enables automatic Stripe
