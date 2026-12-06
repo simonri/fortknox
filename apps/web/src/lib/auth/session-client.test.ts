@@ -95,6 +95,30 @@ describe("signOut (CASA 6.6.1)", () => {
 
     expect([...jar.keys()]).toEqual(["gnubok-locale"]);
   });
+
+  it("clears the browser storage, keeping only the display preferences", async () => {
+    const store = (entries: Record<string, string>) => {
+      const items = new Map(Object.entries(entries));
+      return {
+        items,
+        get length() {
+          return items.size;
+        },
+        key: (index: number) => [...items.keys()][index] ?? null,
+        removeItem: (key: string) => items.delete(key),
+        clear: () => items.clear(),
+      };
+    };
+    const local = store({ theme: "dark", "reports:recent:c-1": "[]" });
+    const session = store({ "accounted-support-draft": "Hej" });
+    vi.stubGlobal("window", { localStorage: local, sessionStorage: session });
+    fetchMock.mockResolvedValue(json(200, { data: { revoked: true } }));
+
+    await signOut(token);
+
+    expect([...local.items.keys()]).toEqual(["theme"]);
+    expect(session.items.size).toBe(0);
+  });
 });
 
 describe("signOutEverywhereAndLeave", () => {

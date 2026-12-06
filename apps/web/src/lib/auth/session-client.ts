@@ -1,5 +1,6 @@
 import { apiUrl } from "@/lib/api-base-url";
 import { bearerHeaders } from "@/lib/auth/auth-callback";
+import { clearBrowserStorage } from "@/lib/auth/clear-browser-storage";
 import {
   SESSION_AUTH_METHOD_HINT_COOKIE,
   SESSION_TIMEOUT_COOKIE,
@@ -87,7 +88,8 @@ function toClientError(status: number, body: unknown): AuthClientError {
 }
 
 /**
- * Sign out: the API revokes the session at the identity provider, then the browser's session-bound cookies go.
+ * Sign out: the API revokes the session at the identity provider, then the browser's session-bound cookies and its
+ * storage go (sessionStorage, localStorage minus the display preferences; lib/auth/clear-browser-storage.ts).
  * `scope: 'local'` (the default) ends this browser's session; 'global' ends every session of the user, on every
  * device. Returns an error only when the server could not be asked at all; a 401 means the session was already gone,
  * which is the goal. `revoked` is the server's word that the auth server ended the session(s): false when it refused,
@@ -125,6 +127,7 @@ export async function signOut(
     error = NETWORK_ERROR;
   }
   clearSessionBoundCookies();
+  clearBrowserStorage();
   const gone = !error || error.status === 401;
   const revoked = typeof data?.revoked === "boolean" ? data.revoked : null;
   return { error: gone ? null : error, revoked };

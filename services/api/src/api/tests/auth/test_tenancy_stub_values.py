@@ -1,6 +1,10 @@
-"""Parity pins for the tenancy (and onboarding, workspace) values auth.api.01, auth.api.03 and auth.delta.03 copied into
-the owners' service modules (RULINGS ruling 1)."""
+"""Parity pins for the tenancy (and onboarding, workspace) values auth.api.01, auth.api.03, auth.delta.03 and auth.api.04
+copied into the owners' service modules (RULINGS ruling 1)."""
 
+from dataclasses import fields
+from typing import Literal, get_args
+
+from api.companies.deleted_company_export import DeletedCompanyExport, DeletedCompanyExportAccess
 from api.companies.no_company_routes import ACCOUNT_DELETION_PATH, FORMATION_PATH, NO_COMPANY_DASHBOARD_PATHS, is_formation_path, is_no_company_dashboard_path
 from api.companies.service import MULTI_USER_GRACE_DAYS, BrandLookupFailedError
 from api.onboarding.service import BOOKS_GATE_COOKIE
@@ -43,3 +47,12 @@ def test_legal_paths_match_legal_documents_ts() -> None:
   # src/lib/legal/documents.ts at f55bc8614: LEGAL_PATHS is each LEGAL_DOCUMENTS path and its previousVersionPaths, in
   # declaration order (terms, privacy, dpa, subprocessors).
   assert LEGAL_PATHS == ("/terms", "/terms/2026-10-22", "/privacy", "/dpa", "/subprocessors")
+
+
+def test_deleted_company_export_shapes_match_deleted_company_export_ts() -> None:
+  # deleted-company-export.ts (auth.api.04): DeletedCompanyExport { id, name, archivedAt, exportUntil }, and
+  # DeletedCompanyExportAccess { ok: true, company } | { ok: false, reason: 'not_found' }
+  # | { ok: false, reason: 'window_closed', exportUntil }.
+  assert list(DeletedCompanyExport.__annotations__) == ["id", "name", "archivedAt", "exportUntil"]
+  assert [f.name for f in fields(DeletedCompanyExportAccess)] == ["ok", "company", "reason", "export_until"]
+  assert get_args(DeletedCompanyExportAccess.__annotations__["reason"]) == (Literal["not_found", "window_closed"], type(None))

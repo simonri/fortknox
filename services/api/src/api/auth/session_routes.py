@@ -62,7 +62,7 @@ def _factor_json(factor: Factor) -> dict[str, Any]:
 
 
 @router.get("/auth/me", summary="The signed-in user as their own auth pages need it")
-async def get_me(session: DBSession, info: OptionalUserInfo) -> JSONResponse:
+async def get_session_user(session: DBSession, info: OptionalUserInfo) -> JSONResponse:
   auth = await require_session_allowing_aal1(session, info)
   if auth.error is not None:
     return auth.error

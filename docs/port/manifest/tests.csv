@@ -45,8 +45,8 @@ src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,3,
 src/app/.well-known/skills/__tests__/directory-redirect.test.ts,test,public_api,2,29,todo,
 src/app/__tests__/robots.test.ts,test,web_shell,4,79,todo,
 src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
-src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,auth,8,126,todo,
-src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,todo,
+src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,auth,8,126,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 8/8
+src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 3/3
 src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,done,services/api/src/api/tests/auth/test_account_email_route.py; cases 17/17 (updateUser as the DB-held change and its two mails; the claim RPCs as recorders)
 src/app/api/account/password/__tests__/route.test.ts,test,auth,28,698,done,delta b0b481b9d..f55bc8614: +412/-18; services/api/src/api/tests/auth/test_account_routes.py; cases 25/28 (the three magic-link minting cases have no counterpart)
 src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
@@ -97,20 +97,20 @@ src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,todo,
 src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,todo,
 src/app/api/attest/__tests__/batch-routes.test.ts,test,purchasing,14,344,todo,
 src/app/api/attest/__tests__/routes.test.ts,test,purchasing,11,202,todo,
-src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,todo,
+src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
-src/app/api/auth/login/__tests__/route.test.ts,test,auth,8,132,todo,
+src/app/api/auth/login/__tests__/route.test.ts,test,auth,8,132,dropped,cases 0/8: the route is replaced by Universal Login
 src/app/api/auth/logout/__tests__/route.test.ts,test,auth,9,111,done,"ported early by auth.delta.01: services/api/src/api/tests/auth/test_logout_route.py and apps/web/src/lib/auth/session-client.test.ts (the session-bound cookies case); cases 7/9 (the sb-token deletion and the cross-site refusal dropped, DECISIONS 2026-12-02)"
-src/app/api/auth/me/__tests__/route.test.ts,test,auth,3,66,todo,
-src/app/api/auth/mfa/__tests__/route.test.ts,test,auth,14,172,todo,
-src/app/api/auth/mfa/webauthn/__tests__/route.test.ts,test,auth,16,241,todo,
-src/app/api/auth/oauth/__tests__/route.test.ts,test,auth,4,82,todo,
-src/app/api/auth/otp/__tests__/route.test.ts,test,auth,5,82,todo,
+src/app/api/auth/me/__tests__/route.test.ts,test,auth,3,66,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 3/3 (+2: the pending address, the provider-outage fallback)"
+src/app/api/auth/mfa/__tests__/route.test.ts,test,auth,14,172,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 6/14 (status 2/2, unenrol 4/4; enrol 3 and verify 5 have no counterpart: Universal Login MFA)"
+src/app/api/auth/mfa/webauthn/__tests__/route.test.ts,test,auth,16,241,dropped,cases 0/16: the routes are replaced by Auth0 MFA security keys
+src/app/api/auth/oauth/__tests__/route.test.ts,test,auth,4,82,dropped,cases 0/4: the route is replaced by Universal Login connections
+src/app/api/auth/otp/__tests__/route.test.ts,test,auth,5,82,dropped,cases 0/5: the route is replaced (Auth0 tickets; BankID exchange on PLAN 9)
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+5 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a linked email identity, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
-src/app/api/auth/session-token/__tests__/route.test.ts,test,auth,4,88,todo,
+src/app/api/auth/session-token/__tests__/route.test.ts,test,auth,4,88,dropped,cases 0/4: the route is replaced (the SPA holds its Auth0 token)
 src/app/api/auth/signup/__tests__/route.test.ts,test,auth,14,256,done,delta b0b481b9d..f55bc8614: +65/-0; services/api/src/api/tests/auth/test_signup_routes.py; cases 14/14
-src/app/api/auth/sso/__tests__/route.test.ts,test,auth,4,77,todo,
+src/app/api/auth/sso/__tests__/route.test.ts,test,auth,4,77,dropped,cases 0/4: the route is replaced by Universal Login connections
 src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,test,banking,10,162,todo,
 src/app/api/bank/open-payments/__tests__/invites.test.ts,test,banking,8,138,todo,
 src/app/api/bank/open-payments/__tests__/routes.test.ts,test,banking,19,291,todo,
@@ -776,7 +776,7 @@ src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,35,1439,
 src/app/api/transactions/migration-coverage/__tests__/route.test.ts,test,banking,5,166,todo,
 src/app/api/transactions/previous-system/__tests__/route.test.ts,test,banking,9,189,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,15,389,delta,delta b0b481b9d..f55bc8614: +146/-0; cases 8/8 (test_transactions_suggest_categories_route.py)
-src/app/api/user/analytics-consent/__tests__/route.test.ts,test,auth,7,66,todo,
+src/app/api/user/analytics-consent/__tests__/route.test.ts,test,auth,7,66,done,services/api/src/api/tests/auth/test_analytics_consent_route.py; cases 7/7 (the workspace write replaced by a recorder)
 src/app/api/user/preferences/__tests__/route.test.ts,test,auth,14,178,done,delta b0b481b9d..f55bc8614: +26/-3; services/api/src/api/tests/auth/test_user_routes.py; cases 14/14 (the cleared cookie is the cleared Redis timeout slot)
 src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,46,529,done,"delta b0b481b9d..f55bc8614: +273/-0; services/api/src/api/tests/auth/test_user_routes.py; cases 46/46 (+7 for Zod datetime calendar checks, +4 owner-value pins)"
 src/app/api/v1/api-key/__tests__/route.test.ts,test,public_api,14,288,todo,
@@ -2133,36 +2133,36 @@ src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,done,cases 8/8; vitest
 src/lib/attribution/__tests__/acting-byra.test.ts,test,tenancy,3,37,todo,
 src/lib/attribution/__tests__/format-actor.test.ts,test,tenancy,23,167,todo,
 src/lib/attribution/__tests__/person-names.test.ts,test,tenancy,8,87,todo,
-src/lib/auth/__tests__/active-company-verdict.test.ts,test,auth,6,70,todo,
+src/lib/auth/__tests__/active-company-verdict.test.ts,test,auth,6,70,dropped,cases 0/6: active-company-verdict.ts is replaced (no proxy-to-render header)
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,75,928,done,"delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 75/75 (plus the RPC ports' own cases on Postgres and the Redis window: paused agent, service account, OAuth unbind, retry_after, api_key_refusal)"
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,8,74,done,delta b0b481b9d..f55bc8614: +27/-0; ported early by auth.delta.01: services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 8/8
-src/lib/auth/__tests__/auth-unavailable.test.ts,test,auth,5,57,todo,
-src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,todo,
+src/lib/auth/__tests__/auth-unavailable.test.ts,test,auth,5,57,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 5/5
+src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,done,"services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2 (real rows, real cipher)"
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,23,406,done,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 27/27 (real brands, allowlist, company and byrå-team invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
-src/lib/auth/__tests__/clear-browser-storage.test.ts,test,auth,4,90,todo,
-src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,todo,
+src/lib/auth/__tests__/clear-browser-storage.test.ts,test,auth,4,90,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
+src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)
 src/lib/auth/__tests__/confirm-link.test.ts,test,auth,4,26,done,apps/web/src/lib/auth/confirm-link.test.ts; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
-src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,todo,
+src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 7/7
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
-src/lib/auth/__tests__/invite-gone.test.ts,test,auth,2,17,todo,
+src/lib/auth/__tests__/invite-gone.test.ts,test,auth,2,17,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2
 src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,11,92,done,"delta b0b481b9d..f55bc8614: +40/-2; services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 11/11 (the SELF-HOSTING.md case reads docs/DEPLOYMENT.md, which now states the 24-hour lifetime)"
-src/lib/auth/__tests__/invoicer-role.test.ts,test,auth,18,281,todo,
+src/lib/auth/__tests__/invoicer-role.test.ts,test,auth,18,281,done,services/api/src/api/tests/auth/test_invoicer_role.py; cases 17/18 (the source guards read Fortknox's tree; 'no scoped route opens a service-role client' has no counterpart)
 src/lib/auth/__tests__/login-email-handoff.test.ts,test,auth,11,104,done,apps/web/src/lib/auth/login-email-handoff.test.ts; cases 11/11; ported early by auth.delta.01
 src/lib/auth/__tests__/login-method.test.ts,test,auth,18,146,done,delta b0b481b9d..f55bc8614: +110/-0; apps/web/src/lib/auth/login-method.test.ts; cases 18/18; brought to f55bc8614 early by auth.delta.01
-src/lib/auth/__tests__/mfa-assurance.test.ts,test,auth,6,50,todo,
+src/lib/auth/__tests__/mfa-assurance.test.ts,test,auth,6,50,dropped,cases 0/6: mfa-assurance.ts is replaced (the factor state is a verified token claim)
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 src/lib/auth/__tests__/narrow-scopes.test.ts,test,auth,12,168,done,"delta b0b481b9d..f55bc8614: new; services/api/src/api/tests/auth/test_narrow_scopes.py; cases 6/12 in full, 3 more in part (v1 halves wait for public_api.api.12, the invoicer case for auth.api.04)"
 src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,35,587,done,"delta b0b481b9d..f55bc8614: +278/-3; cases 0/37: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients (the /mcp-oauth routes are mcp's, todo)"
-src/lib/auth/__tests__/oauth-client-auth.test.ts,test,auth,14,208,todo,
+src/lib/auth/__tests__/oauth-client-auth.test.ts,test,auth,14,208,dropped,cases 0/14: oauth-client-auth.ts is replaced by Auth0 DCR
 src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
 src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,28,508,done,delta b0b481b9d..f55bc8614: +140/-0; services/api/src/api/tests/auth/test_oauth_flows.py; cases 28/28 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)

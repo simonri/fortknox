@@ -142,6 +142,7 @@ import {
   deleteCompany,
   deleteCounterpartyTemplate,
   deleteCustomer,
+  deletedCompanyArchive,
   deleteDimension,
   deleteDimensionRule,
   deleteDimensionValue,
@@ -199,6 +200,7 @@ import {
   extractionStatus,
   finalizeInvoice,
   getAgiXml,
+  getAnalyticsConsent,
   getArticle,
   getAsset,
   getByraBrand,
@@ -221,6 +223,7 @@ import {
   getKu10,
   getMcpConnector,
   getMe,
+  getMfaStatus,
   getOpeningBalances,
   getOrder,
   getPaymentBatch,
@@ -241,6 +244,7 @@ import {
   getSalaryBankListPdf,
   getSalaryBgLb,
   getSalaryPain001,
+  getSessionUser,
   getSettings,
   getSignupAccess,
   getSupplier,
@@ -288,6 +292,7 @@ import {
   listCurrencies,
   listCustomers,
   listDeductionHistory,
+  listDeletedCompanies,
   listDimensionRules,
   listDimensions,
   listDocuments,
@@ -394,6 +399,7 @@ import {
   proposeInvoicePayment,
   proposeInvoiceSend,
   pruneAccounts,
+  putAnalyticsConsent,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -480,6 +486,7 @@ import {
   uncategorizeTransaction,
   uncreditSupplierInvoice,
   underlagStatusReads,
+  unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
   unlockFiscalPeriod,
@@ -732,6 +739,8 @@ import type {
   DeleteCounterpartyTemplateData,
   DeleteCustomerData,
   DeleteCustomerError,
+  DeletedCompanyArchiveData,
+  DeletedCompanyArchiveError,
   DeleteDimensionData,
   DeleteDimensionError,
   DeleteDimensionRuleData,
@@ -833,6 +842,7 @@ import type {
   FinalizeInvoiceError,
   GetAgiXmlData,
   GetAgiXmlError,
+  GetAnalyticsConsentData,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -871,6 +881,7 @@ import type {
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  GetMfaStatusData,
   GetOpeningBalancesData,
   GetOpeningBalancesError,
   GetOrderData,
@@ -907,6 +918,7 @@ import type {
   GetSalaryBgLbError,
   GetSalaryPain001Data,
   GetSalaryPain001Error,
+  GetSessionUserData,
   GetSettingsData,
   GetSignupAccessData,
   GetSupplierData,
@@ -973,6 +985,7 @@ import type {
   ListCustomersData,
   ListDeductionHistoryData,
   ListDeductionHistoryError,
+  ListDeletedCompaniesData,
   ListDimensionRulesData,
   ListDimensionsData,
   ListDocumentsData,
@@ -1116,6 +1129,7 @@ import type {
   ProposeInvoicePaymentData,
   ProposeInvoiceSendData,
   PruneAccountsData,
+  PutAnalyticsConsentData,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -1250,6 +1264,7 @@ import type {
   UncreditSupplierInvoiceData,
   UncreditSupplierInvoiceError,
   UnderlagStatusReadsData,
+  UnenrollMfaFactorData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
   UnignoreTransactionData,
@@ -4021,6 +4036,64 @@ export const patchPreferencesMutation = (
   return mutationOptions;
 };
 
+export const getAnalyticsConsentQueryKey = (
+  options?: Options<GetAnalyticsConsentData>,
+) => createQueryKey("getAnalyticsConsent", options);
+
+/**
+ * The user's choice about product analytics in the browser
+ *
+ * Port of src/app/api/user/analytics-consent/route.ts: null until the person was asked. Browser-only
+ * (session-route-parity: ui-only): consent is never given by an agent.
+ */
+export const getAnalyticsConsentOptions = (
+  options?: Options<GetAnalyticsConsentData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAnalyticsConsentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAnalyticsConsent({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAnalyticsConsentQueryKey(options),
+  });
+
+/**
+ * Record the user's choice about product analytics
+ */
+export const putAnalyticsConsentMutation = (
+  options?: Partial<Options<PutAnalyticsConsentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PutAnalyticsConsentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PutAnalyticsConsentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putAnalyticsConsent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Set the user's display name
  */
@@ -4298,6 +4371,142 @@ export const logoutMutation = (
   };
   return mutationOptions;
 };
+
+export const getSessionUserQueryKey = (options?: Options<GetSessionUserData>) =>
+  createQueryKey("getSessionUser", options);
+
+/**
+ * The signed-in user as their own auth pages need it
+ */
+export const getSessionUserOptions = (options?: Options<GetSessionUserData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSessionUserQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSessionUser({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSessionUserQueryKey(options),
+  });
+
+export const getMfaStatusQueryKey = (options?: Options<GetMfaStatusData>) =>
+  createQueryKey("getMfaStatus", options);
+
+/**
+ * The user's MFA factors and the session's assurance levels
+ */
+export const getMfaStatusOptions = (options?: Options<GetMfaStatusData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getMfaStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMfaStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMfaStatusQueryKey(options),
+  });
+
+/**
+ * Remove an MFA factor
+ */
+export const unenrollMfaFactorMutation = (
+  options?: Partial<Options<UnenrollMfaFactorData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UnenrollMfaFactorData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UnenrollMfaFactorData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unenrollMfaFactor({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listDeletedCompaniesQueryKey = (
+  options?: Options<ListDeletedCompaniesData>,
+) => createQueryKey("listDeletedCompanies", options);
+
+/**
+ * The deleted companies whose archive the caller can still download
+ */
+export const listDeletedCompaniesOptions = (
+  options?: Options<ListDeletedCompaniesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDeletedCompaniesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDeletedCompanies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDeletedCompaniesQueryKey(options),
+  });
+
+export const deletedCompanyArchiveQueryKey = (
+  options: Options<DeletedCompanyArchiveData>,
+) => createQueryKey("deletedCompanyArchive", options);
+
+/**
+ * The full archive of a deleted company
+ *
+ * `?estimate=1` answers the size estimate instead. The ZIP streams as it is written, so years of underlag take
+ * minutes, not memory.
+ */
+export const deletedCompanyArchiveOptions = (
+  options: Options<DeletedCompanyArchiveData>,
+) =>
+  queryOptions<
+    unknown,
+    DeletedCompanyArchiveError,
+    unknown,
+    ReturnType<typeof deletedCompanyArchiveQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await deletedCompanyArchive({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: deletedCompanyArchiveQueryKey(options),
+  });
 
 /**
  * Request a login-address change

@@ -348,7 +348,7 @@ tax.tests.01,tax,tests,4,3,539,tests/pg/payroll-rates-calendar.pg.test.ts,tests/
 tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 44/48 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
 vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,todo,
 webshops.tests.01,webshops,tests,5,5,1498,tests/pg/shopify-connections.pg.test.ts,tests/pg/zettle-connections.pg.test.ts,todo,
-auth.api.04,auth,api,0,36,3387,src/app/api/account/deleted-companies/[id]/archive/route.ts,src/lib/auth/oauth-partner-clients.ts,todo,
+auth.api.04,auth,api,0,36,3387,src/app/api/account/deleted-companies/[id]/archive/route.ts,src/lib/auth/oauth-partner-clients.ts,done,"all 36 file rows closed (5 ported early by auth.delta.01/.02; 16 ported here, 15 replaced by Auth0 Universal Login/MFA/DCR, CompanyScoped or the one-request gate); require-session.ts (auth.api.05) ported early; test cases 64/170"
 auth.api.05,auth,api,0,28,3432,src/lib/auth/partner-oauth-callback.ts,src/lib/ui-state/ordered-save.ts,todo,
 auth.web.03,auth,web,0,11,662,src/app/(auth)/auth/confirm/confirm-link-form.tsx,src/lib/ui-state/fab-preference.ts,todo,
 dev_knowledge.package.11,dev_knowledge,package,0,13,1451,.claude/skills/sim-company/SKILL.md,.claude/skills/swedish-travel-expenses/references/vat-on-travel.md,todo,

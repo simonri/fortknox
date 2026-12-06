@@ -370,3 +370,98 @@ tests,src/lib/supabase/__tests__/request-repeat-report.test.ts,done,ported early
 chunks,auth.delta.03,done,"all 30 delta rows closed; early port: request-repeat-report.ts with its test; new owner-value stubs: tenancy no-company-routes (api/companies/no_company_routes.py), workspace LEGAL_PATHS (api/workspace/legal.py)"
 chunks,auth.delta.04,done,"all 9 delta rows closed: validate_and_increment_api_key was brought to head by auth.delta.02; the 8 policy rows are the initplan-only rewrite, their app-layer counterparts and tests unchanged"
 chunks,auth.delta.05,done,"both registry rows closed: the public /api/v1 segments api-key and byra joined api.auth.mfa_gate.ACCOUNTED_PUBLIC_V1_SEGMENTS (test_session_gate_db.py pins the set to routes.csv); the routes themselves stay todo for public_api.api.14, which owns their files"
+files,src/app/api/account/deleted-companies/[id]/archive/route.ts,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies/{company_id}/archive (StreamingResponse; tenancy and reports stubs)
+routes,src/app/api/account/deleted-companies/[id]/archive/route.ts,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies/{company_id}/archive (StreamingResponse; tenancy and reports stubs)
+files,src/app/api/account/deleted-companies/route.ts,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies (tenancy stub)
+routes,src/app/api/account/deleted-companies/route.ts,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies (tenancy stub)
+files,src/app/api/auth/anonymous/route.ts,replaced,replaced by onboarding's sandbox session: Auth0 has no anonymous sign-in and the API cannot mint a session (DECISIONS and FOLLOWUPS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/anonymous/route.ts,replaced,replaced by onboarding's sandbox session: Auth0 has no anonymous sign-in and the API cannot mint a session (DECISIONS and FOLLOWUPS 2026-12-06 auth.api.04)
+files,src/app/api/auth/login/route.ts,replaced,replaced by Auth0 Universal Login (PLAN 4.4; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/login/route.ts,replaced,replaced by Auth0 Universal Login (PLAN 4.4; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/me/route.ts,done,"services/api/src/api/auth/session_routes.py GET /auth/me (root, Accounted's {data} shape; beside Bessel's /v1/auth/me)"
+routes,src/app/api/auth/me/route.ts,done,"services/api/src/api/auth/session_routes.py GET /auth/me (root, Accounted's {data} shape; beside Bessel's /v1/auth/me)"
+files,src/app/api/auth/mfa/route.ts,done,services/api/src/api/auth/session_routes.py GET /auth/mfa (the identity provider's factor list)
+routes,src/app/api/auth/mfa/route.ts,done,services/api/src/api/auth/session_routes.py GET /auth/mfa (the identity provider's factor list)
+files,src/app/api/auth/mfa/unenroll/route.ts,done,services/api/src/api/auth/session_routes.py POST /auth/mfa/unenroll (Auth0 method ids; the route applies GoTrue's AAL2 rule)
+routes,src/app/api/auth/mfa/unenroll/route.ts,done,services/api/src/api/auth/session_routes.py POST /auth/mfa/unenroll (Auth0 method ids; the route applies GoTrue's AAL2 rule)
+files,src/app/api/auth/mfa/enroll/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/mfa/enroll/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/mfa/verify/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/mfa/verify/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/mfa/webauthn/challenge/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/mfa/webauthn/challenge/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/mfa/webauthn/enroll/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/mfa/webauthn/enroll/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/mfa/webauthn/verify/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/mfa/webauthn/verify/route.ts,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/oauth/route.ts,replaced,replaced by Universal Login's social connections (auth.web.01: external providers are Auth0 connections; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/oauth/route.ts,replaced,replaced by Universal Login's social connections (auth.web.01: external providers are Auth0 connections; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/sso/route.ts,replaced,replaced by Universal Login's enterprise (SAML) connections (auth.web.01; DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/sso/route.ts,replaced,replaced by Universal Login's enterprise (SAML) connections (auth.web.01; DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/otp/route.ts,replaced,replaced: recovery links finish on Auth0's ticket page (auth.web.01); the BankID magic-link exchange is PLAN 4.4's Auth0 path on the PLAN 9 checklist (DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/otp/route.ts,replaced,replaced: recovery links finish on Auth0's ticket page (auth.web.01); the BankID magic-link exchange is PLAN 4.4's Auth0 path on the PLAN 9 checklist (DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/auth/session-token/route.ts,replaced,replaced: the SPA holds its own Auth0 access token (DECISIONS 2026-12-06 auth.api.04)
+routes,src/app/api/auth/session-token/route.ts,replaced,replaced: the SPA holds its own Auth0 access token (DECISIONS 2026-12-06 auth.api.04)
+files,src/app/api/user/analytics-consent/route.ts,done,services/api/src/api/users/endpoints.py GET and PUT /user/analytics-consent (workspace stub store_analytics_consent)
+routes,src/app/api/user/analytics-consent/route.ts,done,services/api/src/api/users/endpoints.py GET and PUT /user/analytics-consent (workspace stub store_analytics_consent)
+files,src/lib/auth/active-company-verdict.ts,replaced,"replaced: the gate and the route run in one FastAPI request, so no signed proxy-to-render header carries the active company (DECISIONS 2026-12-06 auth.api.04)"
+files,src/lib/auth/auth-route-helpers.ts,done,"services/api/src/api/auth/auth_route_helpers.py (auth_error, auth_ok, gotrue_error_response); the cross-site guard, sign-in rate limits, hint cookie and step-up answer served the replaced sign-in routes (DECISIONS 2026-12-06 auth.api.04)"
+files,src/lib/auth/auth-unavailable.ts,done,services/api/src/api/auth/auth_unavailable.py (wiring to the JWKS 503: FOLLOWUPS)
+files,src/lib/auth/bankid-signer.ts,done,services/api/src/api/auth/bankid_signer.py
+files,src/lib/auth/clear-browser-storage.ts,done,apps/web/src/lib/auth/clear-browser-storage.ts (called by session-client.ts signOut)
+files,src/lib/auth/company-scoped-client.ts,replaced,replaced by CompanyScoped (PLAN 4.2): a PostgREST URL filter for the invoicer role's service-role client has no counterpart without PostgREST or RLS (DECISIONS 2026-12-06 auth.api.04)
+files,src/lib/auth/flytt-extension.ts,done,services/api/src/api/auth/flytt_extension.py
+files,src/lib/auth/google-oauth.ts,done,services/api/src/api/auth/google_oauth.py
+files,src/lib/auth/google-revoke.ts,done,services/api/src/api/auth/google_revoke.py
+files,src/lib/auth/invite-gone.ts,done,services/api/src/api/auth/invite_gone.py
+files,src/lib/auth/invite-token-header.ts,done,services/api/src/api/auth/invite_token_header.py
+files,src/lib/auth/invoicer-role.ts,done,"services/api/src/api/auth/invoicer_role.py (enforcement in with_route_context: platform.delta.02, FOLLOWUPS)"
+files,src/lib/auth/mfa-assurance.ts,replaced,"replaced: the factor state rides in the verified Auth0 token (has_verified_factor claim), no signed proxy verdict (DECISIONS 2026-12-05 auth.delta.02, 2026-12-06 auth.api.04)"
+files,src/lib/auth/oauth-client-auth.ts,replaced,"replaced by Auth0 DCR (PLAN 4.4: Accounted's MCP OAuth server, whose token endpoint authenticated partner clients); DECISIONS 2026-12-06 auth.api.04"
+files,src/lib/auth/require-session.ts,done,ported early by auth.api.04: services/api/src/api/auth/require_session.py (require_session_allowing_aal1; hasVerifiedFactor is require_auth.factors_include_verified)
+files,src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 8/8
+tests,src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 8/8
+files,src/app/api/account/deleted-companies/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 3/3
+tests,src/app/api/account/deleted-companies/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 3/3
+files,src/app/api/auth/anonymous/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
+tests,src/app/api/auth/anonymous/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
+files,src/app/api/auth/login/__tests__/route.test.ts,dropped,cases 0/8: the route is replaced by Universal Login
+tests,src/app/api/auth/login/__tests__/route.test.ts,dropped,cases 0/8: the route is replaced by Universal Login
+files,src/app/api/auth/me/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 3/3 (+2: the pending address, the provider-outage fallback)"
+tests,src/app/api/auth/me/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 3/3 (+2: the pending address, the provider-outage fallback)"
+files,src/app/api/auth/mfa/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 6/14 (status 2/2, unenrol 4/4; enrol 3 and verify 5 have no counterpart: Universal Login MFA)"
+tests,src/app/api/auth/mfa/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_session_routes.py; cases 6/14 (status 2/2, unenrol 4/4; enrol 3 and verify 5 have no counterpart: Universal Login MFA)"
+files,src/app/api/auth/mfa/webauthn/__tests__/route.test.ts,dropped,cases 0/16: the routes are replaced by Auth0 MFA security keys
+tests,src/app/api/auth/mfa/webauthn/__tests__/route.test.ts,dropped,cases 0/16: the routes are replaced by Auth0 MFA security keys
+files,src/app/api/auth/oauth/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced by Universal Login connections
+tests,src/app/api/auth/oauth/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced by Universal Login connections
+files,src/app/api/auth/otp/__tests__/route.test.ts,dropped,cases 0/5: the route is replaced (Auth0 tickets; BankID exchange on PLAN 9)
+tests,src/app/api/auth/otp/__tests__/route.test.ts,dropped,cases 0/5: the route is replaced (Auth0 tickets; BankID exchange on PLAN 9)
+files,src/app/api/auth/session-token/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced (the SPA holds its Auth0 token)
+tests,src/app/api/auth/session-token/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced (the SPA holds its Auth0 token)
+files,src/app/api/auth/sso/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced by Universal Login connections
+tests,src/app/api/auth/sso/__tests__/route.test.ts,dropped,cases 0/4: the route is replaced by Universal Login connections
+files,src/app/api/user/analytics-consent/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_analytics_consent_route.py; cases 7/7 (the workspace write replaced by a recorder)
+tests,src/app/api/user/analytics-consent/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_analytics_consent_route.py; cases 7/7 (the workspace write replaced by a recorder)
+files,src/lib/auth/__tests__/active-company-verdict.test.ts,dropped,cases 0/6: active-company-verdict.ts is replaced (no proxy-to-render header)
+tests,src/lib/auth/__tests__/active-company-verdict.test.ts,dropped,cases 0/6: active-company-verdict.ts is replaced (no proxy-to-render header)
+files,src/lib/auth/__tests__/auth-unavailable.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 5/5
+tests,src/lib/auth/__tests__/auth-unavailable.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 5/5
+files,src/lib/auth/__tests__/bankid-signer.test.ts,done,"services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2 (real rows, real cipher)"
+tests,src/lib/auth/__tests__/bankid-signer.test.ts,done,"services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2 (real rows, real cipher)"
+files,src/lib/auth/__tests__/clear-browser-storage.test.ts,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
+tests,src/lib/auth/__tests__/clear-browser-storage.test.ts,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
+files,src/lib/auth/__tests__/company-scoped-client.test.ts,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)
+tests,src/lib/auth/__tests__/company-scoped-client.test.ts,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)
+files,src/lib/auth/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 7/7
+tests,src/lib/auth/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 7/7
+files,src/lib/auth/__tests__/invite-gone.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2
+tests,src/lib/auth/__tests__/invite-gone.test.ts,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 2/2
+files,src/lib/auth/__tests__/invoicer-role.test.ts,done,services/api/src/api/tests/auth/test_invoicer_role.py; cases 17/18 (the source guards read Fortknox's tree; 'no scoped route opens a service-role client' has no counterpart)
+tests,src/lib/auth/__tests__/invoicer-role.test.ts,done,services/api/src/api/tests/auth/test_invoicer_role.py; cases 17/18 (the source guards read Fortknox's tree; 'no scoped route opens a service-role client' has no counterpart)
+files,src/lib/auth/__tests__/mfa-assurance.test.ts,dropped,cases 0/6: mfa-assurance.ts is replaced (the factor state is a verified token claim)
+tests,src/lib/auth/__tests__/mfa-assurance.test.ts,dropped,cases 0/6: mfa-assurance.ts is replaced (the factor state is a verified token claim)
+files,src/lib/auth/__tests__/oauth-client-auth.test.ts,dropped,cases 0/14: oauth-client-auth.ts is replaced by Auth0 DCR
+tests,src/lib/auth/__tests__/oauth-client-auth.test.ts,dropped,cases 0/14: oauth-client-auth.ts is replaced by Auth0 DCR
+stubs,web:apps/web/src/lib/auth/account-profile.ts fetchOwnAccountProfile,done,implemented by auth.api.04: apps/web/src/lib/auth/account-profile.ts reads GET /auth/me data.email and data.new_email
+chunks,auth.api.04,done,"all 36 file rows closed (5 ported early by auth.delta.01/.02; 16 ported here, 15 replaced by Auth0 Universal Login/MFA/DCR, CompanyScoped or the one-request gate); require-session.ts (auth.api.05) ported early; test cases 64/170"
