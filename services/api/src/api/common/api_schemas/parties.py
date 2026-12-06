@@ -66,7 +66,7 @@ def _too_many_copies(cc: list[str] | None, bcc: list[str] | None) -> bool:
 
 INDIVIDUAL_ORG_NUMBER_MESSAGE = (
   "An individual customer has no org number: org_number must be empty or the person's personnummer "
-  '(which is stored as personal_number). Use customer_type "swedish_business" for a business.'
+  + '(which is stored as personal_number). Use customer_type "swedish_business" for a business.'
 )
 
 # Fakturareferens (crm#1200) and Märkning (crm#1477): '' and null both mean none (on update, a clear).

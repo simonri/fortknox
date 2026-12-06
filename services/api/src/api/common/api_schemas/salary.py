@@ -310,7 +310,11 @@ class UpdateEmployeeSchema(ZodModel):
     if self.vaxa_stod_start and self.vaxa_stod_end and self.vaxa_stod_end < self.vaxa_stod_start:
       ctx.add("Växa-stödets slutdatum måste vara efter startdatumet", ["vaxa_stod_end"])
     # Vacation days: checkable here when the body carries both keys; one of them is checked on the merged row.
-    if self.vacation_rule is not None and self.vacation_days_per_year is not None and vacation_days_below_minimum(self.vacation_rule, self.vacation_days_per_year):
+    if (
+      self.vacation_rule is not None
+      and self.vacation_days_per_year is not None
+      and vacation_days_below_minimum(self.vacation_rule, self.vacation_days_per_year)
+    ):
       ctx.add(VACATION_DAYS_MINIMUM, ["vacation_days_per_year"])
     # Within-body date ordering only: the percentage is passed as null.
     for issue in validate_jamkning(self.model_copy(update={"jamkning_percentage": None})):
@@ -477,7 +481,12 @@ class CreateShiftPremiumRuleSchema(ZodModel):
     ctx = RefineCtx()
     amount_error = shift_premium_amount_field_error(
       self.amount_form,
-      {"premium_percent": self.premium_percent, "monthly_divisor": self.monthly_divisor, "sek_per_hour": self.sek_per_hour, "hourly_divisor": self.hourly_divisor},
+      {
+        "premium_percent": self.premium_percent,
+        "monthly_divisor": self.monthly_divisor,
+        "sek_per_hour": self.sek_per_hour,
+        "hourly_divisor": self.hourly_divisor,
+      },
     )
     if amount_error:
       ctx.add(shift_premium_amount_message(amount_error), [amount_error])
@@ -879,7 +888,7 @@ class SalaryEmployeeOverrideSchema(ZodModel):
     if not (self.avgifter_basis_override is None or self.avgifter_basis_override == 0):
       ctx.add(
         "Avgiftsunderlaget kan bara justeras till 0 kr, när ersättningen inte är underlag för arbetsgivaravgifter. "
-        "Ett delvis underlag går inte att redovisa i arbetsgivardeklarationen.",
+        + "Ett delvis underlag går inte att redovisa i arbetsgivardeklarationen.",
         ["avgifter_basis_override"],
       )
     ctx.done()

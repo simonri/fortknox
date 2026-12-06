@@ -13,6 +13,7 @@ import pytest
 from api.models.user import User
 from api.tests.banking.test_payments_batch_service import insert_active_batch, insert_invoice, set_company
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.conftest import fetch_row
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -57,6 +58,7 @@ async def test_preview_returns_401_when_not_authenticated(app: FastAPI) -> None:
   assert res.status_code == 401
 
 
+@behind_pin("files", "src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts", "the body names no format at the f55bc8614 pin")
 async def test_preview_returns_400_on_an_invalid_body(client: httpx.AsyncClient, company: UUID) -> None:
   res = await client.post(f"{BASE}/preview", json={"format": "bg_lb", "ids": [UUID_B]})
   assert res.status_code == 400

@@ -30,7 +30,7 @@ VAXA_START_REQUIRED = "Startdatum för Växa-stöd måste anges när Växa-stöd
 # (stubs/platform.csv); validate_employee_update gains it with salary's delta of this file.
 VACATION_DAYS_MINIMUM = (
   "Semesterdagar per år måste vara minst 25 (semesterlagen 4 §). Färre dagar går bara med semesterregeln "
-  '"Ingen semester" (none), t.ex. för en företagsledare som inte omfattas av semesterlagen'
+  + '"Ingen semester" (none), t.ex. för en företagsledare som inte omfattas av semesterlagen'
 )
 STATUTORY_VACATION_DAYS = 25
 
@@ -38,6 +38,7 @@ STATUTORY_VACATION_DAYS = 25
 def vacation_days_below_minimum(rule: Any, days: Any) -> bool:
   """Fewer than the statutory 25 days, on any vacation rule but 'none'."""
   return rule != "none" and isinstance(days, int | float) and not isinstance(days, bool) and days < STATUTORY_VACATION_DAYS
+
 
 # The TS's `undefined` (an absent key) where a caller hands a dict with explicit placeholders.
 _ABSENT = object()

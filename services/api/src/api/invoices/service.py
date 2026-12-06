@@ -43,6 +43,7 @@ def is_invoice_line_posting_account(account: str) -> bool:
 
   return compile_js_regex(INVOICE_POSTING_ACCOUNT_REGEX).search(account) is not None or is_bas_interest_income_account(account)
 
+
 # src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
 # dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
 type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]

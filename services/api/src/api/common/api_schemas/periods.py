@@ -472,7 +472,7 @@ class OpeningBalanceCorrectSchema(OpeningBalanceExecuteSchema):
 
 # Imported here, not at the top: journal imports this module for VatSettlementPeriodSchema (z.lazy), which is defined
 # above, so either module can be imported first.
-from api.common.api_schemas.journal import InlineRattelseLineSchema  # noqa: E402
+from api.common.api_schemas.journal import InlineRattelseLineSchema
 
 
 class OpeningBalanceCorrectInlineSchema(ZodModel):

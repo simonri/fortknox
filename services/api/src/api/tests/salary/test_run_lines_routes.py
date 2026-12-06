@@ -13,6 +13,7 @@ import httpx
 import pytest
 from api.models.user import User
 from api.salary import payslip_lines
+from api.tests.port_manifest import behind_pin
 from api.tests.salary.conftest import anonymous, as_viewer, count, insert_employee, insert_line_item, insert_run, insert_run_employee, row
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -113,10 +114,12 @@ class TestSparsePatch:
     for flag in ("is_taxable", "is_avgift_basis", "is_vacation_basis", "is_gross_deduction", "is_net_deduction", "sort_order"):
       assert flag not in calls[0]["patch"]
 
+  @behind_pin("files", "src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts", "the line flags leave the request at the pin")
   async def test_still_writes_a_default_carrying_flag_set_explicitly(self, client: httpx.AsyncClient, company: UUID, calls: list) -> None:
     await self._patch(client, {"is_net_deduction": True})
     assert calls[0]["patch"] == {"is_net_deduction": True}
 
+  @behind_pin("files", "src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts", "account_number null drops an override at the pin")
   async def test_rejects_null_on_a_non_nullable_field(self, client: httpx.AsyncClient, company: UUID, calls: list) -> None:
     assert (await self._patch(client, {"account_number": None})).status_code == 400
     assert calls == []

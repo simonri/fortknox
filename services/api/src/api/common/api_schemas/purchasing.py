@@ -189,7 +189,7 @@ class CreateSupplierInvoiceSchema(ZodModel):
         continue
       ctx.add(
         "En upplupen kostnad (29xx) måste avse månader före fakturamånaden. Dela raden: "
-        "månaderna före fakturamånaden på 29xx och resten som förutbetald kostnad (17xx) eller direkt på kostnadskontot.",
+        + "månaderna före fakturamånaden på 29xx och resten som förutbetald kostnad (17xx) eller direkt på kostnadskontot.",
         ["items", index, "accrual_period_end"],
       )
 
@@ -202,7 +202,7 @@ class CreateSupplierInvoiceSchema(ZodModel):
         continue
       ctx.add(
         f"Perioden slutar före fakturamånaden, så kostnaden är en upplupen kostnad: välj {suggested} i stället för "
-        f"{item.accrual_balance_account}, så bokförs varje månad i sin egen månad. På 17xx skulle hela beloppet bokföras på fakturadatumet.",
+        + f"{item.accrual_balance_account}, så bokförs varje månad i sin egen månad. På 17xx skulle hela beloppet bokföras på fakturadatumet.",
         ["items", index, "accrual_balance_account"],
       )
     ctx.done()

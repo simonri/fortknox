@@ -370,6 +370,6 @@ class RecordateJournalEntrySchema(ZodModel):
 
 
 # z.lazy(() => VatSettlementPeriodSchema): the period shape is declared in periods, which imports this module.
-from api.common.api_schemas.periods import VatSettlementPeriodSchema  # noqa: E402
+from api.common.api_schemas.periods import VatSettlementPeriodSchema
 
 CreateDashboardJournalEntrySchema.model_rebuild(_types_namespace={"VatSettlementPeriodSchema": VatSettlementPeriodSchema})

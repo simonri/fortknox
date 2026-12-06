@@ -9,16 +9,26 @@ import { CUSTOMER_RECEIVABLE_DESCRIPTION_MAX } from "@/lib/bookkeeping/customer-
 import { DIMENSION_RULE_POLICY } from "@/lib/bookkeeping/dimension-rule-policy";
 import { CUSTOMER_ADVANCE_ACCOUNT } from "@/lib/bookkeeping/overpayment";
 import { PAYMENT_FEE_ACCOUNT } from "@/lib/bookkeeping/payment-fee";
-import { MAX_PAYOUT_FEES, PAYOUT_FEE_DESCRIPTION_MAX } from "@/lib/bookkeeping/payout-fee-lines";
+import {
+  MAX_PAYOUT_FEES,
+  PAYOUT_FEE_DESCRIPTION_MAX,
+} from "@/lib/bookkeeping/payout-fee-lines";
 import {
   ARTICLE_HOUSEWORK_TYPE_VALUES,
   DEDUCTION_LINE_ERRORS,
   DEDUCTION_TYPES,
 } from "@/lib/bookkeeping/rot-rut-rules";
 import { SUPPLIER_DEBT_DESCRIPTION_MAX } from "@/lib/bookkeeping/supplier-debt-lines";
-import { VOUCHER_LINE_VAT_KINDS, VOUCHER_LINE_VAT_RATES } from "@/lib/bookkeeping/voucher-line-vat-code";
+import {
+  VOUCHER_LINE_VAT_KINDS,
+  VOUCHER_LINE_VAT_RATES,
+} from "@/lib/bookkeeping/voucher-line-vat-code";
 import { VOUCHER_WARNING_CODES } from "@/lib/bookkeeping/voucher-plausibility";
-import { CARD_LEDGER_PATTERN, CARD_LEDGER_RANGE_TEXT, CASH_OR_CARD_LEDGER_PATTERN } from "@/lib/cash-accounts/card-ledger";
+import {
+  CARD_LEDGER_PATTERN,
+  CARD_LEDGER_RANGE_TEXT,
+  CASH_OR_CARD_LEDGER_PATTERN,
+} from "@/lib/cash-accounts/card-ledger";
 import { NON_IBAN_CURRENCIES } from "@/lib/cash-accounts/invoice-payment-accounts";
 import { PURCHASE_CATEGORY_CODES } from "@/lib/categories/purchase-categories";
 import { ENTITY_TYPES } from "@/lib/company/entity-type";
@@ -40,14 +50,20 @@ import { PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE } from "@/lib/invoices/recurr
 import { SEND_ORDER_WAYS } from "@/lib/invoices/send-order";
 import { MILEAGE_COUNTER_ACCOUNTS } from "@/lib/mileage/counter-accounts";
 import { ORE_ROUNDING_ACCOUNT } from "@/lib/money";
-import { NORDEA_AGREEMENT_ID_PATTERN, NORDEA_SIGNER_ID_PATTERN } from "@/lib/payments/nordea";
+import {
+  NORDEA_AGREEMENT_ID_PATTERN,
+  NORDEA_SIGNER_ID_PATTERN,
+} from "@/lib/payments/nordea";
 import {
   SWEDBANK_CORPORATE_PAY_ID_PATTERN,
   SWEDBANK_ISO1_AGREEMENT_PATTERN,
   SWEDBANK_SIGNER_ID_PATTERN,
 } from "@/lib/payments/swedbank";
 import { PERSON_REJECTION_CATEGORIES } from "@/lib/pending-operations/rejection-categories";
-import { BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS } from "@/lib/pending-operations/shared-acknowledgment";
+import {
+  BULK_IDS_MAX,
+  SHARED_ACKNOWLEDGMENT_GROUPS,
+} from "@/lib/pending-operations/shared-acknowledgment";
 import { MAX_BANK_ROW_SPLIT } from "@/lib/reconciliation/limits";
 import { BEHANDLINGSHISTORIK_CATEGORIES } from "@/lib/reports/behandlingshistorik-types";
 import { VAT_DECLARATION_CHECK_CODES } from "@/lib/reports/vat-declaration-checks";
@@ -57,7 +73,10 @@ import {
   EXTRA_TAX_AMOUNT_RANGE,
   EXTRA_TAX_PERCENTAGE_RANGE,
 } from "@/lib/salary/extra-tax";
-import { FORA_FOK_ID_FORMAT, FORA_FOK_ID_PATTERN } from "@/lib/salary/fora/markup";
+import {
+  FORA_FOK_ID_FORMAT,
+  FORA_FOK_ID_PATTERN,
+} from "@/lib/salary/fora/markup";
 import { RECURRING_LINE_ITEM_TYPES } from "@/lib/salary/recurring-lines";
 import { ACCOUNT_VAT_BOXES } from "@/lib/vat/account-vat-box";
 import { ACCOUNT_VAT_TREATMENTS } from "@/lib/vat/account-vat-treatment";
@@ -206,7 +225,9 @@ export function ownerConstants(): unknown {
     VOUCHER_LINE_VAT_KINDS: [...VOUCHER_LINE_VAT_KINDS],
     VOUCHER_LINE_VAT_RATES: [...VOUCHER_LINE_VAT_RATES],
     MAX_BANK_ROW_SPLIT,
-    SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS: [...SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS],
+    SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS: [
+      ...SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS,
+    ],
     ARTICLE_MATCH_MAX_ROWS,
     LINE_QUANTITY_MESSAGES,
     SEND_ORDER_WAYS: [...SEND_ORDER_WAYS],

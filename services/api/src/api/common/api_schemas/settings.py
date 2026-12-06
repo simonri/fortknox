@@ -367,11 +367,11 @@ def _swedbank_iso1_agreement(not_sv: str, not_en: str) -> tuple[str, str, str]:
   return (
     SWEDBANK_ISO1_AGREEMENT_PATTERN,
     f"Det här är Swedbanks avtalsnummer för ISO 20022 1.0 (06 + organisationsnummer + B001 eller R001), inte {not_sv}. "
-    "Betalar du med Betala via banken behövs inget filavtal. Betalfiler härifrån följer Swedbanks ISO 2.0 och kräver "
-    "SignerID (123456789ORI0001) och avtals-id för Corporate Pay (123456789CPO0001): be Swedbank om dem.",
+    + "Betalar du med Betala via banken behövs inget filavtal. Betalfiler härifrån följer Swedbanks ISO 2.0 och kräver "
+    + "SignerID (123456789ORI0001) och avtals-id för Corporate Pay (123456789CPO0001): be Swedbank om dem.",
     f"This is Swedbank's ISO 20022 1.0 agreement number (06 + organisation number + B001 or R001), not {not_en}. "
-    "Paying with Pay through the bank needs no file agreement. Payment files from here follow Swedbank ISO 2.0 and need "
-    "the SignerID (123456789ORI0001) and the Corporate Pay agreement id (123456789CPO0001): ask Swedbank for them.",
+    + "Paying with Pay through the bank needs no file agreement. Payment files from here follow Swedbank ISO 2.0 and need "
+    + "the SignerID (123456789ORI0001) and the Corporate Pay agreement id (123456789CPO0001): ask Swedbank for them.",
   )
 
 
@@ -459,7 +459,9 @@ class UpdateSettingsSchema(ZodModel):
     Annotated[
       ZString,
       _bank_file_id(
-        SWEDBANK_SIGNER_ID_PATTERN, "SignerID ska ha formatet 123456789ORI0001 (9 siffror, ORI, 4 siffror)", _swedbank_iso1_agreement("ett SignerID", "a SignerID")
+        SWEDBANK_SIGNER_ID_PATTERN,
+        "SignerID ska ha formatet 123456789ORI0001 (9 siffror, ORI, 4 siffror)",
+        _swedbank_iso1_agreement("ett SignerID", "a SignerID"),
       ),
     ]
     | None
@@ -476,12 +478,18 @@ class UpdateSettingsSchema(ZodModel):
     | None
   ) = None
   # Nordea's Signer ID (InitgPty, SchmeNm CUST) and CCM agreement id (Dbtr, SchmeNm BANK) for pain.001 files.
-  nordea_signer_id: Annotated[ZString, _bank_file_id(NORDEA_SIGNER_ID_PATTERN, "Signer ID får bara innehålla bokstäver och siffror, högst 35 tecken")] | None = None
-  nordea_agreement_id: Annotated[ZString, _bank_file_id(NORDEA_AGREEMENT_ID_PATTERN, "Avtals-ID får bara innehålla bokstäver och siffror, högst 35 tecken")] | None = None
+  nordea_signer_id: (
+    Annotated[ZString, _bank_file_id(NORDEA_SIGNER_ID_PATTERN, "Signer ID får bara innehålla bokstäver och siffror, högst 35 tecken")] | None
+  ) = None
+  nordea_agreement_id: (
+    Annotated[ZString, _bank_file_id(NORDEA_AGREEMENT_ID_PATTERN, "Avtals-ID får bara innehålla bokstäver och siffror, högst 35 tecken")] | None
+  ) = None
   invoice_payment_accounts: InvoicePaymentAccountsSchema = OMIT
   accounting_method: AccountingMethodSchema = OMIT
   # Not a column: why accounting_method changes in a fiscal year that already has posted verifikat (audit_log only).
-  accounting_method_correction_reason: Annotated[ZString, trim(), min_len(10, "Skälet ska vara minst 10 tecken"), max_len(500, "Skälet får vara max 500 tecken")] = OMIT
+  accounting_method_correction_reason: Annotated[
+    ZString, trim(), min_len(10, "Skälet ska vara minst 10 tecken"), max_len(500, "Skälet får vara max 500 tecken")
+  ] = OMIT
   # #967: register/send invoices without booking; booking is a separate step.
   defer_invoice_booking: ZBool = OMIT
   # #523: month-end currency revaluation, reversed the next day.
