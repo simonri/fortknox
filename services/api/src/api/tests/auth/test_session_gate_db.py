@@ -223,6 +223,7 @@ class TestAdapters:
     monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
     monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
     monkeypatch.setattr(settings, "SESSION_TIMEOUT_FORCE_ALL", "true")
+    monkeypatch.setattr(settings, "ENV", Environment.testing)
     monkeypatch.setattr(user_service, "is_anonymized_sub", is_anonymized_sub)
     monkeypatch.setattr(user_service, "get_or_create_by_sub", get_or_create_by_sub)
     previous = app.dependency_overrides[request_user]
@@ -241,6 +242,8 @@ class TestAdapters:
     assert res.status_code not in (401, 403), res.text
     assert lookups == []
     assert [v for k, v in res.headers.multi_items() if k == "set-cookie"] == []
+    # The gate still ran: outside production its timing travels as a header, as Accounted's outer updateSession set it.
+    assert "x-proxy-timing" in res.headers
 
   async def test_an_expired_web_session_gets_the_gates_401_through_a_real_route(
     self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch

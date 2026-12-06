@@ -302,9 +302,6 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   path = request.url.path
   if is_page_route_path(path):
     return
-  # The public probes and the log sink never read the session: no account lookups, no cookie writes.
-  if accounted_api_path(path) in SESSIONLESS_API_PATHS:
-    return
   # Accounted's authMs timed getUser(); here the token was verified by the request_user dependency before this
   # runs, so authMs times the account lookups that stand in for getUser (the erased check, the user row).
   started = now_ms()
@@ -323,7 +320,11 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   config = get_session_timeout_config()
   has_authorization = proxy_request.header("authorization") is not None
   user: GateUser | None
-  if info is None:
+  if proxy_request.pathname in SESSIONLESS_API_PATHS:
+    # The public probes and the log sink never read the session: no account lookups, and update_session returns
+    # before any cookie write; its outer timing header and completion log still apply, as Accounted's did.
+    user = None
+  elif info is None:
     # No signed-in caller: the /api branch passes (the route's own auth answers); it only clears a leftover
     # auth-method hint cookie.
     user = None
