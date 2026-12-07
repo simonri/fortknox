@@ -13,6 +13,7 @@ transaction.
 """
 
 from dataclasses import dataclass
+from datetime import date as date_
 from typing import Any, Literal, TypedDict
 
 from sqlalchemy import bindparam, text
@@ -144,6 +145,10 @@ def _owner_refusal(company_ids: list[str]) -> TaskWriteRefusal:
     "message_en": "The owner does not reach every chosen client. Choose someone in the firm who does.",
     "details": {"company_ids": company_ids},
   }
+
+
+def _day(iso: str) -> date_:
+  return date_.fromisoformat(iso)
 
 
 def _iso(value: Any) -> Any:
@@ -416,7 +421,7 @@ async def end_task_rule(session: AsyncSession, scope: TaskWriteScope, rule_id: s
             UPDATE byra_task_rules SET ended_on = CAST(:today AS date)
             WHERE id = CAST(:id AS uuid) AND team_id = CAST(:t AS uuid){policy} RETURNING {_RULE_COLUMNS}
           """),
-          {"today": today, "id": rule["id"], "t": scope.team_id},
+          {"today": _day(today), "id": rule["id"], "t": scope.team_id},
         )
       ).one_or_none()
   except DBAPIError as error:
@@ -452,7 +457,7 @@ async def set_task_done(session: AsyncSession, scope: TaskWriteScope, rule_id: s
     row = (
       await session.execute(
         text(f"SELECT {_TICK_COLUMNS} FROM byra_task_completions WHERE rule_id = CAST(:r AS uuid) AND occurrence_date = CAST(:d AS date){read_policy}"),
-        {"r": rule["id"], "d": date},
+        {"r": rule["id"], "d": _day(date)},
       )
     ).one_or_none()
     return tick_row(row) if row is not None else None
@@ -476,7 +481,7 @@ async def set_task_done(session: AsyncSession, scope: TaskWriteScope, rule_id: s
     removed = (
       await session.execute(
         text(f"DELETE FROM byra_task_completions WHERE rule_id = CAST(:r AS uuid) AND occurrence_date = CAST(:d AS date){write_policy} RETURNING id"),
-        {"r": rule["id"], "d": date},
+        {"r": rule["id"], "d": _day(date)},
       )
     ).all()
     # The policies let a read-only member see a tick but not take it back: the delete then removes nothing.
@@ -503,7 +508,7 @@ async def set_task_done(session: AsyncSession, scope: TaskWriteScope, rule_id: s
             VALUES (CAST(:r AS uuid), CAST(:t AS uuid), CAST(:c AS uuid), CAST(:d AS date), CAST(:u AS uuid))
             RETURNING {_TICK_COLUMNS}
           """),
-          {"r": rule["id"], "t": scope.team_id, "c": rule["company_id"], "d": date, "u": scope.user_id},
+          {"r": rule["id"], "t": scope.team_id, "c": rule["company_id"], "d": _day(date), "u": scope.user_id},
         )
       ).one()
   except DBAPIError as error:

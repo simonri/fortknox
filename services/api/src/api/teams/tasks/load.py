@@ -31,7 +31,7 @@ from api.parties.collation import sv_key
 from api.reports.forecast_calendar import start_of_iso_week
 from api.teams.byra import ByraMembership, get_byra_membership
 from api.teams.tasks.week import TaskRuleRow, TaskTickRow, TaskWeek, build_task_week, shown_owner, tick_window
-from api.teams.tasks.write import _RULE_COLUMNS, _TICK_COLUMNS, ID_READ_CHUNK, MEMBER_COMPANIES, READ_POLICY, rule_row, tick_row
+from api.teams.tasks.write import _RULE_COLUMNS, _TICK_COLUMNS, ID_READ_CHUNK, MEMBER_COMPANIES, READ_POLICY, _day, rule_row, tick_row
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
@@ -176,7 +176,9 @@ async def _load_for_clients(
   policy = f" AND {READ_POLICY}" if as_user else ""
   rule_sql = f"SELECT {_RULE_COLUMNS} FROM byra_task_rules WHERE team_id = CAST(:t AS uuid) AND company_id = ANY(:ids){policy}"
   in_force = await _in_slices(session, f"{rule_sql} AND ended_on IS NULL ORDER BY id ASC", company_ids, team)
-  ended_in_window = await _in_slices(session, f"{rule_sql} AND ended_on > CAST(:from AS date) ORDER BY id ASC", company_ids, {**team, "from": window["from"]})
+  ended_in_window = await _in_slices(
+    session, f"{rule_sql} AND ended_on > CAST(:from AS date) ORDER BY id ASC", company_ids, {**team, "from": _day(window["from"])}
+  )
   tick_rows = await _in_slices(
     session,
     f"""
@@ -186,7 +188,7 @@ async def _load_for_clients(
       ORDER BY id ASC
     """,
     company_ids,
-    {**team, "from": window["from"], "to": window["to"]},
+    {**team, "from": _day(window["from"]), "to": _day(window["to"])},
   )
   # Two statements: a rule that ends between them is in both, and counts once.
   by_id: dict[str, TaskRuleRow] = {}
