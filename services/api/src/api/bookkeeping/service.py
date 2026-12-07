@@ -64,6 +64,7 @@ from api.bookkeeping.validate_period_duration import parse_date_parts as parse_d
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
+from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
 
 
@@ -441,6 +442,118 @@ class BookkeepingDatabaseError(_BookkeepingError):
     self.name = "BookkeepingDatabaseError"
     # A PT409 refusal keeps the name the database raised it with.
     self.code = conflict_code(cause) if pg_code == "PT409" else BOOKKEEPING_DATABASE_ERROR  # type: ignore[misc]
+
+
+class _BookkeepingErrorStub(_BookkeepingError):
+  """A typed bookkeeping error the f55bc8614 pin adds (src/lib/bookkeeping/errors.ts, bookkeeping.delta.20), stubbed
+  so get-structured-error's dispatch can name it (stubs/platform.csv, platform.delta.05; RULINGS 1). Constructing one
+  raises PortStub; bookkeeping replaces each class with its port and adds it to is_bookkeeping_error."""
+
+  def __init__(self, *args: Any, **kwargs: Any) -> None:
+    del args, kwargs
+    raise PortStub(f"src/lib/bookkeeping/errors.ts:{type(self).__name__}")
+
+
+class CannotReverseCollectedPaymentError(_BookkeepingErrorStub):
+  code = "CANNOT_REVERSE_COLLECTED_PAYMENT"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+
+class MigratedDeductionHeldByRequestError(_BookkeepingErrorStub):
+  code = "MIGRATED_DEDUCTION_HELD_BY_REQUEST"
+  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
+
+
+class ReversalHookMissingError(_BookkeepingErrorStub):
+  code = "REVERSAL_HOOK_MISSING"
+  FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
+
+
+class TransactionMissingSekValueError(_BookkeepingErrorStub):
+  code = "TX_MISSING_SEK_VALUE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "currency", "date")
+
+
+class TransactionLinesNotBalancedError(_BookkeepingErrorStub):
+  code = "TX_LINES_NOT_BALANCED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")
+
+
+class UnattendedCommitLimitExceededError(_BookkeepingErrorStub):
+  code = "UNATTENDED_COMMIT_LIMIT_EXCEEDED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("attempted", "limit")
+
+
+class AccrualDraftPostedByScheduleError(_BookkeepingErrorStub):
+  code = "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
+
+
+class BookingReviewRequiredError(_BookkeepingErrorStub):
+  code = "BOOKING_REVIEW_REQUIRED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
+
+
+class BookingReviewLimitError(_BookkeepingErrorStub):
+  code = "BOOKING_REVIEW_LIMIT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("amountSek", "limitSek")
+
+
+class ImportVatWithoutBaseError(_BookkeepingErrorStub):
+  code = "IMPORT_VAT_WITHOUT_BASE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("importVatAccounts",)
+
+
+class CorrectionBankAccountChangedError(_BookkeepingErrorStub):
+  code = "CORRECTION_BANK_ACCOUNT_CHANGED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("bankAccount", "movedTo")
+
+
+class OpeningBalanceCorrectionOwnFlowError(_BookkeepingErrorStub):
+  code = "OPENING_BALANCE_CORRECTION_OWN_FLOW"
+  FIELDS: ClassVar[tuple[str, ...]] = ("fiscalPeriodId",)
+
+
+class SalaryRunCorrectionOwnFlowError(_BookkeepingErrorStub):
+  code = "SALARY_RUN_CORRECTION_OWN_FLOW"
+  FIELDS: ClassVar[tuple[str, ...]] = ("salaryRunId",)
+
+
+class DepreciationCorrectionOwnFlowError(_BookkeepingErrorStub):
+  code = "DEPRECIATION_CORRECTION_OWN_FLOW"
+  FIELDS: ClassVar[tuple[str, ...]] = ("assetId",)
+
+
+class AccruedCostPeriodInvalidError(_BookkeepingErrorStub):
+  code = "SI_ACCRUED_COST_PERIOD_INVALID"
+  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
+
+
+class AccruedIncomePeriodInvalidError(_BookkeepingErrorStub):
+  code = "INVOICE_ACCRUED_INCOME_PERIOD_INVALID"
+  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
+
+
+class AccruedCostPeriodLockedError(_BookkeepingErrorStub):
+  code = "SI_ACCRUED_COST_PERIOD_LOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
+
+
+class AccruedIncomePeriodLockedError(_BookkeepingErrorStub):
+  code = "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
+
+
+class DeferralPeriodPastError(_BookkeepingErrorStub):
+  """Its code is SI_PREPAID_COST_PERIOD_PAST or INVOICE_DEFERRED_INCOME_PERIOD_PAST, by direction."""
+
+  FIELDS: ClassVar[tuple[str, ...]] = ("direction", "periodStart", "periodEnd", "invoiceDate", "balanceAccount", "suggestedAccount")
+
+
+def deferral_period_past_details(err: DeferralPeriodPastError) -> dict[str, Any]:
+  """The details a DeferralPeriodPastError answers with, in every envelope."""
+  del err
+  raise PortStub("src/lib/bookkeeping/errors.ts:deferralPeriodPastDetails")
 
 
 @dataclass(frozen=True, slots=True)
