@@ -1,8 +1,9 @@
 """Ports of two general-ledger read RPCs whose db_objects rows are platform's (python_service):
 
-- `get_unlinked_gl_lines(p_company_id, p_account_number, p_date_from, p_date_to)` (SECURITY DEFINER; tenant guard of
-  migration 20260611120000_gl_lines_rpc_tenant_guard). Its callers are reconciliation's (lib/reconciliation/
-  bank-reconciliation.ts, overview-rows.ts) and reports' behandlingshistorik.
+- `get_unlinked_gl_lines(p_company_id, p_account_number, p_date_from, p_date_to)` (SECURITY DEFINER), at the pin
+  (20261129103517) the composition of reconciliation's candidate narrowing and predicate (api.reconciliation.candidates),
+  which carry its tenant guard. Its callers are reconciliation's (lib/reconciliation/bank-reconciliation.ts,
+  overview-rows.ts) and reports' behandlingshistorik.
 - `get_account_period_activity(p_company_id, p_start, p_end, p_accounts, p_exclude_journal_entry_id)` (SECURITY
   INVOKER), called by ledger's app/api/bookkeeping/account-balances route.
 
@@ -24,6 +25,8 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import Text
 
+from api.reconciliation.candidates import bank_account_unlinked_entries, bank_account_unlinked_lines
+
 
 @dataclass(frozen=True, slots=True)
 class UnlinkedGlLine:
@@ -37,45 +40,8 @@ class UnlinkedGlLine:
   voucher_series: str
   entry_description: str
   source_type: str | None
-
-
-_UNLINKED = text("""
-  SELECT
-    jel.id AS line_id,
-    je.id AS journal_entry_id,
-    jel.debit_amount,
-    jel.credit_amount,
-    jel.line_description,
-    je.entry_date,
-    je.voucher_number,
-    je.voucher_series,
-    je.description AS entry_description,
-    je.source_type
-  FROM public.journal_entry_lines jel
-  JOIN public.journal_entries je ON je.id = jel.journal_entry_id
-  WHERE jel.account_number = :account_number
-    AND je.company_id = :company_id
-    AND je.status = 'posted'
-    AND je.source_type IS DISTINCT FROM 'opening_balance'
-    AND je.source_type IS DISTINCT FROM 'storno'
-    AND (CAST(:date_from AS date) IS NULL OR je.entry_date >= :date_from)
-    AND (CAST(:date_to AS date) IS NULL OR je.entry_date <= :date_to)
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.transactions t
-      WHERE t.journal_entry_id = je.id
-        AND t.company_id = :company_id
-    )
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.transaction_voucher_links l
-      WHERE l.journal_entry_id = je.id
-        AND l.company_id = :company_id
-    )
-    -- Tenant guard: a signed-in caller may only read its own companies; the trusted server path (no user) bypasses.
-    AND (app.current_user_id() IS NULL OR public.caller_is_company_member(je.company_id))
-  ORDER BY je.entry_date, je.voucher_number
-""")
+  remaining_amount: Decimal | None
+  linked_elsewhere: bool
 
 
 async def get_unlinked_gl_lines(
@@ -85,10 +51,13 @@ async def get_unlinked_gl_lines(
   date_from: date | None = None,
   date_to: date | None = None,
 ) -> list[UnlinkedGlLine]:
-  """Posted lines on `account_number` (opening balances and storno excluded) whose verifikat no bank transaction or
-  transaction_voucher_link points at, in entry_date then voucher_number order."""
-  rows = await session.execute(_UNLINKED, {"company_id": company_id, "account_number": account_number, "date_from": date_from, "date_to": date_to})
-  return [UnlinkedGlLine(**row._asdict()) for row in rows]
+  """The RPC at 20261129103517: bank_account_unlinked_lines over bank_account_unlinked_entries' verifikat. Posted lines
+  on `account_number` whose verifikat no bank row of THIS account settles (opening balances, storno and a correction
+  that cancels with its same-day storno excluded), in entry_date then voucher_number order. A verifikat held only by
+  rows on its other bank accounts (the second leg of a transfer) is listed with linked_elsewhere."""
+  entry_ids = await bank_account_unlinked_entries(session, company_id, account_number, date_from, date_to)
+  rows = await bank_account_unlinked_lines(session, company_id, account_number, date_from, date_to, entry_ids)
+  return [UnlinkedGlLine(**row) for row in rows]
 
 
 @dataclass(frozen=True, slots=True)
