@@ -12,6 +12,7 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
 from api.common.zod import ZodModel, ZString, min_len, parse
+from api.tests.platform.errors_at_pin import at_pin
 
 LOG = structlog.get_logger()
 
@@ -76,15 +77,21 @@ class TestRegistry:
     # Retrying without the variable fails identically: never transient.
     assert not found.retryable
 
-  def test_registers_provider_resource_forbidden_as_a_403_that_never_tells_the_user_to_reconnect(self) -> None:
+  @at_pin("PROVIDER_RESOURCE_FORBIDDEN's copy at the pin (crm#1014)")
+  def test_registers_provider_resource_forbidden_as_a_403_that_sends_the_user_to_another_fortnox_user_not_to_a_bare_reconnect(self) -> None:
     import re
 
+    # The provider refused one register on a grant that keeps working, so a bare "Återanslut" is the one thing this
+    # message must not say: reconnecting as the same user re-mints the same grant and meets the same refusal. Fortnox
+    # reads with the rights of the user who connected, so the way out is a user who has the right (crm#1014).
     found = entry("PROVIDER_RESOURCE_FORBIDDEN")
     assert found.http_status == 403
-    assert re.search(r"återansluta hjälper inte", found.message_sv, re.I)
+    assert re.search(r"återansluta med samma användare hjälper inte", found.message_sv, re.I)
     assert not re.search(r"återanslut för att fortsätta", found.message_sv, re.I)
-    assert re.search(r"behörighet", found.message_sv, re.I)
-    assert found.message_en
+    assert re.search(r"användaren som kopplade Fortnox", found.message_sv)
+    assert re.search(r"redovisningsbyrå", found.message_sv)
+    assert re.search(r"same user will not help", found.message_en)
+    # Retrying the same call hits the same permission gap: not transient.
     assert not found.retryable
 
   def test_list_error_codes_returns_at_least_the_bookkeeping_generic_and_provider_codes(self) -> None:
@@ -101,6 +108,14 @@ class TestRegistry:
       assert code in codes
     # Node network system codes registered as retryable transients (#337).
     assert entry("ECONNREFUSED").retryable is True
+
+  @at_pin("BANK_ANCHOR_REFUSED in the registry")
+  def test_registers_the_reconciliation_link_refusal_bank_anchor_refused_as_a_non_retryable_conflict_with_a_swedish_message(self) -> None:
+    found = get_error_entry("BANK_ANCHOR_REFUSED")
+    assert found is not None
+    assert found.http_status == 409
+    assert not found.retryable
+    assert found.message_sv.startswith("Kopplingen nekades")
 
 
 def _bookkeeping_database_error(cause: str, pg_code: str | None = None) -> Any:

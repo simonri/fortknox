@@ -5,11 +5,13 @@ import re
 from typing import Annotated, Any, Literal
 
 import pytest
+from api.common import refusal
 from api.common.errors import get_structured_error
 from api.common.refusal import FieldIssue, coded_refusal, field_validation_error, service_refusal, zod_error_field_issues, zod_field_issues
 from api.common.structured_errors import get_error_entry
 from api.common.zod import RefineCtx, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, safe_parse, zod_refine
 from api.common.zod import email as email_format
+from api.tests.platform.errors_at_pin import at_pin, pin_value
 
 
 def entry(code: str) -> Any:
@@ -48,6 +50,28 @@ class TestFieldValidationError:
     s = get_structured_error(field_validation_error("Invalid employee", self.issues))
     assert s.message_en == "Invalid employee: f0: bad 0; f1: bad 1; f2: bad 2 (+2 more)"
     assert s.message_sv == "f0: Fel 0. f1: Fel 1. f2: Fel 2. (+2 till)"
+
+
+@at_pin("badArgument (refusal.ts at the pin)")
+class TestBadArgument:
+  def test_keeps_the_english_sentence_verbatim_and_names_the_field_in_swedish(self) -> None:
+    bad_argument = pin_value(refusal, "bad_argument")
+    structured = get_structured_error(bad_argument("invoice_id", "invoice_id is required"))
+    assert (structured.code, structured.message_en, structured.message_sv, structured.retryable) == (
+      "VALIDATION_ERROR",
+      "invoice_id is required",
+      "invoice_id: Obligatoriskt fält saknas.",
+      False,
+    )
+
+  def test_says_a_wrong_value_is_wrong_keeps_a_swedish_sentence_and_takes_an_explicit_reason(self) -> None:
+    bad_argument = pin_value(refusal, "bad_argument")
+    assert get_structured_error(bad_argument("limit", "limit must be a positive integer")).message_sv == "limit: Ogiltigt värde."
+    assert (
+      get_structured_error(bad_argument("filters", "Ange minst ett filter: en företagsbred omtaggning måste avgränsas.")).message_sv
+      == "filters: Ange minst ett filter: en företagsbred omtaggning måste avgränsas."
+    )
+    assert get_structured_error(bad_argument("batch_id", "Pass either operation_id or batch_id, not both", "Ange inte båda.")).message_sv == "batch_id: Ange inte båda."
 
 
 class Nested(ZodModel):

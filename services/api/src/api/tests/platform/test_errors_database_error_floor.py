@@ -14,6 +14,9 @@ import pytest
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.structured_errors import get_error_entry
+from api.tests.platform.errors_at_pin import at_pin, errors_at_pin
+
+PERMISSION_AT_PIN = errors_at_pin("the pin's 42501 sentence")
 
 
 def pg(code: str, message: str, details: str | None = None) -> dict[str, Any]:
@@ -58,8 +61,8 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
       ("23502", 'null value in column "company_id" of relation "invoices" violates not-null constraint', "Ett obligatoriskt fält saknas."),
       ("22P02", 'invalid input syntax for type uuid: "Företag AB"', "Ogiltigt värde angavs."),
       ("22003", "numeric field overflow", "Värdet är utanför tillåtet intervall."),
-      ("42501", 'new row violates row-level security policy for table "invoices"', "Du har inte behörighet att utföra denna åtgärd."),
-      ("42501", "permission denied for table invoices", "Du har inte behörighet att utföra denna åtgärd."),
+      pytest.param("42501", 'new row violates row-level security policy for table "invoices"', "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.", marks=PERMISSION_AT_PIN),
+      pytest.param("42501", "permission denied for table invoices", "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.", marks=PERMISSION_AT_PIN),
     ],
   )
   def test_code_message(self, code: str, message: str, expected: str) -> None:
@@ -70,11 +73,12 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
   def test_a_quoted_value_with_aao_does_not_make_the_database_text_pass_as_swedish(self) -> None:
     assert get_error_message(pg("22P02", 'invalid input syntax for type integer: "två"')) == "Ogiltigt värde angavs."
 
+  @at_pin("the pin's 400 and generic floor sentences")
   def test_a_code_without_its_own_sentence_falls_back_to_status_then_context_then_generic(self) -> None:
     too_long = pg("22001", "value too long for type character varying(50)")
-    assert get_error_message(too_long, status_code=400) == "Förfrågan innehåller ogiltiga uppgifter."
+    assert get_error_message(too_long, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
     assert get_error_message(too_long, context="supplier") == "Kunde inte hantera leverantören. Försök igen."
-    assert get_error_message(too_long) == "Något gick fel. Försök igen."
+    assert get_error_message(too_long) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   def test_a_schema_error_and_a_postgrest_error_never_show_their_text(self) -> None:
     assert not RAW.search(get_error_message(pg("42703", "column invoices.session_ref does not exist")))
@@ -88,8 +92,9 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
   def test_the_same_envelope_forwarded_inside_error_is_floored_too(self) -> None:
     assert get_error_message({"error": UNMAPPED_FK}) == "Posten kan inte ändras eftersom den refereras av annan data."
 
+  @at_pin("the pin's 42501 sentence")
   def test_english_prose_raised_under_42501_around_a_swedish_name_is_floored(self) -> None:
-    assert get_error_message(pg("42501", "Only byrå team owners and admins can create client companies")) == "Du har inte behörighet att utföra denna åtgärd."
+    assert get_error_message(pg("42501", "Only byrå team owners and admins can create client companies")) == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
 
   def test_reaches_the_agent_facing_message_sv_too_while_message_en_keeps_the_raw_text(self) -> None:
     structured = get_structured_error(UNIQUE)
@@ -103,6 +108,18 @@ class TestWhatTheSqlFunctionsWriteForTheReaderStillGetsThrough:
     err = pg("23514", "CASH_ACCOUNT_PRIMARY_INELIGIBLE: not_sek")
     assert get_error_message(err) == entry("CASH_ACCOUNT_PRIMARY_INELIGIBLE").message_sv
     assert get_error_message(err, locale="en") == entry("CASH_ACCOUNT_PRIMARY_INELIGIBLE").message_en
+
+  @at_pin("the fiscal-year date guards' codes under 23514")
+  def test_the_fiscal_year_date_guards_answer_with_their_registry_sentences(self) -> None:
+    # enforce_entry_date_in_fiscal_period and guard_fiscal_period_redate_entries (migration 20261024140200) raise under
+    # 23514.
+    entry_date = pg(
+      "23514",
+      "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD: verifikationsdatumet 2025-12-31 ligger utanför räkenskapsåret 2026 (2026-01-01 till 2026-12-31)",
+    )
+    assert get_error_message(entry_date) == entry("ENTRY_DATE_OUTSIDE_FISCAL_PERIOD").message_sv
+    redate = pg("23514", "FISCAL_PERIOD_DATES_BLOCKED: 2 verifikationer skulle hamna utanför räkenskapsåret 2026-02-01 till 2026-12-31")
+    assert get_error_message(redate) == entry("FISCAL_PERIOD_DATES_BLOCKED").message_sv
 
   def test_a_registered_code_raised_as_p0001_answers_with_its_registry_sentence(self) -> None:
     err = pg("P0001", "INVOICE_QUOTE_ALREADY_INVOICED: quote 1 has a live converted invoice")
