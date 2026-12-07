@@ -12560,5 +12560,10 @@
     "applied": "The opening balances are split per project",
     "applied_noop": "Nothing to change: the opening balances were already split",
     "apply_error": "The split failed"
+  },
+  "psu_authoriser": {
+    "label": "Logon ID in Nordea Corporate Netbank",
+    "hint": "Only if the company uses Corporate Netbank. Leave empty for Nordea Business.",
+    "invalid": "The logon ID can only contain letters, digits, - and _ (at most 64 characters)."
   }
 }

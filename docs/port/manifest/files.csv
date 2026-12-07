@@ -2716,7 +2716,7 @@ src/components/auth/BrowserSessionGuard.tsx,component,web,63,auth,auth.web.02,do
 src/components/auth/OAuthButton.tsx,component,web,93,auth,auth.web.02,done,"delta b0b481b9d..f55bc8614: +12/-16; Auth0 Universal Login renders the tenant's social connections, so the auth pages list no provider buttons (DECISIONS 2026-11-16 auth.web.01); nothing imports it"
 src/components/auth/SessionTimeoutController.tsx,component,web,258,auth,auth.web.02,done,"delta b0b481b9d..f55bc8614: +5/-4; apps/web/src/components/auth/SessionTimeoutController.tsx unchanged: head moved the analytics reset into session-client signOut; Fortknox's expiry already resets it and ends the Auth0 session (DECISIONS 2026-11-16 auth.web.02); tests SessionTimeoutController.test.tsx, session-timeout-client.test.ts"
 src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,done,"delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/auth/SessionTimeoutModal.tsx (icon swap only: waits for web_shell.web.06's icon set, FOLLOWUPS)"
-src/components/auth/TotpCodeField.tsx,component,web,51,auth,auth.web.03,todo,
+src/components/auth/TotpCodeField.tsx,component,web,51,auth,auth.web.03,done,apps/web/src/components/auth/TotpCodeField.tsx (Fortknox's MFA pages hand the code to Auth0 Universal Login; kept for parity and later consumers)
 src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,done,"apps/web/src/components/auth/TurnstileChallenge.tsx (ported early by auth.web.01; next/script as one shared script element, no nonce in the SPA)"
 src/components/bank-feed/BankAccountLedgerRows.tsx,component,web,87,banking,banking.web.08,todo,
 src/components/bank-feed/BankConnectDialog.tsx,component,web,248,banking,banking.web.08,todo,
@@ -2769,13 +2769,13 @@ src/components/bank-feed/use-bank-switch-campaign.ts,component,web,66,banking,ba
 src/components/bank-feed/use-open-payments-availability.ts,component,web,63,banking,banking.web.09,todo,
 src/components/bank-feed/use-open-payments-connections.ts,component,web,95,banking,banking.web.09,todo,
 src/components/bank-feed/verification-mail.ts,component,web,31,banking,banking.web.09,todo,
-src/components/bankid/BankIdChallengeQr.tsx,component,web,41,auth,auth.web.03,todo,
-src/components/bankid/BankIdChallengeView.tsx,component,web,98,auth,auth.web.03,todo,
-src/components/bankid/BankIdMark.tsx,component,web,12,auth,auth.web.03,todo,
-src/components/bankid/PsuAuthoriserField.tsx,component,web,44,auth,auth.web.03,todo,
+src/components/bankid/BankIdChallengeQr.tsx,component,web,41,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeQr.tsx
+src/components/bankid/BankIdChallengeView.tsx,component,web,98,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdChallengeView.tsx
+src/components/bankid/BankIdMark.tsx,component,web,12,auth,auth.web.03,done,apps/web/src/components/bankid/BankIdMark.tsx (next/image becomes a plain img)
+src/components/bankid/PsuAuthoriserField.tsx,component,web,44,auth,auth.web.03,done,apps/web/src/components/bankid/PsuAuthoriserField.tsx; psu_authoriser messages added to sv/en catalogs
 src/components/bankid/__tests__/autostart.test.ts,test,web,84,auth,auth.web.03,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/bankid/autostart.ts,component,web,93,auth,auth.web.03,done,apps/web/src/components/bankid/autostart.ts; ported early by auth.delta.01 (the login page's isBankIdReturn)
-src/components/bankid/use-qr-countdown.ts,component,web,45,auth,auth.web.03,todo,
+src/components/bankid/use-qr-countdown.ts,component,web,45,auth,auth.web.03,done,apps/web/src/components/bankid/use-qr-countdown.ts
 src/components/banks/BankMark.tsx,component,web,22,banking,banking.web.09,todo,
 src/components/billing/SubscriptionTouchpoint.tsx,component,web,111,billing,billing.web.01,todo,
 src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,todo,
@@ -5580,7 +5580,7 @@ src/lib/auth/session-client.ts,lib,api,390,auth,auth.api.05,done,"apps/web/src/l
 src/lib/auth/session-timeout-shared.ts,lib,api,66,auth,auth.api.03,done,"delta b0b481b9d..f55bc8614: +15/-7; apps/web/src/lib/auth/session-timeout-shared.ts already had SESSION_ENDED_REASON and SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON (auth.delta.01); the server constant SESSION_ENDED_REASON is in api/auth/session_timeout.py; head moved setSessionAuthMethodHint to the server login/otp routes, the web setter stays (DECISIONS 2026-12-05)"
 src/lib/auth/session-timeout.ts,lib,api,410,auth,auth.api.03,done,"delta b0b481b9d..f55bc8614: +9/-3; services/api/src/api/auth/session_timeout.py unchanged: getSigningSecret is exported for mfa-assurance.ts (no counterpart) and the cookie options take shouldUseSecureCookies, but the state lives in Redis, not a cookie"
 src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,done,apps/web/src/lib/auth/turnstile.ts (FORTKNOX_TURNSTILE_SITE_KEY; ported early by auth.api.01; the server-side siteverify is services/api/src/api/auth/turnstile.py)
-src/lib/auth/webauthn-browser.ts,lib,web,117,auth,auth.web.03,todo,
+src/lib/auth/webauthn-browser.ts,lib,web,117,auth,auth.web.03,done,apps/web/src/lib/auth/webauthn-browser.ts (over webauthn-mfa's base64url codec)
 src/lib/auth/webauthn-mfa.ts,lib,api,54,auth,auth.api.05,done,"apps/web/src/lib/auth/webauthn-mfa.ts (isWebauthnMfaEnabled on the FORTKNOX_WEBAUTHN_MFA_ENABLED build variable, the base64url codec webauthn-browser.ts imports, toWebauthnJson); the API side has no counterpart: security keys are Auth0 MFA factors"
 src/lib/auth/webauthn-rp.ts,lib,api,15,auth,auth.api.05,replaced,"replaced: only the webauthn enroll/challenge/verify routes used it, and they are replaced by Auth0 MFA security keys (auth.api.04); Auth0 binds a key to its own domain"
 src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,done,apps/web/src/lib/auth/webmail-search.ts (login/register client helper; ported early by auth.api.01)
@@ -10864,10 +10864,10 @@ src/lib/transactions/underlag-read.ts,lib,api,177,banking,banking.api.09,delta,d
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
 src/lib/transactions/voucher-bank-leg.ts,lib,api,332,banking,banking.api.19,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,api,80,auth,auth.web.02,done,delta b0b481b9d..f55bc8614: +20/-1; apps/web/src/lib/ui-state/client.test.ts; cases 8/8 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
-src/lib/ui-state/__tests__/fab-preference.test.ts,test,api,51,auth,auth.web.03,todo,
+src/lib/ui-state/__tests__/fab-preference.test.ts,test,api,51,auth,auth.web.03,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 src/lib/ui-state/__tests__/ordered-save.test.ts,test,api,193,auth,auth.api.05,done,apps/web/src/lib/ui-state/ordered-save.test.ts; cases 10/10
 src/lib/ui-state/client.ts,lib,web,57,auth,auth.web.02,done,"delta b0b481b9d..f55bc8614: +13/-0; apps/web/src/lib/ui-state/client.ts saveUiState (POST /user/ui-state through the generated API client, the response handed back, a network failure rejects; nav_favorites added to the UserUiState copy)"
-src/lib/ui-state/fab-preference.ts,lib,web,39,auth,auth.web.03,todo,
+src/lib/ui-state/fab-preference.ts,lib,web,39,auth,auth.web.03,done,apps/web/src/lib/ui-state/fab-preference.ts (apiFetch to /user/ui-state and /user/preferences)
 src/lib/ui-state/ordered-save.ts,lib,api,56,auth,auth.api.05,done,"apps/web/src/lib/ui-state/ordered-save.ts (for use-nav-favorites, reports.web.07, and JournalEntryList's sort keys, bookkeeping.web.06)"
 src/lib/unexplained/__tests__/checks.test.ts,test,api,497,reconciliation,reconciliation.api.06,todo,
 src/lib/unexplained/__tests__/fixtures.ts,test,api,271,reconciliation,reconciliation.api.05,todo,

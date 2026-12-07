@@ -12560,5 +12560,10 @@
     "applied": "Ingående balanserna är uppdelade per projekt",
     "applied_noop": "Ingenting att ändra: ingående balanserna var redan uppdelade",
     "apply_error": "Uppdelningen misslyckades"
+  },
+  "psu_authoriser": {
+    "label": "Inloggnings-ID i Nordea Corporate Netbank",
+    "hint": "Bara om företaget använder Corporate Netbank. Lämna tomt för Nordea Business.",
+    "invalid": "Inloggnings-ID:t kan bara innehålla bokstäver, siffror, - och _ (högst 64 tecken)."
   }
 }
