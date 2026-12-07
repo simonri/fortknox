@@ -31,7 +31,7 @@ async def insert_settings(session: AsyncSession, company: UUID, user: User, enti
   await session.execute(
     text(
       "INSERT INTO company_settings (company_id, user_id, entity_type, company_name, city, invoice_send_order, preliminary_tax_first_due_date) "
-      "VALUES (:c, :u, :e, 'Acme AB', 'Lund', ARRAY['email'], '2026-02-12')"
+      + "VALUES (:c, :u, :e, 'Acme AB', 'Lund', ARRAY['email'], '2026-02-12')"
     ),
     {"c": company, "u": user.id, "e": entity_type},
   )
