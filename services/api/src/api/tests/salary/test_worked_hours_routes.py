@@ -252,7 +252,7 @@ class TestBatch:
 
   @behind_pin(
     "files",
-    "src/app/api/salary/employees/[id]/worked-hours/route.ts",
+    "src/app/api/salary/employees/[id]/worked-hours/batch/route.ts",
     "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
   )
   async def test_returns_409_when_a_calculated_run_already_read_a_date(
