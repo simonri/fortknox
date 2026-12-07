@@ -6,9 +6,9 @@ The TS faked Date; here `clock.at(instant)` makes every loaded `today_iso_stockh
 that imported it by name) answer the Swedish day of that instant, and the doors that take a `now` get the instant.
 The two storno doors run against real rows (the payment-sync fixtures), where the TS queued Supabase answers.
 
-Each door waits for its subject at the f55bc8614 pin: iso.ts (platform.delta.04), payment-sync.ts (bookkeeping's
-delta) and the supplier-invoice manage port (purchasing's delta) are behind_pin where the previous pin answers
-otherwise (isOverduePayable already compares Swedish days); the overdue,
+Each door waits for its subject at the f55bc8614 pin: isPastDue (iso.ts, platform.delta.04) runs; payment-sync.ts
+(bookkeeping's delta) and the supplier-invoice manage port (purchasing's delta) are behind_pin where the previous pin
+answers otherwise (isOverduePayable already compares Swedish days); the overdue,
 kundförlust, calendar and reskontra subjects are unported (needs_stub). tests.csv counts 6 cases: the two it.each
 over the six doors are not counted there; every one of the 8 TS cases has its counterpart.
 """
@@ -29,7 +29,6 @@ ON_THE_DUE_DATE = ["2026-11-02T00:30:00Z", "2026-11-02T10:00:00Z"]
 # 00:30 on 3 November in Sweden, still the due date in UTC.
 THE_NIGHT_AFTER = "2026-11-02T23:30:00Z"
 
-ISO_AT_PIN = behind_pin("files", "src/lib/dates/iso.ts", "isPastDue")
 PAYMENT_SYNC_AT_PIN = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "a storno's overdue status from the Swedish day")
 MANAGE_AT_PIN = behind_pin("files", "src/lib/supplier-invoices/manage.ts", "restoredAfterUncredit from the Swedish day")
 
@@ -77,7 +76,7 @@ type Door = Callable[[AsyncSession, Clock], Awaitable[bool]]
 
 
 async def _is_past_due(session: AsyncSession, clock: Clock) -> bool:
-  return dates.is_past_due(DUE, dates.today_iso_stockholm(clock.now))  # type: ignore[attr-defined]
+  return dates.is_past_due(DUE, dates.today_iso_stockholm(clock.now))
 
 
 async def _is_invoice_overdue(session: AsyncSession, clock: Clock) -> bool:
@@ -111,7 +110,7 @@ async def _customer_storno(session: AsyncSession, clock: Clock) -> bool:
 # due date and the night after. The previous pin read the UTC instant (`new Date(due) < new Date()`), which already
 # says past due the night after: only the due-date cases wait for those subjects.
 DOORS: list[tuple[str, Door, list[pytest.MarkDecorator], list[pytest.MarkDecorator]]] = [
-  ("isPastDue", _is_past_due, [ISO_AT_PIN], [ISO_AT_PIN]),
+  ("isPastDue", _is_past_due, [], []),
   (
     "isInvoiceOverdue",
     _is_invoice_overdue,

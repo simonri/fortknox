@@ -752,7 +752,7 @@ class _OpeningBalancesFields(ZodModel):
       ctx.add("cutover_date måste vara den första dagen i en månad", ["cutover_date"])
     # Number(slice(0, 4)): NaN or 0 when cutover_date failed its format, as Zod still runs this refinement then.
     cutover_year = js_to_number(_utf16_prefix(self.cutover_date, 4))
-    current_year = stockholm_year_month()[0]
+    current_year = stockholm_year_month()["year"]
     if cutover_year < current_year - 1 or cutover_year > current_year:
       ctx.add("cutover_date måste ligga i innevarande eller föregående år", ["cutover_date"])
     if self.ytd_tax > self.ytd_gross:
