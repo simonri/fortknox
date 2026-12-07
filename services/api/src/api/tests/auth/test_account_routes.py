@@ -303,7 +303,7 @@ class TestPassword:
     idp.fail["update_user"] = IdentityError("Password too weak", status=400)
     res = await set_password(client)
     assert res.status_code == 400
-    assert res.json()["error"] == "Något gick fel. Försök igen."
+    assert res.json()["error"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
     assert flag_flips(idp) == []
 
   async def test_still_returns_success_when_the_flag_flip_fails(
@@ -333,7 +333,7 @@ class TestPassword:
     idp.fail["update_user"] = IdentityError("Password too similar to old", status=400)
     res = await set_password(client)
     assert res.status_code == 400
-    assert res.json()["error"] == "Något gick fel. Försök igen."
+    assert res.json()["error"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
     assert flag_flips(idp) == []
 
   async def test_surfaces_the_aal2_error_so_the_client_can_step_up(

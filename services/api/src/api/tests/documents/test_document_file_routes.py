@@ -210,9 +210,11 @@ class TestInline:
     res = await client.get(f"/documents/{doc}/inline")
     assert res.status_code == 500
     # getUserErrorMessage always answers a sentence (its generic Swedish one here), never undefined.
-    assert res.json() == {"error": "Failed to download document: Något gick fel. Försök igen."}
+    assert res.json() == {"error": "Failed to download document: Något gick fel. Försök igen, och kontakta support om det fortsätter."}
     bucket.answer = bookkeeping.StoredObject(data=None, error=None)
-    assert (await client.get(f"/documents/{doc}/inline")).json() == {"error": "Failed to download document: Något gick fel. Försök igen."}
+    assert (await client.get(f"/documents/{doc}/inline")).json() == {
+      "error": "Failed to download document: Något gick fel. Försök igen, och kontakta support om det fortsätter."
+    }
 
   async def test_streams_the_file_with_an_rfc_5987_content_disposition_for_an_nfd_filename(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket

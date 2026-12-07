@@ -28,7 +28,7 @@ pytestmark = pytest.mark.asyncio
 
 BASE = "/extensions/general/demo"
 # get_error_message of a 42P10 (unmapped code): the generic Swedish fallback.
-UPSERT_ERROR = "Något gick fel. Försök igen."
+UPSERT_ERROR = "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
 
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
