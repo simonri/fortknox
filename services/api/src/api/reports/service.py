@@ -315,3 +315,10 @@ def build_eskd_file(report: Any, options: Any) -> str:
   """src/lib/reports/vat-eskd-file.ts buildESkdFile: the momsdeklaration eSKD file; refuses an organisationsnummer
   org_number_key cannot read. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
+
+
+async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
+  """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
+  realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
+  consumer of transaction.synced)."""
+  raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")

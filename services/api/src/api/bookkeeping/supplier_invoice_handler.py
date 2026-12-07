@@ -160,8 +160,8 @@ async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], 
 def register_supplier_invoice_handler(bus: EventBus = event_bus) -> Callable[[], None]:
   """registerSupplierInvoiceHandler: the retro match on .registered and .approved; returns the combined unsubscribe."""
   unsubscribers = [
-    bus.on("supplier_invoice.registered", handle_supplier_invoice_retro_match),
-    bus.on("supplier_invoice.approved", handle_supplier_invoice_retro_match),
+    bus.on("supplier_invoice.registered", handle_supplier_invoice_retro_match, consumer_id="supplier-invoice-retro-match"),
+    bus.on("supplier_invoice.approved", handle_supplier_invoice_retro_match, consumer_id="supplier-invoice-retro-match"),
   ]
 
   def unsubscribe() -> None:

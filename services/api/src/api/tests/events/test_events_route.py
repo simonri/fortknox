@@ -373,3 +373,370 @@ class TestQuery:
     other = Tenant(user_id=auth.tenant.user_id, company_id=await insert_company(session, auth.tenant.user_id))
     await add_events(session, other, SAMPLE)
     assert (await client.get("/events")).json()["data"] == []
+
+
+# ── Seat gate and the invoicing-only role (API-key path) ─────────────────────────────────────────────────────────
+
+
+class SqlLog:
+  """The event_log reads the route ran, in order, with their parameters. `fail_at` makes the n-th read raise;
+  `before` runs a hook before the first read containing a marker."""
+
+  def __init__(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.statements: list[tuple[str, dict[str, Any]]] = []
+    self.fail_at: int | None = None
+    self.before: tuple[str, Any] | None = None
+    original = session.execute
+
+    async def execute(statement: Any, params: Any = None, **kw: Any) -> Any:
+      sql = str(statement)
+      if "FROM event_log" in sql and sql.lstrip().startswith("SELECT"):
+        self.statements.append((sql, dict(params or {})))
+        if self.before is not None and self.before[0] in sql:
+          _, hook = self.before
+          self.before = None
+          await hook()
+        if self.fail_at is not None and len(self.statements) == self.fail_at:
+          await original(text("SELECT 1/0"))
+      return await original(statement, params, **kw)
+
+    monkeypatch.setattr(session, "execute", execute)
+
+  def selects(self) -> list[str]:
+    return [sql for sql, _ in self.statements]
+
+  def type_reads(self) -> list[dict[str, Any]]:
+    return [params for sql, params in self.statements if "event_type = :event_type" in sql]
+
+  def page_reads(self) -> list[dict[str, Any]]:
+    return [params for sql, params in self.statements if "sequence IN" in sql]
+
+  def horizon_reads(self) -> int:
+    return sum("ORDER BY sequence DESC" in sql for sql in self.selects())
+
+  def type_in_reads(self) -> int:
+    return sum("event_type IN" in sql for sql in self.selects())
+
+  def closed(self) -> list[str]:
+    return [value for sql, params in self.statements for key, value in params.items() if key.startswith("closed_") and f":{key}" in sql]
+
+
+@pytest.fixture
+def sql(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> SqlLog:
+  return SqlLog(session, monkeypatch)
+
+
+@pytest.fixture
+def seat_gate(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  from api.companies import entitlements
+
+  state: dict[str, Any] = {"active": True, "calls": []}
+
+  async def is_membership_active(s: AsyncSession, company_id: Any, role: str) -> bool:
+    state["calls"].append((company_id, role))
+    return state["active"]
+
+  monkeypatch.setattr(entitlements, "is_membership_active", is_membership_active)
+  return state
+
+
+async def set_role(session: AsyncSession, tenant: Tenant, role: str) -> None:
+  await session.execute(
+    text("UPDATE company_members SET role = :r WHERE company_id = :c AND user_id = :u"), {"r": role, "c": tenant.company_id, "u": tenant.user_id}
+  )
+
+
+class TestSeatGateAndRole:
+  @pytest.mark.asyncio
+  async def test_returns_403_for_a_non_owner_key_in_a_company_paused_by_the_seat_gate_before_reading_events(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, seat_gate: dict[str, Any], sql: SqlLog
+  ) -> None:
+    await add_events(session, auth.tenant, SAMPLE)
+    await set_role(session, auth.tenant, "member")
+    seat_gate["active"] = False
+    use_key(auth)
+    response = await client.get("/events")
+    assert response.status_code == 403 and response.json()["error"]["code"] == "FORBIDDEN"
+    assert seat_gate["calls"] == [(auth.tenant.company_id, "member")]
+    assert sql.statements == []
+
+  @pytest.mark.asyncio
+  async def test_returns_403_for_a_key_whose_membership_has_the_invoicing_only_role_before_reading_events(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, seat_gate: dict[str, Any], sql: SqlLog
+  ) -> None:
+    await set_role(session, auth.tenant, "invoicer")
+    use_key(auth)
+    response = await client.get("/events")
+    assert response.status_code == 403 and response.json()["error"]["code"] == "FORBIDDEN"
+    assert sql.statements == []
+
+  @pytest.mark.asyncio
+  async def test_serves_an_owner_key_through_the_seat_gate_check(self, client: httpx.AsyncClient, auth: Auth, seat_gate: dict[str, Any]) -> None:
+    use_key(auth)
+    assert (await client.get("/events")).status_code == 200
+    assert seat_gate["calls"] == [(auth.tenant.company_id, "owner")]
+
+
+# ── Types filter: one read per type (crm#2142) ───────────────────────────────────────────────────────────────────
+# An equality on event_type is one ordered range of idx_event_log_company_type_sequence; IN is not, and the planner
+# walked the whole company log instead. Per type the read takes sequences only; the page's rows come in one read by
+# sequence.
+
+
+async def add_typed(session: AsyncSession, tenant: Tenant, *types: str) -> list[int]:
+  return await add_events(session, tenant, [(t, {}) for t in types])
+
+
+class TestTypesFilter:
+  @pytest.mark.asyncio
+  async def test_reads_one_named_type_with_an_equality_sequences_first_never_in_on_the_type(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    s1, _, s3 = await add_typed(session, auth.tenant, "journal_entry.committed", "invoice.created", "journal_entry.committed")
+    body = (await client.get("/events", params={"types": "journal_entry.committed", "after": str(s1)})).json()
+    assert [e["sequence"] for e in body["data"]] == [s3] and body["cursor"] == s3
+    # One type is one snapshot: no horizon read.
+    assert sql.horizon_reads() == 0 and sql.type_in_reads() == 0
+    assert [(p["event_type"], p["after"], p["horizon"]) for p in sql.type_reads()] == [("journal_entry.committed", s1, None)]
+    assert [p["page"] for p in sql.page_reads()] == [[s3]]
+    assert sql.selects()[0].startswith("SELECT sequence FROM")
+
+  @pytest.mark.asyncio
+  async def test_reads_each_named_type_up_to_the_horizon_and_merges_the_pages_in_sequence_order(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    seqs = await add_typed(
+      session, auth.tenant, "invoice.created", "customer.created", "customer.created", "invoice.created", "period.locked", "invoice.created"
+    )
+    body = (await client.get("/events", params={"types": "invoice.created,customer.created", "limit": "3"})).json()
+    assert [e["sequence"] for e in body["data"]] == seqs[:3]
+    assert (body["cursor"], body["has_more"]) == (seqs[2], True)
+    assert sql.horizon_reads() == 1
+    # Every type read is bounded by the horizon and by one page.
+    assert [(p["event_type"], p["horizon"], p["limit"]) for p in sql.type_reads()] == [
+      ("invoice.created", seqs[-1], 3),
+      ("customer.created", seqs[-1], 3),
+    ]
+    assert [p["page"] for p in sql.page_reads()] == [seqs[:3]]
+
+  @pytest.mark.asyncio
+  async def test_keeps_the_cursor_on_every_type_read(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog) -> None:
+    seqs = await add_typed(session, auth.tenant, "invoice.paid", "invoice.paid", "invoice.sent")
+    response = await client.get("/events", params={"types": "invoice.paid,invoice.sent", "after": str(seqs[0])})
+    assert response.status_code == 200
+    assert [p["after"] for p in sql.type_reads()] == [seqs[0], seqs[0]]
+    assert [e["sequence"] for e in response.json()["data"]] == seqs[1:]
+
+  @pytest.mark.asyncio
+  async def test_answers_a_short_merged_page_with_has_more_false_and_the_last_sequence_as_cursor(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    seqs = await add_typed(session, auth.tenant, "invoice.sent", "customer.created", "invoice.paid")
+    body = (await client.get("/events", params={"types": "invoice.paid,invoice.sent"})).json()
+    assert [e["sequence"] for e in body["data"]] == [seqs[0], seqs[2]]
+    assert (body["cursor"], body["has_more"]) == (seqs[2], False)
+    assert [p["page"] for p in sql.page_reads()] == [[seqs[0], seqs[2]]]
+
+  @pytest.mark.asyncio
+  async def test_reads_nothing_more_when_the_company_has_no_event_past_the_cursor(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    [last] = await add_typed(session, auth.tenant, "invoice.paid")
+    body = (await client.get("/events", params={"types": "invoice.paid,invoice.sent", "after": str(last)})).json()
+    assert body == {"data": [], "cursor": last, "has_more": False}
+    assert len(sql.statements) == 1
+
+  @pytest.mark.asyncio
+  async def test_answers_an_empty_page_for_a_company_without_events(self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog) -> None:
+    body = (await client.get("/events", params={"types": "invoice.paid,invoice.sent"})).json()
+    assert (body["data"], body["cursor"]) == ([], 0)
+    assert len(sql.statements) == 1
+
+  @pytest.mark.asyncio
+  async def test_reads_a_type_named_twice_once(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog) -> None:
+    seqs = await add_typed(session, auth.tenant, "invoice.created")
+    body = (await client.get("/events", params={"types": "invoice.created, invoice.created"})).json()
+    assert [e["sequence"] for e in body["data"]] == seqs
+    assert [p["event_type"] for p in sql.type_reads()] == ["invoice.created"]
+
+  @pytest.mark.asyncio
+  async def test_reads_a_repeated_type_among_several_once(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog) -> None:
+    await add_typed(session, auth.tenant, "invoice.paid", "invoice.sent")
+    assert (await client.get("/events", params={"types": "invoice.paid,invoice.sent,invoice.paid"})).status_code == 200
+    assert [p["event_type"] for p in sql.type_reads()] == ["invoice.paid", "invoice.sent"]
+
+  @pytest.mark.asyncio
+  async def test_reads_more_types_than_ran_at_once_in_accounted_and_merges_all_of_them(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    six = ["a.one", "b.two", "c.three", "d.four", "e.five", "f.six"]
+    seqs = await add_typed(session, auth.tenant, *reversed(six))
+    body = (await client.get("/events", params={"types": ",".join(six)})).json()
+    assert [e["sequence"] for e in body["data"]] == seqs
+    assert [p["event_type"] for p in sql.type_reads()] == six
+    assert [p["page"] for p in sql.page_reads()] == [seqs]
+
+  @pytest.mark.asyncio
+  async def test_withholds_the_closed_families_on_every_type_read_of_a_key_and_on_the_page_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    seqs = await add_typed(session, auth.tenant, "invoice.sent", "invoice.paid")
+    use_key(auth)
+    body = (await client.get("/events", params={"types": "invoice.paid,invoice.sent"})).json()
+    assert [e["sequence"] for e in body["data"]] == seqs
+    # Three families' prefixes on the two type reads and the page read; the horizon read is not filtered.
+    assert sql.horizon_reads() == 1
+    assert sql.closed() == ["salary_run.%", "agi.%", "company_question.%"] * 3
+
+  @pytest.mark.asyncio
+  async def test_answers_500_when_the_read_of_one_type_fails_and_starts_no_read_after_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    await add_typed(session, auth.tenant, "a.one")
+    sql.fail_at = 2  # the horizon, then the first type read fails
+    response = await client.get("/events", params={"types": "a.one,b.two,c.three,d.four,e.five,f.six"})
+    assert response.status_code == 500 and response.json()["error"]["code"] == "INTERNAL_ERROR"
+    # The reads run one after another here (Accounted ran four at once): nothing after the failed one, no page read.
+    assert len(sql.statements) == 2
+
+  @pytest.mark.asyncio
+  async def test_answers_500_when_the_horizon_read_fails_before_any_type_read(self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog) -> None:
+    sql.fail_at = 1
+    response = await client.get("/events", params={"types": "invoice.paid,invoice.sent"})
+    assert response.status_code == 500 and response.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert len(sql.statements) == 1
+
+  @pytest.mark.asyncio
+  async def test_answers_500_when_the_page_read_fails(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog) -> None:
+    await add_typed(session, auth.tenant, "invoice.paid")
+    sql.fail_at = 2
+    response = await client.get("/events", params={"types": "invoice.paid"})
+    assert response.status_code == 500 and response.json()["error"]["code"] == "INTERNAL_ERROR"
+
+  @pytest.mark.asyncio
+  async def test_answers_the_rows_the_page_read_finds_when_one_went_between_the_reads(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    seqs = await add_typed(session, auth.tenant, "invoice.paid", "invoice.paid", "invoice.paid")
+    original = sql
+
+    async def gone() -> None:
+      # The second event went after the type read (its company was deleted).
+      original.before = None
+      await session.execute(text("DELETE FROM event_log WHERE sequence = :s"), {"s": seqs[1]})
+
+    sql.before = ("sequence IN", gone)
+    body = (await client.get("/events", params={"types": "invoice.paid", "limit": "3"})).json()
+    assert [e["sequence"] for e in body["data"]] == [seqs[0], seqs[2]]
+    assert (body["cursor"], body["has_more"]) == (seqs[2], False)
+
+  @pytest.mark.asyncio
+  async def test_reads_each_of_up_to_a_hundred_types_with_a_read_of_its_own(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    await add_typed(session, auth.tenant, "custom.type_0")
+    hundred = [f"custom.type_{i}" for i in range(100)]
+    assert (await client.get("/events", params={"types": ",".join(hundred)})).status_code == 200
+    assert len(sql.type_reads()) == 100 and sql.type_in_reads() == 0
+
+  @pytest.mark.asyncio
+  async def test_reads_more_types_than_there_are_event_types_in_one_query_with_in(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    seqs = await add_typed(session, auth.tenant, "custom.type_0")
+    many = [f"custom.type_{i}" for i in range(101)]
+    body = (await client.get("/events", params={"types": ",".join(many)})).json()
+    assert [e["sequence"] for e in body["data"]] == seqs
+    assert len(sql.statements) == 1 and sql.type_in_reads() == 1
+    assert sql.statements[0][1]["types"] == many
+
+
+# ── Scoped event families need their scope on a key ──────────────────────────────────────────────────────────────
+# Payroll events (salary_run.*, agi.*) need payroll:read; question list events (company_question.*) need agent:read.
+
+
+class TestScopedFamilies:
+  @pytest.mark.asyncio
+  async def test_withholds_payroll_events_from_a_key_without_payroll_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    await add_typed(session, auth.tenant, "invoice.paid", "salary_run.booked", "agi.generated", "company_question.filed")
+    use_key(auth, scopes=["events:read", "agent:read"])
+    response = await client.get("/events")
+    assert response.status_code == 200
+    assert sql.closed() == ["salary_run.%", "agi.%"]
+    assert [e["event_type"] for e in response.json()["data"]] == ["invoice.paid", "company_question.filed"]
+
+  @pytest.mark.asyncio
+  async def test_withholds_question_list_events_from_a_key_without_agent_read(self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog) -> None:
+    use_key(auth, scopes=["events:read", "payroll:read"])
+    assert (await client.get("/events")).status_code == 200
+    assert sql.closed() == ["company_question.%"]
+
+  @pytest.mark.asyncio
+  async def test_withholds_both_families_from_a_key_holding_only_events_read(self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog) -> None:
+    use_key(auth)
+    assert (await client.get("/events")).status_code == 200
+    assert sql.closed() == ["salary_run.%", "agi.%", "company_question.%"]
+
+  @pytest.mark.asyncio
+  async def test_serves_payroll_and_question_list_events_to_a_key_holding_payroll_read_and_agent_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    await add_typed(session, auth.tenant, "salary_run.booked", "company_question.filed")
+    use_key(auth, scopes=["events:read", "payroll:read", "agent:read"])
+    response = await client.get("/events")
+    assert response.status_code == 200 and len(response.json()["data"]) == 2
+    assert sql.closed() == []
+
+  @pytest.mark.asyncio
+  async def test_serves_a_question_list_event_as_stored_the_question_by_id_and_its_state(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    question_id = UUID("e0000000-0000-4000-8000-000000000001")
+    data = {"questionId": str(question_id), "status": "closed", "closeReason": "dont_know", "answeredVia": "app", "answeredAt": "2026-11-19T09:00:00.000Z"}
+    [seq] = await add_events(session, auth.tenant, [("company_question.closed", data)], entity_id=question_id, at=datetime(2026, 11, 19, 9, 0, 1, tzinfo=UTC))
+    use_key(auth, scopes=["events:read", "agent:read"])
+    response = await client.get("/events", params={"types": "company_question.closed"})
+    body = response.json()
+    assert response.status_code == 200
+    assert body["data"] == [
+      {"sequence": seq, "event_type": "company_question.closed", "entity_id": str(question_id), "data": data, "created_at": "2026-11-19T09:00:01+00:00"}
+    ]
+    assert body["cursor"] == seq
+    assert [p["event_type"] for p in sql.type_reads()] == ["company_question.closed"]
+    assert [p["page"] for p in sql.page_reads()] == [[seq]]
+
+  @pytest.mark.asyncio
+  async def test_serves_payroll_and_question_list_events_to_a_session_user(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, sql: SqlLog
+  ) -> None:
+    await add_typed(session, auth.tenant, "salary_run.booked", "company_question.filed")
+    response = await client.get("/events")
+    assert response.status_code == 200 and len(response.json()["data"]) == 2
+    assert len(sql.statements) == 1 and sql.closed() == []
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_payroll_type_named_in_types_without_payroll_read_before_reading_events(
+    self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog
+  ) -> None:
+    use_key(auth)
+    response = await client.get("/events", params={"types": "invoice.paid,salary_run.booked"})
+    error = response.json()["error"]
+    assert response.status_code == 403 and error["code"] == "INSUFFICIENT_SCOPE"
+    assert error["details"]["required_scope"] == "payroll:read"
+    assert sql.statements == []
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_question_list_type_named_in_types_without_agent_read_before_reading_events(
+    self, client: httpx.AsyncClient, auth: Auth, sql: SqlLog
+  ) -> None:
+    use_key(auth, scopes=["events:read", "payroll:read"])
+    response = await client.get("/events", params={"types": "invoice.paid,company_question.answered"})
+    error = response.json()["error"]
+    assert response.status_code == 403 and error["code"] == "INSUFFICIENT_SCOPE"
+    assert error["details"] == {
+      "required_scope": "agent:read",
+      "reason": "Reading company_question.answered requires agent:read in addition to events:read.",
+    }
+    assert sql.statements == []

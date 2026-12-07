@@ -55,6 +55,7 @@ import {
   batchMatchInvoices,
   batchNoDocumentRequired,
   batchWorkedHours,
+  billoWebhook,
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
@@ -261,6 +262,7 @@ import {
   inviteToTeam,
   invoiceReferences,
   journalEntryChain,
+  kivraWebhook,
   kommuner,
   kuSignal,
   link,
@@ -602,6 +604,7 @@ import type {
   BatchNoDocumentRequiredData,
   BatchWorkedHoursData,
   BatchWorkedHoursError,
+  BilloWebhookData,
   BokslutChecklistData,
   BokslutChecklistError,
   BokslutChecklistSetData,
@@ -935,6 +938,7 @@ import type {
   InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
+  KivraWebhookData,
   KommunerData,
   KuSignalData,
   LinkData,
@@ -4396,6 +4400,63 @@ export const listEventsOptions = (options?: Options<ListEventsData>) =>
     },
     queryKey: listEventsQueryKey(options),
   });
+
+/**
+ * Billo Mailbox API callback
+ *
+ * Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
+ * six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
+ * left to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.
+ */
+export const billoWebhookMutation = (
+  options?: Partial<Options<BilloWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BilloWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BilloWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await billoWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Kivra Partner API event
+ *
+ * X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
+ * five-minute replay window.
+ *
+ * integration.created  the company activated the integration: bind it
+ * integration.deleted  the company switched it off: stop reading
+ * content.created      a new content: file it (after the answer)
+ */
+export const kivraWebhookMutation = (
+  options?: Partial<Options<KivraWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<KivraWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<KivraWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await kivraWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Qvalia delivery-status callback

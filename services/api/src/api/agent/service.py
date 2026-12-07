@@ -171,3 +171,18 @@ def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> 
 
 async def count_reconciliation_due(session: AsyncSession, company_id: UUID | str, now: Any = None) -> int:
   raise PortStub("src/lib/worklist/categories.ts:countReconciliationDue")
+
+
+async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_id: str, transactions: list[dict[str, Any]]) -> None:
+  """src/lib/operations/inbox-bank-match.ts proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox
+  items they could pay, as proposals. Stub (PLAN 4.10), needed by events.api.03 (the inbox-bank-match consumer of
+  transaction.synced)."""
+  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows")
+
+
+async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id: str, user_id: str, supplier_invoice_id: str) -> list[dict[str, Any]]:
+  """src/lib/operations/inbox-companion.ts followReceiptsOfSupplierInvoice (ctx = {supabase, companyId, userId, log}):
+  move each receipt kept as the settled supplier invoice's companion onto the payment's verifikat. Answers the
+  PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
+  inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
+  raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
