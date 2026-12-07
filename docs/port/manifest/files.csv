@@ -7151,7 +7151,7 @@ src/lib/dashboard/nav-flags.ts,lib,api,105,reports,reports.api.02,todo,
 src/lib/dates/__tests__/iso.test.ts,test,api,182,platform,platform.api.03,done,"services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (the 18 cases new at f55bc8614 behind_pin on src/lib/dates/iso.ts, platform.delta.04); also web: apps/web/src/lib/dates/iso.test.ts (vitest, banking.api.09) stays at the previous pin until iso.ts's delta brings the web copy along"
 src/lib/dates/__tests__/past-due-doors.test.ts,test,api,132,platform,platform.delta.03,done,"services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv counts 6: its two it.each over the six doors are not counted; each door behind_pin on iso.ts, payment-sync.ts or manage.ts where the previous pin answers otherwise, or needs_stub on invoicing, tax and reports subjects)"
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,api,228,platform,platform.delta.04,todo,
-src/lib/dates/iso.ts,lib,api,197,platform,platform.api.03,delta,"delta b0b481b9d..f55bc8614: +161/-12; services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm) on epoch-day arithmetic over V8's date-time format (±YYYYYY years, year 0000, NaN for an Invalid Date; legacy fallback parser not ported, FOLLOWUPS); parity tests/parity/platform/test_parity_mail.py incl. malformed and expanded-year inputs; also web: apps/web/src/lib/dates/iso.ts (copied whole by banking.api.09); stockholmYearMonth ported early by platform.delta.03 (api.common.dates.stockholm_year_month)"
+src/lib/dates/iso.ts,lib,api,197,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/common/dates.py (every head export: Swedish day, bank booking day, month and wall-clock helpers, hasEnded/isPastDue/daysPastDue); parity in tests/parity/platform/test_parity_dates.py; also web: apps/web/src/lib/dates/iso.ts"
 src/lib/dates/swedish-months.ts,lib,api,14,platform,platform.api.09,todo,
 src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,api,142,tax,tax.api.04,todo,
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,101,tax,tax.api.01,todo,
@@ -7404,24 +7404,24 @@ src/lib/domains/legacy-redirect.ts,lib,api,25,tenancy,tenancy.api.04,dropped,"ne
 src/lib/domains/production-white-label-backend.ts,lib,api,171,tenancy,tenancy.api.04,dropped,"proxy.ts guard pinning Accounted's hosted hosts (accounted.se, app.gnubok.se) to its production Supabase project and Vercel project id; Fortknox has neither Supabase nor Vercel (one compose stack per deployment behind Traefik, PLAN 1 Hosting)"
 src/lib/domains/trusted-app-origin.ts,lib,api,235,tenancy,tenancy.api.04,done,services/api/src/api/companies/trusted_origin.py (ported early by tenancy.api.01); canonical origin = FORTKNOX_FRONTEND_BASE_URL; Vercel deployment-own hosts dropped (no Vercel)
 src/lib/email/__tests__/__snapshots__/auth-templates.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/auth_templates.json (the vitest snapshots, evaluated and copied verbatim)"
-src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,delta,"delta b0b481b9d..f55bc8614: +2/-123; services/api/src/api/tests/platform/snapshots/brand_mail.json (the vitest snapshots, evaluated and copied verbatim)"
+src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/snapshots/brand_mail.json (the vitest snapshots at the pin, copied verbatim)"
 src/lib/email/__tests__/attest-batch-templates.test.ts,test,api,81,platform,platform.api.09,todo,
 src/lib/email/__tests__/attest-decision-templates.test.ts,test,api,59,platform,platform.api.09,todo,
 src/lib/email/__tests__/attest-request-templates.test.ts,test,api,43,platform,platform.api.09,todo,
 src/lib/email/__tests__/auth-templates.test.ts,test,api,114,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8 (it.each as one parametrized case)
 src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,api,54,platform,platform.api.09,todo,
 src/lib/email/__tests__/bank-switch-templates.test.ts,test,api,122,platform,platform.api.09,todo,
-src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,api,205,platform,platform.api.03,delta,"delta b0b481b9d..f55bc8614: +1/-61; services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 12/12 (7 needs_stub: invoicing helpers, salary buildPayslipLinkEmail)"
+src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,api,205,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 9/9 (3 needs_stub)
 src/lib/email/__tests__/brand-sender.test.ts,test,api,113,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9 (the resolveBrandForCompany/getBranding mocks are fakes over the tenancy stubs)
-src/lib/email/__tests__/consent-notification-templates.test.ts,test,api,90,platform,platform.api.03,delta,delta b0b481b9d..f55bc8614: +6/-6; services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7 (getBranding stub stood in for with Accounted's defaults)
+src/lib/email/__tests__/consent-notification-templates.test.ts,test,api,90,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
 src/lib/email/__tests__/domain-name.test.ts,test,api,92,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_domain_name.py; cases 10/10
-src/lib/email/__tests__/invite-templates.test.ts,test,api,44,platform,platform.delta.04,todo,
+src/lib/email/__tests__/invite-templates.test.ts,test,api,44,platform,platform.delta.04,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invite_templates.py; cases 2/2
 src/lib/email/__tests__/invoice-sender.test.ts,test,api,115,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9 (real company_sending_domains rows; hasCapability fake)
-src/lib/email/__tests__/invoice-templates.test.ts,test,api,1090,platform,platform.api.03,delta,"delta b0b481b9d..f55bc8614: +125/-5; services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 80/80 (75 needs_stub: getAmountToPay, companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows are invoicing stubs)"
+src/lib/email/__tests__/invoice-templates.test.ts,test,api,1090,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 92/92 (needs_stub on purchasing's generateOcrReference cases; behind_pin on owners' deltas)
 src/lib/email/__tests__/payment-failed-templates.test.ts,test,api,54,platform,platform.api.09,todo,
 src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,api,64,platform,platform.api.09,todo,
 src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,api,28,platform,platform.api.09,todo,
-src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform.api.03,delta,"delta b0b481b9d..f55bc8614: +4/-457; services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 34/34 (28 needs_stub: getAmountToPay, companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows are invoicing stubs)"
+src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 5/5 (the previous pin's template cases moved with the template to the invoicing bridge, test_mail_reminder_templates_bridge.py)"
 src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,todo,
 src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,todo,
 src/lib/email/__tests__/send-signing-request.test.ts,test,api,69,platform,platform.api.09,todo,
@@ -7435,17 +7435,17 @@ src/lib/email/attest-decision-templates.ts,lib,api,128,platform,platform.api.09,
 src/lib/email/attest-mail-layout.ts,lib,api,67,platform,platform.api.09,todo,
 src/lib/email/attest-notice-templates.ts,lib,api,93,platform,platform.api.09,todo,
 src/lib/email/attest-request-templates.ts,lib,api,106,platform,platform.api.09,todo,
-src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/mailer/auth_templates.py build_auth_email (byte-identical to the vitest snapshots)
+src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/auth_templates.py; the upstream change is comment-only (doc comment wording), which the port does not carry"
 src/lib/email/bank-connect-invite-templates.ts,lib,api,101,platform,platform.api.09,todo,
 src/lib/email/bank-switch-templates.ts,lib,api,245,platform,platform.api.09,todo,
-src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/mailer/brand_sender.py; resolveBrandForCompany and getBranding are tenancy stubs
+src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/brand_sender.py; the upstream change is comment-only, which the port does not carry"
 src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,done,services/api/src/api/mailer/community_templates.py
 src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,done,services/api/src/api/mailer/consent_notification_templates.py
 src/lib/email/delivery-reports.ts,lib,api,73,platform,platform.api.09,todo,
 src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,"services/api/src/api/mailer/domain_name.py on url.domainToASCII in services/api/src/api/common/whatwg_url.py domain_to_ascii; new URL().hostname via whatwg_url.url_hostname (IDN punycoded, IPv6 bracketed); RESEND_FROM_EMAIL/RESEND_INBOUND_DOMAIN/NEXT_PUBLIC_APP_URL are FORTKNOX_MAIL_FROM (address parsed out of the display form)/FORTKNOX_MAIL_INBOUND_DOMAIN/FORTKNOX_FRONTEND_BASE_URL; parity test_parity_mail.py"
-src/lib/email/invite-templates.ts,lib,api,169,platform,platform.api.03,delta,delta b0b481b9d..f55bc8614: +13/-5; services/api/src/api/mailer/invite_templates.py
+src/lib/email/invite-templates.ts,lib,api,169,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/mailer/invite_templates.py (INVITE_VALIDITY from api.auth.invite_ttl.INVITE_TTL_HOURS)
 src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/invoice_sender.py (company_sending_domains via SQLAlchemy); hasCapability is a tenancy stub
-src/lib/email/invoice-templates.ts,lib,api,730,platform,platform.api.03,delta,delta b0b481b9d..f55bc8614: +90/-16; services/api/src/api/mailer/invoice_templates.py; rows are mappings; amounts via api.common.format.intl_decimal (Intl parity); invoicing helpers are stubs
+src/lib/email/invoice-templates.ts,lib,api,730,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/invoice_templates.py (resend copy, seller säte, Autogiro rows; owner values pinned by test_parity_owner_values_and_early_ports.py)"
 src/lib/email/payment-failed-templates.ts,lib,api,123,platform,platform.api.09,todo,
 src/lib/email/payment-signing-request-templates.ts,lib,api,115,platform,platform.api.09,todo,
 src/lib/email/peppol-plan-required-templates.ts,lib,api,59,platform,platform.api.09,todo,

@@ -3041,17 +3041,17 @@ src/lib/email/__tests__/attest-request-templates.test.ts,test,platform,3,43,todo
 src/lib/email/__tests__/auth-templates.test.ts,test,platform,8,114,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8
 src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,platform,4,54,todo,
 src/lib/email/__tests__/bank-switch-templates.test.ts,test,platform,10,122,todo,
-src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,platform,9,205,delta,delta b0b481b9d..f55bc8614: +1/-61; services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 12/12 (7 needs_stub)
+src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,platform,9,205,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 9/9 (3 needs_stub)
 src/lib/email/__tests__/brand-sender.test.ts,test,platform,9,113,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9
-src/lib/email/__tests__/consent-notification-templates.test.ts,test,platform,7,90,delta,delta b0b481b9d..f55bc8614: +6/-6; services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
+src/lib/email/__tests__/consent-notification-templates.test.ts,test,platform,7,90,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
 src/lib/email/__tests__/domain-name.test.ts,test,platform,10,92,done,services/api/src/api/tests/platform/test_mail_domain_name.py; cases 10/10
-src/lib/email/__tests__/invite-templates.test.ts,test,platform,2,44,todo,
+src/lib/email/__tests__/invite-templates.test.ts,test,platform,2,44,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invite_templates.py; cases 2/2
 src/lib/email/__tests__/invoice-sender.test.ts,test,platform,9,115,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9
-src/lib/email/__tests__/invoice-templates.test.ts,test,platform,92,1090,delta,delta b0b481b9d..f55bc8614: +125/-5; services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 80/80 (75 needs_stub)
+src/lib/email/__tests__/invoice-templates.test.ts,test,platform,92,1090,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 92/92
 src/lib/email/__tests__/payment-failed-templates.test.ts,test,platform,3,54,todo,
 src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,platform,6,64,todo,
 src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,platform,2,28,todo,
-src/lib/email/__tests__/reminder-templates.test.ts,test,platform,5,53,delta,delta b0b481b9d..f55bc8614: +4/-457; services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 34/34 (28 needs_stub)
+src/lib/email/__tests__/reminder-templates.test.ts,test,platform,5,53,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 5/5
 src/lib/email/__tests__/send-attest-batch.test.ts,test,platform,6,93,todo,
 src/lib/email/__tests__/send-signing-completed.test.ts,test,platform,4,66,todo,
 src/lib/email/__tests__/send-signing-request.test.ts,test,platform,3,69,todo,
