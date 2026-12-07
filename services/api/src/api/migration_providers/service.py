@@ -29,12 +29,13 @@ class RateLimitConfig:
 
 
 class TokenBucketRateLimiter:
-  """Token bucket per provider (Redis-backed, in-memory fallback); `acquire()` waits for a token."""
+  """Token bucket per provider and connection (Redis-backed, in-memory fallback); `acquire(connection_key)` waits
+  for a token."""
 
   def __init__(self, config: RateLimitConfig, prefix: str | None = None) -> None:
     raise PortStub("src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter")
 
-  async def acquire(self) -> None:
+  async def acquire(self, connection_key: str) -> None:
     raise PortStub("src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter.acquire")
 
 

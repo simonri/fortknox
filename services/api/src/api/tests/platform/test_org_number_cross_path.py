@@ -1,27 +1,23 @@
-"""Port of src/lib/invariants/__tests__/org-number-cross-path.test.ts: the four Skatteverket- and Bolagsverket-bound
+"""Port of src/lib/invariants/__tests__/org-number-cross-path.test.ts: the three Skatteverket- and Bolagsverket-bound
 export paths must agree about what a valid org number is.
 
-All four paths belong to modules not ported yet (skatteverket's formatRedovisare, salary's KU10 and AGI generators,
-closing's iXBRL preflight), so every case is needs_stub; the fixtures are the TS's, in the camelCase shape the
+All three paths belong to modules not ported yet (skatteverket's formatRedovisare, salary's AGI generator, closing's
+iXBRL preflight), so every case is needs_stub; the fixtures are the TS's, in the camelCase shape the
 generators read, for the owners to adapt to their ported signatures.
 """
 
-import re
 from typing import Any
 
 import pytest
 
 AB_10 = "5560125790"
-AB_KU_12 = "165560125790"
 
 EQUIVALENT_FORMS = ["5560125790", "556012-5790", "556012 5790", "165560125790"]
-TEN_DIGIT_FORMS = ["5560125790", "556012-5790", "556012 5790"]
 
 STUBS = pytest.mark.needs_stub(
   ", ".join(
     [
       "api.skatteverket.service.format_redovisare",
-      "api.salary.service.generate_ku10_xml",
       "api.salary.service.generate_agi_xml",
       "api.closing.service.run_preflight_checks",
     ]
@@ -29,20 +25,10 @@ STUBS = pytest.mark.needs_stub(
 )
 
 
-def ku10_company(org_number: str) -> dict[str, Any]:
-  return {
-    "orgNumber": org_number,
-    "companyName": "Testbolaget AB",
-    "year": 2025,
-    "contactName": "Test Testsson",
-    "contactPhone": "0700000000",
-    "contactEmail": "test@example.com",
-  }
-
-
 def agi_company(org_number: str) -> dict[str, Any]:
   return {
     "orgNumber": org_number,
+    "entityType": "aktiebolag",
     "companyName": "Testbolaget AB",
     "periodYear": 2025,
     "periodMonth": 3,
@@ -112,31 +98,13 @@ def agi_rejects(org_number: str) -> bool:
   return False
 
 
-def ku10_xml(org_number: str) -> str:
-  from api.salary.service import generate_ku10_xml
-
-  return generate_ku10_xml(ku10_company(org_number), [])
-
-
-def ku10_rejects(org_number: str) -> bool:
-  try:
-    ku10_xml(org_number)
-  except Exception:
-    return True
-  return False
-
-
-_ORGANISATIONSNUMMER = re.compile(r"<Organisationsnummer>([^<]*)</Organisationsnummer>")
-
-
 @STUBS
-class TestTheFourExportPathsAgree:
+class TestTheThreeExportPathsAgree:
   @pytest.mark.parametrize("form", EQUIVALENT_FORMS)
   def test_accepts_every_equivalent_form_everywhere(self, form: str) -> None:
     assert not redovisare_rejects(form), "SRU redovisare conversion"
     assert not ixbrl_rejects(form), "årsredovisning preflight"
     assert not agi_rejects(form), "AGI generator"
-    assert not ku10_rejects(form), "KU10 generator"
 
   def test_produces_the_same_redovisare_identity_from_every_equivalent_form(self) -> None:
     from api.skatteverket.service import format_redovisare
@@ -145,22 +113,11 @@ class TestTheFourExportPathsAgree:
     assert len(set(identities)) == 1, identities
     assert identities[0] == "165560125790"
 
-  def test_emits_the_schema_required_12_digit_identity_into_the_ku10_file(self) -> None:
-    for form in TEN_DIGIT_FORMS:
-      match = _ORGANISATIONSNUMMER.search(ku10_xml(form))
-      assert match is not None, f"input form {form}: no <Organisationsnummer> in output"
-      assert match.group(1) == AB_KU_12, f"input form {form}"
-
-  def test_keeps_a_stored_12_digit_ku_organisation_identity_unchanged(self) -> None:
-    match = _ORGANISATIONSNUMMER.search(ku10_xml("165560125790"))
-    assert match is not None and match.group(1) == AB_KU_12
-
   @pytest.mark.parametrize("bad", ["5560125790x", "55601"], ids=["stray characters", "too short"])
   def test_rejects_on_every_path_that_validates(self, bad: str) -> None:
     assert redovisare_rejects(bad), "SRU redovisare conversion"
     assert ixbrl_rejects(bad), "årsredovisning preflight"
     assert agi_rejects(bad), "AGI generator"
-    assert ku10_rejects(bad), "KU10 generator"
 
   def test_surfaces_a_bad_check_digit_without_blocking_the_filing(self) -> None:
     from api.closing.service import run_preflight_checks
