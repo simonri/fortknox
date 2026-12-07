@@ -42,3 +42,31 @@ async def end_company_subscriptions(stripe: Any, company_id: UUID, ref: CompanyS
   once; the ids it ended. Raises on any Stripe error, so the caller can refuse to hide a company that would keep being
   charged."""
   raise PortStub("src/lib/stripe/company-subscription.ts:endCompanySubscriptions")
+
+
+# src/lib/stripe/customer-identity.ts BILLING_IDENTITY_COLUMNS: the company_settings columns the Stripe customer
+# carries (value stub, RULINGS ruling 1).
+BILLING_IDENTITY_COLUMNS: tuple[str, ...] = (
+  "entity_type",
+  "company_name",
+  "org_number",
+  "address_line1",
+  "address_line2",
+  "postal_code",
+  "city",
+  "country",
+  "vat_registered",
+  "vat_number",
+)
+
+
+def billing_identity_changed(before: dict[str, Any] | None, after: dict[str, Any] | None) -> bool:
+  """src/lib/stripe/customer-identity.ts billingIdentityChanged: whether a settings save moved anything the Stripe
+  customer carries (the one-line comparison, copied as the TS spells it so every settings save can ask it)."""
+  return any((before or {}).get(column) != (after or {}).get(column) for column in BILLING_IDENTITY_COLUMNS)
+
+
+async def sync_company_stripe_identity(session: AsyncSession, company_id: UUID | str) -> Any:
+  """src/lib/stripe/customer-identity.ts syncCompanyStripeIdentity: write the company's current identity onto its
+  existing Stripe customer (crm#1378); None for a company that never reached checkout."""
+  raise PortStub("src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity")

@@ -11,8 +11,8 @@ faked as Accounted mocked it, and the bus is subscribed to as the TS did. Gates:
 - A save that gets past the refusals reaches tax's deadline helpers, PortStubs until tax lands (needs_stub, RULINGS 14).
 - The lock operation (src/lib/operations/company-settings.ts, agent.api.07) and the webhook fan-out (events) are not
   ported yet (needs_stub).
-- The rest is behind_pin on settings-service.ts (expectedLockDate, the event) and public-events.ts (the catalogue)
-  until the chunks bringing them to the pin close those rows.
+- The catalogue case is behind_pin on public-events.ts until events.delta.02 closes it; the event's payload type is
+  registered by the same chunk (api.events.types), so until then the service has nothing to emit to.
 """
 
 from datetime import date
@@ -35,7 +35,6 @@ pytestmark = pytest.mark.asyncio
 needs_tax = pytest.mark.needs_stub("api.deadlines.service.has_tax_relevant_fields")
 needs_operation = pytest.mark.needs_stub("src/lib/operations/company-settings.ts:settingsUpdateBookkeepingLock (agent.api.07)")
 needs_fan_out = pytest.mark.needs_stub("src/lib/webhooks/handler.ts:fanOutEvent (events.delta.02)")
-SERVICE_AT_PIN = behind_pin("files", "src/lib/company/settings-service.ts", "period.lock_date_changed and expectedLockDate (tenancy.delta.07)")
 CATALOGUE_AT_PIN = behind_pin("files", "src/lib/webhooks/public-events.ts", "period.lock_date_changed in the public catalogue (events.delta.02)")
 
 # A filed 2026 Q2 momsdeklaration (april to june, filed in august).
@@ -277,7 +276,6 @@ class TestExpectedLockDate:
     assert await lock_date(session, company_id) == "2026-09-30"
     assert len(world.emitted) == 1
 
-  @SERVICE_AT_PIN
   @pytest.mark.parametrize("stored_now", ["2026-10-31", "2026-03-31"], ids=["a later one, which this save would move back", "an earlier one"])
   async def test_writes_nothing_when_another_lock_date_is_stored_by_now(self, session: AsyncSession, user: User, world: World, stored_now: str) -> None:
     outcome, company_id = await save(session, user, stored_now, {"bookkeeping_locked_through": "2026-09-30"}, expected_lock_date=None)
@@ -286,12 +284,11 @@ class TestExpectedLockDate:
     assert world.emitted == []
     assert world.filing_reads == 0
 
-  @SERVICE_AT_PIN
   async def test_answers_the_same_on_a_dry_run(self, session: AsyncSession, user: User, world: World) -> None:
     outcome, _ = await save(session, user, "2026-10-31", {"bookkeeping_locked_through": "2026-09-30"}, expected_lock_date=None, dry_run=True)
     assert (outcome.ok, outcome.code) == (False, "CONFLICT")
 
-  @SERVICE_AT_PIN
+  @needs_tax
   async def test_writes_nothing_when_the_lock_date_changes_between_the_read_and_the_write(self, session: AsyncSession, user: User, world: World) -> None:
     # The UPDATE matches no row by the time it runs (the TS answered PGRST116 to it).
     await skip_lock_writes(session)

@@ -583,7 +583,6 @@ class TestPutSettings:
 # lib/api/schemas.ts gained (platform.delta.03): behind_pin on that row until its chunk closes, and the saves among
 # them still wait for tax's deadline helpers (needs_tax).
 
-SERVICE_AT_PIN = behind_pin("files", "src/lib/company/settings-service.ts", "the settings save's rules at the pin (tenancy.delta.07)")
 SCHEMA_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "UpdateSettingsSchema's fields at the pin (platform.delta.03)")
 needs_withdraw = pytest.mark.needs_stub("api.invoices.service.withdraw_pending_reminder_batches")
 
@@ -715,7 +714,6 @@ class TestCompanyIdentityOnItsStripeCustomer:
     await session.execute(text("INSERT INTO company_subscriptions (company_id, stripe_customer_id) VALUES (:c, 'cus_1')"), {"c": company})
     return await put(client, {"company_name": "Nya Bolaget AB"})
 
-  @SERVICE_AT_PIN
   @needs_tax
   async def test_writes_a_changed_company_name_onto_the_stripe_customer(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
@@ -726,7 +724,6 @@ class TestCompanyIdentityOnItsStripeCustomer:
     # The tax ID it already has is kept.
     assert stripe_customer.created_tax_ids == []
 
-  @SERVICE_AT_PIN
   @needs_tax
   async def test_still_saves_when_stripe_refuses_the_update(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
@@ -789,7 +786,7 @@ class TestInvoiceNumberSeries:
   """ML 17 kap 24 § p. 2: a next number the series already has, or one under its highest number, would fill a hole in
   the series or restart it."""
 
-  @SERVICE_AT_PIN
+  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_refuses_a_next_invoice_number_the_series_already_has_naming_the_number_to_use(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -1022,7 +1019,6 @@ class TestOrgNumber:
   """crm#1206: the company's own org number is writable while no valid one is stored (either copy), never replaced
   once one is (lib/company/org-number-rule.ts)."""
 
-  @SERVICE_AT_PIN
   @needs_tax
   async def test_fills_in_an_empty_org_number_after_onboarding_on_both_copies_as_ten_digits(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
@@ -1034,7 +1030,6 @@ class TestOrgNumber:
     assert res.json()["data"]["org_number"] == "5560125790"
     assert await company_org_number(session, company) == "5560125790"
 
-  @SERVICE_AT_PIN
   @needs_tax
   async def test_fixes_a_stored_number_with_a_wrong_check_digit(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await session.execute(text("UPDATE companies SET entity_type = 'enskild_firma', org_number = '1212121213' WHERE id = :c"), {"c": company})
@@ -1043,7 +1038,6 @@ class TestOrgNumber:
     assert (await put(client, {"org_number": "19121212-1212"})).status_code == 200
     assert await column(session, company, "org_number") == "1212121212"
 
-  @SERVICE_AT_PIN
   async def test_refuses_to_replace_a_valid_number_409_and_writes_nothing(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", onboarding_complete=False, org_number="556012-5790")
     res = await put(client, {"org_number": "202100-5489", "city": "Malmö"})
@@ -1051,7 +1045,6 @@ class TestOrgNumber:
     assert res.json()["error"] == "Företaget har redan ett giltigt organisationsnummer, och det kan inte ändras."
     assert (await column(session, company, "org_number"), await column(session, company, "city")) == ("556012-5790", None)
 
-  @SERVICE_AT_PIN
   async def test_refuses_a_number_with_a_wrong_check_digit_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", org_number="")
     res = await put(client, {"org_number": "556012-5791"})
@@ -1059,7 +1052,6 @@ class TestOrgNumber:
     assert res.json()["error"].startswith("Organisationsnumret är inte giltigt")
     assert await column(session, company, "org_number") == ""
 
-  @SERVICE_AT_PIN
   async def test_refuses_a_personnummer_for_an_aktiebolag_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", org_number=None)
     assert (await put(client, {"org_number": "121212-1212"})).status_code == 400
@@ -1074,7 +1066,7 @@ class TestOrgNumber:
     assert (await put(client, {"org_number": "saknas", "city": "Malmö"})).status_code == 200
     assert (await column(session, company, "org_number"), await column(session, company, "city")) == ("saknas", "Malmö")
 
-  @SERVICE_AT_PIN
+  @needs_tax
   async def test_returns_404_when_the_company_has_no_settings_row(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     assert (await put(client, {"org_number": "556012-5790"})).status_code == 404
     assert await company_org_number(session, company) is None
@@ -1104,7 +1096,6 @@ class TestAccountingMethodMidYear:
   """PH 187 / crm#1303: the accounting method rule is the service's, so the settings page gets the same one as the API
   and MCP doors."""
 
-  @SERVICE_AT_PIN
   async def test_refuses_a_switch_in_a_fiscal_year_with_posted_verifikat_when_no_reason_is_given(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -1116,7 +1107,6 @@ class TestAccountingMethodMidYear:
     assert await column(session, company, "accounting_method") == "accrual"
     assert await guard_bypass_records(session, company) == []
 
-  @SERVICE_AT_PIN
   @needs_tax
   async def test_saves_a_stated_correction_and_records_the_reason_in_audit_log(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID

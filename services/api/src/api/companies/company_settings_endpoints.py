@@ -95,7 +95,9 @@ def _settings_failure_response(outcome: settings_service.SettingsOutcome, ctx: R
     return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
   entry = get_error_entry(outcome.code or "")
   message = outcome.message_sv or (entry.message_sv if entry is not None else None) or outcome.code
-  return JSONResponse({"error": message}, status_code=entry.http_status if entry is not None else 400)
+  pin = settings_service.PIN_ERRORS.get(outcome.code or "")
+  status = entry.http_status if entry is not None else pin[0] if pin is not None else 400
+  return JSONResponse({"error": message}, status_code=status)
 
 
 class SettingsSaveSchema(UpdateSettingsSchema):

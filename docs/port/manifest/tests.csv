@@ -2767,7 +2767,7 @@ src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,todo,
 src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,todo,
 src/lib/community/__tests__/discord-invite.test.ts,test,agent,3,32,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,todo,
-src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,todo,
+src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,done,services/api/src/api/tests/tenancy/test_accounting_method_change.py against real Postgres; cases 12/12; ported early by tenancy.delta.07
 src/lib/company/__tests__/accounting-method-no-default.test.ts,test,tenancy,2,83,todo,
 src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,todo,
 src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,done,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 35/35 at the pin (13 behind_pin on create-company.ts for tenancy.delta.07); the 5 switchCompany cases left with switch_company when tenancy.delta.07 ported POST /api/company/switch (test_page_endpoints.py)
@@ -2785,7 +2785,7 @@ src/lib/company/__tests__/entity-type.test.ts,test,tenancy,15,226,done,delta b0b
 src/lib/company/__tests__/first-year-defaults.test.ts,test,tenancy,9,75,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9 (the registration-day case behind_pin on first-year-defaults.ts)
 src/lib/company/__tests__/fiscal-year.test.ts,test,tenancy,11,56,done,delta b0b481b9d..f55bc8614: +13/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 11/11 (fiscalYearStartMonthFor behind_pin on fiscal-year.ts)
 src/lib/company/__tests__/home-domain.test.ts,test,tenancy,23,277,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 23/23
-src/lib/company/__tests__/invoice-number-series.test.ts,test,tenancy,9,104,todo,
+src/lib/company/__tests__/invoice-number-series.test.ts,test,tenancy,9,104,done,services/api/src/api/tests/tenancy/test_invoice_number_series.py; cases 9/9; ported early by tenancy.delta.07
 src/lib/company/__tests__/landing-server.test.ts,test,tenancy,16,201,done,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/tenancy/test_home_domain.py; cases 16/16 (the 2 start-page cases run since tenancy.delta.07)
 src/lib/company/__tests__/legal-forms.test.ts,test,tenancy,13,204,done,"delta b0b481b9d..f55bc8614: +53/-3; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 13/13 (the bostadsrätt, förenklat årsbokslut, flag and profile-field cases behind_pin on entity-type.ts; the BAS reference case is needs_stub on ledger)"
 src/lib/company/__tests__/member-company-access.test.ts,test,tenancy,5,51,todo,
@@ -2799,7 +2799,7 @@ src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta
 src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case runs since tenancy.delta.07)
 src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,tenancy,7,47,todo,
-src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,"new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (5 behind_pin: 4 on settings-service.ts for tenancy.delta.07, the catalogue on public-events.ts for events.delta.02; 14 needs_stub: 13 reach tax's deadline helpers, 1 the webhook fan-out); the 3 cases of the lock operation (src/lib/operations/company-settings.ts, agent.api.07, not ported) are placeholders that fail once their needs_stub mark goes"
+src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02); the 3 lock-operation cases (agent.api.07) are placeholders
 src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,todo,
 src/lib/company/__tests__/settings-writer.test.ts,test,tenancy,6,115,todo,
 src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
