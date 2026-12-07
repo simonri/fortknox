@@ -18,7 +18,9 @@ export const meta = {
   ],
 };
 
-// args: {wave: number, modules: [{id: string, chunks: [{id, layer, files, lines}]}]}
+// args: {wave: number, modules: [{id: string, chunks: [{id, layer, files, lines, parts?: string[][]}]}]}
+// parts (wave_args.py --part-lines): a big chunk's row keys split into lists, each ported by a fresh agent, because an
+// agent's cost grows with the square of its session's length. A module with no chunks is only gated and landed.
 const REPO = "/home/simon/dev/fortknox";
 // The pinned Accounted tree: keep in step with docs/port/PIN (head). Never accounted-src (RULINGS ruling 15).
 const PIN = { base: "b0b481b9d", head: "f55bc8614" };
@@ -33,7 +35,11 @@ const chunkRows = (chunk) =>
     : chunk.layer === "delta"
       ? `rows of docs/port/manifest/delta.csv with chunk == ${chunk.id} (follow EXECUTOR.md "Delta chunks": for each row read \`git -C ${GIT_SRC} diff ${PIN.base} ${PIN.head} -- <path>\` and the file in ${ACC}, and bring the existing Fortknox port to head)`
       : `rows of docs/port/manifest/files.csv with chunk == ${chunk.id}`;
-const MAX_FIX_ROUNDS = 2;
+// One fix round: a second one rarely closed what the first could not, and the gate sweeps up what is left.
+const MAX_FIX_ROUNDS = 1;
+// Only the riskiest layers get an adversarial review (the user's choice, 2026-12-07); web, tests, script, package
+// and knowledge chunks rely on the module gate's suite, check.sh and page loads.
+const REVIEWED_LAYERS = new Set(["api", "schema", "delta"]);
 
 const CHUNK_RESULT = {
   type: "object",
@@ -83,16 +89,32 @@ const LAND_RESULT = {
 const checkout = (module) =>
   `Git setup (you are in a fresh worktree of ${REPO}): run \`git fetch origin\`. If \`origin/port/${module}\` exists run \`git checkout --detach origin/port/${module}\`, otherwise \`git checkout --detach origin/master\`. Then run \`git merge --no-edit origin/master\` so you work against the current plan, RULINGS.md and EXECUTOR.md (resolve conflicts as the land step describes). Push your commits with \`git push origin HEAD:port/${module}\` (never to master, never force). Then run \`scripts/worktree-setup.sh\`. Read docs/port/RULINGS.md before anything else: its rulings are binding and nothing waits for the user.`;
 
+// Keeps sessions short: every tool result stays in the context of every later turn.
+const LEAN = `Keep your context lean, since every tool result is re-read on every later turn: read files in the ranges you need (sed -n, or Read with offset and limit) rather than whole, use grep -c or grep -l before printing matches, pipe test and check output through \`tail -40\` (rerun one failing test verbosely if needed), and never print DECISIONS.md, FOLLOWUPS.md or RESIDUALS.md whole (grep them; append with a heredoc).`;
+
+// A porter killed mid-chunk (usage limit) must not lose its work: checkpoint, and pick up a predecessor's checkpoints.
+const checkpoint = (chunk) =>
+  `Checkpoint as you go: after every few rows you finish, close them in docs/port/manifest/status/<module>.csv, commit (\`port(<module>): wip ${chunk.id}\`) and push. Before starting, look at \`git log --oneline origin/master..HEAD\` and the status file: rows of this chunk an earlier attempt already closed are done; continue with the rest.`;
+
+const partScope = (chunk, part) =>
+  part === undefined
+    ? ""
+    : `\nThis chunk is split into ${chunk.parts.length} parts, each ported by its own agent. You port part ${part + 1} only: the rows with these keys (and the test files that cover them); leave the rest to the other parts: ${chunk.parts[part].join(", ")}.${part === chunk.parts.length - 1 ? " As the last part, also close any of the chunk's rows no part lists (for example test files an earlier part left open) and the chunks.csv row once every row of the chunk is closed." : " Do not close the chunks.csv row; the last part does."}\n`;
+
 const portPrompt = (
   module,
   chunk,
   extra,
+  part,
 ) => `Port chunk \`${chunk.id}\` (module \`${module}\`, layer ${chunk.layer}, ${chunk.files} files, ~${chunk.lines} lines) of Accounted into Fortknox.
 
 ${checkout(module)}
 
-Follow docs/port/EXECUTOR.md exactly; docs/port/PLAN.md sections 1 and 4 are binding. The Accounted source is the pinned tree ${ACC} (read-only; never fetch, pull or check out Accounted, RULINGS ruling 15). The chunk's rows are the ${chunkRows(chunk)}; the module brief is docs/port/modules/${module}.md. Rows with status \`held\` wait for the user: never port or close them.
-${extra ? `\nThis is a fix round. A verifier found these problems with the chunk as it is on origin/port/${module}; fix all of them:\n- ${extra.join("\n- ")}\n` : ""}
+Follow docs/port/EXECUTOR.md exactly; docs/port/PLAN.md sections 1 and 4 are binding. The Accounted source is the pinned tree ${ACC} (read-only; never fetch, pull or check out Accounted, RULINGS ruling 15). The chunk's rows are the ${chunkRows(chunk)}; the module brief is docs/port/modules/${module}.md. ${partScope(chunk, part)}
+${checkpoint(chunk)}
+
+${LEAN}
+${extra ? `\nThis is a fix round. A verifier found these problems with the chunk as it is on origin/port/${module}; fix all of them (only these; the rest of the chunk is done):\n- ${extra.join("\n- ")}\n` : ""}
 Finish with the manifest updated, scripts/check.sh green, the module's tests green, committed and pushed. Return the structured result.`;
 
 const verifyPrompt = (
@@ -109,17 +131,30 @@ Assume the port is incomplete until you have checked it yourself:
 3. Run scripts/check.sh and \`cd services/api && FORTKNOX_ENV=testing uv run python -m pytest src/api/tests/${module} -q -n auto\` (and web typecheck/vitest for web chunks). Any failure is a problem.
 Deviations approved in docs/port/RULINGS.md are not problems, and "needs the user's decision" is never an acceptable state: if you find an open question, name the answer RULINGS.md and PLAN.md imply as the fix.
 4. Check the rules in EXECUTOR.md "Rules that bite" (Decimal money, engine-only journal writes, sanctioned flags, string account numbers, no unlisted deps, scoped tenancy).
+${LEAN}
 Return ok=true only if nothing is missing or wrong. List each problem concretely (file, function, what is missing or different).`;
 
 async function runChunk(module, chunk) {
-  let result = await agent(portPrompt(module, chunk), {
-    label: `port ${chunk.id}`,
-    phase: "Port",
-    schema: CHUNK_RESULT,
-    isolation: "worktree",
-  });
-  if (!result)
-    return { chunk: chunk.id, status: "blocked", issues: ["porter died"] };
+  let result = null;
+  const parts = chunk.parts ? chunk.parts.map((_, i) => i) : [undefined];
+  const issues = [];
+  for (const part of parts) {
+    const r = await agent(portPrompt(module, chunk, null, part), {
+      label: `port ${chunk.id}${part === undefined ? "" : ` p${part + 1}`}`,
+      phase: "Port",
+      schema: CHUNK_RESULT,
+      isolation: "worktree",
+    });
+    if (!r)
+      return {
+        chunk: chunk.id,
+        status: "blocked",
+        issues: [...issues, `porter died${part === undefined ? "" : ` on part ${part + 1}`}`],
+      };
+    issues.push(...r.issues);
+    result = { ...r, chunk: chunk.id, issues: [...issues] };
+  }
+  if (!REVIEWED_LAYERS.has(chunk.layer)) return { ...result, verified: false };
   for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
     const verdict = await agent(verifyPrompt(module, chunk, result), {
       label: `verify ${chunk.id}${round ? ` r${round}` : ""}`,
@@ -207,6 +242,28 @@ log(
   `Wave ${args.wave}: ${modules.length} modules, ${modules.reduce((n, m) => n + m.chunks.length, 0)} chunks`,
 );
 
+// Land each module as soon as its gate is green, one at a time (landing touches master): a module that finished
+// early reaches master before a later usage limit can strand it.
+let landQueue = Promise.resolve();
+const landed = [];
+const landModule = (m) => {
+  landQueue = landQueue.then(async () => {
+    if (!m.gate || !m.gate.ok) {
+      log(`${m.id}: gate not green, not landing (${m.gate ? m.gate.problems.length : "no"} problems)`);
+      landed.push({ id: m.id, merged: false, problems: m.gate ? m.gate.problems : ["gate agent died"] });
+      return;
+    }
+    const r = await agent(landPrompt(m.id), {
+      label: `land ${m.id}`,
+      phase: "Land",
+      schema: LAND_RESULT,
+      isolation: "worktree",
+    });
+    landed.push({ id: m.id, ...(r || { merged: false, problems: ["land agent died"] }) });
+  });
+  return landQueue;
+};
+
 const gated = await pipeline(
   modules,
   (mod) => runModule(mod),
@@ -222,36 +279,13 @@ const gated = await pipeline(
       });
       if (verdict && verdict.ok) break;
     }
-    return { ...done, gate: verdict };
+    const gatedModule = { ...done, gate: verdict };
+    await landModule(gatedModule);
+    return gatedModule;
   },
 );
 
-// Barrier on purpose: landing touches master, so modules land one at a time.
-phase("Land");
-const landed = [];
-for (const m of gated.filter(Boolean)) {
-  if (!m.gate || !m.gate.ok) {
-    log(
-      `${m.id}: gate not green, not landing (${m.gate ? m.gate.problems.length : "no"} problems)`,
-    );
-    landed.push({
-      id: m.id,
-      merged: false,
-      problems: m.gate ? m.gate.problems : ["gate agent died"],
-    });
-    continue;
-  }
-  const r = await agent(landPrompt(m.id), {
-    label: `land ${m.id}`,
-    phase: "Land",
-    schema: LAND_RESULT,
-    isolation: "worktree",
-  });
-  landed.push({
-    id: m.id,
-    ...(r || { merged: false, problems: ["land agent died"] }),
-  });
-}
+await landQueue;
 
 return {
   wave: args.wave,
