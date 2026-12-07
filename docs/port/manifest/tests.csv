@@ -3065,7 +3065,7 @@ src/lib/entitlements/__tests__/capability-grants.pg.test.ts,pg_test,platform,17,
 src/lib/entitlements/__tests__/capability-maps.test.ts,test,tenancy,8,116,done,delta b0b481b9d..f55bc8614: +24/-13; services/api/src/api/tests/tenancy/test_entitlement_keys.py at the pin; cases 8/8 (6 behind_pin on keys.ts until tenancy.delta.08)
 src/lib/entitlements/__tests__/deleted-company-entitlement.tool.test.ts,test,tenancy,2,100,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_deleted_company_entitlement.py; cases 2/2 (behind_pin on has-capability.ts)
 src/lib/entitlements/__tests__/extension-gating.test.ts,test,tenancy,4,33,done,delta b0b481b9d..f55bc8614: +16/-7; services/api/src/api/tests/tenancy/test_entitlement_keys.py at the pin; cases 4/4 (3 behind_pin on keys.ts until tenancy.delta.08)
-src/lib/entitlements/__tests__/grant-coverage.test.ts,test,tenancy,6,47,todo,
+src/lib/entitlements/__tests__/grant-coverage.test.ts,test,tenancy,6,47,done,"services/api/src/api/tests/tenancy/test_grant_coverage.py, ported early by tenancy.delta.07; cases 6/6"
 src/lib/entitlements/__tests__/has-capability.test.ts,test,tenancy,73,1344,done,"delta b0b481b9d..f55bc8614: +318/-8; services/api/src/api/tests/tenancy/test_capabilities.py at the pin; cases 71/73 (2 PGRST202 cases dropped; the pin's resolver cases behind_pin on has-capability.ts, the collections cases on keys.ts)"
 src/lib/entitlements/__tests__/multi-user.test.ts,test,tenancy,27,279,done,services/api/src/api/tests/tenancy/test_multi_user.py; cases 26/27 (the PGRST202 deploy-race case dropped: no RPC to be missing)
 src/lib/entitlements/__tests__/upgrade-reason.test.ts,test,tenancy,8,66,todo,

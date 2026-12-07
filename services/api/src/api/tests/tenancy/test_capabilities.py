@@ -851,3 +851,22 @@ class TestGetCompanyEntitlementsConfigKeys:
     bypassed: Any = await get_company_entitlements(NO_DB, str(uuid4()))
     assert bypassed.entitled_capabilities == list(PAID_CAPABILITIES)
     assert bypassed.disabled_config_keys == []
+
+
+class TestCapabilityBlockedError:
+  """Not in the TS suite: the pin's retryable/remediation fields and the raised form, on both deployments."""
+
+  async def test_says_who_lifts_the_block_and_never_to_retry(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    hosted = capabilities.capability_blocked_error(CAPABILITY.bank_sync)
+    assert hosted["retryable"] is False
+    assert "Inställningar → Abonnemang (/settings/billing)" in hosted["remediation"]["description"]
+    assert "bank_sync" in hosted["remediation"]["description"]
+    env(monkeypatch, SELF_HOSTED="true")
+    self_host = capabilities.capability_blocked_error(CAPABILITY.bank_sync)
+    assert "FORTKNOX_CONNECTOR_KEY" in self_host["remediation"]["description"]
+
+  async def test_the_refusal_carries_the_blocked_envelope_and_the_english_copy(self) -> None:
+    refusal = capabilities.capability_blocked_refusal(CAPABILITY.ai)
+    assert str(refusal) == capabilities.CAPABILITY_BLOCKED_MESSAGE_EN
+    assert refusal.blocked == capabilities.capability_blocked_error(CAPABILITY.ai)
+    assert (refusal.code, refusal.capability) == ("capability_blocked", CAPABILITY.ai)
