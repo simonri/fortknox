@@ -62,6 +62,7 @@ vi.mock("@/components/extensions/general/MailConnectionsPanel", () => ({
     mailNotice.value = notice;
     return <div data-testid="mail-panel" />;
   },
+  MailAccessFacts: () => null,
 }));
 const logoutMock = vi.hoisted(() => vi.fn());
 vi.mock("@/providers/auth", () => ({
@@ -252,11 +253,13 @@ describe("BillingSettingsContent", () => {
     expect(screen.queryByRole("tab", { name: billing.tab_plan })).toBeNull();
   });
 
-  it("marks the paid card as the company's plan when it is paying", async () => {
+  it("shows a paying company its plan as one row, the cards behind Jämför planer", async () => {
     status({ isPaying: true, configured: true, subscriptionPlan: "monthly" });
     await renderAt(() => <BillingSettingsContent />);
+    expect(await screen.findByText(billing.compare_plans)).toBeTruthy();
+    expect(screen.queryByText(billing.your_plan)).toBeNull();
+    fireEvent.click(screen.getByText(billing.compare_plans));
     expect(await screen.findByText(billing.your_plan)).toBeTruthy();
-    expect(screen.getByText(billing.manage_line)).toBeTruthy();
     expect(screen.queryByText(billing.trial_ended)).toBeNull();
   });
 
