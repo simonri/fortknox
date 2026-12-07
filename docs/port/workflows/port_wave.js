@@ -37,6 +37,9 @@ const chunkRows = (chunk) =>
       : `rows of docs/port/manifest/files.csv with chunk == ${chunk.id}`;
 // One fix round: a second one rarely closed what the first could not, and the gate sweeps up what is left.
 const MAX_FIX_ROUNDS = 1;
+// Only the riskiest layers get an adversarial review (the user's choice, 2026-12-07); web, tests, script, package
+// and knowledge chunks rely on the module gate's suite, check.sh and page loads.
+const REVIEWED_LAYERS = new Set(["api", "schema", "delta"]);
 
 const CHUNK_RESULT = {
   type: "object",
@@ -151,6 +154,7 @@ async function runChunk(module, chunk) {
     issues.push(...r.issues);
     result = { ...r, chunk: chunk.id, issues: [...issues] };
   }
+  if (!REVIEWED_LAYERS.has(chunk.layer)) return { ...result, verified: false };
   for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
     const verdict = await agent(verifyPrompt(module, chunk, result), {
       label: `verify ${chunk.id}${round ? ` r${round}` : ""}`,
