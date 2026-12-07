@@ -99,7 +99,7 @@ async def load_byra_tasks_for_agent(
   session: AsyncSession, user_id: UUID | str, *, week: str | None = None, restrict_to: list[str] | None = None
 ) -> ByraTasksPageData | None:
   """The same view for an agent door, as the service role: the clients byra_task_clients_for answers for the key's
-  user in their byrå team, within the key's company allowlist (`restrict_to`, None for every company). None when the
+  user in their byrå team, within the key's company allowlist (`restrict_to`, None for every company, an empty list for none). None when the
   user is not a member of a byrå team."""
   membership = await get_byra_membership(session, UUID(str(user_id)))
   if membership is None:
@@ -115,7 +115,7 @@ async def load_byra_tasks_for_agent(
       {"u": str(user_id), "t": membership.team_id},
     )
   ).all()
-  allowed = {company_id.lower() for company_id in restrict_to} if restrict_to else None
+  allowed = {company_id.lower() for company_id in restrict_to} if restrict_to is not None else None
   ids = [pair.company_id for pair in pairs if pair.team_id == membership.team_id and (allowed is None or pair.company_id.lower() in allowed)]
 
   statement = text("SELECT id::text AS id, name FROM companies WHERE team_id = CAST(:t AS uuid) AND archived_at IS NULL AND id = ANY(:ids)").bindparams(_IDS)

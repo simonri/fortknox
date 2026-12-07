@@ -182,6 +182,16 @@ class TestLoadByraTasksForAgent:
     assert [c.id for c in data.clients] == [str(firm.beta)]
     assert [r["id"] for r in data.rules] == [str(r_beta)]
 
+  async def test_an_empty_allowlist_reaches_no_client(self, session: AsyncSession, firm: Firm) -> None:
+    await insert_rule(session, firm.team_id, firm.alfa, firm.johan)
+    await insert_rule(session, firm.team_id, firm.beta, firm.sara.id)
+    data = await load_byra_tasks_for_agent(session, firm.sara.id, restrict_to=[])
+    assert data is not None
+    assert data.clients == []
+    assert data.rules == []
+    assert data.members
+    assert all(member.company_ids == [] for member in data.members)
+
   async def test_raises_any_failure_of_the_access_function(self, session: AsyncSession, firm: Firm, monkeypatch: pytest.MonkeyPatch) -> None:
     execute = session.execute
 

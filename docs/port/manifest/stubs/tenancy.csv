@@ -257,7 +257,7 @@ api.closing.service.get_development_model,closing,tenancy.api.05,src/lib/bokslut
 api.closing.service.set_development_model,closing,tenancy.api.05,src/lib/bokslut/assets/development-model.ts:setDevelopmentModel
 api.closing.service.DevelopmentModelSchema,closing,tenancy.api.05,"src/lib/bokslut/assets/development-model.ts:DevelopmentModelSchema,DEVELOPMENT_MODELS,DevelopmentModelRefusedError (value stubs, RULINGS 1)"
 api.workspace.service.read_company_data_choices,workspace,tenancy.api.05,src/lib/legal/data-choices-store.ts:readCompanyDataChoices
-api.workspace.service.set_company_data_choice,workspace,tenancy.api.05,"src/lib/legal/data-choices-store.ts:setCompanyDataChoice (calls tenancy's set_company_data_choice RPC, db_objects python_service)"
+api.workspace.service.set_company_data_choice,workspace,tenancy.api.05,"src/lib/legal/data-choices-store.ts:setCompanyDataChoice (calls tenancy's set_company_data_choice RPC, db_objects python_service, ported as api.companies.data_choices.set_company_data_choice)"
 api.workspace.service.DATA_CHOICES,workspace,tenancy.api.05,"src/lib/legal/data-choices.ts:DATA_CHOICES,DATA_CHOICE_CONFIG_KEYS (value stubs, RULINGS 1)"
 api.skatteverket.service.get_skattekonto_account_state,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState
 api.skatteverket.service.set_skattekonto_account,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount
@@ -266,6 +266,6 @@ api.agent.service.SWITCHABLE_PACKAGE_IDS,agent,tenancy.api.05,"src/lib/suggestio
 api.agent.service.PACKAGES_ENABLE,agent,tenancy.api.05,"src/lib/operations/packages.ts:packagesEnable,packagesDisable (OperationStub)"
 api.agent.service.stage_operation,agent,tenancy.api.05,src/lib/operations/stage.ts:stageOperation
 api.common.api_schemas.settings.SetSkattekontoAccountSchema,platform,tenancy.api.05,"src/lib/api/schemas.ts:SetSkattekontoAccountSchema,SkattekontoTransferDraftSchema,PackageSwitchBodySchema (added ahead of the schemas.ts delta, RULINGS 1)"
-api.invoices.collections,invoicing,tenancy.api.05,"src/lib/collections/{flags,availability,registry,catalogue,activation-form,connection,connection-service,settings-routes}.ts: every function the /settings/collections routes call (one module of stubs); invoicing also ports the 15 remaining cases of src/app/api/settings/collections/__tests__/routes.test.ts next to the lib"
+api.invoices.collections,invoicing,tenancy.api.05,"src/lib/collections/{flags,availability,registry,catalogue,activation-form,connection,connection-service,settings-routes}.ts: every function the /settings/collections routes call (one module of stubs); invoicing also ports the 17 remaining cases of src/app/api/settings/collections/__tests__/routes.test.ts next to the lib"
 api.reports.forecast_calendar,reports,tenancy.api.05,"src/lib/forecast/calendar.ts:isoWeekday,startOfIsoWeek,isoWeekLabel,monthOf,dayInMonth,addMonths (pure functions copied verbatim ahead of reports for the byrå tasks; pinned by tests/tenancy/test_byra_task_schedule.py)"
 api.auth.invoicer_role.is_bookkeeping_writer_role,auth,tenancy.api.05,src/lib/auth/invoicer-role.ts:isBookkeepingWriterRole (ported ahead at the owner's target for the byrå tasks)
