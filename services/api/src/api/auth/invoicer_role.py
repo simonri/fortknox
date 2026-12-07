@@ -3,7 +3,8 @@
 Ported ahead by tenancy.delta.03 for the portfolio scope (api.teams.portfolio.resolve_company_scope): the role constant
 and its one-line test, as the TS spells them. The page list and is_invoicer_page_path are ported ahead by
 tenancy.delta.07 for the start page (api.companies.start_page). The API scopes and roleAllowsScope are copied for the
-events feed (stubs/events.csv; RULINGS ruling 1). auth.api.04 brings the route list with the file.
+events feed (stubs/events.csv; RULINGS ruling 1). is_bookkeeping_writer_role is ported ahead by tenancy.api.05 for the
+byrå tasks (api.teams.tasks). auth.api.04 brings the route list with the file.
 """
 
 import re
@@ -24,6 +25,11 @@ INVOICER_API_SCOPES: tuple[str, ...] = (
 
 def is_invoicer_role(role: str | None) -> bool:
   return role == INVOICER_ROLE
+
+
+def is_bookkeeping_writer_role(role: str | None) -> bool:
+  """The roles that write bookkeeping for a company: owner, admin and member (not viewer, not invoicer)."""
+  return role in ("owner", "admin", "member")
 
 
 # Where an invoicer lands, and where a page outside INVOICER_PAGES sends them.
