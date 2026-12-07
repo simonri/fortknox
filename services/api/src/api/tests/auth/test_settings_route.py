@@ -715,6 +715,7 @@ class TestCompanyIdentityOnItsStripeCustomer:
     return await put(client, {"company_name": "Nya Bolaget AB"})
 
   @needs_tax
+  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
   async def test_writes_a_changed_company_name_onto_the_stripe_customer(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
   ) -> None:
@@ -725,6 +726,7 @@ class TestCompanyIdentityOnItsStripeCustomer:
     assert stripe_customer.created_tax_ids == []
 
   @needs_tax
+  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
   async def test_still_saves_when_stripe_refuses_the_update(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
   ) -> None:

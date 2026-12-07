@@ -771,6 +771,7 @@ class TestReadCapabilityAxes:
     assert list(axes.enabled_config_keys) == ["package:payroll"]
 
   @HAS_CAPABILITY_AT_PIN
+  @KEYS_AT_PIN
   async def test_on_a_self_host_holds_local_keys_outright_and_asks_only_for_connector_grants(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, grant_rows_calls: list[GrantRowsCall]
   ) -> None:
