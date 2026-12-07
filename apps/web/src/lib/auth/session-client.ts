@@ -6,10 +6,17 @@ import {
   SESSION_TIMEOUT_COOKIE,
   SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON,
 } from "@/lib/auth/session-timeout-shared";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
- * Browser half of Accounted's server-held session (src/lib/auth/session-client.ts, auth.api.05). The sign-out
- * helpers were ported early by auth.delta.01; the rest of the file is auth.api.05's.
+ * Browser half of Accounted's server-held session (src/lib/auth/session-client.ts). The sign-out helpers were ported
+ * early by auth.delta.01, the rest by auth.api.05.
+ *
+ * Accounted's helpers called the /api/auth/* routes with the session cookie and returned errors shaped like the
+ * supabase-js ones the pages handle ({ code, message, status }: classifyAuthError and getErrorMessage read exactly
+ * those). Fortknox signs in, verifies codes and steps up MFA in Auth0's Universal Login, so the sign-in, OTP, OAuth,
+ * SSO, anonymous, TOTP enrolment and security-key ceremony helpers have no counterpart (their routes are replaced,
+ * auth.api.04); the reads and the unenrolment go to the API with the Auth0 bearer token (apiFetch).
  */
 
 export interface AuthClientError {
@@ -87,6 +94,131 @@ function toClientError(status: number, body: unknown): AuthClientError {
   };
 }
 
+interface CallResult<T> {
+  data: T | null;
+  error: AuthClientError | null;
+}
+
+async function call<T>(
+  path: string,
+  init: { method: "GET" | "POST"; body?: unknown },
+): Promise<CallResult<T>> {
+  let response: Response;
+  try {
+    response = await apiFetch(path, {
+      method: init.method,
+      cache: "no-store",
+      headers:
+        init.method === "POST"
+          ? { "Content-Type": "application/json", accept: "application/json" }
+          : { accept: "application/json" },
+      ...(init.method === "POST"
+        ? { body: JSON.stringify(init.body ?? {}) }
+        : {}),
+    });
+  } catch {
+    return { data: null, error: NETWORK_ERROR };
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  if (!response.ok)
+    return { data: null, error: toClientError(response.status, body) };
+  return {
+    data: ((body as { data?: T } | null)?.data ?? null) as T | null,
+    error: null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The signed-in user
+
+export interface AssuranceLevels {
+  currentLevel: string | null;
+  nextLevel: string | null;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string | null;
+  new_email: string | null;
+  is_anonymous: boolean;
+  /** Only has_password, bankid_linked and mfa_exempt_until. */
+  app_metadata: Record<string, unknown>;
+  aal: AssuranceLevels;
+}
+
+/** The signed-in user, or null without a session (or when unreachable). */
+export async function fetchSessionUser(): Promise<SessionUser | null> {
+  const { data } = await call<SessionUser>("/auth/me", { method: "GET" });
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// MFA
+
+export interface MfaFactor {
+  id: string;
+  factor_type: string;
+  status: string;
+  friendly_name: string | null;
+}
+
+export interface MfaStatus extends AssuranceLevels {
+  factors: MfaFactor[];
+}
+
+export async function fetchMfaStatus(): Promise<MfaStatus | null> {
+  const { data } = await call<MfaStatus>("/auth/mfa", { method: "GET" });
+  return data;
+}
+
+/** The verified TOTP factor, if the user has one. */
+export function verifiedTotpFactor(status: MfaStatus | null): MfaFactor | null {
+  return (
+    status?.factors.find(
+      (factor) => factor.factor_type === "totp" && factor.status === "verified",
+    ) ?? null
+  );
+}
+
+/** Verified security-key (WebAuthn) factors, crm#1448. */
+export function verifiedWebauthnFactors(status: MfaStatus | null): MfaFactor[] {
+  return (
+    status?.factors.filter(
+      (factor) =>
+        factor.factor_type === "webauthn" && factor.status === "verified",
+    ) ?? []
+  );
+}
+
+export async function unenrollFactor(
+  factorId: string,
+): Promise<{ error: AuthClientError | null }> {
+  const { error } = await call("/auth/mfa/unenroll", {
+    method: "POST",
+    body: { factorId },
+  });
+  return { error };
+}
+
+/** The identity provider refused because the session is below AAL2 (step up via /mfa/verify). */
+export function isInsufficientAal(error: AuthClientError | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "insufficient_aal" ||
+    /aal2/i.test(error.message) ||
+    /aal2/i.test(error.message_en ?? "")
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sign-out
+
 /**
  * Sign out: the API revokes the session at the identity provider, then the browser's session-bound cookies and its
  * storage go (sessionStorage, localStorage minus the display preferences; lib/auth/clear-browser-storage.ts).
@@ -129,8 +261,68 @@ export async function signOut(
   clearSessionBoundCookies();
   clearBrowserStorage();
   const gone = !error || error.status === 401;
+  // Every other tab of this origin shares the sign-in, so it is signed out too: tell them, so they drop their own
+  // per-tab state now instead of whenever they next ask the server.
+  if (gone) announceSignedOut();
   const revoked = typeof data?.revoked === "boolean" ? data.revoked : null;
   return { error: gone ? null : error, revoked };
+}
+
+const SIGNED_OUT_CHANNEL = "gnubok-signed-out";
+
+/**
+ * Identifies this tab on the channel: BroadcastChannel delivers to every other channel object of the origin,
+ * including ones in the SAME tab, and the signing-out tab must not be redirected by its own announcement (it is
+ * already on its way to its own destination). Not a secret; Math.random is enough (crypto.randomUUID is missing
+ * outside secure contexts, i.e. a plain-http self-hosted install).
+ */
+const TAB_ID = Math.random().toString(36).slice(2);
+
+function announceSignedOut(): void {
+  if (typeof BroadcastChannel === "undefined") return;
+  try {
+    const channel = new BroadcastChannel(SIGNED_OUT_CHANNEL);
+    channel.postMessage({ type: "signed-out", from: TAB_ID });
+    channel.close();
+  } catch {
+    // Best effort: other tabs still find out on their next server call.
+  }
+}
+
+/** Called when ANOTHER tab of this origin signed out. Returns an unsubscribe function. */
+export function onSignedOutElsewhere(listener: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const channel = new BroadcastChannel(SIGNED_OUT_CHANNEL);
+  channel.onmessage = (
+    event: MessageEvent<{ type?: string; from?: string }>,
+  ) => {
+    if (event.data?.type === "signed-out" && event.data.from !== TAB_ID)
+      listener();
+  };
+  return () => channel.close();
+}
+
+/**
+ * Leave with a full page load rather than a client-side navigation, so nothing rendered for the previous session
+ * (client caches, component state) survives in memory.
+ */
+export function reloadTo(destination: string): void {
+  window.location.assign(destination);
+}
+
+/**
+ * Sign out, then leave for `destination`. Fortknox: `leave` is the auth context's logout, which ends this browser's
+ * Auth0 session and lands on `destination` with a full page load (Accounted's reloadTo after its cookie sign-out).
+ */
+export async function signOutAndNavigate(
+  getAccessToken: AccessTokenGetter | null,
+  leave: LeaveSession,
+  destination: string,
+  options: { scope?: "global" | "local" } = {},
+): Promise<{ error: AuthClientError | null; revoked: boolean | null }> {
+  const result = await signOut(getAccessToken, options);
+  leave({ returnTo: destination });
+  return result;
 }
 
 /**

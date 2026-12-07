@@ -23,6 +23,9 @@ interface ImportMetaEnv {
   // "true" when BankID (TIC Identity API) is offered (Accounted's NEXT_PUBLIC_BANKID_ENABLED; the API reads its own
   // FORTKNOX_BANKID_ENABLED). Ignored on a self-hosted deployment.
   readonly FORTKNOX_BANKID_ENABLED?: string;
+  // "true" when security keys (WebAuthn) are offered as a second factor (Accounted's NEXT_PUBLIC_WEBAUTHN_MFA_ENABLED).
+  // Ignored on a self-hosted deployment.
+  readonly FORTKNOX_WEBAUTHN_MFA_ENABLED?: string;
   // PostHog project token (public). Unset: analytics stays off.
   readonly FORTKNOX_POSTHOG_PROJECT_TOKEN?: string;
   // Cloudflare Turnstile public site key (RULINGS ruling 7). Unset: the challenge stays off.
