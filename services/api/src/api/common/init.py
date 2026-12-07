@@ -7,8 +7,8 @@ In Fortknox:
   validated at import; the Supabase and CRON_SECRET variables have no counterpart). The log-only warning about
   missing extension variables is kept here (`missing_extension_environment`), with Fortknox's names for them;
 - wire the extension context factory and load extensions: gone, former extensions are modules (PLAN 4.8);
-- `ensureObservability()`, the PostHog sink when analytics is enabled, once per process: here (its lazy loader,
-  lib/analytics/ensure-observability.ts, goes with platform.api.09);
+- `ensureObservability()`, the PostHog sink when analytics is enabled, once per process: here
+  (api.common.analytics.ensure_observability);
 - subscribe the core event consumers (lib/composition/event-consumers.ts) once per process: each module's
   `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5). A Python module is imported once per
   process, so the per-process guards Accounted keeps on globalThis (lib/global-singleton.ts) are this module's own
@@ -24,10 +24,8 @@ In Fortknox:
 
 import os
 
-from api.common.analytics.enabled import is_analytics_enabled
-from api.common.analytics.posthog_observability import posthog_sink
+from api.common.analytics.ensure_observability import ensure_observability
 from api.common.logger import create_logger
-from api.common.observability.sink import register_observability_sink
 from api.mailer.smtp import configure_email_service
 from api.settings import settings
 
@@ -74,8 +72,7 @@ def ensure_initialized() -> None:
     log.warn(f"Missing extension environment variables (extensions needing them may not work): {', '.join(missing)}")
   # ensureObservability(): PostHog Error Tracking, gated on the token, so with none (core, CI, self-hosted) the sink
   # stays the no-op and PostHog is never constructed and never contacted.
-  if is_analytics_enabled():
-    register_observability_sink(posthog_sink)
+  ensure_observability()
   # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
   configure_email_service()
   # The Peppol Access Point adapters the environment configures (lib/init.ts registerConfiguredPeppolTransports).
