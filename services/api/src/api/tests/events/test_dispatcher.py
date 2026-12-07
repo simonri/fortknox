@@ -1,5 +1,5 @@
 """Ports of src/lib/webhooks/__tests__/dispatcher-auto-disable.test.ts, dispatcher-stuck-recovery.test.ts,
-verification-gates.test.ts and src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts.
+dispatcher-dead-deliveries.test.ts, verification-gates.test.ts and src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts.
 
 The TS recorded the dispatcher's PostgREST calls against a stub; here deliveries and webhooks are real rows. Where a
 case was about the arguments handed to an RPC or the order of writes, the ported RPC function or the write helper is
@@ -341,6 +341,207 @@ class TestCycleBudget:
     assert (row.status, row.next_attempt_at, row.attempts, row.error) == ("failed", NOW, 2, "HTTP 500")
 
 
+# ── webhook lookup failure (dispatcher-stuck-recovery.test.ts) ───────────────────────────────────────────────────
+
+
+def fail_statement(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, marker: str, code: str = "57014", message: str = "statement timeout") -> None:
+  """Make every statement containing `marker` fail with a real Postgres error."""
+  original = session.execute
+
+  async def execute(statement: Any, params: Any = None, **kw: Any) -> Any:
+    if marker in str(statement):
+      await original(text(f"DO $$ BEGIN RAISE EXCEPTION '{message}' USING ERRCODE = '{code}'; END $$"))
+    return await original(statement, params, **kw)
+
+  monkeypatch.setattr(session, "execute", execute)
+
+
+class TestWebhookLookupFailure:
+  @pytest.mark.asyncio
+  async def test_hands_the_claims_back_instead_of_killing_them_as_deleted_webhooks(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    _, ids = await seed(session, tenant, count=3)
+    receiver = Receiver()
+    with monkeypatch.context() as patch:
+      fail_statement(patch, session, "FROM webhooks WHERE id IN", message="canceling statement due to statement timeout")
+      summary = await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=receiver)
+
+    assert (summary.picked, summary.released, summary.dead, summary.delivered) == (3, 3, 0, 0)
+    assert receiver.posted == []
+    # The never-attempted claims are back to pending, due now; nothing marked dead.
+    for delivery_id in ids:
+      row = await delivery_row(session, delivery_id)
+      assert (row.status, row.next_attempt_at, row.attempts, row.error) == ("pending", NOW, 0, None)
+
+
+# ── deliveries given up on for good (dispatcher-dead-deliveries.test.ts) ─────────────────────────────────────────
+
+LAST_ATTEMPT = MAX_ATTEMPTS - 1
+GIVEN_UP = "webhook deliveries given up on"
+GIVEN_UP_AGAIN = "webhook deliveries given up on: each webhook had another dead delivery in the 24 hours before"
+
+
+async def earlier_dead_delivery(session: AsyncSession, tenant: Tenant, webhook_id: UUID) -> UUID:
+  """Another dead delivery of the webhook, an hour before the cycle: a streak is going on."""
+  return await insert_delivery(session, tenant.company_id, webhook_id, status="dead", attempts=MAX_ATTEMPTS, updated_at=NOW - timedelta(hours=1))
+
+
+def given_up(logs: Any, level: str, message: str = GIVEN_UP) -> list[dict[str, Any]]:
+  return [{k: v for k, v in r.items() if k in ("dead", "sweptDeadUnattributed", "webhooks")} for r in logs.at(level) if r["msg"] == message]
+
+
+def entry(webhook_id: UUID, tenant: Tenant, dead: int, reasons: dict[str, int], disabled: bool = False) -> dict[str, Any]:
+  return {"webhookId": str(webhook_id), "companyId": str(tenant.company_id), "dead": dead, "reasons": reasons, **({"disabled": True} if disabled else {})}
+
+
+class TestGivenUp:
+  @pytest.mark.asyncio
+  async def test_logs_each_dead_delivery_as_a_warning_and_a_webhooks_first_in_24_hours_once_as_an_error(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_id, ids = await seed(session, tenant, count=2, attempts=LAST_ATTEMPT)
+    logs = capture_log(monkeypatch, dispatcher)
+    look_backs: list[Any] = []
+    original = session.execute
+
+    async def execute(statement: Any, params: Any = None, **kw: Any) -> Any:
+      if "updated_at >= :since" in str(statement):
+        look_backs.append(params)
+      return await original(statement, params, **kw)
+
+    monkeypatch.setattr(session, "execute", execute)
+    summary = await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(ok_result(500)))
+
+    assert summary.dead == 2
+    assert logs.messages("warn").count("delivery dead: attempts exhausted") == 2
+    assert len(logs.at("error")) == 1
+    assert given_up(logs, "error") == [{"dead": 2, "webhooks": [entry(webhook_id, tenant, 2, {"attempts_exhausted": 2})]}]
+    # The look-back covers the 24 hours before, and leaves out this cycle's own dead deliveries.
+    assert [(p["since"], p["ids"]) for p in look_backs] == [(NOW - timedelta(hours=24), ids)]
+
+  @pytest.mark.asyncio
+  async def test_reports_a_webhook_with_another_dead_delivery_in_the_24_hours_before_as_a_warning(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_a, _ = await seed(session, tenant, attempts=LAST_ATTEMPT)
+    webhook_b, _ = await seed(session, tenant, attempts=LAST_ATTEMPT)
+    await earlier_dead_delivery(session, tenant, webhook_a)
+    logs = capture_log(monkeypatch, dispatcher)
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(ok_result(500)))
+
+    assert len(logs.at("error")) == 1
+    assert given_up(logs, "error") == [{"dead": 1, "webhooks": [entry(webhook_b, tenant, 1, {"attempts_exhausted": 1})]}]
+    assert given_up(logs, "warn", GIVEN_UP_AGAIN) == [{"dead": 1, "webhooks": [entry(webhook_a, tenant, 1, {"attempts_exhausted": 1})]}]
+
+  @pytest.mark.asyncio
+  async def test_reports_an_error_when_the_look_back_fails_never_quiet_on_a_guess(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_id, _ = await seed(session, tenant, attempts=LAST_ATTEMPT)
+    await earlier_dead_delivery(session, tenant, webhook_id)
+    logs = capture_log(monkeypatch, dispatcher)
+    fail_statement(monkeypatch, session, "updated_at >= :since")
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(ok_result(500)))
+
+    [report] = given_up(logs, "error")
+    assert report["dead"] == 1
+
+  @pytest.mark.asyncio
+  async def test_never_disables_a_webhook_because_its_deliveries_die(self, session: AsyncSession, tenant: Tenant) -> None:
+    webhook_id, _ = await seed(session, tenant, attempts=LAST_ATTEMPT)
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(ok_result(500)))
+
+    hook = (await session.execute(text("SELECT active, disabled_at FROM webhooks WHERE id = :id"), {"id": webhook_id})).one()
+    assert (hook.active, hook.disabled_at) == (True, None)
+    assert await security_events(session, webhook_id) == []
+
+  @pytest.mark.asyncio
+  async def test_names_each_webhook_with_its_own_reasons_and_still_auto_disables_on_http_410(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_a, _ = await seed(session, tenant)
+    webhook_b, _ = await seed(session, tenant, attempts=LAST_ATTEMPT, verified=False)
+    logs = capture_log(monkeypatch, dispatcher)
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(GONE))
+
+    assert len(logs.at("error")) == 1
+    assert given_up(logs, "error") == [
+      {
+        "dead": 2,
+        "webhooks": [
+          entry(webhook_a, tenant, 1, {"http_410_gone": 1}, disabled=True),
+          # Never sent: its endpoint is not verified.
+          entry(webhook_b, tenant, 1, {"endpoint_unverified": 1}),
+        ],
+      }
+    ]
+    hooks = (
+      await session.execute(text("SELECT id, active, disabled_reason FROM webhooks WHERE company_id = :c AND active = false"), {"c": tenant.company_id})
+    ).all()
+    assert [(h.id, h.disabled_reason) for h in hooks] == [(webhook_a, "http_410_gone")]
+
+  @pytest.mark.asyncio
+  async def test_always_reports_a_cycle_that_disabled_a_webhook_as_an_error_also_inside_a_streak(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_id, _ = await seed(session, tenant)
+    await earlier_dead_delivery(session, tenant, webhook_id)
+    logs = capture_log(monkeypatch, dispatcher)
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(GONE))
+
+    assert given_up(logs, "error") == [{"dead": 1, "webhooks": [entry(webhook_id, tenant, 1, {"http_410_gone": 1}, disabled=True)]}]
+    assert [m for m in logs.messages("warn") if m.startswith("webhook deliveries given up on:")] == []
+
+  @pytest.mark.asyncio
+  async def test_logs_no_error_for_a_cycle_that_gave_up_on_nothing(self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch) -> None:
+    await seed(session, tenant, attempts=2)
+    logs = capture_log(monkeypatch, dispatcher)
+
+    summary = await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(ok_result(500)))
+
+    assert (summary.failed, summary.dead) == (1, 0)
+    assert logs.at("error") == []
+
+  @pytest.mark.asyncio
+  async def test_reports_the_deliveries_the_stuck_sweep_took_dead_under_their_webhooks(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from uuid import uuid4
+
+    logs = capture_log(monkeypatch, dispatcher)
+    # Rows the sweep only re-armed stay a warning.
+    monkeypatch.setattr(repository, "recover_stuck_webhook_deliveries", RecoverSpy([RecoveredDelivery(uuid4(), "failed", 2)]))
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver())
+    assert logs.at("error") == []
+    assert [{k: r[k] for k in ("count", "dead", "retrying")} for r in logs.at("warn") if r["msg"] == "recovered stuck in_flight rows"] == [
+      {"count": 1, "dead": 0, "retrying": 1}
+    ]
+
+    webhook_id = await insert_webhook(session, tenant.company_id)
+    swept = await insert_delivery(session, tenant.company_id, webhook_id, status="dead", attempts=MAX_ATTEMPTS)
+    monkeypatch.setattr(repository, "recover_stuck_webhook_deliveries", RecoverSpy([RecoveredDelivery(swept, "dead", MAX_ATTEMPTS)]))
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver())
+    assert len(logs.at("error")) == 1
+    assert given_up(logs, "error") == [{"dead": 1, "webhooks": [entry(webhook_id, tenant, 1, {"stalled": 1})]}]
+
+  @pytest.mark.asyncio
+  async def test_names_the_swept_dead_rows_it_could_not_put_under_a_webhook_in_the_error(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    from uuid import uuid4
+
+    logs = capture_log(monkeypatch, dispatcher)
+    monkeypatch.setattr(repository, "recover_stuck_webhook_deliveries", RecoverSpy([RecoveredDelivery(uuid4(), "dead", MAX_ATTEMPTS)]))
+
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver())
+
+    assert given_up(logs, "error") == [{"dead": 0, "sweptDeadUnattributed": 1, "webhooks": []}]
+
+
 # ── outcomes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -448,6 +649,8 @@ class TestFanOutGate:
       "grace": await insert_webhook(session, tenant.company_id, event_type="customer.created", verified=False, grace_ends_at=future),
       "pending": await insert_webhook(session, tenant.company_id, event_type="customer.created", verified=False),
       "paused": await insert_webhook(session, tenant.company_id, event_type="customer.created", verified=False, grace_ends_at=past),
+      # A subscription matches any type it lists, not only its first (event_type is the first).
+      "listed": await insert_webhook(session, tenant.company_id, event_type="invoice.paid", event_types=["invoice.paid", "customer.created"]),
     }
     kicks: list[None] = []
     monkeypatch.setattr(dispatch_kick, "kick_webhook_dispatch", lambda: kicks.append(None))
@@ -461,7 +664,7 @@ class TestFanOutGate:
         text("SELECT webhook_id, payload, request_id, api_version, status FROM webhook_deliveries WHERE company_id = :c"), {"c": tenant.company_id}
       )
     ).all()
-    assert sorted(r.webhook_id for r in rows) == sorted([hooks["verified"], hooks["grace"]])
+    assert sorted(r.webhook_id for r in rows) == sorted([hooks["verified"], hooks["grace"], hooks["listed"]])
     # userId is minimised away; one fan-out correlation id for the batch.
     assert rows[0].payload == {"customer": {"id": "c1"}, "companyId": str(tenant.company_id)}
     assert len({r.request_id for r in rows}) == 1 and rows[0].request_id.startswith("whfan_")
