@@ -12,7 +12,6 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
 from api.common.zod import ZodModel, ZString, min_len, parse
-from api.tests.platform.errors_at_pin import at_pin
 
 LOG = structlog.get_logger()
 
@@ -77,7 +76,6 @@ class TestRegistry:
     # Retrying without the variable fails identically: never transient.
     assert not found.retryable
 
-  @at_pin("PROVIDER_RESOURCE_FORBIDDEN's copy at the pin (crm#1014)")
   def test_registers_provider_resource_forbidden_as_a_403_that_sends_the_user_to_another_fortnox_user_not_to_a_bare_reconnect(self) -> None:
     import re
 
@@ -109,7 +107,6 @@ class TestRegistry:
     # Node network system codes registered as retryable transients (#337).
     assert entry("ECONNREFUSED").retryable is True
 
-  @at_pin("BANK_ANCHOR_REFUSED in the registry")
   def test_registers_the_reconciliation_link_refusal_bank_anchor_refused_as_a_non_retryable_conflict_with_a_swedish_message(self) -> None:
     found = get_error_entry("BANK_ANCHOR_REFUSED")
     assert found is not None

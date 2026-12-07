@@ -14,35 +14,63 @@ DB_CONFLICTS: frozenset[str] = frozenset(
     "BANK_BOOKING_SETTLEMENT_CHANGED",
     "BANK_BOOKING_SOURCE_CHANGED",
     "BANK_ANCHOR_SETTLEMENT_CHANGED",
+    "BANK_ANCHOR_SPLIT_UNBALANCED",
     "BANK_ANCHOR_CASH_ACCOUNT_CHANGED",
     "CASH_ACCOUNT_OPERATION_BUSY",
+    "BANK_ROW_ALREADY_BOOKED",
     "BANK_INGEST_ROUTE_UNRESOLVED",
+    "INVOICE_NUMBER_SERIES_BEHIND",
   }
 )
 
 REGISTRY: dict[str, E] = {
   "UNKNOWN_ERROR": E(500, "Något gick fel. Försök igen.", "An unexpected error occurred."),
+  "EXTENSION_DISABLED": E(503, "Funktionen är inte aktiverad i den här installationen.", "This feature is not enabled on this installation."),
   "TRANSIENT_ERROR": E(503, "Tillfälligt fel: försök igen om en stund.", "Transient failure: retry the same request after a short backoff.", retryable=True),
-  "INTERNAL_ERROR": E(500, "Ett oväntat serverfel uppstod. Försök igen senare.", "Internal server error."),
-  "VALIDATION_ERROR": E(400, "Förfrågan innehåller ogiltiga uppgifter.", "Validation error."),
+  "INTERNAL_ERROR": E(500, "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter.", "Internal server error."),
+  "VALIDATION_ERROR": E(400, "Några uppgifter stämmer inte. Kontrollera fälten och försök igen.", "Validation error."),
+  "HANDLE_TYPE_MISMATCH": E(
+    400,
+    "Id:t hör till fel sorts post för det här fältet. Skicka id:t för rätt post, eller dess vanliga UUID.",
+    "A typed handle names a different kind of record than the field or path parameter takes (e.g. an inv_ invoice handle where a je_ journal entry id belongs).",
+    remediation={
+      "description": "details.issues names each field, the prefix it takes (expected_prefix, null for a plain UUID only) and the prefix sent. Send the id of the record the field names: its handle with that prefix, or the plain UUID."
+    },
+  ),
   "UNAUTHORIZED": E(401, "Din session har gått ut. Logga in igen.", "Authentication required."),
-  "MFA_REQUIRED": E(403, "Tvåstegsverifiering krävs för att utföra åtgärden.", "MFA verification required."),
-  "FORBIDDEN": E(403, "Du har inte behörighet att utföra denna åtgärd.", "Insufficient permissions."),
+  "FORBIDDEN": E(403, "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.", "Insufficient permissions."),
   "DB_PERMISSION_DENIED": E(
     500,
     "Ett behörighetsfel i databasen stoppade åtgärden. Kontakta supporten om felet kvarstår.",
     "A database permission (RLS) denial blocked the write. This indicates a server-side misconfiguration.",
   ),
-  "NOT_FOUND": E(404, "Resursen kunde inte hittas.", "Resource not found."),
+  "NOT_FOUND": E(404, "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan.", "Resource not found."),
   "CONFLICT": E(409, "En konflikt uppstod. Ladda om sidan och försök igen.", "Conflict."),
   "RATE_LIMITED": E(429, "För många förfrågningar. Vänta en stund och försök igen.", "Rate limit exceeded.", retryable=True),
   "NOT_IMPLEMENTED": E(501, "Funktionen är inte implementerad ännu.", "This feature is accepted by the schema but not yet implemented."),
   "COMPANY_CONTEXT_MISSING": E(400, "Ingen aktiv företagskontext. Välj ett företag och försök igen.", "No active company context resolved for the request."),
+  "ACTIVE_COMPANY_CHANGED": E(
+    409,
+    "Aktivt företag har bytts i en annan flik.",
+    "The active company was switched in another tab.",
+    remediation={
+      "description": "The request named, in x-tab-company-id, a company other than the active one, so nothing was written. Reload the page to work in the active company, or switch back to the company the page shows."
+    },
+  ),
   "IDEMPOTENCY_KEY_REUSE": E(
     409,
     "Idempotensnyckeln har redan använts med en annan begäran.",
     "Idempotency key was previously used with a different request body.",
     remediation={"description": "Use a fresh UUID for a new operation, or send the original request body to replay."},
+  ),
+  "IDEMPOTENCY_KEY_IN_PROGRESS": E(
+    409,
+    "En begäran med samma idempotensnyckel pågår fortfarande. Försök igen om en liten stund.",
+    "A request with the same idempotency key and body is still in progress.",
+    remediation={
+      "description": "The first request with this key is still running. Retry the identical request with the same key after Retry-After seconds: once the first one has finished, the retry returns its response without writing again. Do not switch to a fresh key, which would run the write a second time."
+    },
+    retryable=True,
   ),
   "INSUFFICIENT_SCOPE": E(
     403,
@@ -85,6 +113,11 @@ REGISTRY: dict[str, E] = {
     "Verifikationen bokför inte transaktionens belopp på bankkontot åt rätt håll, så transaktionen kan inte kopplas till den. Ett uttag ska stå i kredit på bankkontot och en insättning i debet.",
     "The voucher does not book the transaction amount on the bank ledger in the bank direction, so the transaction cannot be linked to it: a withdrawal must credit the bank ledger, a deposit must debit it.",
   ),
+  "BANK_ANCHOR_SPLIT_UNBALANCED": E(
+    409,
+    "Transaktionen är fördelad på verifikationer i båda riktningar, och delarna blir inte tillsammans transaktionens belopp. Koppla bort transaktionen och fördela hela beloppet igen.",
+    "The bank row is split over vouchers in both directions and the slices do not add up to its amount. Unlink the row and split the whole amount again.",
+  ),
   "BANK_ANCHOR_CASH_ACCOUNT_CHANGED": E(
     409,
     "Transaktionens bankkonto har ändrats eller tagits bort. Ladda om sidan och försök igen.",
@@ -96,17 +129,87 @@ REGISTRY: dict[str, E] = {
     "Another change to the bank accounts is in progress. Wait a moment and retry.",
     retryable=True,
   ),
+  "BANK_ROW_ALREADY_BOOKED": E(
+    409,
+    "Transaktionen är redan bokförd på en annan verifikation, så ingenting bokfördes. Ladda om sidan. Står transaktionen ändå kvar som obokförd är verifikationen bokförd från den men aldrig kopplad till den: koppla den under Avstämning, Matcha manuellt, eller återför den (storno).",
+    "The bank transaction is already booked on another voucher, so nothing was booked. Reload the page. If the transaction still reads unbooked, that voucher was booked from it but never linked to it: link it under Avstämning, Matcha manuellt, or reverse it (storno).",
+  ),
   "BANK_INGEST_ROUTE_UNRESOLVED": E(
     409,
     "Banksynkningen har stannat: kontovalet för bankkopplingen behöver sparas om. Öppna Välj konton och spara igen.",
     "Bank sync has stopped: the account selection for this bank connection needs to be saved again. Open Choose accounts and save again.",
+  ),
+  "INVOICE_NUMBER_SERIES_BEHIND": E(
+    409,
+    "Det finns redan fakturor med högre nummer i nummerserien. Ställ in Nästa fakturanummer efter det högsta numret under Inställningar > Fakturor, eller lägg till ett prefix för en ny nummerserie.",
+    "The invoice series already has a higher number, so the next invoice would land inside or under the series. Set next_invoice_number past the highest number (details.first_allowed), or an invoice_prefix for a new series, then retry.",
+    remediation={
+      "description": "Ställ in nästa fakturanummer på details.first_allowed eller högre, eller ett nytt fakturaprefix, och försök igen.",
+      "tool": "gnubok_update_company_settings",
+    },
+    thrown_message_sv=True,
   ),
   "UNATTENDED_COMMIT_LIMIT_EXCEEDED": E(
     403,
     "Beloppet överstiger vad den här API-nyckeln får bokföra utan mänskligt godkännande. Underlaget ligger kvar och kan godkännas i Fortknox.",
     "Amount exceeds what this API key may post without human approval. The operation is preserved and can be approved in the app.",
     remediation={
-      "description": "Do not retry, and do not split the entry into smaller ones: one affärshändelse is one verifikat (BFL 5 kap. 6 §). Ask a human to approve the staged operation in Fortknox, or have the key owner raise the limit in API key settings. details.attempted and details.limit carry the numbers."
+      "description": "Do not retry, and do not split the entry into smaller ones: one affärshändelse is one verifikat (BFL 5 kap. 6 §). Nothing was posted. Ask a human to approve the staged operation in Fortknox (on the v1 API, resend a write with ?stage=true where the endpoint stages, or let a person do it in the app), or have the key owner raise the limit in API key settings. details.attempted and details.limit carry the numbers."
+    },
+    retryable=False,
+  ),
+  "BOOKING_REVIEW_REQUIRED": E(
+    409,
+    "Företaget har en spärr som säger att den här bokföringen alltid ska granskas av en person. Den bokförs från granskningen i Fortknox, inte med ett klick, i massbokning, av en regel för automatisk bokföring eller av en agent.",
+    "The company has a block saying a person always reviews this booking. It is booked from its review in Fortknox, never with one click, in bulk, by a rule for automatic booking or by an agent.",
+    remediation={
+      "description": "Nothing was posted. Do not retry and do not change the booking to get around the block. Stage it instead (on the v1 API resend with ?stage=true where the endpoint stages; over MCP the categorize tool and gnubok_create_supplier_invoice_from_inbox stage already) and tell the user it waits for their review in Fortknox, under Att godkänna, or, for a supplier invoice or a document, in the Inkorg, where a person registers it. Blocks hold bank rows, supplier invoices (registered, or paid under kontantmetoden) and Inkorg documents; they are listed under Bokföringsregler, Spärrar."
+    },
+    retryable=False,
+  ),
+  "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE": E(
+    409,
+    "Periodiseringens verifikat bokförs av periodiseringen själv, tillsammans med månaden det gäller, och kan inte bokföras härifrån. Förfallna månader bokförs varje natt eller med Bokför förfallna under Periodiseringar, och ett utkast som blivit kvar makuleras automatiskt.",
+    "A periodisering (accrual) voucher is posted by its schedule, together with the month it books, and cannot be committed here. Due months are posted every night or with Post due accruals on the accruals page, and a leftover draft is cancelled automatically.",
+    remediation={
+      "description": "Do not commit, edit or copy this draft: nothing was posted. It was left by an accrual run that did not finish. The nightly accrual run posts the month together with its schedule row and cancels the draft; a person can post due months now with Bokför förfallna under Periodiseringar in Fortknox."
+    },
+    retryable=False,
+  ),
+  "BANK_BOOKING_CONTEXT_REQUIRED": E(
+    409,
+    "Utkastet kommer från en banktransaktion men saknar kopplingen till den, så det kan inte bokföras härifrån. Öppna transaktionen under Transaktioner och bokför den där. Är den redan bokförd behövs inte utkastet.",
+    "This draft comes from a bank transaction but lacks the link to it, so it cannot be posted from here. Open the transaction under Transaktioner and book it there. If it is already booked, the draft is not needed.",
+    remediation={
+      "description": "Nothing was posted. The draft's source_type is bank_transaction, but its bank_booking_context does not name its source_id. Book the bank transaction (source_id) with gnubok_categorize_transaction instead, or create the draft again with a bank_booking_context entry for that transaction.",
+      "tool": "gnubok_categorize_transaction",
+    },
+    retryable=False,
+  ),
+  "BOOKING_REVIEW_WEB_ONLY": E(
+    403,
+    "Företaget har en spärr som matchar den här bokföringen, så den godkänns av en person i Fortknox, inte via API, MCP, en regel för automatisk bokföring eller i massgodkännande.",
+    "A company block matches this booking, so a person approves it in Fortknox, never through the API, MCP, a rule for automatic booking or a bulk approval.",
+    remediation={
+      "description": "The operation stays pending. Do not retry the approval with a key. Tell the user it waits for their review in Fortknox, under Att godkänna."
+    },
+    retryable=False,
+  ),
+  "BOOKING_REVIEW_LIMIT": E(
+    403,
+    "Bokföringen matchar en spärr, och din attestgräns för granskning täcker inte beloppet. En person med högre gräns bokför den.",
+    "The booking matches a block, and your attest limit for booking reviews does not cover the amount. Someone with a higher limit books it.",
+    remediation={
+      "description": "Nothing was posted. details.amount_sek is the amount judged (the bank rows, else the supplier invoice total in SEK) and details.limit_sek the reviewer limit (null: the reviewer has none while the company has set limits). Ask an owner or admin, or a person whose booking_review limit covers it, to book it."
+    },
+    retryable=False,
+  ),
+  "BOOKING_REVIEW_BULK_REFUSED": E(
+    409,
+    "En eller flera av raderna matchar en spärr och kan inte massbokföras. Bokför dem en och en från granskningen.",
+    "One or more of the rows match a block and cannot be booked in bulk. Book them one at a time from their review.",
+    remediation={
+      "description": "details.transaction_ids names the rows a booking review rule matches. Leave them out of the bulk booking; a person books each from its review in the app."
     },
     retryable=False,
   ),
@@ -208,6 +311,11 @@ REGISTRY: dict[str, E] = {
     "En stornering kan inte stornas. Om verifikationen makulerades av misstag, bokför den på nytt (kopiera originalet).",
     "A storno entry cannot be reversed. If the entry was cancelled by mistake, re-book it (copy the original).",
   ),
+  "CANNOT_REVERSE_COLLECTED_PAYMENT": E(
+    409,
+    "Betalningen kom via inkassobolaget och kan inte stornas här. Bokför om den under Avräkningar.",
+    "The payment came through the collection agency and cannot be reversed here. Rebook it under Settlements.",
+  ),
   "CANNOT_CORRECT_NON_POSTED": E(400, "Endast bokförda verifikationer kan rättas.", "Only posted entries can be corrected."),
   "CANNOT_EDIT_NON_DRAFT": E(
     409,
@@ -223,8 +331,98 @@ REGISTRY: dict[str, E] = {
       "description": "Storno the posted entry with POST /api/v1/companies/{companyId}/journal-entries/{id}/reverse. Cancelling a draft that is already cancelled succeeds: the endpoint is idempotent."
     },
   ),
+  "DRAFT_HAS_DOCUMENTS": E(
+    409,
+    "Utkastet har bilagor som inte kan flyttas om utkastet makuleras. Radera utkastet i Fortknox i stället (Bokföring › verifikationen › Fler alternativ › Radera utkast): bilagorna finns kvar och kan kopplas till en annan verifikation. Eller bokför utkastet.",
+    "The draft holds documents that could never be moved to another verifikat once the draft is cancelled. Delete the draft in Fortknox instead (Bokföring › the verifikat › Fler alternativ › Radera utkast): the documents stay and can be linked to another verifikat. Or book the draft.",
+    remediation={
+      "description": "Do not cancel this draft, and do not retry: no tool deletes a draft. details.documents lists its underlag. Ask the user (a company owner or admin) to delete the draft in Fortknox: Bokföring, open the verifikat, Fler alternativ › Radera utkast. Deleting a draft releases its documents: they stay and can then be linked to another verifikat (gnubok_link_document_to_voucher). Or ask the user to book the draft (commit it)."
+    },
+  ),
+  "JOURNAL_ENTRY_ALREADY_CANCELLED": E(
+    409,
+    "Utkastet är redan makulerat. Det finns inget kvar att göra.",
+    "The draft is already cancelled. There is nothing left to do.",
+    remediation={
+      "description": "Nothing to stage or approve: the draft no longer blocks the year-end close. Re-run gnubok_year_end_readiness to see what remains."
+    },
+  ),
   "ENTRY_ALREADY_REVERSED": E(
-    409, "Verifikationen har redan stornats av en annan användare. Ladda om sidan och försök igen.", "Entry was already reversed by a concurrent operation."
+    409,
+    "Verifikationen har redan stornats. Ladda om sidan och försök igen.",
+    "Entry was already reversed: by a concurrent operation, or by a storno posted in a later open period (a posted storno links to it through reverses_id).",
+  ),
+  "MIGRATED_DEDUCTION_HELD_BY_REQUEST": E(
+    409,
+    "Fakturan ingår i en begäran om utbetalning till Skatteverket. Avbryt begäran innan du stornerar omföringen av skattereduktionen.",
+    "The invoice is part of a payout request to Skatteverket. Cancel the request before reversing the deduction reclassification.",
+  ),
+  "REVERSAL_HOOK_MISSING": E(
+    500,
+    "Verifikationen kan inte stornas: den hör till ett register som måste följa med i stornot, och den kopplingen saknas i den här installationen. Inget har bokförts. Kontakta supporten.",
+    "The entry cannot be reversed: its source type needs a reversal hook to keep its sub-ledger in step, and none is registered in this installation. Nothing was written. Contact support.",
+    retryable=False,
+  ),
+  "SI_REGISTRATION_STORNO_HAS_PAYMENTS": E(
+    409,
+    "Leverantörsfakturan som verifikationen bokför har betalningar, så verifikationen kan inte återföras ännu. Ångra betalningarna först: återför betalningsverifikationen, ångra bokningen på bankraden eller koppla bort verifikationen på fakturan. Återför sedan verifikationen, så blir fakturan obokförd och kan bokföras igen.",
+    "The supplier invoice this voucher books has payments, so the voucher cannot be reversed yet. Undo the payments first: reverse the payment voucher, undo the booking on the bank row, or unlink the voucher on the invoice. Then reverse this voucher; the invoice then reads not booked and can be booked again.",
+    remediation={
+      "description": "details.supplierInvoiceId is the invoice the registration voucher books. Undo each of its payments first: reverse the payment voucher (gnubok_reverse_journal_entry), uncategorize the bank row the payment was booked from, unlink a linked voucher, or reverse a set-off voucher. Then reverse the registration voucher again: the invoice reads not booked and is booked again with gnubok_book_supplier_invoice. Nothing was written."
+    },
+  ),
+  "INVOICE_STORNO_ISSUED": E(
+    409,
+    "Verifikationen bokför en kundfaktura som är skickad eller betald och återförs inte för sig. Kreditera fakturan i stället, så följer fakturan, kundreskontran och periodiseringarna med. En delbetald faktura krediteras när betalningen är ångrad.",
+    "The voucher books a customer invoice that has been sent or paid and is not reversed on its own. Credit the invoice instead, so the invoice, the receivables ledger and its accruals follow. A partly paid invoice is credited once its payment is undone.",
+    remediation={
+      "description": "details.invoiceId is the invoice the voucher books. Credit it (gnubok_credit_invoice, POST /api/v1/companies/{companyId}/invoices/{id}/credit): the credit note reverses the sale and the invoice reads credited. A part-paid invoice is credited once its payment is undone. Nothing was written.",
+      "tool": "gnubok_credit_invoice",
+    },
+  ),
+  "SALARY_RUN_STORNO_BOOKED": E(
+    409,
+    "Verifikationen hör till en bokförd lönekörning och återförs inte för sig. Använd Korrigera lönekörning på lönekörningen i stället, så återförs alla dess verifikationer tillsammans och en ny körning för perioden skapas.",
+    "The voucher belongs to a booked payroll run and is not reversed on its own. Use Correct payroll run (Korrigera lönekörning) on the run instead, so all its vouchers are reversed together and a new run for the period is created.",
+    remediation={
+      "description": "details.salaryRunId is the booked run. Correct it (gnubok_correct_salary_run, POST /api/v1/companies/{companyId}/salary-runs/{id}/correct): every voucher of the run is reversed together and a correction run for the period is created as a draft. Nothing was written.",
+      "tool": "gnubok_correct_salary_run",
+    },
+  ),
+  "INVOICE_STORNO_WITHDRAWN": E(
+    409,
+    "Fakturan som verifikationen bokför är redan krediterad eller avskriven som kundförlust, så verifikationen återförs inte igen. En kreditering ångras med Ångra kreditering på fakturan, en kundförlust genom att kundförlustens verifikation återförs.",
+    "The invoice this voucher books is already credited or written off as a customer loss, so the voucher is not reversed again. A credit is undone with Undo credit (Ångra kreditering) on the invoice, a customer loss by reversing its customer loss voucher.",
+    remediation={
+      "description": "details.invoiceStatus is credited or written_off. A credit is undone by the person on the invoice page (Ångra kreditering); a customer loss by reversing its customer_loss voucher (gnubok_reverse_journal_entry). Nothing was written."
+    },
+  ),
+  "SI_REGISTRATION_STORNO_CREDITED": E(
+    409,
+    "Leverantörsfakturan som verifikationen bokför är krediterad. Ångra krediteringen på fakturan först (Ångra kreditering), återför sedan verifikationen.",
+    "The supplier invoice this voucher books is credited. Undo the credit on the invoice first (Ångra kreditering), then reverse the voucher.",
+    remediation={
+      "description": "details.supplierInvoiceId is the credited invoice. Undo its credit (gnubok_uncredit_supplier_invoice), then reverse the registration voucher again. Nothing was written.",
+      "tool": "gnubok_uncredit_supplier_invoice",
+    },
+  ),
+  "EXPENSE_CLAIM_STORNO_REGISTERED": E(
+    409,
+    "Verifikationen bokför ett utlägg och återförs inte för sig. Ta bort utlägget i stället, så återförs verifikationen och utlägget tas bort tillsammans.",
+    "The voucher books an expense claim and is not reversed on its own. Delete the claim instead (Ta bort), which reverses the voucher and removes the claim together.",
+    remediation={
+      "description": "details.expenseClaimId is the claim. Delete it (gnubok_delete_expense_claim, DELETE /api/v1/companies/{companyId}/expense-claims/{id}): its voucher is reversed with it. Nothing was written.",
+      "tool": "gnubok_delete_expense_claim",
+    },
+  ),
+  "EXPENSE_CLAIM_STORNO_PAID": E(
+    409,
+    "Verifikationen bokför ett utlägg som är utbetalt eller betalas med lön, och återförs inte för sig. Är konteringen fel, rätta verifikationen (Rätta) i stället, så står utlägget kvar.",
+    "The voucher books an expense claim that is paid out or repaid with salary, and is not reversed on its own. If the booking is wrong, correct the voucher (Rätta) instead; the claim stays.",
+    remediation={
+      "description": "details.expenseClaimId is the claim, which can no longer be deleted. Correct its voucher instead (gnubok_correct_entry): the claim follows the corrected voucher. Nothing was written.",
+      "tool": "gnubok_correct_entry",
+    },
   ),
   "CURRENCY_REVALUATION_ALREADY_EXISTS": E(409, "En valutaomvärdering finns redan för denna period.", "Currency revaluation already exists for this period."),
   "INVALID_MAPPING_RESULT": E(
@@ -257,6 +455,184 @@ REGISTRY: dict[str, E] = {
       "tool": "gnubok_query_journal",
     },
   ),
+  "CUTOFF_CARRY_REVERSAL_DATE": E(
+    409,
+    "Verifikatet är kontantmetodens årsomföring av en obetald faktura och kan bara makuleras på sitt eget datum (räkenskapsårets sista dag), så att momsen lämnar samma momsperiod som den redovisades i.",
+    "This verifikat carries an unpaid invoice over the kontantmetod year end and can only be reversed on its own date (the last day of the fiscal year), so its moms leaves the VAT period it was declared in.",
+    remediation={"description": "Reverse the carry with reversal_date equal to its entry_date, then run the kontantmetod cut-off again."},
+  ),
+  "KONTANTMETOD_CARRY_HAS_SETTLEMENTS": E(
+    409,
+    "Fakturan som årsomföringen avser har betalningar efter bokslutsdagen eller en bokförd kreditfaktura. Makulera dem först: annars blir kundfordran eller leverantörsskulden kvar utan motpost.",
+    "The invoice this year-end carry books has payments after the year end or a booked credit note. Undo those first, or the receivable or payable they cleared is left without its counterpart.",
+    remediation={"description": "Reverse the payment and credit note verifikat of the invoice first, then reverse the carry on its own date."},
+  ),
+  "CUTOFF_CARRY_CORRECTION_REFUSED": E(
+    409,
+    "Kontantmetodens årsomföring av en faktura rättas inte med rättelseverifikat. Makulera den på sitt eget datum och kör bokslutsavgränsningen igen, så byggs den om från fakturan.",
+    "A kontantmetod year-end carry is not corrected with a rättelse. Reverse it on its own date and run the cut-off again, which rebuilds it from the invoice.",
+    remediation={
+      "description": "Fix the invoice if it is wrong, reverse the carry with reversal_date equal to its entry_date, then stage the kontantmetod cut-off again."
+    },
+  ),
+  "OPENING_BALANCE_CORRECTION_OWN_FLOW": E(
+    409,
+    "Verifikatet är årets ingående balans och rättas med Korrigera ingående balanser på verifikatet.",
+    "This voucher is the year's opening balance and is corrected with Correct opening balances on the voucher.",
+    remediation={
+      "description": "details.fiscalPeriodId is the year. Correct its opening balance with gnubok_correct_opening_balances. Nothing was written.",
+      "tool": "gnubok_correct_opening_balances",
+    },
+  ),
+  "SALARY_RUN_CORRECTION_OWN_FLOW": E(
+    409,
+    "Verifikatet hör till en bokförd lönekörning och rättas med Korrigera lönekörning på lönekörningen.",
+    "This voucher belongs to a booked payroll run and is corrected with Correct payroll run on the run.",
+    remediation={
+      "description": "details.salaryRunId is the run. Correct it with gnubok_correct_salary_run, which reverses its vouchers together. Nothing was written.",
+      "tool": "gnubok_correct_salary_run",
+    },
+  ),
+  "DEPRECIATION_CORRECTION_OWN_FLOW": E(
+    409,
+    "Verifikatet är en avskrivning från anläggningsregistret. Återför det, rätta tillgången om den är fel och bokför avskrivningen igen under Bokslut.",
+    "This voucher is a depreciation from the fixed asset register. Reverse it, correct the asset if it is wrong, and book the depreciation again under Year-end.",
+    remediation={
+      "description": "details.assetId is the asset. Reverse the voucher (gnubok_reverse_journal_entry), which frees the year in the register, then gnubok_post_annual_depreciation. Nothing was written.",
+      "tool": "gnubok_reverse_journal_entry",
+    },
+  ),
+  "KONTANTMETOD_CARRY_CANCEL_REFUSED": E(
+    409,
+    "Kontantmetodens årsomföring av en faktura kan inte annulleras. Makulera den på sitt eget datum i stället.",
+    "A kontantmetod year-end carry cannot be cancelled. Reverse it on its own date instead.",
+  ),
+  "KONTANTMETOD_CARRY_DELETE_REFUSED": E(
+    409,
+    "Verifikatet är kontantmetodens årsomföring av en faktura och kan inte raderas: fakturan är kopplad till det och momsen kan redan vara redovisad. Makulera årsomföringen på sitt eget datum i stället.",
+    "This verifikat is a kontantmetod year-end carry and cannot be deleted: the invoice is linked to it and its moms may already be declared. Reverse the carry on its own date instead.",
+    remediation={
+      "description": "Reverse the carry with reversal_date equal to its entry_date (refused while the invoice has later payments or a booked credit note), then run the cut-off again if the invoice is still open."
+    },
+  ),
+  "KONTANTMETOD_CARRY_LINK_LOCKED": E(
+    409,
+    "Fakturan är kopplad till sin årsomföring vid kontantmetodens bokslut. Kopplingen styr hur betalningen bokförs och kan bara släppas genom att årsomföringen makuleras på sitt eget datum.",
+    "The invoice is linked to its kontantmetod year-end carry. The link decides how the payment is booked and is released only by reversing the carry on its own date.",
+    remediation={
+      "description": "Do not change invoices.journal_entry_id / supplier_invoices.registration_journal_entry_id of a carried invoice. Reverse the carry with reversal_date equal to its entry_date instead."
+    },
+  ),
+  "KONTANTMETOD_CARRY_ALREADY_LIVE": E(
+    409,
+    "Fakturan har redan en bokförd årsomföring. En faktura årsomförs bara en gång, annars redovisas momsen två gånger.",
+    "The invoice already has a posted year-end carry. An invoice is carried once; a second carry would declare its moms twice.",
+  ),
+  "KONTANTMETOD_CARRY_RESTORE_REFUSED": E(
+    409,
+    "Makuleringen av årsomföringen kan inte tas bort: fakturan har efter makuleringen fått betalningar, en kreditfaktura eller en ny årsomföring, och årsomföringen skulle då redovisa momsen en gång till.",
+    "The storno of this year-end carry cannot be removed: since it, the invoice has received payments, a credit note or a new carry, and restoring the carry would declare its moms again.",
+    remediation={"description": "Leave the storno in place. If the invoice is still open, run the kontantmetod cut-off again; it carries the invoice afresh."},
+  ),
+  "KONTANTMETOD_CARRIED_PAYMENT_BEFORE_CUTOFF": E(
+    409,
+    "Fakturan är årsomförd som obetald vid bokslutet, så en betalning daterad på eller före bokslutsdagen kan inte registreras. Makulera årsomföringen på sitt eget datum först och bokför sedan betalningen.",
+    "The invoice was carried as unpaid over the kontantmetod year end, so a payment dated on or before that date cannot be registered. Reverse the carry on its own date first, then book the payment.",
+    remediation={
+      "description": "Check the payment date. If the invoice really was paid before the year end, reverse its carry verifikat with reversal_date equal to the carry entry_date, then book the payment and run the cut-off again."
+    },
+  ),
+  "KONTANTMETOD_CARRIED_INVOICE_CASH_ENTRY": E(
+    409,
+    "Fakturan är årsomförd vid bokslutet och ligger på kund- eller leverantörsreskontran. Betalningen bokförs mot 1510 eller 2440 utan moms, inte som en kontantbetalning med intäkt eller kostnad.",
+    "The invoice was carried over the kontantmetod year end and sits on 1510 / 2440. Its payment is a clearing against 1510 / 2440 with no moms, never a cash payment that books revenue or cost again.",
+    remediation={"description": "Register the payment through the invoice payment or bank match flow, which clears 1510 / 2440 for a carried invoice."},
+  ),
+  "KONTANTMETOD_CUTOFF_PERIOD_LOCKED": E(
+    409,
+    "Kontantmetodens bokslutsavgränsning behöver bokföra på ett datum som är låst. Flytta tillbaka låsdatumet för bokföringen eller lås upp perioden och försök igen.",
+    "The kontantmetoden cut-off has to book on a date that is locked (the period end, or the date of a payment verifikat it corrects).",
+    remediation={
+      "description": "Move the company lock date back (company settings; the settings ask you to acknowledge any filed VAT period it reopens) or unlock the fiscal period, then stage the cut-off again. Only with the user: it is an accountant decision."
+    },
+  ),
+  "KONTANTMETOD_CUTOFF_VAT_PERIOD_FILED": E(
+    409,
+    "Kontantmetodens bokslutsavgränsning ändrar momsen i en momsperiod som redan är deklarerad. Bekräfta perioden för att bokföra ändå och lämna sedan en rättad momsdeklaration för perioden.",
+    "The kontantmetoden cut-off changes the moms of a VAT period already filed. The moms belongs to that period, so it is not moved; a corrected momsdeklaration is needed.",
+    remediation={
+      "description": "Tell the user which tax periods are affected and that a corrected momsdeklaration must be filed for each (voluntarily and before Skatteverket finds it, without skattetillägg). With their agreement, stage again with acknowledge_filed_vat_periods listing those tax_period labels; the result lists amended_vat_periods_required. If the momsredovisning verifikat of such a period is already booked, the added moms also needs a supplementary momsredovisning dated in that period that moves it to 2650.",
+      "tool": "gnubok_post_kontantmetod_cutoff",
+    },
+  ),
+  "KONTANTMETOD_CUTOFF_ROT_PARTIAL_MANUAL": E(
+    409,
+    "En ROT-, RUT- eller grön teknik-faktura var delvis betald eller fick avdraget återkrävt före bokslutet och kan inte årsomföras automatiskt: momsen och Skatteverkets andel för den betalda delen är redan bokförda. Redovisningsbyrån skriver årsomföringen av den obetalda delen, och bokslutsavgränsningen bokför och kopplar den till fakturan per bokslutsdagen.",
+    "A ROT/RUT or green-technology invoice was partly paid (or its deduction reclaimed) before the year end and cannot be carried by rule: the moms and the Skatteverket share of the paid part were booked at payment. The accountant writes the carry of the open part, and the cut-off posts it on the period end and links it to the invoice.",
+    remediation={
+      "description": "Have the accountant write the carry of the open part: exactly the open customer share on 151x, exactly Skatteverket's share of the open part on 1513, and the revenue (3xxx) and output moms (261x to 263x) behind both. Stage gnubok_post_kontantmetod_cutoff again with manual_carries [{ invoice_id, lines }]; it posts the carry on the period end and links it to the invoice, then re-run year-end readiness. Never book it as a separate manual voucher: an unlinked voucher leaves the invoice open and its payment books the moms again.",
+      "tool": "gnubok_post_kontantmetod_cutoff",
+    },
+  ),
+  "KONTANTMETOD_MANUAL_CARRY_INVALID": E(
+    409,
+    "Den manuella årsomföringen kan inte bokföras: raderna måste balansera, sätta exakt den obetalda kunddelen på 151x och exakt Skatteverkets andel av den obetalda delen på 1513, motbokas med intäkt (3xxx) och, när den obetalda delen har moms, utgående moms (261x till 263x), och inga pengar på 19xx, och fakturan måste vänta på en manuell årsomföring.",
+    "The manual carry cannot be posted: its lines must balance, put exactly the open customer share on 151x and exactly Skatteverket's share of the open part on 1513, book the revenue (3xxx) and, when the open part carries moms, the output moms (261x to 263x) against them, and nothing on 19xx; the invoice must be one listed as KONTANTMETOD_CUTOFF_ROT_PARTIAL_MANUAL.",
+    remediation={
+      "description": "Fix the lines named in the message and stage gnubok_post_kontantmetod_cutoff again with the corrected manual_carries.",
+      "tool": "gnubok_post_kontantmetod_cutoff",
+    },
+  ),
+  "KONTANTMETOD_MANUAL_CARRY_DEDUCTION_MISMATCH": E(
+    409,
+    "Den manuella årsomföringen kan inte bokföras: 1513 ska vara exakt Skatteverkets andel av fakturans obetalda del, varken mer eller mindre. Bokförs mindre nollställer Skatteverkets utbetalning 1513 utan moms, så momsen på mellanskillnaden redovisas aldrig och 1513 blir negativt. Andelen för den betalda delen bokfördes redan vid betalningen.",
+    "The manual carry cannot be posted: 1513 must equal Skatteverket's share of the invoice's open part exactly, neither more nor less. With less, Skatteverket's payout clears 1513 with no moms, so the moms on the difference is never declared and 1513 goes negative. The share of the part paid before the year end was booked at that payment.",
+    remediation={
+      "description": "Put exactly the amount named in the message on 1513 (debit; credit for a credit note), with the matching revenue and moms against it, and stage gnubok_post_kontantmetod_cutoff again with the corrected manual_carries.",
+      "tool": "gnubok_post_kontantmetod_cutoff",
+    },
+  ),
+  "KONTANTMETOD_CUTOFF_PAID_BEFORE_POSTING_MANUAL": E(
+    409,
+    "En faktura som var obetald vid bokslutet har betalats efter det med en verifikation som inte kan rättas automatiskt (ett samlingsverifikat, ett manuellt eller importerat verifikat, eller en betalning utan verifikat). Rätta verifikationen manuellt så att betalningen bokförs mot kund- eller leverantörsreskontran utan intäkt, kostnad eller moms.",
+    "An invoice unpaid at the year end was paid after it through a verifikat that cannot be corrected by rule (shared by several invoices, manual or imported, or a payment without a verifikat). Correct it by hand so the payment clears 1510 / 2440 with no revenue, cost or moms, after the carry is posted.",
+    remediation={
+      "description": "After the cut-off has carried the invoice, correct the payment verifikat with gnubok_correct_entry: keep the bank leg and replace the revenue or cost and moms lines with one line clearing 1510 (customer) or 2440 (supplier). A payment with no verifikat (reason no_verifikat): undo that payment registration and register the payment again through the invoice payment or bank match flow, which books the clearing. Each corrected verifikat dated in a VAT period already filed needs a corrected momsdeklaration (amended_vat_periods_required). Then re-run year-end readiness.",
+      "tool": "gnubok_correct_entry",
+    },
+  ),
+  "KONTANTMETOD_CUTOFF_ROWLESS_SUPPLIER_INVOICE": E(
+    409,
+    "En leverantörsfaktura som var obetald vid bokslutet saknar fakturarader, så årsomföringen kan inte avgöra kostnadskonto och moms. Lägg till raderna på fakturan, eller koppla den till den befintliga verifikation som redan bokförde den, och kör avgränsningen igen.",
+    "A supplier invoice unpaid at the year end has no rows, only a header (as a provider migration imports one), so its carry has no cost account or moms to book. Nothing is guessed.",
+    remediation={
+      "description": "For each invoice named: if a verifikat already books it (its registration, or the payment that settled it), link it with gnubok_link_supplier_invoice_to_voucher; otherwise ask the user to add its rows (account, amount, moms) on the supplier invoice in Fortknox. Then stage the cut-off again.",
+      "tool": "gnubok_link_supplier_invoice_to_voucher",
+    },
+  ),
+  "KONTANTMETOD_LEGACY_COVERED": E(
+    409,
+    "Fakturan omfattades redan av en äldre kontantmetodavgränsning med vändning vid ett tidigare bokslut och årsomförs därför inte automatiskt: momsen kan redan vara redovisad. Redovisningsbyrån avgör om den ska årsomföras.",
+    "The invoice was already covered by an earlier legacy kontantmetod cut-off with vändning, so it is withheld from the automatic carry: its moms may already have been declared. The accountant decides.",
+    remediation={
+      "description": "Ask the accountant. To carry it anyway, stage the cut-off again with acknowledge_legacy_invoice_ids listing the invoice ids.",
+      "tool": "gnubok_post_kontantmetod_cutoff",
+    },
+  ),
+  "KONTANTMETOD_CUTOFF_INCOMPLETE": E(
+    409,
+    "Momsperioden innehåller slutet på ett räkenskapsår med kontantmetoden, men bokslutsavgränsningen är inte klar. Momsen på fakturor som var obetalda vid årets slut hör till den här perioden.",
+    "The VAT period contains the end of a kontantmetoden fiscal year whose year-end cut-off is not complete. The moms on invoices unpaid at the year end belongs to this period.",
+    remediation={
+      "description": "Run gnubok_year_end_readiness for the fiscal year and post the cut-off with gnubok_post_kontantmetod_cutoff before filing this period.",
+      "tool": "gnubok_year_end_readiness",
+    },
+  ),
+  "LEGACY_KONTANTMETOD_VANDNING": E(
+    409,
+    "Ett räkenskapsår stängdes med en äldre kontantmetodavgränsning med vändning. Makulera inte vändningarna: de bokförda och redovisade beloppen ska stå kvar.",
+    "A fiscal year was closed with a legacy kontantmetod cut-off with a day-one vändning. Never reverse those vändningar: the posted and declared figures stand. Invoices it covered and that were paid the year after may have had their moms declared twice; the accountant decides on a corrected momsdeklaration.",
+  ),
   "JOURNAL_RATTELSE_REFUSED": E(
     409,
     "Rättelsen kan inte göras i samma verifikat. Använd rättelseverifikat (storno) i stället.",
@@ -269,13 +645,22 @@ REGISTRY: dict[str, E] = {
   ),
   "JOURNAL_RATTELSE_PERIOD_LOCKED": E(
     409,
-    "Perioden är stängd eller låst: använd rättelseverifikat (storno).",
-    "Inline rättelse is only allowed in an open, unlocked period after the company lock date. Past a lock or close, storno is the only lawful correction (BFL 5 kap 5 §).",
+    "Perioden är stängd eller låst: använd rättelseverifikat (storno). Stornot och det rättade verifikatet bokförs i första öppna period.",
+    "Inline rättelse is only allowed in an open, unlocked period after the company lock date. Past a lock or close, storno is the only lawful correction (BFL 5 kap 5 §): the storno and the corrected verifikat are dated in the first open, unlocked period and name the original.",
     remediation={
-      "description": "Correct the verifikat with storno (gnubok_correct_entry, POST /journal-entries/{id}/correct). Unlock the period only if the user explicitly asks for it.",
+      "description": "Correct the verifikat with storno (gnubok_correct_entry, POST /journal-entries/{id}/correct): it books the storno and the corrected verifikat in the first open, unlocked period, naming the original, and leaves the original as booked. Unlock the period only if the user explicitly asks for it.",
       "tool": "gnubok_correct_entry",
     },
     thrown_message_sv=True,
+  ),
+  "CORRECTION_MOVED_SINCE_STAGED": E(
+    409,
+    "Originalverifikatets period har låsts sedan rättelsen föreslogs, så stornot och det rättade verifikatet skulle nu bokföras i första öppna period, och rättelsen ändrar momsen. Inget har bokförts. Rätta verifikatet med Rätta rader, eller be agenten föreslå rättelsen igen, så visas vilken momsperiod felet hör till innan något bokförs.",
+    "The original's period was locked after this correction was staged, so the storno and the corrected entry would now be posted in the first open period, and the pair changes VAT (26xx). Nothing was posted. Stage the correction again: its preview then says which VAT period the error belongs to and whether that return is filed.",
+    remediation={
+      "description": "Stage the same correction again with gnubok_correct_entry and tell the user its VAT warning (VAT_OF_MOVED_CORRECTION: which momsperiod the error belongs to, whether that return is filed) before they approve. Unlock the period only if the user explicitly asks for it.",
+      "tool": "gnubok_correct_entry",
+    },
   ),
   "JOURNAL_RATTELSE_FAILED": E(
     500, "Kunde inte rätta verifikationen. Försök igen.", "The inline rättelse failed unexpectedly. Nothing was changed.", retryable=True
@@ -283,6 +668,15 @@ REGISTRY: dict[str, E] = {
   "JOURNAL_RATTELSE_LOG_FAILED": E(500, "Kunde inte hämta rättelsehistorik.", "Could not read the rättelse log.", retryable=True),
   "JOURNAL_ENTRY_UPDATE_FAILED": E(400, "Utkastet kunde inte sparas.", "The draft journal entry could not be saved.", thrown_message_sv=True),
   "JOURNAL_ENTRY_NOTE_FAILED": E(400, "Anteckningen kunde inte sparas.", "The note could not be saved.", thrown_message_sv=True),
+  "JOURNAL_ENTRY_NOTE_PERIOD_LOCKED": E(
+    409,
+    "Perioden är stängd eller låst, anteckningen kan inte ändras.",
+    "The verifikat is in a closed or locked period, which is read-only, its notes included. Nothing was changed.",
+    remediation={
+      "description": "Report it to the user. Never unlock a period just to change a note: a closed year cannot be unlocked, and a locked period is unlocked only when the user explicitly asks (gnubok_unlock_period). Context that must be recorded now belongs on a verifikat in an open period, e.g. the one that corrects or refers to this one."
+    },
+    thrown_message_sv=True,
+  ),
   "NO_DOC_REQUIRED_FAILED": E(
     400, "Markeringen \"Inget underlag krävs\" kunde inte sparas.", "The \"no document required\" flag could not be saved.", thrown_message_sv=True
   ),
@@ -294,15 +688,19 @@ REGISTRY: dict[str, E] = {
   ),
   "TARGET_PERIOD_CLOSED": E(
     409,
-    "Räkenskapsåret som täcker datumet är stängt (bokslut) och kan inte öppnas. Bokför i en öppen period i stället.",
-    "The fiscal year covering the date is closed and cannot be reopened.",
+    "Räkenskapsåret som täcker datumet är stängt med bokslut, så inget kan bokföras eller stornas där. Är årsredovisningen för året inte undertecknad, fastställd eller inskickad kan företagets ägare öppna året igen under Inställningar → Bokföring → Räkenskapsår. Annars rättar du verifikatet med Rätta rader: stornot och det rättade verifikatet bokförs då i första öppna period, med hänvisning till originalet.",
+    "The fiscal year covering the date is closed with a year-end closing, so nothing can be posted or reversed in it. If the annual report for that year has not been signed, adopted or filed, the company owner can reopen the year under Settings → Bookkeeping → Fiscal years. Otherwise, correct the voucher with Correct lines: the storno and the corrected voucher are then posted in the first open period, referring to the original.",
+    remediation={
+      "description": "Do not retry and do not unlock: a closed year cannot be unlocked. Ask the user whether the årsredovisning for that year has been signed, adopted or filed. Not signed, adopted or filed: the company owner reopens the year in the app under Inställningar → Bokföring → Räkenskapsår (owner only, typed confirmation; there is no API or MCP door), which reverses the year-end closing by storno; the user then books the correction in that year and runs the year-end again. Signed, adopted or filed: correct it with gnubok_correct_entry, which books the storno and the corrected verifikat dated in the first open, unlocked period, naming the original (rättelse av fel through the open year, K2 punkt 2.12). A reversal or a date move cannot leave the closed year; an opening balance, year-end or VAT settlement verifikat keeps its date, so book a new verifikation in the open year for it instead.",
+      "tool": "gnubok_correct_entry",
+    },
   ),
   "TARGET_PERIOD_LOCKED": E(
     409,
     "Räkenskapsperioden som täcker datumet är låst.",
     "The fiscal period covering the date is locked.",
     remediation={
-      "description": "Unlock the period (if status is \"locked\", not \"closed\") or use a date inside an open period.",
+      "description": "Unlock the period (if status is \"locked\", not \"closed\") or use a date inside an open period. To correct a posted verifikat in it without unlocking, use gnubok_correct_entry: the storno and the corrected verifikat are booked in the first open period.",
       "tool": "gnubok_unlock_period",
     },
   ),
@@ -328,7 +726,13 @@ REGISTRY: dict[str, E] = {
     remediation={"description": "Categorize or mark uncategorized transactions before locking.", "tool": "gnubok_list_uncategorized_transactions"},
   ),
   "YEAR_END_NOT_RUN": E(
-    400, "Bokslutsåtgärder måste utföras innan perioden kan stängas.", "Year-end closing must be executed before the period can be closed."
+    400,
+    "Bokslutsåtgärder måste utföras innan perioden kan stängas.",
+    "Year-end closing must be executed before the period can be closed.",
+    remediation={
+      "description": "Run the year-end closing first (gnubok_run_year_end, POST /fiscal-periods/{id}/year-end), then close.",
+      "tool": "gnubok_run_year_end",
+    },
   ),
   "SCHABLONINTAKT_RATE_NOT_CONFIGURED": E(
     500,
@@ -351,21 +755,54 @@ REGISTRY: dict[str, E] = {
     "The bank ledger is on the wrong side of the voucher: a withdrawal must credit the bank ledger, a deposit must debit it.",
     thrown_message_sv=True,
   ),
+  "IMPORT_VAT_WITHOUT_BASE": E(
+    400,
+    "Verifikationen har importmoms (2615/2625/2635, ruta 60-62) men inget beskattningsunderlag i ruta 50. Bokför underlaget på 4545, 4546 eller 4547, eller den utgående momsen på 2614, 2624 eller 2634 om köpet är omvänd skattskyldighet.",
+    "The voucher carries import VAT (2615/2625/2635, boxes 60-62) but no taxable amount in box 50. Book the taxable amount on 4545, 4546 or 4547, or the output VAT on 2614, 2624 or 2634 if the purchase is reverse charge.",
+    remediation={
+      "description": "Import of goods: add the beskattningsunderlag on 4545/4546/4547 in the same voucher. Reverse charge (EU goods, services from abroad): book the self-assessed output VAT on 2614/2624/2634, not 2615/2625/2635."
+    },
+    thrown_message_sv=True,
+  ),
+  "CORRECTION_BANK_ACCOUNT_CHANGED": E(
+    409,
+    "Verifikationen är kopplad till en banktransaktion, och rättelsen flyttar beloppet till ett annat bankkonto än det banken visar. Behåll beloppet på bankkontot. Hör banktransaktionen inte till verifikationen, makulera verifikationen i stället, så kommer transaktionen tillbaka till Att bokföra.",
+    "The voucher is linked to a bank transaction, and the correction moves the amount to another bank account than the one the bank shows. Keep the amount on the bank account. If the bank transaction does not belong to the voucher, reverse the voucher instead: the transaction returns to Att bokföra.",
+    remediation={
+      "description": "Keep the line on details.bank_account in the corrected lines. If the bank transaction is wrong for this voucher (a duplicate, another account), reverse the voucher instead: the bank row is released and can be booked or ignored."
+    },
+    thrown_message_sv=True,
+  ),
   "TRANSACTION_BOOK_POSSIBLE_DUPLICATE": E(
     409,
-    "Den här affärshändelsen ser redan ut att vara bokförd: antingen en annan transaktion på samma datum och belopp, eller en verifikation som redan bokar samma belopp på bankkontot (t.ex. en betald faktura eller en lönekörning). Bokför inte samma affärshändelse två gånger. Granska den befintliga verifikationen och länka transaktionen till den, eller bokför ändå om de inte hör ihop.",
-    "This business event already appears to be booked: either another transaction with the same date and amount, or a voucher that already books the same amount on the bank account (e.g. a paid invoice or a salary run). Do not book the same business event twice. Review the existing voucher and link this transaction to it, or pass force=true to book it anyway if they are genuinely unrelated.",
+    "Den här affärshändelsen ser redan ut att vara bokförd: en annan transaktion på samma datum och belopp, en verifikation som redan bokar samma belopp på bankkontot (t.ex. en betald faktura eller en lönekörning), eller ett samlingsverifikat på samma konto som omfattar dagen och har en del som ingen transaktion är kopplad till. Bokför inte samma affärshändelse två gånger. Granska den befintliga verifikationen och länka transaktionen till den, eller bokför ändå om de inte hör ihop.",
+    "This business event already appears to be booked: another transaction with the same date and amount, a voucher that already books the same amount on the bank account (e.g. a paid invoice or a salary run), or a combined voucher (samlingsverifikat) on the same account that covers the day and has a part no transaction is linked to (details.candidate.covering). Do not book the same business event twice. Review the existing voucher and link this transaction to it, or pass force=true to book it anyway if they are genuinely unrelated.",
+  ),
+  "TRANSACTION_ALREADY_STAGED": E(
+    409,
+    "Transaktionen ligger redan i ett förslag som väntar på godkännande. En banktransaktion kan bara finnas i ett förslag i taget. Godkänn eller avvisa det förslaget under Att göra innan ett nytt läggs.",
+    "The transaction is already in a proposal awaiting approval that this call cannot replace (another stager, rows the new proposal leaves out, or an approval running now). A bank row can be in one proposal at a time: approve or reject that proposal first, then stage again. force=true does not override this.",
   ),
   "TRANSACTION_BOOK_FORCE_CANDIDATE_MISMATCH": E(
     409,
     "Den möjliga dubbletten som visades matchar inte längre. Ladda om och försök igen så att rätt kandidat visas.",
     "The duplicate candidate echoed in expected_duplicate_transaction_id / expected_duplicate_journal_entry_id no longer matches the one detected at request time. Re-run the booking pre-flight to obtain the current candidate, then retry.",
   ),
+  "VOUCHER_NEEDS_CONFIRMATION": E(
+    409,
+    "Verifikationen behöver bekräftas innan den bokförs. Läs varningarna och bekräfta att den stämmer, eller rätta den.",
+    "The voucher needs a person's confirmation before it is booked (details.warnings: code, message_sv, message_en, details): it deviates from what such a voucher normally looks like, repeats something already booked, or changes the VAT of a period already declared. Show the warnings to the person; if they confirm, send the same request again with acknowledged_warnings listing every code. Otherwise correct the voucher.",
+  ),
   "TX_CATEGORIZE_TX_NOT_FOUND": E(404, "Transaktionen kunde inte hittas.", "Transaction not found."),
   "TX_CATEGORIZE_INVALID_VAT_AMOUNT": E(
     400,
-    "Underlagets moms kunde inte användas för den här bokföringen. Kontrollera beloppet och momssatsen.",
-    "The document's VAT amount cannot be used for this booking. Check the amount and the VAT treatment.",
+    "Underlagets moms kan inte användas för den här bokföringen: den är högre än 25 % moms på beloppet, eller så har bokföringen ingen momsrad med momssats. Bokför med förslagets moms i stället, eller välj Ändra rader och ange momsen själv.",
+    "The document's VAT cannot be used for this booking: it is more than 25 % VAT on the amount, or the booking has no rate-based VAT line. Book with the proposal's VAT instead, or choose Edit lines and enter the VAT yourself.",
+  ),
+  "TX_CATEGORIZE_TEMPLATE_VAT_UNKNOWN": E(
+    400,
+    "Mallens moms är okänd: tidigare bokningar hade moms som inte är 25, 12 eller 6 procent av beloppet. Bokför på kontot med momsen som underlaget anger.",
+    "The learned template's VAT is unknown: earlier bookings carried VAT that is not 25, 12 or 6 % of the amount. Book on its account (account_override with a category) with vat_treatment and the document's vat_amount instead of counterparty_template_id.",
   ),
   "TRANSACTION_TITLE_LOCKED": E(
     409,
@@ -374,16 +811,26 @@ REGISTRY: dict[str, E] = {
   ),
   "TRANSACTION_MOVE_BOOKED": E(
     409,
-    "Transaktionen är bokförd eller kopplad till en verifikation och kan inte flyttas till ett annat konto. Koppla bort den under Rapporter → Bankavstämning, eller storna verifikationen först.",
-    "The transaction is booked or linked to a voucher and cannot be moved to another account. Unlink it under Reports → Bank reconciliation, or reverse (storno) the voucher first.",
+    "Transaktionen är bokförd eller kopplad till en verifikation och kan inte flyttas till ett annat konto. Koppla bort den under Konton, på bankkontot, eller storna verifikationen först.",
+    "The transaction is booked or linked to a voucher and cannot be moved to another account. Unlink it under Accounts, on the bank account, or reverse (storno) the voucher first.",
   ),
   "TRANSACTION_MOVE_UNKNOWN_ACCOUNT": E(
     404, "Kontot finns inte bland företagets registrerade bankkonton.", "The account is not one of the company's registered cash accounts."
+  ),
+  "TRANSACTION_MOVE_KIND_MISMATCH": E(
+    400,
+    "Raden kan inte flyttas mellan ett bankkonto och ett företagskort: kortets köp sparas med omvänt tecken mot bankens. Ångra importen och importera filen till rätt konto.",
+    "The row cannot be moved between a bank account and a company card: card purchases are stored with the opposite sign of bank rows. Undo the import and import the file to the right account.",
   ),
   "TRANSACTION_MOVE_CURRENCY_MISMATCH": E(
     400,
     "Transaktionens valuta stämmer inte med kontots valuta. En transaktion kan bara flyttas till ett konto i samma valuta.",
     "The transaction currency does not match the target account currency. A transaction can only be moved to an account in the same currency.",
+  ),
+  "TRANSACTION_MOVE_OTHER_BANK_ACCOUNT": E(
+    409,
+    "Transaktionen hämtades från ett annat bankkonto och kan inte flyttas hit. Flytta den till kontot den hämtades från, eller byt bokföringskonto för hela bankkontot under Inställningar → Kopplingar.",
+    "The transaction was fetched from another bank account and cannot be moved here. Move it to the account it was fetched from, or change the ledger account of the whole bank account under Settings → Connections.",
   ),
   "BANK_BOOKING_CURRENCY_MISMATCH": E(
     409,
@@ -402,6 +849,66 @@ REGISTRY: dict[str, E] = {
   "TX_CATEGORIZE_INVALID_TEMPLATE": E(
     400, "Bokföringsmallen är ogiltig eller passar inte din bolagsform.", "The supplied booking template is invalid or does not match the entity type."
   ),
+  "TX_CATEGORIZE_REVERSE_CHARGE_BOX_UNKNOWN": E(
+    400,
+    "Rutan för omvänd skattskyldighet (20, 21 eller 22) kan inte avgöras ur underlaget. Ange den: tjänst från ett annat EU-land ruta 21, tjänst från ett land utanför EU ruta 22, varor från ett annat EU-land ruta 20.",
+    "The reverse-charge box (20, 21 or 22) cannot be told from the underlag. Name it: a service from another EU country box 21, a service from outside the EU box 22, goods from another EU country box 20.",
+    remediation={
+      "description": "Resend with reverse_charge_kind eu_services, non_eu_services or eu_goods (MCP: vat_treatment reverse_charge_eu_services, reverse_charge_non_eu_services or reverse_charge_eu_goods), read off the seller country on the invoice. details.reason says why the box could not be read."
+    },
+    thrown_message_sv=True,
+  ),
+  "TX_CATEGORIZE_REVERSE_CHARGE_ACCOUNT": E(
+    400,
+    "Omvänd betalningsskyldighet kan inte bokföras på det valda kostnadskontot: kontot redovisar själv en momsruta som köpet då också skulle deklareras i, eller en annan ruta än den angivna. Redovisar kontot trepartshandel (ruta 37) eller import (ruta 50) ska köpet bokföras utan omvänd betalningsskyldighet.",
+    "Reverse charge cannot be booked on the chosen cost account: the account reports a VAT box of its own that the purchase would then also be declared in, or another box than the one stated. If the account reports triangulation (box 37) or import (box 50), book the purchase without reverse charge.",
+    remediation={
+      "description": "details.reason \"other_box\": details.account_number reports details.account_box itself (ruta37 trepartshandel, ruta50 import); such a purchase is not reverse charge, so book it without reverse charge (trepartshandel without VAT, an import with its import VAT). \"basis_offset\": 4598 is the basis offset, book the purchase on its cost account. \"no_rate\": the account's reverse-charge momskod has no rate of 25, 12 or 6 %; correct the rate in the chart of accounts or book on an ordinary cost account. \"other_kind\": the account reports details.account_box itself, not details.requested_box; resend with no box (or with that box when it is ruta20, ruta21 or ruta22, the boxes a caller can name), or book the purchase on an ordinary cost account.",
+      "resource": "Accounted://chart-of-accounts",
+    },
+    thrown_message_sv=True,
+  ),
+  "TX_CATEGORIZE_REVERSE_CHARGE_SELLER_VAT": E(
+    400,
+    "Omvänd skattskyldighet avvisas: underlaget visar att säljaren har debiterat moms. Är det utländsk moms som säljaren debiterat felaktigt, bekräfta det (confirm_foreign_seller_vat): köpet bokförs då med omvänd skattskyldighet på hela det betalda beloppet och den utländska momsen dras inte av. Svensk moms bokförs med momssatsen.",
+    "Reverse charge refused: the attached document shows the seller charged VAT. If it is foreign VAT the seller charged in error, confirm it (confirm_foreign_seller_vat): the purchase is then booked as reverse charge on the whole amount paid and the foreign VAT is not deducted. Swedish VAT is booked at its rate.",
+    remediation={
+      "description": "details.reason \"not_confirmed\" with details.address_country: the document's VAT number is Swedish but its address is in that country. Ask the user. If the purchase is a service taxed in Sweden under the main rule and the seller is not established in Sweden for the sale (ML 16 kap. 4 and 9 §§), resend with confirm_foreign_seller_vat=true: the reverse charge is booked on the whole amount paid and the VAT the seller charged is never deducted. If the seller's establishment in Sweden takes part in the sale, resend with the rate (standard_25). details.reason \"not_confirmed\" without it: if the VAT on the document is another country's VAT the seller charged in error, resend with confirm_foreign_seller_vat=true. That states the VAT is foreign: the reverse charge is booked on the whole amount paid (the foreign VAT included, never deducted), and the user should ask the seller for a credit note. If it is Swedish VAT, resend with the rate (standard_25) and no reverse charge. details.reason \"seller_vat_swedish\": the document names a Swedish seller, so the flag is not honoured; book with the rate."
+    },
+  ),
+  "TX_CATEGORIZE_LEDGER_DAY_COVERED": E(
+    409,
+    "Dagen är redan bokförd i ett manuellt samlingsverifikat eller i den gamla bokföringen. Länka raden till det verifikatet eller ignorera den, i stället för att bokföra den igen.",
+    "This day is already covered by a manual combined voucher or the migrated ledger. Link the row to that voucher or ignore it instead of booking it again.",
+    remediation={"description": "Link the bank row to the existing combined voucher, or ignore it as already booked.", "tool": "gnubok_reconcile_match"},
+  ),
+  "BULK_BOOK_LEDGER_DAY_COVERED": E(
+    409,
+    "Dagen är redan bokförd i ett manuellt samlingsverifikat eller i den gamla bokföringen. Länka raderna till det verifikatet eller ignorera dem, i stället för att skapa ett nytt samlingsverifikat.",
+    "This day is already covered by a manual combined voucher or the migrated ledger. Link the rows to that voucher or ignore them instead of creating another combined voucher.",
+    remediation={
+      "description": "Use bulk booking with existing_journal_entry_id to link the rows to the existing combined voucher instead of creating a new one.",
+      "tool": "gnubok_bulk_book_transactions",
+    },
+  ),
+  "BULK_BOOK_VAT_PERIOD_FILED": E(
+    409,
+    "Samlingsverifikationen ändrar underlaget för en momsdeklaration som redan är inlämnad. Bekräfta det för att bokföra samlingsverifikationen.",
+    "The combined voucher changes the figures behind a VAT return already filed. Confirm that to book it.",
+  ),
+  "TX_CATEGORIZE_VAT_PERIOD_FILED": E(
+    409,
+    "Bokningen ändrar underlaget för en momsdeklaration som redan är inlämnad. Bokför raden för sig för att bekräfta det.",
+    "Booking this row changes the figures behind a VAT return already filed. Book the row on its own to confirm it.",
+  ),
+  "TX_CATEGORIZE_REVIEW_REQUIRED": E(
+    409,
+    "Förslaget behöver granskas innan det bokförs. Öppna granskningen och bokför därifrån.",
+    "The suggestion needs a review before it is booked. Open the review and book it from there.",
+    remediation={
+      "description": "details.reason says why: booking_blocked (a booking review rule matches; details.matched_rules names it), company_off, rule_always_review, rule_import_unconfirmed, evidence, or proposal_not_on_offer. Show the booking to the person and send it again with review_shown true."
+    },
+  ),
   "TX_CATEGORIZE_ORPHANED_COUNTER_ACCOUNT": E(
     400,
     "Motkontot är ett bankkonto som hör till transaktionens eget konto eller till en frånkopplad bankanslutning och kan inte användas. Välj ett intäkts- eller kostnadskonto i stället.",
@@ -409,6 +916,14 @@ REGISTRY: dict[str, E] = {
     remediation={
       "description": "Choose a revenue or expense account as the counter-account; a twin or orphaned bank ledger must not receive new postings.",
       "resource": "Accounted://chart-of-accounts",
+    },
+  ),
+  "TX_CATEGORIZE_SKATTEVERKET_VAT": E(
+    400,
+    "En betalning till Skatteverket har ingen moms. Bokför den som Insättning skattekonto och bokför skatterna den betalar från skattekontot.",
+    "A payment to Skatteverket carries no VAT. Book it as a deposit to the tax account and book the taxes it pays from the tax account.",
+    remediation={
+      "description": "Book the bank line on the skattekonto account (template financial_tax_account) with no vat_treatment. The liabilities it pays (2510, 2650, 2710, 2731) are cleared from the skattekonto rows, not from the bank line."
     },
   ),
   "TX_CATEGORIZE_INVALID_MAPPING": E(400, "Konteringen saknar debet- eller kreditkonto.", "Mapping result is missing a debit or credit account."),
@@ -463,20 +978,67 @@ REGISTRY: dict[str, E] = {
       "description": "Match the transaction via POST /api/transactions/{id}/match-invoice, or resend with confirm_no_match: true to keep the plain 151x categorization."
     },
   ),
-  "TX_UNCATEGORIZE_NO_LINKED_ENTRY": E(
-    400, "Transaktionen har ingen kopplad verifikation att stornera.", "Transaction has no linked journal entry to reverse."
-  ),
   "TX_EXCHANGE_RATE_UNAVAILABLE": E(
     502,
     "Kunde inte hämta växelkursen från Riksbanken. Försök igen om en stund: verifikationen måste bokföras i SEK.",
     "Could not fetch the exchange rate from Riksbanken. The verifikation must be posted in SEK.",
     retryable=True,
   ),
+  "TX_MISSING_SEK_VALUE": E(
+    400,
+    "Transaktionen är i utländsk valuta men saknar SEK-belopp och växelkurs, så den kan inte bokföras: verifikationen måste vara i kronor. Hämta växelkursen för transaktionsdatumet och försök igen.",
+    "The transaction is in a foreign currency but has neither amount_sek nor exchange_rate, so it cannot be booked: the verifikation must be in SEK. Fetch the exchange rate for the transaction date, then retry.",
+    remediation={
+      "description": "POST /api/v1/companies/{companyId}/transactions/{id}/refresh-exchange-rate (operation transactions.refresh-exchange-rate) fetches the Riksbanken rate for the transaction date and stores amount_sek and exchange_rate on the unbooked row; then retry the same booking. In the app, the booking dialog fetches the rate automatically when it opens the row. Without the v1 API (an MCP agent: the refresh has no MCP tool), ask the user to open the transaction in Fortknox for booking once (the dialog stores the rate), then retry. A currency Riksbanken does not publish answers TX_EXCHANGE_RATE_UNAVAILABLE: book that row as a manual verifikat with the SEK amount from the bank statement (gnubok_create_voucher), then attach the row to it (gnubok_link_transaction_to_journal_entry)."
+    },
+    retryable=False,
+  ),
+  "TX_LINES_NOT_BALANCED": E(
+    400,
+    "Konteringen går inte ihop för den här transaktionen: debet och kredit blir olika. Inget är bokfört. Välj en kategori eller ett konto i stället, eller bokför raden manuellt.",
+    "The booking built for this transaction does not balance: debits and credits differ. Nothing was booked. Pick a category or an account instead, or book the row manually.",
+    remediation={
+      "description": "Nothing was written. details.total_debit and details.total_credit are what the chosen booking would have posted. With details.from_line_pattern true the learned counterparty template (counterparty_template_id) does not fit this row: categorize it with a category, template_id or account_override instead, or post the lines yourself (gnubok_create_voucher) and link the row."
+    },
+    retryable=False,
+  ),
+  "TX_CREATE_DUPLICATE": E(
+    409,
+    "Transaktionen finns redan: samma rörelse är redan inläst, med samma externa id eller från bankkopplingen eller en import. Bokför den befintliga transaktionen i stället för att skapa en till.",
+    "The transaction is already stored: the same movement exists with the same external_id, or from the bank feed or an import. Book the stored transaction instead of creating another.",
+    remediation={
+      "description": "Book the stored row (matched_transaction_id) with gnubok_categorize_transaction or POST /api/v1/companies/{companyId}/transactions/{id}/categorize. A row typed by hand is for a movement no bank feed or import delivers."
+    },
+    retryable=False,
+  ),
   "MATCH_INVOICE_NOT_FOUND": E(404, "Fakturan kunde inte hittas.", "Invoice not found."),
   "MATCH_INVOICE_NOT_INCOME": E(
     400, "Endast intäktstransaktioner kan matchas mot kundfakturor.", "Only income transactions can be matched to customer invoices."
   ),
   "MATCH_INVOICE_TX_ALREADY_LINKED": E(400, "Transaktionen är redan kopplad till en faktura.", "Transaction is already linked to an invoice."),
+  "MATCH_INVOICE_TX_ALREADY_BOOKED": E(
+    409,
+    "Banktransaktionen är redan bokförd, så betalningen skulle bokföras två gånger. Inget har sparats.",
+    "The bank transaction is already booked, so matching it would book the payment twice. Nothing was saved.",
+    remediation={
+      "description": "Nothing is reversed here. details.undo says how the transaction opens again: uncategorize (gnubok_uncategorize_transaction), unlink (gnubok_reconcile_unmatch: the verifikat stays posted) or reverse_voucher (gnubok_reverse_journal_entry: every transaction on that verifikat returns to the worklist). If the verifikat already is this payment, link the invoice to it instead: gnubok_link_invoice_to_voucher."
+    },
+  ),
+  "BANK_ROW_IGNORED": E(
+    409,
+    "Banktransaktionen är ignorerad. Återställ den innan du bokför den.",
+    "The bank transaction is ignored. Restore it before booking it.",
+    remediation={
+      "description": "Restore the transaction first: gnubok_ignore_transaction with restore: true, or DELETE /transactions/{id}/ignore. Nothing was booked.",
+      "tool": "gnubok_ignore_transaction",
+    },
+  ),
+  "BANK_ROW_READ_FAILED": E(
+    503,
+    "Banktransaktionen kunde inte läsas, så inget bokfördes. Försök igen om en stund.",
+    "The bank transaction could not be read, so nothing was booked. Retry the same request after a short backoff.",
+    retryable=True,
+  ),
   "MATCH_INVOICE_NOT_OPEN": E(400, "Fakturan är inte i ett obetalt läge och kan inte matchas.", "Invoice is not in an unpaid state."),
   "MATCH_INVOICE_CREDIT_NOTE": E(400, "Kreditfakturor kan inte registreras som betalda.", "Credit notes cannot be recorded as paid."),
   "MATCH_INVOICE_NOT_INVOICE_TYPE": E(
@@ -509,9 +1071,6 @@ REGISTRY: dict[str, E] = {
   "MATCH_INVOICE_DUPLICATE_PAYMENT": E(409, "Den här transaktionen är redan matchad mot fakturan.", "This transaction is already matched to this invoice."),
   "MATCH_INVOICE_RECORD_PAYMENT_FAILED": E(500, "Kunde inte registrera fakturabetalningen.", "Failed to record invoice payment.", retryable=True),
   "MATCH_INVOICE_LINK_TX_FAILED": E(500, "Kunde inte koppla transaktionen till fakturan.", "Failed to link transaction to invoice.", retryable=True),
-  "MATCH_INVOICE_PARTIAL": E(
-    200, "Matchningen registrerades men verifikationen kunde inte skapas.", "Match recorded but the journal entry could not be created."
-  ),
   "MATCH_INVOICE_ALREADY_HAS_PAYMENT_VOUCHER": E(
     409,
     "Fakturan har redan en betalningsverifikation. Koppla istället bankhändelsen till befintlig verifikation, eller rätta tidigare bokföring först.",
@@ -527,6 +1086,12 @@ REGISTRY: dict[str, E] = {
     },
     retryable=False,
   ),
+  "MATCH_INVOICE_UNATTENDED_FILED_VAT_PERIOD": E(
+    409,
+    "Bokningen skulle ändra underlaget för en momsdeklaration som redan är inlämnad, så den bokfördes inte automatiskt. Bekräfta matchningen själv om den ska bokföras.",
+    "The booking would change the figures behind a VAT return already filed, so it was not booked automatically. Confirm the match by hand if it should be booked.",
+    retryable=False,
+  ),
   "MATCH_INVOICE_FORCE_CANDIDATE_MISMATCH": E(
     409,
     "Verifikationen som dubblettkontrollen visade matchar inte längre. Stäng dialogen och försök igen så att rätt verifikation visas.",
@@ -537,11 +1102,37 @@ REGISTRY: dict[str, E] = {
     "Transaktionsbeloppet är större än fakturans återstående belopp. Dela betalningen och fördela överskottet på en eller flera andra fakturor.",
     "Transaction amount exceeds the invoice remaining amount. Use the split-payment flow to allocate the excess across one or more other invoices.",
   ),
+  "MATCH_OVERPAYMENT_ROUNDING_CAP": E(
+    400,
+    "Överskottet är för stort för att bokas som kronutjämning på 3740. Boka det som förskott från kund på 2420 i stället.",
+    "The excess is too large to book as rounding on 3740. Book it on 2420 (advances from customers) instead, a liability to refund or offset.",
+  ),
+  "MATCH_OVERPAYMENT_CHANGED": E(
+    409,
+    "Fakturans återstående belopp har ändrats sedan matchningen förbereddes, så överskottet blir ett annat än det som visades. Förbered matchningen igen.",
+    "The invoice remaining amount changed after the match was staged, so the excess differs from the one shown for approval. Stage the match again.",
+  ),
+  "MATCH_PAYMENT_FEE_NOT_ALLOWED": E(
+    400,
+    "Mellanskillnaden kan inte bokas som betaltjänstens avgift: det går bara när både betalningen och fakturan är i kronor och avgiften är under 10 % av fakturans återstående belopp. Matcha utan avgift som en delbetalning, eller kontrollera utbetalningen.",
+    "The shortfall cannot be booked as the payment provider's fee: that works only when the payment and the invoice are both in SEK and the fee is under 10% of the invoice remaining amount. Match without the fee as a partial payment, or check the payout.",
+  ),
+  "MATCH_PAYMENT_FEE_CHANGED": E(
+    409,
+    "Fakturans återstående belopp har ändrats sedan matchningen förbereddes, så avgiften blir en annan än den som visades. Förbered matchningen igen.",
+    "The invoice remaining amount changed after the match was staged, so the fee differs from the one shown for approval. Stage the match again.",
+  ),
   "LINK_TX_JE_NOT_FOUND": E(404, "Verifikationen kunde inte hittas.", "Journal entry not found."),
   "LINK_TX_JE_NOT_POSTED": E(
     400, "Endast bokförda verifikationer kan kopplas till en banktransaktion.", "Only posted journal entries can be linked to a transaction."
   ),
+  "LINK_TX_JE_NOT_BANK_MOVEMENT": E(
+    400,
+    "Verifikationen är en ingående balans eller en storno och kan inte kopplas till en banktransaktion.",
+    "The journal entry is an opening balance or a storno and cannot be linked to a transaction.",
+  ),
   "LINK_TX_TX_ALREADY_LINKED": E(400, "Transaktionen är redan kopplad till en verifikation.", "Transaction is already linked to a journal entry."),
+  "LINK_TX_TX_IGNORED": E(400, "Transaktionen är ignorerad. Återställ den innan du kopplar.", "The transaction is ignored. Restore it before linking it."),
   "LINK_TX_INVOICE_NOT_FOUND": E(404, "Fakturan kunde inte hittas.", "Invoice not found."),
   "LINK_TX_INVOICE_NOT_OPEN": E(400, "Fakturan är inte i ett obetalt läge och kan inte kopplas.", "Invoice is not in an unpaid state."),
   "LINK_TX_INVOICE_CREDIT_NOTE": E(400, "Kreditfakturor kan inte registreras som betalda.", "Credit notes cannot be recorded as paid."),
@@ -550,6 +1141,22 @@ REGISTRY: dict[str, E] = {
     400,
     "Transaktionens och fakturans valuta måste vara samma för att länka till en befintlig verifikation. Använd matchningsdialogen för valutaomräkning.",
     "Transaction and invoice currency must match to link to an existing voucher. Use the match-invoice flow for cross-currency settlement.",
+  ),
+  "LINK_TX_INVOICE_SETTLEMENT_SIDE": E(
+    409,
+    "Verifikationen reglerar inte fakturan: en faktura som är bokförd (eller årsomförd vid kontantmetodens bokslut) betalas mot kundfordran 1510, och en obokförd faktura under kontantmetoden mot bankkontot. Välj den verifikation som bokför betalningen på rätt sida, eller matcha transaktionen mot fakturan så bokförs betalningen rätt.",
+    "The verifikat does not settle this invoice: a booked invoice (or one carried over the kontantmetod year end) is settled by a 151x credit, an unbooked kontantmetod invoice by a 19xx debit. Pick the verifikat that books the payment on that side, or match the transaction to the invoice so the payment is booked correctly.",
+    remediation={
+      "description": "details.accountPrefix and details.entrySide name the line the verifikat must have. Link a verifikat with that line, or settle the invoice through the bank match (gnubok_match_transaction_to_invoice), which books the right shape."
+    },
+  ),
+  "VOUCHER_BANK_LEG_CONSUMED": E(
+    409,
+    "Verifikationens bankrad är redan kopplad till andra banktransaktioner, så den här transaktionen ryms inte i den. Är transaktionen en egen affärshändelse, bokför den som ett eget verifikat. Är den andra kopplingen fel, koppla bort den transaktionen först.",
+    "The voucher's bank line is already linked to other bank transactions, so this transaction does not fit in it. If the transaction is a business event of its own, book it as its own voucher. If the other link is wrong, unlink that transaction first.",
+    remediation={
+      "description": "details.remaining is what the voucher still books on the bank account in this transaction's direction, details.held what other transactions already hold. Book the transaction as its own voucher (gnubok_categorize_transaction), or undo the wrong link (gnubok_reconcile_unmatch) and link again."
+    },
   ),
   "LINK_TX_DB_ERROR": E(500, "Kopplingen kunde inte sparas i databasen.", "Linking the transaction to the journal entry failed at the database."),
   "LINK_VOUCHER_INVOICE_NOT_FOUND": E(404, "Fakturan kunde inte hittas.", "Invoice not found."),
@@ -561,19 +1168,43 @@ REGISTRY: dict[str, E] = {
   ),
   "LINK_VOUCHER_NO_AR_CREDIT": E(
     400,
-    "Verifikationen krediterar inte ett kundfordringskonto (151x). Bokföringen behöver först rättas med en stornoverifikation som krediterar 1510, t.ex. via gnubok_correct_entry.",
-    "The journal entry does not credit an accounts-receivable account (151x). Correct the booking first via a storno+correction (gnubok_correct_entry) that credits 1510.",
+    "Verifikationen har ingen rad som betalar fakturan: en kredit på kundfordringar (151x), eller för en faktura som inte är bokförd under kontantmetoden en debet på 19xx eller på 2013 (kunden betalade till ägaren privat). Rätta bokföringen först, t.ex. via gnubok_correct_entry.",
+    "The journal entry has no line that pays the invoice: a credit on accounts receivable (151x) or, for an invoice not yet booked under kontantmetoden, a debit on 19xx or on 2013 (the customer paid the owner privately). Correct the booking first, e.g. via gnubok_correct_entry.",
     remediation={
-      "description": "Use gnubok_correct_entry to storno the existing voucher and re-book the receipt as Dr 1930 / Cr 1510, then link the corrected voucher.",
+      "description": "Use gnubok_correct_entry to storno the existing voucher and re-book the receipt on the invoice's settlement side (Dr 1930 / Cr 1510 for a booked invoice; Dr 1930 or 2013 / Cr revenue and VAT for an unbooked kontantmetod invoice), then link the corrected voucher.",
       "tool": "gnubok_correct_entry",
+    },
+  ),
+  "LINK_VOUCHER_NO_SALE": E(
+    400,
+    "Verifikationen bokför varken försäljningen eller kundfordran för fakturan. En obokförd faktura under kontantmetoden betalas av den verifikation som bokför försäljningen: en kredit på ett intäktskonto (3xxx), på kundfordringar (151x) eller på ett konto som fakturans rader bokförs på. Ett eget uttag (debet 2013 mot kredit 19xx) eller en egen insättning (debet 19xx mot kredit 2018) är ingen betalning från kunden. Länka verifikationen som bokför försäljningen i stället.",
+    "The journal entry books neither the sale nor the receivable of this invoice. Under kontantmetoden an invoice that was never booked is paid by the entry that books its sale: a credit on revenue (3xxx), on accounts receivable (151x) or on an account the invoice's lines post to. An owner withdrawal (debit 2013 against a credit on 19xx) or an owner deposit (debit 19xx against a credit on 2018) is not the customer's payment. Link the entry that books the sale instead.",
+    remediation={
+      "description": "Pick a voucher from gnubok_find_voucher_candidates_for_invoice: it offers only vouchers that book the sale or the receivable. A payment booked without its revenue is corrected with gnubok_correct_entry first.",
+      "tool": "gnubok_find_voucher_candidates_for_invoice",
     },
   ),
   "LINK_VOUCHER_ALREADY_LINKED": E(409, "Verifikationen är redan länkad till den här fakturan.", "This journal entry is already linked to this invoice."),
   "LINK_VOUCHER_AMOUNT_EXCEEDS_REMAINING": E(
     400,
-    "Verifikationens kundfordringskreditering är större än fakturans återstående belopp. Verifikationen täcker fler fakturor: välj en annan verifikation eller rätta beloppet först.",
-    "The voucher's AR credit exceeds the invoice's remaining balance. Split the voucher across multiple invoices via gnubok_correct_entry first, or pick a different voucher.",
+    "Beloppet är större än fakturans återstående belopp. Täcker verifikationen flera fakturor: länka bara den här fakturans del, högst det återstående beloppet. Resten av verifikationen ligger kvar.",
+    "More than the invoice has left (details.remaining). Without amount, details.ar_credit is what the voucher has left (its 151x credit, or 19xx debit on kontantmetoden). If the voucher settles several invoices, call again with amount = this invoice's share, at most details.remaining: the rest stays on the voucher for its other invoices. Do not storno or correct a correct voucher to split it.",
+    remediation={
+      "description": "When the voucher settles several invoices, link again with amount set to this invoice's share (at most details.remaining).",
+      "tool": "gnubok_link_invoice_to_voucher",
+    },
   ),
+  "LINK_VOUCHER_FULLY_ALLOCATED": E(
+    409,
+    "Verifikationens belopp är redan kopplat till andra fakturor och har inget kvar. Välj en annan verifikation.",
+    "The voucher's settlement amount (the 151x credit, or the 19xx debit on kontantmetoden) is already used by payment rows for other invoices; nothing is left to settle this one. Pick a different voucher.",
+  ),
+  "LINK_VOUCHER_AMOUNT_EXCEEDS_VOUCHER": E(
+    400,
+    "Beloppet är större än vad verifikationen har kvar. Andra fakturor är redan kopplade till den. Ange ett lägre belopp eller välj en annan verifikation.",
+    "amount is more than the voucher has left (details.available): details.already_linked of its settlement side (details.ar_credit, or details.bank_debit on kontantmetoden) is used by payment rows for other invoices. Lower amount to at most details.available, or pick a different voucher.",
+  ),
+  "LINK_VOUCHER_AMOUNT_INVALID": E(400, "Beloppet måste vara större än noll.", "amount must be a positive amount in the invoice's currency, at least 0.01."),
   "LINK_VOUCHER_CURRENCY_MISMATCH": E(
     400,
     "Verifikationens valuta matchar inte fakturans. Endast verifikationer i fakturans valuta kan länkas.",
@@ -581,6 +1212,153 @@ REGISTRY: dict[str, E] = {
   ),
   "LINK_VOUCHER_INVOICE_FULLY_PAID": E(409, "Fakturan har redan slutbetalats. Inget mer behöver länkas.", "Invoice is already fully paid."),
   "LINK_VOUCHER_DB_ERROR": E(500, "Databasfel under länkning. Försök igen.", "Database error while linking the voucher. Please retry."),
+  "INVOICE_REGISTER_CASH_METHOD": E(
+    409,
+    "Företaget bokför enligt kontantmetoden: en obetald fakturas försäljning och moms bokförs först när den betalas, så den kan inte kopplas till en verifikation. Än så länge kan öppna fakturor bara registreras på det här sättet under faktureringsmetoden.",
+    "The company uses kontantmetoden: an unpaid invoice's revenue and VAT are booked when it is paid, so it cannot be linked to a verifikat. For now open invoices can be registered this way under faktureringsmetoden only.",
+    remediation={
+      "description": "Do not register open invoices for this company; tell the user that the kundreskontra cannot be imported under kontantmetoden yet."
+    },
+  ),
+  "INVOICE_REGISTER_NUMBER_TAKEN": E(
+    409,
+    "Fakturanumret finns redan i kundreskontran som en annan faktura eller redan kopplad till en verifikation. En faktura i reskontran utan verifikation kopplas bara när kund, valuta och belopp är desamma.",
+    "That invoice number is already in the invoice register as another invoice, or already linked to a verifikat. A registered invoice without a verifikat is linked only when customer, currency and total are the same.",
+    remediation={
+      "description": "Read the invoice named in details.invoice_id with gnubok_get_invoice. If it is this invoice without a verifikat, register again with its customer_id, currency and total. Never book its sale again: it is already in the books.",
+      "tool": "gnubok_get_invoice",
+    },
+  ),
+  "INVOICE_REGISTER_NUMBER_IN_SERIES": E(
+    409,
+    "Fakturanumret ligger i den nummerserie Fortknox själv delar ut och serien har inte passerat det än, så en senare faktura skulle få samma nummer. Ställ först in nästa fakturanummer efter den gamla seriens sista nummer, eller ett prefix för Fortknoxs serie, under Inställningar, Fakturor.",
+    "The invoice number is in the series Fortknox issues and the series has not passed it yet, so a later invoice would get the same number. Set next_invoice_number past the old series (or an invoice_prefix) first.",
+    remediation={
+      "description": "Set next_invoice_number past the last number of the old series, or an invoice_prefix for Fortknox's own series, then register the invoice again.",
+      "tool": "gnubok_update_company_settings",
+    },
+  ),
+  "INVOICE_REGISTER_VOUCHER_NOT_FOUND": E(404, "Verifikationen kunde inte hittas i bolaget.", "Journal entry not found in this company."),
+  "INVOICE_REGISTER_VOUCHER_NOT_POSTED": E(
+    409,
+    "Verifikationen är inte bokförd eller har makulerats med storno. Fakturan kan bara registreras mot en bokförd verifikation.",
+    "The journal entry is not posted (or has been reversed). An invoice can only be registered against a posted verifikat.",
+  ),
+  "INVOICE_REGISTER_OPENING_BALANCE": E(
+    400,
+    "Verifikationen är en ingående balans, inte fakturans egen verifikation. Importera SIE-filen för året då fakturan bokfördes (äldsta året först) och registrera fakturan mot den verifikationen.",
+    "The journal entry is an opening balance, not the invoice's own verifikat. Import the SIE file of the year the invoice was booked in (oldest year first), then register the invoice against that verifikat.",
+    remediation={
+      "description": "Import the SIE file of the year the invoice was booked in, oldest year first, then find the invoice's verifikat (accounts [\"1510\"], text = the invoice number) and register against it.",
+      "tool": "gnubok_query_journal",
+    },
+  ),
+  "INVOICE_REGISTER_VOUCHER_TAKEN": E(
+    409, "Verifikationen är redan bokföringen av en annan kundfaktura.", "The journal entry already books another customer invoice."
+  ),
+  "INVOICE_REGISTER_VOUCHER_UNSUPPORTED": E(
+    400,
+    "Fakturan kan inte registreras på det här sättet än: verifikationen blandar försäljning som en kreditfaktura inte kan vända i samma momsrutor (flera momssatser, en del utan moms, momsfri försäljning eller försäljning till utlandet eller med omvänd betalningsskyldighet bredvid moms eller bredvid varandra), eller bokför varuförsäljning till utlandet, vinstmarginalbeskattning, vilande moms eller ROT/RUT-avdrag. Fakturan står kvar utanför kundreskontran och dess belopp blir en skillnad mot 1510.",
+    "This invoice cannot be registered this way yet: its verifikat mixes sales a kreditfaktura cannot reverse into the same momsdeklaration boxes (several VAT rates, an untaxed part, momsfri or zero-rated sales next to VAT or next to each other), or books goods sold abroad, vinstmarginalbeskattning (VMB), vilande moms or a ROT/RUT deduction. It stays outside the kundreskontra, and its amount is a difference against 1510.",
+    remediation={
+      "description": "Leave this invoice out of the register and tell the user why (message_en names what the verifikat books) and that its amount stays a difference between the kundreskontra and 1510."
+    },
+  ),
+  "INVOICE_REGISTER_VOUCHER_NOT_SALE": E(
+    400,
+    "Verifikationen är inte en kundfakturaverifikation: den ska debitera kundfordringar (151x) och kreditera försäljning och eventuell utgående moms.",
+    "The journal entry is not a customer invoice verifikat: it must debit accounts receivable (151x) and credit revenue and any output VAT.",
+  ),
+  "INVOICE_REGISTER_AMOUNT_MISMATCH": E(
+    400,
+    "Verifikationen bokför ett annat belopp på kundfordringar (151x) än fakturans totalbelopp. Välj fakturans egen verifikation; en samlingsverifikation för flera fakturor kan inte kopplas till en av dem.",
+    "The journal entry books a different amount on accounts receivable (151x) than the invoice total. Pick the invoice's own verifikat; one covering several invoices cannot be linked to one of them.",
+  ),
+  "INVOICE_REGISTER_FOREIGN_CURRENCY": E(
+    400,
+    "Fakturans valuta stämmer inte med verifikationen. En faktura i utländsk valuta registreras mot en verifikation som bokför kundfordran (151x) i samma valuta med beloppet i valutan, och kursen hämtas därifrån. En verifikation i kronor anger varken fakturans belopp i valutan eller kursen.",
+    "The invoice's currency does not match its verifikat. A foreign-currency invoice registers against a verifikat that books the receivable (151x) in that currency with the amount in it, and the rate is read from there. A verifikat in kronor only states neither the invoice's own amount nor its rate.",
+    remediation={
+      "description": "Pass currency as the verifikat's 151x line states it, with total and remaining_amount in that currency. A verifikat booked in kronor only cannot take a foreign-currency invoice: leave it out of the register and tell the user its amount stays a difference between the kundreskontra and 1510."
+    },
+  ),
+  "SI_REGISTER_CASH_METHOD": E(
+    409,
+    "Företaget bokför enligt kontantmetoden: en obetald leverantörsfakturas kostnad och moms bokförs först när den betalas, så den kan inte kopplas till en verifikation. Än så länge kan öppna leverantörsfakturor bara registreras på det här sättet under faktureringsmetoden.",
+    "The company uses kontantmetoden: an unpaid supplier invoice's cost and VAT are booked when it is paid, so it cannot be linked to a verifikat. For now open supplier invoices can be registered this way under faktureringsmetoden only.",
+    remediation={
+      "description": "Do not register open supplier invoices for this company; tell the user that the leverantörsreskontra cannot be imported under kontantmetoden yet."
+    },
+  ),
+  "SI_REGISTER_FOREIGN_CURRENCY": E(
+    400,
+    "Leverantörsfakturan är i utländsk valuta. Än så länge kan bara fakturor i SEK registreras på det här sättet.",
+    "The supplier invoice is in a foreign currency. Only SEK invoices can be registered this way for now.",
+    remediation={"description": "Leave this invoice out of the register and tell the user that invoices in other currencies cannot be registered yet."},
+  ),
+  "SI_REGISTER_NUMBER_TAKEN": E(
+    409,
+    "Leverantörens fakturanummer finns redan i leverantörsreskontran för den här leverantören. En faktura kan bara registreras en gång.",
+    "That supplier invoice number is already in the leverantörsreskontra for this supplier; an invoice can be registered once.",
+  ),
+  "SI_REGISTER_NUMBER_REUSED": E(
+    409,
+    "Leverantören har redan en faktura med samma nummer och ett annat fakturadatum, ett nummer som leverantören återanvänder. Ett sådant nummer sparas som fakturans betalningsreferens, men den här fakturan har en egen betalningsreferens och kan inte spara båda. Fakturan står kvar utanför leverantörsreskontran och dess belopp blir en skillnad mot 2440.",
+    "This supplier already has an invoice with the same number and another invoice date: a number the supplier reuses. Such a number is kept as the invoice's payment reference, but this invoice has a payment reference of its own and cannot keep both. It stays outside the leverantörsreskontra, and its amount is a difference against 2440.",
+    remediation={
+      "description": "Leave this invoice out of the register and tell the user that the supplier reuses its invoice number while this invoice carries its own payment reference, so its amount stays a difference between the leverantörsreskontra and 2440."
+    },
+  ),
+  "SI_REGISTER_ARRIVAL_NUMBER_TAKEN": E(
+    409,
+    "Ankomstnumret används redan av en annan leverantörsfaktura. Utelämna ankomstnumret så får fakturan nästa nummer i Fortknoxs serie.",
+    "That ankomstnummer is already used by another supplier invoice. Leave arrival_number out to give the invoice the next number in Fortknox's series.",
+  ),
+  "SI_REGISTER_ARRIVAL_NUMBER_IN_SERIES": E(
+    409,
+    "Ankomstnumret ligger inte under Fortknoxs egen serie, så det skulle hamna i den serien, som då fortsätter efter det numret. Ställ först in Startnummer för leverantörsfakturor efter den gamla seriens sista nummer under Inställningar, Fakturor, eller utelämna ankomstnumret.",
+    "The ankomstnummer is not below Fortknox's own series, so it would sit in that series, which would then continue after it. Set next_arrival_number past the old series first, or leave arrival_number out.",
+    remediation={
+      "description": "Set next_arrival_number past the last ankomstnummer of the old series, then register the invoice again; or leave arrival_number out to draw the next number in Fortknox's series.",
+      "tool": "gnubok_update_company_settings",
+    },
+  ),
+  "SI_REGISTER_VOUCHER_NOT_FOUND": E(404, "Verifikationen kunde inte hittas i bolaget.", "Journal entry not found in this company."),
+  "SI_REGISTER_VOUCHER_NOT_POSTED": E(
+    409,
+    "Verifikationen är inte bokförd eller har makulerats med storno. Leverantörsfakturan kan bara registreras mot en bokförd verifikation.",
+    "The journal entry is not posted (or has been reversed). A supplier invoice can only be registered against a posted verifikat.",
+  ),
+  "SI_REGISTER_OPENING_BALANCE": E(
+    400,
+    "Verifikationen är en ingående balans, inte leverantörsfakturans egen verifikation. Importera SIE-filen för året då fakturan bokfördes (äldsta året först) och registrera fakturan mot den verifikationen.",
+    "The journal entry is an opening balance, not the supplier invoice's own verifikat. Import the SIE file of the year the invoice was booked in (oldest year first), then register the invoice against that verifikat.",
+    remediation={
+      "description": "Import the SIE file of the year the invoice was booked in, oldest year first, then find the invoice's verifikat (accounts [\"2440\"], text = the supplier's invoice number) and register against it.",
+      "tool": "gnubok_query_journal",
+    },
+  ),
+  "SI_REGISTER_VOUCHER_TAKEN": E(
+    409, "Verifikationen är redan bokföringen av en annan leverantörsfaktura.", "The journal entry already books another supplier invoice."
+  ),
+  "SI_REGISTER_VOUCHER_NOT_PURCHASE": E(
+    400,
+    "Verifikationen är inte en leverantörsfakturaverifikation: den ska kreditera leverantörsskulder (244x) och debitera kostnad och eventuell ingående moms.",
+    "The journal entry is not a supplier invoice verifikat: it must credit accounts payable (244x) and debit the cost and any input VAT.",
+  ),
+  "SI_REGISTER_AMOUNT_MISMATCH": E(
+    400,
+    "Verifikationen bokför ett annat belopp på leverantörsskulder (244x) än fakturans totalbelopp. Välj fakturans egen verifikation; en samlingsverifikation för flera fakturor kan inte kopplas till en av dem.",
+    "The journal entry books a different amount on accounts payable (244x) than the invoice total. Pick the invoice's own verifikat; one covering several invoices cannot be linked to one of them.",
+  ),
+  "SI_REGISTER_VOUCHER_UNSUPPORTED": E(
+    400,
+    "Leverantörsfakturan kan inte registreras på det här sättet än: verifikationen bokför annan moms än ingående moms och köparens egen moms vid omvänd betalningsskyldighet eller import, till exempel utgående moms på en försäljning eller momsredovisningskontot 2650. Fakturan står kvar utanför leverantörsreskontran och dess belopp blir en skillnad mot 2440.",
+    "This supplier invoice cannot be registered this way yet: its verifikat books VAT other than input VAT and the buyer's own VAT on a reverse charge or import, such as output VAT on a sale or the VAT settlement account 2650. It stays outside the leverantörsreskontra, and its amount is a difference against 2440.",
+    remediation={
+      "description": "Leave this invoice out of the register and tell the user why (message_en names the account) and that its amount stays a difference between the leverantörsreskontra and 2440."
+    },
+  ),
   "LINK_SI_VOUCHER_INVOICE_NOT_FOUND": E(404, "Leverantörsfakturan kunde inte hittas.", "Supplier invoice not found."),
   "LINK_SI_VOUCHER_VOUCHER_NOT_FOUND": E(404, "Verifikationen kunde inte hittas.", "Journal entry not found."),
   "LINK_SI_VOUCHER_NOT_POSTED": E(
@@ -599,13 +1377,13 @@ REGISTRY: dict[str, E] = {
   ),
   "LINK_SI_VOUCHER_NO_BANK_CREDIT": E(
     400,
-    "Verifikationen krediterar inget kassa- eller bankkonto (19xx), så den kan inte vara betalningen av fakturan. Välj verifikationen där pengarna lämnade kontot.",
-    "The journal entry does not credit a cash or bank account (19xx), so it cannot be the payment of this invoice. On kontantmetoden the payment verifikat is the one where the money left the account (Dr cost, Dr 2641 / Cr 19xx).",
+    "Verifikationen krediterar inget kassa- eller bankkonto (19xx) och bokför inte heller ett köp som ägaren betalat privat (kredit 2018 eller 2893), så den kan inte vara betalningen av fakturan. Välj verifikationen där köpet betalades.",
+    "The journal entry does not credit a cash or bank account (19xx), nor does it book a purchase the owner paid privately (Dr cost / Cr 2018 or 2893), so it cannot be the payment of this invoice. On kontantmetoden the payment verifikat is the one that paid the purchase (Dr cost, Dr 2641 / Cr 19xx, or Cr 2018 / 2893 when the owner paid with private money).",
   ),
   "LINK_SI_VOUCHER_FULLY_ALLOCATED": E(
     409,
-    "Verifikationens utbetalning är redan kopplad till andra leverantörsfakturor och har inget belopp kvar. Välj en annan verifikation.",
-    "The voucher's bank credit is already used by payment rows for other supplier invoices; nothing is left to settle this one. Pick a different voucher.",
+    "Verifikationens belopp är redan kopplat till andra leverantörsfakturor och har inget kvar. Välj en annan verifikation.",
+    "The voucher's settlement amount (the 244x debit, or the 19xx credit on kontantmetoden) is already used by payment rows for other supplier invoices; nothing is left to settle this one. Pick a different voucher.",
   ),
   "LINK_SI_VOUCHER_CUTOFF_ALREADY_POSTED": E(
     409,
@@ -617,9 +1395,19 @@ REGISTRY: dict[str, E] = {
   ),
   "LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING": E(
     400,
-    "Verifikationens belopp är större än leverantörsfakturans återstående belopp. Verifikationen täcker fler fakturor: välj en annan verifikation eller rätta beloppet först.",
-    "The voucher's settlement amount (details.ap_debit: the 244x debit, or details.bank_credit: the 19xx credit on kontantmetoden) exceeds the supplier invoice's remaining balance. Split the voucher across multiple supplier invoices via gnubok_correct_entry first, or pick a different voucher.",
+    "Beloppet är större än leverantörsfakturans återstående belopp. Betalar verifikationen flera skulder: länka bara den här fakturans del, högst det återstående beloppet. Resten av verifikationen ligger kvar.",
+    "More than the supplier invoice has left (details.remaining). Without amount, details.ap_debit (244x debit) or details.bank_credit (19xx credit, kontantmetoden) is what the voucher has left. If the voucher pays several debts, call again with amount = this invoice's share, at most details.remaining: the rest stays on the voucher for other invoices or for a debt with no invoice here. Do not storno a correct voucher to split it.",
+    remediation={
+      "description": "When the voucher pays several debts, link again with amount set to this invoice's share (at most details.remaining).",
+      "tool": "gnubok_link_supplier_invoice_to_voucher",
+    },
   ),
+  "LINK_SI_VOUCHER_AMOUNT_EXCEEDS_VOUCHER": E(
+    400,
+    "Beloppet är större än vad verifikationen har kvar. Andra leverantörsfakturor är redan kopplade till den. Ange ett lägre belopp eller välj en annan verifikation.",
+    "amount is more than the voucher has left (details.available): details.already_linked of its settlement side (details.ap_debit, or details.bank_credit on kontantmetoden) is used by payment rows for other supplier invoices. Lower amount to at most details.available, or pick a different voucher.",
+  ),
+  "LINK_SI_VOUCHER_AMOUNT_INVALID": E(400, "Beloppet måste vara större än noll.", "amount must be a positive amount in the invoice's currency, at least 0.01."),
   "LINK_SI_VOUCHER_CURRENCY_MISMATCH": E(
     400,
     "Verifikationens valuta matchar inte leverantörsfakturans. Endast verifikationer i fakturans valuta kan länkas.",
@@ -629,6 +1417,47 @@ REGISTRY: dict[str, E] = {
     409, "Leverantörsfakturan har redan slutbetalats. Inget mer behöver länkas.", "Supplier invoice is already fully paid."
   ),
   "LINK_SI_VOUCHER_DB_ERROR": E(500, "Databasfel under länkning. Försök igen.", "Database error while linking the voucher. Please retry."),
+  "UNLINK_SI_VOUCHER_NOT_FOUND": E(404, "Betalningsraden kunde inte hittas på leverantörsfakturan.", "The payment row was not found on this supplier invoice."),
+  "UNLINK_SI_VOUCHER_NOT_A_LINK": E(
+    409,
+    "Den här betalningen är inte en koppling till en befintlig verifikation och kan inte kopplas bort. En betalning som bokförts från en banktransaktion ångras från transaktionen.",
+    "This payment is not a link to an existing voucher and cannot be unlinked. A payment booked from a bank transaction is undone from the transaction.",
+  ),
+  "UNLINK_SI_VOUCHER_PAYMENT_VOUCHER": E(
+    409,
+    "Verifikationen är en betalningsverifikation som bokfördes när betalningen registrerades, och kan inte kopplas bort. Makulera verifikationen i stället, då blir fakturan obetald igen.",
+    "The voucher is a payment voucher posted when the payment was registered and cannot be unlinked. Reverse the voucher instead; that makes the invoice unpaid again.",
+  ),
+  "UNLINK_SI_VOUCHER_SETOFF": E(
+    409,
+    "Betalningen är en kvittning mot en kundfaktura och kan inte kopplas bort. Makulera kvittningens verifikation i stället, då får båda fakturorna tillbaka beloppet.",
+    "This payment is a set-off against a customer invoice and cannot be unlinked. Reverse the set-off voucher instead; both invoices then get the amount back.",
+  ),
+  "UNLINK_SI_VOUCHER_SETTLEMENT_EVIDENCE": E(
+    409,
+    "Raden är ett underlag för en betalning som redan var registrerad på fakturan, inte en koppling som gjorde fakturan betald. Den kan inte kopplas bort här.",
+    "This row is evidence for a payment the invoice already carried, not a link that made the invoice paid. It cannot be unlinked here.",
+  ),
+  "UNLINK_SI_VOUCHER_FOREIGN_CURRENCY": E(
+    409,
+    "Fakturan är i utländsk valuta. Kopplingen kan ha bokfört en verifikation för kursdifferensen, och den ångras inte av att kopplingen tas bort. Kopplingen kan därför inte tas bort här. Kontakta supporten så hjälper vi dig.",
+    "The invoice is in a foreign currency. The link may have posted a voucher for the exchange difference, which removing the link does not undo, so it cannot be removed here. Contact support for help.",
+  ),
+  "UNLINK_SI_VOUCHER_INVOICE_NOT_SETTLED": E(
+    409,
+    "Leverantörsfakturan är inte längre betald eller delbetald (den kan ha krediterats). Kopplingen kan inte tas bort i det läget.",
+    "The supplier invoice is no longer paid or partially paid (it may have been credited). The link cannot be removed in that state.",
+  ),
+  "UNLINK_SI_VOUCHER_CUTOFF_ALREADY_POSTED": E(
+    409,
+    "Bokslutets periodisering enligt kontantmetoden är redan bokförd för ett år som omfattar både fakturan och betalningen, och den räknade fakturan som betald. Rätta periodiseringen först (storno), ta sedan bort kopplingen och bokför periodiseringen igen.",
+    "A posted kontantmetod year-end cut-off covers both the invoice and the payment and counted this invoice as paid. Correct the cut-off first (storno), then remove the link and post the cut-off again.",
+  ),
+  "UNLINK_SI_VOUCHER_DB_ERROR": E(
+    500,
+    "Databasfel när kopplingen skulle tas bort. Ingenting ändrades. Försök igen.",
+    "Database error while removing the link. Nothing was changed. Please retry.",
+  ),
   "BATCH_TX_NOT_FOUND": E(404, "Transaktionen kunde inte hittas.", "Transaction not found."),
   "BATCH_UNAUTHORIZED": E(
     403, "Du har inte behörighet att fördela transaktioner för det här företaget.", "You are not authorized to allocate transactions for this company."
@@ -691,6 +1520,47 @@ REGISTRY: dict[str, E] = {
     "Hela transaktionen måste fördelas. Lägg till fler fakturor eller höj något belopp så att summan motsvarar bankhändelsen.",
     "The full transaction amount must be allocated. Add more invoices or raise an amount so the sum matches the bank movement.",
   ),
+  "BATCH_FEE_INVALID": E(
+    400,
+    "En avgiftsrad är ogiltig. Högst 5 rader, var och en med konto och ett belopp över noll i hela ören.",
+    "A fee row is invalid. At most 5 rows, each with an account and an amount above zero in whole öre.",
+  ),
+  "BATCH_FEE_ACCOUNT_INVALID": E(
+    400,
+    "En avgift bokförs på ett aktivt kostnadskonto i klass 6, till exempel 6570 Bankkostnader. Aktivera kontot i kontoplanen eller välj ett annat.",
+    "A fee is booked on an active class 6 cost account, for example 6570 Bankkostnader. Activate the account in the chart of accounts or choose another.",
+  ),
+  "BATCH_FEE_TOO_LARGE": E(400, "Avgifterna måste vara mindre än fakturorna de reglerar.", "The fees must be smaller than the invoices they settle."),
+  "BATCH_DEBT_INVALID": E(
+    400,
+    "En rad för tidigare leverantörsskuld är ogiltig. Högst 5 extra rader tillsammans med avgiftsraderna, var och en med konto och ett belopp över noll i hela ören.",
+    "A row for an earlier supplier debt is invalid. At most 5 extra rows together with the fee rows, each with an account and an amount above zero in whole öre.",
+  ),
+  "BATCH_DEBT_ACCOUNT_INVALID": E(
+    400,
+    "En tidigare leverantörsskuld bokförs på ett aktivt konto för leverantörsskulder, 2440 till 2449. Aktivera kontot i kontoplanen eller välj ett annat.",
+    "An earlier supplier debt is booked on an active supplier debt account, 2440 to 2449. Activate the account in the chart of accounts or choose another.",
+  ),
+  "BATCH_DEBT_SUPPLIER_ONLY": E(
+    400,
+    "En tidigare leverantörsskuld kan bara bokas på en utbetalning till leverantörer, inte på en inbetalning.",
+    "An earlier supplier debt can only be booked on a payment to suppliers, not on an incoming payment.",
+  ),
+  "BATCH_RECEIVABLE_INVALID": E(
+    400,
+    "En rad för tidigare kundfordran är ogiltig. Högst 5 extra rader tillsammans med avgiftsraderna, var och en med konto och ett belopp över noll i hela ören.",
+    "A row for an earlier customer receivable is invalid. At most 5 extra rows together with the fee rows, each with an account and an amount above zero in whole öre.",
+  ),
+  "BATCH_RECEIVABLE_ACCOUNT_INVALID": E(
+    400,
+    "En tidigare kundfordran bokförs på ett aktivt konto för kundfordringar, 1510 till 1519. Aktivera kontot i kontoplanen eller välj ett annat.",
+    "An earlier customer receivable is booked on an active customer receivable account, 1510 to 1519. Activate the account in the chart of accounts or choose another.",
+  ),
+  "BATCH_RECEIVABLE_CUSTOMER_ONLY": E(
+    400,
+    "En tidigare kundfordran kan bara bokas på en inbetalning från kunder, inte på en utbetalning.",
+    "An earlier customer receivable can only be booked on a payment from customers, not on an outgoing payment.",
+  ),
   "BATCH_MIXED_KINDS_UNSUPPORTED": E(
     400,
     "En transaktion kan inte fördelas på både kund- och leverantörsfakturor i samma verifikat. Skapa två separata fördelningar.",
@@ -698,8 +1568,18 @@ REGISTRY: dict[str, E] = {
   ),
   "BATCH_CASH_METHOD_UNBOOKED_INVOICE": E(
     400,
-    "Företaget använder kontantmetoden och minst en av fakturorna är inte bokförd än: intäkt eller kostnad och moms ska bokföras vid betalningen. En samlingsmatchning kvittar bara mot kundfordringar eller leverantörsskulder och skulle hoppa över det. Matcha fakturan direkt mot transaktionen om den ensam motsvarar beloppet, annars markera varje faktura som betald och koppla sedan transaktionen till verifikaten.",
-    "The company uses the cash method and at least one of the invoices is not booked yet: revenue or cost and VAT must be booked at payment. A batch match only clears receivables or payables and would skip that. Match the invoice directly to the transaction if it alone covers the amount; otherwise mark each invoice as paid and then link the transaction to those vouchers.",
+    "Företaget använder kontantmetoden och minst en av fakturorna är inte bokförd än: intäkt eller kostnad och moms bokförs vid betalningen. En samlingsmatchning bokför det för kundfakturor i kronor som betalas i sin helhet, alla på en gång, och för en enda leverantörsfaktura som betalas med hela transaktionen. Flera leverantörsfakturor, delbetalningar, fakturor i utländsk valuta och en blandning med redan bokförda fakturor går inte: matcha fakturan direkt mot transaktionen om den ensam motsvarar beloppet, annars markera varje faktura som betald och koppla sedan transaktionen till verifikaten.",
+    "The company uses the cash method and at least one of the invoices is not booked yet: revenue or cost and VAT are booked at payment. A batch match books that for SEK customer invoices paid in full, all of them at once, and for a single supplier invoice paid by the whole transaction. Several supplier invoices, partial payments, foreign-currency invoices and a mix with booked invoices are not supported: match the invoice directly to the transaction if it alone covers the amount; otherwise mark each invoice as paid and then link the transaction to those vouchers.",
+  ),
+  "BATCH_CASH_LINES_INVALID": E(
+    400,
+    "Intäkts- och momsraderna för en obokförd faktura under kontantmetoden kunde inte bokföras: kontrollera att kontona är aktiva i kontoplanen och att fakturan betalas i sin helhet.",
+    "The revenue and VAT lines for an unbooked cash-method invoice could not be booked: check that the accounts are active in the chart of accounts and that the invoice is paid in full.",
+  ),
+  "BATCH_CASH_LINES_MIXED": E(
+    400,
+    "Under kontantmetoden kan en samlingsmatchning inte blanda obokförda och redan bokförda fakturor. Dela upp dem i två fördelningar.",
+    "Under the cash method a batch match cannot mix unbooked and already booked invoices. Split them into two allocations.",
   ),
   "BATCH_DIRECTION_MISMATCH": E(
     400,
@@ -710,6 +1590,11 @@ REGISTRY: dict[str, E] = {
     400,
     "Fakturans valuta matchar inte transaktionens. Endast samma valuta stöds i V1.",
     "Invoice currency does not match the transaction currency. Same-currency only in v1.",
+  ),
+  "BATCH_FOREIGN_CURRENCY": E(
+    400,
+    "Samlingsbetalning stödjer bara bankrader i SEK. Matcha en bankrad i utländsk valuta mot en faktura i taget, så att beloppet räknas om till kronor med rätt växelkurs.",
+    "A batch allocation takes SEK bank rows only. Match a foreign-currency bank row to one invoice at a time, so the amount is converted to kronor at the correct exchange rate.",
   ),
   "BATCH_FX_RATE_MISSING": E(
     400,
@@ -752,10 +1637,10 @@ REGISTRY: dict[str, E] = {
   ),
   "BULK_BOOK_DATE_MISMATCH": E(
     400,
-    "Alla transaktioner i en samlingsbokföring måste ha samma datum: BFL 5 kap 6 § tredje stycket tillåter en gemensam verifikation bara för likartade affärshändelser samma dag. Dela upp bokföringen per dag.",
-    "All transactions in a bulk booking must share the same date: BFL 5 kap 6 § tredje stycket allows a gemensam verifikation only for likartade affärshändelser on the same day. Split the batch per day.",
+    "Alla transaktioner i en ny samlingsverifikation måste ha samma datum: BFL 5 kap 6 § tredje stycket tillåter en gemensam verifikation bara för likartade affärshändelser samma dag. Dela upp bokföringen per dag, eller koppla raderna till den verifikation som redan bokför dem (till exempel Stripes månadsfaktura för avgifterna).",
+    "All transactions in a new samlingsverifikat must share the same date: BFL 5 kap 6 § tredje stycket allows a gemensam verifikation only for likartade affärshändelser on the same day. Split the batch per day, or link the rows to the verifikat that already books them (for example Stripe's monthly invoice for the fees).",
     remediation={
-      "description": "This is a legal limit, not a technical one: a monthly samlingsverifikat over several days is not an option under BFL 5 kap 6 §. Group the tx_ids by date and call gnubok_bulk_book_transactions once per date (and per direction).",
+      "description": "This is a legal limit, not a technical one: a monthly samlingsverifikat over several days is not an option under BFL 5 kap 6 §. Group the tx_ids by date and call gnubok_bulk_book_transactions once per date (and per direction). Rows that one document covers, such as a samlingsfaktura (BFNAR 2013:2 p. 6.1: at most one month, e.g. Stripe's monthly fee invoice), may be of several dates: book the document as its own verifikat, then link the rows with existing_journal_entry_id.",
       "tool": "gnubok_bulk_book_transactions",
     },
     retryable=False,
@@ -765,7 +1650,7 @@ REGISTRY: dict[str, E] = {
     "Alla transaktioner i en samlingsbokföring måste ha samma riktning (alla intäkter eller alla utgifter): BFL 5 kap 6 § tredje stycket tillåter en gemensam verifikation bara för likartade affärshändelser. Dela upp bokföringen per riktning.",
     "All transactions in a bulk booking must share the same direction (all income or all expense): BFL 5 kap 6 § tredje stycket allows a gemensam verifikation only for likartade affärshändelser. Split the batch per direction.",
     remediation={
-      "description": "This is a legal limit, not a technical one: an inflow and an outflow are not likartade affärshändelser under BFL 5 kap 6 §. Call gnubok_bulk_book_transactions once for the income rows and once for the expense rows (each batch still on one date).",
+      "description": "This is a legal limit, not a technical one: an inflow and an outflow are not likartade affärshändelser under BFL 5 kap 6 §. Call gnubok_bulk_book_transactions once for the income rows and once for the expense rows (a new samlingsverifikat still on one date).",
       "tool": "gnubok_bulk_book_transactions",
     },
     retryable=False,
@@ -832,6 +1717,28 @@ REGISTRY: dict[str, E] = {
     400, "Endast utgiftstransaktioner kan matchas mot leverantörsfakturor.", "Only expense transactions can be matched to supplier invoices."
   ),
   "MATCH_SI_TX_ALREADY_LINKED": E(400, "Transaktionen är redan kopplad till en leverantörsfaktura.", "Transaction is already linked to a supplier invoice."),
+  "MATCH_SI_TX_ALREADY_BOOKED": E(
+    409,
+    "Banktransaktionen är redan bokförd, så betalningen skulle bokföras två gånger. Inget har sparats.",
+    "The bank transaction is already booked, so matching it would book the payment twice. Nothing was saved.",
+    remediation={
+      "description": "When details.storno_allowed is true the booking is the transaction's own categorization: resend with storno_existing: true to reverse it (storno) and book the payment. Otherwise the transaction is booked through a samlingsverifikat, a split or a link to an existing verifikat: unlink or correct that booking first, or link the invoice to the existing verifikat."
+    },
+  ),
+  "MATCH_SI_POSSIBLE_DUPLICATE": E(
+    409,
+    "Det finns redan en bokförd verifikation på samma belopp nära samma datum. Har du redan bokfört denna betalning? Koppla leverantörsfakturan till den befintliga verifikationen, eller skapa ny verifikation ändå om de inte hör ihop.",
+    "A posted journal entry already books the same amount on a nearby date. The payment may already be booked by hand: link the supplier invoice to the existing voucher, or pass force=true to create a new one anyway.",
+    remediation={
+      "description": "Link the supplier invoice to the existing voucher instead of booking a second payment (POST /supplier-invoices/{id}/link-to-voucher with details.candidate.journal_entry_id). Only if the row is a genuinely separate payment, call again with force=true and expected_journal_entry_id set to the id the refusal named."
+    },
+    retryable=False,
+  ),
+  "MATCH_SI_FORCE_CANDIDATE_MISMATCH": E(
+    409,
+    "Verifikationen som dubblettkontrollen visade matchar inte längre. Stäng dialogen och försök igen så att rätt verifikation visas.",
+    "The candidate journal entry echoed in expected_journal_entry_id does not match the one detected at request time. Retry without force to obtain the current candidate.",
+  ),
   "MATCH_SI_ALREADY_PAID": E(400, "Leverantörsfakturan är redan betald eller krediterad.", "Supplier invoice is already paid or credited."),
   "MATCH_SI_NOT_OPEN": E(
     409, "Leverantörsfakturan har redan slutbetalats av en annan förfrågan.", "Supplier invoice has already been fully paid or is no longer matchable."
@@ -868,8 +1775,11 @@ REGISTRY: dict[str, E] = {
   ),
   "MATCH_SI_AMOUNT_EXCEEDS_REMAINING": E(
     400,
-    "Transaktionsbeloppet är större än leverantörsfakturans återstående belopp. Dela betalningen och fördela överskottet på en eller flera andra leverantörsfakturor.",
-    "Transaction amount exceeds the supplier invoice remaining amount. Use the split-payment flow to allocate the excess across one or more other supplier invoices.",
+    "Beloppet är större än leverantörsfakturans återstående belopp. Ange det som återstår, eller dela betalningen och fördela överskottet på en eller flera andra leverantörsfakturor.",
+    "The amount exceeds the supplier invoice remaining amount. State what remains, or split the payment and allocate the excess across one or more other supplier invoices.",
+    remediation={
+      "description": "details.remaining_amount is what the invoice still owes and details.excess what the payment is above it. Pay at most the remaining amount. For over-billing issue a credit note; a real overpayment is a claim on the supplier, booked as its own verifikat."
+    },
   ),
   "TX_UNCATEGORIZE_NOT_BOOKED": E(
     400, "Transaktionen är inte bokförd. Det finns inget att av-kategorisera.", "Transaction has no journal entry: nothing to uncategorize."
@@ -877,8 +1787,6 @@ REGISTRY: dict[str, E] = {
   "TX_UNCATEGORIZE_JE_NOT_POSTED": E(
     400, "Verifikationen är inte bokförd. Reversal kan inte utföras.", "Journal entry is not in posted status; reversal is not possible."
   ),
-  "TX_INGEST_INSERT_FAILED": E(500, "Transaktionerna kunde inte importeras.", "Transaction ingest failed.", retryable=True),
-  "TX_BATCH_CATEGORIZE_EMPTY": E(400, "Batchen är tom.", "Batch is empty: pass at least one item."),
   "INVOICE_CUSTOMER_NOT_FOUND": E(404, "Kunden kunde inte hittas.", "Customer not found."),
   "INVOICE_CREATE_VAT_RULE_VIOLATION": E(
     400,
@@ -898,7 +1806,7 @@ REGISTRY: dict[str, E] = {
     "Leveranslandet stämmer inte med momsbehandlingen. Export kräver att varorna transporteras ut ur EU; unionsintern leverans kräver transport till ett annat EU-land.",
     "The delivery country does not match the VAT treatment. Export requires the goods to leave the EU; an intra-EU supply requires transport to another EU member state.",
     remediation={
-      "description": "Check delivery_country. Goods to another EU member state: vat_treatment reverse_charge (needs the buyer VAT number). Goods leaving the EU: export. Goods staying in Sweden: standard. details.required names what the treatment needs."
+      "description": "Check delivery_country. Goods to another EU member state: vat_treatment reverse_charge (needs the buyer VAT number). Goods leaving the EU: export. Goods staying in Sweden: standard. reverse_charge_domestic (construction services) and outside_scope (late payment interest) take no delivery_country. details.required names what the treatment needs."
     },
   ),
   "INVOICE_VAT_TREATMENT_BUYER_VAT_NUMBER_REQUIRED": E(
@@ -910,6 +1818,23 @@ REGISTRY: dict[str, E] = {
       "tool": "gnubok_update_customer",
     },
   ),
+  "INVOICE_VAT_TREATMENT_OUTSIDE_SCOPE_LINE": E(
+    400,
+    "Utanför svensk moms gäller bara belopp som inte är försäljning, i dag dröjsmålsränta: varje rad med belopp ska bokföras på ett konto för ränteintäkter, till exempel 8313.",
+    "Outside the scope of Swedish VAT applies only to amounts that are not a sale, today late payment interest: every priced line must book an interest-income account, for example 8313.",
+    remediation={
+      "description": "Set revenue_account to an interest-income account (825x, 826x, 831x or 836x, e.g. 8313) on the rows in details.rows, or omit vat_treatment for an ordinary sale."
+    },
+  ),
+  "INVOICE_VAT_TREATMENT_DOMESTIC_BUYER_REQUIRED": E(
+    400,
+    "Omvänd betalningsskyldighet för byggtjänster kräver att kunden är ett svenskt företag med svenskt momsregistreringsnummer (SE + 12 siffror) på kundkortet. Numret skrivs ut på fakturan (ML 17 kap. 24 §).",
+    "Domestic reverse charge for construction services requires a Swedish business customer with a Swedish VAT number (SE + 12 digits) on the customer card. The number is printed on the invoice (ML 17 kap. 24 §).",
+    remediation={
+      "description": "Add the buyer's Swedish VAT number (vat_number, SE + organisationsnummer + 01) to the customer, or omit vat_treatment for Swedish VAT. details.reason: private_person, not_swedish_business, missing or not_swedish_vat_number.",
+      "tool": "gnubok_update_customer",
+    },
+  ),
   "INVOICE_VAT_TREATMENT_NOT_VAT_REGISTERED": E(
     400,
     "Företaget är inte momsregistrerat, så fakturan kan inte ange egen momsbehandling. Alla rader blir momsfria.",
@@ -918,14 +1843,14 @@ REGISTRY: dict[str, E] = {
   ),
   "INVOICE_CREATE_REVENUE_ACCOUNT_INVALID": E(
     400,
-    "Ett angivet bokföringskonto finns inte eller är inte ett aktivt balans- eller intäktskonto (klass 1-3).",
-    "A supplied posting account does not exist or is not an active balance-sheet or revenue account (class 1-3).",
+    "Ett angivet bokföringskonto finns inte eller är inte ett aktivt balans- eller intäktskonto (klass 1-3) eller ränteintäktskonto (825x, 826x, 831x, 836x).",
+    "A supplied posting account does not exist or is not an active balance-sheet or revenue account (class 1-3) or interest income account (825x, 826x, 831x, 836x).",
   ),
   "INVOICE_CREATE_ARTICLE_INVALID": E(400, "En angiven artikel finns inte i företaget.", "A supplied article does not exist in this company."),
   "INVOICE_CREATE_POSTING_ACCOUNT_VAT_CONFLICT": E(
     400,
-    "Ett balanskonto (klass 1-2) kan bara användas på rader utan moms. Använd ett intäktskonto (3xxx) för momspliktiga rader.",
-    "A balance-sheet account (class 1-2) can only be used on zero-VAT lines. Use a revenue account (3xxx) for VAT-bearing lines.",
+    "Ett balanskonto (klass 1-2) eller ränteintäktskonto (8xxx) kan bara användas på rader utan moms. Använd ett intäktskonto (3xxx) för momspliktiga rader.",
+    "A balance-sheet account (class 1-2) or interest income account (8xxx) can only be used on zero-VAT lines. Use a revenue account (3xxx) for VAT-bearing lines.",
   ),
   "INVOICE_CREATE_ROT_RUT_VALIDATION": E(
     400,
@@ -937,14 +1862,110 @@ REGISTRY: dict[str, E] = {
     "Periodisering kan inte användas här. Den kräver faktureringsmetoden och stöds inte för omvänd skattskyldighet, export eller proforma.",
     "Periodisering cannot be used here. It requires the accrual method and is not supported for reverse charge, export, or proforma documents.",
   ),
+  "INVOICE_CREATE_ACCRUAL_INVOICE_MONTH": E(
+    400,
+    "Perioden måste omfatta en annan månad än fakturamånaden. En period som bara ligger i fakturamånaden flyttar inget belopp.",
+    "The period must cover a month other than the invoice month. A period that lies only in the invoice month moves no amount.",
+  ),
+  "INVOICE_ACCRUED_INCOME_PERIOD_INVALID": E(
+    400,
+    "En upplupen intäkt (17xx) måste avse månader före fakturamånaden. Perioden fortsätter in i fakturans månad: dela raden i en del för månaderna före fakturamånaden (17xx) och en del för resten (29xx eller intäktskontot).",
+    "Accrued income (17xx) must cover months before the invoice month. The period reaches the month of the invoice: split the line into the months before the invoice month (17xx) and the rest (29xx or the revenue account).",
+  ),
+  "INVOICE_DEFERRED_INCOME_PERIOD_PAST": E(
+    400,
+    "Perioden slutar före fakturamånaden, så intäkten är redan intjänad: den är en upplupen intäkt, inte en förutbetald. Välj 1790 (Övriga förutbetalda kostnader och upplupna intäkter) som balanskonto, så bokförs varje månads intäkt i sin egen månad. På 29xx skulle hela beloppet bokföras på fakturadatumet.",
+    "The period ends before the invoice month, so the revenue is already earned: it is accrued income, not deferred income. Choose 1790 (Övriga förutbetalda kostnader och upplupna intäkter) as the balance account and each month books in its own month. On 29xx the whole amount would book on the invoice date.",
+  ),
+  "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED": E(
+    400,
+    "En upplupen intäkt (17xx) bokförs sista dagen i varje månad i perioden, och minst en av månaderna kan inte ta emot verifikationer (låst, stängd, inom företagets låsdatum eller utan räkenskapsår). Intäkten flyttas inte till en annan månad, så inget har bokförts. Lås upp perioden eller lägg upp räkenskapsåret, eller bokför raden utan periodisering.",
+    "Accrued income (17xx) books on the last day of each month in the period, and at least one of those months cannot take entries (locked, closed, behind the company lock date or without a fiscal year). The revenue is never moved to another month, so nothing was booked. Unlock the period or create the fiscal year, or book the line without periodisering.",
+    remediation={
+      "description": "details.blocked lists each month-end date with its reason (company_lock_date_covers, period_locked_at_set, period_is_closed, no_fiscal_period, lookup_failed). Unlock a locked period (gnubok_unlock_period), create the missing fiscal year, or send the line without the accrual fields. Nothing was written.",
+      "tool": "gnubok_unlock_period",
+    },
+  ),
   "ACCRUAL_NOT_FOUND": E(404, "Periodiseringen kunde inte hittas.", "Accrual schedule not found."),
+  "ACCRUAL_ORIGIN_NOT_FOUND": E(
+    404,
+    "Verifikatet som periodiseringen ska utgå från finns inte eller är inte bokfört.",
+    "The verifikat the accrual schedule should start from does not exist or is not posted.",
+  ),
+  "ACCRUAL_ORIGIN_REVERSED": E(
+    400,
+    "Verifikatet som periodiseringen ska utgå från är makulerat. Utgå från rättelsen eller det verifikat som står kvar.",
+    "The verifikat the accrual schedule should start from is reversed. Start from its correction or the verifikat that stands.",
+  ),
+  "ACCRUAL_ORIGIN_ACCOUNT_MISSING": E(
+    400,
+    "Verifikatet för inte upp något belopp på balanskontot. Välj raden som förde upp beloppet, eller rätt balanskonto.",
+    "The verifikat puts no amount on the balance account. Pick the line that put the amount there, or the right balance account.",
+  ),
+  "ACCRUAL_OPENING_BALANCE_MISSING": E(
+    400,
+    "Balanskontot har ingen ingående balans att periodisera. Öppna verifikatet som förde upp beloppet och välj Periodisera på raden.",
+    "The balance account has no opening balance to spread. Open the verifikat that put the amount there and choose Periodisera on its line.",
+  ),
+  "ACCRUAL_BALANCE_EXCEEDED": E(
+    400,
+    "Beloppet är större än det som finns kvar att periodisera på balanskontot. Ange det belopp som återstår och den första månad som inte redan är upplöst.",
+    "The amount exceeds what remains to spread on the balance account. Enter the remaining amount and the first month not yet released.",
+  ),
+  "ACCRUAL_PERIOD_REQUIRED": E(
+    400,
+    "Ange antal månader eller ett slutdatum som inte ligger före första månaden.",
+    "Give the number of months or an end date that is not before the first month.",
+  ),
+  "ACCRUAL_AMOUNT_INVALID": E(
+    400,
+    "Beloppet måste vara större än noll och räcka till minst ett öre per månad.",
+    "The amount must be greater than zero and cover at least one öre per month.",
+  ),
+  "ACCRUAL_BALANCE_ACCOUNT_INVALID": E(400, "Balanskontot måste vara ett 17xx- eller 29xx-konto.", "The balance account must be a 17xx or 29xx account."),
+  "ACCRUAL_TARGET_ACCOUNT_INVALID": E(400, "Resultatkontot måste vara ett konto i klass 3-8.", "The P&L account must be an account in class 3-8."),
+  "ACCRUAL_CREATE_FAILED": E(500, "Periodiseringen kunde inte skapas.", "The accrual schedule could not be created."),
+  "ACCRUAL_ROOM_FAILED": E(500, "Det gick inte att läsa hur mycket som finns kvar att periodisera.", "Could not read how much remains to spread."),
+  "ACCRUAL_CANCEL_NOT_MANUAL": E(
+    400, "En periodisering från en faktura ångras genom att fakturan krediteras.", "An accrual schedule from an invoice is undone by crediting the invoice."
+  ),
+  "ACCRUAL_CANCEL_FAILED": E(500, "Periodiseringen kunde inte ångras.", "The accrual schedule could not be undone."),
   "ACCRUAL_DISSOLVE_FAILED": E(400, "Periodiseringen kunde inte lösas upp.", "The accrual schedule could not be dissolved."),
   "ACCRUAL_NOT_ACTIVE": E(400, "Periodiseringen är inte aktiv.", "The accrual schedule is not active."),
   "ACCRUAL_NOTHING_TO_DISSOLVE": E(400, "Det finns inget kvar att lösa upp.", "There is nothing left to dissolve on this accrual schedule."),
+  "ACCRUAL_REPLAN_INVALID": E(400, "Periodiseringen kan inte planeras om så här.", "The accrual schedule cannot be re-planned this way."),
+  "ACCRUAL_REPLAN_CONFLICT": E(
+    409,
+    "Periodiseringen ändrades samtidigt, till exempel bokfördes en månad. Försök igen.",
+    "The accrual schedule changed at the same time, for example a month was booked. Try again.",
+    retryable=True,
+  ),
+  "ACCRUAL_REPLAN_FAILED": E(500, "Periodiseringen kunde inte planeras om.", "The accrual schedule could not be re-planned."),
   "INVOICE_CREATE_ROT_RUT_PERSONNUMMER_INVALID": E(
     400, "Personnumret för skattereduktionen är ogiltigt.", "The personnummer provided for the tax reduction is invalid."
   ),
+  "INVOICE_CONSUMER_CREDIT_TERMS_TOO_LONG": E(
+    400,
+    "En faktura till en privatperson ska förfalla inom 50 dagar från leveransen (konsumentkreditlagen). Välj ett tidigare förfallodatum.",
+    "An invoice to a private person must fall due within 50 days of delivery (the Swedish Consumer Credit Act). Choose an earlier due date.",
+    remediation={
+      "description": "details.latestDueDate is the last due date allowed, counted from details.countedFrom (the delivery date, else the invoice date). Send a due_date on or before it. Longer terms would make the invoice a regulated consumer credit with a credit assessment, which is not supported."
+    },
+  ),
+  "INVOICE_CONSUMER_CREDIT_FEE": E(
+    400,
+    "En faktura till en privatperson kan inte ha en fakturaavgift (konsumentkreditlagen). Ta bort raden eller lägg kostnaden i priset.",
+    "An invoice to a private person cannot carry an invoice fee (the Swedish Consumer Credit Act). Remove the line or include the cost in the price.",
+    remediation={
+      "description": "details.lines names the lines read as a fee for paying by invoice. Remove them. A reminder fee or late-payment interest on an overdue invoice is not affected."
+    },
+  ),
   "ROT_RUT_REQUEST_NOT_FOUND": E(404, "Begäran om utbetalning hittades inte.", "Payout request not found."),
+  "ROT_RUT_COMPANY_ORG_NUMBER_INVALID": E(
+    400,
+    "Företagets organisationsnummer saknas eller är ogiltigt. Filen för grön teknik anger företaget som utförare: komplettera organisationsnumret i företagsinställningarna.",
+    "The company's organisation number is missing or invalid. The green technology file names the company as the installer: complete the organisation number in the company settings.",
+  ),
   "ROT_RUT_NO_ELIGIBLE_INVOICES": E(
     400,
     "Ingen av de valda fakturorna kan ingå i filen. Se blockeringarna per faktura.",
@@ -975,6 +1996,11 @@ REGISTRY: dict[str, E] = {
     400,
     "Beloppet stämmer inte med summan av de valda begäran. Skatteverket betalar ut exakt beslutade belopp, så flera begäran kan bara bokföras tillsammans när transaktionen motsvarar summan till öret.",
     "The amount does not equal the sum of the selected requests. Skatteverket pays exactly the decided amounts, so several requests can only be booked together when the transaction equals their sum to the öre.",
+  ),
+  "ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN": E(
+    400,
+    "Utbetalningen kan inte delas upp per faktura. Under kontantmetoden bokförs Skatteverkets andel som försäljning och moms per faktura, så beslutet måste ange godkänt belopp för varje faktura. Importera beslutsfilen från Skatteverket och försök igen.",
+    "The payout cannot be split per invoice. Under the cash method Skatteverket's share is booked as sales and VAT per invoice, so the decision must state the approved amount for each invoice. Import the decision file from Skatteverket and try again.",
   ),
   "ROT_RUT_SETTLE_RACE": E(
     409,
@@ -1033,8 +2059,8 @@ REGISTRY: dict[str, E] = {
   "EXPENSE_CLAIM_VAT_EXCEEDS_AMOUNT": E(400, "Momsen måste vara mindre än totalbeloppet.", "The VAT must be less than the total amount."),
   "EXPENSE_CLAIM_INVALID_LINES": E(
     400,
-    "Verifikatraderna är ogiltiga: kontrollera att raderna balanserar och att skuldraden matchar beloppet.",
-    "The voucher lines are invalid: they must balance and carry exactly one credit on the liability account equal to the amount.",
+    "Verifikatraderna är ogiltiga: kontrollera att raderna balanserar och att skuldraden matchar beloppet. Med omvänd skattskyldighet måste kostnadskontot vara ett vanligt kostnadskonto.",
+    "The voucher lines are invalid: they must balance and carry exactly one credit on the liability account equal to the amount. With reverse_charge the expense account must be an ordinary cost account.",
   ),
   "EXPENSE_CLAIM_RATE_UNAVAILABLE": E(
     400,
@@ -1142,7 +2168,24 @@ REGISTRY: dict[str, E] = {
     "Bokföringen är låst för dagens datum. Kreditfakturan kan inte skapas.",
     "Bookkeeping is locked for today's date; the credit note cannot be created.",
     remediation={
-      "description": "The credit note is dated today (Europe/Stockholm) and that date falls in a closed or locked period, or on/before the company lock date (details.reason). Unlock the period in the dashboard or wait for the next open period; the API cannot backdate or forward-date a credit note."
+      "description": "The credit note is dated today (Europe/Stockholm) and that date falls in a closed or locked period, on/before the company lock date, or in no fiscal period at all (details.reason: no_fiscal_period; create the fiscal year first). Unlock the period in the dashboard or wait for the next open period; the API cannot backdate or forward-date a credit note."
+    },
+  ),
+  "INVOICE_CREDIT_ORIGINAL_PERIOD_LOCKED": E(
+    400,
+    "Originalfakturan saknar verifikation och måste bokföras innan den krediteras, men dess fakturadatum ligger i en låst eller stängd period. Finns försäljningen redan i bokföringen, koppla fakturan till den verifikationen. Annars: lås upp perioden och försök igen.",
+    "The original invoice has no voucher and must be booked before it is credited, but its invoice date is in a locked or closed period. If the sale is already in the books, link the invoice to that voucher. Otherwise unlock the period and try again.",
+    remediation={
+      "description": "Under faktureringsmetoden with deferred booking, crediting an invoice that has no verifikat first books it on its own invoice date (the Bokför step, POST /invoices/{id}/book), then posts the credit. details.invoice_date and details.reason say which lock refused it. If the sale is already in the books (a migrated or imported verifikat), link the invoice to it (gnubok_link_invoice_to_voucher) and credit again: the credit then reverses that verifikat. Otherwise unlock that period (gnubok_unlock_period, if it is locked and not closed) and retry. Nothing was written.",
+      "tool": "gnubok_unlock_period",
+    },
+  ),
+  "INVOICE_CREDIT_ORIGINAL_BOOK_FAILED": E(
+    400,
+    "Originalfakturan saknar verifikation och kunde inte bokföras, så den har inte krediterats. Finns försäljningen redan i bokföringen, koppla fakturan till den verifikationen. Annars: öppna fakturan och välj Bokför för att se vad som hindrar.",
+    "The original invoice has no voucher and could not be booked, so it was not credited. If the sale is already in the books, link the invoice to that voucher. Otherwise open the invoice and choose Book to see what stops it.",
+    remediation={
+      "description": "Under faktureringsmetoden with deferred booking, crediting an invoice that has no verifikat first books it (the Bokför step, POST /invoices/{id}/book), then posts the credit. That booking was refused: details.original_booking_code is the Bokför step's own code (e.g. INVOICE_BOOK_NO_FISCAL_PERIOD). If the sale is already in the books (a migrated or imported verifikat), link the invoice to it (gnubok_link_invoice_to_voucher) and credit again. Otherwise book the original first, fix what that refusal names, then credit it. Nothing was written."
     },
   ),
   "INVOICE_CREDIT_NOT_SENT": E(
@@ -1161,7 +2204,97 @@ REGISTRY: dict[str, E] = {
     "Kreditfakturans verifikat skapades, men utfärdandet måste slutföras. Försök igen eller kontakta support.",
     "The credit-note voucher was created, but issuance must be completed. Retry or contact support.",
   ),
+  "INVOICE_CREDIT_LINK_NOT_A_CREDIT_NOTE": E(
+    400,
+    "Dokumentet är inte en utfärdad kreditfaktura som går att koppla. Det ska ha ett negativt belopp, vara utfärdat och inte ha någon återbetalning registrerad.",
+    "The document is not an issued credit note that can be linked. It must have a total below zero, be issued and have no refund recorded.",
+    remediation={
+      "description": "Pass the id of the existing credit note as credit_note_id and the invoice it credits as the invoice. details.reason says what was wrong: not_an_invoice, not_negative, status or refunded."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_ALREADY_LINKED": E(
+    409,
+    "Kreditfakturan är redan kopplad till en faktura.",
+    "The credit note is already linked to an invoice.",
+    remediation={
+      "description": "details.credited_invoice_id is the invoice it credits; details.same_invoice is true when that is the invoice you named. A credit note credits one invoice and the link cannot be moved."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_ORIGINAL_NOT_OPEN": E(
+    409,
+    "Fakturan kan inte krediteras av den här kreditfakturan. Den ska vara en utfärdad kundfaktura som inte redan är krediterad, makulerad eller har en kreditfaktura.",
+    "The invoice cannot be credited by this credit note. It must be an issued sales invoice that is not already credited, cancelled or carrying a credit note.",
+    remediation={
+      "description": "details.reason: same_document, not_an_invoice, is_credit_note, status (details.status is the current one) or has_credit_note. Re-read the invoice and pick the invoice the credit note actually credits."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_CUSTOMER_MISMATCH": E(
+    400,
+    "Kreditfakturan och fakturan har olika kunder. En kreditfaktura kan bara kopplas till en faktura till samma kund.",
+    "The credit note and the invoice belong to different customers. A credit note can only be linked to an invoice of the same customer.",
+    remediation={"description": "Compare customer_id on both documents. If the same customer exists twice in the register, merge the two customers first."},
+  ),
+  "INVOICE_CREDIT_LINK_CURRENCY_MISMATCH": E(
+    400,
+    "Kreditfakturan och fakturan har olika valuta eller växelkurs och kan inte kvittas mot varandra.",
+    "The credit note and the invoice carry different currencies or exchange rates and cannot be set against each other.",
+    remediation={"description": "details.reason is currency or exchange_rate. A credit note carries the currency and the rate of the invoice it credits."},
+  ),
+  "INVOICE_CREDIT_LINK_BOOKING_REQUIRED": E(
+    409,
+    "Kopplingen bokför ingenting, och för de här två dokumenten skulle en vanlig kreditering ha bokfört ett verifikat. Bokför krediteringen i bokföringen först.",
+    "The link books nothing, and for these two documents an ordinary credit would have booked a verifikat. Make the entries in the bookkeeping first.",
+    remediation={
+      "description": "details.reason: accrual_method (faktureringsmetoden: a credit always reverses the invoice in the ledger), original_paid_or_booked (the invoice has a verifikat or a payment), credit_note_booked (the credit note has a verifikat), rot_rut (part of the claim is on Skatteverket) or customer_loss_decision (the invoice has a kundförlust decision whose reserve is released by a verifikat). Nothing is booked for you here. original_paid_or_booked under kontantmetoden: when a posted verifikat already refunded the credit and took the sale back, send it as journal_entry_id."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_VOUCHER_UNSUITABLE": E(
+    409,
+    "Verifikatet kan inte vara kreditfakturans: det måste vara bokfört i samma räkenskapsår som kreditfakturan, inte höra till något annat dokument, betala tillbaka hela krediten från ett 19-konto och bara ta tillbaka försäljningen. Det gäller bara kontantmetoden och en betald faktura.",
+    "The verifikat cannot be this credit note's: it must be posted in the credit note's räkenskapsår, belong to no other document, pay the whole credit back from a 19xx account and do nothing but take the sale back. Only under kontantmetoden, for a paid invoice.",
+    remediation={
+      "description": "details.reason: not_found, not_posted (cancelled, reversed, a storno or an ingående balans), future_date, other_fiscal_year (the credit note is dated in another räkenskapsår), accrual_method (only kontantmetoden books a credit at its refund), original_not_paid (nothing was paid: link without journal_entry_id), foreign_currency, in_use (another document's payment or verifikat), not_a_refund (what left 19xx is not the whole credit, or it touches 151x) or no_sale_reversal (it does more than take back the sale). Nothing was written."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_AMOUNT_MISMATCH": E(
+    400,
+    "Kreditfakturans belopp stämmer inte med det som står öppet på fakturan. Kopplingen kräver att kreditfakturan krediterar hela det öppna beloppet.",
+    "The credit note amount does not match what is open on the invoice. The link requires the credit note to credit the whole open amount.",
+    remediation={
+      "description": "details.credit_amount and details.open_amount are the two figures. details.reason: exceeds_open_amount, partial_credit (a partial credit cannot be linked yet) or credit_cap (the database refused the pair)."
+    },
+  ),
+  "INVOICE_CREDIT_LINK_RACE": E(
+    409,
+    "Fakturan eller kreditfakturan ändrades samtidigt och kopplingen gjordes inte. Ladda om och försök igen.",
+    "The invoice or the credit note changed concurrently and the link was not made. Reload and retry.",
+  ),
   "INVOICE_CREDIT_ALREADY_ISSUED": E(409, "Kreditfakturan har redan utfärdats.", "The credit note has already been issued."),
+  "INVOICE_CREDIT_UNDONE_BEFORE": E(
+    409,
+    "Fakturans kreditering har ångrats, och kreditfakturans nummer är redan använt. Fakturan kan inte krediteras igen här.",
+    "This invoice's credit was undone, and the undone credit note keeps its number, so the invoice cannot be credited again here.",
+  ),
+  "INVOICE_UNCREDIT_DELIVERED": E(
+    409,
+    "Kreditfakturan har skickats till kunden och kan inte ångras. Skapa en ny faktura som kopia av originalet i stället.",
+    "The credit note reached the customer, so the credit cannot be undone. Create a new invoice as a copy of the original instead.",
+  ),
+  "INVOICE_UNCREDIT_ATTESTATION_REQUIRED": E(
+    400,
+    "Kreditfakturan är markerad som skickad. Intyga att den inte har lämnats till kunden.",
+    "The credit note is marked as sent: confirm that it never reached the customer (attest_not_delivered).",
+  ),
+  "INVOICE_UNCREDIT_REFUNDED": E(
+    409,
+    "Kreditfakturan har en registrerad återbetalning. Makulera återbetalningens verifikation först.",
+    "The credit note has a refund recorded. Reverse the refund's verifikat first.",
+  ),
+  "INVOICE_UNCREDIT_NOT_REVERSIBLE": E(
+    409,
+    "Krediteringen kan inte ångras här. Skapa en ny faktura som kopia av originalet i stället.",
+    "The credit cannot be undone here; details.reason says why (accrual_schedules, customer_loss or credit_note_state). Create a new invoice as a copy of the original instead.",
+  ),
   "INVOICE_MARK_SENT_INVALID_STATUS": E(
     400, "Fakturan kan inte markeras som skickad i nuvarande status.", "The invoice cannot be marked as sent in its current status."
   ),
@@ -1176,6 +2309,19 @@ REGISTRY: dict[str, E] = {
     "Custom journal lines are invalid: a row carries both debit and credit, or uses a 29xx interim account. Use line-level periodisering instead.",
   ),
   "INVOICE_MARK_SENT_BOOK_FAILED": E(500, "Fakturan kunde inte bokföras och ligger kvar som utkast.", "The invoice could not be posted and remains a draft."),
+  "INVOICE_PAID_AT_ISSUE_NOT_ALLOWED": E(
+    400,
+    "Den här fakturan kan inte utfärdas som redan betald (kontantfaktura). Det går bara för en vanlig faktura utan periodiserade rader, daterad senast i dag. Skicka den som vanligt och registrera betalningen efteråt.",
+    "This invoice cannot be issued as already paid (cash invoice). Only a plain invoice without periodised lines, dated today at the latest, can. Send it as usual and register the payment afterwards.",
+  ),
+  "INVOICE_PAID_AT_ISSUE_ACCOUNT_NOT_ALLOWED": E(
+    400,
+    "En kontantfaktura kan bara betalas till ett kassa- eller bankkonto (19xx), till 1686 Fordringar för kontokort och kuponger eller till ett konto som en webbutiks betalsätt bokförs på.",
+    "A cash invoice can only be paid to a cash or bank account (19xx), to 1686 (claims on card acquirers and payment providers), or to an account a webshop payment method books to.",
+    remediation={
+      "description": "Name a 19xx account, 1686, or one of details.provider_accounts (the accounts the company's webshop stores book a payment method to)."
+    },
+  ),
   "INVOICE_MARK_SENT_REPAIR_REQUIRED": E(
     500,
     "Verifikatet skapades, men kopplingen till fakturan måste återställas. Kontakta support.",
@@ -1219,6 +2365,38 @@ REGISTRY: dict[str, E] = {
       "description": "Set RESEND_API_KEY and RESEND_FROM_EMAIL (or SMTP_HOST and SMTP_FROM_EMAIL with EMAIL_PROVIDER=smtp) in the deployment environment."
     },
   ),
+  "SENDING_DOMAIN_CLAIM_PROVIDER_LIMIT": E(
+    503,
+    "Det går inte att lägga till en egen avsändardomän just nu på grund av en tillfällig begränsning hos vår e-postleverantör. Fakturamejl skickas som vanligt från vår adress under tiden. Försök igen senare.",
+    "Adding your own sending domain is temporarily unavailable because of a limit at our email provider. Invoice emails keep going out from our address in the meantime. Try again later.",
+    remediation={
+      "description": "Operator action, not the caller: the platform Resend account has no domain left on its plan. Retrying does not help until the plan grows or unused domains are removed."
+    },
+  ),
+  "SENDING_DOMAIN_CLAIM_PROVIDER_ERROR": E(
+    502,
+    "Kunde inte registrera domänen hos e-postleverantören. Försök igen om en stund och kontakta supporten om felet kvarstår.",
+    "The domain could not be registered with our email provider. Try again in a moment and contact support if the problem persists.",
+    retryable=True,
+  ),
+  "SENDING_DOMAIN_VERIFY_PROVIDER_ERROR": E(
+    502,
+    "Kunde inte kontrollera domänen hos e-postleverantören just nu. Försök igen om en stund och kontakta supporten om felet kvarstår.",
+    "The domain could not be checked with our email provider right now. Try again in a moment and contact support if the problem persists.",
+    retryable=True,
+  ),
+  "SENDING_DOMAIN_VERIFY_PROVIDER_DOMAIN_MISSING": E(
+    409,
+    "Domänen finns inte längre hos e-postleverantören. Ta bort den här och lägg till den igen.",
+    "The domain no longer exists at our email provider. Remove it here and add it again.",
+    remediation={"description": "DELETE the sending domain, then claim it again and publish the new DNS records."},
+  ),
+  "SENDING_DOMAIN_REMOVE_PROVIDER_ERROR": E(
+    502,
+    "Kunde inte ta bort domänen hos e-postleverantören just nu, så den ligger kvar. Försök igen om en stund och kontakta supporten om felet kvarstår.",
+    "The domain could not be removed at our email provider right now, so it is still in place. Try again in a moment and contact support if the problem persists.",
+    retryable=True,
+  ),
   "INVOICE_SEND_NO_CUSTOMER_EMAIL": E(
     400,
     "Kunden saknar e-postadress. Uppdatera kunduppgifterna först.",
@@ -1243,10 +2421,10 @@ REGISTRY: dict[str, E] = {
   "INVOICE_SEND_COMPANY_SETTINGS_MISSING": E(404, "Företagsinställningar saknas.", "Company settings are missing."),
   "INVOICE_SEND_PAYMENT_ACCOUNT_INVALID": E(
     400,
-    "Bankkontot som fakturan ska betalas till kan inte längre användas: det är avstängt, borttaget från kundfakturor eller saknar uppgifter för fakturans valuta. Välj ett annat konto på fakturan eller uppdatera kontot under Inställningar → Fakturering.",
-    "The bank account this invoice is to be paid to can no longer be used: it is disabled, no longer shown on customer invoices, or lacks details for the invoice currency. Pick another account on the invoice or update the account under Inställningar → Fakturering (Settings → Invoicing).",
+    "Bankkontot som fakturan ska betalas till kan inte längre användas: det är avstängt, borttaget från kundfakturor eller saknar uppgifter för fakturans valuta. Välj ett annat konto på fakturan eller uppdatera kontot under Inställningar → Försäljning → Fakturor.",
+    "The bank account this invoice is to be paid to can no longer be used: it is disabled, no longer shown on customer invoices, or lacks details for the invoice currency. Pick another account on the invoice or update the account under Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices).",
     remediation={
-      "description": "Välj ett annat bankkonto på fakturan, eller återaktivera kontot och fyll i dess betaluppgifter under Inställningar → Fakturering."
+      "description": "Välj ett annat bankkonto på fakturan, eller återaktivera kontot och fyll i dess betaluppgifter under Inställningar → Försäljning → Fakturor."
     },
   ),
   "INVOICE_PAYEE_SNAPSHOT_FAILED": E(
@@ -1267,8 +2445,21 @@ REGISTRY: dict[str, E] = {
   ),
   "CASH_ACCOUNT_DISABLED_PAYEE": E(
     409,
-    "Bankkontot är avstängt och visas på fakturor. En ägare eller administratör behöver aktivera det under Inställningar innan transaktioner kan läggas på det.",
-    "This bank account is turned off and is printed on invoices. An owner or admin needs to turn it on in Settings before transactions can be put on it.",
+    "Bankkontot är avstängt och markerat att visas på fakturor. En ägare eller administratör behöver aktivera det under Inställningar → Bokföring (då visas det på fakturor igen) eller dölja det på fakturor under Inställningar → Försäljning → Fakturor innan transaktioner kan läggas på det.",
+    "This bank account is turned off and marked to be printed on invoices. An owner or admin needs to turn it on under Inställningar → Bokföring (Settings → Bookkeeping; it is then printed on invoices again) or hide it on invoices under Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices) before transactions can be put on it.",
+    remediation={
+      "description": "Retrying does not help until an owner or admin turns the account on (it is then printed on invoices again) or hides it on invoices: gnubok_update_cash_account stages either (enabled or invoice_payee). Or send the row with the ledger_account of another bank account (gnubok_list_cash_accounts)."
+    },
+    retryable=False,
+  ),
+  "CASH_ACCOUNT_CURRENCY_MISMATCH": E(
+    409,
+    "Bankkontot på det bokföringskontot har en annan valuta än transaktionen, och ett bankkonto har bara en valuta.",
+    "The bank account on that ledger account is in another currency than the transaction, and a bank account holds one currency.",
+    remediation={
+      "description": "Retrying does not help. Send the row again with ledger_account set to the bank account in its currency (gnubok_list_cash_accounts), or to a free BAS 19xx account: a missing kassakonto is created in the row's currency."
+    },
+    retryable=False,
   ),
   "CASH_ACCOUNT_PRIMARY_INELIGIBLE": E(
     400,
@@ -1288,23 +2479,33 @@ REGISTRY: dict[str, E] = {
   "CASH_ACCOUNT_NOT_FOUND": E(404, "Bankkontot hittades inte.", "Bank account not found."),
   "CASH_ACCOUNT_LEDGER_TAKEN": E(
     409,
-    "Bokföringskontot används redan av ett annat bankkonto i företaget. Välj ett annat konto eller låt systemet välja nästa lediga.",
-    "The ledger account is already used by another bank account of the company. Pick another one or omit it to get the next free one.",
+    "Bokföringskontot används redan av ett annat bankkonto eller företagskort i företaget. Välj ett annat konto eller låt systemet välja nästa lediga.",
+    "The ledger account is already used by another bank account or company card of the company. Pick another one or omit it to get the next free one.",
   ),
   "CASH_ACCOUNT_NO_FREE_LEDGER": E(
     409,
     "Det finns inget ledigt bokföringskonto i 1931-1959 för ett nytt bankkonto. Ange ett bokföringskonto (1920-1999) själv.",
     "No free ledger account in 1931-1959 is left for a new bank account. Pass a ledger_account (1920-1999) explicitly.",
   ),
+  "CARD_ACCOUNT_LEDGER_INVALID": E(
+    400,
+    "Ett företagskort bokförs på ett skuldkonto: 2480-2489, 2890, 2894, 2896 eller 2899. Välj ett av dem.",
+    "A company card books on a liability account: 2480-2489, 2890, 2894, 2896 or 2899. Pick one of them.",
+  ),
+  "CARD_ACCOUNT_NO_FREE_LEDGER": E(
+    409,
+    "Alla skuldkonton ett företagskort kan bokföras på (2480-2489, 2890, 2894, 2896, 2899) används redan av andra kort eller konton.",
+    "Every liability account a company card can book on (2480-2489, 2890, 2894, 2896, 2899) is already used by another card or account.",
+  ),
   "CASH_ACCOUNT_IBAN_DUPLICATE": E(
     409,
-    "Ett annat bankkonto i företaget har redan detta IBAN. Samma bankkonto ska bara finnas en gång: använd det befintliga kontot.",
-    "Another bank account of the company already carries this IBAN. One physical account must exist once: use the existing cash account.",
+    "Ett annat bankkonto i företaget har redan detta IBAN, även om det är avstängt: en bankkoppling hamnar på det kontot. Samma bankkonto ska bara finnas en gång, så lägg uppgifterna på det befintliga kontot. Lades det andra kontot till av misstag: stäng av det och töm dess IBAN, eller ta bort det under Inställningar, Bokföring.",
+    "Another bank account of the company already carries this IBAN, also when it is turned off: a bank connection lands on that account. One physical account must exist once, so put the details on the existing account. If the other account was added by mistake, turn it off and clear its IBAN, or remove it under Settings, Bookkeeping.",
   ),
   "CASH_ACCOUNT_REMOVE_BANK_CONNECTED": E(
     409,
-    "Kontot hämtas fortfarande via en bankkoppling och kan inte tas bort. Koppla från banken först (kontona och deras transaktioner finns kvar), ta bort kontot och koppla sedan banken igen med bara rätt konton.",
-    "The account is still fetched through a bank connection and cannot be removed. Disconnect the bank first (the accounts and their transactions stay), remove the account, then connect the bank again with only the right accounts.",
+    "Kontot hämtas fortfarande via en bankkoppling och kan inte tas bort. Koppla från banken först under Inställningar > Kopplingar > Bank, tre punkter vid banken, Koppla från (kontona och deras transaktioner finns kvar), ta bort kontot och koppla sedan banken igen med bara rätt konton.",
+    "The account is still fetched through a bank connection and cannot be removed. Disconnect the bank first under Settings > Connections > Bank, three dots at the bank, Disconnect (the accounts and their transactions stay), remove the account, then connect the bank again with only the right accounts.",
   ),
   "CASH_ACCOUNT_REMOVE_PRIMARY": E(
     409,
@@ -1336,19 +2537,45 @@ REGISTRY: dict[str, E] = {
     "Bokföringskontot som bankkontot bokför på har redan bokförda verifikat, så bankkontot kan inte tas bort.",
     "The ledger account this bank account books on already has posted vouchers, so the bank account cannot be removed.",
   ),
+  "CASH_ACCOUNT_ARCHIVE_ALREADY": E(409, "Kontot är redan arkiverat.", "The account is already archived."),
+  "CASH_ACCOUNT_ARCHIVE_INVOICE_PAYEE": E(
+    409,
+    "Kontot skrivs ut som betalningsmottagare på kundfakturor och kan inte arkiveras. Välj ett annat konto för fakturor under Inställningar först.",
+    "Customer invoices print this account as the payee, so it cannot be archived. Choose another account for invoices in Settings first.",
+  ),
+  "CASH_ACCOUNT_ARCHIVE_REMOVABLE": E(
+    409,
+    "Inget på kontot är bokfört, så det behöver inte arkiveras. Ta bort det i stället.",
+    "Nothing on the account is booked, so it does not need archiving. Remove it instead.",
+  ),
   "INVOICE_SEND_PAYMENT_ACCOUNT_MISSING": E(
     400,
-    "Fakturan saknar betalningsuppgifter för sin valuta: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor. Lägg till dem under Inställningar → Fakturering innan du skapar PDF-filen eller skickar fakturan.",
-    "The invoice has no payment details for its currency: bankgiro, plusgiro, Swish or a bank account for SEK, an IBAN for other currencies. Add them under Inställningar → Fakturering (Settings → Invoicing) before generating the PDF or sending the invoice.",
+    "Fakturan saknar betalningsuppgifter för sin valuta: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor. Lägg till dem under Inställningar → Försäljning → Fakturor innan du skapar PDF-filen eller skickar fakturan.",
+    "The invoice has no payment details for its currency: bankgiro, plusgiro, Swish or a bank account for SEK, an IBAN for other currencies. Add them under Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices) before generating the PDF or sending the invoice.",
     remediation={
-      "description": "Lägg till betalningsuppgifter för fakturans valuta under Inställningar → Fakturering: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor."
+      "description": "Lägg till betalningsuppgifter för fakturans valuta under Inställningar → Försäljning → Fakturor: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor."
     },
   ),
   "INVOICE_SEND_VAT_NUMBER_MISSING": E(
     400,
-    "Företaget är momsregistrerat men saknar momsregistreringsnummer, som måste anges på fakturan (ML 17 kap. 24 §). Lägg till det under Inställningar → Skatt innan du skickar fakturan.",
-    "The company is VAT-registered but has no VAT number, which is a mandatory invoice element (ML 17 kap. 24 §). Add it under Inställningar → Skatt (Settings → Tax) before issuing the invoice.",
-    remediation={"description": "Lägg till företagets momsregistreringsnummer under Inställningar → Skatt."},
+    "Företaget är momsregistrerat men saknar momsregistreringsnummer, som måste anges på fakturan (ML 17 kap. 24 §). Lägg till det under Inställningar → Bokföring → Moms och skatt innan du skickar fakturan.",
+    "The company is VAT-registered but has no VAT number, which is a mandatory invoice element (ML 17 kap. 24 §). Add it under Inställningar → Bokföring → Moms och skatt (Settings → Bookkeeping → VAT and tax) before issuing the invoice.",
+    remediation={"description": "Lägg till företagets momsregistreringsnummer under Inställningar → Bokföring → Moms och skatt."},
+  ),
+  "INVOICE_SEND_SELLER_ADDRESS_MISSING": E(
+    400,
+    "Företagets namn eller adress saknas. De måste stå på fakturan när den är över 4 000 kr inklusive moms eller när köparen i ett annat EU-land redovisar momsen, och varje faktura måste visa vem säljaren är (ML 17 kap. 24, 26-28 §§). Fyll i dem under Inställningar → Företagsuppgifter innan du skickar fakturan.",
+    "The company name or address is missing. They must be on the invoice when it is over 4,000 kr including VAT or when the buyer in another EU country accounts for the VAT, and every invoice must show who the seller is (ML 17 kap. 24 and 26-28 §§). Fill them in under Inställningar → Företagsuppgifter (Settings → Company details) before issuing the invoice.",
+    remediation={"description": "Fyll i företagets namn och adress (gatuadress, postnummer och ort) under Inställningar → Företagsuppgifter."},
+  ),
+  "INVOICE_SEND_BUYER_ADDRESS_MISSING": E(
+    400,
+    "Kundens namn eller adress saknas. De måste stå på fakturan när den är över 4 000 kr inklusive moms eller när köparen i ett annat EU-land redovisar momsen (ML 17 kap. 24, 26 och 27 §§). Lägg till det som saknas på kunden innan du skickar fakturan.",
+    "The customer's name or address is missing. They must be on the invoice when it is over 4,000 kr including VAT or when the buyer in another EU country accounts for the VAT (ML 17 kap. 24, 26 and 27 §§). Add what is missing to the customer before issuing the invoice.",
+    remediation={
+      "description": "Add the customer's missing name or address (a street with its postal code and town) with gnubok_update_customer, or PATCH the customer, then issue the invoice again.",
+      "tool": "gnubok_update_customer",
+    },
   ),
   "INVOICE_SEND_NUMBER_ASSIGN_FAILED": E(500, "Kunde inte tilldela fakturanummer.", "Failed to assign invoice number on send."),
   "INVOICE_SEND_PROVIDER_FAILED": E(502, "E-postleverantören kunde inte skicka meddelandet.", "The email provider could not deliver the message."),
@@ -1372,11 +2599,45 @@ REGISTRY: dict[str, E] = {
     "Fakturan skickades men en efterföljande åtgärd misslyckades (verifikation eller PDF-bilaga).",
     "Invoice was sent but a follow-up step (journal entry or PDF) failed.",
   ),
+  "INVOICE_SEND_DELIVERY_NOTE": E(
+    400, "En följesedel skickas inte med e-post. Markera den som skickad.", "A delivery note is not emailed; mark it as sent instead."
+  ),
+  "INVOICE_CREDIT_NOTE_NOT_ISSUABLE": E(
+    400,
+    "Det här är en kreditfaktura utan koppling till originalfakturan, så den kan inte utfärdas som en vanlig faktura. Finns krediten inte i bokföringen än: ta bort utkastet och kreditera originalfakturan. Finns den redan där krediteras originalet inte igen, för då bokförs krediten två gånger.",
+    "This is a credit note with no link to its original, so it cannot be issued as an ordinary invoice. If the credit is not in the books yet, delete the draft and credit the original invoice. If it already is, do not credit the original again: that books the credit twice.",
+    remediation={
+      "description": "Delete and credit only for a credit that is not in the books yet; a credit already in the books is never credited again (that books a second reversal). Under kontantmetoden it is linked instead: POST /invoices/{id}/link-credit-note (gnubok_link_credit_note_to_invoice), with journal_entry_id when a posted verifikat already refunded the credit of a paid invoice. Under faktureringsmetoden the link refuses it (accrual_method) and there is no other door: leave the draft and ask the user to contact support."
+    },
+  ),
+  "INVOICE_SEND_CREDIT_NOTE_DRAFT": E(
+    409,
+    "En kreditfaktura skickas inte den här vägen. Utkastet skickas från kreditfakturans sida i Fortknox, där den också utfärdas och bokförs.",
+    "A credit note is not sent this way. The draft is sent from the credit note's page in Fortknox, which also issues and books it.",
+  ),
+  "INVOICE_SEND_CREDIT_NOTE_ISSUED": E(
+    409,
+    "Kreditfakturan är redan utfärdad, och Fortknox mejlar den inte i efterhand. Ladda ner PDF:en på kreditfakturans sida och skicka den själv till kunden.",
+    "The credit note is already issued, and Fortknox does not email it afterwards. Download its PDF from the credit note's page and send it to the customer yourself.",
+  ),
   "INVOICE_SEND_CANCELLED": E(
     400, "Makulerade fakturor kan inte skickas. Skapa en ny faktura istället.", "Cancelled invoices cannot be sent; create a new invoice instead."
   ),
   "INVOICE_PAID_NOT_FOUND": E(404, "Fakturan kunde inte hittas.", "Invoice not found."),
   "INVOICE_PAID_NOT_PAYABLE": E(400, "Fakturan kan inte markeras som betald i nuvarande status.", "Invoice is not in a payable status."),
+  "INVOICE_PAID_PAYMENT_ACCOUNT_INVALID": E(
+    400,
+    "Betalkontot kan inte ta emot betalningen: det är inte ett av företagets aktiva kassa- eller bankkonton (19xx).",
+    "The payment account cannot receive the payment: it is not one of the company's enabled cash or bank accounts (19xx).",
+    remediation={
+      "description": "Name one of details.available_payment_accounts (the ledger_account of an enabled cash account), or leave payment_account out to book on the account the invoice asked to be paid to."
+    },
+  ),
+  "PAYMENT_DATE_IN_FUTURE": E(
+    400,
+    "Betalningsdatumet ligger i framtiden. En betalning bokförs den dag pengarna flyttades.",
+    "The payment date is in the future. A payment is booked on the day the money moved.",
+  ),
   "INVOICE_QUOTE_NOT_PAYABLE": E(
     400,
     "En offert kan inte betalas. Skapa en faktura från offerten först.",
@@ -1390,6 +2651,19 @@ REGISTRY: dict[str, E] = {
   ),
   "INVOICE_QUOTE_ALREADY_ORDERED": E(
     409, "Offerten har redan en kundorder. Fakturera från kundordern i stället.", "This quote already has a sales order. Invoice from the sales order instead."
+  ),
+  "INVOICE_QUOTE_PART_OUT_OF_RANGE": E(
+    409,
+    "Delen måste vara större än noll och får inte överstiga det som återstår att fakturera på offerten.",
+    "The part must be above zero and at most what remains to be invoiced on the quote.",
+    remediation={
+      "description": "details.remaining is what is left (net, excl. VAT). Ask for at most that amount, or leave out percent and amount to invoice the rest."
+    },
+  ),
+  "INVOICE_CONVERT_PART_QUOTE_ONLY": E(
+    400,
+    "Bara en offert kan faktureras i delar. En proformafaktura omvandlas i sin helhet.",
+    "Only a quote can be invoiced in parts; a proforma converts in full.",
   ),
   "INVOICE_CONVERT_NOT_CONVERTIBLE": E(
     400, "Endast proformafakturor och offerter kan omvandlas till faktura.", "Only proforma invoices and quotes can be converted to an invoice."
@@ -1410,8 +2684,8 @@ REGISTRY: dict[str, E] = {
   ),
   "INVOICE_UPDATE_DOCUMENT_TYPE_LOCKED": E(
     400,
-    "Dokumenttypen kan inte ändras på en offert eller följesedel: numret hör till serien. Skapa ett nytt dokument i stället.",
-    "The document type of a quote or delivery note cannot change: its number belongs to that series. Create a new document instead.",
+    "Dokumenttypen kan inte ändras på en offert, en följesedel eller ett dokument som redan har fått nummer: numret hör till serien. Skapa ett nytt dokument i stället.",
+    "The document type of a quote, a delivery note or an already numbered document cannot change: its number belongs to that series. Create a new document instead.",
   ),
   "INVOICE_PAYMENT_CONFIRMATION_NOT_PAID": E(
     409,
@@ -1421,7 +2695,27 @@ REGISTRY: dict[str, E] = {
       "description": "Register the payment first (POST /api/invoices/{id}/mark-paid) so the invoice reaches status paid; credit notes and proformas never qualify."
     },
   ),
+  "INVOICE_RESEND_NOT_ELIGIBLE": E(
+    409,
+    "Bara en skickad eller förfallen faktura som inte är betald kan skickas igen. Till en betald faktura finns en betalningsbekräftelse.",
+    "Only a sent or overdue invoice that is not paid can be sent again. A paid invoice has a payment confirmation instead.",
+  ),
+  "INVOICE_RESEND_NO_ARCHIVED_COPY": E(
+    409,
+    "Fakturan har inte mejlats härifrån, så det finns ingen sparad kopia att skicka igen. Ladda ner PDF:en och skicka den själv.",
+    "The invoice was not emailed from here, so there is no saved copy to send again. Download the PDF and send it yourself.",
+  ),
+  "INVOICE_RESEND_ARCHIVE_UNAVAILABLE": E(
+    503,
+    "Den sparade kopian av fakturan kunde inte läsas. Ingen e-post skickades. Försök igen om en stund.",
+    "The saved copy of the invoice could not be read. No email was sent. Try again shortly.",
+  ),
   "INVOICE_PAID_LINES_UNBALANCED": E(400, "Verifikationsraderna är inte balanserade (debet ≠ kredit).", "Custom journal lines do not balance."),
+  "INVOICE_PAID_ORE_LEFT": E(
+    400,
+    "Fakturans verifikation bokade öresavrundningen, så 1510 har fakturans avrundade belopp att betala. En betalning av hela fakturan krediterar 1510 med just det beloppet, och skillnaden mot det som kom in på banken bokas på 3740.",
+    "The invoice's verifikat booked its öresavrundning: lines that settle the invoice in full credit 1510 what it carries for it (details.carried), with any difference to the bank on 3740. These would leave details.left on 1510.",
+  ),
   "INVOICE_PAID_NO_FISCAL_PERIOD": E(400, "Ingen öppen räkenskapsperiod för betalningsdatumet.", "No open fiscal period covers the payment date."),
   "INVOICE_PAID_RACE": E(409, "Fakturan har redan betalats av en annan förfrågan.", "Invoice was already paid by another request."),
   "INVOICE_PAID_BOOK_FAILED": E(500, "Kunde inte bokföra betalningen.", "Failed to create payment journal entry."),
@@ -1432,6 +2726,47 @@ REGISTRY: dict[str, E] = {
     remediation={
       "description": "Match the candidate transaction via POST /api/transactions/{id}/match-invoice, or resend mark-paid with force: true to create the payment entry anyway. When using the v1 endpoint, the force retry requires a fresh Idempotency-Key (the original key is bound to the body hash)."
     },
+  ),
+  "CREDIT_NOTE_REFUND_NOTHING_OWED": E(
+    409,
+    "Kunden har inget tillgodo på kreditfakturan: originalfakturan var inte betald, eller så är krediten redan återbetald eller kvittad mot en annan faktura.",
+    "Nothing is owed to the customer on this credit note: the original was unpaid, or the credit was already refunded or set off against another invoice.",
+  ),
+  "CREDIT_NOTE_REFUND_UNSUPPORTED": E(
+    409,
+    "Återbetalningen kan inte registreras på den här kreditfakturan (den är inte utfärdad, saknar verifikation, är i utländsk valuta eller har ROT/RUT). Bokför återbetalningen som en egen verifikation: debet 1510 Kundfordringar, kredit bankkontot.",
+    "This credit note cannot take a refund here (details.reason: not_issued, not_booked, foreign_currency, rot_rut or no_original). Book the refund as its own voucher: debit 1510, credit the bank account.",
+    remediation={
+      "description": "not_booked: complete the credit note's bookkeeping first (its reversing voucher is missing). Otherwise create the voucher Dr 1510 / Cr the bank account with the journal-entries endpoints."
+    },
+  ),
+  "CREDIT_NOTE_REFUND_EXCEEDS_OWED": E(
+    400,
+    "Återbetalningen är större än det kunden har tillgodo på kreditfakturan.",
+    "The refund is larger than what the customer is owed on the credit note (details.owed).",
+  ),
+  "CREDIT_NOTE_REFUND_ORE_LEFT": E(
+    400,
+    "Kreditfakturans verifikation bokade öresavrundningen, så hela återbetalningen är det belopp 1510 har för den. Registrera det beloppet, eller en del som lämnar något kvar.",
+    "The credit note's verifikat booked its öresavrundning: a refund of the whole credit is what 1510 carries for it (details.owed). Send that amount, or a part refund that leaves something owed.",
+  ),
+  "CREDIT_NOTE_REFUND_LINES_INVALID": E(
+    400,
+    "En återbetalning debiterar 1510 Kundfordringar och krediterar kontot pengarna gick ut från.",
+    "Refund lines must debit 1510 only and credit the account the money left from (never a 151x receivable).",
+  ),
+  "CREDIT_NOTE_REFUND_LIKELY_BOOKED": E(
+    409,
+    "Återbetalningen ser redan ut att vara bokförd: en verifikation debiterar 1510 med samma belopp. Registrera den bara om det är en annan återbetalning.",
+    "A posted voucher already debits 1510 with this amount (details.candidates): the refund is most likely booked already.",
+    remediation={
+      "description": "Check the candidate vouchers. Only when this is a separate refund, resend with force: true (dashboard and v1; a fresh Idempotency-Key on v1) or allow_duplicate: true (gnubok_mark_invoice_as_paid)."
+    },
+  ),
+  "CREDIT_NOTE_REFUND_RACE": E(
+    409,
+    "Kreditfakturan ändrades samtidigt (en annan återbetalning registrerades). Ladda om och försök igen.",
+    "The credit note changed concurrently (another refund was recorded). Reload and retry.",
   ),
   "INVOICE_DELETE_NOT_DRAFT": E(
     400,
@@ -1450,7 +2785,50 @@ REGISTRY: dict[str, E] = {
     "Fakturan ändrades samtidigt och kunde inte makuleras. Ladda om och försök igen.",
     "Invoice was modified concurrently and could not be cancelled. Reload and retry.",
   ),
+  "INVOICE_ALREADY_CANCELLED": E(
+    409,
+    "Dokumentet är redan makulerat. Det finns inget kvar att göra.",
+    "The document is already cancelled. There is nothing left to do.",
+    remediation={"description": "Nothing to stage or approve: the quote or proforma is already cancelled."},
+  ),
+  "INVOICE_CANCEL_NOT_QUOTE_OR_PROFORMA": E(
+    400,
+    "Bara offerter och proformafakturor kan makuleras. Ta bort ett utkast eller kreditera en skickad faktura.",
+    "Only quotes and proforma invoices can be cancelled. Delete a draft or credit an issued invoice.",
+  ),
   "INVOICE_NOT_FOUND": E(404, "Fakturan kunde inte hittas.", "Invoice not found."),
+  "INVOICE_ATTACHMENTS_FIXED": E(
+    409,
+    "Bilagorna kan inte ändras när fakturan har skickats. De sparas tillsammans med fakturan enligt bokföringslagen.",
+    "Attachments cannot change once the invoice has been sent. They are kept with the invoice under the Swedish Bookkeeping Act.",
+  ),
+  "INVOICE_ATTACHMENT_DOCUMENT_NOT_FOUND": E(
+    404,
+    "Underlaget hittades inte i företagets arkiv.",
+    "The document was not found in this company's archive.",
+    remediation={"description": "Pass the id of a current document of the same company: upload the file first, or find its id among the company's documents."},
+  ),
+  "INVOICE_ATTACHMENT_NOT_FOUND": E(404, "Filen är inte bifogad till fakturan.", "The file is not attached to this invoice."),
+  "INVOICE_ATTACHMENTS_TOO_MANY": E(400, "En faktura kan ha högst 10 bilagor.", "An invoice can have at most 10 attachments."),
+  "INVOICE_ATTACHMENTS_TOO_LARGE": E(
+    400,
+    "Bilagorna får vara högst 25 MB tillsammans. Ta bort en bilaga eller komprimera filen och försök igen.",
+    "Attachments may total at most 25 MB. Remove an attachment or compress the file and try again.",
+  ),
+  "INVOICE_ATTACHMENT_LOAD_FAILED": E(
+    503,
+    "En bilaga kunde inte hämtas från arkivet. Fakturan skickades inte, försök igen om en stund.",
+    "An attachment could not be read from the archive. The invoice was not sent; try again shortly.",
+    retryable=True,
+  ),
+  "INVOICE_UNDERLAG_NOT_FOUND": E(404, "Dokumentet är inte underlag till fakturan.", "The document is not underlag of this invoice."),
+  "INVOICE_UNDERLAG_TOO_MANY": E(400, "En faktura kan ha högst 100 underlag.", "An invoice can rest on at most 100 documents."),
+  "INVOICE_UNDERLAG_UNAVAILABLE": E(
+    503,
+    "Underlag till fakturor går inte att ändra just nu. Försök igen om en stund.",
+    "Invoice underlag cannot be changed right now. Try again shortly.",
+    retryable=True,
+  ),
   "INVOICE_FX_REFRESH_BOOKED": E(
     409,
     "Fakturan är redan bokförd, så växelkursen kan inte räknas om här. Beloppen i kronor sitter i verifikatet och får bara ändras genom rättelse: makulera med storno och bokför om, eller rätta verifikatet inifrån (BFL 5 kap. 5 §).",
@@ -1493,12 +2871,16 @@ REGISTRY: dict[str, E] = {
     "Ändringen av det återkommande schemat kunde inte slutföras och schemat kan ha hamnat i ett halvsparat läge. Öppna schemat och kontrollera både fält och rader innan du sparar igen.",
     "The recurring schedule update failed and the compensating rollback did not fully apply: the schedule may be left in a partial state (header fields and items out of sync). Inspect the schedule fields and items before retrying.",
   ),
-  "QUOTE_NOT_FOUND": E(404, "Offerten kunde inte hittas.", "Quote not found."),
-  "QUOTE_INVALID_STATE": E(400, "Offerten är inte i en status som tillåter denna åtgärd.", "Quote is not in a state that allows this action."),
-  "QUOTE_TOKEN_INVALID": E(404, "Länken är ogiltig eller har gått ut.", "The link is invalid or has expired."),
-  "QUOTE_NUMBER_ASSIGN_FAILED": E(500, "Kunde inte tilldela offertnummer.", "Failed to assign quote number."),
-  "QUOTE_CONVERSION_FAILED": E(500, "Offerten kunde inte konverteras till faktura.", "Failed to convert quote to invoice."),
-  "QUOTE_NOT_QUOTE": E(400, "Detta dokument är inte en offert.", "This document is not a quote."),
+  "RECURRING_RUN_IN_PROGRESS": E(
+    409,
+    "En faktura skapas redan från det här schemat. Ingen ny faktura skapades. Ladda om sidan och se om fakturan finns innan du försöker igen.",
+    "An invoice is already being created from this schedule. No new invoice was created. Reload and check for the invoice before trying again.",
+  ),
+  "RECURRING_RUN_INVOICE_KEPT": E(
+    500,
+    "Fakturan kan ha skapats, men körningen kunde inte slutföras. Kontrollera bland fakturorna om den finns innan du försöker igen. Visar schemat en anvisning, följ den.",
+    "The invoice may have been created, but the run could not be completed. Check your invoices for it before trying again. If the schedule shows a note, follow it.",
+  ),
   "SALES_ORDER_NOT_FOUND": E(404, "Kundordern hittades inte.", "The sales order was not found."),
   "SALES_ORDER_INVALID_STATE": E(
     409, "Kundordern har inte en status som tillåter den här åtgärden.", "The sales order is not in a state that allows this action."
@@ -1550,6 +2932,20 @@ REGISTRY: dict[str, E] = {
     "The invoice was created from a sales order and this edit would drop the link to its order lines. Keep sales_order_item_id on the lines, or cancel the invoice and create a new one from the order.",
   ),
   "SALES_ORDER_SOURCE_ALREADY_CONVERTED": E(409, "Underlaget har redan en kundorder.", "The source document already has a sales order."),
+  "LATE_INTEREST_NOT_CHARGEABLE": E(
+    409,
+    "Räntan på en eller flera av fakturorna kan inte faktureras: de har redan en räntefaktura eller är inte slutbetalda. Ladda om sidan Dröjsmålsränta och försök igen.",
+    "The interest on one or more of the invoices cannot be charged: they already have an interest invoice or are not paid in full. Reload the Late payment interest page and try again.",
+    remediation={
+      "description": "Read the report again (gnubok_get_late_payment_interest): only paid_late rows with fully_paid true, interest_invoice null and interest above 0 can be charged. details.invoice_ids names the refused ones.",
+      "tool": "gnubok_get_late_payment_interest",
+    },
+  ),
+  "LATE_INTEREST_FX_RATE_UNAVAILABLE": E(
+    502,
+    "Kunde inte hämta växelkursen från Riksbanken för fakturadatumet. Räntefakturan har inte skapats: en gissad kurs får inte bokföras. Försök igen om en stund.",
+    "Could not fetch the Riksbanken exchange rate for the invoice date. No interest invoice was created: a guessed rate must not be booked. Try again shortly.",
+  ),
   "SALES_ORDER_INVOICE_FX_RATE_UNAVAILABLE": E(
     502,
     "Kunde inte hämta växelkursen från Riksbanken för leverans-/fakturadatumet. Fakturan har inte skapats: en gissad kurs får inte bokföras. Försök igen om en stund.",
@@ -1563,6 +2959,130 @@ REGISTRY: dict[str, E] = {
   "SCB_LOOKUP_FAILED": E(502, "SCB:s företagsregister svarade inte. Försök igen om en stund.", "The SCB business register did not answer. Try again shortly."),
   "SCB_NOT_A_LEGAL_PERSON": E(
     400, "Uppgifter hämtas bara för juridiska personer, inte för enskilda firmor.", "Details are fetched for legal persons only, not for sole traders."
+  ),
+  "DIGITAL_MAILBOX_UNKNOWN_PROVIDER": E(
+    404, "Den digitala brevlådan finns inte. Välj Kivra eller Billo.", "Unknown digital mailbox provider. Use kivra or billo."
+  ),
+  "DIGITAL_MAILBOX_NOT_CONFIGURED": E(
+    503,
+    "Den digitala brevlådan är inte aktiverad i den här miljön.",
+    "This digital mailbox provider is not configured in this environment.",
+    remediation={"description": "This installation holds no sending credentials for the provider. Send by email instead: channel email, the default."},
+  ),
+  "DIGITAL_MAILBOX_SANDBOX": E(
+    403, "Demoföretaget kan inte kopplas till en riktig digital brevlåda.", "The demo company cannot be connected to a real digital mailbox."
+  ),
+  "DIGITAL_MAILBOX_ORG_NUMBER_MISSING": E(
+    400, "Lägg in företagets namn och organisationsnummer under Inställningar först.", "Add the company name and organisation number under Settings first."
+  ),
+  "DIGITAL_MAILBOX_SOLE_TRADER_UNSUPPORTED": E(
+    400,
+    "Kivra och Billo har ingen företagsbrevlåda för enskild firma. Dokument från din privata brevlåda kan du ladda upp eller dela till Fortknox.",
+    "Kivra and Billo have no business mailbox for a sole trader. Upload or share documents from your private mailbox instead.",
+  ),
+  "DIGITAL_MAILBOX_ADDRESS_MISSING": E(
+    400,
+    "Billo behöver företagets adress. Lägg in gatuadress, postnummer och ort under Inställningar.",
+    "Billo needs the company address. Add street address, postal code and city under Settings.",
+  ),
+  "DIGITAL_MAILBOX_EMPLOYER_CONTACT_MISSING": E(
+    400,
+    "Kivra visar arbetsgivarens adress, e-post och telefonnummer på lönebeskedet. Lägg in dem under Inställningar och skicka igen.",
+    "Kivra shows the employer address, email and phone number on the payslip. Add them under Settings and send again.",
+  ),
+  "DIGITAL_MAILBOX_BANKID_REQUIRED": E(
+    403,
+    "Billo behöver en företrädare som har loggat in med BankID. Logga in med BankID och försök igen.",
+    "Billo needs a representative who has signed in with BankID. Sign in with BankID and try again.",
+  ),
+  "DIGITAL_MAILBOX_SIGNATORY_BANKID_REQUIRED": E(
+    403,
+    "Kivra-brevlådan får bara kopplas av en firmatecknare för företaget, och det ser vi när du loggar in med BankID. Koppla BankID under Inställningar om du inte har gjort det, logga sedan in med BankID och försök igen.",
+    "Only a signatory of the company may connect the Kivra mailbox, and we see that when you sign in with BankID. Link BankID under Settings if you have not, then sign in with BankID and try again.",
+  ),
+  "DIGITAL_MAILBOX_NOT_SIGNATORY": E(
+    403,
+    "Enligt Bolagsverket, som vi läste när du senast loggade in med BankID, är du inte firmatecknare för företaget. Be en styrelseledamot, vd eller annan firmatecknare att koppla Kivra-brevlådan. Har du nyss blivit firmatecknare: logga in med BankID igen.",
+    "The companies register, read at your last BankID sign-in, does not list you as a signatory of the company. Ask a board member, the managing director or another signatory to connect the Kivra mailbox. Just became one: sign in with BankID again.",
+  ),
+  "DIGITAL_MAILBOX_ORG_NUMBER_SHARED": E(
+    409,
+    "Ett annat företag i Fortknox har samma organisationsnummer, så Kivra-brevlådan kan inte kopplas. Arkivera det företag ni inte använder, eller kontakta oss så hjälper vi till.",
+    "Another company in Fortknox has the same organisation number, so the Kivra mailbox cannot be connected. Archive the company you do not use, or contact us and we will help.",
+  ),
+  "DIGITAL_MAILBOX_ALREADY_CONNECTED": E(409, "Brevlådan är redan kopplad till Fortknox.", "The mailbox is already connected to Fortknox."),
+  "DIGITAL_MAILBOX_ALREADY_ENROLLED_ELSEWHERE": E(
+    409,
+    "Företagets Billo-brevlåda är redan kopplad till en annan tjänst. Koppla bort den där först.",
+    "The company's Billo mailbox is already connected to another partner. Disconnect it there first.",
+  ),
+  "DIGITAL_MAILBOX_SENDER_ELSEWHERE": E(
+    409,
+    "Företaget skickar redan via Kivra genom en annan tjänst, och Kivra tog inte emot vår förfrågan om att Fortknox också får skicka. Kontakta oss så löser vi det.",
+    "The company already sends through Kivra via another service, and Kivra did not take our request for Fortknox to send too. Contact us and we will sort it out.",
+  ),
+  "DIGITAL_MAILBOX_SENDER_REQUEST_REJECTED": E(
+    409,
+    "Kivra nekade att Fortknox skickar för företaget, eftersom det redan skickar via en annan tjänst. Kontakta oss så hjälper vi till.",
+    "Kivra declined to let Fortknox send for the company, since it already sends through another service. Contact us and we will help.",
+  ),
+  "DIGITAL_MAILBOX_PROVIDER_FAILED": E(
+    502,
+    "Den digitala brevlådan svarade inte som väntat. Försök igen om en stund.",
+    "The digital mailbox provider did not answer as expected. Try again shortly.",
+    retryable=True,
+  ),
+  "DIGITAL_MAILBOX_NOT_CONNECTED": E(409, "Brevlådan är inte kopplad ännu.", "The mailbox is not connected yet."),
+  "DIGITAL_MAILBOX_INBOX_UNAVAILABLE": E(
+    503,
+    "Inkorgen är inte aktiverad i den här miljön, så brevlådan kan inte läsas in.",
+    "The inbox is not enabled in this environment, so the mailbox cannot be read.",
+  ),
+  "DIGITAL_MAILBOX_SENDING_NOT_ACTIVE": E(
+    409,
+    "Utskick via den digitala brevlådan är inte aktivt för företaget.",
+    "Sending through this digital mailbox is not active for the company.",
+    remediation={
+      "description": "Sending through this mailbox is not active for the company; details.state says where it stands. off: a company admin switches on \"Utskick av fakturor och lönebesked\" under Settings, Connections (/settings/connections). pending: the provider has not yet approved Fortknox's access request; wait, sending starts by itself once it does. rejected: the provider declined; an admin switches sending on again to ask once more, or contacts Fortknox. An agent or API key cannot change it. Until then send by email: channel email, the default."
+    },
+    thrown_message_sv=True,
+  ),
+  "DIGITAL_MAILBOX_INVOICE_NOT_SENDABLE": E(
+    409,
+    "Bara fakturor kan skickas till en digital brevlåda: inte kreditfakturor, offerter, proformafakturor eller följesedlar, och inte makulerade fakturor.",
+    "Only invoices can be sent to a digital mailbox: not credit notes, quotes, proformas or delivery notes, and not cancelled invoices.",
+  ),
+  "DIGITAL_MAILBOX_CURRENCY_UNSUPPORTED": E(
+    422, "Digitala brevlådor tar bara emot fakturor i svenska kronor.", "Digital mailboxes accept invoices in SEK only."
+  ),
+  "DIGITAL_MAILBOX_RECIPIENT_UNIDENTIFIED": E(
+    422,
+    "Kunden saknar organisationsnummer (företag) eller personnummer (privatperson), så fakturan kan inte adresseras till en digital brevlåda.",
+    "The customer has no organisation number (business) or personal identity number (private person), so the invoice cannot be addressed to a digital mailbox.",
+    remediation={
+      "description": "A mailbox finds a Swedish business by its organisation number and a private person by the personnummer. Add the one that is missing to the customer with gnubok_update_customer, or send the invoice by email instead (gnubok_send_invoice without channel).",
+      "tool": "gnubok_update_customer",
+    },
+  ),
+  "DIGITAL_MAILBOX_RECIPIENT_NOT_REACHABLE": E(
+    422,
+    "Mottagaren har ingen brevlåda som tar emot från ert företag. Skicka fakturan på annat sätt.",
+    "The recipient has no mailbox that accepts content from your company. Deliver the invoice another way.",
+    remediation={
+      "description": "The provider found no mailbox for this customer that takes mail from the company, and nothing was issued or sent. Send the invoice by email instead (gnubok_send_invoice without channel); a delivery made outside Fortknox is recorded with gnubok_mark_invoice_as_sent.",
+      "tool": "gnubok_send_invoice",
+    },
+  ),
+  "DIGITAL_MAILBOX_DOCUMENT_TOO_LARGE": E(
+    413,
+    "Fakturans PDF är för stor för den digitala brevlådan. Ta bort bilagor eller en stor logotyp och försök igen.",
+    "The invoice PDF is too large for the digital mailbox. Remove attachments or a large logo and try again.",
+  ),
+  "DIGITAL_MAILBOX_SEND_FAILED": E(
+    502,
+    "Fakturan kunde inte levereras till den digitala brevlådan. Fakturan är utfärdad: försök skicka igen.",
+    "The invoice could not be delivered to the digital mailbox. The invoice is issued: try sending again.",
+    retryable=True,
   ),
   "PEPPOL_TRANSPORT_UNAVAILABLE": E(
     503,
@@ -1666,7 +3186,9 @@ REGISTRY: dict[str, E] = {
     "Peppol is not enabled for this company. Request access under Settings > Connections > E-invoicing via Peppol and we will enable it.",
   ),
   "PEPPOL_SEND_LIMIT_REACHED": E(
-    409, "Bolaget har använt sina Peppol-sändningar. Hör av dig till support för fler.", "The company has used its Peppol sends. Contact support for more."
+    409,
+    "Bolaget har nått månadens gräns för Peppol-fakturor. Gränsen nollställs den 1:a nästa månad.",
+    "The company has reached this month's Peppol invoice limit. It resets on the 1st of next month.",
   ),
   "PEPPOL_RECEIVING_NOT_ENABLED": E(
     403,
@@ -1674,6 +3196,11 @@ REGISTRY: dict[str, E] = {
     "Receiving via Peppol is not enabled for this company. Contact support and we will open a slot.",
   ),
   "PEPPOL_ACCESS_ALREADY_ENABLED": E(409, "Peppol är redan aktiverat för bolaget.", "Peppol is already enabled for the company."),
+  "PEPPOL_ACCESS_DISABLED": E(
+    403,
+    "Peppol är avstängt för bolaget. Hör av dig till support om du vill ha det igen.",
+    "Peppol is switched off for the company. Contact support if you want it back.",
+  ),
   "PEPPOL_REGISTRATION_CAP_REACHED": E(
     409,
     "Alla platser för Peppol-mottagning är upptagna just nu. Hör av dig till support så öppnar vi fler. Att skicka e-fakturor fungerar ändå.",
@@ -1702,8 +3229,9 @@ REGISTRY: dict[str, E] = {
   ),
   "CONNECTOR_PEPPOL_PARTICIPANT_PUBLISHED_ELSEWHERE": E(
     409,
-    "Peppol-id:t är redan publicerat hos en annan operatör. Avregistrera det där först.",
-    "The Peppol id is already published with another access point. Deregister it there first.",
+    "Peppol-id:t är redan publicerat hos en annan operatör. Avregistrera det där först och försök sedan igen.",
+    "The Peppol id is already published with another access point. Deregister it there first, then try again.",
+    retryable=True,
   ),
   "CONNECTOR_QUOTA_EXCEEDED": E(
     409,
@@ -1755,6 +3283,52 @@ REGISTRY: dict[str, E] = {
     "Fakturan är redan godkänd eller kan inte godkännas i nuvarande status.",
     "The invoice is already approved, or cannot be approved in its current status.",
   ),
+  "ATTEST_NOT_ALLOWED": E(
+    403,
+    "Du kan inte attestera den här fakturan. Företagets attestregler bestämmer vem som attesterar, och den som registrerade fakturan attesterar den inte själv.",
+    "You may not attest this invoice. The company's attest policy decides who attests, and the person who registered the invoice does not attest it.",
+    remediation={
+      "description": "Ask one of the attesters named by gnubok_get_attest_policy (GET /supplier-invoices/attest-policy) to attest the invoice.",
+      "tool": "gnubok_get_attest_policy",
+    },
+  ),
+  "ATTEST_ALREADY_GIVEN": E(
+    409, "Du har redan attesterat fakturan. Den väntar på de andra attestanterna.", "You have already attested this invoice. It waits for the other attesters."
+  ),
+  "ATTEST_LIMIT_EXCEEDED": E(
+    403,
+    "Din attestgräns räcker inte för fakturans belopp, och fakturan behöver nu attest av någon vars gräns gör det. Via en API-nyckel gäller den lägre av din gräns och nyckelns gräns för obevakade åtgärder.",
+    "Your attest limit does not cover the invoice amount, and the invoice now needs attest by someone whose limit does. Through an API key, the lower of your limit and the key's unattended limit applies.",
+    remediation={
+      "description": "Ask an attester whose limit covers the amount (GET /supplier-invoices/{id}/attestations names them under remaining), or attest it in the app if the key capped it.",
+      "tool": "gnubok_get_attest_policy",
+    },
+  ),
+  "ATTEST_POLICY_TWO_STEP_NEEDS_TWO": E(
+    400, "Två attestanter från ett belopp kräver minst två attestanter.", "Two attesters from an amount needs at least two attesters."
+  ),
+  "ATTEST_LIMIT_NOT_ATTESTER": E(400, "En attestgräns kan bara sättas för någon som är attestant.", "An attest limit can only be set for an attester."),
+  "ATTEST_NOT_PENDING": E(409, "Fakturan väntar inte på attest.", "The invoice is not waiting for attest."),
+  "ATTEST_POLICY_NO_ATTESTERS": E(
+    400, "Välj minst en attestant innan attestreglerna slås på.", "Choose at least one attester before switching the attest policy on."
+  ),
+  "ATTEST_POLICY_ATTESTER_NOT_MEMBER": E(
+    400,
+    "En attestant måste vara medlem i företaget: ägare, administratör, medlem eller med läsbehörighet.",
+    "An attester must be a member of the company: owner, admin, member or viewer.",
+  ),
+  "ATTEST_PROJECT_NOT_FOUND": E(
+    400,
+    "Projektet finns inte bland företagets projekt (dimension 6). Lägg upp det under Dimensioner först.",
+    "The project is not one of the company's projects (dimension 6). Add it under Dimensions first.",
+  ),
+  "ATTEST_SUBSTITUTE_NOT_MEMBER": E(
+    400,
+    "En ersättare måste vara medlem i företaget: ägare, administratör, medlem eller med läsbehörighet.",
+    "A substitute must be a member of the company: owner, admin, member or viewer.",
+  ),
+  "ATTEST_SUBSTITUTE_NO_POLICY": E(409, "Spara attestreglerna innan du väljer en ersättare.", "Save the attest policy before choosing a substitute."),
+  "ATTEST_SUBSTITUTE_NOT_FOUND": E(404, "Ersättaren finns inte, eller har redan tagits bort.", "The substitute does not exist, or was already removed."),
   "SI_EDIT_CONFLICT": E(
     409,
     "Leverantörsfakturan ändrades av någon annan (eller av den dagliga förfallokontrollen) medan du redigerade. Ladda om fakturan och försök igen.",
@@ -1800,17 +3374,6 @@ REGISTRY: dict[str, E] = {
     "The supplier invoice is in a foreign currency but has no exchange rate on file. Set the invoice exchange rate before booking; without it the amounts cannot be translated to SEK and the reverse-charge VAT would be understated.",
     remediation={"description": "Set exchange_rate on the supplier invoice (the rate at the invoice date) and retry the booking."},
   ),
-  "PO_THREE_WAY_MATCH_FAILED": E(
-    422,
-    "Trevägs-matchning misslyckades: leverantörsfakturan stämmer inte med inköpsordern eller godsmottagningen.",
-    "Three-way match failed: the supplier invoice does not reconcile with the purchase order / goods receipt.",
-  ),
-  "PO_LINK_REQUIRED": E(
-    422,
-    "Inställningarna kräver att varje leverantörsfaktura kopplas till en inköpsorder.",
-    "Company settings require every supplier invoice to be linked to a purchase order.",
-  ),
-  "PO_NOT_FOUND": E(404, "Inköpsordern kunde inte hittas.", "Purchase order not found."),
   "PERIOD_NOT_FOUND": E(404, "Räkenskapsperioden kunde inte hittas.", "Fiscal period not found."),
   "YEAR_END_DISPOSITIONS_WRONG_LEGAL_FORM": E(
     400,
@@ -1822,7 +3385,6 @@ REGISTRY: dict[str, E] = {
     "NE-bilagans beräkningar (egenavgifter, räntefördelning, periodiseringsfond och expansionsfond) gäller bara enskild firma, inte företagets företagsform.",
     "The NE-bilaga preview (egenavgifter, räntefördelning, periodiseringsfond and expansionsfond) applies only to an enskild firma, not to this company's legal form.",
   ),
-  "PERIOD_LOCK_FAILED": E(400, "Perioden kunde inte låsas.", "Failed to lock period."),
   "PERIOD_LOCK_HAS_DRAFTS": E(
     400, "Perioden innehåller verifikationsutkast som måste bokföras eller raderas innan låsning.", "Period contains draft journal entries."
   ),
@@ -1835,6 +3397,17 @@ REGISTRY: dict[str, E] = {
       "tool": "gnubok_unlock_period",
     },
     retryable=False,
+  ),
+  "PERIOD_HAS_UNFINISHED_SIE_IMPORT": E(
+    409,
+    "Räkenskapsåret har en SIE-import som inte är klar. Slutför eller ångra importen först och försök sedan igen.",
+    "An SIE import, or the undo of one, still holds this fiscal year. Finish or undo it first, then retry.",
+    remediation={
+      "description": "Read the import's state with gnubok_sie_import_status; resuming or undoing it is the user's decision. Retry once it is completed or undone. Never lock first: a lock stops the import's own writes.",
+      "tool": "gnubok_sie_import_status",
+    },
+    retryable=False,
+    thrown_message_sv=True,
   ),
   "PERIOD_ALREADY_CLOSED": E(
     409,
@@ -1849,33 +3422,41 @@ REGISTRY: dict[str, E] = {
   "PERIOD_UNLOCK_NOT_LOCKED": E(409, "Perioden är inte låst.", "Period is not locked."),
   "PERIOD_UNLOCK_CLOSED": E(
     409,
-    "Ett stängt räkenskapsår kan inte låsas upp. Klarmarkerades året som avslutat i ett tidigare program kan du i stället öppna det igen under Räkenskapsår.",
-    "A closed fiscal year cannot be unlocked. If the year was marked as closed in a previous system, reopen it from Fiscal years instead.",
+    "Ett stängt räkenskapsår kan inte låsas upp, men det kan öppnas igen under Inställningar → Bokföring → Räkenskapsår. Ett år som klarmarkerats i ett tidigare program öppnas av ägare eller administratör; ett år som stängts med bokslut i Fortknox öppnas av företagets ägare så länge årsredovisningen inte är undertecknad, fastställd eller inskickad. Annars bokför du rättelser som nya verifikat i det öppna räkenskapsåret.",
+    "A closed fiscal year cannot be unlocked, but it can be reopened under Settings → Bookkeeping → Fiscal years. An owner or admin reopens a year marked as closed in a previous system; the company owner reopens a year closed with a year-end closing in Fortknox, as long as the annual report has not been signed, adopted or filed. Otherwise, post corrections as new vouchers in the open fiscal year.",
+    remediation={
+      "description": "A year marked closed in a previous system (closed_externally, no closing entry): reopen it with gnubok_reopen_fiscal_period_external. A year closed by a year-end run here: ask the user whether its årsredovisning has been signed, adopted or filed. Not signed, adopted or filed: the company owner reopens it in the app under Inställningar → Bokföring → Räkenskapsår (no API or MCP door). Signed, adopted or filed: book corrections as new verifikationer dated in the open fiscal year (rättelse av fel, K2 punkt 2.12).",
+      "tool": "gnubok_list_fiscal_periods",
+    },
   ),
   "PERIOD_REOPEN_NOT_CLOSED": E(409, "Räkenskapsåret är inte stängt.", "Fiscal year is not closed."),
   "PERIOD_REOPEN_NOT_EXTERNAL": E(
     409,
-    "Räkenskapsåret stängdes med ett bokslut i Fortknox och kan inte öppnas igen här.",
-    "The fiscal year was closed with a year-end run in Fortknox and cannot be reopened here.",
+    "Räkenskapsåret stängdes med ett bokslut i Fortknox och öppnas inte som ett klarmarkerat år. Är årsredovisningen inte undertecknad, fastställd eller inskickad kan företagets ägare öppna det igen under Inställningar → Bokföring → Räkenskapsår; annars bokför du rättelser som nya verifikat i det öppna räkenskapsåret.",
+    "The fiscal year was closed with a year-end run in Fortknox and is not reopened as a year marked closed elsewhere. If the annual report has not been signed, adopted or filed, the company owner can reopen it under Settings → Bookkeeping → Fiscal years; otherwise, post corrections as new vouchers in the open fiscal year.",
   ),
   "FISCAL_PERIOD_INVALID_DATES": E(
     400,
     "Räkenskapsårets datum är ogiltiga: slutdatumet måste ligga efter startdatumet.",
-    "The fiscal year dates are invalid: period_end must be after period_start. details.rule names the rule.",
+    "The fiscal year dates are invalid: the end date must be after the start date.",
+    remediation={"description": "details.rule names the rule the dates broke."},
     thrown_message_sv=True,
   ),
   "FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH": E(
     400,
     "Räkenskapsåret måste börja den 1:a i en månad. Bara företagets första räkenskapsår får börja mitt i en månad (BFL 3 kap. 1 och 3 §§).",
-    "period_start must be the 1st of a month: only the company's first fiscal year may start mid-month (BFL 3 kap. 1 and 3 §§).",
+    "The fiscal year must start on the 1st of a month: only the company's first fiscal year may start mid-month (BFL 3 kap. 1 and 3 §§).",
   ),
   "FISCAL_PERIOD_END_NOT_MONTH_END": E(
-    400, "Räkenskapsåret måste sluta på sista dagen i en månad (BFL 3 kap.).", "period_end must be the last day of a month (BFL 3 kap.)."
+    400, "Räkenskapsåret måste sluta på sista dagen i en månad (BFL 3 kap.).", "The fiscal year must end on the last day of a month (BFL 3 kap.)."
   ),
   "FISCAL_PERIOD_TOO_LONG": E(
     400,
     "Ett räkenskapsår får vara högst 18 månader (BFL 3 kap.).",
-    "A fiscal year may be at most 18 months (BFL 3 kap.). details.months holds the length requested.",
+    "A fiscal year may be at most 18 months (BFL 3 kap.).",
+    remediation={
+      "description": "details.months holds the length requested. One year cannot close a gap between two recorded years that is longer than 18 months: create a year of normal length (12 months) starting on details.expected_start, then the next one, until the last one ends on details.gap_end. The message names both dates."
+    },
     thrown_message_sv=True,
   ),
   "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR": E(
@@ -1887,15 +3468,18 @@ REGISTRY: dict[str, E] = {
   "FISCAL_PERIOD_NOT_CONTIGUOUS": E(
     400,
     "Räkenskapsåren måste följa direkt på varandra, utan glapp.",
-    "Fiscal years must be contiguous: a new year starts the day after the preceding year ends and ends the day before the following year starts. details.expected_start / details.expected_end hold the date that fits.",
+    "Fiscal years must follow each other without a gap: a year starts the day after the previous one ends.",
+    remediation={
+      "description": "A new year starts the day after the preceding year ends, and one that fills a gap of at most 18 months also ends the day before the following year starts. details.expected_start / details.expected_end hold the date that fits; the message names it. A gap longer than 18 months is filled one year at a time from its oldest end: create a year of normal length (12 months) starting on details.expected_start, then the next one, until the last one ends on details.gap_end."
+    },
     thrown_message_sv=True,
   ),
   "FISCAL_PERIOD_OVERLAP": E(
     409,
     "Räkenskapsåret överlappar ett befintligt räkenskapsår.",
-    "The fiscal year overlaps an existing one (details.overlapping_period_id / overlapping_period_name). Fiscal years never overlap.",
+    "The fiscal year overlaps an existing fiscal year.",
     remediation={
-      "description": "List the existing years with GET /fiscal-periods (gnubok_list_fiscal_periods) and choose dates that do not overlap any of them.",
+      "description": "details.overlapping_period_id / overlapping_period_name name the year it overlaps. List the existing years with GET /fiscal-periods (gnubok_list_fiscal_periods) and choose dates that do not overlap any of them.",
       "tool": "gnubok_list_fiscal_periods",
     },
     thrown_message_sv=True,
@@ -1907,10 +3491,22 @@ REGISTRY: dict[str, E] = {
     "A locked fiscal year cannot be edited. Unlock it first if it needs correcting.",
     remediation={"description": "Unlock the year (it must be locked, not closed), edit it, and lock it again.", "tool": "gnubok_unlock_period"},
   ),
-  "FISCAL_PERIOD_HAS_POSTED_ENTRIES": E(
+  "FISCAL_PERIOD_DATES_BLOCKED": E(
     409,
-    "Datumen kan inte ändras eftersom det finns bokförda verifikationer i räkenskapsåret. Namnet kan fortfarande ändras.",
-    "The dates cannot change while posted or reversed vouchers exist in the fiscal year (details.entry_count). The name can still be changed.",
+    "Datumen kan inte ändras: något i räkenskapsåret skulle påverkas. Namnet kan fortfarande ändras.",
+    "The dates cannot be changed: something in the fiscal year would be affected. The name can still be changed.",
+    remediation={
+      "description": "details.blockers lists each reason (code, message_sv and its facts): entries_outside / drafts_outside (verifikat or drafts dated outside the new dates), other_year_entries, budget_months_outside (a budget holds amounts for months the new dates leave out; message_sv names it), opening_balance (posted opening balances pin the start), period_locked, period_closed, company_lock_date, sie_import_hold, opening_balance_review, year_end_entries, kontantmetod_cutoff, depreciation_posted, tax_depreciation, annual_report, tax_assessment, annual_filing, plus the BFL 3 kap. shape and chain rules. Send only name to rename."
+    },
+    thrown_message_sv=True,
+  ),
+  "FISCAL_PERIOD_DELETE_BLOCKED": E(
+    409,
+    "Räkenskapsåret kan inte tas bort: bara ett tomt första räkenskapsår kan tas bort.",
+    "The fiscal year cannot be removed: only an empty first fiscal year can be removed.",
+    remediation={
+      "description": "details.blockers lists each reason (code, message_sv): not_first_year, only_year, period_closed, period_locked, company_lock_date, sie_import_hold, opening_balance_review, has_entries (any verifikat or draft), voucher_numbers_issued, sie_import, linked_records (tables), annual_filing."
+    },
     thrown_message_sv=True,
   ),
   "FISCAL_PERIOD_CREATE_FAILED": E(500, "Räkenskapsåret kunde inte skapas. Försök igen.", "Failed to create the fiscal year."),
@@ -1954,6 +3550,32 @@ REGISTRY: dict[str, E] = {
   "FISCAL_YEAR_RESET_FAILED": E(
     500, "Räkenskapsåret kunde inte nollställas. Inga ändringar har sparats.", "Failed to reset the fiscal year. No changes were saved."
   ),
+  "FISCAL_YEAR_REOPEN_NOT_FOUND": E(404, "Räkenskapsåret kunde inte hittas.", "Fiscal year not found."),
+  "FISCAL_YEAR_REOPEN_FORBIDDEN": E(
+    403, "Bara företagets ägare kan öppna ett stängt räkenskapsår igen.", "Only the company owner can reopen a closed fiscal year."
+  ),
+  "FISCAL_YEAR_REOPEN_INELIGIBLE": E(
+    409,
+    "Räkenskapsåret kan inte öppnas igen i sitt nuvarande läge. Inget har ändrats.",
+    "The fiscal year cannot be reopened in its current state. Nothing was changed.",
+  ),
+  "FISCAL_YEAR_REOPEN_CONFIRMATION_REQUIRED": E(
+    400,
+    "Bekräfta att årsredovisningen inte är undertecknad, fastställd eller inskickad. Inget har ändrats.",
+    "Confirm that the annual report has not been signed, adopted or filed. Nothing was changed.",
+  ),
+  "FISCAL_YEAR_REOPEN_CONFIRMATION_MISMATCH": E(
+    400, "Räkenskapsårets namn stämmer inte överens. Inget har ändrats.", "The fiscal year name does not match. Nothing was changed."
+  ),
+  "FISCAL_YEAR_REOPEN_INCOMPLETE": E(
+    500,
+    "Räkenskapsåret är öppnat, men bokslutet kunde inte återföras helt. Öppna året igen en gång till: det fortsätter där det stannade.",
+    "The fiscal year is open, but the year-end closing could not be fully reversed. Reopen it once more: it continues where it stopped.",
+    retryable=True,
+  ),
+  "FISCAL_YEAR_REOPEN_FAILED": E(
+    500, "Räkenskapsåret kunde inte öppnas igen. Inget har ändrats.", "The fiscal year could not be reopened. Nothing was changed."
+  ),
   "YEAR_END_PREVIEW_FAILED": E(400, "Bokslutsförhandsgranskningen misslyckades.", "Failed to preview year-end closing."),
   "YEAR_END_FAILED": E(400, "Bokslutet kunde inte verkställas.", "Failed to execute year-end closing."),
   "YEAR_END_PRIOR_PERIOD_OPEN": E(400, "En tidigare period är fortfarande öppen. Stäng den först.", "A prior fiscal period is still open."),
@@ -1964,6 +3586,16 @@ REGISTRY: dict[str, E] = {
     400,
     "Nästa räkenskapsperiod har redan ingående balanser bokförda. Storno dem innan du kör om bokslutet.",
     "Next fiscal period already has opening balances posted; reverse them before re-running year-end.",
+  ),
+  "YEAR_END_COMPANY_LOCK_DATE": E(
+    409,
+    "Bokföringens låsdatum täcker räkenskapsårets sista dag, där bokslutet bokförs. Flytta först tillbaka låsdatumet under Inställningar → Bokföring. Om automatisk låsning är på: stäng av den medan bokslutet görs, annars kan datumet låsas igen nästa natt.",
+    "The company lock date covers the last day of the fiscal year, where the year-end closing is posted. Move the lock date back first under Settings → Bookkeeping. If automatic locking is on, turn it off while the closing is done: otherwise the date can be locked again the next night.",
+    remediation={
+      "description": "Tell the user why, then stage gnubok_update_bookkeeping_lock with bookkeeping_locked_through before the period end (or null). When auto_lock_period_days is set, send auto_lock_period_days: null in the same call: the automatic lock can move the date forward again the next night. After approval, run gnubok_year_end_readiness again. The user can turn automatic locking back on once the year is closed.",
+      "tool": "gnubok_update_bookkeeping_lock",
+    },
+    retryable=False,
   ),
   "YEAR_END_NO_ACTIVITY": E(
     409,
@@ -1980,6 +3612,65 @@ REGISTRY: dict[str, E] = {
     },
     retryable=False,
   ),
+  "VOUCHER_GAP_ALREADY_EXPLAINED": E(
+    409,
+    "Luckan i verifikationsserien har redan en förklaring. En sparad förklaring kan inte ändras.",
+    "This voucher number gap already has an explanation; an explanation is write-once.",
+    retryable=False,
+  ),
+  "CONTRACT_REVENUE_DISABLED": E(503, "Pågående arbeten finns inte här ännu.", "Work in progress is not available here yet."),
+  "CONTRACT_REVENUE_NOT_CONFIGURED": E(
+    409, "Välj först metod och intäktskonto för pågående arbeten.", "First choose the method and the revenue account for work in progress."
+  ),
+  "CONTRACT_REVENUE_NOT_FOUND": E(404, "Uppdraget hittades inte.", "The contract was not found."),
+  "CONTRACT_REVENUE_NO_PERIOD": E(404, "Räkenskapsåret hittades inte.", "The financial year was not found."),
+  "CONTRACT_REVENUE_FIGURES_DATE": E(
+    409,
+    "Alla uppdrag ska ha siffror per balansdagen innan året bokförs.",
+    "Every contract needs figures as of the balance sheet date before the year is booked.",
+  ),
+  "CONTRACT_REVENUE_INCOMPLETE": E(
+    409,
+    "Uppgifter saknas för ett uppdrag, till exempel färdigställandegraden eller det upparbetade värdet.",
+    "A contract is missing figures, such as the stage of completion or the value of work performed.",
+  ),
+  "CONTRACT_REVENUE_ACCOUNT_MISSING": E(
+    404, "Kontot finns inte i kontoplanen. Lägg till det först.", "The account is not in the chart of accounts. Add it first."
+  ),
+  "CONTRACT_REVENUE_ACCOUNT_VAT": E(
+    409,
+    "Kontot ingår i momsdeklarationen eller har en momskod eller momssats. Välj ett intäktskonto utan moms för de upparbetade intäkterna.",
+    "The account is part of the VAT return or has a VAT code or rate. Choose a revenue account without VAT for the earned revenue.",
+  ),
+  "CONTRACT_REVENUE_ACCOUNT_IN_USE": E(
+    409,
+    "Kontot har redan bokförda rader för annat än pågående arbeten. Välj ett konto som bara används för de upparbetade intäkterna.",
+    "The account already has posted lines for other things than work in progress. Choose an account used only for the earned revenue.",
+  ),
+  "CONTRACT_REVENUE_NOT_K3": E(
+    409,
+    "Pågående arbeten bokförs här enligt K3 kapitel 23, och räkenskapsåret upprättas inte enligt K3.",
+    "Work in progress is booked here under K3 chapter 23, and the financial year is not prepared under K3.",
+  ),
+  "CONTRACT_REVENUE_LATER_YEAR_BOOKED": E(
+    409,
+    "Pågående arbeten är redan bokförda för ett senare räkenskapsår, och de bygger på det här årets saldo. Gör storno på det årets verifikat innan det här året bokförs.",
+    "Work in progress is already booked for a later financial year, which builds on this year's balance. Reverse that year's voucher before booking this year.",
+  ),
+  "CONTRACT_REVENUE_STALE": E(
+    409,
+    "Pågående arbeten ändrades medan året bokfördes, till exempel av en annan bokning. Ladda om sidan och försök igen.",
+    "Work in progress changed while the year was being booked, for example by another booking. Reload the page and try again.",
+  ),
+  "FX_RATE_TEMPORARILY_UNAVAILABLE": E(
+    503,
+    "Riksbanken svarar inte just nu, så växelkursen kunde inte hämtas. Inget har bokförts och åtgärden ligger kvar: godkänn den igen om en stund.",
+    "Riksbanken rate-limited or failed the exchange rate request. Nothing was written and the operation is still pending.",
+    remediation={
+      "description": "Wait about a minute and approve the same pending operation again. Do not stage it again, and do not replace the rate with an estimate."
+    },
+    retryable=True,
+  ),
   "FX_CLOSING_RATE_UNAVAILABLE": E(
     502,
     "Ingen valutakurs från Riksbanken finns för balansdagen. Valutaomvärderingen har inte bokförts: en uppskattad kurs får inte bokföras mot 3960/7960 (ÅRL 4 kap. 13 §). Försök igen när kursen är publicerad.",
@@ -1989,6 +3680,23 @@ REGISTRY: dict[str, E] = {
     },
     retryable=True,
   ),
+  "FX_MONTHLY_REVALUATION_DISABLED": E(
+    503, "Valutaomvärdering per månadsskifte är inte tillgänglig här ännu.", "Month-end currency revaluation is not available here yet."
+  ),
+  "FX_MONTHLY_REVALUATION_NOT_ENABLED": E(
+    409,
+    "Välj valutaomvärdering per månadsskifte under Inställningar, Bokföring först.",
+    "Choose month-end currency revaluation under Settings, Bookkeeping first.",
+  ),
+  "FX_MONTHLY_REVALUATION_DATE_INVALID": E(
+    422,
+    "Välj ett månadsskifte före räkenskapsårets sista dag. Balansdagen omvärderas i bokslutet.",
+    "Choose a month end before the last day of the financial year. The closing date is revalued in the year-end close.",
+  ),
+  "FX_MONTHLY_REVALUATION_EXISTS": E(
+    409, "Valutaomvärdering per det här månadsskiftet är redan bokförd.", "A currency revaluation for this month end is already booked."
+  ),
+  "FX_MONTHLY_REVALUATION_NO_PERIOD": E(404, "Inget räkenskapsår omfattar det valda månadsskiftet.", "No financial year covers the chosen month end."),
   "CASH_FLOW_TAX_ALLOCATION_REQUIRED": E(
     422,
     "Kassaflödesanalysen kan inte beräkna betald inkomstskatt säkert från periodens skattebokningar. Inkomstskatt behöver skiljas från övriga skatter i rapportunderlaget. Bokföringen behöver inte ändras.",
@@ -1996,6 +3704,9 @@ REGISTRY: dict[str, E] = {
   ),
   "REPORT_PERIOD_REQUIRED": E(400, "period_id krävs.", "period_id query parameter is required."),
   "REPORT_GENERATION_FAILED": E(500, "Rapporten kunde inte genereras.", "Failed to generate the report."),
+  "REPORT_NOT_READY": E(
+    503, "Rapporten är inte tillgänglig än. Försök igen om en stund.", "This report is not available yet. Try again in a while.", retryable=True
+  ),
   "REPORT_PDF_TOO_LARGE": E(
     413, "Rapporten är för stor för PDF. Ladda ner den som CSV eller Excel i stället.", "The report is too large for PDF. Download it as CSV or Excel instead."
   ),
@@ -2009,22 +3720,222 @@ REGISTRY: dict[str, E] = {
     },
     retryable=False,
   ),
+  "MEASURE_NOT_FOUND": E(
+    404,
+    "Måttet finns inte.",
+    "No measure with this id. details.valid lists the measure ids.",
+    remediation={
+      "description": "List the measures (GET /measures, gnubok_list_measures) and send one of their measure_id values.",
+      "tool": "gnubok_list_measures",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_PARAMETER_NOT_ACCEPTED": E(
+    400,
+    "Måttet tar inte den parametern.",
+    "The measure does not take a parameter that was sent: details.refused names it and details.accepted lists what the measure takes. It is refused rather than ignored, so the answer is never another figure than the one asked for.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_PERIOD_REQUIRED": E(
+    400,
+    "Måttet gäller en momsperiod: ange period_type, year och period.",
+    "The measure is defined per momsperiod and has no default: send period_type, year and period.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_PERIOD_NOT_FOUND": E(
+    404,
+    "Inget räkenskapsår i bokföringen omfattar perioden.",
+    "No fiscal period in the books covers the date, or the period_id is not one of the company's. Nothing was computed.",
+    remediation={
+      "description": "List the fiscal periods (gnubok_list_fiscal_periods, GET /fiscal-periods) and send a date inside one, or its period_id.",
+      "tool": "gnubok_list_fiscal_periods",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_RANGE_INVALID": E(
+    400,
+    "Datumen eller perioden är ogiltiga för måttet.",
+    "A date or period is malformed, outside its fiscal period, or out of order.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_ACCOUNT_ROLE_UNAVAILABLE": E(
+    422,
+    "Måttet kan inte beräknas för bolagets land: kontoplanen saknar ett konto för rollen.",
+    "The company's jurisdiction pack has no account for an account role the measure needs (lib/bookkeeping/account-roles). Refused rather than read off another country's chart.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "MEASURE_SOURCE_FAILED": E(
+    500,
+    "Måttet kunde inte beräknas: underlaget gick inte att läsa. Inget värde har räknats fram.",
+    "The report the measure equals could not be read, so no value was computed. Not a zero: details.report names the report.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "UNEXPLAINED_CHECK_NOT_FOUND": E(
+    404,
+    "Kontrollen finns inte.",
+    "No check with this id. details.valid lists the check ids.",
+    remediation={
+      "description": "List the queue (GET /unexplained, gnubok_list_unexplained) and send one of its check_id values.",
+      "tool": "gnubok_list_unexplained",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "UNEXPLAINED_PARAMETER_NOT_ACCEPTED": E(
+    400,
+    "Kontrollen tar inte den parametern.",
+    "The check does not take a subject parameter that was sent: details.refused names it and details.accepted lists what the check takes. Refused rather than ignored.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "UNEXPLAINED_SUBJECT_REQUIRED": E(
+    400,
+    "Kontrollen har flera resultat: ange vilket som ska förklaras.",
+    "The check has several results (bank accounts or momsperioder): send the subject, as the explain handle of the queue row gives it. details.subjects lists them.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "UNEXPLAINED_SUBJECT_NOT_FOUND": E(
+    404,
+    "Kontrollen har inget resultat för det angivna kontot eller den angivna perioden.",
+    "The check has no result for the subject that was sent. details.subjects lists the ones it has.",
+    remediation={
+      "description": "Take the subject from the explain handle of the row in GET /unexplained (gnubok_list_unexplained).",
+      "tool": "gnubok_list_unexplained",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
   "VAT_REPORT_MISSING_PARAMS": E(400, "periodType, year och period krävs.", "periodType, year and period query parameters are required."),
   "VAT_REPORT_INVALID_PERIOD_TYPE": E(400, "periodType måste vara monthly, quarterly eller yearly.", "periodType must be one of monthly, quarterly, yearly."),
   "VAT_REPORT_INVALID_YEAR": E(400, "year måste vara ett giltigt årtal mellan 2000 och 2100.", "year must be a number between 2000 and 2100."),
   "VAT_REPORT_INVALID_PERIOD": E(400, "period är ogiltig för vald periodtyp.", "period is invalid for the chosen period type."),
   "VAT_REPORT_GENERATION_FAILED": E(500, "Momsdeklarationen kunde inte beräknas.", "Failed to calculate VAT declaration."),
+  "VAT_REPORT_FISCAL_YEAR_NOT_FOUND": E(
+    404,
+    "Inget räkenskapsår slutar det året, så det finns ingen helårsmoms för det. Helårsmoms redovisas per räkenskapsår och anges med året då räkenskapsåret slutar.",
+    "No räkenskapsår ends in that year, so there is no helårsmoms period for it. Helårsmoms is declared per räkenskapsår and named by the year it ends.",
+    remediation={
+      "description": "Pass year = the year one of the company's räkenskapsår ends (period_type yearly, period 1).",
+      "tool": "gnubok_list_fiscal_periods",
+    },
+    retryable=False,
+  ),
+  "VAT_RC_BASIS_NOTHING_MISSING": E(
+    409,
+    "Verifikationen redovisar redan hela basbeloppet för sin fiktiva moms, så det finns inget att korrigera. Ladda om sidan så uppdateras listan.",
+    "The voucher already reports the full basis for its reverse-charge VAT, so there is nothing to correct. Reload the page to refresh the list.",
+  ),
+  "VAT_RC_BASIS_RATE_MISMATCH": E(
+    409,
+    "Verifikationen redovisar redan basbelopp i ruta 20-24, men med en annan momssats än den fiktiva momsen. Rätta momssatsen med rättelse eller storno av verifikationen, eller kontrollera kontots Standard moms i kontoplanen.",
+    "The voucher already reports a basis in boxes 20-24, but at another VAT rate than its reverse-charge VAT. Correct the rate by correcting or reversing the voucher, or check the account's \"Standard moms\" in the chart of accounts.",
+  ),
+  "VAT_RC_BASIS_ACCOUNT_WITHOUT_RATE": E(
+    409,
+    "Verifikationen bokför på ett konto som har en momskod för omvänd skattskyldighet men ingen Standard moms på 25, 12 eller 6 %. Välj samma sats som den fiktiva momsen under Standard moms på kontot i kontoplanen, eller ta bort momskoden om kontot inte ska redovisas i ruta 20-24, och ladda sedan om sidan.",
+    "The voucher books on an account with a reverse-charge VAT code but no \"Standard moms\" (default VAT rate) of 25, 12 or 6 %. Set it to the rate of the reverse-charge VAT in the chart of accounts, or remove the VAT code if the account should not report in boxes 20-24, and reload the page.",
+  ),
+  "VAT_RC_BASIS_ACCOUNT_RATE_CONFLICT": E(
+    409,
+    "Kontot som basbeloppet ska bokföras på redovisas inte i ruta 20-24 med den fiktiva momsens sats enligt kontoplanen, så det skulle inte täcka den fiktiva momsen. Kontrollera kontots momskod och Standard moms i kontoplanen och ladda sedan om sidan.",
+    "The account the basis goes on does not report in boxes 20-24 at the rate of the reverse-charge VAT according to the chart of accounts, so it would not cover that VAT. Check its VAT code and \"Standard moms\" in the chart of accounts and reload the page.",
+  ),
   "VAT_FILING_PERIOD_NOT_ENDED": E(
     400, "Perioden har inte avslutats än och kan inte markeras som inlämnad.", "The period has not ended yet and cannot be marked as filed."
   ),
   "VAT_FILING_DATE_BEFORE_PERIOD_END": E(400, "Inlämningsdatumet ligger före periodens slut.", "The filing date is before the end of the period."),
   "VAT_FILING_DATE_IN_FUTURE": E(400, "Inlämningsdatumet kan inte ligga i framtiden.", "The filing date cannot be in the future."),
+  "AGI_DEADLINE_NOT_FOUND": E(
+    404,
+    "Företaget har ingen deadline för arbetsgivardeklarationen den månaden.",
+    "The company has no arbetsgivardeklaration deadline for that month.",
+    remediation={
+      "description": "Check the month (the redovisningsperiod, not the month the deadline falls in). AGI deadlines exist for the months the company is registered as an employer (Inställningar); nothing needs marking for a month without one."
+    },
+  ),
+  "AGI_FILING_DATE_IN_FUTURE": E(400, "Inlämningsdatumet kan inte ligga i framtiden.", "The filing date cannot be in the future."),
+  "AGI_FILING_MARK_FAILED": E(
+    500, "Det gick inte att markera arbetsgivardeklarationen som inlämnad. Försök igen.", "The AGI period could not be marked as filed.", retryable=True
+  ),
   "VAT_FILING_NOT_FOUND": E(404, "Perioden är inte markerad som inlämnad.", "The period is not recorded as filed."),
   "VAT_FILING_CONFIRMED_BY_SKATTEVERKET": E(
     409,
     "Perioden är inlämnad via Skatteverket-kopplingen med kvittens och kan inte avmarkeras.",
     "The period was filed through the Skatteverket connection with a receipt and cannot be unmarked.",
   ),
+  "DEADLINE_NOT_FOUND": E(
+    404,
+    "Deadline hittades inte.",
+    "Deadline not found.",
+    remediation={
+      "description": "List the deadlines (gnubok_list_deadlines) and use a deadline_id from the answer. A deadline the company removed from its list is not found."
+    },
+  ),
+  "DEADLINE_CONFIRMED_BY_SKATTEVERKET": E(
+    409,
+    "Deadlinen är klar genom en inlämning med kvittens via Skatteverket-kopplingen och kan inte sättas tillbaka härifrån.",
+    "The deadline was completed by a filing Skatteverket confirmed through the connection and cannot be put back from here.",
+    remediation={"description": "Leave it completed. A person can put it back under Deadlines in the app if the confirmation is wrong."},
+  ),
+  "VAT_DECLARATION_INCOMPLETE": E(
+    422,
+    "Momsdeklarationen är ofullständig: kontrollen av underlaget hittade fel, så inget skickades till Skatteverket. Åtgärda felen under Kontroll av underlaget och försök igen.",
+    "The momsdeklaration is incomplete: the completeness checks found an ERROR, so nothing was sent to Skatteverket. Fix the findings, then submit again.",
+    remediation={
+      "description": "gnubok_vat_declaration_validate (completeness_checks) or gnubok_vat_close_check lists the findings and their fixes. The manual eSKD/PDF filing is not gated.",
+      "tool": "gnubok_vat_declaration_validate",
+    },
+  ),
+  "VAT_CHECK_NOT_FOUND": E(
+    404,
+    "Perioden visar inte den varningen längre. Ladda om sidan så uppdateras kontrollen.",
+    "The period no longer shows that warning. Reload the page to refresh the checks.",
+  ),
+  "VAT_CHECK_NOT_REVIEWABLE": E(
+    409,
+    "Bara en varning kan markeras som granskad. Ett fel måste rättas i bokföringen, och en kontroll som inte kunde köras finns det inget att granska i.",
+    "Only a warning can be marked as reviewed. An error must be fixed in the books, and a check that could not run has nothing to review.",
+  ),
+  "VAT_CHECK_CHANGED": E(
+    409,
+    "Underlaget för varningen har ändrats sedan du såg den. Ladda om sidan och granska den igen.",
+    "The figures behind the warning have changed since you saw it. Reload the page and review it again.",
+  ),
+  "VAT_CHECK_REVIEW_NOT_FOUND": E(404, "Varningen är inte markerad som granskad för perioden.", "The warning is not marked as reviewed for the period."),
+  "VAT_MARK_NOT_POSTED": E(409, "Bara ett bokfört verifikat kan markeras som rättelse.", "Only a posted journal entry can be marked as a correction."),
+  "VAT_MARK_TAGGED_SETTLEMENT": E(
+    409,
+    "Verifikatet är periodens momsredovisning från momssidan. Annullera det i stället om perioden behöver bokföras om.",
+    "This journal entry is the VAT settlement booked from the VAT page. Reverse it instead if the period needs to be booked again.",
+  ),
+  "VAT_MARK_STORNO": E(
+    409,
+    "En makulering följer sitt originalverifikat. Markera originalet i stället.",
+    "A reversal follows its original journal entry. Mark the original instead.",
+  ),
+  "VAT_MARK_NOT_SHAPE": E(
+    409,
+    "Momsdeklarationen räknar inte verifikatet som momsredovisning, så en markering skulle inte ändra något.",
+    "The VAT return does not take this journal entry for a VAT settlement, so a mark would change nothing.",
+  ),
+  "VAT_MARK_PERIOD_LOCKED": E(
+    409, "Perioden är stängd eller låst, så verifikatet kan inte markeras om.", "The period is closed or locked, so the journal entry cannot be marked again."
+  ),
+  "VAT_MARK_PERIOD_FILED": E(
+    409,
+    "Momsdeklarationen för perioden är redan inlämnad, så verifikatet kan inte markeras om här.",
+    "The VAT return for the period is already filed, so the journal entry cannot be marked again here.",
+  ),
+  "VAT_MARK_NOT_READY": E(503, "Markeringen håller på att slås på. Försök igen om några minuter.", "Marking is being switched on. Try again in a few minutes."),
+  "VAT_MARK_NOT_FOUND": E(404, "Verifikatet är inte markerat som rättelse.", "The journal entry is not marked as a correction."),
   "PS_REPORT_MISSING_PARAMS": E(400, "periodType, year och period krävs.", "periodType, year and period query parameters are required."),
   "PS_REPORT_INVALID_PERIOD_TYPE": E(400, "periodType måste vara monthly eller quarterly.", "periodType must be monthly or quarterly."),
   "PS_REPORT_INVALID_YEAR": E(400, "year måste vara ett giltigt årtal mellan 2000 och 2100.", "year must be a number between 2000 and 2100."),
@@ -2041,6 +3952,11 @@ REGISTRY: dict[str, E] = {
   ),
   "SIE_EXPORT_FAILED": E(500, "SIE-exporten misslyckades.", "Failed to generate SIE export."),
   "TAX_DECL_GENERATION_FAILED": E(500, "Skattedeklarationen kunde inte genereras.", "Failed to generate tax declaration."),
+  "FILING_IDENTITY_REFUSED": E(
+    422,
+    "Ogiltigt organisationsnummer: numret passar inte företagsformen. Ett aktiebolag eller en förening lämnar in på sitt organisationsnummer, en enskild firma på ägarens personnummer. Rätta numret under Inställningar → Företagsuppgifter. Går det inte att ändra där, kontakta supporten så rättar vi det.",
+    "Invalid organisation number: it does not fit the legal form. An aktiebolag or association files on its organisation number, an enskild firma on the owner's personnummer. Correct it under Settings → Company details. If it cannot be changed there, contact support and we will fix it.",
+  ),
   "TAX_DECL_INK2_WRONG_LEGAL_FORM": E(
     400,
     "INK2 lämnas bara av aktiebolag. En enskild firma lämnar NE-bilagan i stället.",
@@ -2050,6 +3966,23 @@ REGISTRY: dict[str, E] = {
     400,
     "NE-bilagan lämnas bara av enskild firma. Ett aktiebolag lämnar INK2 i stället.",
     "The NE-bilaga is filed only by an enskild firma. An aktiebolag files INK2 instead.",
+  ),
+  "TAX_DECL_NE_SRU_BLOCKED": E(
+    422,
+    "SRU-filen kan inte laddas ner förrän bokföringen är rättad. Orsaken står i NE-bilagans varningar.",
+    "The NE-bilaga SRU file is refused until the books are corrected. details.reason and the NE-bilaga warnings name the cause.",
+  ),
+  "TAX_DECL_INK2_SRU_BLOCKED": E(
+    422,
+    "SRU-filen kan inte laddas ner förrän deklarationen stämmer med bokföringen. Orsaken står i INK2-deklarationens varningar.",
+    "The INK2 SRU file is refused until the declaration ties to the books. details.reason and the INK2 warnings name the cause.",
+  ),
+  "TAX_DECL_INK3_WRONG_LEGAL_FORM": E(400, "INK3-underlaget gäller bara ideella föreningar.", "The INK3 underlag is only for an ideell förening."),
+  "TAX_DECL_INK3_PERIOD_NOT_SUPPORTED": E(
+    422,
+    "Skatteverkets fältkoder för räkenskapsårets beskattningsperiod är inte inlagda, så INK3-underlaget kan inte tas fram för det året.",
+    "Skatteverket's INK3 field codes for this räkenskapsår's beskattningsperiod are not pinned, so the underlag is refused rather than guessed. details names the period and the supported ones.",
+    thrown_message_sv=True,
   ),
   "VAT_ESKD_SETTINGS_MISSING": E(
     404, "Företagsinställningar saknas: momsdeklarationsfilen kan inte skapas.", "Company settings are missing; the VAT declaration file cannot be created."
@@ -2061,8 +3994,8 @@ REGISTRY: dict[str, E] = {
   ),
   "VAT_SETTLEMENT_ALREADY_BOOKED": E(
     409,
-    "Momsen för perioden är redan bokförd. Annullera det verifikatet först om perioden behöver bokföras om.",
-    "The VAT for this period is already booked. Reverse that journal entry first if the period needs to be booked again.",
+    "Momsen för perioden är redan bokförd. Om perioden behöver bokföras om, återför först varje momsredovisning som är bokförd för den.",
+    "The VAT for this period is already booked. If the period needs to be booked again, first reverse every VAT settlement booked for it.",
   ),
   "VAT_SETTLEMENT_EMPTY": E(400, "Ingen moms att bokföra för perioden.", "There is no VAT to book for this period."),
   "VAT_SETTLEMENT_PROPOSAL_CHANGED": E(
@@ -2098,6 +4031,23 @@ REGISTRY: dict[str, E] = {
     "Map accounts carrying amounts to accounts 1000-8999 before importing. Target classes 0 and 9 are not supported by the balance sheet and income statement. Unused account definitions may be retained.",
     retryable=False,
   ),
+  "SIE_IMPORT_ORG_NUMBER_MISMATCH": E(
+    409,
+    "SIE-filen gäller ett annat organisationsnummer än företagets. Kontrollera att det är rätt fil och rätt företag, och bekräfta för att importera ändå.",
+    "The SIE file names a different organisation number than the company. Check the file and the company, then confirm to import it anyway.",
+    remediation={
+      "description": "Ask the user whether this file belongs in this company (an ombildning or a company registered under the wrong number can be legitimate). Only on their yes, resend with confirm_org_number_mismatch=true (gnubok_import_sie) or options.confirmOrgNumberMismatch=true (REST).",
+      "tool": "gnubok_import_sie",
+      "resource": "/import?mode=sie",
+    },
+    retryable=False,
+  ),
+  "SIE_INTAKE_ARCHIVE_UNAVAILABLE": E(
+    503,
+    "Bokföringen hämtades, men Fortknox kunde inte spara filerna just nu. Inget har importerats. Försök igen om en stund.",
+    "The books were fetched, but Fortknox could not store the files right now. Nothing was imported. Try again in a moment.",
+    retryable=True,
+  ),
   "SIE_PARSE_NO_FILE": E(400, "Ingen fil bifogad i förfrågan.", "No file attached to the request."),
   "SIE_PARSE_INVALID_TYPE": E(
     400, "Filtypen stöds inte. Ladda upp en fil med ändelsen .se, .sie eller .si.", "Unsupported file type; upload a .se, .sie or .si file."
@@ -2110,12 +4060,104 @@ REGISTRY: dict[str, E] = {
   "SIE_DUPLICATE_PERIOD": E(
     409, "En SIE-import för ett överlappande räkenskapsår finns redan.", "An SIE import for an overlapping fiscal period already exists."
   ),
+  "SIE_IMPORT_VOUCHERS_ONLY_FILE": E(
+    409,
+    "Filen innehåller bara verifikationer, till exempel från ett kortföretag eller ett lönesystem, och kan inte ersätta räkenskapsårets import: allt den inte innehåller skulle försvinna. Ångra inte den tidigare importen: välj Lägg till nya verifikat, så bokförs bara filens verifikationer som inte redan finns.",
+    "The file holds only vouchers, for example from a card provider or a payroll system, and cannot replace the fiscal year's import: everything it does not hold would be lost. Do not undo the earlier import: choose Add new vouchers, which books only the file's vouchers that are not already posted.",
+    remediation={
+      "description": "Do not undo or replace the year's import (details.existing_import_id). Stage gnubok_import_sie again with on_existing_year=append: only the file's vouchers that are not already posted are added, as their own batch.",
+      "tool": "gnubok_import_sie",
+      "args": {"on_existing_year": "append"},
+    },
+    retryable=False,
+  ),
   "SIE_IMPORT_PERIOD_ALREADY_IMPORTED": E(
     409,
-    "Räkenskapsåret har redan en import eller en bokförd ingående balans. Öppna importhistoriken och ångra den tidigare importen innan du importerar året igen.",
-    "This fiscal year already has an import or a posted opening balance. Open import history and undo the earlier import before importing the year again.",
+    "Räkenskapsåret har redan importerats, och SIE-importen läser in hela räkenskapsår. Ska året ersättas: öppna importhistoriken och ångra den tidigare importen först. Ska bara filens nya verifikationer läggas till: välj Lägg till nya verifikat.",
+    "This fiscal year has already been imported, and the SIE import reads whole fiscal years. To replace the year: open import history and undo the earlier import first. To add only the file's new vouchers: choose Add new vouchers.",
     remediation={
-      "description": "Read gnubok_sie_import_status for the earlier import of this fiscal year, undo it (gnubok_undo_sie_import or import history in the app), then import the year again.",
+      "description": "Only when the file replaces the whole year: read gnubok_sie_import_status for the earlier import of this fiscal year, undo it (gnubok_undo_sie_import or import history in the app), then import the year again. When the file only adds verifikat (the last weeks from the old system, a card provider, payroll or POS export), never undo: stage gnubok_import_sie with on_existing_year=append, which adds only the vouchers not already posted.",
+      "tool": "gnubok_sie_import_status",
+      "resource": "/import?mode=sie",
+    },
+    retryable=False,
+  ),
+  "SIE_IMPORT_HAS_LIVE_CORRECTION": E(
+    409,
+    "Verifikat från importen har rättats efter importen, och rättelserna skulle ligga kvar om importen ångrades eller ersattes. Återför rättelserna först (Bokföring > Verifikationer, Återför (storno)) och försök sedan igen, eller behåll importen.",
+    "Vouchers of the import were corrected after it, and the corrections would stay in the ledger if the import were undone or replaced. Reverse the corrections first (storno), then retry, or keep the import.",
+    remediation={
+      "description": "Nothing was queued. The Swedish message names each imported voucher and its live correction. Reversing a correction is the user's decision: only on their word, reverse each named correction (gnubok_reverse_journal_entry), then retry the same request. Otherwise keep the existing import.",
+      "tool": "gnubok_reverse_journal_entry",
+      "resource": "/bookkeeping",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_PERIOD_HAS_OPENING_BALANCE": E(
+    409,
+    "Räkenskapsåret har redan en bokförd ingående balans. Importera filen utan ingående balanser, så läggs verifikationerna ovanpå den bokförda.",
+    "This fiscal year already has a posted opening balance (ingående balans), and the import would book the file's opening balance a second time. Import the file without opening balances to add its vouchers on top of the posted one.",
+    remediation={
+      "description": "Stage gnubok_import_sie again with the same file and import_opening_balances=false: the vouchers are imported and the posted ingående balans stays. If the file's ingående balans is the correct one, correct the posted one first (gnubok_correct_opening_balances, a storno and a new IB verifikat), then import with import_opening_balances=false. Never reverse the IB just to let the import book its own.",
+      "tool": "gnubok_import_sie",
+      "args": {"import_opening_balances": False},
+      "resource": "/import?mode=sie",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_APPEND_NO_BASE": E(
+    409,
+    "Räkenskapsåret har ingen färdig SIE-import att lägga till verifikationer i. Importera filen som en vanlig import i stället.",
+    "The fiscal year has no completed SIE import to add vouchers to. Import the file as an ordinary import instead.",
+    remediation={
+      "description": "Import the file without on_existing_year (or onExistingPeriod=block): the year holds no import yet. With details.reason = legacy_import the year is imported, by an import from before import jobs that cannot be appended to: book the file's vouchers as ordinary vouchers instead, and do not retry the import.",
+      "tool": "gnubok_import_sie",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_APPEND_CONFLICT": E(
+    409,
+    "Filen har verifikationer med samma nummer som bokförda verifikationer men annat innehåll. En påfyllnad lägger bara till nya verifikationer och ändrar aldrig bokförda. Är filen den rätta: ersätt räkenskapsårets import i stället.",
+    "The file has vouchers with the same numbers as posted vouchers but different content. Appending only adds new vouchers and never changes posted ones. If the file is the correct one, replace the fiscal year's import instead.",
+    remediation={
+      "description": "details.conflicts names each source voucher and the posted verifikat it differs from. Nothing was imported. Ask the user whether the file or the books are right; replacing the year is their decision.",
+      "tool": "gnubok_sie_import_status",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_APPEND_OPENING_BALANCE_DIFFERS": E(
+    409,
+    "Filens ingående balans skiljer sig från räkenskapsårets bokförda. En påfyllnad kan inte ändra ingående balansen. Är filen den rätta: rätta ingående balansen eller ersätt räkenskapsårets import.",
+    "The file's opening balance differs from the fiscal year's posted one. Appending cannot change the opening balance. If the file is right, correct the opening balance or replace the year's import.",
+    remediation={"description": "details.differences lists each account. Nothing was imported.", "tool": "gnubok_correct_opening_balances"},
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_APPEND_INVALID_VOUCHERS": E(
+    409,
+    "Några av filens nya verifikationer balanserar inte eller har konton utan mappning. En påfyllnad bokför verifikationerna exakt som i källsystemet. Rätta dem där eller mappa kontona, och försök igen.",
+    "Some of the file's new vouchers do not balance or use unmapped accounts. Appending books vouchers exactly as in the source system. Fix them there or map the accounts, then retry.",
+    remediation={"description": "details.vouchers names each voucher and why. Nothing was imported."},
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_APPEND_NOTHING_NEW": E(
+    409,
+    "Filen innehåller inga verifikationer som inte redan är bokförda.",
+    "The file holds no vouchers that are not already posted.",
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SIE_IMPORT_HAS_LIVE_APPEND": E(
+    409,
+    "Verifikationer har lagts till i importen från en annan fil. Ångra de tilläggen först i importhistoriken, och sedan importen.",
+    "Vouchers were appended to this import from another file. Undo those appends first in import history, then the import.",
+    remediation={
+      "description": "Nothing was queued. Read gnubok_sie_import_status (no import_id) for the appends of this import (base_import_id); each undoes alone.",
       "tool": "gnubok_sie_import_status",
       "resource": "/import?mode=sie",
     },
@@ -2127,24 +4169,23 @@ REGISTRY: dict[str, E] = {
     "One or more accounts have no mapping target.",
     remediation={"description": "Map every source account to a BAS account before importing."},
   ),
-  "SIE_IMPORT_ACCOUNT_ACTIVATION_FAILED": E(
-    500,
-    "Kunde inte aktivera konton i kontoplanen. Kontrollera att kontona inte redan finns med andra inställningar.",
-    "Failed to activate mapped accounts in the chart of accounts.",
-  ),
-  "SIE_IMPORT_FAILED": E(400, "Importen slutfördes med fel. Se detaljerna nedan.", "SIE import completed with errors."),
   "SIE_IMPORT_UNEXPECTED": E(
     500,
     "Importens resultat kunde inte bekräftas. Kontrollera importhistoriken innan du försöker igen.",
     "The import outcome could not be confirmed. Check import history before retrying.",
   ),
   "SIE_REPLACE_FAILED": E(400, "SIE-importen kunde inte ersättas.", "Failed to replace SIE import."),
-  "SIE_REPLACE_FORBIDDEN": E(403, "Endast ägare eller administratörer kan ersätta en SIE-import.", "Only company owners and admins can replace an SIE import."),
   "SIE_UNDO_FAILED": E(400, "SIE-importen kunde inte ångras.", "Failed to undo SIE import."),
   "BANK_FILE_NO_FILE": E(400, "Ingen fil bifogad i förfrågan.", "No file attached to the request."),
   "BANK_FILE_TOO_LARGE": E(400, "Filen är för stor. Maxstorlek är 10 MB.", "File exceeds the 10 MB size limit."),
   "BANK_FILE_DUPLICATE": E(409, "Den här filen har redan importerats.", "Bank file has already been imported."),
   "BANK_FILE_PARSE_FAILED": E(500, "Kunde inte tolka bankfilen.", "Failed to parse the bank file."),
+  "BANK_FILE_WORKBOOK_UNREADABLE": E(
+    400,
+    "Excelfilen kunde inte läsas. Öppna den i Excel, spara den som Excel-arbetsbok (.xlsx) och ladda upp den igen, eller exportera kontoutdraget som CSV från banken.",
+    "The Excel file could not be read. Open it in Excel, save it as an Excel workbook (.xlsx) and upload it again, or export the statement from the bank as CSV.",
+    remediation={"description": "Re-save the workbook as .xlsx, or send the bank export as CSV or camt.053 instead."},
+  ),
   "BANK_FILE_NO_TRANSACTIONS": E(400, "Bankfilen innehåller inga transaktioner att importera.", "No transactions to import."),
   "BANK_FILE_IMPORT_RECORD_FAILED": E(500, "Kunde inte skapa importpost.", "Failed to create the bank file import record."),
   "BANK_FILE_EXECUTE_FAILED": E(500, "Bankfilsimporten misslyckades.", "Bank file import failed."),
@@ -2153,7 +4194,40 @@ REGISTRY: dict[str, E] = {
     "Filen ser ut som ett skattekontoutdrag från Skatteverket. Använd Skattekonto-importen i stället.",
     "This file looks like a Skatteverket tax account statement. Use the skattekonto import instead.",
   ),
-  "BANK_FILE_UNDO_NOT_FOUND": E(404, "Bankfilsimporten kunde inte hittas.", "Bank file import not found."),
+  "BANK_FILE_DEPOSIT_SPEC_DETECTED": E(
+    400,
+    "Filen är insättningsuppgifter (BG Max eller camt.054), inte ett kontoutdrag. Den kopplar inbetalningarna till bankrader som redan finns.",
+    "This file is a deposit specification (BG Max or camt.054), not a bank statement. It attaches the payments to bank rows that already exist.",
+  ),
+  "BGMAX_NOT_DEPOSIT_FILE": E(
+    400,
+    "Filen är varken en BG Max-fil från Bankgirot eller bankens avisering av inbetalningar (camt.054).",
+    "The file is neither a Bankgirot BG Max file nor the bank's notification of incoming payments (camt.054).",
+  ),
+  "BGMAX_TEST_FILE": E(
+    400,
+    "Filen är märkt som testfil hos Bankgirot och kopplas inte till riktiga bankrader.",
+    "The file is marked as a Bankgirot test file and is not attached to real bank rows.",
+  ),
+  "BGMAX_NO_DEPOSITS": E(
+    400,
+    "Filen innehåller inga insättningar som går att koppla: summan av betalningarna stämmer inte med insättningen, eller filen är avkortad.",
+    "The file holds no deposit that can be attached: the payments do not add up to the deposit, or the file is truncated.",
+  ),
+  "CAMT054_NO_DEPOSITS": E(
+    400,
+    "Filen innehåller inga bokförda inbetalningar som går att koppla: posterna saknar betalningsuppgifter, eller betalningarna summerar inte till posten.",
+    "The file holds no booked incoming payment that can be attached: the entries carry no payment details, or the payments do not add up to the entry.",
+  ),
+  "BANK_FILE_UNDO_NOT_FOUND": E(
+    404,
+    "Bankfilsimporten kunde inte hittas.",
+    "Bank file import not found.",
+    remediation={
+      "description": "Rows from the live bank feed (PSD2) came from no file and cannot be undone. To clear the unbooked ones before a date, stage gnubok_bulk_ignore_transactions (cash_account_id, before_date): nothing is deleted or posted.",
+      "tool": "gnubok_bulk_ignore_transactions",
+    },
+  ),
   "BANK_FILE_UNDO_FAILED": E(400, "Bankfilsimporten kunde inte ångras.", "Failed to undo bank file import."),
   "BANK_FILE_UNDO_FORBIDDEN": E(
     403, "Endast ägare eller administratörer kan ångra en bankfilsimport.", "Only company owners and admins can undo a bank file import."
@@ -2165,18 +4239,23 @@ REGISTRY: dict[str, E] = {
   ),
   "BANK_FILE_INVALID_SETTLEMENT_ACCOUNT": E(
     400,
-    "Bankkontot måste vara ett aktivt konto i kontoklass 19 i din kontoplan (till exempel 1930).",
-    "The bank account must be an active class 19 account in your chart of accounts (for example 1930).",
+    "Kontot måste vara ett aktivt konto i kontoklass 19 i din kontoplan (till exempel 1930) eller ett av företagets företagskort.",
+    "The account must be an active class 19 account in your chart of accounts (for example 1930) or one of the company cards.",
   ),
   "BANK_FILE_SETTLEMENT_ACCOUNT_UNAVAILABLE": E(
     409,
     "Det valda bankkontot kan inte användas för den här filen. Inget importerades.",
     "The selected bank account cannot be used for this file. Nothing was imported.",
   ),
+  "BANK_FILE_ACCOUNT_MISMATCH": E(
+    409,
+    "Filen gäller ett bankkonto som redan finns på ett annat bokföringskonto. Importera den dit, eller byt konto under Inställningar > Kopplingar > Bank > Välj konton. Inget importerades.",
+    "This file is for a bank account already set up on another ledger account. Import it there, or change the account under Settings > Connections > Bank > Choose accounts. Nothing was imported.",
+  ),
   "TRANSACTION_DELETE_BOOKED": E(
     409,
-    "Transaktionen är redan bokförd eller kopplad till en verifikation och kan inte raderas. Koppla bort den under Rapporter → Bankavstämning om kopplingen är fel, eller storna verifikationen.",
-    "The transaction is already booked or linked to a journal entry and cannot be deleted. Unlink it under Reports → Bank reconciliation if the link is wrong, or reverse (storno) the voucher.",
+    "Transaktionen är redan bokförd eller kopplad till en verifikation och kan inte raderas. Koppla bort den under Konton, på bankkontot, om kopplingen är fel, eller storna verifikationen.",
+    "The transaction is already booked or linked to a journal entry and cannot be deleted. Unlink it under Accounts, on the bank account, if the link is wrong, or reverse (storno) the voucher.",
   ),
   "TRANSACTION_DELETE_IMPORTED": E(
     409,
@@ -2185,8 +4264,8 @@ REGISTRY: dict[str, E] = {
   ),
   "TRANSACTION_DELETE_HAS_AUDIT_TRAIL": E(
     409,
-    "Transaktionen kan inte raderas eftersom den har en kopplad matchningshistorik (räkenskapsinformation, BFL 7 kap.). Matcha den mot en befintlig verifikation, eller ignorera den under Rapporter → Bankavstämning om du inte vill bokföra den.",
-    "The transaction cannot be deleted because it has linked match-history records (accounting information, BFL ch. 7). Match it to an existing voucher, or ignore it under Reports → Bank reconciliation if you do not want to book it.",
+    "Transaktionen kan inte raderas eftersom den har en kopplad matchningshistorik (räkenskapsinformation, BFL 7 kap.). Matcha den mot en befintlig verifikation, eller ignorera den under Transaktioner om du inte vill bokföra den.",
+    "The transaction cannot be deleted because it has linked match-history records (accounting information, BFL ch. 7). Match it to an existing voucher, or ignore it under Transactions if you do not want to book it.",
   ),
   "TRANSACTION_DELETE_FAILED": E(500, "Kunde inte ta bort transaktionen. Försök igen.", "Could not delete the transaction. Please try again.", retryable=True),
   "TX_EXCHANGE_RATE_BOOKED": E(
@@ -2199,6 +4278,28 @@ REGISTRY: dict[str, E] = {
     409,
     "SIE-importen kan inte ångras eller återupptas just nu: en annan körning pågår, perioden är låst eller en rättelse av ett importerat verifikat behöver granskas först.",
     "The SIE import cannot be undone or resumed right now: another run is in progress, the period is locked, or a correction of an imported voucher needs review first.",
+  ),
+  "SIE_IMPORT_UNFINISHED": E(
+    409,
+    "En annan SIE-import för företaget är inte klar än. Vänta tills den är klar, eller öppna den under Bokföring > Importera/Exportera > Importhistorik och tryck Fortsätt eller Ångra import. Starta sedan den här importen igen.",
+    "Another SIE import of the company is not finished yet. Wait until it completes, or open it under Bokföring > Importera/Exportera > Importhistorik and resume or undo it. Then start this import again.",
+    remediation={
+      "description": "Another SIE import of the company is queued, running or stopped mid-way, or another run holds the fiscal year. Read it with gnubok_sie_import_status: a running import finishes on its own, and resuming or undoing a stopped one is the user's decision. Start this import again once that one is completed or undone.",
+      "tool": "gnubok_sie_import_status",
+    },
+    retryable=False,
+  ),
+  "SIE_IMPORT_PERIOD_LOCKED": E(
+    409,
+    "Räkenskapsåret eller bokföringens låsdatum täcker datum som importen behöver bokföra på. Lås upp under Inställningar > Bokföring och försök igen.",
+    "The fiscal year, or the company lock date, covers dates this SIE run must write: stornos are dated like the vouchers they reverse. Unlock under Settings > Bookkeeping, then retry.",
+    remediation={
+      "description": "Nothing was queued. The Swedish message names the locked fiscal year or the lock date and the first date the run writes. Unlocking is the user's decision: move the lock date back (gnubok_update_bookkeeping_lock) or unlock the fiscal year (gnubok_unlock_period) only when they ask, then retry the same request.",
+      "tool": "gnubok_update_bookkeeping_lock",
+      "resource": "/settings/bookkeeping",
+    },
+    retryable=False,
+    thrown_message_sv=True,
   ),
   "BANK_CONFIGURATION_CHANGED": E(
     409,
@@ -2230,6 +4331,36 @@ REGISTRY: dict[str, E] = {
     "Bokföringskontot hör till ett annat bankkonto som inte synkas men har transaktioner eller används i fakturor eller avstämningar. Välj ett annat bokföringskonto, eller markera först det andra bankkontot, ge det ett annat bokföringskonto och spara. Inget sparades.",
     "The ledger account belongs to another bank account that is not synced but has transactions or is used on invoices or reconciliations. Choose another ledger account, or first select the other bank account, give it another ledger account and save. Nothing was saved.",
   ),
+  "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES": E(
+    409,
+    "Bankkontot kan inte flyttas till det bokföringskontot automatiskt: kontot det bokförs på nu har underlag bifogade till en avstämning eller används i fakturor. Behåll det nuvarande bokföringskontot, eller kontakta supporten så hjälper vi dig att flytta det. Inget sparades.",
+    "The bank account cannot be moved to that ledger account automatically: the account it books to now has attachments on a reconciliation or is used on invoices. Keep the current ledger account, or contact support to have it moved. Nothing was saved.",
+  ),
+  "CASH_ACCOUNT_RETIREMENT_IDENTITY_CONFLICT": E(
+    409,
+    "Bankkontot kan inte slås ihop med kontot på det bokföringskontot: de har olika IBAN eller valuta. Välj ett annat bokföringskonto, eller kontakta supporten. Inget sparades.",
+    "The bank account cannot be merged with the account on that ledger account: they have different IBANs or currencies. Choose another ledger account, or contact support. Nothing was saved.",
+  ),
+  "CASH_ACCOUNT_RETIREMENT_STILL_LIVE": E(
+    409,
+    "Ett av bankkontona hämtas fortfarande via en annan bankkoppling och kan inte slås ihop automatiskt. Koppla från den andra kopplingen under Inställningar > Kopplingar > Bank och spara sedan igen. Inget sparades.",
+    "One of the bank accounts is still fetched through another bank connection and cannot be merged automatically. Disconnect the other connection under Settings > Connections > Bank, then save again. Nothing was saved.",
+  ),
+  "BANK_SELECTION_CHART_ACCOUNT_MISSING": E(
+    400,
+    "Ett av de valda bokföringskontona finns inte i kontoplanen. Ladda om sidan, välj konton igen och spara. Inget sparades.",
+    "One of the chosen ledger accounts is not in the chart of accounts. Reload the page, choose the accounts again and save. Nothing was saved.",
+  ),
+  "BANK_LEDGER_CHANGE_NOT_ACTIVE": E(
+    409,
+    "Bankkopplingen är inte aktiv, så bokföringskontot kan inte bytas nu. Välj konton eller förnya kopplingen under Inställningar > Kopplingar och byt sedan. Inget sparades.",
+    "The bank connection is not active, so the ledger account cannot be changed now. Choose the accounts or renew the connection under Settings > Connections, then change it. Nothing was saved.",
+  ),
+  "BANK_LEDGER_CHANGE_PAYEE_ADMIN_ONLY": E(
+    403,
+    "Bytet av bokföringskonto flyttar också betalningsuppgifterna för fakturor, och dem kan bara företagets ägare eller en administratör ändra. Inget sparades. Be en ägare eller administratör att göra bytet.",
+    "The ledger account change also moves the invoice payment details, which only the company owner or an administrator can change. Nothing was saved. Ask an owner or administrator to make the change.",
+  ),
   "BANK_SYNC_NOT_ACTIVE": E(
     409,
     "Bankanslutningen är inte aktiv och kan inte synkas. Förnya den med BankID i webbläsaren.",
@@ -2241,19 +4372,25 @@ REGISTRY: dict[str, E] = {
   ),
   "BANK_SYNC_NO_ACCOUNTS": E(
     409,
-    "Inga konton är valda för synkning. Aktivera minst ett konto under Inställningar, Bank.",
-    "No accounts are selected for syncing. The user must enable at least one under Settings, Bank.",
+    "Inga konton är valda för synkning. Aktivera minst ett konto under Inställningar → Kopplingar → Bank.",
+    "No accounts are selected for syncing. The user must enable at least one under Settings → Connections → Bank.",
   ),
   "BANK_SYNC_COOLDOWN": E(
     429,
-    "Anslutningen synkades nyligen. Vänta tills next_allowed_at innan du synkar igen.",
+    "En synkning startades nyligen. Vänta en kvart mellan synkningarna.",
     "This connection was synced recently. Wait until next_allowed_at before syncing again; the data you have is already fresh.",
     retryable=True,
   ),
   "BANK_RATE_LIMITED": E(
     429,
-    "Banken begränsar just nu hur ofta transaktioner får hämtas. Vänta tills next_allowed_at. Anslutningen behöver inte förnyas.",
+    "Banken begränsar just nu hur ofta transaktioner får hämtas. Försök igen senare. Anslutningen behöver inte förnyas.",
     "The bank is temporarily rate limiting this consent. Do not sync again before next_allowed_at: it is our cooldown (the bank's Retry-After when it sent one, bounded backoff otherwise), not a reset time confirmed by the bank. The connection is still valid: do not ask the user to renew it.",
+    retryable=True,
+  ),
+  "BANK_THROTTLED": E(
+    429,
+    "Banken är upptagen just nu. Försök igen om en stund.",
+    "The bank is busy right now: a short throttle, not the daily cap. Try again after next_allowed_at (about a minute). The connection is still valid.",
     retryable=True,
   ),
   "BANK_SESSION_EXPIRED": E(
@@ -2270,6 +4407,43 @@ REGISTRY: dict[str, E] = {
     "Banksynkningen misslyckades. Försök igen om en stund, eller förnya anslutningen om felet kvarstår.",
     "The bank sync failed upstream. Retry after the cooldown; if it keeps failing the user should renew the connection.",
     retryable=True,
+  ),
+  "ENABLE_BANKING_SUNSET": E(
+    410,
+    "Den gamla bankkopplingen har upphört. Byt till ny koppling för att fortsätta hämta transaktioner.",
+    "The old bank connection (Enable Banking) has ended and fetches nothing any more. The person switches to the new connection from switch_url in gnubok_connect_bank (BankID in a browser); where the new provider does not reach the bank, bank statements are imported as files. Do not retry.",
+    remediation={
+      "description": "Give the user the switch_url of this connection from gnubok_connect_bank (or GET /bank-connections); only they can sign the new consent with BankID.",
+      "tool": "gnubok_connect_bank",
+    },
+  ),
+  "ENABLE_BANKING_CLOSED": E(
+    409,
+    "Den gamla bankkopplingen tar inte emot nya kopplingar.",
+    "The old bank connection (Enable Banking) takes no new connection or renewal any more. A bank the new provider reaches is connected through its own flow (BankID, switch_url from gnubok_connect_bank); one it does not reach is imported as bank statement files.",
+    remediation={
+      "description": "Give the user the switch_url or connect_url from gnubok_connect_bank; only they can sign the new consent with BankID.",
+      "tool": "gnubok_connect_bank",
+    },
+  ),
+  "BANK_SWITCH_CAMPAIGN_OFF": E(
+    409,
+    "Bytet av bankkoppling är inte igång: inget slutdatum är satt.",
+    "The bank connection switch campaign is not running: no deadline is set (OPENPAYMENTS_SWITCH_DEADLINE).",
+  ),
+  "BANK_SWITCH_MAILS_OFF": E(409, "Mejl om bytet av bankkoppling är inte påslagna ännu.", "Bank switch mails are not switched on (OPENPAYMENTS_SWITCH_MAILS)."),
+  "BANK_SWITCH_NOT_PENDING": E(409, "Kunden har ingen bankkoppling som behöver bytas.", "The client has no bank connection left to switch."),
+  "BANK_SWITCH_RECENTLY_SENT": E(
+    429,
+    "Kunden fick ett mejl om bytet för mindre än sju dagar sedan. Vänta med nästa.",
+    "The client was mailed about the switch less than seven days ago (details.last_sent_at). Wait before the next one.",
+    retryable=True,
+  ),
+  "BANK_SWITCH_NO_RECIPIENT": E(
+    422, "Kunden har ingen ägare eller administratör med e-postadress att mejla.", "The client has no owner or admin with an email address to mail."
+  ),
+  "BANK_SWITCH_MAIL_FAILED": E(
+    502, "Mejlet om bytet kunde inte skickas. Försök igen om en stund.", "The bank switch mail could not be sent. Retry in a while.", retryable=True
   ),
   "SKATTEKONTO_FILE_NO_FILE": E(400, "Ingen fil bifogad i förfrågan.", "No file attached to the request."),
   "SKATTEKONTO_FILE_TOO_LARGE": E(400, "Filen är för stor. Maxstorlek är 10 MB.", "File exceeds the 10 MB size limit."),
@@ -2293,8 +4467,8 @@ REGISTRY: dict[str, E] = {
   "OB_PERIOD_LOCKED": E(400, "Räkenskapsperioden är låst.", "Fiscal period is locked."),
   "OB_COMPANY_LOCK_DATE": E(
     409,
-    "Bokföringen är låst t.o.m. ett låsdatum som täcker periodens start — ingående balanser kan inte korrigeras. Ta bort eller flytta låsdatumet under Inställningar → Bokföring och försök igen.",
-    "The company-wide bookkeeping lock date covers the period start — opening balances cannot be corrected. Remove or move the lock date under Settings → Bookkeeping and try again.",
+    "Bokföringen är låst t.o.m. ett låsdatum som täcker periodens start: ingående balanser kan inte korrigeras. Ta bort eller flytta låsdatumet under Inställningar → Bokföring och försök igen.",
+    "The company-wide bookkeeping lock date covers the period start: opening balances cannot be corrected. Remove or move the lock date under Settings → Bookkeeping and try again.",
     remediation={
       "description": "Clear or move the bookkeeping lock date (company_settings.bookkeeping_locked_through) to a date before the period start, then retry the correction."
     },
@@ -2324,6 +4498,43 @@ REGISTRY: dict[str, E] = {
   ),
   "OB_NON_BALANCE_SHEET_ACCOUNT": E(
     400, "Ingående balanser får bara bokas på balanskonton (klass 1 och 2).", "Opening balances may only use balance sheet accounts (class 1 and 2)."
+  ),
+  "OB_SIE_FILE_MISSING": E(
+    404,
+    "Det finns inga sparade ingående balanser från en SIE-fil för räkenskapsåret. Lägg in dem under Importera/Exportera > CSV eller Excel > Ingående balanser.",
+    "No opening balances from a SIE file are stored for this fiscal year. Enter them under Import/Export > CSV or Excel > Opening balances.",
+  ),
+  "OB_REVIEW_CHANGED": E(
+    409,
+    "Granskningen har ändrats sedan du öppnade den. Ladda om sidan och försök igen.",
+    "The review changed after you opened it. Reload the page and try again.",
+    remediation={
+      "description": "A new import or a changed IB verifikat replaced the review that was read. Preview gnubok_acknowledge_opening_balance_review again without review_token and opening_balance_entry_id, check the differences, then stage it.",
+      "tool": "gnubok_acknowledge_opening_balance_review",
+    },
+  ),
+  "OB_REVIEW_NOT_PENDING": E(
+    409,
+    "Räkenskapsåret har ingen granskning av ingående balanser som väntar.",
+    "The fiscal year has no opening balance review waiting.",
+    remediation={
+      "description": "Nothing to confirm for this year. gnubok_sie_import_status names the year a review waits on under opening_balance_review.",
+      "tool": "gnubok_sie_import_status",
+    },
+  ),
+  "OB_REVIEW_IMPORT_RUNNING": E(
+    409,
+    "En SIE-import i bolaget är inte klar. Bekräfta granskningen när den är klar.",
+    "An SIE import of the company is not finished. Confirm the review once it has completed.",
+    remediation={
+      "description": "Poll gnubok_sie_import_status until the import is completed or undone, then confirm the review again.",
+      "tool": "gnubok_sie_import_status",
+    },
+  ),
+  "OB_PREVIOUS_YEAR_BOOKED": E(
+    409,
+    "Föregående räkenskapsår är inläst igen, så årets ingående balanser följer dess utgående balanser och ska inte bokföras en gång till från filen. Stäm av dem och bekräfta granskningen. Ska året i stället öppna med filens balanser, ångra först importen av föregående år under Importera/Exportera > Importhistorik.",
+    "The previous fiscal year has been imported again, so this year's opening balances follow its closing balances and must not be booked a second time from the file. Reconcile them and confirm the review. If the year should open on the file's balances instead, first undo the previous year's import under Import/Export > Import history.",
   ),
   "OB_SPLIT_PERIOD_CLOSED": E(
     409,
@@ -2389,6 +4600,12 @@ REGISTRY: dict[str, E] = {
   "REG_IMPORT_INVALID_FORMAT": E(400, "Filformatet stöds inte. Tillåtna format: .xlsx, .xls, .csv, .ods.", "Unsupported file format."),
   "REG_IMPORT_INVALID_COLUMN_OVERRIDES": E(400, "Ogiltig kolumnmappning.", "Invalid column overrides JSON."),
   "REG_IMPORT_PARSE_FAILED": E(500, "Kunde inte tolka filen.", "Failed to parse the register file."),
+  "IMPORT_WORKBOOK_UNREADABLE": E(
+    400,
+    "Filen kunde inte läsas. Den kan vara skadad eller lösenordsskyddad. Öppna den i Excel, spara den utan lösenord som Excel-arbetsbok (.xlsx) eller som CSV och ladda upp den igen.",
+    "The file could not be read. It may be damaged or password-protected. Open it in Excel, save it without a password as an Excel workbook (.xlsx) or as CSV and upload it again.",
+    remediation={"description": "Re-save the file as .xlsx without a password, or as CSV, and send it again."},
+  ),
   "REG_IMPORT_NO_ROWS": E(400, "Inga giltiga rader hittades i filen.", "No valid rows found in the file."),
   "REG_IMPORT_EXECUTE_FAILED": E(500, "Importen misslyckades.", "Register import failed."),
   "REG_IMPORT_UNDO_INVALID_ID": E(400, "Ogiltigt import-id.", "Invalid import run id."),
@@ -2420,6 +4637,11 @@ REGISTRY: dict[str, E] = {
     "Bokio hittade inte företaget. Kontrollera företags-ID:t och att integrationstoken skapades för samma företag.",
     "Bokio could not find the company. Check the company ID and that the integration token was created for the same company.",
   ),
+  "BOKIO_COMPANY_ID_INVALID": E(
+    422,
+    "Företags-ID:t från Bokio har fel format. Det är en lång kod med bokstäver, siffror och bindestreck (ett GUID) som syns i webbadressen när du visar företagets översikt i Bokio, inte organisationsnumret. Klistra in den eller hela webbadressen i fältet Företags-ID, och integrationstoken i fältet Integrationstoken.",
+    "The Bokio company ID has the wrong format. It is a long code of letters, digits and hyphens (a GUID) shown in the address bar when you view the company overview in Bokio, not the organisation number. Paste it, or the whole address, into the Company ID field, and the integration token into the Integration token field.",
+  ),
   "BOKIO_PLAN_NO_API": E(
     422,
     "Bokio nekar API-åtkomst eftersom företagets abonnemang inte omfattar egna integrationer. De ingår i Bokios Plus, Premium och Business men inte i Basic, och stängs av när abonnemanget har gått ut. Byt eller förnya abonnemanget i Bokio och försök igen, eller importera bokföringen med SIE-fil och kunder, leverantörer och artiklar med CSV eller Excel under Importera/Exportera.",
@@ -2437,8 +4659,9 @@ REGISTRY: dict[str, E] = {
   ),
   "PROVIDER_COMPANY_MISMATCH": E(
     422,
-    "Uppgifterna gäller ett annat företag än det du importerar till. Kontrollera att du valt rätt företag hos leverantören och försök igen.",
-    "These credentials belong to a different company than the one you are importing into. Check that you picked the right company at the provider and try again.",
+    "Anslutningen gäller ett annat företag än det du importerar till. Ska det företaget flyttas till Fortknox? Välj då Lägg till företag i företagsmenyn (klicka på företagsnamnet) och anslut därifrån. Annars: anslut igen och välj rätt företag.",
+    "The connection opened a different company than the one you are importing into. To move that company to Fortknox, choose Add company in the company menu (click the company name) and connect from there. Otherwise, connect again and pick the right company.",
+    thrown_message_sv=True,
   ),
   "PROVIDER_PREVIEW_FAILED": E(500, "Förhandsgranskningen från leverantören misslyckades.", "Provider preview failed."),
   "PROVIDER_SIE_FETCH_FAILED": E(502, "Kunde inte hämta SIE-data från leverantören.", "Failed to fetch SIE data from the provider."),
@@ -2450,16 +4673,39 @@ REGISTRY: dict[str, E] = {
     "Den här leverantören stöder inte SIE-hämtning via API. Ladda upp en SIE-fil manuellt istället.",
     "This provider does not support fetching SIE via API. Upload a SIE file manually instead.",
   ),
+  "PROVIDER_TOPUP_NO_OPEN_YEAR": E(
+    409,
+    "Inget räkenskapsår som importerats från Fortnox är öppet. Den nattliga hämtningen lägger bara till verifikationer i importerade år som inte är stängda eller låsta.",
+    "No fiscal year imported from Fortnox is open. The nightly fetch only adds vouchers to imported years that are neither closed nor locked.",
+  ),
   "PROVIDER_SIE_IMPORT_REQUIRED": E(
     409,
     "Bokföringsdata (SIE) måste importeras först. Ladda upp en SIE-fil med kontoplan, ingående balanser och verifikationer innan du hämtar kunder, leverantörer, fakturor och anläggningstillgångar från den här leverantören.",
     "A completed SIE import is required first. Import the SIE file (chart of accounts, opening balances and verifications) before importing customers, suppliers, invoices and fixed assets from this provider.",
   ),
+  "MIGRATION_SOURCE_IDENTITY_MISSING": E(
+    409,
+    "Kunder, leverantörer och fakturor kan inte hämtas: leverantören lämnade inte ut företagets organisationsnummer, så Fortknox kan inte kontrollera att registren hör till det här företaget. Bokföringen du redan importerat påverkas inte. Koppla om anslutningen och försök igen; nekar leverantören igen, kontakta supporten.",
+    "Customers, suppliers and invoices cannot be fetched: the provider did not return the company's organisation number, so Fortknox cannot check that the registers belong to this company. The bookkeeping already imported is unaffected. Reconnect and try again; if the provider refuses again, contact support.",
+  ),
+  "MIGRATION_ALREADY_ACTIVE": E(
+    409,
+    "Kunder, leverantörer och fakturor hämtas en gång i taget, och en tidigare hämtning är inte avslutad. Bokföringen du har importerat finns kvar. Öppna den (Bokföring › Import och flytt › Hämta från annat system) och låt den bli klar. Väntar den på granskning tar Försök igen med fakturorna från år du har importerat sedan dess, och Godkänn importen avslutar den så att du kan köra importen igen.",
+    "Customers, suppliers and invoices are fetched one at a time, and an earlier fetch has not finished. The bookkeeping you imported is kept. Open it (Bookkeeping › Import and migration › Import from another system) and let it finish. If it is waiting for review, Retry takes in the invoices of years you have imported since, and Accept the import finishes it so you can run the import again.",
+  ),
+  "PROVIDER_REGISTERS_VIA_JOB": E(
+    409,
+    "Kunder, leverantörer och fakturor importeras nu i bakgrunden. Ladda om sidan och starta importen igen.",
+    "Customers, suppliers and invoices are now imported in the background. Reload the page and start the import again.",
+  ),
   "PROVIDER_MIGRATE_FAILED": E(500, "Migrationen från leverantören misslyckades.", "Provider migration failed."),
   "PROVIDER_IMPORT_DOCUMENTS_FAILED": E(500, "Kunde inte importera underlag från leverantören.", "Failed to import documents from provider."),
+  "PROVIDER_IMPORT_DOCUMENTS_RUNNING_ON_SERVER": E(
+    409,
+    "Hämtningen av underlag pågår redan och fortsätter av sig själv. Du kan stänga fliken.",
+    "The document import is already running and carries on by itself. You can close this tab.",
+  ),
   "STORAGE_PROXY_UNSUPPORTED_PATH": E(404, "Sökvägen stöds inte av lagringsproxyn.", "The storage proxy does not serve this path."),
-  # The three STORAGE_PROXY token entries are at the f55bc8614 pin, ported early by platform.delta.01 (the storage
-  # route's header token); the rest of the registry waits for platform.delta.06's regeneration.
   "STORAGE_PROXY_TOKEN_REQUIRED": E(
     400,
     "Anropet saknar sin signerade token. Skicka den i Authorization-headern.",
@@ -2514,13 +4760,26 @@ REGISTRY: dict[str, E] = {
   "DOC_UPLOAD_STORAGE_FAILED": E(500, "Filen kunde inte sparas.", "Document storage failed."),
   "DOC_UPLOAD_PERIOD_LOCKED": E(
     400,
-    "Det går inte att bifoga underlag till verifikationer i en låst eller stängd period.",
-    "Cannot attach documents to entries in a locked or closed fiscal period.",
+    "Verifikationen ligger i ett låst eller stängt räkenskapsår, och där går det inte att lägga till underlag. Lås upp året eller öppna det igen under Inställningar → Bokföring → Räkenskapsår, lägg till underlaget och lås eller stäng sedan året igen. Ett år som stängts med bokslut i Fortknox kan bara företagets ägare öppna, och bara så länge årsredovisningen inte är undertecknad, fastställd eller inskickad. Går året inte att öppna kan filen ändå sparas, utan koppling till verifikationen.",
+    "The voucher is in a locked or closed fiscal year, where no document can be added. Unlock or reopen the year under Settings → Bookkeeping → Fiscal years, add the document, then lock or close the year again. Only the company owner can reopen a year closed with a year-end closing in Fortknox, and only while its annual report has not been signed, adopted or filed. If the year cannot be reopened, the file can still be kept, without a link to the voucher.",
+    remediation={
+      "description": "The verifikat's fiscal year is locked or closed, and the database refuses every document on it. Read the year with gnubok_list_fiscal_periods (GET /fiscal-periods). Locked, not closed: unlock it with gnubok_unlock_period (POST /fiscal-periods/{id}/unlock). Marked closed in a previous system (closed_externally, no closing entry): reopen it with gnubok_reopen_fiscal_period_external (POST /fiscal-periods/{id}/reopen-external). Closed by a year-end run in Fortknox: only the company owner reopens it, in the app under Inställningar → Bokföring → Räkenskapsår, while its årsredovisning is not signed, adopted or filed (no API or MCP door). Reopening a year is the user's decision. Then send the request again, on /api/v1 with a new Idempotency-Key (the refusal is cached under the old one), and lock or close the year again. A year that stays closed: the file is kept unlinked. Send an upload again without journal_entry_id; a document that is already stored stays as it is (GET /documents?linked=false lists both).",
+      "tool": "gnubok_list_fiscal_periods",
+    },
+    retryable=False,
   ),
   "DOC_DOWNLOAD_FAILED": E(500, "Det gick inte att skapa nedladdningslänken.", "Failed to create signed download URL."),
   "DOC_NOT_FOUND": E(404, "Dokumentet kunde inte hittas.", "Document not found."),
   "DOC_LINK_ENTRY_NOT_FOUND": E(404, "Verifikationen kunde inte hittas.", "Journal entry not found."),
   "DOC_LINK_ALREADY_LINKED": E(409, "Dokumentet är redan kopplat till en verifikation.", "Document is already linked to a journal entry."),
+  "DOC_LINK_PROPOSED_ELSEWHERE": E(
+    409,
+    "Underlaget är redan föreslaget för en annan verifikation, och ett underlag kan bara kopplas till en verifikation. Ska båda verifikationerna ha det, till exempel ett kontoutdrag med flera avgifter eller en rättelse som vilar på originalets faktura, kopplas en exakt kopia till den här verifikationen. Annars avvisa det andra förslaget först.",
+    "The document is already proposed for another verifikat, and a document can be linked to only one verifikat.",
+    remediation={
+      "description": "If both verifikat need this underlag (a bank statement covering several fees, a correction resting on the original's invoice), stage this link again with copy: true (or a copy: true row in gnubok_link_documents_to_vouchers): approval archives a byte-identical copy on this verifikat. Do not re-upload or alter the file. If the other proposal is the wrong one, reject it first, then stage this link again."
+    },
+  ),
   "DOC_LINK_FAILED": E(500, "Kopplingen misslyckades.", "Failed to link document to journal entry."),
   "UNDERLAG_REF_MISMATCH": E(
     409,
@@ -2575,12 +4834,22 @@ REGISTRY: dict[str, E] = {
     "The document currently on the transaction belongs to a posted journal entry and cannot be replaced. Reverse the entry first.",
   ),
   "DOC_ATTACH_OTHER_VERIFIKAT": E(
-    409, "Underlaget är redan kopplat till en annan verifikation.", "The document is already the underlag of another journal entry."
+    409,
+    "Underlaget är redan kopplat till en annan verifikation.",
+    "The document is already the underlag of another journal entry.",
+    remediation={
+      "description": "One document backing two purchases (an order paid in two charges, one agreement for two deposits): book this row, then link a byte-identical copy to its verifikat with copy: true. details.journal_entry_id is the verifikat that holds the document and details.transaction_journal_entry_id the one this row is booked on (null while unbooked); when the row is booked, details.next is that call with its arguments. details.held_by_transaction_id, when present, is the booked bank transaction the document sits on: attaching it elsewhere never takes a document off a booked transaction. Never re-upload or alter the file. A receipt for one purchase stays where it is.",
+      "tool": "gnubok_link_document_to_voucher",
+    },
   ),
   "DOC_ATTACH_PERIOD_LOCKED": E(
     409,
-    "Bilagan kopplades till transaktionen men verifikationens period är låst: den kunde inte länkas till verifikationen.",
-    "The document was attached to the transaction, but its journal entry is in a locked period, so it could not be linked to the entry.",
+    "Bilagan kopplades till transaktionen men inte till verifikationen. Verifikationen ligger i ett låst eller stängt räkenskapsår, och där går det inte att lägga till underlag. Lås upp året eller öppna det igen under Inställningar → Bokföring → Räkenskapsår, lägg till underlaget och lås eller stäng sedan året igen. Ett år som stängts med bokslut i Fortknox kan bara företagets ägare öppna, och bara så länge årsredovisningen inte är undertecknad, fastställd eller inskickad. Går året inte att öppna kan filen ändå sparas, utan koppling till verifikationen.",
+    "The document was attached to the transaction but not to its voucher. The voucher is in a locked or closed fiscal year, where no document can be added. Unlock or reopen the year under Settings → Bookkeeping → Fiscal years, add the document, then lock or close the year again. Only the company owner can reopen a year closed with a year-end closing in Fortknox, and only while its annual report has not been signed, adopted or filed. If the year cannot be reopened, the file can still be kept, without a link to the voucher.",
+    remediation={
+      "description": "The verifikat's fiscal year is locked or closed, and the database refuses every document on it. Read the year with gnubok_list_fiscal_periods (GET /fiscal-periods). Locked, not closed: unlock it with gnubok_unlock_period (POST /fiscal-periods/{id}/unlock). Marked closed in a previous system (closed_externally, no closing entry): reopen it with gnubok_reopen_fiscal_period_external (POST /fiscal-periods/{id}/reopen-external). Closed by a year-end run in Fortknox: only the company owner reopens it, in the app under Inställningar → Bokföring → Räkenskapsår, while its årsredovisning is not signed, adopted or filed (no API or MCP door). Reopening a year is the user's decision. Then send the request again, on /api/v1 with a new Idempotency-Key (the refusal is cached under the old one), and lock or close the year again. A year that stays closed: the document is already stored and stays as it is, without a link to the verifikat (GET /documents?linked=false lists it); it needs no new upload.",
+      "tool": "gnubok_list_fiscal_periods",
+    },
   ),
   "DOC_ATTACH_PROPAGATION_FAILED": E(
     500,
@@ -2598,6 +4867,14 @@ REGISTRY: dict[str, E] = {
     "Inkorgsposten kunde inte släppas, så underlaget är fortfarande kopplat. Försök igen.",
     "The inbox item could not be released, so the document is still attached. Retry.",
     retryable=True,
+  ),
+  "DOC_ROW_MISMATCH": E(
+    409,
+    "Underlaget verkar höra till ett annat köp: beloppet är större än transaktionens och säljaren är en annan, eller så går pengarna åt andra hållet. Koppla det bara om det verkligen hör hit.",
+    "The document looks like it belongs to another purchase: it asks for more than the transaction paid and names another seller, or its money goes the other way (a purchase on money in, a refund on money out). Nothing was linked.",
+    remediation={
+      "description": "details names both sides, and kind says what disagrees: other_purchase (a larger amount and another seller) or direction (a purchase on money in, a refund or credit note on money out). Pick the bank transaction that paid this document instead. If it does belong here (an invoice paid in parts, one statement covering several payments), call again with mismatch_reason saying why."
+    },
   ),
   "DOC_DETACH_CONCURRENT": E(
     409, "Transaktionen ändrades samtidigt. Ladda om sidan och försök igen.", "The transaction changed at the same time. Reload and try again."
@@ -2619,17 +4896,120 @@ REGISTRY: dict[str, E] = {
   "INBOX_ITEM_EDIT_CONFLICT": E(
     409, "Posten ändrades samtidigt av någon annan. Försök igen.", "The inbox item was changed by someone else at the same time. Try again.", retryable=True
   ),
+  "INBOX_ITEM_NO_READING": E(
+    409,
+    "Posten har ingen egen tolkning än. Vänta tills den är läst, eller rätta fälten först.",
+    "The inbox item has no reading of its own yet. Wait for it to be read, or correct its fields first.",
+  ),
+  "INBOX_ITEM_NO_SUPPLIER": E(
+    409,
+    "Posten är inte kopplad till någon leverantör. Koppla en leverantör först, så kan kategorin gälla varje gång.",
+    "The inbox item is not matched to a supplier. Match a supplier first, then the category can apply every time.",
+    remediation={
+      "description": "every_time stores the category on the item's matched supplier (matched_supplier_id). Match the item to a supplier (POST /inbox-items/{id}/match-supplier), or send the category without every_time to set it on this item only."
+    },
+  ),
+  "INBOX_ITEM_SUPPLIER_CHANGED": E(
+    409,
+    "Posten är kopplad till en annan leverantör än när förslaget gjordes. Inget har ändrats.",
+    "The inbox item is matched to another supplier than when the proposal was made. Nothing was changed.",
+    remediation={
+      "description": "details.matched_supplier_id is the supplier the item is matched to now. Read the item again and, if the category should still hold every time, stage it again for that supplier.",
+      "tool": "gnubok_get_inbox_item",
+    },
+  ),
   "INBOX_ITEM_DELETE_CONVERTED": E(
     409, "Posten är kopplad till en leverantörsfaktura och kan inte tas bort.", "The inbox item is linked to a supplier invoice and cannot be deleted."
   ),
   "INBOX_ITEM_DELETE_BOOKED": E(409, "Posten är bokförd och kan inte tas bort.", "The inbox item is booked and cannot be deleted."),
+  "INBOX_ITEM_RESTORE_NOT_FOUND": E(
+    404,
+    "Det finns ingen borttagen post att lägga tillbaka.",
+    "There is no deleted inbox item to put back.",
+    remediation={
+      "description": "The id is the inbox item's own, as GET /inbox-items/removed lists it. An item deleted before deleted items were kept, one that carried no document, and one whose document was deleted from the archive since have nothing to put back."
+    },
+  ),
+  "INBOX_ITEM_RESTORE_IN_INBOX": E(
+    409,
+    "Dokumentet ligger redan i inkorgen.",
+    "The document is already in the inbox.",
+    remediation={
+      "description": "The item was put back already, or its document has an inbox item again (the same file or mail arrived once more). Nothing was written. Read the inbox (GET /inbox-items); do not retry."
+    },
+  ),
+  "INBOX_ITEM_RESTORE_BOOKED": E(
+    409,
+    "Dokumentet sitter på en verifikation och kan inte läggas tillbaka i inkorgen.",
+    "The document is on a verifikat and cannot be put back in the inbox.",
+    remediation={"description": "details.journal_entry_id is the verifikat that holds the document. Nothing was written."},
+  ),
+  "INBOX_ITEM_RESTORE_LINKED": E(
+    409,
+    "Dokumentet är underlag till en leverantörsfaktura, ett utlägg eller en banktransaktion och kan inte läggas tillbaka i inkorgen.",
+    "The document is the underlag of a supplier invoice, an expense claim or a bank transaction and cannot be put back in the inbox.",
+    remediation={
+      "description": "details.linked_to says which: supplier_invoice, expense_claim or bank_transaction. The document is already in use there. Nothing was written."
+    },
+  ),
+  "INBOX_ITEM_RESTORE_DUPLICATE": E(
+    409,
+    "En kopia av samma fil ligger redan i inkorgen eller är redan bokförd. Posten lades inte tillbaka.",
+    "A copy of the same file is already in the inbox or already booked. The item was not put back.",
+  ),
+  "INBOX_ITEM_ALREADY_BOOKED": E(
+    409,
+    "Underlaget är redan bokfört. Ladda om för att se verifikationen.",
+    "The inbox item is already booked. Reload to see its verifikat.",
+    remediation={
+      "description": "Nothing new stays in the books: either nothing was posted, or the verifikat this call posted was reversed with a storno because another call booked the item first. details.journal_entry_id names the booking when known, else read the item (created_journal_entry_id). Do not retry."
+    },
+  ),
+  "INBOX_BANK_MATCH_STALE": E(
+    409,
+    "Bankraden är inte längre förslaget för underlaget, till exempel för att den har bokförts sedan. Ladda om och välj bankraden själv.",
+    "The bank row is no longer the proposal for this document, for example because it was booked since. Reload and pick the bank row yourself.",
+  ),
+  "INKORG_BOOKING_NEEDS_ANSWER": E(
+    422,
+    "Köpet kan inte bokföras med ett klick än. Välj vad som köptes eller var säljaren finns, eller bokför det i verifikatet.",
+    "The purchase cannot be booked in one click yet. Choose what was bought or where the seller is, or book it in the voucher editor.",
+    remediation={
+      "description": "details.ask names what is missing: category (send purchase_category), seller_country (send seller_country: se, eu or non_eu), or editor (the VAT, the amounts or the dates need a person: book it in the editor). Send the request again with the answer and the details.preview_token of the plan read with it."
+    },
+  ),
+  "INBOX_ITEM_PAIR_ALREADY_BOOKED": E(
+    409,
+    "Det andra underlaget från samma köp är redan bokfört. Lägg till det här underlaget på det verifikatet i stället, så bokförs köpet inte två gånger.",
+    "The other document from the same purchase is booked already. Add this document to that voucher instead, so the purchase is not booked twice.",
+  ),
+  "INBOX_COMPANION_NOT_PAIRED": E(
+    409,
+    "Kvittot hör inte ihop med fakturan, så det kopplades inte till bokföringen. Det ligger kvar i inkorgen.",
+    "The receipt does not belong with the invoice, so it was not linked to the booking. It stays in the inbox.",
+  ),
+  "INKORG_PORTAL_URL_INVALID": E(
+    400,
+    "Länken går inte att använda. Klistra in adressen till sidan med fakturorna, med https.",
+    "The link cannot be used. Paste the address of the page with the invoices, with https.",
+  ),
+  "INKORG_PORTAL_PURCHASE_NOT_FOUND": E(404, "Köpet kunde inte hittas.", "The purchase was not found."),
+  "INKORG_PORTAL_NO_SUPPLIER": E(422, "Köpet har ingen leverantör som kan ha en portal.", "This purchase has no supplier that could have a portal."),
+  "INKORG_PORTAL_NOT_FOUND": E(404, "Portalen finns inte längre. Ladda om sidan.", "The portal no longer exists. Reload the page."),
+  "INBOX_BOOK_DIRECT_FX_FACE_AMOUNT": E(
+    400,
+    "Beloppen är underlagets belopp i utländsk valuta, inte kronor. Ange beloppen i kronor, eller välj banktransaktionen som betalade underlaget. Är valutan fel rättar du den på underlaget.",
+    "The amounts are the document's amounts in its foreign currency, not SEK. Enter the amounts in SEK, or pick the bank transaction that paid the document. If the currency is wrong, correct it on the document.",
+    remediation={
+      "description": "details.currency is the currency read from the document. A submitted line has the document total (extracted_data.totals.total) as its debit or credit amount, and journal lines are always SEK. Resubmit with amounts in SEK, or book the item against the bank transaction that paid it (transaction_id), whose SEK amount is then the figure to use. If the extracted currency is wrong, correct invoice.currency on the inbox item and retry."
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
   "INBOX_UPLOAD_NO_FILE": E(400, "Ingen fil bifogad.", "No file attached."),
   "INBOX_UPLOAD_TOO_LARGE": E(400, "Filen är för stor. Maxstorlek är 10 MB.", "File exceeds the 10 MB size limit."),
   "INBOX_UPLOAD_UNSUPPORTED_TYPE": E(
     400, "Filtypen stöds inte. Tillåtna format: PDF, JPEG, PNG, HEIC och WebP.", "Unsupported file type. Allowed: PDF, JPEG, PNG, HEIC, WebP."
-  ),
-  "INBOX_UPLOAD_TX_NOT_IN_COMPANY": E(
-    400, "Den angivna transaktionen (matched_transaction_id) tillhör ett annat företag.", "matched_transaction_id refers to a transaction outside this company."
   ),
   "INBOX_UPLOAD_FAILED": E(500, "Uppladdningen misslyckades. Försök igen.", "Upload failed."),
   "INBOX_UPLOAD_NOT_PERMITTED": E(
@@ -2637,7 +5017,12 @@ REGISTRY: dict[str, E] = {
     "Du har inte behörighet att ladda upp underlag i det här företaget. Medlemmar med läsbehörighet kan inte lägga till dokument.",
     "You do not have permission to upload documents to this company. Read-only members cannot add documents.",
   ),
-  "INBOX_ATTACH_FAILED": E(500, "Bilagan kunde inte kopplas. Försök igen.", "Failed to attach the document."),
+  "INBOX_DELIVERY_REF_CONFLICT": E(
+    409,
+    "Referensen har redan använts för en annan fil i det här företaget.",
+    "This external_ref was already delivered with a different file for this company.",
+    remediation={"description": "Send the same file to replay the first delivery, or give the new document an external_ref of its own."},
+  ),
   "CUSTOMER_NOT_FOUND": E(404, "Kunden kunde inte hittas.", "Customer not found."),
   "CUSTOMER_DUPLICATE_ORG_NUMBER": E(409, "En kund med samma organisationsnummer finns redan.", "A customer with that organisation number already exists."),
   "CUSTOMER_CREATE_FAILED": E(500, "Kunden kunde inte skapas.", "Failed to create customer."),
@@ -2675,6 +5060,29 @@ REGISTRY: dict[str, E] = {
     "The customer has a recurring invoice. Delete it first, then delete the customer.",
     remediation={"description": "A recurring invoice schedule points at this customer. Delete the schedule first, then retry."},
   ),
+  "CUSTOMER_MERGE_FORBIDDEN": E(
+    403, "Du har inte behörighet att slå ihop kunder i det här bolaget.", "You do not have permission to merge customers in this company."
+  ),
+  "CUSTOMER_MERGE_IDENTITY_CONFLICT": E(
+    409,
+    "Kunderna har olika organisationsnummer, momsregistreringsnummer eller personnummer och är alltså olika kunder. Rätta numret på den kund som har fel först, om det är samma kund.",
+    "The customers have different org numbers, VAT numbers or personal numbers, so they are different customers. If they are the same customer, correct the wrong number first.",
+    remediation={
+      "description": "details.customer_id is the merged card whose details.field (org_number, vat_number or personal_number) differs from the survivor's. Two cards that state different identity numbers are never merged; correct the wrong number with gnubok_update_customer first if they are one customer.",
+      "tool": "gnubok_update_customer",
+    },
+  ),
+  "CUSTOMER_MERGE_SURVIVOR_ARCHIVED": E(
+    409, "Kunden som ska behållas är arkiverad. Välj en aktiv kund att behålla.", "The customer to keep is archived. Choose an active customer to keep."
+  ),
+  "CUSTOMER_MERGE_NOT_FOUND": E(404, "Sammanslagningen kunde inte hittas.", "Customer merge not found."),
+  "CUSTOMER_MERGE_ALREADY_UNDONE": E(409, "Sammanslagningen är redan ångrad.", "The customer merge has already been undone."),
+  "CUSTOMER_MERGE_UNDO_EXPIRED": E(409, "En sammanslagning kan bara ångras inom 30 dagar.", "A customer merge can only be undone within 30 days."),
+  "CUSTOMER_MERGE_UNDO_BLOCKED": E(
+    409,
+    "Kunden som behölls har sedan slagits ihop med en annan kund. Ångra den sammanslagningen först.",
+    "The kept customer has since been merged into another customer. Undo that merge first.",
+  ),
   "CUSTOMER_NO_PERSONAL_NUMBER": E(404, "Kunden har inget sparat personnummer.", "No personal number is stored for this customer."),
   "CUSTOMER_PERSONAL_NUMBER_UNREADABLE": E(
     422,
@@ -2693,6 +5101,11 @@ REGISTRY: dict[str, E] = {
     400,
     "Organisationsnumret ser ut som ett personnummer, vilket ett utländskt företag inte kan ha. Välj kundtypen Svenskt företag för en enskild firma, eller Privatperson för en privatperson.",
     "The org number looks like a Swedish personal identity number, which a foreign business cannot have. Choose the customer type Swedish business for a sole trader, or Individual for a private person.",
+  ),
+  "CUSTOMER_ORG_NUMBER_ON_INDIVIDUAL": E(
+    400,
+    "En privatperson har inget organisationsnummer. Lämna fältet tomt, ange personnumret som personnummer, eller välj kundtypen Svenskt företag.",
+    "An individual customer has no org number. Leave org_number empty, pass the personnummer as personal_number, or choose the customer type Swedish business.",
   ),
   "CUSTOMER_COUNTRY_MISMATCH": E(
     400,
@@ -2738,7 +5151,9 @@ REGISTRY: dict[str, E] = {
   "SI_CREATE_DUPLICATE_INVOICE_NUMBER": E(409, "En leverantörsfaktura med samma nummer finns redan.", "A supplier invoice with that number already exists."),
   "SI_CREATE_FAILED": E(500, "Leverantörsfakturan kunde inte skapas.", "Failed to create supplier invoice."),
   "SI_CREATE_INVALID_INPUT": E(
-    400, "Ogiltig kombination av fakturafält. Kontrollera formuläret och försök igen.", "Invalid combination of supplier invoice fields."
+    400,
+    "Ogiltig kombination av fakturafält. Kontrollera formuläret och försök igen.",
+    "Invalid combination of supplier invoice fields. details.reason names the rule.",
   ),
   "SI_CREATE_ITEM_ACCOUNT_MISSING": E(
     400,
@@ -2749,20 +5164,65 @@ REGISTRY: dict[str, E] = {
       "tool": "gnubok_create_supplier_invoice_from_inbox",
     },
   ),
+  "SI_CREATE_TOTALS_MISMATCH": E(
+    400,
+    "Fakturaraderna inklusive moms stämmer inte med fakturans totalbelopp. Rätta raderna efter underlaget och försök igen.",
+    "The invoice lines including VAT do not add up to the invoice total. Correct the lines from the underlag and try again.",
+    remediation={
+      "description": "Correct lineItems in extracted_data from the underlag: lineTotal is each line amount excluding Swedish VAT, with vatRate 25, 12, 6 or 0. VAT at a foreign rate is not deductible in Sweden and is part of the cost: give that line its amount including the foreign VAT with vatRate 0. Never lower totals.total below what the invoice bills. Then stage again.",
+      "tool": "gnubok_set_inbox_extracted_data",
+    },
+  ),
   "SI_CREATE_NO_FISCAL_PERIOD": E(
     400,
     "Det finns inget räkenskapsår som täcker fakturadatumet. Lägg upp räkenskapsåret först, eller ändra fakturadatumet.",
     "No fiscal year covers the invoice date. Create the fiscal year first, or change the invoice date.",
+  ),
+  "SI_REVERSE_CHARGE_ACCOUNT": E(
+    400,
+    "Omvänd betalningsskyldighet kan inte bokföras på kontot för raden: kontot redovisar själv en momsruta (import i ruta 50, trepartshandel i ruta 37), är motkontot 4598, eller har en momskod för omvänd betalningsskyldighet utan momssats i kontoplanen. Köpet skulle då deklareras två gånger. En import registreras utan omvänd betalningsskyldighet och med importmomsen (ruta 60-62), ett köp vid trepartshandel utan omvänd betalningsskyldighet och utan moms; annars bokför raden på det kostnadskonto köpet avser.",
+    "Reverse charge cannot be booked on the line's account: the account reports a VAT box itself (import in box 50, triangulation in box 37), is the 4598 offset, or has a reverse-charge momskod without a rate in the chart of accounts. The purchase would then be declared twice. Register an import without reverse charge and with its import VAT (boxes 60-62), a triangulation purchase without reverse charge and without VAT; otherwise book the line on the cost account the purchase is for.",
+    remediation={
+      "description": "details.field names the line and details.account_number its account. details.reason \"other_box\": the account reports details.account_box itself (ruta37 trepartshandel, ruta50 import); such a purchase is not reverse charge, so register it without reverse charge (trepartshandel without VAT, an import with its import VAT in rutor 60-62). \"basis_offset\": 4598 is the basis offset, book the line on its cost account. \"no_rate\": the account's reverse-charge momskod has no rate of 25, 12 or 6 %; correct the rate in the chart of accounts or book on an ordinary cost account. Nothing was written.",
+      "resource": "Accounted://chart-of-accounts",
+    },
   ),
   "SI_CREATE_ACCRUAL_REVERSE_CHARGE": E(
     400,
     "Periodisering kan inte kombineras med omvänd skattskyldighet. Kostnadsraden utgör momsunderlaget i momsdeklarationen (ruta 20-32), så nettobeloppet kan inte skjutas upp till ett interimskonto.",
     "Periodisering cannot be combined with reverse charge. The expense line carries the VAT base for the VAT declaration (boxes 20-32), so the net amount cannot be deferred to an interim account.",
   ),
+  "SI_ACCRUED_COST_PERIOD_INVALID": E(
+    400,
+    "En upplupen kostnad (29xx) måste avse månader före fakturamånaden. Perioden fortsätter in i fakturans månad: dela raden i en del för månaderna före fakturamånaden (29xx) och en del för resten (17xx eller kostnadskontot).",
+    "An accrued cost (29xx) must cover months before the invoice month. The period reaches the month of the invoice: split the line into the months before the invoice month (29xx) and the rest (17xx or the cost account).",
+  ),
+  "SI_PREPAID_COST_PERIOD_PAST": E(
+    400,
+    "Perioden slutar före fakturamånaden, så kostnaden hör till månader som redan har passerat: den är en upplupen kostnad, inte en förutbetald. Välj 2990 (Övriga upplupna kostnader, 2960 för räntekostnader) som balanskonto, så bokförs varje månads kostnad i sin egen månad. På 17xx skulle hela beloppet bokföras på fakturadatumet.",
+    "The period ends before the invoice month, so the cost belongs to months that are already over: it is an accrued cost, not a prepaid one. Choose 2990 (Övriga upplupna kostnader, 2960 for interest) as the balance account and each month books in its own month. On 17xx the whole amount would book on the invoice date.",
+  ),
+  "SI_ACCRUED_COST_PERIOD_LOCKED": E(
+    400,
+    "En upplupen kostnad (29xx) bokförs sista dagen i varje månad i perioden, och minst en av månaderna kan inte ta emot verifikationer (låst, stängd, inom företagets låsdatum eller utan räkenskapsår). Kostnaden flyttas inte till en annan månad, så inget har bokförts. Lås upp perioden eller lägg upp räkenskapsåret, eller bokför raden utan periodisering.",
+    "An accrued cost (29xx) books on the last day of each month in the period, and at least one of those months cannot take entries (locked, closed, behind the company lock date or without a fiscal year). The cost is never moved to another month, so nothing was booked. Unlock the period or create the fiscal year, or book the line without periodisering.",
+    remediation={
+      "description": "details.blocked lists each month-end date with its reason (company_lock_date_covers, period_locked_at_set, period_is_closed, no_fiscal_period, lookup_failed). Unlock a locked period (gnubok_unlock_period), create the missing fiscal year, or send the line without the accrual fields. Nothing was written.",
+      "tool": "gnubok_unlock_period",
+    },
+  ),
   "SI_CREATE_SLP_INVALID_ACCOUNT": E(
     400,
     "Särskild löneskatt kan bara läggas till på rader med pensionskonto 7410-7419 (t.ex. 7412 Premier för tjänstepensioner). Byt konto på raden eller ta bort löneskatten.",
     "Särskild löneskatt (payroll tax on pension costs) can only be added on lines booked to a pension account 7410-7419 (e.g. 7412 occupational pension premiums). Change the line account or remove the flag.",
+  ),
+  "VAT_BREAKDOWN_MISMATCH": E(
+    400,
+    "Momsen per momssats stämmer inte med raderna. Ange den moms dokumentet anger för varje momssats raderna har, eller utelämna vat_breakdown så räknas momsen på summan per momssats.",
+    "The VAT per rate does not match the lines. State the VAT the document gives for every rate the lines carry, or omit vat_breakdown to compute the VAT on the summed base per rate.",
+    remediation={
+      "description": "details names the rate, the stated and computed VAT, the tolerance and the reason (outside_tolerance, rate_not_on_lines, rate_missing, rate_has_overrides, duplicate_rate, cannot_spread). Correct the figure or the lines; a line that needs its own VAT goes in items[].vat_amount instead."
+    },
   ),
   "SI_CREATE_SLP_ACCRUAL": E(
     400,
@@ -2780,6 +5240,14 @@ REGISTRY: dict[str, E] = {
     400,
     "Fakturan kan bara markeras som inlagd i banken när den är godkänd och har något kvar att betala.",
     "The invoice can only be marked as entered at the bank while it is approved and has an outstanding amount.",
+  ),
+  "SI_BANK_PAYMENT_UNDER_WAY": E(
+    409,
+    "Fakturan har redan en betalning via banken som är signerad eller signeras just nu, och banken genomför den ändå. Har pengarna redan lämnat kontot: koppla bankraden till fakturan under Transaktioner. Har fakturan betalats på annat sätt eller ska krediteras: avbryt betalningen under Betalningar först.",
+    "The invoice already has a bank payment that is signed or being signed, and the bank will still execute it. If the money has already left the account, match the bank row to the invoice under Transactions. If the invoice was paid another way or is to be credited, cancel that payment under Payments first.",
+    remediation={
+      "description": "details.payment_order_id is the open bank payment and details.requested_execution_date the day the bank pays it. Once the money has left, the bank refuses a cancel: match the bank row to the invoice (POST /api/transactions/{id}/match-supplier-invoice, with storno_existing on a row already booked as a verifikat), or wait for the status sync, which lifts this refusal when the bank reports the payment executed. Before that, leave the invoice alone and let that payment settle it when its debit is matched, or cancel the payment order first (POST /api/payments/orders/{id}/cancel; the bank must confirm) and then record the other payment, link the verifikat or credit the invoice."
+    },
   ),
   "SI_PAID_PERIOD_LOCKED": E(400, "Bokföringen är låst. Betalningen kan inte registreras.", "Bookkeeping is locked; payment cannot be recorded."),
   "SI_PAID_FAILED": E(500, "Kunde inte registrera betalningen.", "Failed to record supplier invoice payment."),
@@ -2802,6 +5270,31 @@ REGISTRY: dict[str, E] = {
   "SI_CREDIT_ALREADY_CREDITED": E(409, "Leverantörsfakturan har redan krediterats.", "Supplier invoice has already been credited."),
   "SI_CREDIT_PERIOD_LOCKED": E(400, "Bokföringen är låst. Krediteringen kan inte skapas.", "Bookkeeping is locked; credit note cannot be created."),
   "SI_CREDIT_FAILED": E(500, "Kunde inte kreditera leverantörsfakturan.", "Failed to credit supplier invoice."),
+  "SI_CREDIT_ORIGINAL_PERIOD_LOCKED": E(
+    400,
+    "Leverantörsfakturan saknar verifikation och måste bokföras innan den krediteras, men dess fakturadatum ligger i en låst eller stängd period. Finns kostnaden redan i bokföringen, koppla fakturan till den verifikationen. Annars: lås upp perioden och försök igen.",
+    "The supplier invoice has no voucher and must be booked before it is credited, but its invoice date is in a locked or closed period. If the cost is already in the books, link the invoice to that voucher. Otherwise unlock the period and try again.",
+    remediation={
+      "description": "Under faktureringsmetoden with deferred booking, crediting a supplier invoice that has no verifikat first books its registration on its own invoice date (the Bokför step, gnubok_book_supplier_invoice), then posts the credit. details.invoice_date and details.reason say which lock refused it. If the cost is already in the books (a migrated or imported verifikat), link the invoice to it (gnubok_link_supplier_invoice_to_voucher) and credit again. Otherwise unlock that period (gnubok_unlock_period, if it is locked and not closed) and retry. Nothing was written.",
+      "tool": "gnubok_unlock_period",
+    },
+  ),
+  "SI_CREDIT_ORIGINAL_BOOK_FAILED": E(
+    400,
+    "Leverantörsfakturan saknar verifikation och kunde inte bokföras, så den har inte krediterats. Finns kostnaden redan i bokföringen, koppla fakturan till den verifikationen. Annars: öppna fakturan och välj Bokför för att se vad som hindrar.",
+    "The supplier invoice has no voucher and could not be booked, so it was not credited. If the cost is already in the books, link the invoice to that voucher. Otherwise open the invoice and choose Book to see what stops it.",
+    remediation={
+      "description": "Under faktureringsmetoden with deferred booking, crediting a supplier invoice that has no verifikat first books its registration (the Bokför step, gnubok_book_supplier_invoice), then posts the credit. That booking was refused: details.original_booking_code is the Bokför step's own code (e.g. SI_BOOK_NO_FISCAL_PERIOD). If the cost is already in the books (a migrated or imported verifikat), link the invoice to it (gnubok_link_supplier_invoice_to_voucher) and credit again. Otherwise book the invoice first, fix what that refusal names, then credit it. Nothing was written."
+    },
+  ),
+  "SI_CREDIT_ROWS_MISMATCH": E(
+    409,
+    "Fakturans rader summerar inte till fakturans belopp, så en kreditering från raderna skulle bokföra fel belopp på leverantörsskulder (2440). Ingenting har bokförts. Bokför kreditfakturan som en egen verifikation.",
+    "The invoice's rows do not add up to its amount, so a credit built from them would book the wrong amount on accounts payable (2440). Nothing was booked. Book the credit note as a verifikat of its own.",
+    remediation={
+      "description": "details carries rows_payable_sek (what the rows would take off 244x) and invoice_payable_sek (the invoice total in SEK); the approval of a staged credit returns the same two under data. The stored rows differ from the invoice, or it has no rows at all (rows_payable_sek 0), typically on one imported from another system. Do not retry. Hand over to the user: book the credit note as its own verifikat, reversing what the invoice's own verifikat booked (debit 2440 by the invoice total, credit the cost accounts and 2641). An original that is still unpaid then stays open in the leverantörsreskontra: once that verifikat is posted, close the invoice against it with gnubok_link_supplier_invoice_to_voucher (its debit on 244x settles the invoice, which then shows as paid; no second verifikat is posted)."
+    },
+  ),
   "SI_CREDIT_PARTIAL": E(
     400,
     "Kreditfakturan gäller bara en del av fakturan. Kreditera krediterar alltid hela fakturan, så den kan inte användas här. Bokför kreditfakturan som en egen verifikation, eller kreditera hela fakturan och registrera en ny för det som återstår.",
@@ -2843,8 +5336,11 @@ REGISTRY: dict[str, E] = {
   ),
   "SI_BATCH_DEBTOR_INCOMPLETE": E(
     400,
-    "Företagets bankuppgifter är ofullständiga. Fyll i IBAN (och BIC om det inte kan härledas) under Inställningar → Fakturering.",
-    "The company bank details are incomplete. Enter the IBAN (and BIC if it cannot be derived) under Settings → Invoicing.",
+    "Företagets bankuppgifter för betalfilen är ofullständiga. Filen betalar från det primära bankkontot, kontot lönerna bokförs på: fyll i kontots IBAN (och BIC om det inte kan härledas) under Inställningar → Fakturor, Bankkonton för kundfakturor. Har företaget Swedbank behövs även SignerID och avtals-id (Corporate Pay) från Swedbank, och har det Nordea behövs Nordeas Signer ID och avtals-ID (CCM-avtalet).",
+    "The company bank details the payment file needs are incomplete. The file pays from the primary bank account, the account salaries are booked on: enter that account's IBAN (and BIC if it cannot be derived) under Settings → Invoices, Bank accounts for customer invoices. A Swedbank company also needs the SignerID and Corporate Pay agreement id Swedbank assigned, and a Nordea company the Signer ID and CCM agreement id Nordea assigned.",
+    remediation={
+      "description": "details.missing names what is lacking. For iban and bic, details.account names the paying account (cash_account_id, name, ledger_account): fill in its IBAN or BIC, or make another bank account primary. org_number, swedbank_ids, nordea_signer_id, nordea_agreement_id and bankgiro are company settings."
+    },
   ),
   "SI_BATCH_CANCELLED": E(409, "Betalfilen är makulerad och kan inte laddas ner.", "The payment batch is cancelled and cannot be downloaded."),
   "SI_BATCH_ALREADY_CANCELLED": E(409, "Betalfilen är redan makulerad.", "The payment batch is already cancelled."),
@@ -2857,15 +5353,62 @@ REGISTRY: dict[str, E] = {
       "description": "Check the supplier's bankgiro, plusgiro or bank account, then stage the batch again (gnubok_preview_supplier_payment_batch, then gnubok_create_supplier_payment_batch). details.invoices names each supplier and what changed."
     },
   ),
+  "SI_DELETE_HAS_BANK_PAYMENT": E(
+    409,
+    "Leverantörsfakturan har en betalning som skickats till banken och kan inte tas bort: betalningen är underlag för betalningsinstruktionen.",
+    "The supplier invoice has a payment that was sent to the bank and cannot be deleted: the payment documents the payment instruction.",
+  ),
   "SI_DELETE_IN_PAYMENT_BATCH": E(
     409,
     "Leverantörsfakturan ingår i en betalfil och kan inte tas bort: betalfilens rader är underlag för betalningsinstruktionen, även om filen makulerats.",
     "The supplier invoice is part of a payment batch and cannot be deleted: the batch rows document the payment instruction, even if the batch was cancelled.",
   ),
+  "SI_DELETE_HAS_MATCH_HISTORY": E(
+    409,
+    "Leverantörsfakturan kan inte tas bort: bankmatchningen har föreslagit eller kopplat en banktransaktion till den, och den historiken sparas och kan inte ändras. Hör av dig till supporten om fakturan är en dubblett eller felregistrerad.",
+    "The supplier invoice cannot be deleted: bank matching has suggested or linked a bank transaction for it, and that history is kept and cannot be changed. Contact support if the invoice is a duplicate or was registered by mistake.",
+  ),
   "SI_DELETE_CREDIT_NOTE": E(
     400,
     "Kreditfakturor kan inte tas bort direkt. Gå till originalfakturan och välj \"Ångra kreditering\" för att frigöra numret och återställa bokföringen.",
     "A credit note cannot be deleted directly. Undo the credit on the original invoice (uncredit), which cancels its verifikat with a storno and restores the original.",
+  ),
+  "SI_DELETE_SELF_BILLED": E(
+    400,
+    "En utfärdad självfaktura kan inte tas bort: numret är taget ur er serie och säljaren kan ha fått dokumentet. Kreditera den i stället.",
+    "An issued self-billing invoice cannot be deleted: its number is taken from the company series and the seller may have the document. Credit it instead.",
+  ),
+  "SI_SELF_BILL_AGREEMENT_MISSING": E(
+    400,
+    "Det finns inget självfaktureringsavtal med leverantören. Lägg in avtalet på leverantörskortet eller ange det på fakturan.",
+    "There is no self-billing agreement with this supplier (ML 2023:200 17 kap 15 §). Set self_billing_agreement_ref on the supplier or on the invoice.",
+    remediation={"description": "Set the agreement reference on the supplier (self_billing_agreement_ref) or pass it on the invoice."},
+  ),
+  "SI_SELF_BILL_PARTY_INCOMPLETE": E(
+    400,
+    "Självfakturan saknar uppgifter som måste stå på den: säljarens namn, adress och momsregistreringsnummer, eller ert företagsnamn, organisationsnummer och adress. Komplettera leverantörskortet eller företagsinställningarna.",
+    "The self-billing invoice lacks a field it must print (ML 2023:200 17 kap 24 §): details.missing names the seller (supplier card) or buyer (company settings) fields to fill in.",
+  ),
+  "SI_SELF_BILL_UNSUPPORTED": E(
+    400,
+    "Den här självfakturan kan inte utfärdas här: självfakturor görs i SEK med svensk moms, utan omvänd betalningsskyldighet, bifogat underlag eller privat betalning.",
+    "This self-billing invoice cannot be issued: SEK only, standard Swedish VAT only, no reverse charge, no document_id, inbox_item_id or paid_with_private_funds; a self-billing credit note takes no number, document or inbox item of its own. details.reason names the cause.",
+  ),
+  "SI_SELF_BILL_IMMUTABLE": E(
+    409,
+    "Numret, datumet, avtalet och parterna på en utfärdad självfaktura kan inte ändras. Kreditera den och utfärda en ny.",
+    "The number, date, agreement and parties of an issued self-billing invoice cannot change. Credit it and issue a new one.",
+  ),
+  "SI_SELF_BILL_NUMBER_ASSIGNED": E(
+    400,
+    "En självfaktura får sitt nummer ur er serie och kan inte ges ett eget.",
+    "A self-billing invoice takes its number from the company series; do not supply one.",
+  ),
+  "SI_SELF_BILL_DOCUMENT_UNAVAILABLE": E(
+    500,
+    "Självfakturans dokument kunde inte skapas. Försök igen eller kontakta supporten.",
+    "The self-billing invoice document could not be rendered.",
+    retryable=True,
   ),
   "SI_DELETE_INVALID_STATUS": E(
     400,
@@ -2876,6 +5419,24 @@ REGISTRY: dict[str, E] = {
     400,
     "Krediteringen kunde inte ångras.",
     "The credit could not be undone. A locked or closed period refuses the storno of the credit note; details.reason names the cause.",
+  ),
+  "SI_UNCREDIT_CREDIT_NOTE": E(
+    400,
+    "En kreditering ångras på originalfakturan, inte på kreditfakturan. Är kreditfakturan kopplad till en krediterad originalfaktura och inte redan ångrad, gå till originalfakturan och välj \"Ångra kreditering\" där. Annars går krediteringen inte att ångra här.",
+    "This id is a credit note; a credit is undone on its original invoice. Send the original's id from details.credited_invoice_id while this credit note is not reversed (details.credit_note_status). Otherwise its credit cannot be undone here: a null credited_invoice_id links no original, and a reversed credit note is already undone.",
+    remediation={
+      "description": "Call uncredit again with the original invoice id in details.credited_invoice_id. Not when details.credit_note_status is reversed: that credit is already undone, and uncredit on the original would undo a newer credit instead. When credited_invoice_id is null, ask the person what to do: uncredit finds a credit note only through that link, so calling it on an original picked by hand would restore that invoice and leave this credit note in place. An original that is not credited answers changed=false: nothing is left to undo.",
+      "tool": "gnubok_uncredit_supplier_invoice",
+    },
+  ),
+  "SI_UNCREDIT_REGISTERED_AGAIN": E(
+    409,
+    "Krediteringen går inte att ångra: underlaget har bokförts igen, på en annan leverantörsfaktura eller verifikation. Ta bort den bokföringen först om den ska bort.",
+    "The credit cannot be undone: its underlag is booked again, as another supplier invoice (details.supplier_invoice_id) or on another verifikat (details.journal_entry_id). Undone, the credit would book the purchase twice. Take that booking out first if it is the one to go.",
+    remediation={
+      "description": "Do not retry. details names what books this underlag now: credit that invoice (gnubok_credit_supplier_invoice) or reverse that verifikat, and only if the person says it is the wrong one.",
+      "tool": "gnubok_credit_supplier_invoice",
+    },
   ),
   "SI_ITEM_NOT_FOUND": E(404, "Fakturaraden kunde inte hittas.", "Supplier invoice line not found on this invoice."),
   "SI_ITEM_ACCOUNT_SETTLED": E(
@@ -2924,15 +5485,46 @@ REGISTRY: dict[str, E] = {
     retryable=False,
   ),
   "SALARY_RUN_EMPLOYEE_NOT_FOUND": E(404, "Anställd finns inte i denna lönekörning.", "Employee is not part of this salary run."),
+  "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS": E(
+    409,
+    "Den anställde har sent kända dagar från en tidigare, redan utbetald eller deklarerad period som ska dras i den här lönekörningen. Ta bort de dagarna först, eller låt den anställde vara kvar på körningen.",
+    "The employee has late days from an earlier, already paid or declared period that are carried to this payroll run. Remove those days first, or keep the employee on the run.",
+    remediation={
+      "description": "Absence or worked days from an earlier, already paid or declared period are carried to this draft run (carried_to_run_id; details.late_dates) and would be settled by no run without the employee on it. Delete those days first (gnubok_delete_absence for absence, gnubok_delete_worked_days for hours), then remove the employee, or keep them on the run.",
+      "tool": "gnubok_delete_absence",
+    },
+  ),
   "SALARY_LINE_NOT_FOUND": E(404, "Lönebeskedsraden kunde inte hittas.", "Payslip line not found."),
   "SALARY_LINE_CALCULATED": E(
     400,
-    "Raden räknas fram av lönekörningen och skrivs om vid varje beräkning. Ändra underlaget i stället: frånvaron, de arbetade timmarna, förmånen eller den återkommande raden. En engångsrad för övertid eller OB läggs som Övertid eller Övrigt.",
-    "This payslip line is derived by the salary calculation and rewritten on every calculation. Change its source instead: the absence, the worked hours and premium rules, the benefit or the recurring line. Put a one-off overtime or OB amount on item_type overtime or other.",
+    "Raden räknas fram av lönekörningen och skrivs om vid varje beräkning. Ändra underlaget i stället: frånvaron, de arbetade timmarna, förmånen, den återkommande raden eller semesterdagarna på semesterraden. En engångsrad för övertid eller OB läggs som Övertid eller Övrigt.",
+    "This payslip line is derived by the salary calculation and rewritten on every calculation. Change its source instead: the absence, the worked hours and premium rules, the benefit, the recurring line or the days on the vacation line (an amount on that line replaces the derived vacation pay). Put a one-off overtime or OB amount on item_type overtime or other.",
     remediation={
       "description": "Absence: gnubok_register_absence / gnubok_delete_absence. Hours: gnubok_set_worked_days. Förmåner: gnubok_update_employee_benefit. Recurring lines: gnubok_update_employee_recurring_line. A one-off amount: gnubok_add_payslip_line with item_type overtime or other. Then gnubok_calculate_salary_run."
     },
     retryable=False,
+  ),
+  "SALARY_RUN_VACATION_PAY_UNDETERMINED": E(
+    400,
+    "Semesterlönen för de uttagna semesterdagarna kan inte räknas fram. Ange beloppet på semesterraden eller ändra dagarnas kategori, och beräkna om.",
+    "The pay for the vacation days taken cannot be calculated. Put the amount on the vacation line or change the days' category, then calculate again.",
+    remediation={
+      "description": "Read details.issues (employee, message_en). Either put the amount on the vacation line yourself (gnubok_update_payslip_line with amount, or quantity and unit_price: a line with an amount is paid as entered and never re-derived), change the vacation_category (unpaid or advance) when the days are not paid days, or fix the employee (salary_type, vacation_rule) the message names. Then gnubok_calculate_salary_run. Never estimate a procentregeln base: ask the user for the semesterlön.",
+      "tool": "gnubok_update_payslip_line",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SALARY_RUN_VARIABLE_VACATION_PAY_WITH_SALARY_INVALID": E(
+    400,
+    "En rad med semesterlön för rörliga lönedelar kan inte räknas. Ändra eller ta bort raden som meddelandet för den anställda säger, och beräkna om.",
+    "A line of vacation pay on variable pay cannot be calculated. Change or remove the line as the message for the employee says, then calculate again.",
+    remediation={
+      "description": "Read details.issues (employee, message_en) and do what each message says to the semesterersattning line with settles_variable_vacation_pay. Employee not on sammalöneregeln: delete the line (gnubok_delete_payslip_line). Amount not above 0 kr: change it (gnubok_update_payslip_line) or delete it. More than the payslip's own variable pay earns: change the amount to at most what the message names, or delete it and add it on the payslip that pays the variable pay. Then gnubok_calculate_salary_run.",
+      "tool": "gnubok_update_payslip_line",
+    },
+    retryable=False,
+    thrown_message_sv=True,
   ),
   "SALARY_RUN_EMPLOYEE_DUPLICATE": E(409, "Den anställda finns redan i lönekörningen.", "Employee is already part of this salary run."),
   "SALARY_RUN_EMPLOYEES_NOT_DRAFT": E(
@@ -2959,6 +5551,18 @@ REGISTRY: dict[str, E] = {
   "ABSENCE_HOURS_CONFLICT": E(409, "Total frånvarotid för dagen överstiger 24 timmar.", "Total absence hours for the day exceed 24 hours."),
   "OPENING_BALANCES_LOCKED": E(
     409, "Ingående saldon är låsta: den anställda har en bokförd lönekörning.", "Opening balances are locked: the employee has a booked salary run."
+  ),
+  "VACATION_LIABILITY_DATE_AHEAD": E(
+    400,
+    "Semesterlöneskulden kan bara stämmas av per ett datum som har passerat.",
+    "The vacation liability can only be reconciled as of a date that has passed.",
+    retryable=False,
+  ),
+  "VACATION_LIABILITY_NO_FISCAL_PERIOD": E(
+    400, "Inget räkenskapsår täcker datumet. Lägg upp räkenskapsåret först.", "No fiscal year covers the date. Create the fiscal year first.", retryable=False
+  ),
+  "VACATION_LIABILITY_RECONCILE_FAILED": E(
+    500, "Semesterlöneskulden kunde inte stämmas av. Försök igen.", "The vacation liability could not be reconciled. Try again.", retryable=True
   ),
   "VACATION_YEAR_NOT_ENDED": E(400, "Semesteråret kan inte stängas innan det har tagit slut.", "The vacation year cannot be closed before it has ended."),
   "VACATION_YEAR_ALREADY_CLOSED": E(409, "Semesteråret är redan stängt.", "The vacation year is already closed."),
@@ -2987,16 +5591,46 @@ REGISTRY: dict[str, E] = {
     },
     retryable=False,
   ),
-  "SALARY_RUN_PERIOD_LOCKED": E(400, "Lönekörningen kan inte göras i en låst period.", "Salary run cannot be processed in a locked period."),
-  "SALARY_RUN_NOT_CALCULATED": E(400, "Lönekörningen måste beräknas innan bokföring.", "Salary run must be calculated before booking."),
+  "SALARY_RUN_NOT_CALCULATED": E(
+    400,
+    "Lönekörningen måste beräknas innan bokföring.",
+    "Salary run must be calculated before booking.",
+    remediation={
+      "description": "Calculate the run: gnubok_calculate_salary_run or POST /salary-runs/{id}/calculate. Only a draft calculates, so a run in review goes back first: gnubok_revert_salary_run or POST /salary-runs/{id}/revert."
+    },
+  ),
   "SALARY_RUN_CREATE_FAILED": E(500, "Lönekörningen kunde inte skapas.", "Failed to create salary run."),
   "SALARY_RUN_CALCULATE_FAILED": E(500, "Lönekörningen kunde inte beräknas.", "Failed to calculate salary run."),
   "SALARY_RUN_BOOK_FAILED": E(500, "Lönekörningen kunde inte bokföras.", "Failed to book salary run."),
-  "AGI_NO_SALARY_RUN": E(400, "Det finns ingen lönekörning för perioden.", "No salary run exists for the period."),
-  "AGI_FSKATT_VERIFICATION_FAILED": E(400, "F-skattekontrollen misslyckades. Kontrollera leverantörens F-skatt.", "F-skatt verification failed."),
-  "AGI_GENERATION_FAILED": E(500, "AGI-deklarationen kunde inte genereras.", "Failed to generate AGI declaration."),
+  "SALARY_RUN_APPROVE_FAILED": E(500, "Lönekörningen kunde inte godkännas.", "Failed to approve salary run."),
   "EMPLOYEE_NOT_FOUND": E(404, "Den anställda kunde inte hittas.", "Employee not found."),
   "EMPLOYEE_DUPLICATE_PERSONNUMMER": E(409, "En anställd med samma personnummer finns redan.", "An employee with that personnummer already exists."),
+  "EMPLOYEE_SAMMALONEREGELN_DEGREE_CHANGED": E(
+    400,
+    "Sysselsättningsgraden ändras för en anställd med sammalöneregeln. Enligt semesterlagen 16 § andra stycket 3-4 beräknas semesterlönen då enligt procentregeln: byt semesterregel till procentregeln i samma ändring, eller bekräfta att ett centralt kollektivavtal tillåter sammalöneregeln (semesterlagen 2 a §).",
+    "The employment degree changes for an employee on sammalöneregeln. Semesterlagen 16 § second paragraph points 3-4 then calculates holiday pay under procentregeln: set vacation_rule to procentregeln in the same update, or send sammaloneregeln_kollektivavtal_confirmed: true if a central kollektivavtal keeps sammalöneregeln (semesterlagen 2 a §).",
+    remediation={
+      "description": "Resend the same update with vacation_rule: \"procentregeln\", or with sammaloneregeln_kollektivavtal_confirmed: true when a central kollektivavtal applies. The confirmation is recorded in the audit log with who gave it."
+    },
+  ),
+  "SHIFT_PREMIUM_RULE_NOT_FOUND": E(404, "Regeln för OB eller övertid kunde inte hittas.", "Premium rule not found."),
+  "SHIFT_PREMIUM_RULE_EMPLOYEE_NOT_FOUND": E(
+    404, "En eller flera valda anställda finns inte i företaget.", "One or more selected employees do not belong to the company."
+  ),
+  "SHIFT_PREMIUM_RULE_SCOPE_INVALID": E(
+    400, "Välj antingen alla anställda eller minst en namngiven anställd.", "Choose either all employees or at least one named employee."
+  ),
+  "SHIFT_PREMIUM_RULE_FORM_INVALID": E(
+    400,
+    "Ange exakt ett belopp som passar beräkningssättet: procent för procent av timlön, delare för månadslön delat med, kronor för kronor per timme.",
+    "Send exactly the amount field of the chosen form: premium_percent for percent_of_hourly, monthly_divisor for monthly_divisor, sek_per_hour for sek_per_hour.",
+  ),
+  "SHIFT_PREMIUM_RULE_HOURLY_EMPLOYEE": E(
+    400,
+    "Månadslön delat med gäller bara månadsavlönade. Välj procent av timlön eller kronor per timme för timavlönade.",
+    "The monthly_divisor form applies to monthly-paid employees only. Use percent_of_hourly or sek_per_hour for hourly-paid employees.",
+  ),
+  "SHIFT_PREMIUM_RULE_VALIDITY_INVALID": E(400, "Slutdatumet kan inte ligga före startdatumet.", "valid_to cannot be before valid_from."),
   "PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED": E(
     503,
     "Lönemodulen är inte konfigurerad: krypteringsnyckeln för personnummer (PERSONNUMMER_ENCRYPTION_KEY) saknas i driftmiljön. Kontakta supporten.",
@@ -3017,10 +5651,18 @@ REGISTRY: dict[str, E] = {
   ),
   "SALARY_REGISTER_DATES_LOCKED_BY_RUN": E(
     409,
-    "Datumen ingår i avvikelseperioden för en lönekörning som redan är beräknad, godkänd eller bokförd. Återställ körningen till utkast, eller gör en rättelsekörning, innan frånvaro eller arbetade timmar ändras.",
-    "The dates fall inside the deviation period of a salary run that is already calculated, approved or booked. Revert that run to draft, or run a correction, before changing absence or worked hours.",
+    "Datumen har redan lästs av en lönekörning som är beräknad, godkänd, utbetald eller deklarerad. Är körningen utbetald eller deklarerad registreras en sent känd dag på sitt riktiga datum och dras i nästa lönekörning, som också redovisar frånvaron i sin arbetsgivardeklaration. Annars: återställ körningen till utkast och registrera dagen där.",
+    "A salary run that is already calculated, approved, paid or declared has read these dates. If it is paid or declared, a day that became known late is registered on its real date and deducted in the next salary run, which also reports the absence in its own AGI. Otherwise revert that run to draft and register the day there.",
     remediation={
-      "description": "details.salary_run_id names the run and details.locked_dates the dates it reads. Draft runs never lock; a run in review can be reverted to draft (POST /salary-runs/{id}/revert, gnubok_revert_salary_run)."
+      "description": "details.salary_run_id names the run, details.locked_dates the dates and details.reason why. late_day_needs_later_run: register the days again with carried_to_run_id = details.later_salary_run.salary_run_id (the next ordinary run that is neither paid nor declared; it must be a draft with the employee on it). A new day in the window of a corrected run is a late day too. run_not_settled: revert the run to draft (gnubok_unapprove_salary_run for an approved run, then gnubok_revert_salary_run; POST /salary-runs/{id}/unapprove and /revert). read_by_settled_run: the day is part of what was paid and is not rewritten; settle a difference with a payslip line on the next run. Never correct a paid run for a late day; a correction run stays for other errors in a booked run."
+    },
+  ),
+  "SALARY_REGISTER_LATE_DAY_REFUSED": E(
+    409,
+    "De sent kända dagarna kan inte knytas till den lönekörningen. En sen dag dras i nästa lönekörning som varken är utbetald eller deklarerad, och den måste vara ett utkast med den anställde på.",
+    "The late days cannot be carried to that salary run. A late day is deducted in the next salary run that is neither paid nor declared, and that run must be a draft with the employee on it.",
+    remediation={
+      "description": "details.reason says why: not_found, not_draft (revert the run to draft first), not_later (the run does not come after the days), not_next (carry them to details.later_salary_run instead), employee_not_on_run (add the employee to the run first), calendar_long_leave (the company prices long leave per calendar day; a late parental, unpaid or sick day cannot be priced in a later run: deduct it with a payslip line), hourly_pay (an hourly employee's late VAB or parental day reduces no later pay, so its frånvarouppgift has no later period: do not register it as a late day), pay_type_changed (the employee was paid monthly in the period the days belong to and hourly on the named run, or the other way round: settle the difference with a payslip line), not_paid_then (the employee had no payslip on details.period_salary_run, so no paid pay is reduced), correction_period_filed (the named correction run declares a period whose AGI awaits signature, is filed or has its deadline marked done: carry the days to details.later_salary_run), correction_without_hand_deduction (the paid run the correction replaces carried no deduction typed by hand for the employee, or the days are hours: carry them to details.later_salary_run). not_next also answers a named run that is paid, declared or corrected. A correction draft takes late absence only when named, while its period's AGI is not at Skatteverket and the paid run carried a deduction typed by hand for the employee: the days replace that line."
     },
   ),
   "SALARY_RUN_DEVIATION_PERIOD_INVALID": E(
@@ -3048,6 +5690,15 @@ REGISTRY: dict[str, E] = {
     400, "Lönekörningen måste vara godkänd för att markeras som betald.", "Salary run must be approved before it can be marked paid."
   ),
   "SALARY_RUN_BOOK_NOT_PAID": E(400, "Lönekörningen måste vara markerad som betald för bokföring.", "Salary run must be marked paid before booking."),
+  "SALARY_RUN_PAYMENT_DATE_AHEAD_UNCONFIRMED": E(
+    422,
+    "Lönens utbetalningsdag har inte kommit än. Nettolönen bokförs som utbetald från bankkontot på utbetalningsdagen, så markera körningen som betald och bokför den när lönen har gått ut. Är lönen redan utbetald, eller ligger betalningen klar i banken, bekräfta det och försök igen.",
+    "The salary payment date (details.payment_date) has not come yet. The net pay is posted as paid out of the bank account on that date, so mark the run paid and book it once the salary has gone out. If it has already been paid, or the payment is scheduled in the bank, send confirm_payment_date_ahead: true.",
+    remediation={
+      "description": "Ask the user whether the salaries have already been paid or the payment file is scheduled in the bank. If so, call again with confirm_payment_date_ahead: true; otherwise wait until details.payment_date."
+    },
+    retryable=False,
+  ),
   "SALARY_RUN_ALREADY_BOOKED": E(409, "Lönekörningen är redan bokförd.", "Salary run is already booked."),
   "SALARY_RUN_PARTIALLY_BOOKED": E(
     409,
@@ -3073,6 +5724,11 @@ REGISTRY: dict[str, E] = {
     400, "Lönespecifikationer kan bara skickas efter godkännande.", "Payslips can only be sent after the salary run is approved."
   ),
   "SALARY_PAYSLIPS_NO_EMPLOYEES": E(400, "Inga anställda i lönekörningen.", "No employees in the salary run."),
+  "SALARY_PAYSLIPS_EMPLOYEE_NOT_ON_RUN": E(
+    400,
+    "En eller flera av de valda anställda finns inte i lönekörningen. Inga lönebesked skickades.",
+    "One or more of the chosen employees are not on the salary run. No payslips were sent.",
+  ),
   "SALARY_PAYSLIPS_SEND_SANDBOX": E(
     403,
     "Lönebesked kan inte skickas från sandlådan. Skapa ett konto för att skicka e-post.",
@@ -3120,8 +5776,31 @@ REGISTRY: dict[str, E] = {
   ),
   "AGI_PERIOD_CONFLICT": E(
     409,
-    "En annan lönekörning är redan deklarerad för samma redovisningsperiod (utbetalningsmånad). En arbetsgivardeklaration per månad ska omfatta alla utbetalningar den månaden: slå ihop körningarna eller rätta den befintliga deklarationen.",
-    "Another salary run is already declared for the same reporting period (payout month). One employer declaration per month must cover every payment made that month: merge the runs or correct the existing declaration.",
+    "En annan lönekörning har också utbetalning i samma redovisningsperiod (utbetalningsmånad). Arbetsgivardeklarationen för en månad ska omfatta alla utbetalningar den månaden, och Fortknox kan ännu inte slå ihop flera lönekörningar till en deklaration. Lämna in deklarationen för månaden med summan av körningarna i Skatteverkets e-tjänst.",
+    "Another salary run is also paid out in the same reporting period (payout month). The employer declaration for a month must cover every payment made that month, and Fortknox cannot yet combine several salary runs into one declaration. File the month's declaration with the sum of the runs in Skatteverket's e-service.",
+    remediation={
+      "description": "details.other_salary_run_id (and details.other_runs) name the other runs paid out in details.period. Do not generate or submit the AGI for one of them alone: it would declare only that run, and a second declaration for the month does not add to the first (an individuppgift with the same specifikationsnummer replaces the earlier one). Tell the user to file the month in Skatteverket's e-service with the runs' combined figures."
+    },
+  ),
+  "AGI_PAYMENT_PERIOD_CONFLICT": E(
+    409,
+    "En annan lönekörning har också utbetalning i samma redovisningsperiod (utbetalningsmånad), och arbetsgivardeklarationen som Fortknox har för månaden räknar bara med en av körningarna. Dess belopp betalas därför inte från Fortknox. Lämna in deklarationen för månaden med summan av körningarna i Skatteverkets e-tjänst och betala det belopp den ger.",
+    "Another salary run is also paid out in the same reporting period (payout month), and the employer declaration Fortknox holds for the month covers only one of the runs. Its amount is therefore not paid from Fortknox. File the month's declaration with the sum of the runs in Skatteverket's e-service and pay the amount it gives.",
+    remediation={
+      "description": "details.other_runs (first: details.other_salary_run_id) name the other live runs paid out in details.period. The stored declaration covers one run, so its total is not what the month owes: do not pay it from the tax payment file, a skattekonto payment with source agi, or source due_date for its due day (pay the momsdeklaration due that day with source vat_declaration). Tell the user to file the month in Skatteverket's e-service with the runs' combined figures; the amount that filing gives can then be paid as a skattekonto payment with an amount and no source."
+    },
+  ),
+  "AGI_GENERATION_CONFLICT": E(
+    409,
+    "Arbetsgivardeklarationen för perioden ändrades medan den skapades, till exempel av en annan generering eller en inlämning. Ladda om och försök igen.",
+    "The employer declaration for the period changed while it was being generated, for example by another generation or a submission. Reload and try again.",
+    retryable=True,
+  ),
+  "FORA_REPORT_INCOMPLETE": E(
+    400,
+    "Fora-filen kan inte skapas ännu. Åtgärda det som står i listan (organisationsnummer, adress för samordningsnummer eller Fora-kod på de anställda) och försök igen.",
+    "The Fora file cannot be created yet. Fix what details.issues lists (organisation number, an address for a samordningsnummer, or a Fora code on the employees) and try again.",
+    retryable=False,
   ),
   "AGI_INCOMPLETE_DATA": E(
     400,
@@ -3129,6 +5808,11 @@ REGISTRY: dict[str, E] = {
     "AGI data is incomplete: verify the company has org number, contact name, phone, and email.",
   ),
   "COMPANY_NOT_FOUND": E(404, "Företaget kunde inte hittas.", "Company not found."),
+  "DELETED_COMPANY_EXPORT_CLOSED": E(
+    410,
+    "Tiden för att ladda ner arkivet för det raderade företaget har gått ut. Kontakta supporten om du behöver uppgifter ur bokföringen.",
+    "The window for downloading this deleted company's archive has closed (18 months after the deletion). The records are sealed; contact support for accounting records still under the BFL retention period.",
+  ),
   "NO_COMPANY_YET": E(
     409,
     "Kontot har inget företag ännu. Skapa företaget i appen och försök igen.",
@@ -3152,6 +5836,28 @@ REGISTRY: dict[str, E] = {
       "tool": "gnubok_reverse_journal_entry",
     },
   ),
+  "JOURNAL_ENTRY_DELETE_SIE_BATCH_ENTRY": E(
+    409,
+    "Verifikationen kommer från en SIE-import och kan inte raderas en och en. Ångra hela importen under Bokföring > Importera/Exportera > Importhistorik: alla verifikationer i importen makuleras då med storno, och filen kan importeras igen.",
+    "This voucher was posted by an SIE import and cannot be deleted on its own. Undo the whole import under Import history: every voucher of the import is then reversed by storno, and the file can be imported again.",
+    remediation={
+      "description": "An SIE-imported verifikat leaves the ledger only with its whole import (retain_sie_batch_entry). Undo the import (gnubok_undo_sie_import, stages for approval; gnubok_sie_import_status shows its state), or correct this one verifikat by storno (gnubok_reverse_journal_entry). Never delete vouchers one by one to redo an import.",
+      "tool": "gnubok_undo_sie_import",
+      "resource": "/import?mode=sie",
+    },
+    retryable=False,
+  ),
+  "JOURNAL_ENTRY_DELETE_SIE_UNDO_STORNO": E(
+    409,
+    "Verifikationen makulerar en ångrad SIE-import och kan inte raderas: då blir importens verifikationer aktiva igen. Importera filen på nytt under Bokföring > Importera/Exportera, eller börja om med tomma verifikationsserier med Gör om migrering under Inställningar > Företaget > Företagsuppgifter > Riskzon.",
+    "This voucher reverses an undone SIE import and cannot be deleted: the import's vouchers would become active again. Import the file again, or start over with empty voucher series via Redo migration under Settings → Company → Company details → Danger zone.",
+    remediation={
+      "description": "The storno belongs to an undone or replaced SIE import (retain_sie_undo_reversal). To bring the vouchers back, import the file again (gnubok_import_sie). To start the books over, the owner uses Redo migration (Gör om migrering) under Settings → Company → Company details → Danger zone in the app.",
+      "tool": "gnubok_import_sie",
+      "resource": "/settings/company",
+    },
+    retryable=False,
+  ),
   "SALARY_RUN_DELETE_BLOCKED_BY_PAYMENT_FILE": E(
     409,
     "Lönekörningen kan inte raderas eftersom en betalfil har skapats för den, och betalfilen ska sparas i sju år. Ändra lönekörningen i stället.",
@@ -3159,6 +5865,15 @@ REGISTRY: dict[str, E] = {
     remediation={
       "description": "A generated payment file is kept for seven years, so the run it belongs to stays. Edit the draft run instead (gnubok_set_run_salary, gnubok_update_salary_run), or leave it unbooked.",
       "tool": "gnubok_update_salary_run",
+    },
+  ),
+  "SALARY_RUN_DELETE_BLOCKED_BY_LATE_DAYS": E(
+    409,
+    "Lönekörningen kan inte raderas eftersom sent kända dagar från en tidigare, redan utbetald eller deklarerad period ska dras i den. Ta bort de dagarna först, eller låt körningen vara kvar.",
+    "This payroll run cannot be deleted because late days from an earlier, already paid or declared period are carried to it. Remove those days first, or keep the run.",
+    remediation={
+      "description": "Absence or worked days from an earlier, already paid or declared period are carried to this draft run (carried_to_run_id) and would be deducted by no run without it. Delete those days first (gnubok_delete_absence for absence, gnubok_delete_worked_days for hours; list them with gnubok_list_absence and gnubok_list_worked_days), then delete the run, or keep it.",
+      "tool": "gnubok_delete_absence",
     },
   ),
   "DOCUMENT_DELETE_BLOCKED_BY_TRANSACTION": E(
@@ -3191,8 +5906,11 @@ REGISTRY: dict[str, E] = {
   ),
   "SALARY_RUN_PAYMENT_FILE_MISSING_BANK_DETAILS": E(
     422,
-    "Företagets bankuppgifter för betalfilen saknas eller är ogiltiga: IBAN och BIC för ISO 20022 (pain.001), bankgironummer för Bankgirot LB. Fyll i dem under Inställningar → Fakturering.",
-    "The company bank details the payment file needs are missing or invalid: IBAN and BIC for ISO 20022 (pain.001), bankgiro number for Bankgirot LB. Fill them in under Settings → Invoicing.",
+    "Företagets bankuppgifter för betalfilen saknas eller är ogiltiga. ISO 20022 (pain.001) betalar från bankkontot som nettolönen bokförs på och behöver kontots IBAN och BIC, för Swedbank även SignerID och avtals-id (Corporate Pay) och för Nordea Signer ID och avtals-ID (CCM-avtalet); Bankgirot LB behöver företagets bankgironummer. Fyll i dem under Inställningar → Fakturor.",
+    "The company bank details the payment file needs are missing or invalid. ISO 20022 (pain.001) pays from the bank account the net pay is booked on and needs that account's IBAN and BIC, for Swedbank also the SignerID and Corporate Pay agreement id, and for Nordea the Signer ID and CCM agreement id; Bankgirot LB needs the company bankgiro number. Fill them in under Settings → Invoices.",
+    remediation={
+      "description": "details.problem names what is missing. For iban_missing and bic_missing, details.account names the paying account (cash_account_id, name, ledger_account): a booked run pays from the account its salary verifikat credits, any other run from the primary bank account. Fill in that account's IBAN or BIC, or (for a run not yet booked) make another bank account primary."
+    },
   ),
   "SALARY_RUN_PAYMENT_FILE_EMPLOYEE_BANK_MISSING": E(
     422,
@@ -3209,18 +5927,79 @@ REGISTRY: dict[str, E] = {
     "Betalfilen kunde inte skapas: kontrollera bankuppgifterna för företaget och de anställda.",
     "The payment file could not be generated: check the bank details of the company and its employees.",
   ),
-  "SIE_IMPORT_DUPLICATE": E(409, "Den här SIE-filen har redan importerats.", "This SIE file has already been imported."),
+  "SALARY_RUN_PAYMENT_FILE_NEW_VERSION_UNCONFIRMED": E(
+    422,
+    "En ny version av betalfilen kräver en bekräftelse på att den tidigare filen inte har godkänts i banken. Två godkända filer betalar ut lönen två gånger.",
+    "A new version of the payment file needs a confirmation that the earlier file was not approved at the bank. Two approved files pay the salaries twice.",
+  ),
+  "SALARY_RUN_PAYMENT_FILE_NEW_VERSION_UNSUPPORTED": E(
+    422,
+    "Bara en ISO 20022-fil (pain.001) kan få en ny version. Bankgirot LB-filen har inga meddelande-id.",
+    "Only an ISO 20022 file (pain.001) can get a new version. The Bankgirot LB file has no message ids.",
+  ),
+  "SALARY_RUN_PAYMENT_FILE_NOTHING_TO_PAY": E(
+    422,
+    "Rättelsen ger ingen skillnad att betala ut jämfört med den tidigare körningen, så ingen betalfil behövs. details.correction.overpaid anger anställda som har fått för mycket.",
+    "The correction leaves no difference to pay out compared with the earlier run, so no payment file is needed. details.correction.overpaid names employees who were paid too much.",
+  ),
+  "SALARY_RUN_IN_BANK_PAYMENT": E(
+    409,
+    "Lönen betalas via banken. Avbryt betalningarna under Betalningar först, annars betalas lönen ut två gånger.",
+    "The salaries are being paid through the bank. Cancel those payments under Payments first, or the salaries are paid twice.",
+  ),
+  "SALARY_RUN_BANK_PAYMENT_NOT_READY": E(
+    409,
+    "Lönekörningen måste vara godkänd innan lönen kan betalas via banken.",
+    "The salary run must be approved before the salaries can be paid through the bank.",
+  ),
+  "SALARY_RUN_BANK_PAYMENT_CONFIRMATION_REQUIRED": E(
+    409,
+    "Bekräfta att lönen inte redan har betalats ut, med betalfil eller i internetbanken. Annars betalas den ut två gånger.",
+    "Confirm that the salaries have not already been paid, by payment file or in the online bank. Otherwise they are paid twice.",
+  ),
+  "SALARY_RUN_BANK_PAYMENT_NOTHING_TO_PAY": E(
+    409,
+    "Alla anställda i lönekörningen har redan en betalning via banken. Se Betalningar.",
+    "Every employee on the salary run already has a bank payment. See Payments.",
+  ),
+  "SALARY_RUN_BANK_PAYMENT_EMPLOYEE_BANK_MISSING": E(
+    422,
+    "En eller flera anställda med nettoutbetalning saknar clearingnummer eller kontonummer. Komplettera bankuppgifterna under Anställda.",
+    "One or more employees with a net payout lack a clearing number or account number. Complete their bank details under Employees.",
+  ),
+  "SALARY_RUN_BANK_PAYMENT_EMPLOYEE_BANK_INVALID": E(
+    422,
+    "En eller flera anställda har bankuppgifter som banken inte kan betala till. details.employees anger vem och vad som behöver rättas.",
+    "One or more employees have bank details the bank cannot pay to. details.employees names who and what to correct.",
+    thrown_message_sv=True,
+  ),
+  "SALARY_RUN_BANK_PAYMENT_ALREADY_IN_PAYMENT": E(
+    409, "Lönen förbereddes samtidigt i en annan flik. Öppna dialogen igen.", "The salaries were prepared at the same time elsewhere. Open the dialog again."
+  ),
   "BANK_IMPORT_FAILED": E(500, "Bankfilsimporten misslyckades.", "Bank file import failed."),
-  "BANK_FILE_FORMAT_UNKNOWN": E(400, "Bankfilens format kunde inte identifieras.", "Bank file format could not be identified."),
+  "BANK_FILE_FORMAT_UNKNOWN": E(
+    400,
+    "Bankfilens format kunde inte identifieras.",
+    "Bank file format could not be identified.",
+    remediation={
+      "description": "details.found_columns lists the columns the file has. Pass `format` to force a bank format, or export the statement as CSV, Excel or camt.053 from the bank."
+    },
+    thrown_message_sv=True,
+  ),
+  "BANK_FILE_COLUMNS_UNRECOGNIZED": E(
+    400,
+    "Bankfilens kolumner kändes inte igen.",
+    "The bank file's columns were not recognized.",
+    remediation={
+      "description": "details.found_columns lists the columns the file has, details.expected_columns what the format reads (a date column and an amount column). Export the statement again from the bank, or map the columns by hand with format=generic_csv in the app."
+    },
+    thrown_message_sv=True,
+  ),
   "BANK_IMPORT_DUPLICATE_OTHER_COMPANY": E(
     409,
     "Den här filen har redan importerats för ett annat företag av samma användare.",
     "This file has already been imported into another company by this user.",
   ),
-  "COMPANY_CREATE_DUPLICATE_ORG_NUMBER": E(
-    409, "Ett företag med samma organisationsnummer finns redan.", "A company with that organisation number already exists."
-  ),
-  "COMPANY_CREATE_BAS_SEED_FAILED": E(500, "Kontoplanen kunde inte skapas. Försök igen.", "Failed to seed the chart of accounts."),
   "COMPANY_CREATE_FAILED": E(500, "Företaget kunde inte skapas.", "Failed to create company."),
   "COMPANY_RESET_NOT_FOUND": E(404, "Företaget kunde inte hittas.", "Company not found."),
   "COMPANY_RESET_FORBIDDEN": E(403, "Endast företagets ägare kan starta om en migrering.", "Only the company owner can reset a migration."),
@@ -3235,11 +6014,16 @@ REGISTRY: dict[str, E] = {
   ),
   "COMPANY_RESET_CONFIRMATION_REQUIRED": E(400, "Alla säkerhetsbekräftelser krävs.", "All safety confirmations are required."),
   "COMPANY_RESET_FAILED": E(500, "Migreringen kunde inte startas om. Inga ändringar har sparats.", "The migration reset failed. No changes were saved."),
+  "COMPANY_SWITCH_NOT_MEMBER": E(403, "Du har inte tillgång till detta företag.", "You are not a member of this company."),
+  "COMPANY_SWITCH_LOCKED": E(
+    403,
+    "Företaget är pausat för ditt konto. Be ägaren uppgradera till betald plan.",
+    "The company is paused for your account until the owner upgrades to a paid plan.",
+  ),
+  "COMPANY_SWITCH_PERSIST_FAILED": E(500, "Företagsbytet kunde inte sparas. Försök igen.", "The active company could not be saved.", retryable=True),
   "API_KEY_SCOPE_INVALID": E(400, "En eller flera scopes är ogiltiga.", "One or more requested scopes are invalid."),
   "API_KEY_QUOTA_EXCEEDED": E(429, "Du har nått maxgränsen för antal API-nycklar.", "API key quota exceeded."),
   "API_KEY_CREATE_FAILED": E(500, "API-nyckeln kunde inte skapas.", "Failed to create API key."),
-  "API_KEY_REVOKE_FAILED": E(500, "API-nyckeln kunde inte återkallas.", "Failed to revoke API key."),
-  "API_KEY_NOT_FOUND": E(404, "API-nyckeln kunde inte hittas.", "API key not found."),
   "API_KEY_SOD_CONFLICT": E(
     409,
     "Nyckeln kombinerar ett skriv-scope som stagar bokföring med pending_operations:approve. Då kan en automatiserad agent både skapa och godkänna verifikationer utan mänsklig granskning (ansvarsfördelning, ISO 27001 A.5.3 / BFNAR 2013:2). Bekräfta att du förstår risken för att skapa nyckeln ändå.",
@@ -3247,6 +6031,216 @@ REGISTRY: dict[str, E] = {
     remediation={
       "description": "Inform the user of the segregation-of-duties risk, then re-POST the same scopes with acknowledge_sod: true to create the key anyway."
     },
+  ),
+  "VIEW_APPROVAL_UNAVAILABLE": E(
+    403,
+    "Godkännandet kunde inte tas emot från granskningsrutan. Inget bokfördes.",
+    "The approval could not be taken from the approval view. Nothing was booked.",
+    remediation={"description": "Only the approval view calls this tool. Approve with gnubok_approve_pending_operation, which records the approval as yours."},
+    retryable=False,
+  ),
+  "PASSWORD_CHANGED_REVOCATION_UNCONFIRMED": E(
+    500,
+    "Lösenordet är sparat, men vi kunde inte bekräfta att dina andra enheter loggades ut. Logga ut från alla enheter och logga in igen med det nya lösenordet.",
+    "The password was saved, but your other devices could not be confirmed signed out. Sign out of all devices and sign in again with the new password.",
+    remediation={
+      "description": "Do not send the same password again: it is already set (details.passwordChanged is true) and an unchanged password is refused. Sign the user out of all devices, then sign in with the new password."
+    },
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_SUSPENDED": E(
+    403,
+    "Tjänstekontot är vilande: personen som ansvarar för det är inte längre ägare eller administratör i företaget. Nyckeln fungerar igen när en ägare återställer rollen, annars behövs ett nytt tjänstekonto med en annan ansvarig.",
+    "The service account is suspended: its sponsor is no longer an owner or admin of the company. Its keys work again once the sponsor is an owner or admin again; otherwise create a new service account with another sponsor.",
+    remediation={
+      "description": "Ask a company owner to restore the sponsor role, or create a new service account with a current owner or admin as sponsor and mint a key for it."
+    },
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_NOT_FOUND": E(404, "Tjänstekontot finns inte i det här företaget.", "No such service account in this company.", retryable=False),
+  "SERVICE_ACCOUNT_KEY_NOT_FOUND": E(404, "Nyckeln hör inte till det här tjänstekontot.", "No such key on this service account.", retryable=False),
+  "SERVICE_ACCOUNT_REVOKED": E(
+    409, "Tjänstekontot är återkallat och kan inte få nya nycklar.", "The service account is revoked: it cannot get new keys.", retryable=False
+  ),
+  "SERVICE_ACCOUNT_SPONSOR_INVALID": E(
+    422,
+    "Den ansvariga personen måste vara ägare eller administratör i företaget.",
+    "The sponsor must be an owner or admin member of the company.",
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_NAME_TAKEN": E(
+    409, "Företaget har redan ett aktivt tjänstekonto med det namnet.", "The company already has a live service account with this name.", retryable=False
+  ),
+  "SERVICE_ACCOUNT_LIMIT": E(
+    409,
+    "Företaget har nått gränsen på 25 aktiva tjänstekonton. Återkalla ett som inte används.",
+    "The company has reached the limit of 25 live service accounts. Revoke one that is no longer used.",
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_KEY_LIMIT": E(
+    409,
+    "Tjänstekontot har redan 5 aktiva nycklar. Återkalla en innan du skapar en ny.",
+    "The service account already has 5 live keys. Revoke one before minting another.",
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_ADMIN_REQUIRED": E(
+    403, "Endast ägare och administratörer kan hantera tjänstekonton.", "Only owners and admins can manage service accounts.", retryable=False
+  ),
+  "SERVICE_ACCOUNT_SCOPE_NOT_HELD": E(
+    403,
+    "En nyckel för ett tjänstekonto kan bara få behörigheter som den anropande nyckeln själv har.",
+    "A service-account key can only be given scopes the calling key holds itself.",
+    remediation={"description": "Drop the scopes listed in details.not_held, or call with a key that holds them."},
+    retryable=False,
+  ),
+  "SERVICE_ACCOUNT_KEY_NOT_PERMITTED": E(
+    403,
+    "En tjänstekontonyckel kan inte hantera tjänstekonton. Använd en nyckel som tillhör en person.",
+    "A service account's key cannot manage service accounts. Use a key that belongs to a person.",
+    retryable=False,
+  ),
+  "AGENT_PAUSED": E(
+    403,
+    "Den här agenten är pausad i Fortknox. Den som ansvarar för den kan återuppta den under Inställningar.",
+    "This agent is paused in Fortknox. The person responsible for it can resume it under Settings.",
+    remediation={
+      "description": "Stop and tell the user the agent is paused; do not retry or reconnect. The person responsible for the agent resumes it under Settings in Fortknox."
+    },
+    retryable=False,
+  ),
+  "ASSISTANT_CHAT_OFF": E(
+    409,
+    "Chatten är avstängd. Koppla din egen assistent, till exempel Claude, under Agenter > Koppla en agent.",
+    "The chat is switched off. Connect your own assistant, for example Claude, under Agents > Connect an agent.",
+    retryable=False,
+  ),
+  "PACKAGE_NOT_SWITCHABLE": E(
+    400, "Den här delen av Fortknox går inte att slå på eller stänga av.", "This package cannot be switched on or off.", retryable=False
+  ),
+  "PACKAGE_SWITCH_ADMIN_REQUIRED": E(
+    403,
+    "Endast ägare och administratörer kan slå på eller stänga av delar av Fortknox.",
+    "Only owners and admins can switch packages on or off.",
+    retryable=False,
+  ),
+  "PACKAGE_SWITCH_NEEDS_PERSON": E(
+    403,
+    "En person i företaget behöver godkänna det här, inte ett tjänstekonto.",
+    "A person in the company has to approve this, not a service account.",
+    retryable=False,
+  ),
+  "PACKAGE_HAS_OPEN_OBLIGATIONS": E(
+    409,
+    "Paketet kan inte stängas av medan något är öppet där.",
+    "The package cannot be switched off while something is still open in it.",
+    remediation={
+      "description": "Settle what details.obligations names (pay the invoices, book the runs, end the connections), then switch the package off again."
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "PACKAGE_OFF": E(
+    409,
+    "Paketet är avstängt för företaget, så inget nytt kan startas där. Slå på det under Anpassa.",
+    "This package is switched off for the company, so no new work can start in it. Switch it on in Anpassa.",
+    remediation={
+      "description": "Ask an owner or admin to switch the package (details.package_id) on under Inställningar, Anpassa, or stage the switch with gnubok_enable_package for them to approve. Everything already open in the package (paying, booking, filing, matching) keeps working while it is off.",
+      "tool": "gnubok_enable_package",
+    },
+    retryable=False,
+  ),
+  "PACKAGE_SWITCH_STAGE_ONLY": E(
+    400,
+    "Ett paket slås på eller av genom ett förslag som en ägare eller administratör godkänner.",
+    "A package switch is staged and then approved by an owner or admin: send it with ?stage=true.",
+    remediation={
+      "description": "Send the same request with ?stage=true, then approve the pending operation (POST /pending-operations/{id}/approve) or let an owner or admin approve it in Fortknox."
+    },
+    retryable=False,
+  ),
+  "PACKAGE_NOT_IN_PLAN": E(
+    403,
+    "Paketet ingår inte i företagets abonnemang.",
+    "The package is not included in the company plan.",
+    remediation={"description": "Upgrade the plan under Inställningar, Abonnemang, then switch the package on."},
+    retryable=False,
+  ),
+  "PACKAGE_NOT_IN_COUNTRY": E(
+    400, "Paketet finns inte för företag i det här landet.", "The package is not offered for companies in this country.", retryable=False
+  ),
+  "PACKAGE_NOT_FOR_LEGAL_FORM": E(
+    400,
+    "Paketet är inte tillgängligt för företagets bolagsform.",
+    "The package is not offered for the company legal form.",
+    remediation={
+      "description": "For Lön in an enskild firma: set pays_salaries in the company tax profile (Inställningar → Bokföring → Löner), then switch the package on."
+    },
+    retryable=False,
+  ),
+  "GRANT_ADMIN_REQUIRED": E(
+    403,
+    "Endast ägare och administratörer kan godkänna, återkalla eller pausa regler för automatisk bokföring.",
+    "Only owners and admins can approve, revoke or pause rules for automatic booking.",
+    retryable=False,
+  ),
+  "GRANT_NEEDS_PERSON": E(
+    403,
+    "Regler för automatisk bokföring godkänner en ägare eller administratör själv, under Förslag i Att göra i Fortknox. En agent, en API-nyckel eller ett tjänstekonto kan inte godkänna dem.",
+    "An owner or admin accepts rules for automatic booking themselves, under Suggestions in Att göra in Fortknox. An agent, an API key or a service account cannot accept them.",
+    remediation={"description": "Tell the user the rule is waiting for them in Fortknox, under Att göra (Förslag). Do not retry the approval with any key."},
+    retryable=False,
+  ),
+  "GRANTS_SWITCHED_OFF": E(
+    409,
+    "Regler för automatisk bokföring är avstängda i den här installationen, så regeln kan inte godkännas.",
+    "Rules for automatic booking are switched off on this installation, so the rule cannot be accepted.",
+    retryable=False,
+  ),
+  "GRANT_INVALID": E(
+    400,
+    "Regeln för automatisk bokföring är ofullständig. Avvisa förslaget, så föreslås den på nytt.",
+    "The rule for automatic booking is incomplete. Reject the suggestion and it is proposed again.",
+    retryable=False,
+  ),
+  "GRANT_UNKNOWN_COUNTERPARTY": E(
+    400,
+    "Banktexten pekar inte ut en motpart, så den kan inte bokföras automatiskt.",
+    "The bank text does not identify a counterparty, so it cannot be booked automatically.",
+    retryable=False,
+  ),
+  "GRANT_UNKNOWN_SUPPLIER": E(
+    400,
+    "Leverantören i regeln finns inte i företaget, så dess fakturor kan inte bokföras automatiskt.",
+    "The supplier the rule names is not in the company, so its invoices cannot be booked automatically.",
+    retryable=False,
+  ),
+  "GRANT_ACCOUNT_INACTIVE": E(
+    409,
+    "Kontot i regeln är inte aktivt i kontoplanen. Aktivera kontot eller avvisa förslaget.",
+    "The account in the rule is not active in the chart of accounts. Activate it or reject the suggestion.",
+    retryable=False,
+  ),
+  "GRANT_CREDENTIAL_UNKNOWN": E(
+    409,
+    "API-nyckeln eller tjänstekontot som regeln gäller finns inte längre i företaget.",
+    "The API key or service account the rule names no longer exists in the company.",
+    retryable=False,
+  ),
+  "GRANT_NOT_FOUND": E(404, "Regeln för automatisk bokföring hittades inte.", "The rule for automatic booking was not found.", retryable=False),
+  "GRANT_ALREADY_REVOKED": E(
+    409, "Regeln för automatisk bokföring är redan återkallad.", "The rule for automatic booking is already revoked.", retryable=False
+  ),
+  "GRANT_NOT_APPLICABLE": E(
+    403,
+    "Den här åtgärden kan inte bokföras automatiskt enligt en regel. En person behöver godkänna den.",
+    "This operation cannot be booked automatically under a rule. A person has to approve it.",
+    retryable=False,
+  ),
+  "GRANT_REVIEW_FORBIDDEN": E(
+    403,
+    "Du har inte behörighet att markera automatiska bokföringar som granskade i det här företaget.",
+    "You are not allowed to mark automatic bookings as reviewed in this company.",
+    retryable=False,
   ),
   "PROVIDER_CONFIGURATION_ERROR": E(
     503,
@@ -3258,8 +6252,8 @@ REGISTRY: dict[str, E] = {
   ),
   "PROVIDER_RESOURCE_FORBIDDEN": E(
     403,
-    "Leverantören nekade åtkomst till en del av uppgifterna, men anslutningen fungerar. Att återansluta hjälper inte: kontrollera behörigheterna för det registret hos leverantören (i Fortnox användarens rättigheter och licens, i Bokio rättigheterna på integrationstoken) och försök igen.",
-    "The provider refused access to part of the data, but the connection itself works. Reconnecting will not help: check that register's permissions with the provider (in Fortnox the user rights and licence, in Bokio the integration token rights) and try again.",
+    "Leverantören nekade åtkomst till en del av uppgifterna, men anslutningen fungerar. Att återansluta med samma användare hjälper inte. Fortnox lämnar bara ut det som användaren som kopplade Fortnox själv får se: koppla om och logga in som en användare som har behörigheten, till exempel er redovisningsbyrå, eller ge användaren behörigheten en stund och koppla om. Saknar Fortnox-abonnemanget licensen för registret, aktivera den. I Bokio styrs det av rättigheterna på integrationstoken. Försök sedan igen.",
+    "The provider refused access to part of the data, but the connection itself works. Reconnecting as the same user will not help. Fortnox only hands out what the user who connected Fortnox may see: reconnect and sign in as a user who has the permission, your accounting firm for example, or give the user the permission for a while and reconnect. If the Fortnox plan lacks the licence for that register, activate it. In Bokio the integration token's rights decide. Then try again.",
   ),
   "PROVIDER_LICENSE_MISSING": E(
     403,
@@ -3275,16 +6269,15 @@ REGISTRY: dict[str, E] = {
   "PROVIDER_UNREACHABLE": E(
     502, "Leverantörens tjänst är inte tillgänglig just nu. Försök igen om en stund.", "Provider service is unreachable (network/DNS error)."
   ),
+  "PROVIDER_TIMEOUT": E(502, "Leverantören svarade inte i tid. Försök igen om en stund.", "The provider did not answer in time. Try again in a moment."),
   "PROVIDER_UPSTREAM_ERROR": E(502, "Leverantören svarade med ett fel. Försök igen om en stund.", "Provider returned an upstream 5xx error."),
-  "EXTENSION_DISABLED": E(
-    503, "Skatteverket-integrationen är inte aktiverad i denna miljö.", "The Skatteverket integration is not enabled in this environment."
-  ),
   "SKATTEVERKET_NOT_CONNECTED": E(
     401,
-    "Anslutningen till Skatteverket saknas eller har gått ut. Om företaget varit anslutet tidigare är detta normalt: Skatteverkets personliga inloggning gäller bara ca 1 timme. Be användaren ansluta (igen) med BankID under Inställningar → Skatteverket.",
-    "The Skatteverket connection is missing or has expired. If the company was connected before this is expected: Skatteverket personal sessions last only about 1 hour. Tell the user to connect (or reconnect) with BankID under Inställningar → Skatteverket in Fortknox. Only a person can do this; do not retry until they confirm they have reconnected.",
+    "Anslutningen till Skatteverket saknas eller har gått ut. Om företaget varit anslutet tidigare är detta normalt: Skatteverkets personliga inloggning räcker i ungefär tio timmar. Be användaren ansluta (igen) med BankID under Inställningar → Kopplingar → Skatteverket.",
+    "The Skatteverket connection is missing or has expired. If the company was connected before this is expected: Skatteverket personal sessions last about ten hours. Tell the user to connect (or reconnect) with BankID under Settings → Connections → Skatteverket in Fortknox. Only a person can do this; do not retry until they confirm they have reconnected.",
     remediation={
-      "description": "A person must connect (or reconnect) to Skatteverket with BankID under Inställningar → Skatteverket. Personal Skatteverket sessions expire after about 1 hour by SKV design, so an expired session is normal, not a fault. Do not retry until the user confirms they have reconnected."
+      "description": "A person must connect (or reconnect) to Skatteverket with BankID: call gnubok_connect_skatteverket for the connect_url and give it to the user, or they open Settings → Connections → Skatteverket. Personal Skatteverket sessions expire after about ten hours by SKV design, so an expired session is normal, not a fault. Do not retry until the user confirms they have reconnected.",
+      "tool": "gnubok_connect_skatteverket",
     },
   ),
   "SKATTEKONTO_NOT_SYNCED": E(
@@ -3298,13 +6291,47 @@ REGISTRY: dict[str, E] = {
     retryable=True,
     thrown_message_sv=True,
   ),
+  "SKATTEKONTO_ACCOUNT_NOT_ALLOWED": E(
+    400,
+    "Skattekontot kan föras på 1630 Avräkning för skatter och avgifter, och i en enskild firma också på 2012 i eget kapital. Andra konton går inte.",
+    "The skattekonto can run on 1630 Avräkning för skatter och avgifter, and in an enskild firma also on 2012 in equity. No other account is allowed.",
+    retryable=False,
+  ),
+  "SKATTEKONTO_TRANSFER_NOTHING_TO_MOVE": E(
+    409,
+    "Det finns inget saldo kvar på det tidigare skattekontokontot att föra över.",
+    "The account the skattekonto ran on before holds no balance to transfer.",
+    retryable=False,
+  ),
   "SKATTEKONTO_BOOK_LEDGER_TWIN_EXISTS": E(
     409,
-    "Händelsen finns redan i bokföringen: ett verifikat innehåller den redan på konto 1630. Koppla raden till verifikatet i stället för att bokföra den en gång till.",
-    "The event is already in the ledger: a live verifikat carries it on account 1630. Link the row to that verifikat instead of booking it a second time.",
+    "Händelsen finns redan i bokföringen: ett verifikat innehåller den redan på skattekontots konto. Koppla raden till verifikatet i stället för att bokföra den en gång till.",
+    "The event is already in the ledger: a live verifikat carries it on the skattekonto account. Link the row to that verifikat instead of booking it a second time.",
     remediation={
-      "description": "Link the row to the verifikat the message names with gnubok_reconcile_match (account_key \"skattekonto\", pairs [{ external_ids: [row id, plus any same-day rows the verifikat carries with it], journal_entry_ids: [verifikat id] }]). Book it anyway (allow_duplicate / allow_duplicate_ids) only when the user confirms the event really happened twice.",
+      "description": "Link the row to the verifikat the message names with gnubok_reconcile_match (account_key \"skattekonto\", pairs [{ external_ids: [row id, plus any other open rows the verifikat carries with it], journal_entry_ids: [verifikat id] }]). Book it anyway (allow_duplicate / allow_duplicate_ids, with the reason the user gives in duplicate_reason) only when the user confirms the event really happened twice.",
       "tool": "gnubok_reconcile_match",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SKATTEKONTO_BOOK_LEDGER_COVER_EXISTS": E(
+    409,
+    "Händelsen ser redan ut att vara bokförd: verifikat på skattekontots konto som inte är kopplade till någon händelse täcker den redan. Koppla händelserna till verifikatet i stället för att bokföra dem en gång till.",
+    "The event already appears to be booked: verifikat on the skattekonto account that no Skatteverket row is linked to already cover it. Link the rows to that verifikat instead of booking them a second time.",
+    remediation={
+      "description": "Rows one verifikat holds exactly are already proposed: link them with gnubok_reconcile_match use_proposals: true, dry_run first. Link the other covered rows (covered_by_ledger in gnubok_list_reconciliation_items, account_key \"skattekonto\") to the unlinked verifikat with gnubok_reconcile_match, at most 50 rows per pair, with allow_remainder: true when the rows do not sum to the verifikat: the rest stays on it as its remainder. Book anyway (allow_duplicate / allow_duplicate_ids, with the reason the user gives in duplicate_reason) only when the user confirms the event is really missing from the ledger.",
+      "tool": "gnubok_reconcile_match",
+    },
+    retryable=False,
+    thrown_message_sv=True,
+  ),
+  "SKATTEKONTO_BOOK_LEDGER_DIRECT_EXISTS": E(
+    409,
+    "Händelsen finns redan i bokföringen utan skattekontot: ett verifikat bokför den redan direkt mot banken. Låt raden vara obokförd (ignorera den) i stället för att bokföra den en gång till.",
+    "The event is already in the ledger without the skattekonto: a verifikat books it straight from the bank. Leave the row unbooked (ignore it) instead of booking it a second time.",
+    remediation={
+      "description": "Ignore the row with gnubok_ignore_transaction (transaction_id = the row id), together with the other rows of the month the same verifikat holds, or have the user correct the verifikat to go via the skattekonto account and then link the row. Book anyway (allow_duplicate / allow_duplicate_ids, with the reason the user gives in duplicate_reason) only when the user confirms the event is really missing from the ledger.",
+      "tool": "gnubok_ignore_transaction",
     },
     retryable=False,
     thrown_message_sv=True,
@@ -3315,8 +6342,36 @@ REGISTRY: dict[str, E] = {
     "Skatteverket denied access for this company (missing authorisation or scope).",
     remediation={"description": "Verify the signed-in user is firmatecknare/deklarationsombud for this company at Skatteverket, then reconnect with BankID."},
   ),
+  "ORG_NUMBER_CONTESTED": E(
+    409,
+    "Organisationsnumret används av fler än ett företag. Anslut det här företaget till Skatteverket med BankID under Inställningar → Kopplingar → Skatteverket och försök sedan igen. Den som ansluter måste få företräda företaget hos Skatteverket.",
+    "The organisation number is used by more than one company. Connect this company to Skatteverket with BankID under Settings → Connections → Skatteverket, then try again. The person connecting must be allowed to represent the company at Skatteverket.",
+  ),
+  "ORG_NUMBER_PROVEN_TWICE": E(
+    409,
+    "Organisationsnumret är bekräftat med BankID i fler än ett företag, och ombudsanslutningen kan bara gälla ett av dem. Arkivera de andra företagen med samma organisationsnummer, eller be den som administrerar dem att göra det, och försök sedan igen.",
+    "The organisation number is confirmed with BankID in more than one company, and the ombud connection can only apply to one of them. Archive the other companies with the same organisation number, or ask whoever manages them to, then try again.",
+  ),
+  "SKATTEVERKET_OMBUD_UNAVAILABLE": E(
+    503,
+    "Skatteverkets ombudstjänst är inte tillgänglig just nu. Försök igen om en stund.",
+    "Skatteverket's ombud service is unavailable right now. Try again in a while.",
+    retryable=True,
+  ),
+  "SKV_REDOVISARE_NOT_COMPANY": E(
+    403,
+    "Organisationsnumret hör inte till företaget du arbetar i. Ladda om sidan och försök igen.",
+    "The organisation number does not belong to the company you are working in. Reload the page and try again.",
+  ),
   "SKATTEVERKET_RATE_LIMITED": E(
     429, "För många förfrågningar mot Skatteverket. Vänta en stund och försök igen.", "Skatteverket rate limit exceeded.", retryable=True
+  ),
+  "SKATTEVERKET_UNAVAILABLE": E(
+    503,
+    "Skatteverket svarade inte i tid. Försök igen om en stund.",
+    "Skatteverket did not answer: no reply within the time limit, or no connection. Try the same call again in a few minutes.",
+    remediation={"description": "The arguments and the company's Skatteverket connection are not the problem: do not ask the user to reconnect."},
+    retryable=True,
   ),
   "SKATTEVERKET_API_ERROR": E(
     502,
@@ -3401,6 +6456,30 @@ REGISTRY: dict[str, E] = {
     "Arelle found blocking errors in the iXBRL document. Correct them and create a new version.",
     retryable=False,
   ),
+  "BOLAGSVERKET_K3_FILING_CLOSED": E(
+    409,
+    "Digital inlämning av K3-årsredovisningar är inte öppnad. Den låsta versionen finns kvar och kan lämnas in när K3-inlämningen öppnas.",
+    "Connected filing of K3 annual reports is not open. The locked version is kept and can be filed once K3 filing opens.",
+    retryable=False,
+  ),
+  "BOLAGSVERKET_RB_NO_ARSREDOVISNING": E(
+    409,
+    "Revisionsberättelsen kan lämnas in först när årsredovisningen har laddats upp till Bolagsverket med en revisionsberättelse som kompletteras.",
+    "The audit report can be filed only after the annual report was uploaded to Bolagsverket as one whose audit report follows separately.",
+    retryable=False,
+  ),
+  "BOLAGSVERKET_RB_ARELLE_FAILED": E(
+    409,
+    "Arelle hittade blockerande fel i revisionsberättelsen. Revisorn behöver rätta filen och lämna en ny innan den kan lämnas in.",
+    "Arelle found blocking errors in the audit report. The auditor needs to correct the file and provide a new one before it can be filed.",
+    retryable=False,
+  ),
+  "BOLAGSVERKET_RB_INVALID_FILE": E(
+    400,
+    "Filen är inte en revisionsberättelse i iXBRL-format (XHTML med Bolagsverkets taxonomi för revisionsberättelse, högst 5 MB).",
+    "The file is not an audit report in iXBRL (XHTML referencing the Bolagsverket audit report taxonomy, at most 5 MB).",
+    retryable=False,
+  ),
   "ARSREDOVISNING_INCOMPLETE": E(
     409,
     "Årsredovisningen har blockerande kontrollfel och kan inte versionssparas ännu.",
@@ -3442,12 +6521,79 @@ REGISTRY: dict[str, E] = {
     "The annual report content has changed since it was previewed (content hash mismatch). Review a new dry run and retry.",
     retryable=False,
   ),
+  "ACCOUNTING_FRAMEWORK_FORBIDDEN": E(
+    403,
+    "Endast företagets ägare eller administratör kan byta regelverk.",
+    "Only an owner or admin of the company can change its accounting framework.",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_FORM_UNSUPPORTED": E(
+    400,
+    "K3 (BFNAR 2012:1) kan inte väljas för den här företagsformen: en ekonomisk förening upprättar årsredovisningen enligt K2 och övriga företagsformer upprättar årsbokslut.",
+    "K3 (BFNAR 2012:1) is not offered for this legal form.",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_K2_NOT_ALLOWED": E(
+    400,
+    "En bostadsrättsförening får inte tillämpa K2 för räkenskapsår som inleds efter 2025-12-31; den ska tillämpa K3 (BFNAR 2016:10 punkt 1.1 A e, BFNAR 2025:2).",
+    "A bostadsrättsförening may not apply K2 for fiscal years starting after 2025-12-31; it applies K3 (BFNAR 2016:10 point 1.1 A e, BFNAR 2025:2).",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_PERIOD_NOT_FOUND": E(404, "Räkenskapsåret kunde inte hittas.", "The fiscal year was not found for this company.", retryable=False),
+  "ACCOUNTING_FRAMEWORK_PERIOD_CLOSED": E(
+    409,
+    "Regelverket kan inte bytas för ett räkenskapsår som är stängt, låst eller vars bokföring är låst till och med årets sista dag.",
+    "The framework cannot change for a fiscal year that is closed, locked, or whose bookkeeping is locked through its last day.",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_REPORT_LOCKED": E(
+    409,
+    "Regelverket kan inte bytas: årets årsredovisning är redan låst för underskrift, undertecknad eller inlämnad.",
+    "The framework cannot change: the year's annual report version is already locked for signing, signed or filed.",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_PREVIOUS_YEAR_UNKNOWN": E(
+    400,
+    "Ange enligt vilket regelverk föregående årsredovisning upprättades. Fortknox har inget säkert underlag för det, och ett byte från K3 till K2 ska motiveras i not (BFNAR 2012:4 punkt 3).",
+    "State the framework the previous annual report was prepared under (previous_year_framework: k2, k3 or none): Fortknox holds no reliable record of it, and a switch from K3 to K2 is explained in a note (BFNAR 2012:4 point 3).",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_REASON_REQUIRED": E(
+    400,
+    "Ange skälen till bytet från K3 till K2. De lämnas i not i årsredovisningen (BFNAR 2012:4 punkt 3).",
+    "State the reasons for switching from K3 to K2 (change_reason); they are disclosed in a note (BFNAR 2012:4 point 3).",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_PREVIOUS_K2_UNKNOWN": E(
+    400,
+    "Ange om företaget tidigare har tillämpat K2. Då krävs särskilda skäl för att byta från K3 till K2 (BFNAR 2012:4 punkt 2).",
+    "State whether the company applied K2 before (previously_applied_k2): a switch from K3 to K2 then needs special reasons (BFNAR 2012:4 point 2).",
+    retryable=False,
+  ),
+  "ACCOUNTING_FRAMEWORK_SPECIAL_REASONS_REQUIRED": E(
+    400,
+    "Företaget har tillämpat K2 tidigare, så bytet från K3 till K2 kräver särskilda skäl. Skatteskäl är inte särskilda skäl (BFNAR 2012:4 punkt 2).",
+    "The company applied K2 before: switching from K3 to K2 needs special reasons, confirmed with special_reasons_confirmed. Tax reasons are not special reasons (BFNAR 2012:4 point 2).",
+    retryable=False,
+  ),
+  "FORENKLAT_ARSBOKSLUT_WRONG_LEGAL_FORM": E(
+    400,
+    "Förenklat årsbokslut enligt BFNAR 2010:1 upprättas här bara för en ideell förening.",
+    "The förenklat årsbokslut (BFNAR 2010:1) is prepared here only for an ideell förening.",
+    retryable=False,
+  ),
+  "FORENKLAT_ARSBOKSLUT_BLOCKED": E(
+    422,
+    "Det förenklade årsbokslutet kan inte skapas förrän bokföringen är rättad och föreningens villkor är bekräftade. Orsaken står bland årsbokslutets kontroller.",
+    "The förenklat årsbokslut is refused until the books are corrected and the eligibility is confirmed. details.reason and the report blockers name the cause.",
+    retryable=False,
+  ),
   "ASSET_NOT_FOUND": E(404, "Tillgången kunde inte hittas.", "Asset not found."),
   "ASSET_ALREADY_DISPOSED": E(409, "Tillgången är redan avyttrad.", "The asset has already been disposed."),
   "ASSET_DISPOSAL_BLOCKED": E(
     409,
-    "Avyttringen kan inte bokföras eftersom avskrivningar redan finns för samma eller en senare period. Återför den felaktiga avskrivningen med storno först.",
-    "The disposal cannot be posted because depreciation already exists for the same or a later period. Reverse the incorrect depreciation first.",
+    "Avyttringen kan inte bokföras eftersom avskrivningar eller en nedskrivning redan finns för samma eller en senare period. Återför den felaktiga posten med storno först.",
+    "The disposal cannot be posted because depreciation or a write-down already exists for the same or a later period. Reverse the incorrect entry first.",
   ),
   "ASSET_JAMKNING_DATA_REQUIRED": E(
     422,
@@ -3481,9 +6627,110 @@ REGISTRY: dict[str, E] = {
   ),
   "INVALID_OPENING_DEPRECIATION": E(
     400,
-    "Redan avskrivet belopp är ogiltigt: det måste vara mellan 0 och anskaffningsvärdet minus restvärdet, ha ett datum som inte är senare än i dag eller före anskaffningsdatumet, och kan inte kombineras med komponentuppdelning.",
-    "The opening accumulated depreciation is invalid: it must be between 0 and the acquisition cost less the residual value, carry a date that is not after today or before the acquisition date, and cannot be combined with a component breakdown.",
+    "Redan avskrivet belopp är ogiltigt: det måste vara mellan 0 och anskaffningsvärdet minus restvärdet och ha ett datum som inte är senare än i dag eller före anskaffningsdatumet. För en tillgång med komponenter ska det stämma med summan av komponenternas belopp.",
+    "The opening accumulated depreciation is invalid: it must be between 0 and the acquisition cost less the residual value and carry a date that is not after today or before the acquisition date. For an asset with components it must agree with the sum of the components' amounts.",
     thrown_message_sv=True,
+  ),
+  "ASSET_COMPONENTS_CHANGED": E(
+    409,
+    "Tillgångens komponenter har ändrats sedan avskrivningen beräknades. Beräkna förslaget på nytt innan du bokför.",
+    "The asset's components changed after the depreciation was calculated. Recalculate the proposal before posting.",
+  ),
+  "ASSET_COMPONENT_NOT_FOUND": E(404, "Komponenten kunde inte hittas.", "Component not found."),
+  "ASSET_COMPONENT_NOT_ACTIVE": E(
+    409,
+    "Komponenten är redan utbytt och finns inte längre i balansräkningen.",
+    "The component has already been replaced and is no longer on the balance sheet.",
+  ),
+  "ASSET_LAST_COMPONENT": E(
+    409,
+    "Den sista komponenten kan inte tas bort utan att ersättas: då lämnar hela tillgången balansräkningen. Använd avyttring i stället.",
+    "The last component cannot leave without a replacement: the whole asset would then leave the balance sheet. Dispose of the asset instead.",
+  ),
+  "ASSET_COMPONENT_STATE_CHANGED": E(
+    409,
+    "Komponentens avskrivningar har ändrats sedan utbytet beräknades. Beräkna utbytet på nytt.",
+    "The component's depreciation changed after the replacement was calculated. Calculate it again.",
+  ),
+  "ASSET_COMPONENT_REVERSAL_BLOCKED": E(
+    409,
+    "Komponentutbytet kan inte återföras: avskrivning för utbytesåret eller ett senare år är redan bokförd utan den utbytta komponenten. Återför den avskrivningen med storno först.",
+    "The component replacement cannot be reversed: depreciation for the replacement year or a later year is already posted without the replaced component. Reverse that depreciation first.",
+  ),
+  "ASSET_COMPONENT_REPLACEMENT_BLOCKED": E(
+    409,
+    "Komponenten kan inte bytas ut nu: avskrivningen för ett tidigare år måste bokföras först, årets eller ett senare års avskrivning är redan bokförd (byt då ut per balansdagen, eller återför avskrivningen med storno först), eller så har komponenten en nedskrivning kvar (återför den först).",
+    "The component cannot be replaced now: an earlier year's depreciation must be posted first, this or a later year's depreciation is already posted (replace as of the balance sheet date, or reverse the depreciation first), or a write-down is outstanding on the component (reverse it first).",
+  ),
+  "ASSET_COMPONENT_IMPAIRED": E(
+    409,
+    "Komponenten har en nedskrivning kvar och kan inte bytas ut. Återför nedskrivningen först.",
+    "A write-down is outstanding on the component, so it cannot be replaced. Reverse the write-down first.",
+  ),
+  "ASSET_VALUE_ADJUSTMENT_BLOCKED": E(
+    409,
+    "Nedskrivningen kan inte bokföras: kontrollera räkenskapsåret, att årets avskrivning är bokförd och att återvinningsvärdet ger en nedskrivning eller återföring.",
+    "The write-down cannot be posted: check the fiscal year, that the year's depreciation is posted, and that the recoverable amount gives a write-down or a reversal (a goodwill write-down is never reversed).",
+    thrown_message_sv=True,
+  ),
+  "ASSET_VALUE_ADJUSTMENT_REVERSAL_BLOCKED": E(
+    409,
+    "Nedskrivningen kan inte återföras med storno: en senare avskrivning, nedskrivning eller avyttring bygger på det nedskrivna värdet. Återför den först.",
+    "The write-down cannot be reversed: a later depreciation, write-down or disposal is based on the written-down value. Reverse that first.",
+  ),
+  "DEFERRED_TAX_ALREADY_POSTED": E(
+    409,
+    "Uppskjuten skatt är redan bokförd för räkenskapsåret. Återför den verifikationen med storno innan en ny beräkning bokförs.",
+    "Deferred tax is already posted for the fiscal year. Reverse that voucher before posting a new calculation.",
+  ),
+  "K3_TRANSITION_BLOCKED": E(
+    409,
+    "Övergången till K3 kan inte genomföras: kontrollera att räkenskapsåret är öppet och upprättas enligt K3 och att övergången inte redan är bokförd.",
+    "The transition to K3 cannot proceed: check that the fiscal year is open and reported under K3 and that the transition is not already posted.",
+    thrown_message_sv=True,
+  ),
+  "INVALID_K3_TRANSITION": E(
+    400, "Övergångsjusteringarna är ogiltiga (K3 punkt 35.11).", "The transition adjustments are invalid (K3 35.11).", thrown_message_sv=True
+  ),
+  "DEFERRED_TAX_NOT_APPLICABLE": E(
+    422,
+    "Uppskjuten skatt redovisas bara när räkenskapsåret upprättas enligt K3 (BFNAR 2012:1 kap. 29).",
+    "Deferred tax is recognised only when the fiscal year is reported under K3 (BFNAR 2012:1 chapter 29).",
+  ),
+  "DEVELOPMENT_MODEL_REFUSED": E(
+    422,
+    "Modellen för internt upparbetade immateriella tillgångar kan inte ändras här: den väljs enligt K3, och ett byte bort från aktiveringsmodellen med aktiverade tillgångar är ett byte av redovisningsprincip.",
+    "The model for internally generated intangible assets cannot be changed here: it is chosen under K3, and leaving the capitalisation model with capitalised assets is a change of accounting policy.",
+    thrown_message_sv=True,
+  ),
+  "OWN_DEVELOPMENT_ACCOUNT": E(
+    400,
+    "Bara en tillgång på konto 1010-1019 kan markeras som eget utvecklingsarbete.",
+    "Only an asset on account 1010-1019 can be marked as own development.",
+    thrown_message_sv=True,
+  ),
+  "OWN_DEVELOPMENT_NOT_CAPITALISED": E(
+    422,
+    "Eget utvecklingsarbete kan inte tas upp som tillgång: det kräver K3 och att aktiveringsmodellen är vald (K3 punkt 18.7).",
+    "Own development expenditure cannot be capitalised: it needs K3 and the capitalisation model chosen (K3 18.7).",
+    thrown_message_sv=True,
+  ),
+  "INVALID_TAX_PLAN": E(
+    400,
+    "Den skattemässiga avskrivningsplanen är ogiltig (IL 19 och 20 kap.).",
+    "The tax depreciation plan is invalid (Income Tax Act chapters 19 and 20).",
+    thrown_message_sv=True,
+  ),
+  "TAX_PLAN_USED_BY_CLOSED_YEAR": E(
+    409,
+    "Den skattemässiga avskrivningsplanen har använts för ett stängt eller låst räkenskapsår och kan inte ändras.",
+    "The tax depreciation plan was used by a closed or locked fiscal year and cannot be changed.",
+    thrown_message_sv=True,
+  ),
+  "INVALID_LAND_ASSET": E(
+    400,
+    "Bara mark har 0 månaders nyttjandeperiod, och mark skrivs inte av: den har inget restvärde, inget redan avskrivet belopp, inget startdatum för avskrivning och inga komponenter. Annan tillgång behöver en nyttjandeperiod på minst 1 månad.",
+    "Only land has a useful life of 0 months, and land is not depreciated: it has no salvage value, opening depreciation, depreciation start date or components. Any other asset needs a useful life of at least 1 month.",
   ),
   "K3_REQUIRED_FOR_COMPONENTS": E(
     422,
@@ -3492,13 +6739,30 @@ REGISTRY: dict[str, E] = {
   ),
   "INVALID_K3_COMPONENTS": E(
     400,
-    "Komponentuppdelningen är ogiltig: komponenternas anskaffningsvärden måste summera till tillgångens anskaffningsvärde.",
-    "The component breakdown is invalid: component costs must sum to the acquisition cost of the asset.",
+    "Komponentuppdelningen är ogiltig: komponenternas anskaffningsvärden måste summera till tillgångens anskaffningsvärde, och varje komponent behöver namn, anskaffningsvärde, nyttjandeperiod (tom för mark) och giltiga datum.",
+    "The component breakdown is invalid: component costs must sum to the acquisition cost of the asset, and each component needs a name, a cost, a useful life (empty for land) and valid dates.",
+    thrown_message_sv=True,
   ),
   "K2_EXCLUDED_ACCOUNT": E(
     422,
     "Kontot är markerat Ej K2 i BAS-kontoplanen och förutsätter K3. Välj ett konto som är tillåtet enligt K2.",
     "The account is marked Ej K2 in the BAS chart of accounts and presumes the K3 framework. Pick an account that K2 permits.",
+  ),
+  "FINANCE_LEASE_DISABLED": E(503, "Finansiell leasing finns inte här ännu.", "Finance leases are not available here yet."),
+  "FINANCE_LEASE_NOT_ENABLED": E(
+    409,
+    "Välj först att finansiella leasingavtal redovisas som tillgång och skuld (K3 20.5).",
+    "First choose to report finance leases as an asset and a liability (K3 20.5).",
+  ),
+  "FINANCE_LEASE_NOT_FOUND": E(404, "Leasingavtalet hittades inte.", "The lease was not found."),
+  "FINANCE_LEASE_NO_PERIOD": E(404, "Räkenskapsåret hittades inte.", "The financial year was not found."),
+  "FINANCE_LEASE_YEAR_ALREADY_POSTED": E(
+    409, "Leasingavtalen är redan bokförda för det här räkenskapsåret.", "The leases are already booked for this financial year."
+  ),
+  "FINANCE_LEASE_START_NOT_BOOKED": E(
+    409,
+    "Ett leasingavtal började ett tidigare räkenskapsår och dess start är inte bokförd. Bokför det året först.",
+    "A lease began in an earlier financial year and its start is not booked. Book that year first.",
   ),
   "DIMENSION_NOT_FOUND": E(404, "Dimensionen kunde inte hittas.", "Dimension not found."),
   "DIMENSION_SYSTEM_RENAME": E(400, "Systemdimensioner kan inte döpas om.", "System dimensions (kostnadsställe/projekt) cannot be renamed."),
@@ -3519,8 +6783,13 @@ REGISTRY: dict[str, E] = {
   "DIMENSION_DELETE_FAILED": E(500, "Dimensionen kunde inte tas bort.", "Failed to delete dimension."),
   "ACCOUNTING_METHOD_CHANGE_MID_YEAR": E(
     409,
-    "Bokföringsmetoden kan inte bytas mitt i ett räkenskapsår som har bokförda verifikationer.",
-    "The accounting method cannot change in the middle of a fiscal year that has posted vouchers: it governs the whole year. A person changes it in the settings before the next fiscal year.",
+    "Bokföringsmetoden kan inte bytas mitt i ett räkenskapsår som har bokförda verifikationer, utom som en rättelse med angivet skäl.",
+    "The accounting method cannot change in the middle of a fiscal year that has posted vouchers: it governs the whole year. Change it before the next fiscal year, or, if the setting was wrong from the start, send accounting_method_correction_reason to record the change as a correction.",
+  ),
+  "ACCOUNTING_METHOD_CHANGE_OPEN_INVOICES": E(
+    409,
+    "Bokföringsmetoden kan inte bytas medan obetalda fakturor saknar egen verifikation.",
+    "The accounting method cannot change while open customer or supplier invoices have no verifikat of their own: after the switch their payment would book the sale or purchase twice, or never. Book them, or link them to the verifikat that booked them, first.",
   ),
   "BOOKKEEPING_LOCK_REOPENS_FILED_VAT": E(
     409,
@@ -3552,6 +6821,20 @@ REGISTRY: dict[str, E] = {
   ),
   "DIMENSION_VALUE_DELETE_FAILED": E(500, "Dimensionsvärdet kunde inte tas bort.", "Failed to delete dimension value."),
   "DIMENSION_IMPORT_FAILED": E(500, "Import av befintliga dimensionskoder misslyckades.", "Failed to import existing dimension codes from journal lines."),
+  "COUNTERPARTY_TEMPLATE_NOT_FOUND": E(
+    404,
+    "Regeln finns inte.",
+    "Counterparty template not found in this company.",
+    remediation={
+      "description": "List the templates (gnubok_get_counterparty_templates, include_paused true for paused ones) and use an id from the answer. A rename takes only an active template."
+    },
+  ),
+  "COUNTERPARTY_TEMPLATE_NAME_TAKEN": E(
+    409,
+    "Det finns redan en mall med det här namnet.",
+    "Another active counterparty template already has this name.",
+    remediation={"description": "Pick another name: two active templates cannot share one. gnubok_get_counterparty_templates lists the names in use."},
+  ),
   "DIMENSION_RULE_NOT_FOUND": E(404, "Regeln finns inte.", "Account dimension rule not found in this company."),
   "DIMENSION_RULE_EXISTS": E(
     409,
@@ -3568,6 +6851,83 @@ REGISTRY: dict[str, E] = {
     "Ingen rad kunde taggas om.",
     "No line could be retagged: every line was refused. details.failed names each line and why (locked or closed period, lock date, a draft, a code missing from the registry or archived, a line of another company).",
   ),
+  "BUDGET_NOT_FOUND": E(
+    404, "Budgeten hittades inte.", "Budget not found.", remediation={"description": "List the budgets (GET /budgets) and use a budget_id from the answer."}
+  ),
+  "BUDGET_NAME_TAKEN": E(409, "Det finns redan en budget med det namnet för räkenskapsåret.", "The fiscal year already has a budget with that name."),
+  "BUDGET_ARCHIVED": E(
+    409,
+    "Budgeten är arkiverad och kan inte ändras. Återställ den först.",
+    "The budget is archived and cannot be changed. Restore it first.",
+    remediation={"description": "PATCH the budget with archived=false, then retry."},
+  ),
+  "BUDGET_ACCOUNT_NOT_FOUND": E(
+    404,
+    "Kontot finns inte i kontoplanen. Lägg till det i kontoplanen innan du budgeterar på det.",
+    "The account is not in the chart of accounts. Add it before budgeting on it.",
+    remediation={"description": "details.account_numbers lists the accounts missing from the chart; create them (POST /accounts) or leave them out."},
+  ),
+  "BUDGET_MONTH_OUTSIDE_YEAR": E(
+    400,
+    "Budgeten har en månad utanför räkenskapsåret.",
+    "A budget month lies outside the fiscal year.",
+    remediation={
+      "description": "details.months lists the months outside details.period_start..period_end; use months of the fiscal year the budget belongs to (YYYY-MM)."
+    },
+  ),
+  "BUDGET_LINES_DUPLICATE": E(
+    400,
+    "Samma konto, månad och dimension förekommer flera gånger i samma sparning.",
+    "The same account, month and dimension tag appear more than once in one save.",
+  ),
+  "BUDGET_SOURCE_YEAR_NOT_FOUND": E(
+    404,
+    "Det finns inget föregående räkenskapsår att hämta utfall från.",
+    "There is no previous fiscal year to read actuals from.",
+    remediation={"description": "Name the year to read with source_fiscal_period_id, or spread evenly (method even)."},
+  ),
+  "BUDGET_NONE_FOR_YEAR": E(
+    404,
+    "Räkenskapsåret har ingen standardbudget. Välj en budget eller markera en som standard.",
+    "The fiscal year has no default budget. Name a budget or make one the default.",
+    remediation={"description": "Send budget_id, or PATCH a budget of the year with is_default true."},
+  ),
+  "BUDGET_OTHER_FISCAL_YEAR": E(
+    400,
+    "Budgeten hör till ett annat räkenskapsår än rapporten. Välj en budget för det valda året.",
+    "The budget belongs to another fiscal year than the report. Pick a budget of the chosen year.",
+    remediation={"description": "List the budgets of the report's fiscal year (GET /budgets?fiscal_period_id=...) and send one of those."},
+  ),
+  "BUDGET_IMPORT_UNSUPPORTED_FILE": E(
+    400,
+    "Filtypen stöds inte. Läs in en SIE-fil eller ett kalkylark (Excel, CSV eller ODS).",
+    "Unsupported file type. Import a SIE file or a spreadsheet (Excel, CSV or ODS).",
+  ),
+  "BUDGET_IMPORT_FILE_TOO_LARGE": E(413, "Filen är för stor för en budget (högst 10 MB).", "The file is too large for a budget (10 MB at most)."),
+  "BUDGET_IMPORT_UNREADABLE": E(
+    400,
+    "Filen kunde inte läsas. Kontrollera att den är en hel SIE-fil eller ett kalkylark.",
+    "The file could not be read. Check that it is a complete SIE file or spreadsheet.",
+  ),
+  "BUDGET_IMPORT_NO_BUDGET_IN_FILE": E(
+    400,
+    "SIE-filen innehåller ingen budget (#PBUDGET). Exportera den med budget i källprogrammet, eller läs in budgeten som kalkylark.",
+    "The SIE file holds no budget (#PBUDGET). Export it with the budget from the source program, or import the budget as a spreadsheet.",
+  ),
+  "BUDGET_IMPORT_LAYOUT_UNKNOWN": E(
+    400,
+    "Kalkylarkets kolumner känns inte igen. Använd kolumnerna konto, månad och belopp (och gärna dim och kod), eller konto och en kolumn per månad.",
+    "The spreadsheet columns are not recognised. Use the columns konto, månad and belopp (optionally dim and kod), or konto and one column per month.",
+    remediation={
+      "description": "Long layout: a header row with konto, månad (YYYY-MM) and belopp, optionally dim and kod. Wide layout: konto and one column per month headed 2027-01 or jan."
+    },
+  ),
+  "BUDGET_IMPORT_NOTHING_TO_IMPORT": E(
+    400,
+    "Filen gav inga budgetbelopp för budgetens räkenskapsår. Förhandsgranskningen visar vilka rader som hoppades över och varför.",
+    "The file gave no budget amounts for the budget's fiscal year. The preview shows which rows were skipped and why.",
+    remediation={"description": "details.skipped lists the accounts, objects and months that were left out; run with dry_run to see it."},
+  ),
   "SETTINGS_REMINDER_DAYS_ORDER": E(
     400,
     "Påminnelsedagarna måste ligga i stigande ordning.",
@@ -3576,10 +6936,34 @@ REGISTRY: dict[str, E] = {
   "SETTINGS_EF_CALENDAR_YEAR": E(
     400, "Enskild firma måste använda kalenderår (BFL 3 kap.)", "An enskild firma must use the calendar year: fiscal_year_start_month must be 1 (BFL 3 kap.)."
   ),
+  "SETTINGS_INVOICE_NUMBER_IN_SERIES": E(
+    400,
+    "Nästa fakturanummer finns redan eller ligger under ett nummer som redan finns i nummerserien. Ange ett nummer efter det högsta, eller ett nytt prefix för en ny nummerserie.",
+    "next_invoice_number is already used or lies under a number the series already has. Choose a number past the highest one (details.first_allowed), or a new invoice_prefix.",
+    thrown_message_sv=True,
+  ),
   "SETTINGS_SHARE_CAPITAL_PAIR": E(
     400,
     "Aktiekapital och antal aktier måste anges tillsammans. Fyll i båda fälten eller lämna båda tomma.",
     "aktiekapital and antal_aktier are set (or cleared) together.",
+  ),
+  "SETTINGS_ORG_NUMBER_LOCKED": E(
+    409, "Företaget har redan ett giltigt organisationsnummer, och det kan inte ändras.", "The company already has a valid org_number; it cannot be changed."
+  ),
+  "SETTINGS_ORG_NUMBER_INVALID": E(
+    400,
+    "Organisationsnumret är inte giltigt. Ange det med 10 siffror (NNNNNN-NNNN) och kontrollera att alla siffror stämmer.",
+    "org_number is not a valid Swedish organisationsnummer: 10 digits (or 12 with the century) and a correct check digit.",
+  ),
+  "SETTINGS_ORG_NUMBER_PERSONNUMMER_REQUIRED": E(
+    400,
+    "En enskild firmas organisationsnummer är ägarens personnummer. Ange personnumret (ÅÅMMDD-NNNN).",
+    "An enskild firma's org_number is the owner's personnummer (YYMMDD-NNNN).",
+  ),
+  "SETTINGS_ORG_NUMBER_LEGAL_ENTITY_REQUIRED": E(
+    400,
+    "Numret är inget organisationsnummer för ett företag eller en förening. Ange organisationsnumret (NNNNNN-NNNN), inte ett personnummer.",
+    "org_number must be the legal person's organisationsnummer (third digit 2 or higher), not a personnummer.",
   ),
   "SETTINGS_VACATION_BASIS_OPEN_BALANCES": E(
     400,
@@ -3603,8 +6987,25 @@ REGISTRY: dict[str, E] = {
   "SETTINGS_PS_REQUIRES_VAT_AND_EU_TRADE": E(
     400, "Periodisk sammanställning kräver momsregistrering och EU-handel.", "periodisk_sammanstallning_enabled requires vat_registered and vat_has_eu_trade."
   ),
+  "SETTINGS_ACCOUNTING_METHOD_UNREADABLE": E(
+    503,
+    "Företagets bokföringsmetod kunde inte läsas, så inget bokfördes. Försök igen om en stund.",
+    "The company's accounting method could not be read, so nothing was booked or previewed. Retry the same request after a short backoff.",
+    retryable=True,
+  ),
+  "SETTINGS_ACCOUNTING_METHOD_MISSING": E(
+    409,
+    "Företagets bokföringsmetod saknas i inställningarna, så inget bokfördes. Välj bokföringsmetod under Inställningar → Bokföring.",
+    "The company has no readable accounting method (company_settings.accounting_method), so nothing was booked or previewed. Set it under Inställningar → Bokföring (Settings → Bookkeeping), then retry.",
+    remediation={"description": "Set the company's accounting method (accrual or cash) in the company settings, then retry."},
+  ),
   "WEBSHOP_ORDER_NOT_FOUND": E(404, "Ordern hittades inte.", "The order was not found."),
   "WEBSHOP_ORDER_ALREADY_BOOKED": E(409, "Ordern är redan bokförd.", "The order is already booked."),
+  "WEBSHOP_ORDER_REBOOK_OTHER_SERIES_OR_YEAR": E(
+    409,
+    "Orderns verifikat är makulerat. Ordern bokförs om i samma verifikationsserie och räkenskapsår som det makulerade verifikatet, så att makuleringen inte kan raderas medan den nya bokningen står kvar. Välj ett datum i det räkenskapsåret och samma serie.",
+    "The order's journal entry is reversed. The order is booked again in the same voucher series and fiscal year as the reversed entry, so the reversal cannot be deleted while the new booking stands. Choose a date in that fiscal year and the same series.",
+  ),
   "WEBSHOP_ORDER_ALREADY_INVOICED": E(
     409,
     "Ordern är kopplad till en kundfaktura. Bokföringen sker via fakturaflödet, inte direkt från ordern.",
@@ -3655,6 +7056,21 @@ REGISTRY: dict[str, E] = {
     "Ordern har en momssats som inte är en svensk sats (25/12/6/0 %), till exempel utländsk OSS-moms. Bokför ordern enskilt och granska raderna.",
     "The order has a VAT rate that is not a Swedish rate (25/12/6/0 %), for example foreign OSS VAT. Book the order individually and review the lines.",
   ),
+  "WEBSHOP_ORDER_COUNTRY_UNKNOWN": E(
+    422,
+    "Ordern saknar leveransland, och butiken har valt konton för försäljning utanför Sverige, så massbokföringen kan inte avgöra vilka konton som gäller. Bokför ordern enskilt och granska raderna. Saknar alla ordrar land delar butiken inte adresser med appen: kontrollera Shopify-panelen under Inställningar > Kopplingar > Shopify.",
+    "The order has no destination country and the store has chosen accounts for sales outside Sweden, so bulk booking cannot tell which accounts apply. Book the order individually and review the lines. If every order lacks a country, the store does not share addresses with the app: check the Shopify panel under Settings > Connections > Shopify.",
+  ),
+  "WEBSHOP_ORDER_COUNTRY_NOT_ROUTED": E(
+    422,
+    "Ordern skickas till ett land utanför Sverige som saknar kontoval för sin momssats, så massbokföringen skulle bokföra den som svensk försäljning. Välj konton för landet under Inställningar > Kopplingar > Shopify, eller bokför ordern enskilt.",
+    "The order ships to a country outside Sweden that has no account choice for its VAT rate, so bulk booking would book it as a Swedish sale. Choose accounts for the country under Settings > Connections > Shopify, or book the order individually.",
+  ),
+  "WEBSHOP_COUNTRY_RULES_INVALID": E(
+    400,
+    "Kontovalet per land kunde inte sparas: minst en rad har ett konto som inte passar landet eller saknas i kontoplanen. Se raderna som är markerade.",
+    "The accounts per country could not be saved: at least one row has an account that does not fit the country or is missing from the chart of accounts. See the marked rows.",
+  ),
   "WEBSHOP_ORDER_REVENUE_ACCOUNT_RATE_MISMATCH": E(
     422,
     "Ett valt intäktskonto är inte upplagt för momssatsen det ska ta emot, så försäljningen skulle falla ur momsdeklarationens ruta 05. Ange kontots momssats i kontoplanen (eller välj ett konto för rätt sats) och försök igen.",
@@ -3675,6 +7091,31 @@ REGISTRY: dict[str, E] = {
     "Orderns belopp stämmer inte med momsuppdelningen (differensen är större än öresavrundning). Bokför ordern enskilt och granska raderna.",
     "The order total does not match its VAT breakdown (the difference is larger than öre rounding). Book the order individually and review the lines.",
   ),
+  "WEBSHOP_DAY_EMPTY": E(
+    400,
+    "Det finns inga obokförda, betalda ordrar med det betalsättet den dagen: inget att bokföra.",
+    "There are no unbooked, paid orders with that payment method on that day: nothing to book.",
+  ),
+  "WEBSHOP_DAY_NOTHING_BOOKABLE": E(
+    422,
+    "Ingen av dagens ordrar kan bokföras automatiskt. Se skälet för varje order och bokför dem en och en.",
+    "None of the day's orders can be booked automatically. See the reason for each order and book them one by one.",
+  ),
+  "WEBSHOP_DAY_CHANGED": E(
+    409,
+    "Dagens ordrar har ändrats sedan förslaget skapades (en order har bokförts, markerats eller ändrats). Inget bokfördes; skapa ett nytt förslag för dagen.",
+    "The day's orders changed since the proposal was made (an order was booked, marked or changed). Nothing was booked; make a new proposal for the day.",
+  ),
+  "WEBSHOP_DAY_TOO_MANY_ROWS": E(
+    422,
+    "Dagen har fler ordrar än vad som kan bokföras på ett verifikat. Kontakta supporten.",
+    "The day has more orders than one journal entry can book. Contact support.",
+  ),
+  "WEBSHOP_DAY_BOOKING_FAILED": E(
+    500,
+    "Dagen kunde inte bokföras. Inget verifikat skapades och inga ordrar markerades.",
+    "The day could not be booked. No journal entry was created and no orders were marked.",
+  ),
   "WEBSHOP_ORDER_CREATE_INVOICE_CUSTOMER_FAILED": E(
     500, "Kunden kunde inte skapas från orderns uppgifter.", "The customer could not be created from the order data."
   ),
@@ -3686,6 +7127,32 @@ REGISTRY: dict[str, E] = {
     "Ordern är markerad som bokförd utanför integrationen. Ångra markeringen först om du vill bokföra eller fakturera den härifrån.",
     "The order is marked as booked outside the integration. Undo the mark first if you want to book or invoice it from here.",
   ),
+  "WEBSHOP_ORDER_VOIDED": E(
+    409, "Ordern är makulerad. Ångra makuleringen först för att bokföra eller fakturera den.", "The order is voided. Undo the void first to book or invoice it."
+  ),
+  "WEBSHOP_ORDER_REFUND_PARENT_VOIDED": E(
+    409,
+    "Återbetalningens order är makulerad. Ångra makuleringen och bokför ordern och återbetalningen.",
+    "The refund's order is voided. Undo the void and book the order and its refund.",
+  ),
+  "WEBSHOP_ORDER_NOT_CANCELLED": E(
+    409, "Butiken rapporterar inte ordern som avbruten, så den kan inte makuleras.", "The store does not report the order as cancelled, so it cannot be voided."
+  ),
+  "WEBSHOP_ORDER_VOID_RACED": E(
+    409,
+    "Ordern ändrades medan den makulerades och makulerades inte. Ladda om sidan.",
+    "The order changed while it was being voided and was not voided. Reload the page.",
+  ),
+  "WEBSHOP_ORDER_CANCELLED_WITH_REFUND": E(
+    409,
+    "Butiken har betalat tillbaka pengar på ordern, så den bokförs med sin återbetalning i stället för att makuleras.",
+    "The store has refunded money on the order, so it is booked with its refund instead of voided.",
+  ),
+  "WEBSHOP_ORDER_CANCELLED_IN_STORE": E(
+    422,
+    "Ordern är avbruten i butiken och bokförs inte automatiskt. Makulera den, eller bokför den enskilt om kunden har betalat.",
+    "The order is cancelled in the store and is not booked automatically. Void it, or book it individually if the customer paid.",
+  ),
   "WEBSHOP_ORDER_MARK_ENTRY_NOT_FOUND": E(
     404, "Verifikatet som ordern skulle kopplas till hittades inte.", "The journal entry to link the order to was not found."
   ),
@@ -3694,6 +7161,140 @@ REGISTRY: dict[str, E] = {
     "Verifikatet är inte bokfört. Ordern kan bara kopplas till ett bokfört verifikat.",
     "The journal entry is not posted. The order can only be linked to a posted entry.",
   ),
+  "WEBSHOP_ORDER_READ_FAILED": E(500, "Ordrarna kunde inte läsas. Försök igen.", "The orders could not be read. Try again.", retryable=True),
+  "OSS_UNDERLAG_FAILED": E(
+    500, "Underlaget till OSS-deklarationen kunde inte tas fram. Försök igen.", "The OSS declaration underlag could not be built. Try again.", retryable=True
+  ),
+  "WEBSHOP_ORDER_BOOKING_FAILED": E(
+    500, "Ordern kunde inte bokföras. Inget verifikat skapades.", "The order could not be booked. No journal entry was created."
+  ),
+  "WEBSHOP_ORDER_NOT_BOOKED": E(
+    409,
+    "Ordern är inte bokförd än. Orderunderlaget bifogas verifikatet när ordern bokförs.",
+    "The order is not booked yet. The order underlag is attached to the journal entry when the order is booked.",
+  ),
+  "WEBSHOP_ORDER_UNDERLAG_FAILED": E(
+    500, "Orderunderlaget kunde inte skapas. Försök igen om en stund.", "The order underlag could not be created. Try again shortly.", retryable=True
+  ),
+  "WEBSHOP_ORDER_TRANSACTION_AMOUNT_MISMATCH": E(
+    409,
+    "Banktransaktionens belopp är inte orderns belopp i transaktionens valuta, så den kan inte kopplas till orderns verifikat. Inget bokfördes. Välj transaktionen som betalade ordern, eller bokför ordern utan transaktion.",
+    "The bank transaction's amount is not the order's amount in the transaction's currency, so it cannot be linked to the order's voucher. Nothing was booked. Pick the transaction that paid the order, or book the order without one.",
+  ),
+  "WEBSHOP_ORDER_TRANSACTION_ACCOUNT_MISMATCH": E(
+    409,
+    "Raderna bokför inte transaktionens belopp på dess bankkonto, så transaktionen kan inte kopplas till orderns verifikat. Inget bokfördes. Bokför betalningen med transaktionens belopp på transaktionens bankkonto.",
+    "The lines do not book the transaction's amount on its bank account, so it cannot be linked to the order's voucher. Nothing was booked. Book the payment on the transaction's account (details.account_number).",
+  ),
+  "KUSTOM_SETTLEMENT_NO_FILE": E(
+    400,
+    "Ingen fil bifogad. Välj Kustoms settlement-rapport (CSV) och försök igen.",
+    "No file attached. Choose the Kustom settlement report (CSV) and try again.",
+  ),
+  "KUSTOM_SETTLEMENT_TOO_LARGE": E(400, "Filen är för stor. Maxstorlek är 10 MB.", "File exceeds the 10 MB size limit."),
+  "KUSTOM_SETTLEMENT_NOT_RECOGNIZED": E(
+    400,
+    "Filen känns inte igen som en settlement-rapport från Kustom. Ladda ner rapporten för utbetalningen som CSV i Kustoms portal och försök igen.",
+    "The file was not recognised as a Kustom settlement report. Download the payout report as CSV in the Kustom portal and try again.",
+  ),
+  "KUSTOM_SETTLEMENT_NO_CONSUMER_VAT": E(
+    400,
+    "Rapporten saknar momsen per order. Kryssa i kundmomsen i rapportinställningarna i Kustoms portal, ladda ner rapporten igen och läs in den.",
+    "The report has no VAT per order. Turn on consumer VAT in the report settings of the Kustom portal, download the report again and upload it.",
+  ),
+  "KUSTOM_SETTLEMENT_AMOUNT_FORMAT": E(
+    400,
+    "Beloppen i rapporten går inte att läsa. Välj belopp med decimaler (till exempel 100.00) i rapportinställningarna i Kustoms portal och ladda ner rapporten igen.",
+    "The amounts in the report cannot be read. Choose decimal amounts (for example 100.00) in the report settings of the Kustom portal and download the report again.",
+  ),
+  "KUSTOM_SETTLEMENT_DATE_FORMAT": E(
+    400,
+    "Datumen i rapporten går inte att läsa. Välj datum med klockslag (Kustoms standard, till exempel 2026-11-18T09:00:00.000Z) i rapportinställningarna i Kustoms portal och ladda ner rapporten igen. Utan klockslag går det inte att avgöra vilken svensk dag ett köp gjordes.",
+    "The dates in the report cannot be read. Choose dates with the time (Kustom's default, for example 2026-11-18T09:00:00.000Z) in the report settings of the Kustom portal and download the report again. Without the time, the Swedish day of a sale cannot be told.",
+  ),
+  "KUSTOM_SETTLEMENT_ID_COLUMNS_MISSING": E(
+    400,
+    "Rapporten saknar kolumnen capture_id eller refund_id, som håller isär köp och returer. Lägg till dem i rapportinställningarna i Kustoms portal och ladda ner rapporten igen.",
+    "The report lacks the capture_id or refund_id column, which tells sales and returns apart. Add them in the report settings of the Kustom portal and download the report again.",
+  ),
+  "KUSTOM_SETTLEMENT_DUPLICATE_ROW": E(
+    400,
+    "Samma köp eller retur står två gånger i rapporten, så den går inte att läsa in säkert. Ladda ner rapporten igen från Kustom.",
+    "The same sale or return appears twice in the report, so it cannot be uploaded safely. Download the report again from Kustom.",
+  ),
+  "KUSTOM_SETTLEMENT_TOTALS_MISMATCH": E(
+    400,
+    "Raderna i rapporten summerar inte till rapportens totaler, så filen verkar avkortad eller ändrad. Ladda ner rapporten igen från Kustom.",
+    "The rows of the report do not add up to its totals, so the file looks cut or edited. Download the report again from Kustom.",
+  ),
+  "KUSTOM_SETTLEMENT_CUT_SHORT": E(
+    400,
+    "Filen tar slut mitt i en rad, så den verkar avkortad. Ladda ner rapporten igen från Kustom.",
+    "The file ends in the middle of a row, so it looks cut short. Download the report again from Kustom.",
+  ),
+  "KUSTOM_SETTLEMENT_TOO_MANY_ROWS": E(
+    400,
+    "Rapporten har fler än 10 000 köp och returer, mer än en uppladdning läser in. Ladda ner rapporten för en utbetalning i taget från Kustom.",
+    "The report holds more than 10,000 sales and returns, more than one upload reads. Download the report for one payout at a time from Kustom.",
+  ),
+  "KUSTOM_SETTLEMENT_IMPORT_FAILED": E(
+    500,
+    "Det gick inte att spara alla ordrar från rapporten. Försök igen: ordrar som redan sparats läses inte in två gånger.",
+    "Not every order from the report could be saved. Try again: orders already saved are not imported twice.",
+    retryable=True,
+  ),
+  "POS_READ_FAILED": E(500, "Kassadata kunde inte läsas. Försök igen.", "The point-of-sale data could not be read. Try again.", retryable=True),
+  "POS_CONNECTION_NOT_FOUND": E(404, "Kopplingen till kassasystemet hittades inte.", "The point-of-sale connection was not found."),
+  "POS_ALREADY_CONNECTED": E(409, "Kassan är redan kopplad till företaget.", "This point-of-sale venue is already connected to the company."),
+  "EXCHANGE_RATE_SANDBOX": E(
+    403,
+    "Valutakursen kan inte hämtas från sandlådan. Skapa ett konto för att använda externa tjänster.",
+    "The exchange rate cannot be read from the sandbox. Create an account to use external services.",
+  ),
+  "POS_SANDBOX_BLOCKED": E(403, "Kassasystem kan inte kopplas i sandlådan.", "Point-of-sale systems cannot be connected in the sandbox."),
+  "POS_ORG_NUMBER_MISSING": E(
+    400,
+    "Företaget saknar organisationsnummer. Lägg in det under Inställningar innan du kopplar kassasystemet.",
+    "The company has no organisation number. Add it in Settings before connecting the point-of-sale system.",
+  ),
+  "POS_SYNC_FROM_INVALID": E(400, "Första dagen att hämta måste ligga före dagens datum.", "The first day to fetch must be before today."),
+  "POS_CONNECT_UNCONFIGURED": E(
+    503,
+    "Kassakopplingar är inte tillgängliga på den här installationen (Fortknox Connect saknas).",
+    "Point-of-sale connections are not available on this installation (Fortknox Connect is not configured).",
+  ),
+  "POS_CONNECT_FAILED": E(
+    502,
+    "Kassasystemet kunde inte nås via Fortknox Connect. Försök igen om en stund.",
+    "The point-of-sale system could not be reached through Fortknox Connect. Try again shortly.",
+    retryable=True,
+  ),
+  "POS_DISCONNECT_FAILED": E(500, "Kopplingen kunde inte avslutas. Försök igen.", "The connection could not be ended. Try again.", retryable=True),
+  "POS_SETTINGS_ACCOUNT_UNKNOWN": E(
+    400,
+    "Ett eller flera konton finns varken i kontoplanen eller i BAS. Välj ett konto som finns.",
+    "One or more accounts are neither in the chart of accounts nor in BAS. Choose an existing account.",
+  ),
+  "POS_SETTINGS_FAILED": E(500, "Kontoinställningarna kunde inte sparas. Försök igen.", "The account settings could not be saved. Try again.", retryable=True),
+  "POS_DAY_NOT_FOUND": E(404, "Kassadagen hittades inte.", "The point-of-sale day was not found."),
+  "POS_DAY_ALREADY_BOOKED": E(
+    409,
+    "Dagen är redan bokförd. Rätta verifikatet med storno om något behöver ändras.",
+    "This day is already booked. Correct the journal entry with a reversal if something must change.",
+  ),
+  "POS_DAY_CHANGED": E(
+    409,
+    "Kassasystemet har skickat en ny version av dagen sedan du granskade den. Öppna dagen igen och kontrollera innan du bokför.",
+    "The point-of-sale system sent a new version of the day since you reviewed it. Open the day again and check it before booking.",
+  ),
+  "POS_DAY_EMPTY": E(400, "Ingen försäljning den dagen: inget att bokföra.", "No sales that day: nothing to book."),
+  "POS_DAY_NEEDS_REVIEW": E(
+    409,
+    "Dagen behöver granskas innan den kan bokföras. Se vad som saknas på dagen.",
+    "The day needs a review before it can be booked. See what is missing on the day.",
+  ),
+  "POS_DAY_NO_FISCAL_PERIOD": E(400, "Det finns inget öppet räkenskapsår för dagen.", "There is no open fiscal year for the day."),
+  "POS_DAY_BOOKING_FAILED": E(500, "Dagen kunde inte bokföras. Inget verifikat skapades.", "The day could not be booked. No journal entry was created."),
   "INVALID_DATE": E(400, "Ogiltigt datum. Ange ÅÅÅÅ-MM-DD.", "Invalid date. Use YYYY-MM-DD.", thrown_message_sv=True),
   "DATE_IN_FUTURE": E(400, "Du kan inte stämma av framåt i tiden.", "The through date cannot be in the future.", thrown_message_sv=True),
   "NOT_FETCHED_THROUGH": E(
@@ -3734,6 +7335,23 @@ REGISTRY: dict[str, E] = {
     "The account already has an outside truth (bank, Skatteverket, ledger or calculation). Do not state a balance; sign with a note if something differs.",
     thrown_message_sv=True,
   ),
+  "BANK_ANCHOR_REFUSED": E(
+    409,
+    "Kopplingen nekades: en verifikation bokför inte beloppet på bankkontot åt samma håll som transaktionen (vid en delning: som sin del av den), eller så har transaktionens bankkonto ändrats. Kontrollera verifikationen och bankkontot innan du försöker igen.",
+    "The database refused the bank link: a voucher does not book the amount on the bank ledger in the direction of the transaction (in a 1:N split: of its own slice), or the bank account of the transaction changed. Check the vouchers and the bank account; retrying the same request will not succeed.",
+  ),
+  "RECONCILIATION_NOT_LINKED": E(
+    409, "Transaktionen är inte kopplad till något verifikat.", "The row is not linked to any verifikat, so there is nothing to unlink."
+  ),
+  "RECONCILIATION_UNLINK_IS_BOOKING": E(
+    409,
+    "Transaktionen är bokförd med verifikatet, inte bara kopplad till det, så kopplingen kan inte tas bort. Återför verifikatet med storno i stället, så kommer transaktionen tillbaka till Att bokföra.",
+    "The bank row was booked with this verifikat (categorize, match-invoice or a direct booking), so the verifikat is its booking, not a link. Reverse the verifikat (POST /journal-entries/{id}/reverse) instead; the row then returns to the to-book list. Retrying the unlink will not succeed.",
+    remediation={
+      "description": "Reverse the row's verifikat (storno) instead of unlinking it; the reversal releases the row back to the to-book list.",
+      "tool": "gnubok_reverse_journal_entry",
+    },
+  ),
   "ECONNREFUSED": E(
     503,
     "Kunde inte nå en extern tjänst. Försök igen om en stund.",
@@ -3768,6 +7386,1517 @@ REGISTRY: dict[str, E] = {
     503,
     "Kunde inte nå en extern tjänst. Försök igen om en stund.",
     "An upstream network call failed. Retry the same request after a short backoff.",
+    retryable=True,
+  ),
+  "PAYMENTS_UNAVAILABLE": E(
+    403, "Betalningar via banken är inte aktiverade för det här företaget.", "Paying through the bank is not enabled for this company."
+  ),
+  "PAYMENT_ORDERS_EMPTY_SELECTION": E(400, "Välj minst en faktura eller betalning.", "Select at least one invoice or payment."),
+  "PAYMENT_ORDER_NOT_FOUND": E(404, "Betalningen hittades inte.", "The payment was not found."),
+  "SUPPLIER_PAYEE_NOTHING_TO_DECIDE": E(
+    409, "Fakturan anger inga nya bankuppgifter att godkänna eller neka.", "The invoice states no new bank details to approve or reject."
+  ),
+  "SUPPLIER_PAYEE_DECISION_FAILED": E(
+    500, "Beslutet om bankuppgifterna kunde inte sparas. Försök igen.", "The decision on the bank details could not be saved. Try again."
+  ),
+  "PAYMENT_ORDERS_INELIGIBLE": E(
+    409, "En eller flera fakturor kan inte betalas via banken just nu.", "One or more invoices cannot be paid through the bank right now."
+  ),
+  "PAYMENT_ORDERS_ALREADY_IN_PAYMENT": E(
+    409, "En eller flera fakturor har redan en pågående betalning.", "One or more invoices already have a payment in progress."
+  ),
+  "PAYMENT_ORDERS_IN_PAYMENT_FILE": E(
+    409,
+    "En eller flera fakturor ligger i en betalfil. Makulera betalfilen först om de ska betalas via banken.",
+    "One or more invoices are in a payment file. Cancel the file first to pay them through the bank.",
+  ),
+  "PAYMENT_ORDERS_AMOUNT_EXCEEDS_REMAINING": E(
+    409, "Beloppet är högre än det som återstår att betala på fakturan.", "The amount is higher than what remains to be paid on the invoice."
+  ),
+  "PAYMENT_ORDERS_CURRENCY_MISMATCH": E(409, "Betalningen måste göras i fakturans valuta.", "The payment must be made in the invoice currency."),
+  "PAYMENT_ORDERS_ACCOUNT_NOT_PAYABLE": E(
+    400,
+    "Det valda kontot kan inte användas för betalningar via banken. Välj ett svenskt kronkonto med IBAN.",
+    "The selected account cannot be used for bank payments. Choose a Swedish krona account with an IBAN.",
+  ),
+  "PAYMENT_ORDERS_PAYEE_CONFIRMATION_REQUIRED": E(
+    409,
+    "Kontot har inte bekräftats för leverantören än, eller skiljer sig från kontot på leverantörskortet. Kontrollera kontot och bekräfta det för varje faktura innan du godkänner.",
+    "The account has not been confirmed for the supplier yet, or differs from the one on the supplier card. Check it and confirm it for each invoice before approving.",
+  ),
+  "PAYMENT_ORDERS_PAYEE_MISMATCH": E(
+    409,
+    "Kontot stämmer inte med det som fakturan eller leverantörskortet anger. Förbered betalningen igen.",
+    "The account does not match the one the invoice or the supplier card states. Prepare the payment again.",
+  ),
+  "PAYMENT_ORDERS_IDEMPOTENCY_MISMATCH": E(
+    409,
+    "Samma referens har redan använts för en annan faktura. Förbered betalningen igen.",
+    "The same reference was already used for another invoice. Prepare the payment again.",
+  ),
+  "SKATTEKONTO_PAYMENT_ALREADY_IN_PAYMENT": E(
+    409, "En betalning till Skatteverket väntar redan under Betalningar.", "A payment to Skatteverket is already waiting under Payments."
+  ),
+  "SKATTEKONTO_PAYMENT_DAY_TAKEN": E(
+    409,
+    "Dagen för betalningen har passerat, och nästa bankdag har redan en betalning till skattekontot. Avbryt den här betalningen under Betalningar och förbered den igen: då läggs beloppet ihop med den som redan finns, eller så väljer du en annan dag.",
+    "The payment day has passed, and the next banking day already has a payment to the tax account. Cancel this payment under Payments and prepare it again: the amount is then added to the one already there, or you pick another day.",
+    remediation={
+      "description": "details.requested_execution_date is the day the order would move to; details.existing_payment_order_id (when known) holds it. Cancel this order and prepare the skattekonto payment again: an unsigned order on that day takes the amount as an addition."
+    },
+  ),
+  "SKATTEKONTO_PAYMENT_NOTHING_DUE": E(
+    409,
+    "Det finns inget att betala in till Skatteverket just nu. Ange ett belopp om du vill betala in ändå.",
+    "Nothing needs paying in to Skatteverket right now. Enter an amount to pay in anyway.",
+  ),
+  "SKATTEKONTO_PAYMENT_OCR_MISSING": E(
+    409,
+    "OCR-numret till skattekontot saknas. Lägg in företagets organisationsnummer eller koppla Skatteverket så hämtas det.",
+    "The OCR number for the tax account is missing. Add the company's organisation number or connect Skatteverket to fetch it.",
+  ),
+  "SKATTEKONTO_PAYMENT_AGI_NOT_FOUND": E(
+    404,
+    "Det finns ingen arbetsgivardeklaration för månaden. Skapa den under Lön först.",
+    "There is no employer declaration (AGI) for the month. Create it under Payroll first.",
+    remediation={
+      "description": "month is the redovisningsperiod (the month the pay went out). Generate the AGI from the salary run, or pay a free amount without a source."
+    },
+  ),
+  "PAYMENT_ORDERS_MIXED_CURRENCY": E(400, "Betalningar i olika valutor signeras var för sig.", "Payments in different currencies are signed separately."),
+  "PAYMENT_ORDERS_OUTCOME_UNKNOWN": E(
+    502,
+    "Vi vet inte om banken tog emot betalningen. Den ligger kvar som pågående tills dragningen syns på kontot eller tills du bekräftar att den aldrig nådde banken.",
+    "We do not know whether the bank received the payment. It stays in progress until the debit shows on the account or you confirm it never reached the bank.",
+  ),
+  "PAYMENT_CANCEL_CONFIRMATION_REQUIRED": E(
+    409,
+    "Betalningen kan ha nått banken. Kontrollera i internetbanken och bekräfta om den finns där eller har betalats.",
+    "The payment may have reached the bank. Check the online bank and confirm whether it is there or was paid.",
+  ),
+  "PAYMENT_ORDER_CREATE_IN_PROGRESS": E(
+    409,
+    "En betalning skickas till banken just nu. Vänta några minuter och försök igen.",
+    "A payment is being sent to the bank right now. Wait a few minutes and try again.",
+  ),
+  "PAYMENT_CANCEL_NEEDS_SIGNING": E(
+    409,
+    "Banken vill att makuleringen signeras. Makulera betalningen i internetbanken.",
+    "The bank wants the cancellation signed. Cancel the payment in the online bank.",
+  ),
+  "PAYMENT_CANCEL_TOO_LATE": E(
+    409,
+    "Betalningen är redan genomförd eller för nära betaldagen för att makuleras.",
+    "The payment has already been made or is too close to its payment date to cancel.",
+  ),
+  "PAYMENT_CANCEL_UNSIGNED_REFUSED": E(
+    409,
+    "Betalningen är inte signerad hos banken och betalas inte utan signering. Banken nekade ändå makuleringen, oftast för att en signering med BankID har startats och inte löpt ut än. Försök igen om en halvtimme: nekar banken då också kan du släppa betalningen här.",
+    "The payment is not signed at the bank and will not be paid without a signature. The bank still refused the cancellation, usually because a BankID signing was started and has not expired yet. Try again in half an hour: if the bank still refuses, you can release the payment here.",
+    remediation={
+      "description": "Nothing was paid: the bank holds the payment unsigned (provider_status RCVD or PDNG) and refused the cancel. The order is unchanged. With details.releasable false, retry the cancel in half an hour. With details.releasable true, a person can release it in Fortknox (Betalningar, Släpp betalningen): the order is cancelled there, and the bank keeps an unsigned payment it never executes."
+    },
+  ),
+  "PAYMENT_CANCEL_PENDING_UNSIGNED": E(
+    409,
+    "Banken har inte bekräftat makuleringen än. Betalningen är inte signerad hos banken och betalas inte utan signering. Betalningens status hämtas från banken var 15:e minut och ordern följer med när banken har makulerat den. Står den kvar efter det, makulera igen.",
+    "The bank has not confirmed the cancellation yet. The payment is not signed at the bank and will not be paid without a signature. The payment's status is read from the bank every 15 minutes and the order follows once the bank has cancelled it. If it is still there after that, cancel again.",
+    remediation={
+      "description": "Nothing was paid: the bank reports the payment unsigned (details.provider_status, RCVD or PDNG) and has not confirmed the cancel. The order is unchanged. Do not prepare a new payment of the invoice meanwhile: the status sync (every 15 minutes) applies the bank's cancel or rejection and frees the invoice. Read the order again after it; if it is still open, call the cancel again."
+    },
+  ),
+  "PAYMENT_CANCEL_NOT_CONFIRMED": E(
+    502,
+    "Banken bekräftade inte makuleringen. Kontrollera betalningen i internetbanken.",
+    "The bank did not confirm the cancellation. Check the payment in the online bank.",
+  ),
+  "PAYMENT_ORDER_AT_BANK": E(
+    409,
+    "Banken har betalningen. Makulera den i stället, så att banken bekräftar makuleringen.",
+    "The bank has the payment. Cancel it instead, so the bank confirms the cancellation.",
+  ),
+  "PAYMENT_ORDER_NOT_RESOLVABLE": E(
+    409,
+    "Betalningen kan inte avgöras på det sättet i sitt nuvarande läge. Ladda om sidan.",
+    "The payment cannot be resolved that way in its current state. Reload the page.",
+  ),
+  "PAYMENT_ORDER_PAYMENT_NOT_FOUND": E(404, "Hittade ingen sådan betalning på fakturan.", "No such payment was found on the invoice."),
+  "PAYMENT_ORDER_PAYMENT_MISMATCH": E(
+    409,
+    "Betalningen på fakturan har ett annat belopp eller hör redan till en annan bankbetalning.",
+    "The payment on the invoice has another amount or already belongs to another bank payment.",
+  ),
+  "PAYMENT_ORDERS_WRONG_STATUS": E(
+    409, "En eller flera betalningar har ändrats under tiden. Ladda om och försök igen.", "One or more payments changed in the meantime. Reload and try again."
+  ),
+  "PAYMENT_ORDERS_MIXED_ACCOUNTS": E(400, "Betalningar från olika konton signeras var för sig.", "Payments from different accounts are signed separately."),
+  "PAYMENT_SIGNER_PERSONAL_NUMBER_REQUIRED": E(
+    400, "Ange personnumret för den som signerar med BankID.", "Enter the personal identity number of the person signing with BankID."
+  ),
+  "PAYMENT_ORG_NUMBER_MISSING": E(
+    400,
+    "Företagets organisationsnummer saknas eller är ogiltigt, och banken behöver det för betalningen. Fyll i det under Inställningar, Företaget, Företagsuppgifter och försök igen.",
+    "The company's organisation number is missing or invalid, and the bank needs it for the payment. Fill it in under Settings, Company, Company details and try again.",
+  ),
+  "PAYMENT_COMPANY_VERIFICATION_REQUIRED": E(
+    409,
+    "Företaget behöver verifieras hos betalningsleverantören innan första betalningen.",
+    "The company needs to be verified with the payment provider before its first payment.",
+  ),
+  "PAYMENT_SIGNING_NOT_ACTIVE": E(
+    409,
+    "Signeringen är inte aktiv längre. Ladda om sidan för att se var betalningarna står.",
+    "The signing is no longer active. Reload the page to see where the payments stand.",
+  ),
+  "PAYMENT_SIGNING_NOTHING_TO_SIGN": E(
+    409, "Det finns inga betalningar kvar att signera i den här signeringen.", "There are no payments left to sign in this signing."
+  ),
+  "PAYMENT_SECOND_SIGNER_SAME_PERSON": E(
+    409,
+    "Banken väntar på en annan firmatecknare än den som redan har signerat. Ange den andra firmatecknarens personnummer.",
+    "The bank waits for another signatory than the one who already signed. Enter the other signatory's personal identity number.",
+  ),
+  "PAYMENT_SECOND_SIGNATURE_IN_ONLINE_BANK": E(
+    409,
+    "Banken tar emot den andra signeringen i sin internetbank. Den andra firmatecknaren signerar där före betalningsdagen.",
+    "The bank takes the second signature in its online bank. The other signatory signs there before the payment date.",
+  ),
+  "PAYMENT_SIGNING_BASKET_UNSUPPORTED": E(
+    409,
+    "Banken kan inte signera flera betalningar med ett BankID. Signera en betalning i taget.",
+    "The bank cannot sign several payments with one BankID. Sign one payment at a time.",
+  ),
+  "PAYMENT_SIGNING_BASKET_TOO_LARGE": E(
+    409,
+    "Banken tar emot färre betalningar per signering. Dela upp betalningarna i mindre omgångar.",
+    "The bank takes fewer payments per signing. Split the payments into smaller rounds.",
+  ),
+  "BANK_PAYMENTS_ALLOWANCE_EXCEEDED": E(
+    409,
+    "Månadens bankbetalningar som ingår är använda. Välj färre betalningar, eller begär fler under Inställningar, Kopplingar, Betalningar via banken.",
+    "The bank payments included this month are used up. Choose fewer payments, or ask for more under Settings, Connections, Bank payments.",
+    remediation={
+      "description": "Sign at most details.remaining payments this month (details.used of details.included are used in details.period). When details.extra_offered is true and details.billed false, more cost details.unit_price_ore öre each once Fortknox opens the charge: a person asks for more under Settings, Connections, Bank payments; an agent cannot open it. Otherwise ask for more there too. Payment files are not capped."
+    },
+    thrown_message_sv=True,
+  ),
+  "USAGE_LIMIT_REACHED": E(
+    409,
+    "Det som ingår är använt. Fler kostar en avgift per styck. Begär fler under Inställningar, Abonnemang, Användning, så öppnar vi.",
+    "The included amount is used up. More cost a fee each. Ask for more under Settings → Company → Subscription → Usage, and we open it.",
+    remediation={
+      "description": "More than details.included of details.kind costs details.unit_price_ore öre each, and the charge is not open for this company. A person asks for more under Settings → Company → Subscription → Usage (POST /api/billing/usage/requests); Fortknox opens the charge by hand. An agent cannot open it: tell the person, then retry once it is open."
+    },
+    thrown_message_sv=True,
+  ),
+  "USAGE_SUBSCRIPTION_REQUIRED": E(
+    409,
+    "Det som ingår är använt. Fler kräver ett abonnemang. Starta det under Inställningar, Abonnemang.",
+    "The included amount is used up. More need a subscription. Start one under Settings → Company → Subscription.",
+    remediation={
+      "description": "The company has no active subscription of its own and no byrå agreement (a trial or a free period), so nothing above details.included of details.kind can be opened or billed. A person starts a subscription under Settings → Company → Subscription; an agent cannot."
+    },
+    thrown_message_sv=True,
+  ),
+  "USAGE_SUBSCRIPTION_STARTING": E(
+    409,
+    "Det som ingår är använt. Fler går att begära efter abonnemangets första dragning.",
+    "The included amount is used up. More can be requested after the first charge of the subscription.",
+    remediation={
+      "description": "The company has a subscription, started during the trial, that has no payer until its first charge at the end of the trial, so nothing above details.included of details.kind can be opened or billed before then. Nothing is to be started: after the first charge a person asks for more under Settings → Company → Subscription → Usage."
+    },
+    thrown_message_sv=True,
+  ),
+  "USAGE_REQUEST_OPEN": E(
+    409,
+    "Ni har redan en förfrågan om den här tjänsten som vi inte har svarat på. Vi hör av oss så snart vi kan.",
+    "You already have a request for this service that we have not answered yet. We will get back to you as soon as we can.",
+  ),
+  "USAGE_REQUEST_NOT_SENT": E(
+    503, "Förfrågan kunde inte skickas just nu. Försök igen om en stund.", "The request could not be sent right now. Try again in a moment.", retryable=True
+  ),
+  "BANK_PAYMENTS_ALLOWANCE_REQUEST_OPEN": E(
+    409,
+    "Ni har redan en förfrågan om fler betalningar som vi inte har svarat på. Vi hör av oss så snart vi kan.",
+    "You already have a request for more payments that we have not answered yet. We will get back to you as soon as we can.",
+  ),
+  "BANK_PAYMENTS_ALLOWANCE_REQUEST_NOT_SENT": E(
+    503, "Förfrågan kunde inte skickas just nu. Försök igen om en stund.", "The request could not be sent right now. Try again in a moment.", retryable=True
+  ),
+  "PAYMENT_PACKS_NOT_OFFERED": E(
+    409,
+    "Fler betalningar går inte att köpa här. Begär fler under Inställningar, Kopplingar, Betalningar via banken.",
+    "More payments cannot be bought here. Ask for more under Settings, Connections, Bank payments.",
+  ),
+  "PAYMENT_PACKS_SUBSCRIPTION_NOT_ACTIVE": E(
+    409,
+    "Fler betalningar köps på ett aktivt abonnemang. Under en provperiod, eller när abonnemanget är uppsagt eller obetalt, begär ni fler i stället.",
+    "More payments are bought on an active subscription. During a trial, or when the subscription is cancelled or unpaid, ask for more instead.",
+  ),
+  "PAYMENT_PACKS_PLAN_CHANGE_PENDING": E(
+    409,
+    "Abonnemanget har en planändring som väntar. Köp fler betalningar när den har gått igenom.",
+    "The subscription has a plan change waiting. Buy more payments once it has taken effect.",
+  ),
+  "PAYMENT_PACKS_PLAN_INTERVAL": E(
+    409,
+    "Abonnemanget debiteras med ett annat intervall än paketen, så fler betalningar går inte att köpa på det än. Begär fler under Inställningar, Kopplingar, Betalningar via banken.",
+    "The subscription is billed on another interval than the packs, so more payments cannot be bought on it yet. Ask for more under Settings, Connections, Bank payments.",
+  ),
+  "PAYMENT_PACKS_PAYMENT_FAILED": E(
+    402,
+    "Kortet kunde inte debiteras, så inga betalningar lades till. Byt kort under Abonnemang och försök igen.",
+    "The card could not be charged, so no payments were added. Change card under Subscription and try again.",
+  ),
+  "PAYMENT_SIGNING_REDIRECT_UNSUPPORTED": E(
+    409,
+    "Banken kräver signering på sin egen webbsida, vilket inte stöds här ännu. Betala fakturorna med en betalfil i stället.",
+    "The bank requires signing on its own website, which is not supported here yet. Pay the invoices with a payment file instead.",
+  ),
+  "PAYMENT_PROVIDER_REFUSED": E(
+    422, "Banken tog inte emot betalningen. Kontrollera uppgifterna och försök igen.", "The bank did not accept the payment. Check the details and try again."
+  ),
+  "PAYMENT_PROVIDER_UNAVAILABLE": E(
+    503, "Banken svarar inte just nu. Försök igen om en stund.", "The bank is not responding right now. Try again in a moment.", retryable=True
+  ),
+  "COLLECTIONS_DISABLED": E(503, "Inkasso är inte tillgängligt just nu.", "Debt collection is not available right now."),
+  "COLLECTIONS_CAPABILITY_BLOCKED": E(
+    403,
+    "Påminnelser och inkasso ingår i betalplanen. Uppgradera för att fortsätta.",
+    "Reminders and debt collection are part of the paid plan. Upgrade to continue.",
+  ),
+  "COLLECTIONS_NOT_ACTIVE": E(409, "Aktivera inkasso och utskick först.", "Activate debt collection and delivery first."),
+  "COLLECTIONS_UNAVAILABLE": E(
+    503,
+    "Kopplingen till inkassobolaget är inte konfigurerad i den här miljön.",
+    "The connection to the collection agency is not configured in this environment.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_NOT_FOUND": E(404, "Ärendet finns inte hos inkassobolaget.", "The collection agency has no such case.", thrown_message_sv=True),
+  "COLLECTIONS_CONNECTOR_UNREACHABLE": E(
+    502,
+    "Kunde inte nå inkassobolaget just nu. Försök igen om en stund.",
+    "Could not reach the collection agency right now. Try again shortly.",
+    retryable=True,
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_CONNECTOR_PROTOCOL_ERROR": E(
+    502,
+    "Svaret från inkassobolaget kunde inte tolkas. Kontakta support om felet kvarstår.",
+    "The answer from the collection agency could not be read. Contact support if the problem persists.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_CONNECTOR_SCOPE_MISSING": E(
+    403,
+    "Kopplingsnyckeln saknar behörighet för inkasso och utskick. Kontakta support.",
+    "The connector key lacks permission for debt collection and delivery. Contact support.",
+  ),
+  "COLLECTIONS_CONNECTOR_RATE_LIMITED": E(
+    429,
+    "För många anrop till inkassobolaget på kort tid. Vänta en stund och försök igen.",
+    "Too many calls to the collection agency in a short time. Wait a moment and try again.",
+    retryable=True,
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_CONNECTOR_ERROR": E(
+    502,
+    "Inkassobolaget svarade med ett fel. Försök igen om en stund.",
+    "The collection agency answered with an error. Try again shortly.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_CONNECTION_NOT_FOUND": E(
+    404, "Företaget har ingen koppling för påminnelser och inkasso.", "The company has no connection for reminders and debt collection."
+  ),
+  "COLLECTIONS_CONNECTION_EXISTS": E(
+    409, "Företaget har redan en koppling för påminnelser och inkasso.", "The company already has a connection for reminders and debt collection."
+  ),
+  "COLLECTIONS_CONNECTION_STEP": E(
+    409, "Aktiveringen är inte i det steget längre. Ladda om sidan.", "The activation is no longer at that step. Reload the page."
+  ),
+  "COLLECTIONS_DISCONNECT_BLOCKED": E(
+    409,
+    "Kopplingen kan inte avslutas medan det finns öppna ärenden eller obokförda inbetalningar och avräkningar.",
+    "The connection cannot be ended while there are open cases or unbooked payments and settlements.",
+  ),
+  "COLLECTIONS_PROVIDER_UNAVAILABLE": E(
+    503,
+    "Villkoren för inkasso kunde inte hämtas just nu. Försök igen om en stund.",
+    "The terms for debt collection could not be fetched right now. Try again shortly.",
+    retryable=True,
+  ),
+  "COLLECTIONS_TERMS_CHANGED": E(
+    409,
+    "Inkassobolaget har en nyare version av villkoren. Läs och godkänn den för att fortsätta.",
+    "The collection agency has a newer version of its terms. Read and accept it to continue.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTIONS_PAYOUT_ACCOUNT_INVALID": E(
+    400,
+    "Välj ett bankkonto med bankgiro, plusgiro eller kontonummer för utbetalningarna.",
+    "Choose a bank account with a bankgiro, plusgiro or account number for the payouts.",
+  ),
+  "COLLECTIONS_ORG_NUMBER_MISSING": E(
+    400, "Lägg till företagets organisationsnummer under Företag först.", "Add the company's organisation number under Company first."
+  ),
+  "COLLECTIONS_APPLICATION_NOT_RECEIVED": E(
+    409,
+    "Ansökan gick inte igenom hos inkassobolaget. Skicka den igen.",
+    "The application did not go through at the collection agency. Send it again.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_NOT_ELIGIBLE": E(
+    409, "Fakturan uppfyller inte kraven för att skickas till inkasso.", "The invoice does not meet the requirements for debt collection."
+  ),
+  "COLLECTION_REMAINING_CHANGED": E(
+    409, "Fakturans kvarvarande belopp har ändrats. Öppna dialogen igen.", "The invoice's remaining amount has changed. Open the dialog again."
+  ),
+  "COLLECTION_BANK_CANDIDATES": E(
+    409, "Det finns inbetalningar som kan vara betalning av fakturan.", "There are incoming payments that may be payment of the invoice."
+  ),
+  "COLLECTION_BANK_STALE": E(409, "Banken har inte synkats det senaste dygnet.", "The bank has not been synced in the last 24 hours."),
+  "COLLECTION_ATTESTATION_REQUIRED": E(
+    409, "Bekräfta kontrollerna i dialogen innan fakturan skickas.", "Confirm the checks in the dialog before the invoice is sent."
+  ),
+  "COLLECTION_ATTESTATION_WEB_ONLY": E(403, "Det här måste godkännas av en person i Fortknox.", "This must be approved by a person in Fortknox."),
+  "COLLECTION_CASE_EXISTS": E(409, "Fakturan har redan ett ärende.", "The invoice already has a case."),
+  "COLLECTION_SETTLEMENT_NOT_FOUND": E(404, "Avräkningen från inkassobolaget hittades inte.", "The settlement from the collection agency was not found."),
+  "COLLECTION_SETTLEMENT_NOT_BOOKABLE": E(
+    409,
+    "Avräkningen kan inte bokföras: inkassobolaget har markerat den som ogiltig, eller så har den redan hanterats.",
+    "The settlement cannot be booked: the collection agency marked it as not valid, or it has already been handled.",
+  ),
+  "COLLECTION_SETTLEMENT_BUSY": E(
+    409, "Avräkningen bokförs just nu. Vänta en stund och ladda om sidan.", "The settlement is being booked right now. Wait a moment and reload the page."
+  ),
+  "COLLECTION_SETTLEMENT_NOT_POSSIBLE_DUPLICATE": E(
+    409,
+    "Avräkningen väntar inte på besked om en möjlig dubblett. Ladda om sidan.",
+    "The settlement is not waiting for an answer about a possible duplicate. Reload the page.",
+  ),
+  "COLLECTION_SETTLEMENT_DOCUMENT_PENDING": E(
+    409,
+    "Inkassobolaget har inte tagit fram avräkningens underlag än. Försök igen senare.",
+    "The collection agency has not produced the settlement document yet. Try again later.",
+  ),
+  "COLLECTED_PAYMENT_CHANGED": E(
+    409,
+    "Inbetalningen har ändrats sedan bokföringen förbereddes. Förbered den igen.",
+    "The payment changed after the booking was staged. Stage it again.",
+    remediation={
+      "description": "Read the payment again with gnubok_list_collection_settlements and stage a new booking.",
+      "tool": "gnubok_list_collection_settlements",
+    },
+  ),
+  "COLLECTION_SETTLEMENT_CHANGED": E(
+    409,
+    "Avräkningen har ändrats sedan bokföringen förbereddes. Förbered den igen.",
+    "The settlement changed after the booking was staged. Stage it again.",
+    remediation={
+      "description": "Read the payout again with gnubok_list_collection_settlements (settlement_id) and stage a new booking with its current lines.",
+      "tool": "gnubok_list_collection_settlements",
+    },
+  ),
+  "COLLECTION_SETTLEMENT_NEEDS_PERSON": E(
+    409,
+    "Avräkningen kan inte bokföras som den är. Välj konto för raderna som saknar ett, eller låt en person titta på den under Avräkningar.",
+    "The settlement cannot be booked as it is. Choose an account for the lines that have none, or leave it to a person under Settlements.",
+    remediation={
+      "description": "details.reason and details.issues say what is missing. Pass lines with an account for each line that needs_account or needs_vat_account (read them with gnubok_list_collection_settlements and settlement_id); anything else is for a person in Avräkningar.",
+      "tool": "gnubok_list_collection_settlements",
+    },
+  ),
+  "COLLECTION_SETTLEMENT_POSSIBLE_DUPLICATE": E(
+    409,
+    "Utbetalningen kan redan vara bokförd för hand. En person svarar på det under Avräkningar.",
+    "The payout may already be booked by hand. A person answers that under Settlements.",
+  ),
+  "COLLECTION_SETTLEMENT_LINE_INVALID": E(
+    400, "Kontot kan inte användas för den här raden i avräkningen.", "The account cannot be used for this settlement line."
+  ),
+  "COLLECTED_PAYMENT_NOT_FOUND": E(404, "Inbetalningen till inkassobolaget hittades inte.", "The payment to the collection agency was not found."),
+  "COLLECTED_PAYMENT_IGNORED": E(409, "Inbetalningen är markerad som hanterad och bokförs inte.", "The payment is marked as handled and is not booked."),
+  "COLLECTED_PAYMENT_BUSY": E(
+    409, "Inbetalningen bokförs just nu. Vänta en stund och ladda om sidan.", "The payment is being booked right now. Wait a moment and reload the page."
+  ),
+  "COLLECTED_PAYMENT_NOT_BOOKED": E(
+    409, "Inbetalningen är inte bokförd. Bokför den i stället för att bokföra om den.", "The payment is not booked. Book it instead of rebooking it."
+  ),
+  "COLLECTED_PAYMENT_SETTLED": E(
+    409,
+    "Inbetalningen ingår i en bokförd utbetalning från inkassobolaget. Makulera utbetalningens verifikation först, sedan kan inbetalningen bokföras om.",
+    "The payment is part of a booked payout from the collection agency. Reverse the payout voucher first, then the payment can be rebooked.",
+  ),
+  "COLLECTED_PAYMENT_VOUCHER_NOT_POSTED": E(
+    409, "Inbetalningens verifikation är inte bokförd och kan inte bokföras om.", "The payment's voucher is not posted and cannot be rebooked."
+  ),
+  "COLLECTION_FORWARD_NOT_FOUND": E(
+    404, "Rapporteringen till inkassobolaget hittades inte för den här fakturan.", "The report to the collection agency was not found for this invoice."
+  ),
+  "COLLECTION_FORWARD_NOT_ACTIONABLE": E(
+    409, "Rapporteringen behöver inte åtgärdas längre. Ladda om sidan.", "The report no longer needs any action. Reload the page."
+  ),
+  "COLLECTION_BATCH_NOT_FOUND": E(404, "Inkassoomgången hittades inte.", "The collections batch was not found."),
+  "COLLECTION_BATCH_NOT_PENDING": E(409, "Omgången är redan avgjord. Ladda om sidan.", "The batch has already been decided. Reload the page."),
+  "COLLECTION_BATCH_EMPTY": E(
+    400,
+    "Minst en faktura måste vara kvar. Avvisa omgången om inget ska skickas.",
+    "At least one invoice must remain. Reject the batch if nothing should be sent.",
+  ),
+  "COLLECTION_BATCH_ADMIN_ONLY": E(
+    403, "Bara företagets ägare eller en administratör kan godkänna omgången.", "Only the company owner or an administrator can approve the batch."
+  ),
+  "REMINDER_BATCH_NOT_FOUND": E(404, "Påminnelseomgången hittades inte.", "The reminder batch was not found."),
+  "REMINDERS_AUTOMATIC_NOT_YET": E(
+    409,
+    "Automatiska påminnelser kan slås på när de tre senaste omgångarna godkänts utan ändringar.",
+    "Automatic reminders can be turned on once the last three batches were approved without changes.",
+  ),
+  "REMINDERS_UNAVAILABLE": E(409, "Påminnelser kan inte skickas ännu.", "Reminders cannot be sent yet."),
+  "REMINDER_NO_INVOICE_TO_PREVIEW": E(404, "Det finns ingen faktura att visa påminnelsen med ännu.", "There is no invoice to show the reminder with yet."),
+  "REMINDERS_OFF": E(
+    409,
+    "Påminnelser är avstängda, så omgången kan inte skickas. Slå på dem igen för att skicka nästa omgång.",
+    "Reminders are turned off, so the batch cannot be sent. Turn them on again to send the next batch.",
+  ),
+  "COLLECTION_POSSIBLE_PAYMENT_NOT_FOUND": E(
+    404, "Den möjliga betalningen hittades inte för den här fakturan.", "The possible payment was not found for this invoice."
+  ),
+  "COLLECTION_POSSIBLE_PAYMENT_NOT_ACTIONABLE": E(
+    409, "Den möjliga betalningen är redan hanterad. Ladda om sidan.", "The possible payment has already been handled. Reload the page."
+  ),
+  "COLLECTION_CASE_NOT_FOUND": E(
+    404, "Fakturan har inget öppet ärende hos inkassobolaget.", "The invoice has no open case at the collection agency.", thrown_message_sv=True
+  ),
+  "COLLECTION_ACTION_MESSAGE_REQUIRED": E(400, "Skriv kort vad det gäller, minst tio tecken.", "Describe it briefly, at least ten characters."),
+  "COLLECTION_START_STEP_UNAVAILABLE": E(
+    409, "Inkassobolaget kan inte börja med det steget.", "The collection agency cannot start with that step.", thrown_message_sv=True
+  ),
+  "COLLECTION_REMINDER_FEE_NOT_AGREED": E(
+    409,
+    "En påminnelse från inkassobolaget kostar kunden en påminnelseavgift, och den får bara tas ut om den var avtalad när fakturan ställdes ut. Börja med inkassokrav, eller ange i inkassoinställningarna från vilket datum avgiften står i dina villkor.",
+    "A reminder from the collection agency costs the customer a reminder fee, which may only be charged if it was agreed when the invoice was issued. Start with a collection notice, or set in the collection settings the date your terms have included the fee.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_PAYMENT_HISTORY_UNSUPPORTED": E(
+    409,
+    "Fakturans betalningar kan inte rapporteras till inkassobolaget. Kontrollera betalningarna på fakturan.",
+    "The invoice's payments cannot be reported to the collection agency. Check the payments on the invoice.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_DOCUMENT_UNAVAILABLE": E(
+    409, "Fakturans PDF kunde inte tas fram. Försök igen om en stund.", "The invoice PDF could not be produced. Try again shortly."
+  ),
+  "COLLECTION_DOCUMENT_TOO_LARGE": E(
+    413,
+    "Fakturans PDF är för stor för att skickas till inkassobolaget.",
+    "The invoice PDF is too large to send to the collection agency.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_REGISTER_PAYMENT": E(
+    409,
+    "Bokför betalningen på fakturan. Den rapporteras till inkassobolaget och ärendet avslutas när hela beloppet är betalt.",
+    "Record the payment on the invoice. It is reported to the collection agency and the case closes when the whole amount is paid.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_START_VIA_HANDOVER": E(
+    409,
+    "Starta ärendet från fakturan med Skicka till inkasso, så att samma kontroller som vid en överlämning görs först.",
+    "Start the case from the invoice with Send to debt collection, so the same checks as a handover run first.",
+  ),
+  "COLLECTION_WITHDRAW_FEE_UNACKNOWLEDGED": E(
+    409,
+    "Inkassobolaget kan ta ut en avgift för återkallelsen enligt sina villkor. Bekräfta det innan ärendet återkallas.",
+    "The collection agency may charge a fee for the withdrawal under its terms. Confirm this before the case is withdrawn.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_PAUSE_UNTIL_INVALID": E(
+    400,
+    "Välj ett datum efter i dag och högst 14 dagar fram, eller pausa utan datum.",
+    "Choose a date after today and at most 14 days ahead, or pause without a date.",
+  ),
+  "COLLECTION_PAYMENT_NOT_REPORTED": E(
+    409,
+    "En betalning på fakturan är inte rapporterad till inkassobolaget än. Försök igen när den är rapporterad.",
+    "A payment on the invoice has not been reported to the collection agency yet. Try again once it is reported.",
+    thrown_message_sv=True,
+  ),
+  "COLLECTION_DOCUMENT_CHANGED": E(
+    409,
+    "Den arkiverade PDF:en stämmer inte med den som skickades. Kontakta support.",
+    "The archived PDF does not match the one that was sent. Contact support.",
+  ),
+  "CONNECTOR_UPSTREAM_DISABLED": E(503, "Tjänsten är tillfälligt avstängd.", "The service is temporarily switched off."),
+  "CONNECTOR_IDEMPOTENCY_IN_FLIGHT": E(
+    409, "Förfrågan behandlas redan. Försök igen om en stund.", "The request is already being processed. Try again shortly.", retryable=True
+  ),
+  "CONNECTOR_IDEMPOTENCY_MISMATCH": E(
+    409,
+    "En tidigare förfrågan med samma nyckel innehöll andra uppgifter, så inget skickades. Kontakta support.",
+    "An earlier request with the same key carried different data, so nothing was sent. Contact support.",
+  ),
+  "CONNECTOR_CONTRACT_VERSION_UNSUPPORTED": E(
+    502,
+    "Den här versionen av Fortknox är för gammal för kopplingstjänsten. Uppdatera installationen.",
+    "This version of Fortknox is too old for the connector service. Update the installation.",
+  ),
+  "CONNECTOR_CONNECTION_NOT_OWNED": E(
+    403,
+    "Kopplingen till inkassobolaget hör inte till det här företaget. Kontakta support.",
+    "The connection to the collection agency does not belong to this company. Contact support.",
+    thrown_message_sv=True,
+  ),
+  "CONNECTOR_COLLECTIONS_NOT_ONBOARDED": E(
+    409, "Företaget är inte anslutet till inkassobolaget ännu.", "The company is not connected to the collection agency yet.", thrown_message_sv=True
+  ),
+  "CONNECTOR_COLLECTIONS_NOT_APPROVED": E(
+    409, "Inkassobolaget har inte godkänt företaget ännu.", "The collection agency has not approved the company yet.", thrown_message_sv=True
+  ),
+  "CONNECTOR_COLLECTIONS_CASE_NOT_OWNED": E(
+    404,
+    "Ärendet hör inte till det här företaget hos inkassobolaget.",
+    "The case does not belong to this company at the collection agency.",
+    thrown_message_sv=True,
+  ),
+  "CONNECTOR_COLLECTIONS_ACTION_UNAVAILABLE": E(
+    409, "Det går inte att göra det i ärendets nuvarande läge.", "That is not possible in the case's current state."
+  ),
+  "CONNECTOR_COLLECTIONS_DEBTOR_INVALID": E(
+    422,
+    "Inkassobolaget godtog inte kunduppgifterna. Kontrollera adress och person- eller organisationsnummer.",
+    "The collection agency did not accept the customer details. Check the address and the personal identity or organisation number.",
+    thrown_message_sv=True,
+  ),
+  "CONNECTOR_COLLECTIONS_DUPLICATE_CASE": E(
+    409, "Inkassobolaget har redan ett öppet ärende för fakturan.", "The collection agency already has an open case for the invoice.", thrown_message_sv=True
+  ),
+  "CONNECTOR_COLLECTIONS_AMOUNT_INVALID": E(
+    422, "Inkassobolaget godtog inte beloppet.", "The collection agency did not accept the amount.", thrown_message_sv=True
+  ),
+  "CONNECTOR_DELIVERY_METHOD_UNAVAILABLE": E(
+    422, "Utskickssättet är inte tillgängligt för den här kunden.", "The delivery method is not available for this customer."
+  ),
+  "CONNECTOR_DELIVERY_DOCUMENT_REJECTED": E(
+    422, "Inkassobolaget godtog inte fakturans PDF.", "The collection agency did not accept the invoice PDF.", thrown_message_sv=True
+  ),
+  "OPEN_BANKING_NOT_AVAILABLE": E(
+    403,
+    "Att koppla banken med BankID via Open Payments är inte aktiverat för det här företaget.",
+    "Connecting a bank with BankID through Open Payments is not enabled for this company.",
+  ),
+  "BANK_CONNECTION_IN_PROGRESS": E(
+    409,
+    "Företaget har redan en bankkoppling eller ett påbörjat försök. Ta bort den under Inställningar, Kopplingar för att koppla en annan bank, eller vänta en kvart och försök igen.",
+    "The company already has a bank connection or an attempt in progress. Remove it under Settings, Connections to connect another bank, or wait a quarter of an hour and try again.",
+  ),
+  "BANK_CONSENT_PERSONAL_NUMBER_REQUIRED": E(
+    400, "Ange personnumret för den som loggar in med BankID.", "Enter the personal identity number of the person logging in with BankID."
+  ),
+  "BANK_CONSENT_ORG_NUMBER_MISSING": E(
+    400,
+    "Företagets organisationsnummer saknas eller är ogiltigt, och banken behöver det för kopplingen. Fyll i det under Inställningar, Företaget, Företagsuppgifter och försök igen.",
+    "The company's organisation number is missing or invalid, and the bank needs it for the connection. Fill it in under Settings, Company, Company details and try again.",
+  ),
+  "BANK_CONSENT_UNKNOWN_BANK": E(400, "Banken finns inte i listan över banker som kan kopplas.", "The bank is not in the list of banks that can be connected."),
+  "BANK_CONSENT_REDIRECT_UNSUPPORTED": E(
+    409,
+    "Banken vill att du signerar på sin egen sida. Starta om och välj att signera på bankens sida.",
+    "The bank wants you to sign on its own page. Start again and choose to sign on the bank's page.",
+  ),
+  "BANK_CONSENT_CHANGED": E(
+    409, "Bankkopplingen ändrades under tiden. Börja om kopplingen.", "The bank connection changed in the meantime. Start the connection again."
+  ),
+  "BANK_CONSENT_NOT_READY": E(
+    409,
+    "BankID-signeringen är inte klar ännu. Slutför den innan kontona väljs.",
+    "The BankID signing is not finished yet. Complete it before picking accounts.",
+  ),
+  "BANK_CONSENT_OVER": E(
+    409,
+    "Samtycket till banken har löpt ut. Koppla banken igen med BankID för att fortsätta synka.",
+    "The consent to the bank is over. Connect the bank again with BankID to keep syncing.",
+  ),
+  "BANK_CONSENT_SIGNING_FAILED": E(
+    409, "BankID-signeringen kunde inte slutföras. Försök igen.", "The BankID signing could not be completed. Try again.", thrown_message_sv=True
+  ),
+  "BANK_CONSENT_ACTOR_DENIED": E(
+    403, "Du har inte behörighet att koppla banken för det här företaget.", "You are not allowed to connect a bank for this company."
+  ),
+  "BANK_CONSENT_INPUT_INVALID": E(502, "Bankens svar kunde inte läsas. Försök igen.", "The bank's answer could not be read. Try again."),
+  "BANK_SUPERSEDE_ACTOR_DENIED": E(
+    403, "Du har inte behörighet att ersätta bankkopplingen för det här företaget.", "You are not allowed to replace the bank connection for this company."
+  ),
+  "BANK_SUPERSEDE_SCOPE_AMBIGUOUS": E(
+    409,
+    "Den gamla bankkopplingen har två olika historiker för samma konto. Kontakta supporten innan kopplingen byts.",
+    "The old bank connection holds two different histories for the same account. Contact support before switching.",
+  ),
+  "BANK_PROVIDER_REFUSED": E(
+    422, "Banken tog inte emot begäran. Kontrollera uppgifterna och försök igen.", "The bank did not accept the request. Check the details and try again."
+  ),
+  "BANK_PROVIDER_UNAVAILABLE": E(
+    503, "Banken svarar inte just nu. Försök igen om en stund.", "The bank is not responding right now. Try again in a moment.", retryable=True
+  ),
+  "CUSTOMER_LOSS_DISABLED": E(503, "Kundförlust kan inte bokföras här just nu.", "Customer losses cannot be booked here right now."),
+  "CUSTOMER_LOSS_FORBIDDEN": E(
+    403, "Du har inte behörighet att bokföra kundförluster i det här företaget.", "You are not allowed to book customer losses in this company."
+  ),
+  "CUSTOMER_LOSS_INVOICE_NOT_FOUND": E(404, "Fakturan hittades inte.", "Invoice not found."),
+  "CUSTOMER_LOSS_INVOICE_NOT_OPEN": E(
+    409,
+    "Kundförlust kan bara bokföras på en skickad faktura som inte är betald eller krediterad.",
+    "A customer loss can only be booked on a sent invoice that is neither paid nor credited.",
+  ),
+  "CUSTOMER_LOSS_CURRENCY_UNSUPPORTED": E(
+    422, "Kundförlust kan bara bokföras här för fakturor i kronor.", "A customer loss can only be booked here for invoices in Swedish kronor."
+  ),
+  "CUSTOMER_LOSS_DEDUCTION_UNSUPPORTED": E(
+    422,
+    "Kundförlust kan inte bokföras här för en faktura med ROT-, RUT- eller grön teknik-avdrag. Bokför den manuellt med din redovisningskonsult.",
+    "A customer loss cannot be booked here for an invoice with a ROT, RUT or green technology deduction. Book it manually with your accountant.",
+  ),
+  "CUSTOMER_LOSS_INVOICE_NOT_BOOKED": E(
+    409,
+    "Fakturan är inte bokförd än. Bokför fakturan innan du bokför en kundförlust.",
+    "The invoice is not booked yet. Book the invoice before booking a customer loss.",
+  ),
+  "CUSTOMER_LOSS_DOUBTFUL_NOT_BOOKED": E(
+    409,
+    "Fakturan är inte bokförd som fordran (kontantmetoden), så en befarad kundförlust påverkar inte bokföringen. Bokför en konstaterad kundförlust när förlusten är visad.",
+    "The invoice is not booked as a receivable (cash method), so a doubtful loss does not affect the books. Book a confirmed loss once the loss is shown.",
+  ),
+  "CUSTOMER_LOSS_LEDGER_MISMATCH": E(
+    409,
+    "Fakturans kvarvarande belopp stämmer inte med verifikationen i bokföringen. Kontrollera fakturans betalningar innan du bokför en kundförlust.",
+    "The invoice's remaining amount does not match its voucher. Check the invoice's payments before booking a customer loss.",
+  ),
+  "CUSTOMER_LOSS_ALREADY_RESERVED": E(
+    409, "En befarad kundförlust är redan bokförd för hela det obetalda beloppet.", "A doubtful loss is already booked for the whole unpaid amount."
+  ),
+  "CUSTOMER_LOSS_EVIDENCE_REQUIRED": E(
+    400,
+    "En konstaterad kundförlust kräver underlag, till exempel konkursbesked eller beslut från Kronofogden.",
+    "A confirmed customer loss needs evidence, for example a bankruptcy notice or a decision from the Enforcement Authority.",
+  ),
+  "CUSTOMER_LOSS_EVIDENCE_NOT_FOUND": E(404, "Underlaget hittades inte.", "The evidence document was not found."),
+  "CUSTOMER_LOSS_NOT_WRITTEN_OFF": E(409, "Fakturan är inte bokförd som konstaterad kundförlust.", "The invoice is not booked as a confirmed customer loss."),
+  "CUSTOMER_LOSS_RECOVERY_EXCEEDS": E(
+    422, "Beloppet är större än det som skrevs av som kundförlust.", "The amount is larger than what was written off as a customer loss."
+  ),
+  "CUSTOMER_LOSS_RECOVERY_CASE_OPEN": E(
+    409,
+    "Fakturan har ett öppet inkassoärende. Avsluta eller återkalla ärendet först, så att inkassobolaget inte kräver kunden på det som redan är betalt. Bokför sedan betalningen som återvunnen kundförlust.",
+    "The invoice has an open collection case. Close or withdraw the case first, so the collection agency does not pursue the customer for what is already paid. Then book the payment as a recovered loss.",
+  ),
+  "CUSTOMER_LOSS_RECOVERY_NOT_BOOKED": E(
+    409,
+    "Fakturan bokfördes aldrig som fordran (kontantmetoden). Bokför betalningen som en vanlig försäljning.",
+    "The invoice was never booked as a receivable (cash method). Book the payment as an ordinary sale.",
+  ),
+  "CUSTOMER_LOSS_NO_FISCAL_PERIOD": E(422, "Det finns inget öppet räkenskapsår för datumet.", "There is no open fiscal year for the date."),
+  "CUSTOMER_LOSS_RACE": E(
+    409,
+    "Kundförlusten bokförs redan. Uppdatera sidan och försök igen.",
+    "The customer loss is already being booked. Refresh the page and try again.",
+    retryable=True,
+  ),
+  "CUSTOMER_LOSS_ANNUL_NOT_LATEST": E(
+    409, "Det finns ett senare kundförlustbeslut på fakturan. Återför det först.", "The invoice has a later customer loss decision. Reverse that one first."
+  ),
+  "CUSTOMER_LOSS_VOUCHER_LOCKED": E(
+    409,
+    "En kundförlustverifikation rättas inte. Återför verifikationen (storno) och bokför kundförlusten på nytt.",
+    "A customer loss voucher is not corrected in place. Reverse it and book the customer loss again.",
+  ),
+  "CUSTOMER_LOSS_RECORD_FAILED": E(
+    500,
+    "Kundförlusten kunde inte registreras på fakturan, så verifikationen återfördes direkt. Försök igen eller kontakta support.",
+    "The customer loss could not be recorded on the invoice, so its voucher was reversed at once. Try again or contact support.",
+  ),
+  "SETOFF_DISABLED": E(503, "Kvittning kan inte bokföras här just nu.", "Set-offs cannot be booked here right now."),
+  "SETOFF_FORBIDDEN": E(403, "Du har inte behörighet att bokföra kvittningar i det här företaget.", "You are not allowed to book set-offs in this company."),
+  "SETOFF_INVALID_REQUEST": E(
+    400,
+    "Kvittningen saknar en kundfaktura eller leverantörsfaktura, eller anteckningen är för lång.",
+    "The set-off lacks a customer invoice or supplier invoice, or the note is too long.",
+  ),
+  "SETOFF_INVOICE_NOT_FOUND": E(404, "Kundfakturan hittades inte.", "The customer invoice was not found."),
+  "SETOFF_SUPPLIER_INVOICE_NOT_FOUND": E(404, "Leverantörsfakturan hittades inte.", "The supplier invoice was not found."),
+  "SETOFF_PARTY_NOT_FOUND": E(
+    404,
+    "Motparten hittades inte. Kortet saknar organisationsnummer eller är inte kopplat till en motpart.",
+    "The counterparty was not found. The card has no organisation number or is not linked to a counterparty.",
+  ),
+  "SETOFF_INVOICE_NOT_ELIGIBLE": E(
+    422,
+    "Bara en vanlig kundfaktura kan kvittas, inte en kreditfaktura, proformafaktura eller offert.",
+    "Only an ordinary customer invoice can be set off, not a credit note, proforma invoice or quote.",
+  ),
+  "SETOFF_SUPPLIER_INVOICE_NOT_ELIGIBLE": E(
+    422,
+    "En kreditfaktura från leverantören kan inte kvittas. Den kvittas mot sin egen faktura.",
+    "A supplier credit note cannot be set off. It settles its own invoice.",
+  ),
+  "SETOFF_INVOICE_NOT_OPEN": E(
+    409,
+    "Kundfakturan är inte öppen: den måste vara skickad och inte betald, krediterad eller avskriven.",
+    "The customer invoice is not open: it must be sent and not paid, credited or written off.",
+  ),
+  "SETOFF_SUPPLIER_INVOICE_NOT_OPEN": E(
+    409,
+    "Leverantörsfakturan är inte öppen: den måste vara registrerad och inte betald, krediterad eller återförd.",
+    "The supplier invoice is not open: it must be registered and not paid, credited or reversed.",
+  ),
+  "SETOFF_CURRENCY_UNSUPPORTED": E(422, "Kvittning görs här bara för fakturor i kronor.", "Set-offs are only booked here for invoices in Swedish kronor."),
+  "SETOFF_DEDUCTION_UNSUPPORTED": E(
+    422,
+    "En faktura med ROT-, RUT- eller grön teknik-avdrag kan inte kvittas här. Bokför kvittningen manuellt.",
+    "An invoice with a ROT, RUT or green technology deduction cannot be set off here. Book the set-off by hand.",
+  ),
+  "SETOFF_INVOICE_NOT_BOOKED": E(
+    422,
+    "Fakturan är inte bokförd än, så det finns ingen fordran eller skuld att kvitta. Bokför fakturan först och kvitta sedan. Med kontantmetoden bokförs fakturan först vid betalning och kan inte kvittas här.",
+    "The invoice has no booking voucher yet, so there is no receivable or payable to set off. Book the invoice first, then set it off. Under the cash method an invoice is booked only at payment and cannot be set off here.",
+    remediation={
+      "description": "Book the invoice the details name (side customer: gnubok_book_invoice, side supplier: gnubok_book_supplier_invoice), then retry the set-off."
+    },
+  ),
+  "SETOFF_NO_PARTY": E(
+    422,
+    "Kund- eller leverantörskortet är inte kopplat till en motpart. Lägg till organisationsnumret eller slå ihop motparterna under Motparter.",
+    "The customer or supplier card is not linked to a counterparty. Add the organisation number or merge the counterparties under Counterparties.",
+  ),
+  "SETOFF_PARTY_MISMATCH": E(
+    422,
+    "Fakturorna tillhör inte samma motpart. Bara fordringar och skulder mellan samma parter kan kvittas.",
+    "The invoices do not belong to the same counterparty. Only claims and debts between the same parties can be set off.",
+  ),
+  "SETOFF_COLLECTION_OPEN": E(
+    409,
+    "Kundfakturan ligger hos inkasso. Kvitta den inte förrän ärendet är avslutat.",
+    "The customer invoice is with the collections provider. Do not set it off until the case is closed.",
+  ),
+  "SETOFF_PAYMENT_IN_FLIGHT": E(
+    409,
+    "Leverantörsfakturan har en betalning på väg (inlagd i banken, i en betalfil eller en betalningsorder). Ta bort betalningen först, annars betalas hela beloppet.",
+    "The supplier invoice has a payment on its way (entered at the bank, in a payment file or a payment order). Remove that payment first, or the full amount is paid.",
+  ),
+  "SETOFF_INVALID_AMOUNT": E(400, "Beloppet måste vara större än noll och anges i hela ören.", "The amount must be above zero and given in whole öre."),
+  "SETOFF_AMOUNT_EXCEEDS_REMAINING": E(
+    422, "Beloppet är större än det som återstår på någon av fakturorna.", "The amount is larger than what remains on one of the invoices."
+  ),
+  "SETOFF_DATE_INVALID": E(
+    400,
+    "Kvittningsdagen kan inte ligga i framtiden eller före någon av fakturornas datum.",
+    "The set-off date cannot be in the future or before either invoice date.",
+  ),
+  "SETOFF_NO_FISCAL_PERIOD": E(
+    422,
+    "Det finns inget räkenskapsår för kvittningsdagen. Skapa räkenskapsåret först.",
+    "There is no fiscal year for the set-off date. Create the fiscal year first.",
+  ),
+  "SETOFF_PERIOD_LOCKED": E(
+    409,
+    "Perioden för kvittningsdagen är stängd eller låst. Välj en dag i en öppen period.",
+    "The period of the set-off date is closed or locked. Pick a date in an open period.",
+  ),
+  "SETOFF_LEDGER_MISMATCH": E(
+    409,
+    "Fakturans verifikat bokför ingen kundfordran respektive leverantörsskuld, så kvittningen kan inte bokas här. Kontrollera verifikatet eller bokför kvittningen manuellt.",
+    "The invoice voucher books no receivable or payable, so the set-off cannot be booked here. Check the voucher or book the set-off by hand.",
+  ),
+  "SETOFF_RACE": E(
+    409, "Kvittningen bokförs redan. Uppdatera sidan och försök igen.", "The set-off is already being booked. Refresh the page and try again.", retryable=True
+  ),
+  "SETOFF_BOOKING_FAILED": E(
+    500,
+    "Kvittningen kunde inte bokföras. Ingenting har ändrats. Försök igen eller kontakta support.",
+    "The set-off could not be booked. Nothing was changed. Try again or contact support.",
+    retryable=True,
+  ),
+  "SETOFF_REVERSAL_BLOCKED": E(
+    409,
+    "En av fakturorna i kvittningen har krediterats eller skrivits av sedan dess, så kvittningen kan inte återföras.",
+    "One of the set-off invoices has been credited or written off since, so the set-off cannot be reversed.",
+  ),
+  "SETOFF_VOUCHER_LOCKED": E(
+    409,
+    "En kvittningsverifikation rättas inte. Återför verifikationen (storno) och bokför kvittningen på nytt.",
+    "A set-off voucher is not corrected in place. Reverse it and book the set-off again.",
+  ),
+  "SETOFF_DELETE_BLOCKED": E(
+    409,
+    "En kvittning tas aldrig bort. Återför kvittningsverifikationen (storno) i stället.",
+    "A set-off is never deleted. Reverse the set-off voucher instead.",
+  ),
+  "PAYMENT_SIGNING_LINK_ALREADY_OPEN": E(
+    409,
+    "En eller flera av betalningarna väntar redan på signering via en annan länk. Avbryt den länken först.",
+    "One or more of the payments already wait for a signature through another link. Cancel that link first.",
+  ),
+  "PAYMENT_SIGNING_LINK_ORDERS_CHANGED": E(
+    409,
+    "Betalningarna har ändrats sedan länken skickades, så inget signerades. Be den som skickade länken om en ny.",
+    "The payments changed after the link was sent, so nothing was signed. Ask the sender for a new link.",
+  ),
+  "PAYMENT_SIGNING_LINK_NOT_FOUND": E(404, "Signeringslänken finns inte.", "The signing link does not exist."),
+  "PAYMENT_SIGNING_LINK_NOT_OPEN": E(
+    409,
+    "Länken har redan använts för att signera betalningarna och kan inte avbrytas.",
+    "The link was already used to sign the payments and cannot be cancelled.",
+  ),
+  "SIGNING_UNAVAILABLE": E(403, "Signering med BankID är inte tillgänglig här.", "Signing with BankID is not available here."),
+  "SIGNING_CAPABILITY_BLOCKED": E(
+    403,
+    "Signering med BankID ingår i betalplanen. Uppgradera för att skicka dokument för signering.",
+    "Signing with BankID is part of the paid plan. Upgrade to send documents for signing.",
+  ),
+  "SIGNING_DOCUMENT_NOT_FOUND": E(404, "Dokumentet finns inte i arkivet.", "The document is not in the archive."),
+  "SIGNING_DOCUMENT_UNSUPPORTED": E(
+    422,
+    "Dokumentet kan inte signeras: det måste vara den senaste versionen av en PDF på högst 10 MB, utan lösenordsskydd.",
+    "The document cannot be signed: it must be the latest version of a PDF of at most 10 MB, without password protection.",
+  ),
+  "SIGNING_DOCUMENT_CHANGED": E(
+    409,
+    "Den lagrade filen stämmer inte med dokumentets kontrollsumma, så den kan inte signeras.",
+    "The stored file does not match the document's checksum, so it cannot be signed.",
+  ),
+  "SIGNING_DOCUMENT_IN_USE": E(
+    409,
+    "Dokumentet ingår i en signering. Avbryt signeringen först; ett signerat dokument sparas och kan inte tas bort.",
+    "The document is part of a signing. Cancel the signing first; a signed document is kept and cannot be deleted.",
+  ),
+  "SIGNING_SIGNERS_INVALID": E(
+    400,
+    "Kontrollera undertecknarna: högst 5 på ett dokument, varje person ska ha ett namn, ingen får finnas med två gånger, och ett personnummer måste vara giltigt.",
+    "Check the signers: at most 5 on a document, each needs a name, nobody may appear twice, and a personnummer must be valid.",
+  ),
+  "SIGNING_REQUEST_NOT_FOUND": E(404, "Signeringen finns inte.", "The signing request does not exist."),
+  "SIGNING_REQUEST_CLOSED": E(
+    409,
+    "Signeringen är inte längre öppen: den är klar, avböjd, avbruten eller har gått ut.",
+    "The signing request is no longer open: it is completed, declined, cancelled or expired.",
+  ),
+  "SIGNING_SIGNER_NOT_FOUND": E(404, "Undertecknaren finns inte i signeringen.", "The signer is not part of the signing request."),
+  "SIGNING_SIGNER_NOT_PENDING": E(409, "Undertecknaren har redan signerat eller avböjt.", "The signer has already signed or declined."),
+  "SIGNING_NOT_SIGNER": E(403, "Den här signeringen väntar på någon annan.", "This signature is waiting for someone else."),
+  "SIGNING_SIGNER_MISMATCH": E(
+    403,
+    "Signaturen gjordes med ett annat BankID än det som signeringen gäller, så den sparades inte.",
+    "The signature was made with a different BankID than the one the signing is for, so it was not saved.",
+  ),
+  "SIGNING_SESSION_MISMATCH": E(
+    409,
+    "BankID-signeringen startades om, så den här kan inte längre sparas. Signera i den senaste.",
+    "The BankID signing was restarted. Sign in the latest one.",
+  ),
+  "SIGNING_SESSION_CONSUMED": E(409, "Den här BankID-signeringen är redan använd.", "This BankID signing has already been used."),
+  "SIGNING_SESSION_ACTIVE": E(
+    409, "Undertecknaren håller på att signera just nu. Försök igen om en stund.", "The signer is signing right now. Try again in a moment."
+  ),
+  "SIGNING_SUBJECT_CHANGED": E(
+    409,
+    "Det som signeras har ändrats sedan signeringen skickades, så inget sparades.",
+    "What is being signed changed after the signing was sent, so nothing was saved.",
+  ),
+  "SIGNING_EVIDENCE_INCOMPLETE": E(
+    502, "BankID svarade utan en fullständig signatur. Signera igen.", "BankID answered without a complete signature. Sign again."
+  ),
+  "SIGNING_SIGNATURE_UNBOUND": E(
+    502,
+    "BankID-signaturen gällde inte det här dokumentet, så den sparades inte. Signera igen.",
+    "The BankID signature was not for this document, so it was not saved. Sign again.",
+  ),
+  "SIGNING_PROVIDER_ERROR": E(
+    502,
+    "BankID-tjänsten svarade inte som väntat. Försök igen om en stund.",
+    "The BankID service did not answer as expected. Try again in a moment.",
+    retryable=True,
+  ),
+  "SIGNING_RATE_LIMITED": E(
+    429,
+    "För många BankID-försök på kort tid. Vänta en stund och försök igen.",
+    "Too many BankID attempts in a short time. Wait a moment and try again.",
+    retryable=True,
+  ),
+  "SIGNING_REMIND_TOO_SOON": E(
+    429,
+    "Undertecknaren fick ett mejl om signeringen nyligen. En påminnelse kan skickas en gång per dygn.",
+    "The signer got a mail about the signing recently. A reminder can be sent once a day.",
+  ),
+  "SIGNING_REMIND_NO_EMAIL": E(
+    409, "Undertecknaren har ingen e-postadress, så någon påminnelse kan inte skickas.", "The signer has no email address, so no reminder can be sent."
+  ),
+  "SIGNING_REQUEST_ALREADY_OPEN": E(
+    409,
+    "Årsredovisningen väntar redan på underskrifter i en annan signering. Avbryt den först.",
+    "The annual report already waits for signatures in another signing request. Cancel that one first.",
+  ),
+  "SIGNING_NAME_MISMATCH": E(
+    409,
+    "Namnet i ditt BankID stämmer inte med namnet i årsredovisningen, så underskriften sparades inte. Den som skickade signeringen behöver rätta namnet och låsa en ny version.",
+    "The name in your BankID does not match the name in the annual report, so the signature was not saved. The sender needs to correct the name and lock a new version.",
+  ),
+  "ARSREDOVISNING_PATECKNING_BEFORE_BOARD": E(
+    409,
+    "Revisorns påteckning registreras när hela styrelsen har skrivit under den här versionen: påteckningen hänvisar till revisionsberättelsen om den undertecknade årsredovisningen.",
+    "The auditor's endorsement is recorded once the whole board has signed this version: it refers to the audit report on the signed annual report.",
+  ),
+  "ARSREDOVISNING_PATECKNING_MEDIUM_MIXED": E(
+    409,
+    "Revisorns påteckning görs på samma sätt som styrelsens underskrifter: elektroniskt (avancerad e-signatur) om styrelsen skrev under elektroniskt, på papper om styrelsen skrev under på papper. En årsredovisning är antingen på papper eller elektronisk (ÅRL 2 kap. 5 och 7 §§).",
+    "The auditor's endorsement is made the same way as the board's signatures: electronically (advanced e-signature) when the board signed electronically, on paper when it signed on paper. An annual report is either on paper or electronic (ÅRL 2:5 and 2:7).",
+  ),
+  "ARSREDOVISNING_PATECKNING_OPINION_MISSING": E(
+    409,
+    "Ange vad revisionsberättelsen säger (revisorns uttalande) innan revisorns påteckning registreras: uttalandet låses med påteckningen.",
+    "State what the audit report says (the auditor's opinion) before the auditor's endorsement is recorded: the opinion is locked with the endorsement.",
+  ),
+  "ARSREDOVISNING_SIGNING_TRACK_MIXED": E(
+    409,
+    "Årsredovisningen skrivs antingen under med BankID i Fortknox eller på annat sätt, inte båda. Den här versionen har redan underskrifter på det andra sättet.",
+    "The annual report is signed either with BankID in Fortknox or another way, not both. This version already has signatures the other way.",
+  ),
+  "SIGNING_METHOD_RESERVED": E(
+    422,
+    "Metoden BankID kan inte registreras för hand: den sätts bara när styrelsen skriver under med BankID i Fortknox. En BankID-underskrift i en annan tjänst registreras som avancerad e-signatur.",
+    "The BankID method cannot be recorded by hand: it is set only when the board signs with BankID in Fortknox. A BankID signature made in another service is recorded as an advanced e-signature.",
+  ),
+  "COMMITMENTS_UNAVAILABLE": E(
+    404,
+    "Avtal och åtaganden slås på bolag för bolag och är inte påslaget för det här bolaget: skriv till support@accounted.se för att få det påslaget.",
+    "Agreements and commitments are switched on company by company and are not on for this company: write to support@accounted.se to have them switched on.",
+  ),
+  "COMMITMENTS_REFERENCE_NOT_FOUND": E(
+    404, "Det som anges (motpart, dokument eller avtal) finns inte i företaget.", "The referenced party, document or agreement does not exist in this company."
+  ),
+  "AGREEMENT_NOT_FOUND": E(404, "Avtalet hittades inte.", "The agreement was not found."),
+  "AGREEMENT_DERIVED": E(
+    409,
+    "Avtalet är läst ur ett dokument i arkivet och ändras där, inte här.",
+    "The agreement was read from an archived document and is changed there, not here.",
+  ),
+  "SECURITY_NOT_FOUND": E(404, "Säkerheten eller eventualförpliktelsen hittades inte.", "The security or contingent liability was not found."),
+  "GROUP_LINK_NOT_FOUND": E(404, "Koncernkopplingen hittades inte.", "The group link was not found."),
+  "GROUP_LINKS_NOT_FOR_LEGAL_FORM": E(
+    409,
+    "Koncernstruktur registreras bara för företag som upprättar årsredovisning.",
+    "A group structure is registered only for companies that prepare an annual report.",
+  ),
+  "GROUP_LINK_COMPANY_NOT_IN_TEAM": E(
+    409, "Det kopplade företaget måste vara ett annat företag i samma team.", "The linked company must be another company in the same team."
+  ),
+  "ASSET_IDENTIFICATION_INVALID": E(
+    400,
+    "Fastighetsbeteckning och taxeringsvärde hör till byggnader, registreringsnummer och bilförmån till fordon.",
+    "Property designation and tax value belong to buildings, registration number and car benefit to vehicles.",
+  ),
+  "PENDING_OPERATION_NOT_FOUND": E(
+    404,
+    "Åtgärden som väntar på godkännande hittades inte.",
+    "Pending operation not found in this company.",
+    remediation={"description": "List the company's pending operations with GET /pending-operations and use a pending_operation_id from it."},
+  ),
+  "PENDING_OPERATION_NOT_PENDING": E(
+    409,
+    "Åtgärden är redan hanterad och kan inte godkännas eller avvisas igen.",
+    "The pending operation is already resolved or being committed: it cannot be approved or rejected again. Nothing was done.",
+    remediation={
+      "description": "Read details.pending_operation. task_state completed: it was committed and result holds the outcome. failed or cancelled: it was not committed. working with status committing: another approval is running it, so poll GET /pending-operations/{id}. Do not stage it again to retry."
+    },
+  ),
+  "PENDING_OPERATION_SYSTEM_APPROVAL_FORBIDDEN": E(
+    403,
+    "En schemalagd körning eller systemet kan inte godkänna ett förslag. Det väntar kvar på en person.",
+    "A scheduled run or the system cannot approve a pending operation. It stays pending for a person.",
+    remediation={
+      "description": "Nothing was committed and the operation stays pending. Do not retry from a scheduled job; a person approves it in Fortknox, under Att godkänna."
+    },
+    retryable=False,
+  ),
+  "PENDING_OPERATION_CONFIRMATION_REQUIRED": E(
+    400,
+    "Åtgärden går inte att ångra (BFL 5 kap. 5 §): bekräfta godkännandet uttryckligen.",
+    "The operation is risk_level high and cannot be undone (BFL 5 kap. 5 §): approve it with confirmed=true once a person has acknowledged that.",
+    remediation={
+      "description": "Show the preview and its irreversibility to the person approving, then repeat the approve with the body {\"confirmed\": true} and a new Idempotency-Key."
+    },
+  ),
+  "PENDING_OPERATION_COMMIT_FAILED": E(
+    422,
+    "Åtgärden godkändes men kunde inte genomföras.",
+    "The approval was accepted but the commit refused or failed.",
+    remediation={
+      "description": "details.reason says why and details.pending_operation where it landed: status pending means nothing was consumed and it can be approved again once the cause is fixed; rejected or failed_partial means it is resolved (failed_partial posted result.posted_ids first: correct that with a storno)."
+    },
+  ),
+  "STAGE_NOT_SUPPORTED": E(
+    400,
+    "Den här åtgärden kan inte läggas fram för godkännande.",
+    "This endpoint does not stage: stage=true is accepted only on the writes that stage for approval (x-stage-supported in the OpenAPI spec).",
+    remediation={
+      "description": "Send the request without stage=true to commit it directly, or stage through an endpoint that lists the stage query parameter."
+    },
+  ),
+  "STAGE_REQUIRED": E(
+    400,
+    "Den här åtgärden måste godkännas av en person i Fortknox. Lägg fram den för godkännande i stället.",
+    "This write is approved only by a person in Fortknox: send it with stage=true to stage it for that approval. Nothing was done.",
+    remediation={
+      "description": "Send the same request with ?stage=true. It answers 202 with the pending operation; a person approves it in Fortknox (Att göra), never a key or an agent."
+    },
+  ),
+  "PREVIEW_STALE": E(
+    409,
+    "Förhandsgranskningen stämmer inte längre: något har ändrats sedan den togs fram. Inget sparades.",
+    "The preview no longer holds: something changed after it was computed (a period lock, an account, a rate, another write). Nothing was written.",
+    remediation={
+      "description": "Show the person details.preview, what the write would do now. If they confirm it, send the same request again with details.preview_token in place of the old token."
+    },
+  ),
+  "AUTOGIRO_NOT_ENABLED": E(
+    403, "Autogiro är inte påslaget för det här bolaget ännu. Hör av dig till oss så öppnar vi det.", "Autogiro is not enabled for this company yet."
+  ),
+  "AUTOGIRO_SETTINGS_MISSING": E(
+    400,
+    "Fyll i Kundnummer och bankgiro för autogiroavtalet först (Fakturor > Autogiro).",
+    "Enter the Autogiro agreement (Bankgirot customer number and bankgiro) first.",
+  ),
+  "AUTOGIRO_SETTINGS_INVALID": E(
+    400,
+    "Kundnumret ska vara högst 6 siffror och bankgironumret ett giltigt bankgiro (7 eller 8 siffror).",
+    "The customer number must be at most 6 digits and the bankgiro a valid bankgiro number (7 or 8 digits).",
+  ),
+  "AUTOGIRO_PAYER_NUMBER_INVALID": E(400, "Betalarnumret ska vara 1-16 siffror.", "The payer number must be 1-16 digits."),
+  "AUTOGIRO_PAYER_NUMBER_TAKEN": E(
+    409, "Betalarnumret har redan ett aktivt medgivande hos en annan kund.", "The payer number already has an active mandate for another customer."
+  ),
+  "AUTOGIRO_CUSTOMER_NOT_FOUND": E(404, "Kunden finns inte i bolaget.", "The customer was not found in this company."),
+  "AUTOGIRO_CUSTOMER_HAS_MANDATE": E(
+    409, "Kunden har redan ett aktivt autogiromedgivande. Makulera det först.", "The customer already has an active Autogiro mandate. Cancel it first."
+  ),
+  "AUTOGIRO_MANDATE_NOT_FOUND": E(404, "Medgivandet finns inte.", "The mandate was not found."),
+  "AUTOGIRO_MANDATE_NOT_ACTIVE": E(409, "Medgivandet är redan makulerat eller avvisat.", "The mandate is already cancelled or rejected."),
+  "AUTOGIRO_NOTHING_TO_DEBIT": E(
+    400, "Ingen av fakturorna kan dras nu. Se orsaken på varje rad.", "None of the invoices can be debited now. See the reason on each row."
+  ),
+  "AUTOGIRO_DEBIT_ALREADY_LIVE": E(
+    409, "En av fakturorna ligger redan i en betalningsfil. Ladda om sidan.", "One of the invoices is already in a payment file. Reload the page."
+  ),
+  "AUTOGIRO_FILE_NOT_FOUND": E(404, "Filen finns inte.", "The file was not found."),
+  "AUTOGIRO_FILE_NOT_STORED": E(
+    409,
+    "Filen innehåller personuppgifter och sparas inte. Den gick bara att ladda ner när den skapades.",
+    "The file holds personal data and is not stored; it could only be downloaded when it was made.",
+  ),
+  "AUTOGIRO_FILE_ALREADY_REPORTED": E(
+    409,
+    "Bankgirot har redan rapporterat betalningar i filen, så den kan inte återkallas här. Makulera i Autogiro Online.",
+    "Bankgirot has already reported on payments in this file, so it cannot be withdrawn here.",
+  ),
+  "AUTOGIRO_REPORT_UNKNOWN": E(
+    400,
+    "Filen är ingen autogirorapport som Fortknox läser (betalningsspecifikation, avvisade betalningar, medgivandeavisering, medgivanden via internetbanken eller utdrag ur medgivanderegistret).",
+    "The file is not an Autogiro report Fortknox reads.",
+  ),
+  "AUTOGIRO_REPORT_OLD_LAYOUT": E(
+    400,
+    "Filen är i Bankgirots gamla layout. Be banken att byta autogiroavtalet till ny layout, så läses rapporterna här.",
+    "The file uses Bankgirot's old layout. Ask the bank to switch the Autogiro agreement to the new layout.",
+  ),
+  "AUTOGIRO_REPORT_WRONG_BANKGIRO": E(
+    400, "Filen gäller ett annat bankgiro än bolagets autogiroavtal.", "The file is for another bankgiro than the company's Autogiro agreement."
+  ),
+  "AUTOGIRO_REPORT_HAS_ERRORS": E(
+    400, "Filen har fel och läses inte in. Ladda ner den på nytt från banken.", "The file has errors and is not read. Download it again from the bank."
+  ),
+  "AUTOGIRO_REPORT_ALREADY_IMPORTED": E(409, "Den här rapporten är redan inläst.", "This report has already been read."),
+  "CORPORATE_MEETING_NOT_FOUND": E(404, "Mötet finns inte.", "The meeting was not found."),
+  "CORPORATE_DECISION_NOT_FOUND": E(404, "Beslutet finns inte på mötet.", "The decision was not found on the meeting."),
+  "CORPORATE_MEETING_LOCKED": E(409, "Protokollet är signerat och kan inte ändras eller tas bort.", "The minutes are signed and cannot be changed or deleted."),
+  "CORPORATE_MEETING_NOT_HELD": E(409, "Markera mötet som hållet innan protokollet signeras.", "Mark the meeting as held before the minutes are signed."),
+  "CORPORATE_MEETING_NOT_DRAFT": E(
+    409, "Bara ett utkast kan tas bort. Ett hållet möte och dess protokoll sparas.", "Only a draft can be deleted. A held meeting and its minutes are kept."
+  ),
+  "CORPORATE_MEETING_ALREADY_HELD": E(409, "Mötet är redan markerat som hållet.", "The meeting is already marked as held."),
+  "CORPORATE_MEETING_IN_FUTURE": E(409, "Ett möte kan inte markeras som hållet före mötesdagen.", "A meeting cannot be marked as held before its date."),
+  "CORPORATE_MEETING_FISCAL_PERIOD_REQUIRED": E(400, "Ange räkenskapsåret som årsstämman gäller.", "Give the fiscal year the annual general meeting is for."),
+  "CORPORATE_MEETING_FISCAL_PERIOD_NOT_FOUND": E(404, "Räkenskapsåret finns inte i bolaget.", "The fiscal year was not found in the company."),
+  "CORPORATE_DECISION_PAYLOAD_INVALID": E(400, "Beslutets uppgifter är inte giltiga.", "The terms of the decision are not valid.", thrown_message_sv=True),
+  "CORPORATE_MEETING_SIGNING_PENDING": E(
+    409, "Protokollet är ute för signering. Avbryt signeringen för att ändra det.", "The minutes are out for signing. Cancel the signing to change them."
+  ),
+  "CORPORATE_MEETING_SIGNERS_MISSING": E(
+    409,
+    "Protokollet har ingen som ska skriva under. Ange ordförande, protokollförare och justerare.",
+    "The minutes have no signers. Name the chair, the secretary and the adjusters.",
+  ),
+  "CORPORATE_MEETING_FILE_INVALID": E(
+    400, "Filen kan inte arkiveras. Ladda upp en PDF eller en bild.", "The file cannot be archived. Upload a PDF or an image."
+  ),
+  "BOLAGET_DISABLED": E(404, "Bolagets register finns inte här ännu.", "The company registers are not available here yet."),
+  "BOLAGET_NOT_FOR_LEGAL_FORM": E(
+    409,
+    "Aktiebok, styrelse och verkliga huvudmän förs här för aktiebolag.",
+    "The share register, the board and the beneficial owners are kept here for an aktiebolag only.",
+  ),
+  "BOLAGET_PARTY_NOT_FOUND": E(404, "Personen eller företaget finns inte i bolagets register.", "The person or company is not in the company's registers."),
+  "BOLAGET_PARTY_INVALID": E(400, "Ange en befintlig person eller ett namn.", "Name an existing party or give a name.", thrown_message_sv=True),
+  "BOLAGET_PERSONNUMMER_IN_APP_ONLY": E(
+    400,
+    "Ett personnummer registreras bara i Fortknox, under Aktiebok, aldrig i ett anrop.",
+    "A personnummer is entered in Fortknox only (Aktiebok), never through the API or an agent.",
+  ),
+  "BOLAGET_PERSONNUMMER_INVALID": E(
+    400, "Personnumret är inte giltigt. Ange tolv siffror (ÅÅÅÅMMDDNNNN).", "The personnummer is not valid. Give twelve digits (YYYYMMDDNNNN)."
+  ),
+  "BOLAGET_PERSONNUMMER_TAKEN": E(
+    409, "Personnumret finns redan på en annan person i bolagets register.", "The personnummer is already on another person in the company's registers."
+  ),
+  "BOLAGET_DATES_INVALID": E(
+    400,
+    "Kontrollera datumen: slutdatum kan inte vara före startdatum och en anteckning kan inte dateras framåt i tiden.",
+    "Check the dates: an end cannot precede the start, and an entry cannot be dated in the future.",
+    thrown_message_sv=True,
+  ),
+  "SHARE_REGISTER_RANGE_TAKEN": E(
+    409,
+    "Aktienumren finns redan i aktieboken. Nya aktier får nästa lediga nummer. Har en införd anteckning fel nummer rättas den först.",
+    "The share numbers are already held. New shares take the next free numbers. When an entry holds the numbers by mistake, that entry is voided first.",
+    remediation={
+      "description": "For new shares, omit the range and send share_count. When an entry holds these numbers by mistake, void it with kind rattelse, and send this entry again once the rattelse is in the register.",
+      "tool": "gnubok_register_share_event",
+    },
+    thrown_message_sv=True,
+  ),
+  "SHARE_REGISTER_NOT_HELD": E(
+    409, "Aktierna ägs inte av den angivna ägaren det datumet.", "The shares are not held by the named holder on that date.", thrown_message_sv=True
+  ),
+  "SHARE_REGISTER_RANGE_REQUIRED": E(
+    400,
+    "Ange aktienummer (från och till) eller ett antal aktier som ägaren har i en följd.",
+    "Give the share numbers (from and to) or a number of shares the holder has in one block.",
+  ),
+  "SHARE_REGISTER_RATIO_MISALIGNED": E(
+    409,
+    "Sammanläggningen går inte jämnt ut för alla innehav. Varje innehav måste vara delbart med kvoten.",
+    "The consolidation does not divide every holding evenly.",
+    thrown_message_sv=True,
+  ),
+  "SHARE_REGISTER_NOTE_INVALID": E(409, "Anteckningen stämmer inte med aktieboken.", "The note does not match the share register.", thrown_message_sv=True),
+  "SHARE_REGISTER_CORRECTION_INVALID": E(
+    409,
+    "En rättelse gäller en tidigare anteckning som inte redan är rättad och inte själv är en rättelse.",
+    "A correction voids one earlier entry that is not already corrected and is not itself a correction.",
+    thrown_message_sv=True,
+  ),
+  "SHARE_REGISTER_APPEND_ONLY": E(
+    409, "Aktieboken kan inte ändras i efterhand. Rätta med en ny anteckning.", "The share register cannot be changed afterwards. Correct it with a new entry."
+  ),
+  "SHARE_REGISTER_STALE": E(
+    409,
+    "Aktieboken har fått en ny anteckning sedan du förhandsgranskade. Förhandsgranska igen, så visas läget som det är nu.",
+    "The share register has a new entry since your preview. Preview again to see it as it stands now.",
+  ),
+  "SHARE_REGISTER_SETUP_COMPLETE": E(
+    409,
+    "Aktieboken är redan upplagd och i bruk. Ett ingående innehav förs bara in medan aktieboken läggs upp: för in en överlåtelse eller en emission i stället.",
+    "The share register is already set up and in use. An opening holding is entered only while the register is set up: enter a transfer or an issue instead.",
+    thrown_message_sv=True,
+  ),
+  "SHARE_REGISTER_HOLDER_ADMIN_ONLY": E(
+    403,
+    "Bara företagets ägare eller en administratör kan ändra namn eller organisationsnummer på någon som står i aktieboken.",
+    "Only the company's owner or an administrator can change the name or the organisation number of somebody the share register names.",
+  ),
+  "SHARE_REGISTER_EMPTY": E(409, "Aktieboken har inga aktier än. För in aktierna först.", "The share register holds no shares yet. Enter the shares first."),
+  "SHARE_REGISTER_AVSTAMNINGSBOLAG": E(
+    409,
+    "Bolaget är ett avstämningsbolag: aktieboken förs av den centrala värdepappersförvararen.",
+    "The company is an avstämningsbolag: the central securities depository keeps the share register.",
+  ),
+  "SHARE_CLASS_NOT_FOUND": E(404, "Aktieslaget finns inte.", "The share class does not exist."),
+  "SHARE_CLASS_REQUIRED": E(400, "Ange vilket aktieslag det gäller: bolaget har flera.", "Name the share class: the company has several."),
+  "SHARE_CLASS_DUPLICATE": E(409, "Det finns redan ett aktieslag med den beteckningen.", "A share class with that code already exists."),
+  "COMPANY_ROLE_NOT_FOUND": E(404, "Rollen finns inte.", "The role does not exist."),
+  "COMPANY_ROLE_DUPLICATE": E(409, "Personen har redan den rollen.", "The person already holds that role."),
+  "COMPANY_ROLE_ALREADY_ENDED": E(409, "Rollen är redan avslutad.", "The role has already ended."),
+  "COMPANY_ROLE_APPEND_ONLY": E(409, "En roll avslutas, den ändras eller tas inte bort.", "A role is ended, never changed or deleted."),
+  "BENEFICIAL_OWNER_INVALID": E(
+    400,
+    "Ange minst en verklig huvudman, eller ingen när slutsatsen är att det saknas verklig huvudman.",
+    "Name at least one beneficial owner, or none when the conclusion is that there is none.",
+    thrown_message_sv=True,
+  ),
+  "BENEFICIAL_OWNER_APPEND_ONLY": E(
+    409, "En utredning av verkliga huvudmän sparas som den gjordes. Gör en ny utredning.", "A beneficial owner assessment is kept as made. Record a new one."
+  ),
+  "DIVIDEND_NOT_FOUND": E(404, "Utdelningen finns inte.", "The dividend does not exist."),
+  "DIVIDEND_STATUS_INVALID": E(
+    409,
+    "Utdelningen har fel status för det här steget: ett beslut bokförs en gång och betalas ut efter att det bokförts.",
+    "The dividend has the wrong status for this step: a decision is booked once and paid after it is booked.",
+  ),
+  "DIVIDEND_NO_HOLDERS": E(
+    409,
+    "Aktieboken har inga ägare den dag som avgör vem som får utdelningen. För in aktierna under Aktiebok först.",
+    "The share register has no holders on the day that decides who receives the dividend. Enter the shares first.",
+  ),
+  "DIVIDEND_EXCEEDS_FREE_EQUITY": E(
+    409,
+    "Utdelningen överstiger det fria egna kapitalet i den senaste balansräkningen med avdrag för senare värdeöverföringar och kan inte bokföras (17 kap. 3 § ABL).",
+    "The dividend exceeds the free equity on the last balance sheet less later value transfers and cannot be booked (ABL 17:3).",
+  ),
+  "DIVIDEND_PAYOUT_ENTRY_INVALID": E(
+    409, "Verifikatet är inte bokfört eller debiterar inte 2898 Outtagen vinstutdelning.", "The voucher is not posted or does not debit 2898."
+  ),
+  "DIVIDEND_RECIPIENTS_MISMATCH": E(
+    409, "Mottagarnas belopp stämmer inte med utbetalningen på 2898.", "The recipients' amounts do not add up to the payout on 2898.", thrown_message_sv=True
+  ),
+  "DIVIDEND_UPDATE_FAILED": E(
+    500,
+    "Verifikatet bokfördes men utdelningen kunde inte markeras. Kontakta supporten med verifikatets nummer.",
+    "The voucher was posted but the dividend could not be marked. Contact support with the voucher number.",
+  ),
+  "DIVIDEND_APPEND_ONLY": E(
+    409, "En utdelning tas aldrig bort; ett beslut som inte bokförts kan avbrytas.", "A dividend is never deleted; a decision not yet booked can be cancelled."
+  ),
+  "DIVIDEND_FROZEN": E(
+    409,
+    "En bokförd utdelning och dess fördelning ändras inte. Rätta verifikatet med en rättelse.",
+    "A booked dividend and its split do not change. Correct the voucher instead.",
+  ),
+  "KU31_NOT_READY": E(409, "Kontrolluppgiften KU31 kan inte skapas ännu.", "The KU31 file cannot be made yet.", thrown_message_sv=True),
+  "CAPITAL_NO_OPEN_PERIOD": E(
+    409,
+    "Det finns inget öppet räkenskapsår för datumet. Lägg upp räkenskapsåret eller välj ett annat datum.",
+    "No open fiscal year covers the date. Add the fiscal year or choose another date.",
+    thrown_message_sv=True,
+  ),
+  "CONTRIBUTION_NOT_FOUND": E(404, "Aktieägartillskottet finns inte eller är inte bokfört.", "The shareholder contribution does not exist or is not booked."),
+  "CONTRIBUTION_NOT_CONDITIONAL": E(
+    409, "Bara ett villkorat aktieägartillskott kan återbetalas.", "Only a conditional shareholder contribution can be repaid."
+  ),
+  "CONTRIBUTION_REPAYMENT_EXCEEDS": E(
+    409,
+    "Återbetalningen är större än det som återstår av tillskottet.",
+    "The repayment is larger than what is left of the contribution.",
+    thrown_message_sv=True,
+  ),
+  "CONTRIBUTION_RECORD_FAILED": E(
+    500,
+    "Verifikatet bokfördes men tillskottet kunde inte registreras. Kontakta supporten med verifikatets nummer.",
+    "The voucher was posted but the contribution could not be recorded. Contact support with the voucher number.",
+  ),
+  "CONTRIBUTION_APPEND_ONLY": E(409, "Ett aktieägartillskott tas aldrig bort.", "A shareholder contribution is never deleted."),
+  "CONTRIBUTION_FROZEN": E(
+    409,
+    "Ett bokfört aktieägartillskott ändras inte. Rätta verifikatet med en rättelse.",
+    "A booked shareholder contribution does not change. Correct the voucher instead.",
+  ),
+  "CAPITAL_CHANGE_NOT_FOUND": E(404, "Kapitaländringen finns inte.", "The capital change does not exist."),
+  "CAPITAL_CHANGE_STATUS_INVALID": E(
+    409, "Kapitaländringen har fel status för det här steget.", "The capital change has the wrong status for this step.", thrown_message_sv=True
+  ),
+  "CAPITAL_CHANGE_NOT_PAID": E(
+    409,
+    "Bokför inbetalningen av nyemissionen innan registreringen: aktierna ska vara fullt betalda (13 kap. 28 § ABL).",
+    "Book the payment of the new issue before its registration: the shares must be fully paid (ABL 13:28).",
+  ),
+  "CAPITAL_CHANGE_UPDATE_FAILED": E(
+    500,
+    "Verifikatet bokfördes men kapitaländringen kunde inte markeras. Kontakta supporten med verifikatets nummer.",
+    "The voucher was posted but the capital change could not be marked. Contact support with the voucher number.",
+  ),
+  "CAPITAL_CHANGE_APPEND_ONLY": E(409, "En kapitaländring tas aldrig bort.", "A capital change is never deleted."),
+  "CAPITAL_CHANGE_FROZEN": E(409, "En bokförd eller registrerad kapitaländring ändras inte.", "A booked or registered capital change does not change."),
+  "K10_YEAR_UNSUPPORTED": E(409, "K10-underlaget finns inte för det inkomståret.", "There is no K10 underlag for that income year.", thrown_message_sv=True),
+  "K10_OWNER_NOT_FOUND": E(
+    404,
+    "Personen ägde inga aktier vid årets ingång och fick ingen utdelning under året.",
+    "The person held no shares at the start of the year and received no dividend in it.",
+  ),
+  "OWNER_LOAN_NOT_FOUND": E(404, "Lånet finns inte i registret över ägarlån.", "The loan is not in the owner loan register."),
+  "OWNER_LOAN_STATUS_INVALID": E(409, "Ett makulerat lån ändras inte.", "A cancelled loan does not change."),
+  "OWNER_LOAN_ACCOUNT_INVALID": E(
+    400,
+    "Välj ett konto som passar lånet: 1360-1368 eller 1680-1689 när bolaget lånar ut, 2390-2399 eller 2890-2899 när bolaget lånar.",
+    "Pick an account that fits the loan: 1360-1368 or 1680-1689 when the company lends, 2390-2399 or 2890-2899 when it borrows.",
+  ),
+  "OWNER_LOAN_RELATED_REQUIRED": E(
+    400,
+    "Ange vilken aktieägare, styrelseledamot eller VD den närstående eller det kontrollerade bolaget hör till (en annan person än motparten).",
+    "Name the shareholder, board member or VD the related person or controlled company belongs to (another person than the counterparty).",
+  ),
+  "OWNER_LOAN_OUTSTANDING_INVALID": E(
+    400,
+    "Det utestående beloppet kan inte vara negativt eller större än lånebeloppet.",
+    "The outstanding amount cannot be negative or larger than the principal.",
+  ),
+  "OWNER_LOAN_APPEND_ONLY": E(
+    409, "Ett lån tas aldrig bort: markera det som återbetalt eller makulerat.", "A loan is never deleted: mark it repaid or cancelled."
+  ),
+  "KU20_NOT_READY": E(409, "Kontrolluppgiften KU20 kan inte skapas ännu.", "The KU20 file cannot be made yet.", thrown_message_sv=True),
+  "LOSS_CARRYFORWARD_UNAVAILABLE": E(403, "Underskottsregistret är inte tillgängligt här.", "The loss carry-forward register is not available here."),
+  "LOSS_CARRYFORWARD_FORM_UNSUPPORTED": E(
+    400,
+    "Underskottsregistret gäller företag som lämnar inkomstdeklaration 2.",
+    "The loss carry-forward register is for companies that file income tax return 2 (INK2).",
+  ),
+  "LOSS_CARRYFORWARD_NOT_FOUND": E(404, "Året finns inte i underskottsregistret.", "The year is not in the loss carry-forward register."),
+  "LOSS_CARRYFORWARD_LINK_NOT_FOUND": E(
+    404, "Dokumentet eller skattebeskedet hittades inte hos företaget.", "The document or tax assessment notice was not found for the company."
+  ),
+  "LOSS_CARRYFORWARD_CHANGE_OUTSIDE_YEAR": E(422, "Ägarförändringen ska ligga inom räkenskapsåret.", "The ownership change must fall inside the fiscal year."),
+  "LOSS_CARRYFORWARD_BLOCK_END_BEFORE_CHANGE": E(
+    422,
+    "Koncernbidragsspärrens sista år kan inte ligga före året för ägarförändringen.",
+    "The last year of the group contribution block cannot be before the year of the ownership change.",
+  ),
+  "LOSS_CARRYFORWARD_REDUCTIONS_EXCEED": E(
+    422,
+    "Punkt 4.14 b och 4.14 c kan tillsammans inte vara större än underskottet från föregående år (4.14 a).",
+    "Fields 4.14 b and 4.14 c together cannot exceed the deficit brought forward (4.14 a).",
+  ),
+  "STOCK_COUNT_DISABLED": E(404, "Inventering av varulager finns inte här ännu.", "The stock count is not available here yet."),
+  "STOCK_COUNT_NOT_FOUND": E(404, "Inventeringen hittades inte.", "The stock count was not found."),
+  "STOCK_COUNT_NO_PERIOD": E(404, "Räkenskapsåret hittades inte.", "The financial year was not found."),
+  "STOCK_COUNT_ROLL_FORWARD_REQUIRED": E(
+    400,
+    "Inventeringen gjordes en annan dag än balansdagen. Beskriv hur lagret räknats fram till balansdagen.",
+    "The stock was counted on another day than the balance sheet date. Describe how the count was rolled forward to it.",
+  ),
+  "STOCK_COUNT_LOCKED": E(409, "Inventeringslistan är signerad och kan inte ändras.", "The stock count is signed and cannot be changed."),
+  "STOCK_COUNT_SIGNING_PENDING": E(
+    409,
+    "Inventeringslistan väntar på BankID-signering. Avbryt signeringen för att ändra den.",
+    "The stock count is waiting for a BankID signature. Cancel the signing to change it.",
+  ),
+  "STOCK_COUNT_EMPTY": E(400, "Inventeringslistan har inga rader.", "The stock count has no rows."),
+  "STOCK_COUNT_NOT_SIGNED": E(
+    409, "Inventeringslistan ska signeras innan lagerförändringen bokförs.", "The stock count must be signed before the change in stock is booked."
+  ),
+  "STOCK_COUNT_ALREADY_BOOKED": E(
+    409, "Lagerförändringen är redan bokförd för det här räkenskapsåret.", "The change in stock is already booked for this financial year."
+  ),
+  "STOCK_COUNT_ARTICLE_NOT_FOUND": E(
+    400, "En artikel på inventeringslistan finns inte i artikelregistret.", "An article on the stock count is not in the article register."
+  ),
+  "STOCK_COUNT_FILE_INVALID": E(
+    400, "Den signerade kopian kunde inte sparas: kontrollera filtypen och storleken.", "The signed copy could not be saved: check the file type and size."
+  ),
+  "CASH_FORECAST_FAILED": E(
+    500, "Likviditetsprognosen kunde inte tas fram. Försök igen.", "The liquidity forecast could not be built. Try again.", retryable=True
+  ),
+  "CASH_FORECAST_ROWS_READ_FAILED": E(500, "Prognosraderna kunde inte läsas. Försök igen.", "The forecast rows could not be read. Try again.", retryable=True),
+  "CASH_FORECAST_ROWS_WRITE_FAILED": E(
+    500, "Prognosraderna kunde inte sparas. Försök igen.", "The forecast rows could not be saved. Try again.", retryable=True
+  ),
+  "CASH_FORECAST_ROWS_CONFLICT": E(
+    409,
+    "En annan skrivning lade till samma prognosrad samtidigt. Skicka samma rader igen.",
+    "Another write added the same forecast row at the same time. Send the same rows again.",
+    retryable=True,
+  ),
+  "CASH_FORECAST_ROW_NOT_FOUND": E(
+    404,
+    "Prognosraden hittades inte.",
+    "The forecast row was not found.",
+    remediation={"description": "List the rows with GET /cash-forecast-rows (gnubok_list_cash_forecast_rows).", "tool": "gnubok_list_cash_forecast_rows"},
+  ),
+  "CASH_FORECAST_ROW_NOT_OPEN": E(
+    409, "Prognosraden är inte öppen längre: den är redan realiserad eller ersatt.", "The forecast row is no longer open: it is already realised or superseded."
+  ),
+  "CASH_FORECAST_ROW_REFERENCE_NOT_FOUND": E(
+    404,
+    "En faktura, leverantörsfaktura eller dimension som raden pekar på finns inte i företaget.",
+    "An invoice, supplier invoice or dimension value the row points at does not exist in the company.",
+  ),
+  "SUPPORT_ASSISTANT_OFF": E(
+    409,
+    "AI-assistenten i supporten är inte påslagen för det här företaget. Skriv till supporten i stället.",
+    "The AI assistant in support is not switched on for this company. Write to support instead.",
+    retryable=False,
+  ),
+  "SUPPORT_ASSISTANT_UNCONFIGURED": E(
+    503,
+    "AI-assistenten är inte konfigurerad på den här installationen. Skriv till supporten i stället.",
+    "The AI assistant is not configured on this installation. Write to support instead.",
+    retryable=False,
+  ),
+  "SUPPORT_ASSISTANT_AI_SWITCHED_OFF": E(
+    409,
+    "AI är avstängt för det här företaget under Inställningar > Datadelning och AI. Skriv till supporten i stället.",
+    "AI is switched off for this company under Settings > Data sharing and AI. Write to support instead.",
+    retryable=False,
+  ),
+  "SUPPORT_ASSISTANT_RATE_LIMITED": E(
+    429,
+    "För många frågor till AI-assistenten just nu. Vänta en stund och försök igen, eller skriv till supporten.",
+    "Too many questions to the AI assistant right now. Wait a moment and try again, or write to support.",
+    retryable=True,
+  ),
+  "SUPPORT_ASSISTANT_CONVERSATION_NOT_FOUND": E(
+    404, "Konversationen hittades inte. Ställ frågan igen.", "Conversation not found. Ask the question again.", retryable=False
+  ),
+  "COMPANY_QUESTIONS_OFF": E(
+    409, "Frågelistan är inte påslagen för det här företaget.", "The question list is not switched on for this company.", retryable=False
+  ),
+  "COMPANY_QUESTION_LIMIT_REACHED": E(
+    409,
+    "Gränsen för frågor till företaget är nådd: högst 5 öppna samtidigt och högst 3 nya per dygn.",
+    "The limit for questions to the company is reached: at most 5 open at once and at most 3 new in 24 hours.",
+    retryable=False,
+  ),
+  "COMPANY_QUESTION_ALREADY_ASKED": E(
+    409, "Den här frågan är redan ställd till företaget.", "This question has already been put to the company.", retryable=False
+  ),
+  "COMPANY_QUESTION_NOT_FOUND": E(404, "Frågan hittades inte.", "The question was not found.", retryable=False),
+  "COMPANY_QUESTION_ALREADY_ENDED": E(409, "Frågan är redan besvarad eller stängd.", "The question is already answered or closed.", retryable=False),
+  "COMPANY_QUESTION_UNDO_REFUSED": E(409, "Svaret kan inte ångras längre.", "The answer can no longer be undone.", retryable=False),
+  "COMPANY_QUESTION_NOT_ANSWERED": E(
+    409,
+    "Frågan är varken besvarad eller löst av bokföringen, så inget förslag kan kopplas till den.",
+    "The question is neither answered nor closed as settled, so no operation can be linked to it.",
+    retryable=False,
+  ),
+  "COMPANY_QUESTION_OPERATION_LIMIT": E(
+    409, "Frågan har redan fem kopplade förslag, vilket är gränsen.", "The question already has five linked operations, which is the limit.", retryable=False
+  ),
+  "FORMATION_NOT_FOUND": E(404, "Bolagsbildningen hittades inte.", "The company formation was not found.", retryable=False),
+  "FORMATION_LOCKED": E(
+    409,
+    "Bolaget är redan uppsatt, så svaren kan inte längre ändras här.",
+    "The company is already set up, so the answers can no longer change here.",
+    retryable=False,
+  ),
+  "FORMATION_ALREADY_SET_UP": E(409, "Bolaget är redan uppsatt i Fortknox.", "The company is already set up in Fortknox.", retryable=False),
+  "FORMATION_INCOMPLETE": E(
+    422,
+    "Några svar saknas eller behöver ändras innan dokumenten kan skapas.",
+    "Some answers are missing or need a change before the documents can be made.",
+    retryable=False,
+  ),
+  "FORMATION_DOCUMENT_UNAVAILABLE": E(404, "Det dokumentet finns inte för det här bolaget.", "That document does not exist for this company.", retryable=False),
+  "FORMATION_ORG_NUMBER_TAKEN": E(
+    409, "Organisationsnumret finns redan som företag i Fortknox.", "The organisation number is already a company in Fortknox.", retryable=False
+  ),
+  "FORMATION_ORG_NUMBER_MISMATCH": E(
+    422,
+    "Organisationsnumret hör inte till ett nyregistrerat aktiebolag.",
+    "The organisation number does not belong to a newly registered aktiebolag.",
+    retryable=False,
+  ),
+  "FORMATION_DEED_DATE_INVALID": E(
+    400,
+    "Ange dagen ni skrev under stiftelseurkunden. Den kan inte ligga i framtiden.",
+    "Give the day you signed the founding deed. It cannot be in the future.",
+    retryable=False,
+  ),
+  "FORMATION_SETUP_FAILED": E(
+    500,
+    "Uppsättningen stannade på vägen. Försök igen, det som redan är gjort görs inte om.",
+    "The setup stopped part way. Try again; what is already done is not redone.",
     retryable=True,
   ),
 }

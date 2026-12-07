@@ -14,7 +14,7 @@ from api.common.refusal import coded_refusal
 from api.common.structured_errors import get_error_entry
 from api.common.user_facing import user_facing
 from api.common.zod import ZNumber, ZodModel, ZodValidationError, ZString, max_len, parse, safe_parse
-from api.tests.platform.errors_at_pin import at_pin, pin_value
+from api.tests.platform.errors_at_pin import pin_value
 from pydantic import ConfigDict
 
 GATEWAY_STUB = "api.auth.gateway_error_page.gateway_error_message"
@@ -200,7 +200,6 @@ class TestRetryableContract:
   # The gateway page a database read meets is cut to its title (auth's lib/supabase/gateway-error-page.ts):
   # Cloudflare's timeouts stay transient.
   @pytest.mark.needs_stub(GATEWAY_STUB)
-  @at_pin("Cloudflare's timeout pages by their title")
   def test_classifies_cloudflares_timeout_pages_as_transient_by_the_title_they_keep(self) -> None:
     from api.auth.gateway_error_page import gateway_error_message  # type: ignore[import-not-found]
 

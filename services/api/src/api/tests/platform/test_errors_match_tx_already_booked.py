@@ -5,7 +5,6 @@ get-error-message.ts and structured-errors.ts at the pin)."""
 from api.common.error_messages import get_error_message
 from api.common.match_si_tx_already_booked import bank_row_already_booked_messages, match_invoice_tx_already_booked_messages
 from api.common.structured_errors import get_error_entry
-from api.tests.platform.errors_at_pin import at_pin
 
 
 class TestMatchInvoiceTxAlreadyBookedMessages:
@@ -64,7 +63,6 @@ class TestBankRowAlreadyBookedMessages:
 
 
 class TestTheRegistry:
-  @at_pin("BANK_ROW_IGNORED in the registry")
   def test_holds_a_409_for_a_booked_row_and_for_an_ignored_row_in_both_languages(self) -> None:
     for code in ("MATCH_INVOICE_TX_ALREADY_BOOKED", "BANK_ROW_IGNORED"):
       found = get_error_entry(code)

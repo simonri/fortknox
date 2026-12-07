@@ -14,7 +14,6 @@ import pytest
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.structured_errors import get_error_entry
-from api.tests.platform.errors_at_pin import at_pin
 
 
 def pg(code: str, message: str, details: str | None = None) -> dict[str, Any]:
@@ -116,7 +115,6 @@ class TestWhatTheSqlFunctionsWriteForTheReaderStillGetsThrough:
     assert get_error_message(err) == entry("CASH_ACCOUNT_PRIMARY_INELIGIBLE").message_sv
     assert get_error_message(err, locale="en") == entry("CASH_ACCOUNT_PRIMARY_INELIGIBLE").message_en
 
-  @at_pin("the fiscal-year date guards' codes under 23514")
   def test_the_fiscal_year_date_guards_answer_with_their_registry_sentences(self) -> None:
     # enforce_entry_date_in_fiscal_period and guard_fiscal_period_redate_entries (migration 20261024140200) raise under
     # 23514.

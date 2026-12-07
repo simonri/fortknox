@@ -20,7 +20,6 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "ASSET_COMPONENT_NOT_FOUND is registered")
 ROUTES_AT_PIN = behind_pin("files", "src/app/api/articles/[id]/route.ts", "the session routes declare uuid_params")
 
 ASSET_ID = "7b0c1e2a-4d5f-4a6b-8c9d-0e1f2a3b4c5d"
@@ -70,7 +69,6 @@ class TestWithRouteContextUuidParams:
     assert res.headers["x-request-id"] == body["error"]["requestId"]
     assert collab.handler_calls == []
 
-  @ERRORS_AT_PIN
   @pytest.mark.asyncio
   async def test_answers_the_code_of_the_parameter_that_is_malformed(self, collab: Collaborators, make_client: Any) -> None:  # noqa: F811
     res = await make_client(PATH, component_route(collab)).get(f"/assets/{ASSET_ID}/components/new")

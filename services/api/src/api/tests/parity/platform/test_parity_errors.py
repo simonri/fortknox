@@ -6,8 +6,8 @@ the bank-connection callback messages.
 A recorded `{"$error": message, ...props}` is a thrown Error with own props; here it is an exception with those
 attributes. The recording carries Accounted's branding: expected strings are rebranded as error_registry.py was.
 
-The recording is at the f55bc8614 pin (platform.delta.05), registry included. The registry itself reaches the pin with
-platform.delta.06, so the two mappers' cases are behind_pin on structured-errors.ts until then. Two subjects of other
+The recording is at the f55bc8614 pin (platform.delta.05), registry included; error_registry.py reached the pin with
+platform.delta.06. Two subjects of other
 open work are left out while they are: the bank-sync hold sentences (banking's syncHoldMessage, a non-throwing stub
 in api.transactions.sync_hold_message) and a fractional öre amount in formatCurrency (lib/utils.ts, platform.delta.07).
 """
@@ -27,7 +27,7 @@ from api.common.error_messages import (
 from api.common.errors import get_structured_error
 from api.common.foreign_key_refusal import foreign_key_refusal
 from api.common.js_error import error_with
-from api.tests.port_manifest import behind_pin, pending_repin
+from api.tests.port_manifest import pending_repin
 from api.transactions.sync_hold_message import sync_hold_message
 
 
@@ -40,8 +40,6 @@ def _rebrand(value: Any) -> Any:
     return [_rebrand(v) for v in value]
   return value
 
-
-REGISTRY_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "the recording's registry sentences arrive with error_registry.py at the pin")
 
 UTILS_AT_PIN = "src/lib/utils.ts" not in pending_repin("files")
 
@@ -95,7 +93,6 @@ def test_swedish_heuristics_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(lambda text: {"user": is_swedish_user_message(text), "looks": looks_like_user_facing_swedish(text)}, fixture)
 
 
-@REGISTRY_AT_PIN
 def test_get_error_message_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_message.expected.json.gz")
   assert len(fixture.cases) == 15821
@@ -108,7 +105,6 @@ def test_get_error_message_matches_ts(parity_fixture, assert_parity) -> None:
   _check(fixture, call, assert_parity)
 
 
-@REGISTRY_AT_PIN
 def test_get_structured_error_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_structured.expected.json.gz")
   assert len(fixture.cases) == 10569

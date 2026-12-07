@@ -17,7 +17,7 @@ from api.common.error_messages import get_error_message, get_provider_resource_f
 from api.common.errors import error_response, error_response_from_code, get_structured_error
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
-from api.tests.platform.errors_at_pin import at_pin, errors_at_pin, pin_value
+from api.tests.platform.errors_at_pin import at_pin, pin_value
 
 PAYMENT_ACCOUNTS = "src/lib/cash-accounts/invoice-payment-accounts.ts"
 LOG = structlog.get_logger()
@@ -733,14 +733,12 @@ class TestSieImportOrgNumberMismatch:
       "details": {"file_org_number": "556677-8899", "company_org_number": "5599887766"},
     }
 
-  @at_pin("SIE_IMPORT_ORG_NUMBER_MISMATCH")
   def test_names_both_numbers_in_swedish(self) -> None:
     assert (
       get_error_message({"error": self._error()})
       == "SIE-filen gäller organisationsnummer 556677-8899, men företaget har 5599887766. Kontrollera att det är rätt fil och rätt företag, och bekräfta för att importera ändå."
     )
 
-  @at_pin("SIE_IMPORT_ORG_NUMBER_MISMATCH")
   def test_falls_back_to_the_registry_sentence_without_details_and_to_english_for_an_english_reader(self) -> None:
     error = self._error()
     assert get_error_message({"error": {"code": error["code"], "message": error["message"]}}) == entry("SIE_IMPORT_ORG_NUMBER_MISMATCH").message_sv
@@ -779,7 +777,6 @@ class TestTheBanksOrganisationsnummerRefusals:
   """crm#1206"""
 
   @pytest.mark.parametrize("code", ["BANK_CONSENT_ORG_NUMBER_MISSING", "PAYMENT_ORG_NUMBER_MISSING"])
-  @at_pin("the organisationsnummer refusals")
   def test_says_what_is_missing_and_where_it_is_filled_in_never_the_generic_sentence(self, code: str) -> None:
     body = {"error": {"code": code, "message": "x", "details": {"field": "org_number", "reason": "missing"}}}
     sv = get_error_message(body)
@@ -809,7 +806,6 @@ class TestFiscalYearRefusalsInAnEnglishUi:
     }
   }
 
-  @at_pin("FISCAL_PERIOD_DATES_BLOCKED in English")
   def test_keeps_the_named_blockers_after_the_english_lead_never_the_agent_text(self) -> None:
     msg = get_error_message(self.BLOCKED, locale="en")
     assert msg == (
@@ -822,7 +818,6 @@ class TestFiscalYearRefusalsInAnEnglishUi:
   def test_reads_the_thrown_swedish_sentence_unchanged_in_a_swedish_ui(self) -> None:
     assert get_error_message(self.BLOCKED, locale="sv") == self.BLOCKED["error"]["message"]
 
-  @at_pin("FISCAL_PERIOD_DATES_BLOCKED in English")
   def test_falls_back_to_the_english_lead_when_no_blocker_is_named(self) -> None:
     assert (
       get_error_message({"error": {"code": "FISCAL_PERIOD_DATES_BLOCKED", "message": "Datumen kan inte ändras."}}, locale="en")
@@ -832,14 +827,14 @@ class TestFiscalYearRefusalsInAnEnglishUi:
   @pytest.mark.parametrize(
     "code",
     [
-      pytest.param("FISCAL_PERIOD_INVALID_DATES", marks=errors_at_pin("the fiscal-year English written for a person")),
-      pytest.param("FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH", marks=errors_at_pin("the fiscal-year English written for a person")),
-      pytest.param("FISCAL_PERIOD_END_NOT_MONTH_END", marks=errors_at_pin("the fiscal-year English written for a person")),
-      pytest.param("FISCAL_PERIOD_TOO_LONG", marks=errors_at_pin("the fiscal-year English written for a person")),
+      "FISCAL_PERIOD_INVALID_DATES",
+      "FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH",
+      "FISCAL_PERIOD_END_NOT_MONTH_END",
+      "FISCAL_PERIOD_TOO_LONG",
       "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
-      pytest.param("FISCAL_PERIOD_NOT_CONTIGUOUS", marks=errors_at_pin("the fiscal-year English written for a person")),
-      pytest.param("FISCAL_PERIOD_OVERLAP", marks=errors_at_pin("the fiscal-year English written for a person")),
-      pytest.param("FISCAL_PERIOD_DATES_BLOCKED", marks=errors_at_pin("the fiscal-year English written for a person")),
+      "FISCAL_PERIOD_NOT_CONTIGUOUS",
+      "FISCAL_PERIOD_OVERLAP",
+      "FISCAL_PERIOD_DATES_BLOCKED",
       "FISCAL_PERIOD_UPDATE_CLOSED",
       "FISCAL_PERIOD_UPDATE_LOCKED",
     ],
@@ -860,7 +855,6 @@ class TestTargetPeriodClosed:
     assert res.status_code == 409
     return _body(res)
 
-  @at_pin("TARGET_PERIOD_CLOSED's copy")
   def test_the_route_answer_reads_as_the_registry_sentence_in_swedish_with_both_ways_forward(self) -> None:
     msg = get_error_message(self._route_body(), status_code=409, context="journal_entry")
     assert msg == entry("TARGET_PERIOD_CLOSED").message_sv
@@ -869,7 +863,6 @@ class TestTargetPeriodClosed:
     assert "Rätta rader: stornot och det rättade verifikatet bokförs då i första öppna period" in msg
     assert not re.search(r"kan inte (åter)?öppnas", msg)
 
-  @at_pin("TARGET_PERIOD_CLOSED's copy")
   def test_the_route_answer_reads_as_the_registry_sentence_in_english(self) -> None:
     msg = get_error_message(self._route_body(), status_code=409, locale="en")
     assert msg == entry("TARGET_PERIOD_CLOSED").message_en
@@ -879,7 +872,6 @@ class TestTargetPeriodClosed:
   def test_the_typed_error_itself_resolves_to_the_same_sentence(self) -> None:
     assert get_error_message(TargetPeriodClosedError("2026-04-21")) == entry("TARGET_PERIOD_CLOSED").message_sv
 
-  @at_pin("TARGET_PERIOD_CLOSED's remediation")
   def test_tells_agents_not_to_unlock_and_how_to_correct_instead(self) -> None:
     remediation = entry("TARGET_PERIOD_CLOSED").remediation
     assert remediation is not None
@@ -888,7 +880,6 @@ class TestTargetPeriodClosed:
     assert re.search(r"signed, adopted or filed", remediation["description"])
     assert re.search(r"no API or MCP door", remediation["description"])
 
-  @at_pin("PERIOD_UNLOCK_CLOSED and PERIOD_REOPEN_NOT_EXTERNAL")
   def test_the_unlock_and_reopen_refusals_for_a_closed_year_name_the_same_way_on(self) -> None:
     for code in ("PERIOD_UNLOCK_CLOSED", "PERIOD_REOPEN_NOT_EXTERNAL"):
       found = entry(code)
@@ -917,7 +908,6 @@ class TestABankSyncHeldBackSaysWhen:
   nu button hands it over. Inside the cooldown the registry sentence pointed at a field."""
 
   @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
-  @at_pin("the hold's time read out of the envelope")
   def test_reads_the_time_out_of_the_envelope_instead_of_naming_the_field_in_both_languages(self) -> None:
     for code in ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED"):
       body = _hold_envelope(code, {"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821})
@@ -925,7 +915,6 @@ class TestABankSyncHeldBackSaysWhen:
       assert re.search(r"at (\d{1,2} \w+ )?15:43 \(Swedish time\) at the earliest", get_error_message(body, locale="en")), code
 
   @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
-  @at_pin("no hold names a field")
   def test_no_hold_reaches_a_person_with_a_field_name_in_it_either_language_with_the_time_and_without(self) -> None:
     for code in _HOLDS:
       for details in ({"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821}, {}):
@@ -933,12 +922,10 @@ class TestABankSyncHeldBackSaysWhen:
         for locale in ("sv", "en"):
           assert not _FIELD_NAME.search(get_error_message(body, locale=locale)), f"{code} {locale} {details}"
 
-  @at_pin("the holds' registry sentences")
   def test_without_a_time_the_swedish_registry_sentence_stands(self) -> None:
     for code in _HOLDS:
       assert get_error_message(_hold_envelope(code, {})) == entry(code).message_sv, code
 
-  @at_pin("no Swedish bank sentence names a field")
   def test_no_swedish_sentence_for_a_bank_failure_names_a_field_of_the_answer(self) -> None:
     # A person reads the Swedish half as it is: a snake_case token in it is a field name meant for an agent, which
     # reads the English half and details.
@@ -965,7 +952,6 @@ def _provider_refusal(code: str, provider_code: str) -> Any:
 
 
 @pytest.mark.needs_stub(_FAILURE_TEXTS_STUB)
-@at_pin("a bank's refusal in the reader's language")
 class TestABanksRefusalReadsInTheReadersLanguage:
   """BANK_PROVIDER_REFUSED, BANK_PROVIDER_UNAVAILABLE: the envelope the bank feed's session routes answer, the bank's
   code in details, its Swedish sentence as the message. OPEN_BANKING_FAILURE_TEXTS is banking's (banking.api.11)."""

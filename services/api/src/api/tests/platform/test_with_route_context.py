@@ -314,7 +314,6 @@ class TestWithRouteContext:
 #   alike, rebuilding a response whose headers refuse it.
 
 ACTOR_CONTEXT_AT_PIN = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "CommitActor carries the signed-in user's id")
-ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "ACTIVE_COMPANY_CHANGED is registered")
 OTHER_COMPANY = UUID("00000000-0000-4000-8000-0000000000c2")
 
 
@@ -367,7 +366,6 @@ class TestTheTabCompanyCheck:
     assert res.status_code == 200
     assert len(collab.handler_calls) == 1
 
-  @ERRORS_AT_PIN
   @pytest.mark.asyncio
   async def test_refuses_a_write_for_another_company_with_active_company_changed_and_runs_nothing(self, collab: Collaborators, make_client: Any) -> None:
     client = make_client("/api/test", with_route_context("test.tab", require_write=True)(_ok(collab)), "POST")

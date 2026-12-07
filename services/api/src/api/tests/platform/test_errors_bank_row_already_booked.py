@@ -9,7 +9,6 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.structured_errors import conflict_code, get_error_entry
-from api.tests.platform.errors_at_pin import at_pin
 
 SV = (
   "Transaktionen är redan bokförd på en annan verifikation, så ingenting bokfördes. Ladda om sidan. Står transaktionen "
@@ -18,7 +17,6 @@ SV = (
 )
 
 
-@at_pin("BANK_ROW_ALREADY_BOOKED in the registry and the readers")
 class TestBankRowAlreadyBookedTheRefusalWhereTheVerifikatIsPosted:
   def test_is_a_registered_database_conflict_its_own_code_a_409(self) -> None:
     assert conflict_code("BANK_ROW_ALREADY_BOOKED") == "BANK_ROW_ALREADY_BOOKED"

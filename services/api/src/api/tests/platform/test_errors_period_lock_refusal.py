@@ -26,7 +26,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response, get_structured_error
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry
-from api.tests.platform.errors_at_pin import at_pin, pin_value
+from api.tests.platform.errors_at_pin import pin_value
 
 PERIOD = {"code": "P0001", "message": 'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-01-31)'}
 LOCK_DATE = Exception("Bokföringen är låst t.o.m. 2025-12-31. Ändringar före detta datum kan inte göras.")
@@ -110,7 +110,6 @@ class TestDatabaseLockRefusals:
 
 class TestADocumentOnAVerifikatInALockedOrClosedYear:
   @pytest.mark.parametrize("error", [pytest.param(e, id=str(i)) for i, e in enumerate(DOCUMENT_REFUSALS)])
-  @at_pin("DOC_UPLOAD_PERIOD_LOCKED at every door")
   def test_is_doc_upload_period_locked_at_every_door(self, error: Any) -> None:
     answer = _entry("DOC_UPLOAD_PERIOD_LOCKED")
     assert pin_value(errors, "is_period_lock_refusal")(error) is True
@@ -134,7 +133,6 @@ class TestADocumentOnAVerifikatInALockedOrClosedYear:
     # pattern gives.
     assert get_error_message(error) == answer.message_sv
 
-  @at_pin("DOC_UPLOAD_PERIOD_LOCKED's copy")
   def test_says_why_and_the_way_forward_the_product_offers(self) -> None:
     answer = _entry("DOC_UPLOAD_PERIOD_LOCKED")
     assert answer.http_status == 400
@@ -150,7 +148,6 @@ class TestADocumentOnAVerifikatInALockedOrClosedYear:
     assert "with a new Idempotency-Key" in answer.remediation["description"]
     assert answer.remediation["tool"] == "gnubok_list_fiscal_periods"
 
-  @at_pin("DOC_UPLOAD_PERIOD_LOCKED's remediation")
   def test_ends_the_upload_and_link_doors_next_step_with_keeping_the_file_unlinked(self) -> None:
     assert re.search(
       r"lock or close the year again\. A year that stays closed: the file is kept unlinked\. Send an upload again without journal_entry_id; a "
@@ -158,7 +155,6 @@ class TestADocumentOnAVerifikatInALockedOrClosedYear:
       _entry("DOC_UPLOAD_PERIOD_LOCKED").remediation["description"],
     )
 
-  @at_pin("DOC_ATTACH_PERIOD_LOCKED")
   def test_is_the_answer_a_bank_row_attach_gives_when_only_the_pin_could_be_saved_with_attach_documents_own_last_step(self) -> None:
     answer = _entry("DOC_UPLOAD_PERIOD_LOCKED")
     attach = _entry("DOC_ATTACH_PERIOD_LOCKED")
