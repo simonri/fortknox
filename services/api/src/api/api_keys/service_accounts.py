@@ -297,9 +297,7 @@ async def summarize_service_accounts(session: AsyncSession, company_id: UUID | s
       {"c": company_id, "ids": ids},
     )
   ).all()
-  profiles = (
-    await session.execute(text("SELECT id, full_name, email FROM profiles WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": sponsors})
-  ).all()
+  profiles = (await session.execute(text("SELECT id, full_name, email FROM profiles WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": sponsors})).all()
   names: dict[str, str | None] = {}
   for p in profiles:
     full_name = (p.full_name or "").strip()
@@ -323,7 +321,11 @@ async def summarize_service_accounts(session: AsyncSession, company_id: UUID | s
 
 async def _load_account(session: AsyncSession, company_id: UUID | str, service_account_id: UUID | str) -> Mapping[str, Any] | None:
   return (
-    (await session.execute(text(f"SELECT {_ACCOUNT_COLUMNS} FROM service_accounts WHERE company_id = :c AND id = :id"), {"c": company_id, "id": service_account_id}))
+    (
+      await session.execute(
+        text(f"SELECT {_ACCOUNT_COLUMNS} FROM service_accounts WHERE company_id = :c AND id = :id"), {"c": company_id, "id": service_account_id}
+      )
+    )
     .mappings()
     .first()
   )

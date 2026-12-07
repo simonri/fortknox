@@ -94,9 +94,7 @@ class MintServiceAccountKeyBody(ZodModel):
     min_len(1),
     max_len(len(GRANTABLE_SCOPES)),
     refine(lambda scopes: all(scope in GRANTABLE_SCOPES for scope in scopes), "Invalid option", code="invalid_value"),
-    Field(
-      description="What the key may do. Each must be a scope the calling key holds itself; service_accounts:manage is never granted to a service account."  # noqa: E501
-    ),
+    Field(description="What the key may do. Each must be a scope the calling key holds itself; service_accounts:manage is never granted to a service account."),
   ]
   mode: Annotated[Literal["live", "test"] | None, Field(description="live (default) or test: a test key forces dry-run on every write.")] = None
   read_only: Annotated[ZBool | None, Field(description="true: the key may only read in the company, whatever its scopes. Default false.")] = None

@@ -36,6 +36,7 @@ from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, s
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 def caller_for(user_id: UUID, *, scopes: list[str] | None = None, service_account: ApiKeyServiceAccount | None = None) -> ServiceAccountCaller:
   return ServiceAccountCaller(
     user_id=str(user_id),

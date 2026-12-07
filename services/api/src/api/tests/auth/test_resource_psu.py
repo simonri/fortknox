@@ -30,7 +30,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
-
 NUMBER = "199001011239"
 
 
@@ -134,7 +133,9 @@ class TestThePsuIdABankConsentWasCreatedWith:
 
   async def test_falls_back_with_one_warn_line_when_the_row_cannot_be_read(self, session: AsyncSession) -> None:
     _, connection_id, _ = await world(session)
-    refusing = Refusing(session, lambda sql: DriverError("42501", "permission denied for table bank_connection_psus") if "bank_connection_psus" in sql else None)
+    refusing = Refusing(
+      session, lambda sql: DriverError("42501", "permission denied for table bank_connection_psus") if "bank_connection_psus" in sql else None
+    )
     with capture_logs() as logs:
       assert await stored_connection_psu(refusing, connection_id) is None  # type: ignore[arg-type]
     assert len(warnings(logs)) == 1
@@ -216,7 +217,9 @@ class TestTheIpAddressASigningWasStartedFrom:
     company_id, _, batch_id = await world(session)
     refusing = Refusing(
       session,
-      lambda sql: DriverError("PGRST204", "Could not find the 'psu_ip_address' column") if "INSERT INTO payment_batch_psus" in sql and "psu_ip_address" in sql else None,
+      lambda sql: (
+        DriverError("PGRST204", "Could not find the 'psu_ip_address' column") if "INSERT INTO payment_batch_psus" in sql and "psu_ip_address" in sql else None
+      ),
     )
     with capture_logs() as logs:
       await remember_batch_psu(refusing, batch_id=batch_id, company_id=company_id, personal_number=NUMBER, ip_address="203.0.113.10")  # type: ignore[arg-type]
@@ -264,4 +267,3 @@ class TestTheIpAddressASigningWasStartedFrom:
       assert await stored_batch_signer(denied, batch_id) == StoredBatchSigner(None, None)  # type: ignore[arg-type]
     assert len(warnings(logs)) == 1
     expect_no_number_logged(logs)
-

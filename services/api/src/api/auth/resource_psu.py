@@ -82,7 +82,9 @@ def signer_ip_address(value: object) -> str | None:
 def _inet_text(value: object) -> object:
   """An inet column as PostgREST sent it (the type's output form: no /32 or /128 on a host address). asyncpg hands
   back an ipaddress object whose str() is that form."""
-  if isinstance(value, ipaddress.IPv4Address | ipaddress.IPv6Address | ipaddress.IPv4Interface | ipaddress.IPv6Interface | ipaddress.IPv4Network | ipaddress.IPv6Network):
+  if isinstance(
+    value, ipaddress.IPv4Address | ipaddress.IPv6Address | ipaddress.IPv4Interface | ipaddress.IPv6Interface | ipaddress.IPv4Network | ipaddress.IPv6Network
+  ):
     return str(value)
   return value
 
@@ -112,7 +114,7 @@ def _decrypted(stored: object, what: Literal["connection", "batch"], record_id: 
     number = normalize_signer_personal_number(decrypt_stored_personal_number(stored))
     if number:
       return number
-  except Exception:  # noqa: S110 - falls through to the warn line below
+  except Exception:
     pass
   key = "connectionId" if what == "connection" else "batchId"
   log.warning("stored PSU-ID could not be decrypted; falling back", **{key: record_id})

@@ -49,4 +49,3 @@ async def apply_trace_id(session: AsyncSession, trace_id: str | None) -> bool:
     return False
   await session.execute(_MERGE, {"name": TRACE_HEADER, "value": value})
   return True
-
