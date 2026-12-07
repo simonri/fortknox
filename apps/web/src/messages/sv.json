@@ -2602,6 +2602,13 @@
     "format_bg_lb": "Bankgirot LB-fil",
     "format_help": "Formatet på betalfilen du laddar upp i din internetbank. pain.001 är den nya standarden som alla banker går över till.",
     "sunset_warning": "Bankerna avvecklar Bankgirot Lön under 2026 — Swedbank slutar ta emot LB-lönefiler 1 augusti 2026, övriga banker under hösten. Byt till ISO 20022 pain.001 i god tid före din nästa löneutbetalning.",
+    "paying_account_label": "Konto för löneutbetalningar",
+    "paying_account_help": "Lönerna betalas från bankkontot som nettolönen bokförs på: företagets primära bankkonto. Betalfilerna för leverantörer och skatt betalar från samma konto. Det primära kontot byter du under Inställningar → Bokföring → Verifikationsserier per bankkonto (Gör primärt), kontots IBAN fyller du i under Inställningar → Fakturor, Bankkonton för kundfakturor. Uppladdningsinstruktionerna vid lönekörningen följer kontots bank.",
+    "paying_account_loading": "Hämtar…",
+    "paying_account_no_iban": "IBAN saknas.",
+    "paying_account_no_bic": "Banken (BIC) kunde inte avgöras.",
+    "paying_account_fill_in": "Fyll i",
+    "paying_account_change": "Byt primärt konto",
     "bank_label": "Bank för löneutbetalningar",
     "bank_none": "Inte valt",
     "bank_other": "Annan bank",
@@ -2613,6 +2620,10 @@
     "net_rounding_label": "Öresavrundning",
     "net_rounding_toggle": "Avrunda nettolön uppåt till hel krona",
     "net_rounding_help": "Nettolönen avrundas uppåt till hel krona och öresdifferensen bokförs på konto 3740. Välj detta om din bank inte tar emot betalfiler med ören.",
+    "avgifter_heading": "Arbetsgivaravgifter",
+    "regional_support_label": "Regionalt stöd",
+    "regional_support_toggle": "Gör avdrag för regionalt stöd",
+    "regional_support_help": "Slå bara på om alla anställda arbetar vid ett fast driftställe i ett stödområde och verksamheten inte är undantagen (stål, kol, transport, finans och försäkring). Arbetsgivardeklarationen får då ett avdrag på 10 procent av avgiftsunderlaget, högst 7 100 kr per månad (ruta 471 och 476), och avdraget bokförs på konto 7510. Anställda som fyllt 67 vid årets ingång ingår inte. Gäller lönekörningar som beräknas efter ändringen. Ingår företaget i en koncern eller har det fått annat driftstöd i år, kontrollera avdraget och ruta 463 hos Skatteverket.",
     "payslip_heading": "Lönespecifikation till anställda",
     "payslip_help": "Styr vad som står på lönespecifikationen den anställda får: länken i mejlet och Ladda ner alla lönebesked. När du själv öppnar en lönespecifikation från lönekörningen visas alltid allt. Ändringar gäller lönekörningar som ännu inte har skickats eller laddats ner till anställda; lönespecifikationer som redan har lämnats ut behåller sitt innehåll.",
     "payslip_employer_cost_label": "Visa arbetsgivarkostnad",
@@ -2653,6 +2664,7 @@
     "accounting_heading": "Bokföring",
     "voucher_series_label": "Standard verifikationsserie för löner",
     "voucher_series_help": "Kan ändras per lönekörning. Varje serie har obrutna verifikationsnummer per räkenskapsår.",
+    "voucher_series_change": "Byt serie under Bokföring",
     "tax_tables_heading": "Skattetabeller",
     "tax_tables_help": "Skattetabeller och kommunala skattesatser hämtas automatiskt från Skatteverkets öppna data vid varje lönekörning. Ingen manuell uppdatering krävs. Om Skatteverkets API är otillgängligt används en inbäddad reservkopia tills tjänsten är uppe igen.",
     "vacation_heading": "Semester",
@@ -2764,7 +2776,10 @@
   "settings_skatteverket": {
     "connected_title": "Skatteverket anslutet",
     "connected_description": "Du kan nu skicka deklarationer och hämta skattekonto-saldot.",
-    "connect_failed_title": "Anslutning misslyckades"
+    "connect_failed_title": "Anslutning misslyckades",
+    "connect_failed_inline": "Anslutningen till Skatteverket misslyckades: {reason}",
+    "connected_other_company_title": "Skatteverket anslutet för {company}",
+    "connected_other_company_description": "Du arbetar i {active}, så sidan visar det företagets anslutning. Välj {company} som företag för att se den nya anslutningen."
   },
   "settings_assistant": {
     "fab_title": "Flytande assistentknapp",
@@ -13154,5 +13169,36 @@
   },
   "settings_collections": {
     "title": "Påminnelser och inkasso"
+  },
+  "settings_skattekonto_account": {
+    "group_label": "Skattekontot i bokföringen",
+    "account_label": "Konto för skattekontot",
+    "account_help": "Skattekontot hos Skatteverket speglas av ett konto i bokföringen. Standard är 1630 Avräkning för skatter och avgifter: då bokförs bara din egen preliminärskatt mot eget kapital (2013). Många program för enskild firma, till exempel Fortnox och Björn Lundén, för i stället hela skattekontot på 2012 i eget kapital, eftersom firman delar skattekonto med dig. Välj det konto dina böcker redan använder. Bokförda verifikat flyttas inte när du byter.",
+    "option_1630": "1630 (tillgång)",
+    "option_2012": "2012 (eget kapital)",
+    "books_suggest": "Din bokföring använder {account}.",
+    "left_label": "Saldo kvar på {account}",
+    "left_help": "Verifikat som redan är bokförda på det tidigare kontot ligger kvar där. Vill du föra över saldot skapar vi ett omföringsverifikat som utkast. Kontrollera beloppet mot skattekontoutdraget och bokför det sedan själv.",
+    "left_amount": "{amount} på {account}",
+    "draft_button": "Skapa omföring {from} till {to} som utkast",
+    "draft_open": "Öppna utkastet",
+    "draft_created": "Omföringen är skapad som utkast",
+    "draft_failed": "Kunde inte skapa utkastet",
+    "saved": "Skattekontot förs nu på {account}",
+    "save_failed": "Kunde inte spara kontot",
+    "confirm_title": "För skattekontot på {account}?",
+    "confirm_body": "Från och med nu bokförs, matchas och stäms skattekontots händelser av på {account} i stället för {previous}. Verifikat som redan är bokförda flyttas inte.",
+    "confirm_left": "Det står {amount} på {previous}. Efter bytet kan du skapa ett omföringsverifikat som utkast och bokföra det själv.",
+    "confirm_button": "Byt konto"
+  },
+  "finance_leases": {
+    "settings_label": "Finansiell leasing",
+    "settings_help": "Leasingavtal enligt K3 kapitel 20: valet mellan tillgång och skuld eller lättnadsregeln, registret och årets bokföring.",
+    "settings_open": "Öppna leasingregistret"
+  },
+  "contract_revenue": {
+    "settings_label": "Pågående arbeten",
+    "settings_help": "Uppdrag som pågår på balansdagen enligt K3 kapitel 23: metod, intäktskonto, uppdragen och årets bokföring.",
+    "settings_open": "Öppna pågående arbeten"
   }
 }

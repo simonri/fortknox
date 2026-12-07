@@ -12,10 +12,19 @@ import {
   SettingsRow,
   SettingsRowEnd,
   SettingsSectionHeader,
+  SettingsViewerScope,
 } from "@/components/settings/SettingsRows";
 import { TaxAssessmentNoticesPanel } from "@/components/settings/TaxAssessmentNoticesPanel";
 import { TaxSettingsForm } from "@/components/settings/TaxSettingsForm";
 import { useSettings } from "@/components/settings/useSettings";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useBranding } from "@/lib/branding/brand-context";
+import {
+  type RegistryRegistrations,
+  registryRegistrationsOf,
+} from "@/lib/company/registry-registrations";
+import { fetchCompanyProfile } from "@/lib/company/profile";
+import { plannedLegalFormOfSnapshot } from "@/lib/company-lookup/entity-type-map";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
@@ -25,16 +34,20 @@ import type { CompanySettings } from "@/types";
 
 export function TaxSettingsContent() {
   const { settings, isLoading, updateSettings, refetch } = useSettings();
+  const { company } = useCompany();
   const tNav = useTranslations("settings_nav");
   const tIntro = useTranslations("settings_intro");
+  const { appName } = useBranding();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const hasSkatteverketExtension = ENABLED_EXTENSION_IDS.has("skatteverket");
 
-  // Derived EU-sales signal: postings on 3108/3308/3107 imply a periodisk
-  // sammanställning obligation the opt-in flags may not reflect. Suggestion
-  // only; the user confirms via the ordinary checkboxes.
+  // Derived EU-trade signal, read from the declaration's rutor: EU sales
+  // (35/38/39) imply a periodisk sammanställning obligation, and EU sales or
+  // purchases (20/21/37) an earlier helårsmoms date, which the opt-in flags
+  // may not reflect. Suggestion only; the user confirms via the ordinary
+  // checkboxes.
   const [euSalesDetected, setEuSalesDetected] = useState(false);
   const [euPurchasesDetected, setEuPurchasesDetected] = useState(false);
   // Same pattern for kontrolluppgifter: utdelning (2898) or interest on an
@@ -84,6 +97,39 @@ export function TaxSettingsContent() {
       cancelled = true;
     };
   }, []);
+
+  // The Företag page shows Bolagsverket's form (companies.tic_snapshot). A
+  // handelsbolag or kommanditbolag is set up as another form until Fortknox
+  // supports it, so this page names the registry's form beside the one the
+  // books follow instead of contradicting the Företag page silently (PH 237).
+  // The same snapshot names the F-skatt and moms registrations: a yes the
+  // saved setting shares shows as a fact with its date, not as a switch.
+  // Fortknox: GET /company/profile (the active company's row) in place of the
+  // browser Supabase read of companies.
+  const [registryFormLabel, setRegistryFormLabel] = useState<string | null>(
+    null,
+  );
+  const [registryRegistrations, setRegistryRegistrations] =
+    useState<RegistryRegistrations | null>(null);
+  useEffect(() => {
+    if (!company?.id) return;
+    let cancelled = false;
+    fetchCompanyProfile().then((data) => {
+      if (cancelled) return;
+      setRegistryFormLabel(
+        plannedLegalFormOfSnapshot(data?.tic_snapshot)?.label ?? null,
+      );
+      setRegistryRegistrations(
+        registryRegistrationsOf(
+          data?.tic_snapshot,
+          (data?.tic_snapshot_fetched_at as string | null) ?? null,
+        ),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [company?.id]);
 
   // The Skatteverket connection moved to its own page under Kopplingar
   // (2026-09-24). A connect flow started before the move still returns here
@@ -138,6 +184,8 @@ export function TaxSettingsContent() {
       preliminary_tax_monthly:
         Number.parseFloat(formData.get("preliminary_tax_monthly") as string) ||
         null,
+      preliminary_tax_first_due_date:
+        (formData.get("preliminary_tax_first_due_date") as string) || null,
       kontrolluppgifter_enabled:
         formData.get("kontrolluppgifter_enabled") === "true",
       rot_rut_enabled: formData.get("rot_rut_enabled") === "true",
@@ -173,10 +221,10 @@ export function TaxSettingsContent() {
         <SettingsGroup label={tNav("skatteverket")}>
           <SettingsRow
             label={tNav("skatteverket_row")}
-            help={tIntro("skatteverket")}
+            help={tIntro("skatteverket", { appName })}
           >
             <SettingsRowEnd>
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" asChild>
                 <Link to="/settings/skatteverket">
                   {tNav("manage_connection")}
                 </Link>
@@ -193,10 +241,14 @@ export function TaxSettingsContent() {
           euPurchasesDetected={euPurchasesDetected}
           kuTriggers={kuTriggers}
           rotRutSignalDetected={rotRutSignalDetected}
+          registryFormLabel={registryFormLabel}
+          registryRegistrations={registryRegistrations}
         />
       </SettingsFormWrapper>
 
-      <TaxAssessmentNoticesPanel />
+      <SettingsViewerScope>
+        <TaxAssessmentNoticesPanel />
+      </SettingsViewerScope>
     </div>
   );
 }

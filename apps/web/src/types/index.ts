@@ -561,6 +561,20 @@ export interface CompanySettings {
   // #967: when true (accrual only), registering supplier invoices / sending
   // customer invoices does NOT book them; booking is a separate explicit step.
   defer_invoice_booking?: boolean;
+  /** Revalue open foreign-currency items at each month end, reversed the next day (default off). */
+  fx_revaluation_monthly?: boolean;
+  /**
+   * One click on a bank row's suggestion books it without a review when the
+   * direct-booking policy allows it (default on). Off: every suggestion
+   * opens a review (lib/transactions/direct-booking.ts, accounted#130).
+   */
+  direct_booking_enabled?: boolean;
+  /**
+   * An incoming payment that names one open customer invoice by its OCR or
+   * invoice number is booked against it on arrival, without a person
+   * (default off; lib/invoices/customer-payment-auto-book.ts).
+   */
+  auto_book_customer_payments?: boolean;
 
   // Invoice settings
   invoice_prefix: string | null;
@@ -735,6 +749,10 @@ export interface CompanySettings {
   // the employer's own view always prints both (build-payslip-data).
   salary_payslip_show_employer_cost: boolean;
   salary_payslip_show_breakdown: boolean;
+  // Regionalt stöd (migration 20261026110000): employees work at a fast
+  // driftställe in a stödområde (lag 2001:1170). Snapshotted into each run's
+  // calculation_params at :calculate (lib/salary/regional-support.ts).
+  salary_regional_support?: boolean;
   // Avvikelseperiod (migration 20260918120000): the month a new salary run
   // reads absence and worked days from. 'previous_month' is the common
   // Swedish setup (innevarande månads lön, föregående månads avvikelser).

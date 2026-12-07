@@ -2602,6 +2602,13 @@
     "format_bg_lb": "Bankgirot LB file",
     "format_help": "The format of the payment file you upload to your internet bank. pain.001 is the new standard all banks are moving to.",
     "sunset_warning": "Swedish banks are retiring Bankgirot Lön during 2026 — Swedbank stops accepting LB salary files on 1 August 2026, other banks during the autumn. Switch to ISO 20022 pain.001 well before your next salary payment.",
+    "paying_account_label": "Account for salary payments",
+    "paying_account_help": "Salaries are paid from the bank account the net pay is booked on: the company's primary bank account. The supplier and tax payment files pay from the same account. Change the primary under Settings → Bookkeeping → Voucher series per bank account (Make primary); fill in the account's IBAN under Settings → Invoices, Bank accounts for customer invoices. The upload instructions on the payroll run follow the account's bank.",
+    "paying_account_loading": "Loading…",
+    "paying_account_no_iban": "No IBAN.",
+    "paying_account_no_bic": "The bank (BIC) could not be determined.",
+    "paying_account_fill_in": "Fill in",
+    "paying_account_change": "Change primary account",
     "bank_label": "Bank for salary payments",
     "bank_none": "Not selected",
     "bank_other": "Other bank",
@@ -2613,6 +2620,10 @@
     "net_rounding_label": "Öre rounding",
     "net_rounding_toggle": "Round net pay up to whole kronor",
     "net_rounding_help": "Net pay is rounded up to the nearest whole krona and the öre difference is booked on account 3740. Enable this if your bank rejects payment files with öre amounts.",
+    "avgifter_heading": "Employer contributions",
+    "regional_support_label": "Regional support",
+    "regional_support_toggle": "Deduct regional support",
+    "regional_support_help": "Turn on only if all employees work at a permanent establishment in a support area (stödområde) and the business is not excluded (steel, coal, transport, finance and insurance). The employer declaration then deducts 10 percent of the contribution basis, at most SEK 7,100 per month (boxes 471 and 476), and the deduction is booked on account 7510. Employees who were 67 or older at the start of the year are not included. Applies to payroll runs calculated after the change. If the company is part of a group or has received other operating aid this year, check the deduction and box 463 with Skatteverket.",
     "payslip_heading": "Payslip for employees",
     "payslip_help": "Controls what the payslip the employee receives shows: the link in the email and Download all payslips. When you open a payslip from the payroll run yourself, everything is always shown. Changes apply to payroll runs not yet sent or downloaded for employees; payslips already handed out keep their content.",
     "payslip_employer_cost_label": "Show employer cost",
@@ -2653,6 +2664,7 @@
     "accounting_heading": "Bookkeeping",
     "voucher_series_label": "Default voucher series for payroll",
     "voucher_series_help": "Can be changed per payroll run. Each series has unbroken voucher numbers per fiscal year.",
+    "voucher_series_change": "Change the series under Bookkeeping",
     "tax_tables_heading": "Skattetabeller",
     "tax_tables_help": "Tax tables and municipal tax rates are fetched automatically from Skatteverket's open data on every payroll run. No manual update is needed. If Skatteverket's API is unavailable, an embedded fallback copy is used until the service is back.",
     "vacation_heading": "Vacation",
@@ -2764,7 +2776,10 @@
   "settings_skatteverket": {
     "connected_title": "Skatteverket connected",
     "connected_description": "You can now file declarations and fetch the tax account balance.",
-    "connect_failed_title": "Connection failed"
+    "connect_failed_title": "Connection failed",
+    "connect_failed_inline": "The connection to Skatteverket failed: {reason}",
+    "connected_other_company_title": "Skatteverket connected for {company}",
+    "connected_other_company_description": "You are working in {active}, so this page shows that company's connection. Choose {company} as your company to see the new connection."
   },
   "settings_assistant": {
     "fab_title": "Floating assistant button",
@@ -13154,5 +13169,36 @@
   },
   "settings_collections": {
     "title": "Reminders and debt collection"
+  },
+  "settings_skattekonto_account": {
+    "group_label": "The tax account in the books",
+    "account_label": "Account for the tax account",
+    "account_help": "Your tax account at Skatteverket is mirrored by an account in the books. The default is 1630 Avräkning för skatter och avgifter: only your own preliminary tax is then booked against equity (2013). Many programs for a sole trader, such as Fortnox and Björn Lundén, instead run the whole tax account on 2012 in equity, because the business shares its tax account with you. Pick the account your books already use. Posted vouchers are not moved when you switch.",
+    "option_1630": "1630 (asset)",
+    "option_2012": "2012 (equity)",
+    "books_suggest": "Your books use {account}.",
+    "left_label": "Balance left on {account}",
+    "left_help": "Vouchers already posted on the previous account stay there. To move the balance we create a transfer voucher as a draft. Check the amount against the tax account statement, then post it yourself.",
+    "left_amount": "{amount} on {account}",
+    "draft_button": "Draft a transfer from {from} to {to}",
+    "draft_open": "Open the draft",
+    "draft_created": "The transfer was created as a draft",
+    "draft_failed": "Could not create the draft",
+    "saved": "The tax account now runs on {account}",
+    "save_failed": "Could not save the account",
+    "confirm_title": "Run the tax account on {account}?",
+    "confirm_body": "From now on the tax account's events are booked, matched and reconciled on {account} instead of {previous}. Vouchers already posted are not moved.",
+    "confirm_left": "{previous} holds {amount}. After the switch you can draft a transfer voucher and post it yourself.",
+    "confirm_button": "Switch account"
+  },
+  "finance_leases": {
+    "settings_label": "Finance leases",
+    "settings_help": "Leases under K3 chapter 20: the choice between asset and liability or the relief rule, the register and the year's booking.",
+    "settings_open": "Open the lease register"
+  },
+  "contract_revenue": {
+    "settings_label": "Work in progress",
+    "settings_help": "Contracts in progress on the balance sheet date under K3 chapter 23: method, revenue account, the contracts and the year's booking.",
+    "settings_open": "Open work in progress"
   }
 }
