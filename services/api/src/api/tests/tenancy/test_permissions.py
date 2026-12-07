@@ -2,7 +2,8 @@
 
 - api.companies.permissions agrees with the SQL helpers that kept triggers still call (user_company_ids,
   user_is_company_admin, caller_can_write_company, user_is_team_admin) for every role, a stranger and an archived
-  company, and user_team_ids (dropped from SQL) matches its definition: created teams UNION member teams.
+  company, the invoicer refused by both shared checks (tenancy.delta.08), and user_team_ids (dropped from SQL)
+  matches its definition: created teams UNION member teams.
 - ensure_user_team, list_company_accounts, record_company_fact and revert_company_fact behave as their SQL did.
 - The scope's write guard refuses an ORM flush of another company's CompanyScoped row (the WITH CHECK half).
 """
@@ -23,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ROLES = ["owner", "admin", "member", "viewer", None]
+ROLES = ["owner", "admin", "member", "viewer", "invoicer", None]
 
 
 async def _sql(session: AsyncSession, user_id: UUID, sql: str, **params: object) -> object:
@@ -44,7 +45,8 @@ async def test_the_company_predicates_agree_with_the_kept_sql_helpers(session: A
   sql_admin = await _sql(session, user_id, "SELECT public.user_is_company_admin(:c)", c=company_id)
   sql_write = await _sql(session, user_id, "SELECT public.caller_can_write_company(:c)", c=company_id)
 
-  assert await permissions.is_company_member(session, company_id, user_id) is sql_member is (role is not None)
+  # An invoicer is no member to the shared checks (20261027130000): the role reads only what invoicing grants it.
+  assert await permissions.is_company_member(session, company_id, user_id) is sql_member is (role not in (None, "invoicer"))
   assert (company_id in await permissions.user_company_ids(session, user_id)) is sql_member
   assert await permissions.user_is_company_admin(session, company_id, user_id) is sql_admin is (role in ("owner", "admin"))
   assert await permissions.caller_can_write_company(session, company_id, user_id) is sql_write is (role in ("owner", "admin", "member"))

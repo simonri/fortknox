@@ -9,6 +9,6 @@ CREATE FUNCTION public.caller_can_write_company(p_company_id uuid) RETURNS boole
     FROM public.company_members cm
     WHERE cm.user_id = app.current_user_id()
       AND cm.company_id = p_company_id
-      AND cm.role <> 'viewer'
+      AND cm.role NOT IN ('viewer', 'invoicer')
   );
 $$;

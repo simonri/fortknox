@@ -15,7 +15,6 @@ from api.companies.entitlement_keys import (
   required_capability_for_extension,
 )
 
-
 # MCP tools that invoke a paid capability directly (no stage-commit round trip), so they are gated at DISPATCH only
 # and have no commit-time (operation-map) counterpart.
 DISPATCH_ONLY_MCP_TOOLS = {
