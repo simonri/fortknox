@@ -242,14 +242,17 @@ class TestViaNamesTheDoor:
   @needs_operation
   async def test_is_api_for_a_direct_v1_call(self) -> None:
     """settingsUpdateBookkeepingLock.run without a pendingOperationId emits via 'api'."""
+    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
 
   @needs_operation
   async def test_is_approval_when_a_staged_change_is_approved(self) -> None:
     """settingsUpdateBookkeepingLock.run with a pendingOperationId emits via 'approval'."""
+    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
 
   @needs_operation
   async def test_keeps_the_dry_run_of_an_acknowledged_move_naming_the_reopened_periods_and_emits_nothing(self) -> None:
     """The operation's dry run with acknowledge_filed_vat_periods previews reopened_filed_vat_periods ['2026-Q2']."""
+    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
 
   @needs_tax
   async def test_is_what_the_settings_page_passes(self, session: AsyncSession, user: User, world: World) -> None:
