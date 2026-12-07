@@ -1,4 +1,4 @@
-"""Port of src/lib/byra/tasks/__tests__/load.test.ts (12 cases), and of the wire shape (src/lib/byra/tasks/wire.ts) the
+"""Port of src/lib/byra/tasks/__tests__/load.test.ts (11 cases), and of the wire shape (src/lib/byra/tasks/wire.ts) the
 agent doors answer.
 
 Accounted mocked getByraMembership, resolvePersonNames and the Supabase tables; here the team, its clients, the
@@ -26,7 +26,7 @@ from api.teams.tasks.wire import byra_task_week_wire, owner_filter_of
 from api.tests.fixtures.pg import insert_company_member, insert_user
 from api.tests.tenancy.conftest import make_company, new_team
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -181,6 +181,18 @@ class TestLoadByraTasksForAgent:
     assert data is not None
     assert [c.id for c in data.clients] == [str(firm.beta)]
     assert [r["id"] for r in data.rules] == [str(r_beta)]
+
+  async def test_raises_any_failure_of_the_access_function(self, session: AsyncSession, firm: Firm, monkeypatch: pytest.MonkeyPatch) -> None:
+    execute = session.execute
+
+    async def timed_out(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if "byra_task_clients_for" in str(statement):
+        raise SQLAlchemyError("canceling statement due to statement timeout")
+      return await execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", timed_out)
+    with pytest.raises(SQLAlchemyError, match="statement timeout"):
+      await load_byra_tasks_for_agent(session, firm.sara.id)
 
 
 class TestRequestedWeekStart:
