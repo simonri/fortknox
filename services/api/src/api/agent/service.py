@@ -49,10 +49,19 @@ class TicSnapshotResult:
 
   snapshot: dict[str, Any] | None
   source: Literal["cached", "fetched", "fallback"]
+  # Why a fallback has no fresh profile: TIC has no company under the number ('not_found'), or it could not be asked
+  # ('unavailable': TIC off, budget spent, timeout, upstream error, no org number).
+  reason: Literal["not_found", "unavailable"] | None = None
 
 
 async def ensure_tic_snapshot(
-  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, *, upgrade_v1: bool = False, timeout_ms: int = 5_000
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  *,
+  upgrade_v1: bool = False,
+  timeout_ms: int = 5_000,
+  purpose: str | None = None,
 ) -> TicSnapshotResult:
   """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
   days (and not a v1 shape when upgrade_v1), else a live TIC /profile fetch persisted on the company ('fetched'), else

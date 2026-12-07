@@ -66,3 +66,10 @@ def addable_engagements(roles: Any, member_org_numbers: Sequence[str | None]) ->
     return not key or key not in member_keys
 
   return [role for role in roles if addable(role)]
+
+
+async def read_tic_purpose_spent(purpose: str) -> dict[str, Any] | None:
+  """src/lib/tic-budget/status.ts readTicPurposeSpent: whether `purpose` has spent what this TIC quota cycle allows it,
+  from Accounted's own counters (no Lens call), and the day the next cycle starts: {spent, resumesOn (YYYY-MM-DD)}.
+  None when the counters cannot be read: the caller then claims nothing about the budget."""
+  raise PortStub("src/lib/tic-budget/status.ts:readTicPurposeSpent")

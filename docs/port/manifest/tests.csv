@@ -2792,7 +2792,7 @@ src/lib/company/__tests__/member-company-access.test.ts,test,tenancy,5,51,todo,
 src/lib/company/__tests__/no-company-routes.test.ts,test,tenancy,4,55,todo,
 src/lib/company/__tests__/offers-payroll.test.ts,test,tenancy,3,35,done,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3 (bostadsrattsforening rows behind_pin on entity-type.ts)
 src/lib/company/__tests__/onboarding-input.test.ts,test,tenancy,21,256,done,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 21/21 (the running-year case behind_pin on compute-fiscal-period.ts)
-src/lib/company/__tests__/org-number-rule.test.ts,test,tenancy,14,115,todo,
+src/lib/company/__tests__/org-number-rule.test.ts,test,tenancy,14,115,done,services/api/src/api/tests/tenancy/test_org_number_rule.py; cases 14/14; ported early by tenancy.delta.07
 src/lib/company/__tests__/org-number.test.ts,test,tenancy,20,175,todo,
 src/lib/company/__tests__/other-account-hint.test.ts,test,tenancy,12,215,done,delta b0b481b9d..f55bc8614: +54/-20; services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 12/12
 src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta b0b481b9d..f55bc8614: +221/-12; services/api/src/api/tests/tenancy/test_pending_invites.py; cases 35/35
@@ -2808,7 +2808,7 @@ src/lib/company/__tests__/start-page-server.test.ts,test,tenancy,8,108,done,serv
 src/lib/company/__tests__/start-page.test.ts,test,tenancy,12,101,done,services/api/src/api/tests/tenancy/test_start_page.py; cases 12/12; ported early by tenancy.delta.07
 src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,done,"new at f55bc8614; apps/web/src/lib/company/switch-client.test.ts (apiFetch as the request seam, the path minus /api); cases 11/11"
 src/lib/company/__tests__/tab-guard.test.ts,test,tenancy,48,465,done,"delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest, copied at the pin); cases 48/48"
-src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_tic_refresh_outcomes.py; cases 11/11 (8 behind_pin on tic-refresh.ts for tenancy.delta.07)
+src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_tic_refresh_outcomes.py; cases 11/11
 src/lib/company-lookup/__tests__/engagements.test.ts,test,company_lookup,15,147,todo,
 src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,company_lookup,17,157,todo,
 src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,company_lookup,15,169,todo,

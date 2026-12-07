@@ -5,8 +5,7 @@ why a fetch gave no fresh profile decides what the panel says.
 The table mock becomes rows: company_settings and companies carry the stored numbers and legal form, company_members
 the caller's role, and the writes are read back. ensureTicSnapshot and readTicPurposeSpent stay replaced as the TS
 mocked them, on the names the service calls (agent.ensure_tic_snapshot, and read_tic_purpose_spent in
-api.companies.tic_refresh). The 8 cases the old code fails are behind_pin on tic-refresh.ts until tenancy.delta.07's part that
-brings it to the pin closes the row (the org number rule, the paused/unavailable outcomes and resumesOn).
+api.companies.tic_refresh).
 """
 
 from types import SimpleNamespace
@@ -18,13 +17,10 @@ from api.agent import service as agent
 from api.companies import tic_refresh
 from api.models.user import User
 from api.tests.fixtures.pg import insert_user
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-AT_PIN = behind_pin("files", "src/lib/company/tic-refresh.ts", "the org number rule and the fetch outcomes (tenancy.delta.07)")
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("owner_fakes")]
 
@@ -103,7 +99,6 @@ async def refresh(session: AsyncSession, user_id: UUID, company_id: UUID, org: s
 
 
 class TestRefreshCompanyProfile:
-  @AT_PIN
   async def test_refuses_another_number_when_the_company_has_a_valid_one_and_writes_nothing(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", "5560125790")
     await session.execute(text("UPDATE companies SET tic_snapshot_fetched_at = now() WHERE id = :c"), {"c": company_id})
@@ -113,7 +108,6 @@ class TestRefreshCompanyProfile:
     assert fetched_at is not None
     assert seams.fetches == []
 
-  @AT_PIN
   async def test_refetches_with_the_companys_own_number_without_rewriting_it(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", "5560125790")
     await session.execute(text("UPDATE companies SET tic_snapshot_fetched_at = now() WHERE id = :c"), {"c": company_id})
@@ -121,7 +115,6 @@ class TestRefreshCompanyProfile:
     assert result["ok"] is True
     assert await numbers(session, company_id) == ("556012-5790", "5560125790", None)
 
-  @AT_PIN
   async def test_gives_the_company_row_the_valid_settings_number_when_it_lacks_one(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", None)
     await refresh(session, caller, company_id, "556012-5790")
@@ -133,7 +126,6 @@ class TestRefreshCompanyProfile:
     assert result["ok"] is True
     assert await numbers(session, company_id) == ("1212121212", "1212121212", None)
 
-  @AT_PIN
   async def test_says_a_member_could_not_fill_in_the_number_instead_of_fetching_as_if_it_was_saved(
     self, session: AsyncSession, user: User, seams: Seams
   ) -> None:
@@ -142,7 +134,6 @@ class TestRefreshCompanyProfile:
     assert (await numbers(session, company_id))[0] is None
     assert seams.fetches == []
 
-  @AT_PIN
   async def test_refuses_a_wrong_check_digit_an_invalid_stored_number_typed_back_and_the_wrong_legal_form(
     self, session: AsyncSession, user: User, seams: Seams
   ) -> None:
@@ -164,7 +155,6 @@ class TestRefreshCompanyProfileFetchOutcomes:
     assert await refresh(session, caller, company_id, "5560125790") == {"error": "not_found"}
     assert seams.budget_reads == []
 
-  @AT_PIN
   async def test_says_when_fetching_works_again_when_the_budget_is_spent(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", "5560125790")
     seams.result = SimpleNamespace(snapshot={"name": "Gammal"}, source="fallback", reason="unavailable")
@@ -172,7 +162,6 @@ class TestRefreshCompanyProfileFetchOutcomes:
     assert await refresh(session, caller, company_id, "5560125790") == {"error": "paused", "resumesOn": "2026-11-22"}
     assert seams.budget_reads == [("refresh",)]
 
-  @AT_PIN
   async def test_says_tic_is_not_answering_when_the_budget_is_not_the_reason_or_cannot_be_read(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", "5560125790")
     seams.result = SimpleNamespace(snapshot=None, source="fallback", reason="unavailable")
@@ -180,7 +169,6 @@ class TestRefreshCompanyProfileFetchOutcomes:
     seams.budget = None
     assert await refresh(session, caller, company_id, "5560125790") == {"error": "unavailable"}
 
-  @AT_PIN
   async def test_returns_a_partial_profile_with_the_date_the_missing_parts_can_be_fetched(self, session: AsyncSession, user: User, seams: Seams) -> None:
     company_id, caller = await stored(session, user, "556012-5790", "5560125790")
     snapshot = {"companyName": "Bolaget", "statuses": [], "incompleteSections": ["statuses"]}
