@@ -299,7 +299,11 @@ class TestCompanyTwinPlanAndAtomicReceipt:
     payload = await scalar(w.session, "SELECT payload FROM processing_history WHERE event_id = :op", op=w.operation_id)
     assert IBAN not in json.dumps(payload)
     assert "PG twin fixture" not in json.dumps(payload)
-    await w.sql("UPDATE cash_accounts SET balance = 123, balance_updated_at = now() WHERE id = :id", id=w.keeper_id)
+    await w.sql(
+      """UPDATE cash_accounts SET balance = 123, balance_updated_at = now(),
+      balance_reference = jsonb_build_object('date', '2026-01-01', 'type', 'closingBooked', 'fetched_at', now()) WHERE id = :id""",
+      id=w.keeper_id,
+    )
     assert (await w.verify())["status"] == "consistent"
 
   async def test_detects_a_later_wrong_route_even_with_no_twins_remaining(self, w: World) -> None:
