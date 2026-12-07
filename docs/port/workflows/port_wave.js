@@ -37,6 +37,22 @@ const chunkRows = (chunk) =>
       : `rows of docs/port/manifest/files.csv with chunk == ${chunk.id}`;
 // One fix round: a second one rarely closed what the first could not, and the gate sweeps up what is left.
 const MAX_FIX_ROUNDS = 1;
+// At most this many agents run at once: each runs a Claude process, test suites, tsc and dev servers, and a wave's
+// modules all running in parallel ran a 32 GB machine out of memory (with services/api/conftest.py's test slots).
+const MAX_AGENTS = 5;
+let running = 0;
+const waiting = [];
+async function limited(prompt, opts) {
+  while (running >= MAX_AGENTS) await new Promise((resolve) => waiting.push(resolve));
+  running++;
+  try {
+    return await agent(prompt, opts);
+  } finally {
+    running--;
+    const next = waiting.shift();
+    if (next) next();
+  }
+}
 // Only the riskiest layers get an adversarial review (the user's choice, 2026-12-07); web, tests, script, package
 // and knowledge chunks rely on the module gate's suite, check.sh and page loads.
 const REVIEWED_LAYERS = new Set(["api", "schema", "delta"]);
@@ -139,7 +155,7 @@ async function runChunk(module, chunk) {
   const parts = chunk.parts ? chunk.parts.map((_, i) => i) : [undefined];
   const issues = [];
   for (const part of parts) {
-    const r = await agent(portPrompt(module, chunk, null, part), {
+    const r = await limited(portPrompt(module, chunk, null, part), {
       label: `port ${chunk.id}${part === undefined ? "" : ` p${part + 1}`}`,
       phase: "Port",
       schema: CHUNK_RESULT,
@@ -156,7 +172,7 @@ async function runChunk(module, chunk) {
   }
   if (!REVIEWED_LAYERS.has(chunk.layer)) return { ...result, verified: false };
   for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
-    const verdict = await agent(verifyPrompt(module, chunk, result), {
+    const verdict = await limited(verifyPrompt(module, chunk, result), {
       label: `verify ${chunk.id}${round ? ` r${round}` : ""}`,
       phase: "Port",
       schema: VERDICT,
@@ -174,7 +190,7 @@ async function runChunk(module, chunk) {
       `${chunk.id}: ${verdict.problems.length} problems, fix round ${round + 1}`,
     );
     result =
-      (await agent(portPrompt(module, chunk, verdict.problems), {
+      (await limited(portPrompt(module, chunk, verdict.problems), {
         label: `fix ${chunk.id} r${round + 1}`,
         phase: "Port",
         schema: CHUNK_RESULT,
@@ -206,7 +222,7 @@ ${checkout(module)}
 1. Run \`${INVENTORY}\` and list every row in docs/port/manifest/{files,routes,pages,mcp_tools,crons,events,tests,db_objects}.csv with module == ${module} whose status is still todo or delta. Rows with status held wait for the user: leave them. Close those you can by porting them now (follow docs/port/EXECUTOR.md), others must be blocked by an open stub in manifest/stubs.csv owned by a module that has not landed on master yet (a later wave, or a later group of this wave). Such blocked rows do not fail the gate.
 2. Replace every PortStub owned by ${module} (manifest/stubs.csv owner_module == ${module}) with the real port and close those stubs with \`stubs\` rows in manifest/status/${module}.csv.
 3. Run the full module suite, scripts/check.sh --full and make check-clients; fix failures.
-4. For modules with web pages, start the API (port ${8140 + index}) and web dev server (port ${3040 + index}) with dev auth and use the run skill to load each of the module's pages (manifest/pages.csv) with a seeded company; fix pages that error.
+4. For modules with web pages, start the API (port ${8140 + index}) and web dev server (port ${3040 + index}) with dev auth and use the run skill to load each of the module's pages (manifest/pages.csv) with a seeded company; fix pages that error. Stop both servers when you are done (kill the processes you started), so they do not hold memory after you return.
 5. If this is a wave-0 module, also deliver the cross-cutting pieces docs/port/PLAN.md section 4 assigns to it (platform: 4.3 money, 4.6; auth: 4.4; tenancy: 4.2 incl. CompanyScoped hook, unscoped guard and the generic cross-tenant test; events: 4.5 incl. all 45 crons wired to placeholder actors with stubs; web_shell: 4.7; integrations_core: 4.8) and meet the "Done when" column of its task in PLAN 7.3.
 6. Commit and push to port/${module}.
 Return ok=true only when steps 1-5 hold (rows blocked as in step 1 are fine); otherwise list what remains. Never fail the gate on a question for the user: decide it per docs/port/RULINGS.md and record it.`;
@@ -253,7 +269,7 @@ const landModule = (m) => {
       landed.push({ id: m.id, merged: false, problems: m.gate ? m.gate.problems : ["gate agent died"] });
       return;
     }
-    const r = await agent(landPrompt(m.id), {
+    const r = await limited(landPrompt(m.id), {
       label: `land ${m.id}`,
       phase: "Land",
       schema: LAND_RESULT,
@@ -271,7 +287,7 @@ const gated = await pipeline(
     let verdict = null;
     for (let round = 0; round < 2; round++) {
       const schemaOnly = done.results.every((r) => String(r.chunk).includes(".schema."));
-      verdict = await agent(gatePrompt(done.id, done.results, index, schemaOnly), {
+      verdict = await limited(gatePrompt(done.id, done.results, index, schemaOnly), {
         label: `gate ${done.id}${round ? " r1" : ""}`,
         phase: "Gate",
         schema: VERDICT,
