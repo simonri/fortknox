@@ -11,7 +11,7 @@ personnummer, addresses or phone numbers: those live in their source tables and 
 erasure of the source tables leaves these events undecipherable by reference.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -38,6 +38,7 @@ type ProcessingHistoryEventType = Literal[
   "BankTransactionDuplicateDismissed",
   "BankTransactionStrandedRelinked",
   "BankTransactionStrandedRepaired",
+  "BankTransactionTwinsIgnored",
   "CashAccountTwinsMerged",
   "ChannelQuestionAnswered",
   "ChannelQuestionAsked",
@@ -49,6 +50,7 @@ type ProcessingHistoryEventType = Literal[
   "DocumentIngested",
   "InboundMailReceived",
   "InboxUnderlagReconciled",
+  "InvoiceDeductionMigrated",
   "InvoiceDuplicatePaymentDismissed",
   "InvoiceJournalEntrySkipped",
   "InvoicePaymentRowBackfilled",
@@ -60,6 +62,7 @@ type ProcessingHistoryEventType = Literal[
   "SupplierInvoiceCompleted",
   "SupplierInvoiceCounterRowsRepaired",
   "TransactionDocumentReplaced",
+  "VoucherWarningsAcknowledged",
 ]
 PROCESSING_EVENT_TYPES: tuple[ProcessingHistoryEventType, ...] = get_args(ProcessingHistoryEventType.__value__)
 
@@ -183,23 +186,3 @@ async def append_processing_history(sessionmaker: SessionMaker, event: AppendEve
     event_id = await append_processing_history_with_session(session, event)
     await session.commit()
   return event_id
-
-
-async def append_processing_history_batch(sessionmaker: SessionMaker, inputs: Iterable[AppendEventInput]) -> list[UUID]:
-  """Append several events atomically (one INSERT), in a transaction of their own. Every payload and actor label is
-  validated before any write. Returns the event ids in input order."""
-  items = list(inputs)
-  if not items:
-    return []
-  event_ids = [uuid4() for _ in items]
-  for item in items:
-    _assert_payload_pii_safe(item.payload)
-    _assert_actor_pii_safe(item.actor)
-  rows = [_db_values(_row(item, event_id)) for item, event_id in zip(items, event_ids, strict=True)]
-  async with sessionmaker() as session:
-    try:
-      await session.execute(insert(ProcessingHistory), rows)
-      await session.commit()
-    except DBAPIError as error:
-      raise RuntimeError(f"Failed to append processing_history batch ({len(items)} events): {_db_message(error)}") from error
-  return event_ids

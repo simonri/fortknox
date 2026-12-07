@@ -6,10 +6,8 @@
   the request is the same dict; the redirect/401/503 cases are responses the proxy builds itself, so they keep the
   same assertion on the response headers the stub returns for them.
 - run: the matcher spelled from the shared exclusion list, and the partition of the path space between the proxy,
-  the static rule and the embeddable document rules (the inline preview and, at the pin, the PDF a signer reads),
-  over Fortknox's own constants (api.common.security.csp/headers). The cases that need csp.ts at the pin (robots.txt
-  and sitemap.xml outside the proxy, the signing PDF routes left to their headers() rule) are behind_pin until
-  platform.delta.07 brings it there.
+  the static rule and the embeddable document rules (the inline preview and the PDF a signer reads), over Fortknox's
+  own constants (api.common.security.csp/headers).
   Accounted compiled them with Next.js (getMiddlewareMatchers, buildCustomRoute); there is no Next.js here, so each
   source is compiled the way path-to-regexp reads a single custom group: the proxy matcher anchored and
   case-sensitive, the headers() sources anchored, case-insensitive, with an optional trailing slash.
@@ -20,11 +18,9 @@ import re
 import pytest
 from api.auth.service import proxy_csp_headers
 from api.common.security.csp import CSP_NONCE_HEADER, PROXY_MATCHER_EXCLUSIONS, STATIC_POLICY_SOURCE, proxy_owns_content_security_policy
-from api.common.security.headers import INLINE_DOCUMENT_SOURCE
-from api.tests.port_manifest import behind_pin
+from api.common.security.headers import EMBEDDABLE_DOCUMENT_SOURCES
 
 NONCE = re.compile(r"'nonce-([^']+)'")
-CSP_AT_PIN = behind_pin("files", "src/lib/security/csp.ts", "robots.txt/sitemap.xml exclusions and the signing PDF document routes")
 
 
 def _nonce(policy: str | None) -> str | None:
@@ -76,8 +72,8 @@ class TestPerRequestNonce:
     [
       "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline",
       "/api/storage/v1/object/sign/documents/a.pdf",
-      pytest.param("/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document", marks=CSP_AT_PIN),
-      pytest.param("/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document", marks=CSP_AT_PIN),
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document",
+      "/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document",
     ],
   )
   def test_leaves_the_document_route_to_its_headers_rule(self, path: str) -> None:
@@ -96,9 +92,9 @@ def _custom_group(source: str, *, sensitive: bool, trailing_slash: bool) -> re.P
   return re.compile(f"^/(?:{source[1:]}){'/?' if trailing_slash else ''}$", 0 if sensitive else re.IGNORECASE)
 
 
-# next.config.ts headers() sources of the embeddable document routes: the inline preview (Fortknox's
-# INLINE_DOCUMENT_SOURCE) and the PDF a signer reads, by token or as a signed-in signer.
-EMBEDDABLE_SOURCES = [INLINE_DOCUMENT_SOURCE, "/api/signera/:token/document", "/api/signing/me/:signerId/document"]
+# next.config.ts headers() sources of the embeddable document routes: the inline preview and the PDF a signer reads,
+# by token or as a signed-in signer.
+EMBEDDABLE_SOURCES = list(EMBEDDABLE_DOCUMENT_SOURCES)
 
 
 def _embeddable_rules() -> list[re.Pattern[str]]:
@@ -110,7 +106,6 @@ def _embeddable_rules() -> list[re.Pattern[str]]:
 
 
 class TestPathSpacePartition:
-  @CSP_AT_PIN
   def test_spells_the_matcher_from_the_shared_exclusion_list(self) -> None:
     # src/lib/security/csp.ts PROXY_MATCHER_EXCLUSIONS, spelled into src/proxy.ts config.matcher.
     exclusions = "|".join(
@@ -159,9 +154,9 @@ class TestPathSpacePartition:
       "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline",
       "/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd",
       "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd",
-      pytest.param("/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document", marks=CSP_AT_PIN),
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document",
       "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/poll",
-      pytest.param("/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document", marks=CSP_AT_PIN),
+      "/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document",
       "/_next/static/chunks/abc.js",
       "/_next/static/media/font.woff2",
       "/_next/image",
@@ -190,7 +185,7 @@ class TestPathSpacePartition:
     assert [from_proxy, from_static_rule, *from_embeddable_rules].count(True) == 1
 
   # Crawlers fetch these anonymously; through the session layer every fetch was bounced to /login.
-  @pytest.mark.parametrize("path", [pytest.param("/robots.txt", marks=CSP_AT_PIN), pytest.param("/sitemap.xml", marks=CSP_AT_PIN)])
+  @pytest.mark.parametrize("path", ["/robots.txt", "/sitemap.xml"])
   def test_never_runs_the_proxy_for(self, path: str) -> None:
     assert not _custom_group(PROXY_MATCHER, sensitive=True, trailing_slash=False).match(path)
 

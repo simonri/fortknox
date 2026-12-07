@@ -3,7 +3,7 @@ service client: a real processing_history row, and a real foreign-key refusal fo
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 import pytest_asyncio
@@ -11,7 +11,6 @@ from api.audit.processing_history import (
   PROCESSING_EVENT_TYPES,
   AppendEventInput,
   append_processing_history,
-  append_processing_history_batch,
   append_processing_history_with_session,
   prepare_processing_history_row,
 )
@@ -117,20 +116,7 @@ class TestAppendProcessingHistoryWithSession:
 
 class TestOwnTransactionVariants:
   @pytest.mark.asyncio
-  async def test_append_and_batch_write_through_the_sessionmaker(self, session: AsyncSession, company_id: UUID) -> None:
+  async def test_append_writes_through_the_sessionmaker(self, session: AsyncSession, company_id: UUID) -> None:
     sessionmaker = async_sessionmaker(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
     single = await append_processing_history(sessionmaker, base_input(company_id))
-    batch = await append_processing_history_batch(sessionmaker, [base_input(company_id), base_input(company_id, event_type="DocumentIngested")])
-    assert len(batch) == 2
-    for event_id in (single, *batch):
-      assert await stored(session, event_id) is not None
-    assert await append_processing_history_batch(sessionmaker, []) == []
-
-  @pytest.mark.asyncio
-  async def test_batch_validates_every_payload_and_actor_before_writing(self, session: AsyncSession, company_id: UUID) -> None:
-    sessionmaker = async_sessionmaker(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
-    with pytest.raises(ValueError, match="actor.label contains PII"):
-      await append_processing_history_batch(
-        sessionmaker, [base_input(company_id), base_input(company_id, actor={"type": "user", "id": str(uuid4()), "label": "800101-1234"})]
-      )
-    assert (await session.execute(text("SELECT count(*) FROM processing_history WHERE company_id = :c"), {"c": company_id})).scalar_one() == 0
+    assert await stored(session, single) is not None

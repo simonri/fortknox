@@ -3674,8 +3674,8 @@ src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,todo,
 src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
-src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,delta,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 10/10; a Python stack exists once raised: the errors are raised and caught first
-src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,delta,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 12/12; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV
+src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,done,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 27/27; a Python stack exists once raised: the errors are raised and caught first
+src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,done,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 13/13; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV; the hanging adapter waits on real time (50 ms) where the TS advanced fake timers
 src/lib/observability/__tests__/timing-headers.test.ts,test,platform,4,48,done,services/api/src/api/tests/platform/test_observability.py; cases 4/4; the VERCEL_ENV/NODE_ENV table is FORTKNOX_ENV's
 src/lib/observability/__tests__/trace-column.test.ts,test,platform,5,42,todo,
 src/lib/observability/__tests__/trace-context.test.ts,test,platform,17,155,done,services/api/src/api/tests/platform/test_trace_context.py; cases 17/17; ported early by platform.delta.03
@@ -3873,7 +3873,7 @@ src/lib/payments/orders/__tests__/verification-record.test.ts,test,banking,5,96,
 src/lib/payments/orders/__tests__/verification-state.test.ts,test,banking,9,122,todo,
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,banking,4,136,todo,
 src/lib/pdf/__tests__/bundled-fonts.test.ts,test,platform,1,30,todo,
-src/lib/pdf/__tests__/number-text.test.ts,test,platform,10,96,delta,delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 5/5
+src/lib/pdf/__tests__/number-text.test.ts,test,platform,10,96,done,"delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 10/10; pdfAmount's JS numbers are passed as the Decimal of their shortest repr, as the parity fixtures pass them"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,agent,19,422,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,17,334,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
 src/lib/pending-operations/__tests__/agent-reason.test.ts,test,agent,18,152,todo,
@@ -4474,8 +4474,8 @@ src/lib/sandbox/__tests__/cleanup-failure.test.ts,test,onboarding,2,48,todo,
 src/lib/sandbox/__tests__/demo-pages.test.ts,test,onboarding,3,19,todo,
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,onboarding,4,36,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,onboarding,6,59,todo,
-src/lib/security/__tests__/csp.test.ts,test,platform,14,223,delta,delta b0b481b9d..f55bc8614: +8/-0; services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
-src/lib/security/__tests__/next-config-headers.test.ts,test,platform,5,98,delta,delta b0b481b9d..f55bc8614: +45/-5; services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3
+src/lib/security/__tests__/csp.test.ts,test,platform,14,223,done,delta b0b481b9d..f55bc8614: +8/-0; services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle; at f55bc8614
+src/lib/security/__tests__/next-config-headers.test.ts,test,platform,5,98,done,"delta b0b481b9d..f55bc8614: +45/-5; services/api/src/api/tests/platform/test_next_config_headers.py; cases 5/5 (13 with the parametrized paths); the subject, next.config.ts poweredByHeader and headers(), is api.common.security.headers; buildCustomRoute is a path-to-regexp compile of the two source forms in the test"
 src/lib/service-accounts/__tests__/service.test.ts,test,auth,7,111,todo,
 src/lib/settings/__tests__/filed-vat-question.test.ts,test,tenancy,3,36,todo,
 src/lib/settings/__tests__/first-sentence.test.ts,test,tenancy,10,95,todo,

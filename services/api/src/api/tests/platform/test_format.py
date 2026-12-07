@@ -6,11 +6,9 @@ import re
 from datetime import UTC, datetime
 
 import pytest
-from api.common.format import format_amount, format_currency, format_date, format_date_time, format_whole_kr, intl_decimal, swedish_today
+from api.common.format import format_amount, format_currency, format_date, format_date_time, format_row_amount, format_whole_kr, intl_decimal, swedish_today
 from api.common.utils import is_sane_date_string, with_timeout
-from api.tests.port_manifest import behind_pin
-
-UTILS_AT_PIN = behind_pin("files", "src/lib/utils.ts", "formatRowAmount and formatCurrency's two öre digits")
+from api.currency import currency_utils
 
 
 def norm(s: str) -> str:
@@ -32,21 +30,20 @@ class TestFormatAmount:
 
 
 class TestFormatRowAmount:
-  """formatRowAmount arrives with lib/utils.ts at the pin (platform.delta.07)."""
+  """formatRowAmount arrived with lib/utils.ts at the pin (platform.delta.07). Its isLedgerCurrency is ledger's, a
+  PortStub until ledger reaches the pin: the pin's rule (`!currency || currency === 'SEK'`) stands in."""
 
-  @UTILS_AT_PIN
+  @pytest.fixture(autouse=True)
+  def ledger_currency_rule(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(currency_utils, "is_ledger_currency", lambda currency: not currency or currency == "SEK")
+
   def test_shows_a_krona_amount_as_the_bare_number_with_format_currencys_digits(self) -> None:
-    from api.common.format import format_row_amount  # type: ignore[attr-defined]
-
     assert norm(format_row_amount(1234.5)) == "1 234,50"
     assert norm(format_row_amount(1234.5, "SEK")) == "1 234,50"
     assert norm(format_row_amount(1234.5, None)) == "1 234,50"
     assert norm(format_row_amount(4521)) == "4 521"
 
-  @UTILS_AT_PIN
   def test_keeps_the_code_of_any_other_currency(self) -> None:
-    from api.common.format import format_row_amount  # type: ignore[attr-defined]
-
     assert "€" in norm(format_row_amount(1234.5, "EUR"))
     assert re.search(r"US\$|\$", norm(format_row_amount(10, "USD")))
 
@@ -132,7 +129,6 @@ class TestFormatCurrency:
     """Intl separates groups and the symbol with U+00A0 and prints a minus as U+2212."""
     return re.sub(r"^-", "\u2212", s.replace(" ", "\u00a0"))
 
-  @UTILS_AT_PIN
   def test_shows_ore_as_two_digits_never_one(self) -> None:
     assert format_currency(174.5) == self.nbsp("174,50 kr")
     assert format_currency(1234.5) == self.nbsp("1 234,50 kr")

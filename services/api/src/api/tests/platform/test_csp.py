@@ -163,13 +163,26 @@ class TestProxyOwnsContentSecurityPolicy:
       "/api/documents/abc",
       "/api/documents/abc/inline/extra",
       "/api/storagefoo",
+      "/signera/abc",
+      "/api/signera/abc",
+      "/api/signera/abc/poll",
+      "/api/signera/abc/document/extra",
+      "/api/signing/me/abc",
+      "/api/signing/me/abc/start",
     ],
   )
   def test_stamps(self, path: str) -> None:
     assert proxy_owns_content_security_policy(path) is True
 
   @pytest.mark.parametrize(
-    "path", ["/api/storage", "/api/storage/v1/object/sign/documents/a.pdf", "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline"]
+    "path",
+    [
+      "/api/storage",
+      "/api/storage/v1/object/sign/documents/a.pdf",
+      "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline",
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document",
+      "/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document",
+    ],
   )
   def test_leaves_to_its_headers_rule(self, path: str) -> None:
     assert proxy_owns_content_security_policy(path) is False

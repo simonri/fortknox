@@ -12,7 +12,6 @@ from typing import Any
 
 import pytest
 from api.money import ORE_ROUNDING_ACCOUNT, ORE_TOLERANCE, equal_ore, is_zero_ore, round_ore, round_ore_double, sum_ore, truncate_to_whole_kronor
-from api.tests.port_manifest import behind_pin
 
 
 def is_negative_zero(value: Decimal) -> bool:
@@ -163,11 +162,8 @@ class TestOreRoundingAccount:
 
 # ── At the pin: the input parsers and multiplyOre/roundToWholeKronor of lib/money.ts ───────────────────────────
 #
-# They arrive with src/lib/money.ts at f55bc8614 (platform.delta.07): each case is behind_pin until then, so its
-# executor brings api.money (and these names, if it spells them otherwise) to the pin. The TS returns doubles; `num`
-# reads whatever numeric type the port returns as one, and `is_plus_zero` is Object.is(x, 0).
-
-MONEY_AT_PIN = behind_pin("files", "src/lib/money.ts", "the amount parsers, multiplyOre and roundToWholeKronor")
+# They arrived with src/lib/money.ts at f55bc8614 (platform.delta.07). The TS returns doubles; `num` reads whatever
+# numeric type the port returns as one, and `is_plus_zero` is Object.is(x, 0).
 
 
 def money(name: str) -> Any:
@@ -184,7 +180,6 @@ def is_plus_zero(value: Any) -> bool:
   return float(value) == 0 and math.copysign(1.0, float(value)) == 1.0
 
 
-@MONEY_AT_PIN
 class TestMultiplyOre:
   def test_rounds_the_decimal_product_not_the_float_one_half_away_from_zero(self) -> None:
     multiply_ore = money("multiply_ore")
@@ -209,7 +204,6 @@ class TestMultiplyOre:
     assert math.isnan(float(multiply_ore(float("nan"), 1)))
 
 
-@MONEY_AT_PIN
 class TestRoundToWholeKronor:
   def test_rounds_to_the_nearest_krona_50_ore_up(self) -> None:
     round_to_whole_kronor = money("round_to_whole_kronor")
@@ -227,7 +221,6 @@ class TestRoundToWholeKronor:
     assert num(round_to_whole_kronor(-1200.5)) == -1200
 
 
-@MONEY_AT_PIN
 class TestParseAmountInput:
   def test_reads_the_swedish_form_a_person_types_or_pastes(self) -> None:
     parse = money("parse_amount_input")
@@ -345,7 +338,6 @@ class TestParseAmountInputCallSites:
     assert [str(f.relative_to(self.WEB)) for f in self.ui_files() if pattern.search(f.read_text())] == []
 
 
-@MONEY_AT_PIN
 class TestParseDecimalInput:
   def test_reads_the_same_swedish_forms_as_parse_amount_input_without_rounding(self) -> None:
     parse = money("parse_decimal_input")
@@ -363,7 +355,6 @@ class TestParseDecimalInput:
     assert is_plus_zero(money("parse_decimal_input")("-0"))
 
 
-@MONEY_AT_PIN
 class TestParseAmountTerm:
   def test_parses_plain_spaced_and_decimal_amounts(self) -> None:
     parse = money("parse_amount_term")
@@ -385,7 +376,6 @@ class TestParseAmountTerm:
       assert parse(value) is None, value
 
 
-@MONEY_AT_PIN
 class TestFormatAmountInput:
   def test_writes_two_decimals_with_a_decimal_comma_and_no_grouping(self) -> None:
     fmt = money("format_amount_input")
@@ -415,7 +405,6 @@ class TestFormatAmountInput:
       assert num(parse(fmt(n, "."))) == n
 
 
-@MONEY_AT_PIN
 class TestInferDecimalMark:
   """crm#1528."""
 
@@ -436,7 +425,6 @@ class TestInferDecimalMark:
     assert money("infer_decimal_mark")(["12.50", "12,50"]) is None
 
 
-@MONEY_AT_PIN
 class TestParseSwedishAmountWithAKnownDecimalMark:
   """crm#1528."""
 

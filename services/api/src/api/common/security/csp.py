@@ -36,21 +36,28 @@ PROXY_MATCHER_EXCLUSIONS = "|".join(
     "sw-register\\.js",
     "manifest\\.json",
     "manifest\\.webmanifest",
+    "robots\\.txt$",
+    "sitemap\\.xml$",
     "icons/",
     ".*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|json)$",
   ]
 )
-"""The paths Accounted's proxy matcher excluded, as the body of its negative lookahead (kept for the edge port)."""
+"""The paths Accounted's proxy matcher excluded, as the body of its negative lookahead (kept for the edge port).
+robots.txt and sitemap.xml are crawler files that never read a session; anchored, so only the exact files skip the
+proxy."""
 
-_DOCUMENT_ROUTE = js_re(r"^\/api\/(?:storage(?:\/|$)|documents\/[^/]+\/inline$)")
+_DOCUMENT_ROUTE = js_re(r"^\/api\/(?:storage(?:\/|$)|documents\/[^/]+\/inline$|signera\/[^/]+\/document$|signing\/me\/[^/]+\/document$)")
 
 STATIC_POLICY_SOURCE = f"/((?={PROXY_MATCHER_EXCLUSIONS}|api/storage(?:/|$)).*)"
-"""The headers() `source` of every path that carries the static policy."""
+"""The headers() `source` of every path that carries the static policy: all paths the proxy never sees, plus the
+storage proxy route. The embeddable document routes (inline preview, signing PDF) have their own rule and match
+neither."""
 
 
 def proxy_owns_content_security_policy(pathname: str) -> bool:
   """Whether the proxy sets the nonce policy on this path's response. The stored-document routes answer with a
-  policy of their own."""
+  policy of their own (OPAQUE_DOCUMENT_CSP for active content, `frame-ancestors 'self'` on the inline preview and on
+  the PDF a signer reads, so the page can embed it), never the app's page policy (frame-ancestors 'none')."""
   return _DOCUMENT_ROUTE.search(pathname) is None
 
 
