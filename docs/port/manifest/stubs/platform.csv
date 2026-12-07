@@ -252,3 +252,5 @@ api.bookkeeping.service.AccruedCostPeriodLockedError,bookkeeping,platform.delta.
 api.bookkeeping.service.AccruedIncomePeriodLockedError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccruedIncomePeriodLockedError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
 api.bookkeeping.service.DeferralPeriodPastError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:DeferralPeriodPastError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
 api.bookkeeping.service.deferral_period_past_details,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:deferralPeriodPastDetails
+web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
+web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,banking,platform.delta.05,"src/lib/bank-feed/failure-text.ts:bankRefusalMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
