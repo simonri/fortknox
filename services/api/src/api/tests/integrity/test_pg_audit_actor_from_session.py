@@ -51,9 +51,7 @@ async def company_with_settings(session: AsyncSession) -> tuple[UUID, UUID, UUID
   await insert_company_member(session, company_id, creator_id, "owner")
   admin_id = await insert_user(session)
   await insert_company_member(session, company_id, admin_id, "admin")
-  settings_id = await scalar(
-    session, "INSERT INTO company_settings (user_id, company_id) VALUES (:u, :c) RETURNING id", u=creator_id, c=company_id
-  )
+  settings_id = await scalar(session, "INSERT INTO company_settings (user_id, company_id) VALUES (:u, :c) RETURNING id", u=creator_id, c=company_id)
   return creator_id, admin_id, company_id, settings_id
 
 

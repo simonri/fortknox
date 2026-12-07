@@ -67,7 +67,9 @@ async def answer(session: AsyncSession, key_hash: str) -> dict[str, Any]:
 
 
 async def set_window_start(session: AsyncSession, api_key_id: UUID, offset: str) -> None:
-  await session.execute(text("UPDATE api_keys SET rate_limit_window_start = now() + CAST(CAST(:o AS text) AS interval) WHERE id = :id"), {"o": offset, "id": api_key_id})
+  await session.execute(
+    text("UPDATE api_keys SET rate_limit_window_start = now() + CAST(CAST(:o AS text) AS interval) WHERE id = :id"), {"o": offset, "id": api_key_id}
+  )
 
 
 async def window_of(session: AsyncSession, api_key_id: UUID) -> tuple[int, Any]:
