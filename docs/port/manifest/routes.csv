@@ -253,9 +253,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/budgets,GET POST,src/app/api/budgets/route.ts,reports,,route_context,,33,todo,
 /api/byra/brand/logo,DELETE POST,src/app/api/byra/brand/logo/route.ts,tenancy,,custom,,143,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
 /api/byra/brand,GET PATCH,src/app/api/byra/brand/route.ts,tenancy,,custom,,96,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
-/api/byra/tasks/rules/[id]/done/[date],DELETE PUT,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,tenancy,,custom,,52,todo,
-/api/byra/tasks/rules/[id],DELETE PATCH,src/app/api/byra/tasks/rules/[id]/route.ts,tenancy,,custom,,37,todo,
-/api/byra/tasks/rules,POST,src/app/api/byra/tasks/rules/route.ts,tenancy,,custom,,18,todo,
+/api/byra/tasks/rules/[id]/done/[date],DELETE PUT,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,tenancy,,custom,,52,done,services/api/src/api/teams/task_endpoints.py PUT/DELETE /byra/tasks/rules/{rule_id}/done/{date}
+/api/byra/tasks/rules/[id],DELETE PATCH,src/app/api/byra/tasks/rules/[id]/route.ts,tenancy,,custom,,37,done,services/api/src/api/teams/task_endpoints.py PATCH/DELETE /byra/tasks/rules/{rule_id}
+/api/byra/tasks/rules,POST,src/app/api/byra/tasks/rules/route.ts,tenancy,,custom,,18,done,services/api/src/api/teams/task_endpoints.py POST /byra/tasks/rules
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,173,todo,
 /api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,todo,
 /api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,todo,

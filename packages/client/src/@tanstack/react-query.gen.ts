@@ -79,6 +79,7 @@ import {
   changeEmail,
   checkOrgNumber,
   classification,
+  clearByraTaskDone,
   clearNoDocumentRequired,
   clientsLanding,
   closeFiscalPeriodExternally,
@@ -104,6 +105,7 @@ import {
   createAttachment,
   createBenefit,
   createBookingTemplate,
+  createByraTaskRules,
   createCashAccount,
   createChartAccount,
   createCustomer,
@@ -191,6 +193,7 @@ import {
   duplicatePaymentCheck,
   emailHook,
   enableBankingCallback,
+  endByraTaskRule,
   enrich,
   enrichCandidates,
   entryCount,
@@ -459,6 +462,7 @@ import {
   sendPaymentConfirmation,
   sendPeppol,
   sendRunPayslips,
+  setByraTaskDone,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -509,6 +513,7 @@ import {
   updateAsset,
   updateBenefit,
   updateBookingTemplate,
+  updateByraTaskRule,
   updateCashAccount,
   updateChartAccount,
   updateCollectionsSettings,
@@ -664,6 +669,8 @@ import type {
   CheckOrgNumberData,
   ClassificationData,
   ClassificationError,
+  ClearByraTaskDoneData,
+  ClearByraTaskDoneError,
   ClearNoDocumentRequiredData,
   ClearNoDocumentRequiredError,
   ClientsLandingData,
@@ -700,6 +707,7 @@ import type {
   CreateBenefitData,
   CreateBenefitError,
   CreateBookingTemplateData,
+  CreateByraTaskRulesData,
   CreateCashAccountData,
   CreateChartAccountData,
   CreateCustomerData,
@@ -839,6 +847,8 @@ import type {
   DuplicatePaymentCheckError,
   EmailHookData,
   EnableBankingCallbackData,
+  EndByraTaskRuleData,
+  EndByraTaskRuleError,
   EnrichCandidatesData,
   EnrichCandidatesError,
   EnrichData,
@@ -1237,6 +1247,8 @@ import type {
   SendPeppolError,
   SendRunPayslipsData,
   SendRunPayslipsError,
+  SetByraTaskDoneData,
+  SetByraTaskDoneError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -1312,6 +1324,8 @@ import type {
   UpdateBenefitError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateByraTaskRuleData,
+  UpdateByraTaskRuleError,
   UpdateCashAccountData,
   UpdateCashAccountError,
   UpdateChartAccountData,
@@ -4512,6 +4526,160 @@ export const newClientContextOptions = (
     },
     queryKey: newClientContextQueryKey(options),
   });
+
+/**
+ * Create a recurring byrå task for one or more clients
+ *
+ * A recurring task for one client company or several at once (one rule per client), from Uppgifter in the byrå
+ * cockpit. Body `{company_ids, title, note?, cadence: 'weekly' | 'monthly', weekday (1 = Monday) | month_day,
+ * assignee_user_id}`. The owner must be a member of the byrå team who reaches every chosen client. Answers 201
+ * `{data: {rules}}`; the rules start today.
+ */
+export const createByraTaskRulesMutation = (
+  options?: Partial<Options<CreateByraTaskRulesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateByraTaskRulesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateByraTaskRulesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createByraTaskRules({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a recurring byrå task
+ *
+ * Remove a recurring task. Its rule ends today: it no longer falls due, and the weeks before keep it with their
+ * ticks. Answers `{data: {rule}}`; removing it again changes nothing.
+ */
+export const endByraTaskRuleMutation = (
+  options?: Partial<Options<EndByraTaskRuleData>>,
+): UseMutationOptions<
+  unknown,
+  EndByraTaskRuleError,
+  Options<EndByraTaskRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EndByraTaskRuleError,
+    Options<EndByraTaskRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await endByraTaskRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a recurring byrå task
+ *
+ * Change a recurring task's title, note, owner or schedule. Body: any of `{title, note, assignee_user_id, cadence
+ * with weekday or month_day}`. Another schedule ends this rule today and starts a new one today, so earlier weeks keep
+ * their days and ticks: the answer `{data: {rule, replaced_rule_id}}` then names the new rule and the one it replaced.
+ * 404 for a rule the caller does not reach, 409 for a removed one.
+ */
+export const updateByraTaskRuleMutation = (
+  options?: Partial<Options<UpdateByraTaskRuleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateByraTaskRuleError,
+  Options<UpdateByraTaskRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateByraTaskRuleError,
+    Options<UpdateByraTaskRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateByraTaskRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take back a byrå task's tick for a due date
+ *
+ * Take the tick back, whoever made it. Answers `{data: {done: null}}`, also when the day was not ticked.
+ */
+export const clearByraTaskDoneMutation = (
+  options?: Partial<Options<ClearByraTaskDoneData>>,
+): UseMutationOptions<
+  unknown,
+  ClearByraTaskDoneError,
+  Options<ClearByraTaskDoneData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ClearByraTaskDoneError,
+    Options<ClearByraTaskDoneData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await clearByraTaskDone({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Tick a byrå task done for a due date
+ *
+ * Tick the task of that due date done. The tick records the caller and the time; ticking a day already done keeps
+ * the first tick. Answers `{data: {done: {rule_id, occurrence_date, done_by, done_at}}}`. 400 for a day the task does
+ * not fall due on, 404 for a rule the caller does not reach.
+ */
+export const setByraTaskDoneMutation = (
+  options?: Partial<Options<SetByraTaskDoneData>>,
+): UseMutationOptions<
+  unknown,
+  SetByraTaskDoneError,
+  Options<SetByraTaskDoneData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetByraTaskDoneError,
+    Options<SetByraTaskDoneData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setByraTaskDone({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getInviteInfoQueryKey = (options?: Options<GetInviteInfoData>) =>
   createQueryKey("getInviteInfo", options);

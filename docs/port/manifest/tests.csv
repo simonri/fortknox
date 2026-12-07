@@ -223,9 +223,9 @@ src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,book
 src/app/api/budgets/__tests__/budgets.test.ts,test,reports,13,236,todo,
 src/app/api/byra/brand/__tests__/route.test.ts,test,tenancy,11,179,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/__tests__/route.test.ts,test,tenancy,11,197,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
-src/app/api/byra/tasks/rules/[id]/__tests__/route.test.ts,test,tenancy,15,206,todo,
-src/app/api/byra/tasks/rules/[id]/done/[date]/__tests__/route.test.ts,test,tenancy,10,151,todo,
-src/app/api/byra/tasks/rules/__tests__/route.test.ts,test,tenancy,9,181,todo,
+src/app/api/byra/tasks/rules/[id]/__tests__/route.test.ts,test,tenancy,15,206,done,"services/api/src/api/tests/tenancy/test_byra_task_routes.py TestUpdateRule, TestEndRule; cases 15/15 (+1: an ended rule under the row lock)"
+src/app/api/byra/tasks/rules/[id]/done/[date]/__tests__/route.test.ts,test,tenancy,10,151,done,"services/api/src/api/tests/tenancy/test_byra_task_routes.py TestSetDone, TestClearDone; cases 10/10"
+src/app/api/byra/tasks/rules/__tests__/route.test.ts,test,tenancy,9,181,done,services/api/src/api/tests/tenancy/test_byra_task_routes.py TestCreateRules; cases 9/9
 src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,8,146,todo,
 src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,todo,
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,167,done,cases 10/10 (test_cash_account_delete_route.py)
@@ -2658,9 +2658,9 @@ src/lib/budgets/__tests__/report-budget.test.ts,test,reports,7,109,todo,
 src/lib/budgets/__tests__/spread.test.ts,test,reports,10,108,todo,
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/tasks/__tests__/format.test.ts,test,tenancy,4,27,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
-src/lib/byra/tasks/__tests__/load.test.ts,test,tenancy,11,207,todo,
-src/lib/byra/tasks/__tests__/schedule.test.ts,test,tenancy,7,73,todo,
-src/lib/byra/tasks/__tests__/week.test.ts,test,tenancy,11,190,todo,
+src/lib/byra/tasks/__tests__/load.test.ts,test,tenancy,11,207,done,"services/api/src/api/tests/tenancy/test_byra_task_load.py; cases 9/11 (the two available:false cases need a database without the task tables or byra_task_clients_for, which Fortknox's schema always has; +1: the wire shape)"
+src/lib/byra/tasks/__tests__/schedule.test.ts,test,tenancy,7,73,done,services/api/src/api/tests/tenancy/test_byra_task_schedule.py; cases 7/7 (+3: schedule_for and the calendar copy)
+src/lib/byra/tasks/__tests__/week.test.ts,test,tenancy,11,190,done,services/api/src/api/tests/tenancy/test_byra_task_week.py; cases 11/11 (+1: the Swedish sort key)
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,6,136,todo,
 src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,banking,2,29,todo,
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)"
@@ -2766,7 +2766,7 @@ src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,todo,
 src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,todo,
 src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,todo,
 src/lib/community/__tests__/discord-invite.test.ts,test,agent,3,32,todo,
-src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,todo,
+src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,done,services/api/src/api/tests/tenancy/test_accounting_method_change.py against real Postgres; cases 12/12; ported early by tenancy.delta.07
 src/lib/company/__tests__/accounting-method-no-default.test.ts,test,tenancy,2,83,todo,
 src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,todo,
@@ -2800,7 +2800,7 @@ src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new 
 src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,tenancy,7,47,todo,
 src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02); the 3 lock-operation cases (agent.api.07) are placeholders
-src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,todo,
+src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_names.py; cases 4/4 (ported early by tenancy.api.05)
 src/lib/company/__tests__/settings-writer.test.ts,test,tenancy,6,115,todo,
 src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
 src/lib/company/__tests__/snapshot-statuses.test.ts,test,tenancy,5,77,done,apps/web/src/lib/company/snapshot-statuses.test.ts; cases 5/5 (ported early by tenancy.delta.03)

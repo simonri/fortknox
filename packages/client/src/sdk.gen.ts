@@ -192,6 +192,9 @@ import type {
   ClassificationData,
   ClassificationErrors,
   ClassificationResponses,
+  ClearByraTaskDoneData,
+  ClearByraTaskDoneErrors,
+  ClearByraTaskDoneResponses,
   ClearNoDocumentRequiredData,
   ClearNoDocumentRequiredErrors,
   ClearNoDocumentRequiredResponses,
@@ -253,6 +256,8 @@ import type {
   CreateBenefitResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateByraTaskRulesData,
+  CreateByraTaskRulesResponses,
   CreateCashAccountData,
   CreateCashAccountResponses,
   CreateChartAccountData,
@@ -479,6 +484,9 @@ import type {
   EmailHookResponses,
   EnableBankingCallbackData,
   EnableBankingCallbackResponses,
+  EndByraTaskRuleData,
+  EndByraTaskRuleErrors,
+  EndByraTaskRuleResponses,
   EnrichCandidatesData,
   EnrichCandidatesErrors,
   EnrichCandidatesResponses,
@@ -1141,6 +1149,9 @@ import type {
   SendRunPayslipsData,
   SendRunPayslipsErrors,
   SendRunPayslipsResponses,
+  SetByraTaskDoneData,
+  SetByraTaskDoneErrors,
+  SetByraTaskDoneResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -1266,6 +1277,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateByraTaskRuleData,
+  UpdateByraTaskRuleErrors,
+  UpdateByraTaskRuleResponses,
   UpdateCashAccountData,
   UpdateCashAccountErrors,
   UpdateCashAccountResponses,
@@ -3294,6 +3308,101 @@ export const newClientContext = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/clients/new-client", ...options });
+
+/**
+ * Create a recurring byrå task for one or more clients
+ *
+ * A recurring task for one client company or several at once (one rule per client), from Uppgifter in the byrå
+ * cockpit. Body `{company_ids, title, note?, cadence: 'weekly' | 'monthly', weekday (1 = Monday) | month_day,
+ * assignee_user_id}`. The owner must be a member of the byrå team who reaches every chosen client. Answers 201
+ * `{data: {rules}}`; the rules start today.
+ */
+export const createByraTaskRules = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateByraTaskRulesData, ThrowOnError>,
+): RequestResult<CreateByraTaskRulesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateByraTaskRulesResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/byra/tasks/rules", ...options });
+
+/**
+ * Remove a recurring byrå task
+ *
+ * Remove a recurring task. Its rule ends today: it no longer falls due, and the weeks before keep it with their
+ * ticks. Answers `{data: {rule}}`; removing it again changes nothing.
+ */
+export const endByraTaskRule = <ThrowOnError extends boolean = false>(
+  options: Options<EndByraTaskRuleData, ThrowOnError>,
+): RequestResult<
+  EndByraTaskRuleResponses,
+  EndByraTaskRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    EndByraTaskRuleResponses,
+    EndByraTaskRuleErrors,
+    ThrowOnError
+  >({ url: "/byra/tasks/rules/{rule_id}", ...options });
+
+/**
+ * Change a recurring byrå task
+ *
+ * Change a recurring task's title, note, owner or schedule. Body: any of `{title, note, assignee_user_id, cadence
+ * with weekday or month_day}`. Another schedule ends this rule today and starts a new one today, so earlier weeks keep
+ * their days and ticks: the answer `{data: {rule, replaced_rule_id}}` then names the new rule and the one it replaced.
+ * 404 for a rule the caller does not reach, 409 for a removed one.
+ */
+export const updateByraTaskRule = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateByraTaskRuleData, ThrowOnError>,
+): RequestResult<
+  UpdateByraTaskRuleResponses,
+  UpdateByraTaskRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateByraTaskRuleResponses,
+    UpdateByraTaskRuleErrors,
+    ThrowOnError
+  >({ url: "/byra/tasks/rules/{rule_id}", ...options });
+
+/**
+ * Take back a byrå task's tick for a due date
+ *
+ * Take the tick back, whoever made it. Answers `{data: {done: null}}`, also when the day was not ticked.
+ */
+export const clearByraTaskDone = <ThrowOnError extends boolean = false>(
+  options: Options<ClearByraTaskDoneData, ThrowOnError>,
+): RequestResult<
+  ClearByraTaskDoneResponses,
+  ClearByraTaskDoneErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    ClearByraTaskDoneResponses,
+    ClearByraTaskDoneErrors,
+    ThrowOnError
+  >({ url: "/byra/tasks/rules/{rule_id}/done/{date}", ...options });
+
+/**
+ * Tick a byrå task done for a due date
+ *
+ * Tick the task of that due date done. The tick records the caller and the time; ticking a day already done keeps
+ * the first tick. Answers `{data: {done: {rule_id, occurrence_date, done_by, done_at}}}`. 400 for a day the task does
+ * not fall due on, 404 for a rule the caller does not reach.
+ */
+export const setByraTaskDone = <ThrowOnError extends boolean = false>(
+  options: Options<SetByraTaskDoneData, ThrowOnError>,
+): RequestResult<
+  SetByraTaskDoneResponses,
+  SetByraTaskDoneErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SetByraTaskDoneResponses,
+    SetByraTaskDoneErrors,
+    ThrowOnError
+  >({ url: "/byra/tasks/rules/{rule_id}/done/{date}", ...options });
 
 /**
  * Invite info for an invite token (public)

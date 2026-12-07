@@ -3324,6 +3324,204 @@
         }
       }
     },
+    "/byra/tasks/rules": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Create a recurring byr\u00e5 task for one or more clients",
+        "description": "A recurring task for one client company or several at once (one rule per client), from Uppgifter in the byr\u00e5\ncockpit. Body `{company_ids, title, note?, cadence: 'weekly' | 'monthly', weekday (1 = Monday) | month_day,\nassignee_user_id}`. The owner must be a member of the byr\u00e5 team who reaches every chosen client. Answers 201\n`{data: {rules}}`; the rules start today.",
+        "operationId": "create_byra_task_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/tasks/rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Change a recurring byr\u00e5 task",
+        "description": "Change a recurring task's title, note, owner or schedule. Body: any of `{title, note, assignee_user_id, cadence\nwith weekday or month_day}`. Another schedule ends this rule today and starts a new one today, so earlier weeks keep\ntheir days and ticks: the answer `{data: {rule, replaced_rule_id}}` then names the new rule and the one it replaced.\n404 for a rule the caller does not reach, 409 for a removed one.",
+        "operationId": "update_byra_task_rule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Remove a recurring byr\u00e5 task",
+        "description": "Remove a recurring task. Its rule ends today: it no longer falls due, and the weeks before keep it with their\nticks. Answers `{data: {rule}}`; removing it again changes nothing.",
+        "operationId": "end_byra_task_rule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/tasks/rules/{rule_id}/done/{date}": {
+      "put": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Tick a byr\u00e5 task done for a due date",
+        "description": "Tick the task of that due date done. The tick records the caller and the time; ticking a day already done keeps\nthe first tick. Answers `{data: {done: {rule_id, occurrence_date, done_by, done_at}}}`. 400 for a day the task does\nnot fall due on, 404 for a rule the caller does not reach.",
+        "operationId": "set_byra_task_done",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Take back a byr\u00e5 task's tick for a due date",
+        "description": "Take the tick back, whoever made it. Answers `{data: {done: null}}`, also when the day was not ticked.",
+        "operationId": "clear_byra_task_done",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/team/accept": {
       "get": {
         "tags": [

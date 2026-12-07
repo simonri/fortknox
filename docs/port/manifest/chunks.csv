@@ -366,7 +366,7 @@ platform.knowledge.07,platform,knowledge,0,4,3419,tests/pg/posting-parity-openin
 platform.knowledge.08,platform,knowledge,0,2,2608,tests/pg/posting-parity-sql-producers.fixture.json,tests/pg/posting-parity-supplier-invoices.fixture.json,todo,
 platform.knowledge.09,platform,knowledge,0,6,3404,tests/pg/posting-parity-supplier-payments.fixture.json,tests/pg/sql-supabase-client.ts,todo,
 platform.knowledge.10,platform,knowledge,0,20,2742,tests/pg/sql/fortnox-invoice-on-another-card.sql,tests/stdio-bridge.ts,todo,
-tenancy.api.05,tenancy,api,0,38,3237,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,src/lib/company/accounting-framework.ts,todo,
+tenancy.api.05,tenancy,api,0,38,3237,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,src/lib/company/accounting-framework.ts,done,"part 2 closed the byrå task lib, routes and tests left open by part 1, and accounting-framework.ts"
 tenancy.api.06,tenancy,api,0,25,3424,src/lib/company/accounting-method-change.ts,src/lib/modules/capabilities.ts,todo,
 tenancy.api.07,tenancy,api,0,12,3083,src/lib/modules/manifest.ts,src/lib/permissions/decide.ts,todo,
 tenancy.api.08,tenancy,api,0,9,1841,src/lib/permissions/doors.ts,src/lib/settings/save-error.ts,todo,

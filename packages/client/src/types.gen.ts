@@ -2236,6 +2236,144 @@ export type NewClientContextResponses = {
   200: unknown;
 };
 
+export type CreateByraTaskRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/tasks/rules";
+};
+
+export type CreateByraTaskRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EndByraTaskRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}";
+};
+
+export type EndByraTaskRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EndByraTaskRuleError =
+  EndByraTaskRuleErrors[keyof EndByraTaskRuleErrors];
+
+export type EndByraTaskRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateByraTaskRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}";
+};
+
+export type UpdateByraTaskRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateByraTaskRuleError =
+  UpdateByraTaskRuleErrors[keyof UpdateByraTaskRuleErrors];
+
+export type UpdateByraTaskRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ClearByraTaskDoneData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+    /**
+     * Date
+     */
+    date: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}/done/{date}";
+};
+
+export type ClearByraTaskDoneErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClearByraTaskDoneError =
+  ClearByraTaskDoneErrors[keyof ClearByraTaskDoneErrors];
+
+export type ClearByraTaskDoneResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetByraTaskDoneData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+    /**
+     * Date
+     */
+    date: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}/done/{date}";
+};
+
+export type SetByraTaskDoneErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetByraTaskDoneError =
+  SetByraTaskDoneErrors[keyof SetByraTaskDoneErrors];
+
+export type SetByraTaskDoneResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetInviteInfoData = {
   body?: never;
   path?: never;
