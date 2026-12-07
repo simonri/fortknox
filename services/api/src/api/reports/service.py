@@ -309,3 +309,9 @@ def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def parse_ledger_as_of_date(value: Any, now: Any = None) -> dict[str, Any]:
   """The as-of date of a reskontra request: a valid date within the Swedish year's tolerance, or the refusal."""
   raise PortStub("src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate")
+
+
+def build_eskd_file(report: Any, options: Any) -> str:
+  """src/lib/reports/vat-eskd-file.ts buildESkdFile: the momsdeklaration eSKD file; refuses an organisationsnummer
+  org_number_key cannot read. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")

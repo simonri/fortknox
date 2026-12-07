@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
 
 # isort: split
+from api.common.port_stub import PortStub
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company, resolve_active_company_gated
 from api.companies.branding import (
   Brand,
@@ -122,3 +123,21 @@ async def resolve_request_app_origin(
 ) -> str:
   """resolve_trusted_app_origin(request_host(...))."""
   return await resolve_trusted_app_origin(request_host(headers, url), on_lookup_failure=on_lookup_failure, session=session)
+
+
+def bank_file_id_org(company_org_number: str | None, settings_org_number: str | None) -> str:
+  """src/lib/company/org-number.ts bankFileIdOrg: the org part of a bank file id, the company row as written, else
+  the key. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number.ts:bankFileIdOrg")
+
+
+async def company_org_number(session: Any, company_id: Any) -> str | None:
+  """src/lib/company/org-number.ts companyOrgNumber: the company's own number, from settings or the company row.
+  Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number.ts:companyOrgNumber")
+
+
+def decide_org_number_change(input_: Any) -> Any:
+  """src/lib/company/org-number-rule.ts decideOrgNumberChange: whether a settings write may change the stored
+  organisationsnummer ({kind: 'refused', code} once a valid number is locked). Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number-rule.ts:decideOrgNumberChange")

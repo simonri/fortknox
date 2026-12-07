@@ -1,12 +1,9 @@
 """Ports of src/lib/invariants/__tests__/{formats,org-number,uuid}.test.ts.
 
-The Luhn check (purchasing's lib/bankgiro/luhn.ts) and the entity-type rule (tenancy's lib/company/entity-type.ts)
-are stubs until those modules land. The `owner_rules` fixture stands in for them while they are, with the TS
-definitions (Luhn mod 10; the org number is a personnummer only for an enskild firma), and steps aside as soon as the
-owner's real function answers, so these cases then run against it unchanged.
+The owner rules org-number.ts reads (Luhn, the entity-type rule, the personnummer century) may be stubs until their
+modules land: the `owner_rules` fixture stands in for them with the TS definitions while they are
+(org_number_owner_rules) and steps aside as soon as the owner's real function answers.
 """
-
-from collections.abc import Callable
 
 import pytest
 from api.common import utils
@@ -14,50 +11,32 @@ from api.common.invariants.account_number import ACCOUNT_NUMBER_RE, account_clas
 from api.common.invariants.fiscal_year import FISCAL_YEAR_RE, is_fiscal_year
 from api.common.invariants.iso_date import ISO_DATE_RE, is_iso_date_shaped, is_sane_date_string
 from api.common.invariants.org_number import (
+  FilingIdentityError,
   format_org_number_display,
   has_invalid_org_number_check_digit,
+  is_legal_person_org_number,
   is_org_number_shaped,
   is_valid_org_number,
   normalize_org_number,
   org_number_key,
+  party_org_key,
   registration_number_key,
+  same_org_number,
+  same_registration,
   strip_org_number_formatting,
+  swedish_number_kind,
   to_redovisare12,
 )
 from api.common.invariants.uuid import UUID_PATTERN, is_uuid
-from api.common.port_stub import PortStub
-from api.companies import service as companies_service
-from api.payment_files import service as payment_files_service
+from api.tests.platform.org_number_owner_rules import install_owner_rules, luhn_validate
 
 AB_10 = "5560125790"
 EF_10 = "8001011231"
 
 
-def _luhn_validate(number: str) -> bool:
-  """lib/bankgiro/luhn.ts luhnValidate: the last digit is the mod-10 check digit of the rest."""
-  if len(number) < 2:
-    return False
-  total = 0
-  for i, ch in enumerate(reversed(number[:-1])):
-    digit = int(ch) * (2 if i % 2 == 0 else 1)
-    total += digit - 9 if digit > 9 else digit
-  return (10 - total % 10) % 10 == int(number[-1])
-
-
-def _answers(fn: Callable[[], object]) -> bool:
-  try:
-    fn()
-  except PortStub:
-    return False
-  return True
-
-
 @pytest.fixture
 def owner_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-  if not _answers(lambda: payment_files_service.luhn_validate("18")):
-    monkeypatch.setattr(payment_files_service, "luhn_validate", _luhn_validate)
-  if not _answers(lambda: companies_service.uses_personnummer_as_org_number("aktiebolag")):
-    monkeypatch.setattr(companies_service, "uses_personnummer_as_org_number", lambda entity_type: entity_type == "enskild_firma")
+  install_owner_rules(monkeypatch)
 
 
 # ── formats.test.ts ──────────────────────────────────────────────────────────────────────────────────────────
@@ -133,6 +112,93 @@ class TestStripOrgNumberFormatting:
 
 
 @pytest.mark.usefixtures("owner_rules")
+class TestTheOneReducer:
+  def test_normalize_accepts_what_the_key_reads_and_no_12_digit_value_without_a_century(self) -> None:
+    other_prefix = f"83{AB_10}"
+    assert normalize_org_number(other_prefix) is None
+    assert org_number_key(other_prefix) is None
+    assert is_org_number_shaped(other_prefix) is False
+    assert has_invalid_org_number_check_digit(other_prefix) is False
+    assert format_org_number_display(other_prefix) == other_prefix
+
+  def test_takes_a_plus_only_where_a_personnummer_has_it(self) -> None:
+    assert strip_org_number_formatting("250175+0112") == "2501750112"
+    assert strip_org_number_formatting("+46701234567") == "+46701234567"
+    assert org_number_key("+4670123456") is None
+
+
+class TestSameOrgNumber:
+  @pytest.mark.parametrize(
+    ("a", "b"),
+    [("556012-5790", AB_10), ("165560125790", AB_10), ("16556012-5790", "556012 5790"), ("198003740118", "800374-0118"), ("BE0123456789", "be 0123456789")],
+  )
+  def test_are_one_number(self, a: str, b: str) -> None:
+    assert same_org_number(a, b) is True
+
+  @pytest.mark.parametrize(
+    ("a", "b"),
+    [("BE0123456789", "FR0123456789"), ("NO123456789", "DK123456789"), (f"83{AB_10}", AB_10), (AB_10, "5560125791"), (None, None), ("", ""), (AB_10, None)],
+  )
+  def test_are_not(self, a: str | None, b: str | None) -> None:
+    assert same_org_number(a, b) is False
+
+
+class TestPartyOrgKey:
+  def test_is_the_10_digit_key_of_a_swedish_number_and_the_letters_and_digits_of_any_other(self) -> None:
+    assert party_org_key("165560125790") == AB_10
+    assert party_org_key("be 0123.456.789") == "BE0123456789"
+    assert party_org_key(f"83{AB_10}") == f"83{AB_10}"
+
+  def test_is_none_when_there_is_no_number_at_all(self) -> None:
+    assert party_org_key(None) is None
+    assert party_org_key("") is None
+    assert party_org_key(" - ") is None
+
+
+class TestSwedishNumberKind:
+  @pytest.mark.parametrize(
+    ("raw", "kind"),
+    [
+      (AB_10, "legal_person"),
+      ("556012-5790", "legal_person"),
+      ("165560125790", "legal_person"),
+      ("16556012-5790", "legal_person"),
+      ("8003740118", "person"),
+      ("800374-0118", "person"),
+      ("800374+0118", "person"),
+      ("198003740118", "person"),
+      ("19800374-0118", "person"),
+      ("188003740118", "person"),
+      ("208003740118", "person"),
+      # A century that belongs to the other kind of number.
+      ("168003740118", "none"),
+      ("195560125790", "none"),
+      # Month 00, month 13, day 00, day 32.
+      ("8000011230", "none"),
+      ("8013011237", "none"),
+      ("8001001236", "none"),
+      ("8001321234", "none"),
+      # A VAT number typed as an org number, a foreign number, nothing.
+      ("556012579001", "none"),
+      ("BE5560125790", "none"),
+      ("12345", "none"),
+      ("", "none"),
+      (None, "none"),
+    ],
+  )
+  def test_kind(self, raw: str | None, kind: str) -> None:
+    assert swedish_number_kind(raw) == kind
+
+  def test_needs_no_check_digit_a_mistyped_personnummer_is_still_a_person(self) -> None:
+    assert swedish_number_kind("8003740119") == "person"
+
+  def test_is_legal_person_org_number_reads_the_same_test(self) -> None:
+    assert is_legal_person_org_number("165560125790") is True
+    assert is_legal_person_org_number("BE5560125790") is False
+    assert is_legal_person_org_number("8003740118") is False
+
+
+@pytest.mark.usefixtures("owner_rules")
 class TestNormalizeOrgNumber:
   def test_accepts_the_forms_users_actually_type(self) -> None:
     assert normalize_org_number(AB_10) == AB_10
@@ -188,8 +254,10 @@ class TestOrgNumberKey:
 
 class TestRegistrationNumberKey:
   def test_keys_a_sole_traders_16_digit_tic_number_to_the_stored_personnummer(self) -> None:
-    assert registration_number_key("1982090948720001") == "8209094872"
-    assert registration_number_key("2002011732750002") == "0201173275"
+    # crm#68: the BankID picker listed the owner's own firm as new because 1982010223430001 was compared raw with the
+    # stored 8201022343.
+    assert registration_number_key("1982010223430001") == "8201022343"
+    assert registration_number_key("2002010112360002") == "0201011236"
 
   def test_keys_every_other_shape_exactly_as_org_number_key(self) -> None:
     for raw in ("5560125790", "556012-5790", "165560125790", "198001011231", "556012579001", "BE0123456789", ""):
@@ -200,6 +268,30 @@ class TestRegistrationNumberKey:
 
   def test_returns_none_for_missing_input(self) -> None:
     assert registration_number_key(None) is None
+
+
+class TestSameRegistration:
+  def test_tells_two_registrations_of_one_sole_trader_apart_by_the_serial(self) -> None:
+    assert same_registration("2002010112360001", "2002010112360002") is False
+    assert same_registration("2002010112360002", "2002010112360002") is True
+    assert same_registration("200201011236 0002", "2002010112360002") is True
+    # A century apart: two people with the same ten digits.
+    assert same_registration("1902010112360001", "2002010112360001") is False
+
+  def test_does_not_take_a_number_without_the_serial_for_one_with_it(self) -> None:
+    assert same_registration("2002010112360001", "0201011236") is False
+    assert same_registration("200201011236", "0201011236") is True
+
+  def test_reads_any_other_number_in_any_written_form_as_registration_number_key_does(self) -> None:
+    assert same_registration("5560125790", "165560125790") is True
+    assert same_registration("556012-5790", "5560125790") is True
+    assert same_registration("5560125790", "5566778899") is False
+
+  def test_is_never_true_for_a_side_with_nothing_readable_on_it(self) -> None:
+    assert same_registration(None, None) is False
+    assert same_registration(None, "5560125790") is False
+    assert same_registration("", "") is False
+    assert same_registration("BE0123456789", "BE0123456789") is False
 
 
 class TestFormatOrgNumberDisplay:
@@ -230,22 +322,23 @@ class TestToRedovisare12:
     assert to_redovisare12("556012 5790", "aktiebolag") == "165560125790"
 
   def test_throws_on_a_length_it_cannot_interpret(self) -> None:
-    with pytest.raises(ValueError, match="Ogiltigt organisationsnummer"):
+    with pytest.raises(FilingIdentityError, match="Ogiltigt organisationsnummer"):
       to_redovisare12("55601", "aktiebolag")
 
   def test_stays_permissive_about_the_check_digit(self) -> None:
     assert to_redovisare12("5560125791", "aktiebolag") == "165560125791"
 
   def test_prefixes_16_for_an_ideell_forening_like_every_other_juridisk_person(self) -> None:
-    assert to_redovisare12("814400-9464", "ideell_forening") == "168144009464"
+    # 8-series org numbers are issued by Skatteverket to föreningar; they must never be read as a personnummer century.
+    assert to_redovisare12("814433-4458", "ideell_forening") == "168144334458"
 
 
 class TestOwnerRulesStandIn:
   def test_the_stand_in_luhn_is_the_ts_rule(self) -> None:
     """The fixture's Luhn is checked against the two real-shaped numbers the TS tests are built on."""
-    assert _luhn_validate(AB_10) and _luhn_validate(EF_10)
-    assert not _luhn_validate("5560125791")
-    assert not _luhn_validate("5")
+    assert luhn_validate(AB_10) and luhn_validate(EF_10)
+    assert not luhn_validate("5560125791")
+    assert not luhn_validate("5")
 
 
 # ── uuid.test.ts ────────────────────────────────────────────────────────────────────────────────────────────

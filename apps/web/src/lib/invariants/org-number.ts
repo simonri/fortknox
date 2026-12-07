@@ -2,66 +2,75 @@ import { luhnValidate } from "@/lib/bankgiro/luhn";
 
 /**
  * Copy of Accounted's src/lib/invariants/org-number.ts (platform, services/api api.common.invariants.org_number), the
- * functions the parties pages and forms call, copied by parties.web.01: stripOrgNumberFormatting,
- * isOrgNumberShaped, normalizeOrgNumber and formatOrgNumberDisplay, verbatim. luhnValidate is the web copy in
- * lib/bankgiro/luhn.ts (purchasing's file).
+ * functions the parties pages and forms call, copied by parties.web.01 and brought to f55bc8614 by platform.delta.07:
+ * stripOrgNumberFormatting, isOrgNumberShaped, orgNumberKey, normalizeOrgNumber and formatOrgNumberDisplay, verbatim.
+ * luhnValidate is the web copy in lib/bankgiro/luhn.ts (purchasing's file).
  */
 
 /**
- * Strip the separators Swedish users and provider APIs put in org numbers.
+ * Strip the separators Swedish users and provider APIs put in org numbers:
+ * hyphens, spaces, and the plus of YYMMDD+NNNN, the written form of a
+ * personnummer whose holder has turned 100. A plus anywhere else stays, so a
+ * phone number in the field is not read as a number.
  * Does not validate: use {@link isOrgNumberShaped} or {@link normalizeOrgNumber}.
  */
 export function stripOrgNumberFormatting(raw: string): string {
-  return raw.replace(/[\s-]/g, "");
+  return raw.replace(/[\s-]/g, "").replace(/^(\d{6})\+(\d{4})$/, "$1$2");
 }
 
 /**
- * True when the input is structurally an org number (10 or 12 digits after
- * separators are stripped), regardless of check digit.
+ * True when the input is structurally an org number: {@link orgNumberKey}
+ * reads it, whatever its check digit.
  */
 export function isOrgNumberShaped(raw: string | null | undefined): boolean {
-  if (!raw) return false;
-  const cleaned = stripOrgNumberFormatting(raw);
-  return /^\d{10}$/.test(cleaned) || /^\d{12}$/.test(cleaned);
+  return orgNumberKey(raw) !== null;
 }
 
 /**
- * Normalize an org number to Accounted's canonical 10-digit storage form.
+ * Lenient identity key for a Swedish org number: the 10 significant digits,
+ * or null when the input is not org-number shaped.
  *
- * Accepts hyphen/space-formatted input in either of the two shapes Swedish
- * users commonly type:
- *  - 10 digits (5560125790 or 8001011231): stored as-is
- *  - 12 digits (198001011231): century prefix stripped
+ * Strips separators (hyphens, spaces), keeps 10 digits as they are and takes
+ * the last 10 of a 12-digit century-prefixed form: "16" for organisations,
+ * "18"/"19"/"20" for the personnummer an enskild firma uses. Only those
+ * prefixes: a 12-digit value that starts with anything else is a Swedish VAT
+ * number typed into the wrong field (556012579001 = orgnr + "01"), and its
+ * last 10 digits are somebody else's identity. No Luhn check on purpose.
+ */
+export function orgNumberKey(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = stripOrgNumberFormatting(raw);
+  if (/^\d{10}$/.test(cleaned)) return cleaned;
+  if (/^(16|18|19|20)\d{10}$/.test(cleaned)) return cleaned.slice(2);
+  return null;
+}
+
+/**
+ * Normalize an org number to Accounted's canonical 10-digit storage form:
+ * {@link orgNumberKey} plus the check digit, so it accepts exactly the written
+ * forms the key reads and nothing a key would refuse.
  *
- * Returns null for any other length, non-digit content, or invalid Luhn check
- * digit. Storing a structurally invalid org number would later be caught by
- * Skatteverket SRU and any receiving SIE4 system: refusing at the boundary
- * keeps Accounted's bookkeeping from accumulating under an unusable identifier.
+ * Returns null for any other length, non-digit content, a 12-digit value
+ * without a 16, 18, 19 or 20 in front, or an invalid Luhn check digit. Storing
+ * a structurally invalid org number would later be caught by Skatteverket SRU
+ * and any receiving SIE4 system: refusing at the boundary keeps Accounted's
+ * bookkeeping from accumulating under an unusable identifier.
  */
 export function normalizeOrgNumber(
   raw: string | null | undefined,
 ): string | null {
-  if (!raw) return null;
-  const cleaned = stripOrgNumberFormatting(raw);
-  let canonical: string;
-  if (/^\d{10}$/.test(cleaned)) {
-    canonical = cleaned;
-  } else if (/^\d{12}$/.test(cleaned)) {
-    canonical = cleaned.substring(2);
-  } else {
-    return null;
-  }
-  return luhnValidate(canonical) ? canonical : null;
+  const key = orgNumberKey(raw);
+  return key !== null && luhnValidate(key) ? key : null;
 }
 
 /**
- * Format a canonical org number for display: `NNNNNN-NNNN`.
- * Returns the input unchanged when it is not org-number shaped.
+ * Format an org number for display: `NNNNNN-NNNN`, whichever form it is stored
+ * in. Returns the input unchanged when {@link orgNumberKey} cannot read it,
+ * rather than print ten digits that are somebody else's number.
  */
 export function formatOrgNumberDisplay(raw: string | null | undefined): string {
   if (!raw) return "";
-  const cleaned = stripOrgNumberFormatting(raw);
-  const ten = /^\d{12}$/.test(cleaned) ? cleaned.substring(2) : cleaned;
-  if (!/^\d{10}$/.test(ten)) return raw;
-  return `${ten.substring(0, 6)}-${ten.substring(6)}`;
+  const key = orgNumberKey(raw);
+  if (key === null) return raw;
+  return `${key.substring(0, 6)}-${key.substring(6)}`;
 }

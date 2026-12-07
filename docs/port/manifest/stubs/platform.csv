@@ -254,3 +254,18 @@ api.bookkeeping.service.DeferralPeriodPastError,bookkeeping,platform.delta.05,sr
 api.bookkeeping.service.deferral_period_past_details,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:deferralPeriodPastDetails
 web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
 web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,banking,platform.delta.05,"src/lib/bank-feed/failure-text.ts:bankRefusalMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
+api.customers.personal_number_shape.expand_personnummer_to_12,parties,platform.delta.07,src/lib/invariants/personal-number-shape.ts:expandPersonnummerTo12
+api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission (tests only)
+api.tax.service.generate_ne_sru_submission,tax,platform.delta.07,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission (tests only)
+api.reports.service.build_eskd_file,reports,platform.delta.07,src/lib/reports/vat-eskd-file.ts:buildESkdFile (tests only)
+api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only)
+api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only)
+api.arkiv.service.settings_mismatches,arkiv,platform.delta.07,src/lib/arkiv/lint/checks.ts:settingsMismatches (tests only)
+api.migration_providers.service.classify_customer,import_export,platform.delta.07,src/lib/import/shared/classify.ts:classifyCustomer (tests only)
+api.migration_providers.service.import_skattekonto_file,import_export,platform.delta.07,src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile (tests only)
+api.companies.service.bank_file_id_org,tenancy,platform.delta.07,src/lib/company/org-number.ts:bankFileIdOrg (tests only)
+api.companies.service.company_org_number,tenancy,platform.delta.07,src/lib/company/org-number.ts:companyOrgNumber (tests only)
+api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib/company/org-number-rule.ts:decideOrgNumberChange (tests only)
+api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only)
+api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only)
+api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only)

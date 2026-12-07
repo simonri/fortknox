@@ -2033,7 +2033,7 @@ src/lib/analytics/__tests__/boundary-error.test.ts,test,platform,8,147,todo,
 src/lib/analytics/__tests__/delete-person.test.ts,test,platform,3,43,todo,
 src/lib/analytics/__tests__/early-errors.test.ts,test,platform,8,137,done,apps/web/src/lib/analytics/early-errors.test.ts; cases 8/8; ported early by platform.delta.01
 src/lib/analytics/__tests__/enabled.test.ts,test,platform,7,66,done,services/api/src/api/tests/platform/test_analytics_server.py + apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
-src/lib/analytics/__tests__/ensure-observability.test.ts,test,platform,6,111,todo,
+src/lib/analytics/__tests__/ensure-observability.test.ts,test,platform,6,111,done,services/api/src/api/tests/platform/test_ensure_observability.py; cases 6/6 (ported early by platform.delta.07)
 src/lib/analytics/__tests__/exception-redaction.test.ts,test,platform,9,289,todo,
 src/lib/analytics/__tests__/identify.test.ts,test,platform,13,229,todo,
 src/lib/analytics/__tests__/identity-hash.test.ts,test,platform,7,49,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
@@ -3157,7 +3157,7 @@ src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,todo,
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
 src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,todo,
 src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,todo,
-src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,delta,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
+src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
 src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,todo,
 src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
@@ -3324,9 +3324,9 @@ src/lib/intake/__tests__/arrivals.test.ts,test,documents,28,495,todo,
 src/lib/intake/__tests__/backfill.test.ts,test,documents,6,159,todo,
 src/lib/intake/__tests__/sources.test.ts,test,documents,28,240,todo,
 src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
-src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,5,150,delta,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 7/7; all 7 needs_stub (skatteverket formatRedovisare, salary KU10/AGI generators, closing iXBRL preflight)"
-src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,todo,
-src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,delta,delta b0b481b9d..f55bc8614: +134/-4; services/api/src/api/tests/platform/test_invariants.py; cases 23/23; the Luhn and entity-type stubs stood in by the TS rules until purchasing/tenancy answer (owner_rules fixture)
+src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,5,150,done,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 5/5 at f55bc8614 (the two KU10 cases and KU10 in the rest dropped upstream); all 5 needs_stub (skatteverket formatRedovisare, salary AGI generator, closing iXBRL preflight)"
+src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, salary Fora, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
+src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,done,"delta b0b481b9d..f55bc8614: +134/-4; services/api/src/api/tests/platform/test_invariants.py; cases 36/36; the owner rules (Luhn, entity type, personnummer century) stood in by the TS rules while a stub (tests/platform/org_number_owner_rules.py)"
 src/lib/invariants/__tests__/personal-number-shape.test.ts,test,parties,23,195,delta,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts"
 src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
 src/lib/invariants/__tests__/vat-number.test.ts,test,platform,4,40,todo,

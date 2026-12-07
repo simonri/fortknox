@@ -12,6 +12,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.port_stub import PortStub
 from api.invoices import clear_settled as _clear_settled
 from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share
@@ -877,3 +878,9 @@ async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, 
     actor=input_["actor"],
     payment_account=input_.get("paymentAccount"),
   )
+
+
+def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> bool:
+  """src/lib/invoices/rot-rut-beslut-file.ts beslutFileIsForCompany: whether a ROT/RUT beslutsfil's utförare is this
+  company, whichever form either side writes the number in. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany")

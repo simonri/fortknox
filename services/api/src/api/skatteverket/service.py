@@ -65,3 +65,9 @@ async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, 
   (entry id pairs) among entries touching 1630 in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
   reconciliation.api.01's skattekonto reconciliation."""
   raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
+
+
+def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:
+  """src/lib/skatteverket/skattekonto-ocr.ts generateSkattekontoOcr: the OCR of a skattekonto payment, the identity
+  through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr")
