@@ -10,7 +10,7 @@ vi.mock("@/lib/api-base-url", () => ({
 }));
 
 let fetchMock: ReturnType<typeof vi.fn>;
-let ender: ReturnType<typeof vi.fn>;
+let ender: ReturnType<typeof vi.fn<() => Promise<void>>>;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -23,7 +23,7 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   installCookieJar();
-  ender = vi.fn().mockResolvedValue(undefined);
+  ender = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   setLocalSessionEnder(ender);
   setBrowserRequestToken(() => Promise.resolve("tok"));
 });

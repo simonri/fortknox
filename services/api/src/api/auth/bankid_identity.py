@@ -24,9 +24,7 @@ router = APIRouter(tags=["auth"])
 
 async def own_bankid_identity(session: AsyncSession, user_id: UUID) -> dict[str, Any] | None:
   row = (
-    await session.execute(
-      select(BankidIdentity.given_name, BankidIdentity.surname, BankidIdentity.linked_at).where(BankidIdentity.user_id == user_id)
-    )
+    await session.execute(select(BankidIdentity.given_name, BankidIdentity.surname, BankidIdentity.linked_at).where(BankidIdentity.user_id == user_id))
   ).one_or_none()
   if row is None:
     return None

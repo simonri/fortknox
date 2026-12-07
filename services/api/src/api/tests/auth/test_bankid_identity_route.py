@@ -37,8 +37,7 @@ def _provider(idp: InMemoryIdentityProvider, hosted: pytest.MonkeyPatch) -> None
 async def link(session: AsyncSession, user_id: UUID, given_name: str | None, surname: str | None) -> None:
   await session.execute(
     text(
-      "INSERT INTO bankid_identities (user_id, personal_number_hash, personal_number_enc, given_name, surname, linked_at) "
-      "VALUES (:u, :h, '\\x01', :g, :s, :l)"
+      "INSERT INTO bankid_identities (user_id, personal_number_hash, personal_number_enc, given_name, surname, linked_at) VALUES (:u, :h, '\\x01', :g, :s, :l)"
     ),
     {"u": user_id, "h": f"hash-{user_id}", "g": given_name, "s": surname, "l": LINKED_AT},
   )
