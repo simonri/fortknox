@@ -152,3 +152,18 @@ async def send_byra_nudge(session: AsyncSession, *, company_id: str, state: dict
   byra_nudge, refused inside the seven-day cooldown: {outcome ('sent' | 'no_recipient' | 'not_configured' | 'failed' |
   'recently_sent' | 'not_pending'), recipients, last_sent_at}."""
   raise PortStub("src/lib/bank-feed/switch-notifications.ts:sendByraNudge")
+
+
+OPEN_PAYMENTS_AGGREGATOR = "open_payments"
+"""src/lib/bank-sync/aggregator.ts OPEN_PAYMENTS_AGGREGATOR (bank_connections.aggregator). An owner value copied for
+events.api.03 (RULINGS 1), pinned by tests/events/test_handlers.py."""
+
+
+async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:
+  """src/lib/bank-feed/service.ts disconnectBankFeedConnection (ctx = {supabase, companyId, userId, log}): the
+  disconnect a person makes (local disconnect, consent ended at the bank, an unended consent named for the daily
+  retry). Answers the OperationOutcome `{ok: True, data}` or `{ok: False, code}`. Stub (PLAN 4.10), needed by
+  events.api.03 (the deleted-company-bank-feeds consumer of company.deleted)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/bank-feed/service.ts:disconnectBankFeedConnection")

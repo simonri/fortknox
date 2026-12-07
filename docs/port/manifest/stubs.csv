@@ -27,7 +27,7 @@ api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/a
 web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)",todo,
 api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
-api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,todo,
+api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,done,services/api/src/api/events/bus.py EventBus.emit (events.api.01); account.deleted from services/api/src/api/users/account.py and company.deleted from services/api/src/api/companies/endpoints.py call it
 api.mail.service.prepare_grant_revocation,channels,auth.api.01,src/lib/mail-search/service.ts:prepareGrantRevocation,todo,
 api.companies.service.normalize_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:normalizeHost,done,ported: services/api/src/api/companies/branding.py (re-exported)
 api.companies.service.resolve_brand_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandByHost,done,ported: services/api/src/api/companies/branding.py (re-exported)
@@ -496,6 +496,48 @@ api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/li
 api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
 api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_update_overdue
+api.public_v1.service.claim_v1_idempotency_key,public_api,events.delta.01,src/lib/api/v1/with-api-v1.ts:claimV1IdempotencyKey,todo,
+api.public_v1.service.v1_request_hash,public_api,events.delta.01,src/lib/api/v1/with-api-v1.ts:v1RequestHash,todo,
+api.public_v1.service.IdempotencyClaim,public_api,events.delta.01,src/lib/api/idempotency.ts:IdempotencyClaim (Protocol stub; with IdempotencyClaimed and IdempotencyAnswered for claimV1IdempotencyKey's two outcomes),todo,
+api.auth.invoicer_role.role_allows_scope,auth,events.delta.01,"src/lib/auth/invoicer-role.ts:roleAllowsScope (copied with INVOICER_ROLE, INVOICER_API_SCOPES and isInvoicerRole, RULINGS ruling 1; pinned by tests/parity/events/test_parity_events_delta01.py)",todo,
+api.worker.cron_placeholders.transactions_open_payments_switch_reminders,banking,events.delta.03,src/app/api/bank/open-payments/switch-reminders/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.transactions_open_payments_sync,banking,events.delta.03,src/app/api/bank/open-payments/sync/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.transactions_open_payments_unended_consents,banking,events.delta.03,src/app/api/bank/open-payments/unended-consents/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.billing_usage,billing,events.delta.03,src/app/api/billing/usage/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.bookkeeping_auto_lock,bookkeeping,events.delta.03,src/app/api/bookkeeping/auto-lock/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.invoices_collections_ladder,invoicing,events.delta.03,src/app/api/collections/ladder/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.invoices_collections_sync,invoicing,events.delta.03,src/app/api/collections/sync/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.notifications_digital_mailboxes,channels,events.delta.03,src/app/api/digital-mailboxes/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.events_dispatch,events,events.delta.03,src/app/api/events/dispatch/cron/route.ts:GET,done,replaced by the events.dispatch actor (services/api/src/api/events/jobs.py)
+api.worker.cron_placeholders.migration_providers_arcim_document_import,import_export,events.delta.03,src/app/api/extensions/arcim-migration/document-import/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.migration_providers_arcim_fortnox_topup,import_export,events.delta.03,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.migration_providers_arcim_register_repair,import_export,events.delta.03,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.company_lookup_tic_budget,company_lookup,events.delta.03,src/app/api/extensions/tic/budget/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.common_cron_runs_watch,platform,events.delta.03,src/app/api/health/cron-runs/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.transactions_payment_orders_status,banking,events.delta.03,src/app/api/payments/orders/status/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.peppol_daily_report,peppol,events.delta.03,src/app/api/peppol/daily-report/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.companies_permissions_shadow_log_cleanup,tenancy,events.delta.03,src/app/api/permissions/shadow-log/cleanup/cron/route.ts:GET,done,replaced by the real actor permissions.shadow_log_cleanup (services/api/src/api/companies/jobs.py); placeholder row removed
+api.worker.cron_placeholders.webshop_orders_pos_sales,webshops,events.delta.03,src/app/api/pos-sales/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.invoices_reminders_batch,invoicing,events.delta.03,src/app/api/reminders/batch/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.reports_ledger_account_days_build,reports,events.delta.03,src/app/api/reports/ledger-account-days/build/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.supplier_invoices_attest_mail,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.parties_vendor_logos,parties,events.delta.03,src/app/api/vendor-logos/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.bookkeeping_delete_expired_rattelse_actor_names,bookkeeping,events.delta.03,supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names,todo,
+api.reports.service.realise_forecast_rows,reports,events.api.03,src/lib/forecast/realise.ts:realiseForecastRows,todo,
+api.agent.service.propose_bank_matches_for_arrived_rows,agent,events.api.03,src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows,todo,
+api.agent.service.follow_receipts_of_supplier_invoice,agent,events.api.03,src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice,todo,
+api.transactions.service.disconnect_bank_feed_connection,banking,events.api.03,src/lib/bank-feed/service.ts:disconnectBankFeedConnection,todo,
+api.transactions.service.OPEN_PAYMENTS_AGGREGATOR,banking,events.api.03,src/lib/bank-sync/aggregator.ts:OPEN_PAYMENTS_AGGREGATOR (owner value; pinned by tests/events/test_handlers.py),todo,
+api.notifications.digital_mailboxes.get_digital_mailbox_providers,channels,events.api.03,src/lib/digital-mailboxes/providers.ts:getDigitalMailboxProviders,todo,
+api.notifications.digital_mailboxes.parse_billo_webhook,channels,events.api.03,src/lib/digital-mailboxes/billo.ts:parseBilloWebhook,todo,
+api.notifications.digital_mailboxes.parse_kivra_webhook,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:parseKivraWebhook,todo,
+api.notifications.digital_mailboxes.verify_kivra_webhook_signature,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:verifyKivraWebhookSignature,todo,
+api.notifications.digital_mailboxes.find_receiving_connection,channels,events.api.03,src/lib/digital-mailboxes/connections.ts:findReceivingConnection,todo,
+api.notifications.digital_mailboxes.resolve_inbox_owner,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:resolveInboxOwner,todo,
+api.notifications.digital_mailboxes.deliver_mailbox_document,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:deliverMailboxDocument,todo,
+api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationCreated,todo,
+api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
@@ -938,7 +980,7 @@ api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/i
 api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operations/session.ts:sessionFailureResponse,todo,
 api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)",todo,
 api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)",todo,
-api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted),todo,
+api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted),done,services/api/src/api/events/bus.py EventBus.emit (events.api.01); account.deleted from services/api/src/api/users/account.py and company.deleted from services/api/src/api/companies/endpoints.py call it
 api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured,done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)",done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.company_lookup.service.COMPANY_SUGGEST_MAX,company_lookup,tenancy.api.01,"src/lib/company-lookup/types.ts:COMPANY_SUGGEST_MAX (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)",todo,

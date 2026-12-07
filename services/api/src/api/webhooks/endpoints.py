@@ -1,11 +1,12 @@
 """Inbound and v1 webhook routes.
 
+- POST /webhooks/billo, /webhooks/kivra: digital-mailbox callbacks (api.webhooks.mailbox_endpoints, included here).
 - POST /webhooks/peppol/qvalia: Qvalia's delivery-status callback (port of src/app/api/webhooks/peppol/qvalia/route.ts).
 - POST /v1/webhook-deliveries/{id}/retry (also /api/v1/...): re-enqueue a dead or delivered delivery (port of
   src/app/api/v1/webhook-deliveries/[id]/retry/route.ts). The handler runs behind public_api's withApiV1 port.
 """
 
-import re
+import json
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -24,9 +25,13 @@ from api.public_v1 import service as public_v1
 from api.webhooks import dispatch_kick
 from api.webhooks import service as url_guard
 from api.webhooks.handler import minimise_payload
+from api.webhooks.mailbox_endpoints import billo_webhook, kivra_webhook
+from api.webhooks.public_events import refused_event_family
 from api.webhooks.verification import verification_allows_delivery, webhook_verification_status
 
 router = APIRouter(tags=["webhooks"])
+router.add_api_route("/webhooks/billo", billo_webhook, methods=["POST"], summary="Billo Mailbox API callback", response_model=None)
+router.add_api_route("/webhooks/kivra", kivra_webhook, methods=["POST"], summary="Kivra Partner API event", response_model=None)
 
 log = create_logger("peppol.qvalia.webhook")
 
@@ -134,12 +139,16 @@ RETRY_ENDPOINT: dict[str, Any] = {
   "summary": "Retry a webhook delivery.",
   "description": (
     "Re-enqueues a dead (or delivered) delivery as a fresh pending row. The new delivery references the same webhook + payload; "  # noqa: ISC002
-    "the dispatcher picks it up at the next per-minute cron tick. The original row is preserved in the audit log."
+    "the dispatcher is kicked at once, and the per-minute cron picks it up if that attempt is missed. The original row is preserved in the audit log."
   ),
   "useWhen": "After a receiver outage you want to replay deliveries that died, or after fixing a receiver-side bug you want to redeliver a successful one.",
   "doNotUseFor": "Retrying live deliveries (pending / in_flight / failed): the dispatcher is already managing them.",
   "pitfalls": [
     "Retrying a delivered delivery causes the receiver to see the event twice. Receivers MUST be idempotent (check the X-Gnubok-Delivery header).",
+    (
+      "Every call queues a new delivery with its own X-Gnubok-Delivery id. Send an Idempotency-Key: a repeat with the same key answers "  # noqa: ISC002
+      "the first call's webhook_delivery_id (Idempotent-Replayed: true) instead of queueing another."
+    ),
     (
       "The webhook must be deliverable: an endpoint whose verification_status is 'pending' or 'paused' answers 409 "  # noqa: ISC002
       "WEBHOOK_NOT_VERIFIED until it passes POST /webhooks/{id}/verify."
@@ -159,10 +168,8 @@ RETRY_ENDPOINT: dict[str, Any] = {
 }
 """The v1 registry entry (registerEndpoint) for public_api's OpenAPI document."""
 
-PAYROLL_SENSITIVE = re.compile(r"^(salary_run\.|agi\.)")
 
-
-async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  # noqa: A002 (the v1 path parameter)
+async def retry_delivery(ctx: public_v1.V1RouteContext, id: str, request: Request | None = None) -> Response:  # noqa: A002 (the v1 path parameter)
   """Re-enqueue a `dead` (or `delivered`) delivery by INSERTing a fresh pending row with the same payload: the
   immutability trigger forbids mutating the terminal row. Tenancy comes from the delivery's own company_id, run
   through the wrapper's company gate."""
@@ -188,6 +195,46 @@ async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  #
   if denied is not None:
     return denied
 
+  # Idempotency-Key. The wrapper's claim is keyed by a URL company this route does not have, so it claims here, keyed by
+  # the delivery's company once the gate above has passed. Each retry inserts a NEW delivery with its own
+  # X-Gnubok-Delivery id; a repeat with the same key answers the first retry's delivery instead, and one sent while
+  # the first still runs answers 409 IDEMPOTENCY_KEY_IN_PROGRESS. The route takes no body: the hash is method + path.
+  idempotency_key = getattr(ctx, "idempotency_key", None)
+  claim: public_v1.IdempotencyClaim | None = None
+  if idempotency_key:
+    claimed = await public_v1.claim_v1_idempotency_key(
+      session,
+      user_id=ctx.user_id,
+      company_id=original.company_id,
+      scope="api_route",
+      key=idempotency_key,
+      request_hash=public_v1.v1_request_hash(request, None, False),  # type: ignore[arg-type]
+      request_id=ctx.request_id,
+      log=ctx.log,
+    )
+    if isinstance(claimed, public_v1.IdempotencyAnswered):
+      return claimed.response
+    claim = claimed.claim
+
+  try:
+    response = await _queue_redelivery(ctx, original)
+  except BaseException:
+    if claim is not None:
+      await claim.release()
+    raise
+  # Only a queued delivery is stored. A refusal stores nothing, so a retry with the same key is judged again.
+  if claim is not None:
+    if 200 <= response.status_code < 300:
+      await claim.complete("success", json.loads(bytes(response.body)))
+    else:
+      await claim.release()
+  return response
+
+
+async def _queue_redelivery(ctx: public_v1.V1RouteContext, original: Any) -> Response:
+  """Everything the retry checks and writes once the key (if any) is held: the delivery's state, the scope its event
+  family needs, the webhook itself, its URL, then the new pending row. The caller settles the key."""
+  session = ctx.session
   if original.status not in ("dead", "delivered"):
     return await public_v1.v1_error_response_from_code(
       "VALIDATION_ERROR",
@@ -196,14 +243,15 @@ async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  #
       details={"field": "status", "message": f"Only dead or delivered deliveries can be retried (current: {original.status})."},
     )
 
-  # The create route's elevated-scope gate: payroll payloads carry personnummer and lönesummor, so a replay needs
-  # payroll:read on the CALLING key as well.
-  if PAYROLL_SENSITIVE.search(original.event_type) and not api_keys_service.has_scope(ctx.scopes, "payroll:read"):
+  # The create route's elevated-scope gate, checked against the CALLING key's scopes: salary_run.* and agi.* need
+  # payroll:read, company_question.* agent:read (SCOPED_EVENT_FAMILIES).
+  refused = refused_event_family([original.event_type], lambda scope: api_keys_service.has_scope(ctx.scopes, scope))
+  if refused is not None:
     return await public_v1.v1_error_response_from_code(
       "INSUFFICIENT_SCOPE",
       ctx.log,
       request_id=ctx.request_id,
-      details={"required_scope": "payroll:read", "reason": f"Retrying {original.event_type} requires payroll:read in addition to webhooks:manage."},
+      details={"required_scope": refused.scope, "reason": f"Retrying {original.event_type} requires {refused.scope} in addition to webhooks:manage."},
     )
 
   # Re-verify, right before the INSERT, that the webhook still exists in the delivery's company and is active: closes
@@ -285,7 +333,7 @@ async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  #
 
 @router.post("/v1/webhook-deliveries/{id}/retry", summary="Retry a webhook delivery.", response_model=None)
 async def retry_webhook_delivery(request: Request, id: str) -> Response:  # noqa: A002 (the v1 path parameter)
-  return await public_v1.run_v1(request, RETRY_OPERATION, retry_delivery, id=id)
+  return await public_v1.run_v1(request, RETRY_OPERATION, retry_delivery, handler_idempotency=True, id=id, request=request)
 
 
 api_v1_alias = APIRouter(tags=["webhooks"])

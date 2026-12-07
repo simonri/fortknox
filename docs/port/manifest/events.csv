@@ -16,9 +16,9 @@ bank_connection.finalize_failed,banking,done,emitted by services/api/src/api/ope
 bank_connection.revoked,banking,done,emitted by services/api/src/api/open_banking/retire_connection.py through api.events.bus
 bank_connection.superseded,banking,done,emitted by services/api/src/api/open_banking/supersede.py through api.events.bus
 bank_connection.sync_failed,banking,done,emitted by services/api/src/api/open_banking/sync_failure_event.py through api.events.bus
-collection.case_closed,events,todo,
-collection.case_opened,events,todo,
-collection.case_updated,events,todo,
+collection.case_closed,events,done,services/api/src/api/events/types.py payload model (events.delta.02); emitted by src/lib/collections/case.ts (invoicing.api.17)
+collection.case_opened,events,done,services/api/src/api/events/types.py payload model (events.delta.02); emitted by src/lib/collections/case.ts (invoicing.api.17)
+collection.case_updated,events,done,services/api/src/api/events/types.py payload model (events.delta.02); emitted by src/lib/collections/case.ts (invoicing.api.17)
 company.accounting_framework_changed,tenancy,done,"services/api/src/api/events/types.py CompanyAccountingFrameworkChanged, emitted by services/api/src/api/companies/accounting_framework_change.py (tenancy.delta.01)"
 company.deleted,tenancy,done,"emitted by POST /company/{id}/delete (api.companies.endpoints.delete_company) through api.events.bus.emit (events' stub); test_company_routes.py asserts the payload {companyId, userId, archivedAt}"
 company_question.answered,tenancy,todo,
@@ -58,11 +58,11 @@ mcp.tool_called,mcp,todo,
 mcp.tool_searched,mcp,todo,
 mcp.tools_list_called,mcp,todo,
 mcp.workflow_started,mcp,todo,
-period.lock_date_changed,events,todo,
+period.lock_date_changed,events,done,"services/api/src/api/events/types.py payload model, consumers event-log and webhooks (consumer_index.py), public webhook (public_events.py); emitted by src/lib/company/settings-service.ts (tenancy.api.04) and src/app/api/bookkeeping/auto-lock/cron/route.ts (bookkeeping.api.13)"
 period.locked,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
 period.unlocked,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
 period.year_closed,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/year-end-service.ts (bookkeeping.api.11)
-pos.connected,events,todo,
+pos.connected,events,done,services/api/src/api/events/types.py payload model; consumer suggestion-detectors (consumer_index.py); emitted by src/lib/pos-sales/service.ts (webshops.api.06)
 reconciliation.matched,reconciliation,done,emitted by services/api/src/api/reconciliation/actions.py match_pairs
 reconciliation.reopened,reconciliation,done,emitted by services/api/src/api/reconciliation/signoff.py reopen_signoff
 reconciliation.signed_off,reconciliation,done,emitted by services/api/src/api/reconciliation/signoff.py sign_off_account

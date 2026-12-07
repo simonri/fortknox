@@ -1,4 +1,4 @@
-"""Core event types (port of src/lib/events/types.ts): the 85 events of the in-process bus, one pydantic payload model
+"""Core event types (port of src/lib/events/types.ts): the 101 events of the in-process bus, one pydantic payload model
 per event type (PLAN 4.5).
 
 Field names are Python's; the wire names (what event_log stores and webhook receivers get) are the TS camelCase
@@ -35,6 +35,20 @@ IdStr = Annotated[str, BeforeValidator(_id_to_str)]
 
 type McpActorType = Literal["user", "api_key", "mcp_oauth", "cron", "anonymous"]
 
+type LockDateChangeVia = Literal["app", "api", "approval", "auto_lock"]
+"""The door a lock date change came through: the settings page ('app'), a direct v1 API call ('api'), the approval of a
+staged change, from MCP or ?stage=true ('approval'), or the automatic lock, the nightly job that acts on
+company_settings.auto_lock_period_days ('auto_lock'). Nobody is behind an 'auto_lock' change."""
+
+type McpClientSource = Literal["oauth", "client_info", "bridge", "user_agent", "none"]
+"""Where an MCP event's `client` label came from when the request carried no client marker: the provider stored on an
+OAuth key, the clientInfo name of a stateless request, the User-Agent of the stdio bridge (accounted-mcp, gnubok-mcp)
+with the client name it carries, any other User-Agent, or nothing at all (label 'other'). Absent on rows labelled by the
+marker."""
+
+type QuestionCloseReason = Literal["dont_know", "not_relevant", "settled", "withdrawn"]
+"""lib/questions/types.ts QUESTION_CLOSE_REASONS (the company_questions.close_reason CHECK values)."""
+
 
 class EventPayload(BaseModel):
   model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, frozen=True, arbitrary_types_allowed=True)
@@ -44,14 +58,18 @@ class EventPayload(BaseModel):
   user_id: IdStr
   company_id: IdStr
 
-  # Where the TS payload literal put the actor and tenant keys: after the event's own fields.
+  # Where the TS payload literal put the actor and tenant keys: after the event's own fields (or, for a few events,
+  # before them or in another order).
+  wire_head: ClassVar[tuple[str, ...]] = ()
   wire_tail: ClassVar[tuple[str, ...]] = ("userId", "companyId")
 
   def to_wire(self) -> dict[str, Any]:
     """The payload object as the TS emitter built it (camelCase keys, unset optionals absent, the event's own fields
     first and `userId`, `companyId` last, as types.ts declares them)."""
     dumped = self.model_dump(mode="python", by_alias=True, exclude_unset=True)
-    ordered = {k: v for k, v in dumped.items() if k not in self.wire_tail}
+    placed = (*self.wire_head, *self.wire_tail)
+    ordered = {k: dumped[k] for k in self.wire_head if k in dumped}
+    ordered.update({k: v for k, v in dumped.items() if k not in placed})
     ordered.update({k: dumped[k] for k in self.wire_tail if k in dumped})
     return to_js_value(ordered)
 
@@ -98,6 +116,8 @@ class JournalEntryCorrected(EventPayload):
   original: Entity
   storno: Entity
   corrected: Entity
+  # An in-process instruction to the template consumer; minimise_payload drops it from every outbound surface.
+  keep_learned_templates: Literal[True] | None = None
 
 
 @_event("journal_entry.reversed")
@@ -145,6 +165,48 @@ class DocumentDeleted(EventPayload):
   document: DocumentRef
 
 
+# BankID document signing (lib/signing). Payloads carry ids, positions and times only: never a name typed by the sender,
+# an address or a personnummer. user_id is the person who sent the request.
+
+
+@_event("signing.requested")
+class SigningRequested(EventPayload):
+  signing_request_id: str
+  document_id: str
+  signer_count: int
+  created_via: Literal["app", "api", "mcp"]
+  annual_report_version_id: str | None
+
+
+@_event("signing.signer_signed")
+class SigningSignerSigned(EventPayload):
+  signing_request_id: str
+  signer_id: str
+  position: int
+  signed_at: str
+
+
+@_event("signing.declined")
+class SigningDeclined(EventPayload):
+  signing_request_id: str
+  signer_id: str
+  position: int
+
+
+@_event("signing.completed")
+class SigningCompleted(EventPayload):
+  signing_request_id: str
+  document_id: str
+  signed_document_id: str | None
+  evidence_document_id: str | None
+  annual_report_version_id: str | None
+
+
+@_event("signing.cancelled")
+class SigningCancelled(EventPayload):
+  signing_request_id: str
+
+
 @_event("document.classified")
 class DocumentClassified(EventPayload):
   """Arkiv said what a document is (a model or a person); the invoice inbox routes it on this."""
@@ -175,6 +237,13 @@ class InvoiceSent(EventPayload):
   invoice: Entity
 
 
+@_event("invoice.cancelled")
+class InvoiceCancelled(EventPayload):
+  """A quote or proforma makulerad; the row stays with status 'cancelled' and the event log is its audit trail."""
+
+  invoice: Entity
+
+
 @_event("invoice.paid")
 class InvoicePaid(EventPayload):
   invoice: Entity
@@ -185,6 +254,18 @@ class InvoicePaid(EventPayload):
 @_event("credit_note.created")
 class CreditNoteCreated(EventPayload):
   credit_note: Entity
+
+
+@_event("invoice.uncredited")
+class InvoiceUncredited(EventPayload):
+  """ "Ångra kreditering": the original back from 'credited', its credit note kept as cancelled. reversal_entry_id is
+  null when the credit note's verifikat was already stornoed or never posted; delivery_basis is what the person relied
+  on that the credit note never reached the customer."""
+
+  invoice: Entity
+  credit_note_id: str
+  reversal_entry_id: str | None
+  delivery_basis: Literal["no_delivery", "attested_not_delivered"]
 
 
 @_event("recurring_invoice.executed")
@@ -266,6 +347,10 @@ class BankConnectionAccountSelectionChanged(EventPayload):
   new_status: str
   enabled_count: int
   total_count: int
+  # Set by a ledger-account change (lib/cash-accounts/ledger-change.ts): which bank account moved from which 19xx
+  # account to which, kept in event_log as the behandlingshistorik of the change. Items keep their TS keys
+  # (cashAccountId, uid, from, to).
+  ledger_changes: list[Entity] | None = None
 
 
 @_event("bank_connection.revoked")
@@ -301,23 +386,15 @@ class BankConnectionFinalizeFailed(EventPayload):
   prior_status: str
 
 
-@_event("bank_connection.cash_account_mirror_failed")
-class BankConnectionCashAccountMirrorFailed(EventPayload):
-  connection_id: str
-  bank_name: str | None
-  account_uid: str
-  ledger_account: str
-  currency: str
-  reason: str
-
-
 @_event("bank_connection.sync_failed")
 class BankConnectionSyncFailed(EventPayload):
   connection_id: str
   bank_name: str | None
-  provider: Literal["enable_banking", "accounted_connect"]
+  provider: Literal["enable_banking", "accounted_connect", "open_payments"]
   trigger: Literal["agent", "cron", "manual"]
-  error_class: Literal["session_expired", "bank_unavailable", "rate_limited", "connector", "unknown"]
+  error_class: Literal["session_expired", "consent_refused", "bank_unavailable", "rate_limited", "throttled", "connector", "unknown"]
+  """throttled: the bank's short throttle (Open Payments), a retry in a minute; rate_limited: the daily cap;
+  consent_refused: a permanent consent failure code (Open Payments), the row needs a renewal like session_expired."""
   status: str
   diagnostic: str
   """Redacted summary (class name + scrubbed phrase); never a raw provider body."""
@@ -383,6 +460,15 @@ class ZettleDisconnected(EventPayload):
   reason: Literal["user", "revoked_upstream"]
 
 
+@_event("pos.connected")
+class PosConnected(EventPayload):
+  """A point-of-sale venue connected through Accounted Connect. Internal: not persisted to event_log and not a public
+  webhook; the suggestion detectors listen to it."""
+
+  connection_id: str
+  provider: str
+
+
 # ── Periods, parties, articles ───────────────────────────────────────────────────────────────────────────────────
 
 
@@ -399,6 +485,20 @@ class PeriodUnlocked(EventPayload):
 @_event("period.year_closed")
 class PeriodYearClosed(EventPayload):
   period: Entity
+
+
+@_event("period.lock_date_changed")
+class PeriodLockDateChanged(EventPayload):
+  """The company-wide lock date (company_settings.bookkeeping_locked_through) was set, moved or removed. lock_date is
+  None when the lock was removed, which is a move backward. `via` names the door, never the person. Via 'auto_lock'
+  nobody is behind it: user_id is then the company's creator, only because event_log files every row under a user."""
+
+  previous_lock_date: str | None
+  lock_date: str | None
+  direction: Literal["forward", "backward"]
+  via: LockDateChangeVia
+  reopened_filed_vat_periods: list[Entity]
+  """lib/vat/filed-periods-reopened.ts ReopenedVatPeriod items: tax_period, period_start, period_end, filed_on."""
 
 
 @_event("customer.created")
@@ -426,29 +526,52 @@ class SupplierCreated(EventPayload):
   supplier: Entity
 
 
-# ── Receipts ─────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── Dimension values ─────────────────────────────────────────────────────────────────────────────────────────────
 
 
-@_event("receipt.extracted")
-class ReceiptExtracted(EventPayload):
-  receipt: Entity
-  document_id: str | None
-  confidence: Number
+class DimensionValueSnapshot(BaseModel):
+  """A dimension value as its events carry it: the v1 resource (GET /dimensions, values[]) plus the dimension's SIE
+  number and name, so a receiver knows a projekt (6) from a kostnadsställe (1) without a lookup. is_active false means
+  archived."""
+
+  model_config = ConfigDict(frozen=True)
+  id: IdStr
+  dimension_id: IdStr
+  sie_dim_no: int
+  dimension_name: str
+  code: str
+  name: str
+  is_active: bool
+  start_date: str | None
+  end_date: str | None
 
 
-@_event("receipt.matched")
-class ReceiptMatched(EventPayload):
-  receipt: Entity
-  transaction: Entity
-  confidence: Number
-  auto_matched: bool
+class DimensionValueEventPayload(EventPayload):
+  """One event per kind of change, whichever door wrote it (lib/dimensions/value-events.ts): a PATCH that renames and
+  archives emits both. previous_name is the name before a rename; None on every other event."""
+
+  dimension_value: DimensionValueSnapshot
+  previous_name: str | None
 
 
-@_event("receipt.confirmed")
-class ReceiptConfirmed(EventPayload):
-  receipt: Entity
-  business_total: Decimal
-  private_total: Decimal
+@_event("dimension_value.created")
+class DimensionValueCreated(DimensionValueEventPayload):
+  pass
+
+
+@_event("dimension_value.renamed")
+class DimensionValueRenamed(DimensionValueEventPayload):
+  pass
+
+
+@_event("dimension_value.archived")
+class DimensionValueArchived(DimensionValueEventPayload):
+  pass
+
+
+@_event("dimension_value.unarchived")
+class DimensionValueUnarchived(DimensionValueEventPayload):
+  pass
 
 
 # ── Supplier invoices ────────────────────────────────────────────────────────────────────────────────────────────
@@ -495,17 +618,6 @@ class SupplierInvoiceMatchConfirmed(EventPayload):
   transaction: Entity
 
 
-@_event("supplier_invoice.received")
-class SupplierInvoiceReceived(EventPayload):
-  inbox_item: Entity
-
-
-@_event("supplier_invoice.extracted")
-class SupplierInvoiceExtracted(EventPayload):
-  inbox_item: Entity
-  confidence: Number
-
-
 @_event("supplier_invoice.confirmed")
 class SupplierInvoiceConfirmed(EventPayload):
   inbox_item: Entity
@@ -513,6 +625,14 @@ class SupplierInvoiceConfirmed(EventPayload):
 
 
 # ── Salary ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@_event("employee.created")
+class EmployeeCreated(EventPayload):
+  """An employee registered, from every door. Ids only, never personal data. Internal: not persisted to event_log and
+  not a public webhook; the suggestion detectors listen to it."""
+
+  employee_id: str
 
 
 @_event("salary_run.created")
@@ -544,13 +664,6 @@ class SalaryRunBooked(EventPayload):
 @_event("agi.generated")
 class AgiGenerated(EventPayload):
   agi_id: str
-  period_year: int
-  period_month: int
-
-
-@_event("agi.submitted")
-class AgiSubmitted(EventPayload):
-  salary_run_id: str
   period_year: int
   period_month: int
 
@@ -629,12 +742,14 @@ class CompanyDeleted(EventPayload):
 
 @_event("company.accounting_framework_changed")
 class CompanyAccountingFrameworkChanged(EventPayload):
-  """A räkenskapsår's K2/K3 framework changed (api.companies.accounting_framework_change); added at the f55bc8614 pin
-  by tenancy.delta.01, which emits it."""
+  """The K2/K3 framework of a räkenskapsår changed (BFNAR 2012:4): a change of accounting principle. fiscal_period_id
+  is None when the company had no fiscal year and only its default changed. Internal: persisted to event_log, not a
+  public webhook."""
 
-  wire_tail = ("companyId", "userId", "fiscalPeriodId", "framework", "previousFramework", "cascadedPeriodIds", "k3ToK2")
+  wire_tail = ()
+  wire_head: ClassVar[tuple[str, ...]] = ("companyId", "userId")
 
-  fiscal_period_id: IdStr | None
+  fiscal_period_id: str | None
   framework: Literal["k2", "k3"]
   previous_framework: Literal["k2", "k3"] | None
   cascaded_period_ids: list[str]
@@ -678,6 +793,8 @@ class McpToolCalled(EventPayload):
       "test_key_write_blocked",
       "unattended_write_blocked",
       "bridge_refused",
+      "package_off",
+      "rate_limited",
     ]
     | None
   )
@@ -685,8 +802,16 @@ class McpToolCalled(EventPayload):
   error_detail: str | None
   error_cause: str | None
   request_id: str | int | None
+  trace_id: str | None
+  """W3C trace-id of the message: the trace_id the rows it wrote carry. Older rows lack it."""
   session_id: str | None
   client: str | None
+  """Distribution marker (X-Accounted-Client, legacy X-Gnubok-Client, or ?client=); without a marker, derived from the
+  OAuth provider, clientInfo or User-Agent. Telemetry only, never identity or authz."""
+  client_name: str | None = None
+  """Sanitized raw client name when the derived label is 'other' (<= 64 chars)."""
+  client_source: McpClientSource | None = None
+  """Which fallback derived `client`; absent when the marker set it."""
 
 
 @_event("mcp.tools_list_called")
@@ -699,6 +824,8 @@ class McpToolsListCalled(EventPayload):
   request_id: str | int | None
   session_id: str | None
   client: str | None
+  client_name: str | None = None
+  client_source: McpClientSource | None = None
 
 
 @_event("mcp.resource_read")
@@ -714,24 +841,15 @@ class McpResourceRead(EventPayload):
   request_id: str | int | None
   session_id: str | None
   client: str | None
+  client_name: str | None = None
+  client_source: McpClientSource | None = None
 
 
 @_event("mcp.workflow_started")
 class McpWorkflowStarted(EventPayload):
   slug: str
+  """load_skill: 'month-end-close'; get_task: 'task/vat', 'skill/<slug>', 'agent/<slug>', 'agent/own'."""
   session_id: str | None
-  actor_type: McpActorType
-  actor_id: str | None
-  actor_label: str | None
-
-
-@_event("mcp.workflow_completed")
-class McpWorkflowCompleted(EventPayload):
-  slug: str
-  session_id: str | None
-  outcome: Literal["success", "abandoned", "failed"]
-  steps_completed: int | None
-  duration_ms: Number | None
   actor_type: McpActorType
   actor_id: str | None
   actor_label: str | None
@@ -743,10 +861,54 @@ class McpSkillLoaded(EventPayload):
   tier: Literal["workflow", "horizontal", "vertical", "modifier", "community", "own"]
   body_hash: str | None = None
   version: int | None = None
+  found: Literal[True] | None = None
+  """Always true here; misses are mcp.skill_not_found. Optional: older rows lack it."""
   session_id: str | None
   actor_type: McpActorType
   actor_id: str | None
   actor_label: str | None
+  client: str | None = None
+  """As on mcp.tool_called; optional: older rows lack it."""
+  client_name: str | None = None
+  client_source: McpClientSource | None = None
+
+
+@_event("mcp.skill_not_found")
+class McpSkillNotFound(EventPayload):
+  """A gnubok_load_skill call whose slug matched no skill, kept apart from mcp.skill_loaded (whose rows are read back as
+  retrieval evidence)."""
+
+  slug: str
+  """The requested slug, trimmed, <= 200 chars."""
+  found: Literal[False]
+  session_id: str | None
+  actor_type: McpActorType
+  actor_id: str | None
+  actor_label: str | None
+  client: str | None
+  client_name: str | None = None
+  client_source: McpClientSource | None = None
+
+
+@_event("mcp.tool_searched")
+class McpToolSearched(EventPayload):
+  """One gnubok_search_tools call (either alias, direct or bridged): the query and what ranked first. The only tool
+  whose argument text is recorded."""
+
+  query: str
+  """As sent, trimmed, <= 200 chars; '' lists every tool."""
+  detail: Literal["name", "summary", "full"]
+  top_hits: list[str]
+  """Canonical tool ids in rank order, <= 5."""
+  hit_count: int
+  """Every tool that matched (total_matched), not just the returned page."""
+  session_id: str | None
+  actor_type: McpActorType
+  actor_id: str | None
+  actor_label: str | None
+  client: str | None
+  client_name: str | None = None
+  client_source: McpClientSource | None = None
 
 
 @_event("mcp.next_hint_followed")
@@ -757,6 +919,85 @@ class McpNextHintFollowed(EventPayload):
   actor_type: McpActorType
   actor_id: str | None
   actor_label: str | None
+
+
+# ── Collections ──────────────────────────────────────────────────────────────────────────────────────────────────
+# An invoice handed over to the company's collections provider, its stage moving, and the case closing. Ids and stages
+# only: nothing about the debtor travels on the bus. user_id is the person who acted, or, for a change the sync read
+# from the provider, the person who handed the invoice over.
+
+
+class _CollectionCaseEvent(EventPayload):
+  wire_tail = ("companyId", "userId")
+
+  case_id: str
+  invoice_id: str
+  stage: str
+
+
+@_event("collection.case_opened")
+class CollectionCaseOpened(_CollectionCaseEvent):
+  origin: Literal["handover", "batch", "distribution"]
+
+
+@_event("collection.case_updated")
+class CollectionCaseUpdated(_CollectionCaseEvent):
+  previous_stage: str
+  close_reason: str | None
+
+
+@_event("collection.case_closed")
+class CollectionCaseClosed(_CollectionCaseEvent):
+  previous_stage: str
+  close_reason: str | None
+
+
+# ── The question list ────────────────────────────────────────────────────────────────────────────────────────────
+# A question filed for a company, answered, closed without an answer, and opened again by an undo; and a staged
+# operation linked to a question (prepared). Ids and state only: the text of a question, its options, its evidence and
+# the text of an answer never travel on the bus. `status` is the question's status after the write; `created_at` is
+# when it was filed and `answered_at` when it was answered or closed; `answered_via` is the door the answer or the
+# close came through; `operation_id` is the pending operation that was linked. user_id is the person behind the write,
+# None when there is none. Public: listed in the webhook catalogue, so delivered to webhooks and persisted to
+# event_log.
+
+
+class _CompanyQuestionEvent(EventPayload):
+  user_id: IdStr | None  # type: ignore[assignment]
+
+  question_id: str
+
+
+@_event("company_question.filed")
+class CompanyQuestionFiled(_CompanyQuestionEvent):
+  status: Literal["open"]
+  created_at: str
+
+
+@_event("company_question.answered")
+class CompanyQuestionAnswered(_CompanyQuestionEvent):
+  status: Literal["answered"]
+  answered_via: str | None
+  answered_at: str | None
+
+
+@_event("company_question.closed")
+class CompanyQuestionClosed(_CompanyQuestionEvent):
+  status: Literal["closed"]
+  close_reason: QuestionCloseReason
+  answered_via: str | None
+  answered_at: str | None
+
+
+@_event("company_question.reopened")
+class CompanyQuestionReopened(_CompanyQuestionEvent):
+  status: Literal["open"]
+  created_at: str
+
+
+@_event("company_question.prepared")
+class CompanyQuestionPrepared(_CompanyQuestionEvent):
+  operation_id: str
 
 
 @_event("agent.feedback")

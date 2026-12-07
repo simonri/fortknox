@@ -4076,6 +4076,46 @@
         ]
       }
     },
+    "/webhooks/billo": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Billo Mailbox API callback",
+        "description": "Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over\nsix hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is\nleft to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.",
+        "operationId": "billo_webhook",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/kivra": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Kivra Partner API event",
+        "description": "X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of \"<t>:<raw body>\">) with KIVRA_WEBHOOK_SECRET, a\nfive-minute replay window.\n\n  integration.created  the company activated the integration: bind it\n  integration.deleted  the company switched it off: stop reading\n  content.created      a new content: file it (after the answer)",
+        "operationId": "kivra_webhook",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/webhooks/peppol/qvalia": {
       "post": {
         "tags": [

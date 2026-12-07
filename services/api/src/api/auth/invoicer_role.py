@@ -1,13 +1,25 @@
 """The invoicing-only company role (src/lib/auth/invoicer-role.ts, auth.api.04's row).
 
-Ported ahead by tenancy.delta.03 for the portfolio scope (api.teams.portfolio.resolve_company_scope): only the role
-constant and its one-line test, as the TS spells them. The page list and is_invoicer_page_path are ported ahead by
-tenancy.delta.07 for the start page (api.companies.start_page). auth.api.04 brings the route list with the file.
+Ported ahead by tenancy.delta.03 for the portfolio scope (api.teams.portfolio.resolve_company_scope): the role constant
+and its one-line test, as the TS spells them. The page list and is_invoicer_page_path are ported ahead by
+tenancy.delta.07 for the start page (api.companies.start_page). The API scopes and roleAllowsScope are copied for the
+events feed (stubs/events.csv; RULINGS ruling 1). auth.api.04 brings the route list with the file.
 """
 
 import re
 
 INVOICER_ROLE = "invoicer"
+
+INVOICER_API_SCOPES: tuple[str, ...] = (
+  "customers:read",
+  "customers:write",
+  "invoices:read",
+  "invoices:draft",
+  "invoices:write",
+  "articles:read",
+  "articles:write",
+)
+"""The API scopes an invoicer membership may use: customers, invoices and articles."""
 
 
 def is_invoicer_role(role: str | None) -> bool:
@@ -50,3 +62,11 @@ _PAGE_MATCHERS = tuple(_pattern_to_regexp(pattern) for pattern in INVOICER_PAGES
 def is_invoicer_page_path(pathname: str) -> bool:
   """May an invoicer open this dashboard page?"""
   return any(regexp.fullmatch(pathname) for regexp in _PAGE_MATCHERS)
+
+
+def role_allows_scope(role: str | None, scope: str | None) -> bool:
+  """Every role but invoicer may (the key's own scopes still apply). An invoicer may only use the INVOICER_API_SCOPES;
+  a door with no scope or one that only needs any valid key ('authenticated') is refused."""
+  if not is_invoicer_role(role):
+    return True
+  return scope is not None and scope != "authenticated" and scope in INVOICER_API_SCOPES

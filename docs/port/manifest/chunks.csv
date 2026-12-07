@@ -353,7 +353,7 @@ auth.api.05,auth,api,0,28,3432,src/lib/auth/partner-oauth-callback.ts,src/lib/ui
 auth.web.03,auth,web,0,11,662,src/app/(auth)/auth/confirm/confirm-link-form.tsx,src/lib/ui-state/fab-preference.ts,todo,
 dev_knowledge.package.11,dev_knowledge,package,0,13,1451,.claude/skills/sim-company/SKILL.md,.claude/skills/swedish-travel-expenses/references/vat-on-travel.md,todo,
 dev_knowledge.knowledge.04,dev_knowledge,knowledge,0,4,151,docs/assets/app-vouchers.png,docs/research/payroll-semester-derived-pay.md,todo,
-events.api.03,events,api,0,18,2285,src/app/api/events/dispatch/cron/route.ts,src/lib/webhooks/subscription-event-types.ts,todo,
+events.api.03,events,api,0,18,2285,src/app/api/events/dispatch/cron/route.ts,src/lib/webhooks/subscription-event-types.ts,done,"18/18 files closed; cases 136/138 ported (2 dropped: CRON_SECRET 401, no Supabase configuration)"
 integrations_core.api.02,integrations_core,api,0,2,52,src/lib/extensions/_generated/branding-list.ts,src/lib/extensions/completion-log.ts,todo,
 integrations_core.web.06,integrations_core,web,0,8,1771,src/components/extensions/general/FortnoxTopupSwitch.tsx,src/components/extensions/shared/FeedConnectorPanel.tsx,todo,
 platform.api.09,platform,api,0,49,3467,src/app/api/health/cron-runs/cron/route.ts,src/lib/email/send-signing-request.ts,todo,
@@ -545,7 +545,7 @@ channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,t
 closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,todo,
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,todo,
-events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,todo,
+events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
 import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
 integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,todo,
@@ -596,8 +596,8 @@ dev_knowledge.delta.02,dev_knowledge,delta,0,20,3377,.claude/skills/iso-27001-20
 dev_knowledge.delta.03,dev_knowledge,delta,0,47,2931,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,CLAUDE.md,todo,
 dev_knowledge.delta.04,dev_knowledge,delta,0,29,3357,DECISIONS.md,docs/skills-v2-implementation.md,todo,
 dev_knowledge.delta.05,dev_knowledge,delta,0,8,292,docs/support/company-migration-reset.md,registry/entries/revisorpaket-sie.mdx,todo,
-events.delta.01,events,delta,0,19,3443,src/app/api/events/__tests__/route.test.ts,src/lib/events/handlers/event-log-handler.ts,todo,
-events.delta.02,events,delta,0,15,1850,src/lib/events/types.ts,src/lib/webhooks/verification.ts,todo,
+events.delta.01,events,delta,0,19,3443,src/app/api/events/__tests__/route.test.ts,src/lib/events/handlers/event-log-handler.ts,done,
+events.delta.02,events,delta,0,15,1850,src/lib/events/types.ts,src/lib/webhooks/verification.ts,done,
 integrations_core.delta.01,integrations_core,delta,0,19,1550,src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,src/components/extensions/general/ArcimMigrationTheater.tsx,todo,
 integrations_core.delta.02,integrations_core,delta,0,1,2242,src/components/extensions/general/ArcimMigrationWorkspace.tsx,src/components/extensions/general/ArcimMigrationWorkspace.tsx,todo,
 integrations_core.delta.03,integrations_core,delta,0,16,3338,src/components/extensions/general/BookDirectlyDialog.tsx,src/components/extensions/general/RegisterExpenseDialog.tsx,todo,
@@ -736,4 +736,4 @@ salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.s
 import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,todo,
 mcp.delta.01,mcp,delta,6,1,22,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,todo,
 auth.delta.05,auth,delta,0,2,0,src/app/api/v1/api-key/route.ts,src/app/api/v1/byra/tasks/route.ts,todo,
-events.delta.03,events,delta,0,25,0,/api/bank/open-payments/switch-reminders/cron,SELECT public.delete_expired_rattelse_actor_names(),todo,
+events.delta.03,events,delta,0,25,0,/api/bank/open-payments/switch-reminders/cron,SELECT public.delete_expired_rattelse_actor_names(),done,24 new crons and the ombud reschedule get worker/cron_placeholders.py placeholders on their head schedules; the owners port the jobs

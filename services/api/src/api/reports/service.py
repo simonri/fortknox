@@ -310,3 +310,10 @@ def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
   """src/lib/reports/eu-trade.ts euTradeInRutor (re-exported by lib/vat/eu-trade.ts): the EU-trade boxes ({ruta, amount}) that carry
   an amount, {purchases (20, 21, 37), sales (35, 38, 39)}. Stub (PLAN 4.10) for tenancy.delta.02."""
   raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
+
+
+async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
+  """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
+  realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
+  consumer of transaction.synced)."""
+  raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")

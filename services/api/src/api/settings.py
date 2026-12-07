@@ -43,6 +43,13 @@ class Settings(BaseSettings):
   # Where /support/contact mail goes (lib/support.ts SUPPORT_RECIPIENT_EMAIL); empty falls back to the branding's
   # support address.
   SUPPORT_RECIPIENT_EMAIL: str = ""
+  # "true" relays an agent's gnubok_feedback report to SUPPORT_RECIPIENT_EMAIL as a support ticket
+  # (api.events.handlers.agent_feedback_relay; Accounted's AGENT_FEEDBACK_RELAY). Off unless both are set.
+  AGENT_FEEDBACK_RELAY: str = ""
+  # Who gets the cron watch digest (api.events.cron.watch, Accounted's OPS_ALERT_RECIPIENTS), comma separated; empty
+  # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
+  OPS_ALERT_RECIPIENTS: str = ""
+  PEPPOL_ALERT_RECIPIENTS: str = ""
   # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
   # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
@@ -232,6 +239,11 @@ class Settings(BaseSettings):
   # Former extensions (api.integrations, PLAN 4.8), Accounted's extensions.config.json: a comma-separated list of the
   # enabled integration ids. Unset: the 16 Accounted's config enabled; empty: none (the core-only build CI also runs).
   INTEGRATIONS_ENABLED: str | None = None
+  # The event outbox (api.events.consumer_index), read at call time as Accounted read process.env: EVENT_OUTBOX_MODE
+  # "shadow" also enqueues each event for its outbox consumers (anything else is off), and EVENT_DELIVERY_WEBHOOKS
+  # "outbox" moves the webhook fan-out from the emitting request to the outbox dispatcher (only with the mode shadow).
+  EVENT_OUTBOX_MODE: str = ""
+  EVENT_DELIVERY_WEBHOOKS: str = ""
   # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
   # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
   SKATTEVERKET_ENABLED: str = ""

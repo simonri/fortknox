@@ -12,13 +12,19 @@ Receivers get 10 s. On 410 (and on a redirect or an unsafe URL) the webhook is a
 has not passed the ownership handshake (and is not in a grace window) is withheld: no request, a failed attempt with
 error 'endpoint_unverified'.
 
+Deliveries given up on for good (dead) are warnings per delivery, and each cycle reports them per webhook and reason
+(_report_given_up): an error when the webhook had no other dead delivery in the 24 hours before (a streak starts), a
+warning while the streak goes on, and always an error when the cycle disabled the webhook (410, unsafe URL, redirect).
+An error per dead delivery, or per cycle, would be an alert per event for an endpoint that stays down. An endpoint that
+stays down is NOT disabled here: that changes what API users see and is the operators' decision.
+
 Every database step commits on its own (the claim before any POST, each re-stamp before its attempt, each outcome
 after it), as the TS's PostgREST calls each committed.
 """
 
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -171,9 +177,25 @@ async def dispatch_due_deliveries(
 
   # Recover rows a killed cycle left in_flight, on the same backoff a normal failure gets. The window is wider than
   # any live cycle can be, so a row still queued behind an earlier cycle's serial loop is never re-armed under it.
-  recovered, recovered_dead = await _recover_stuck_in_flight(session, now)
+  recovered, recovered_dead, dead_ids = await _recover_stuck_in_flight(session, now)
   summary.recovered = recovered
   summary.recovered_dead = recovered_dead
+
+  # What this cycle gave up on, per webhook and reason, for the report.
+  given_up: dict[UUID, _GivenUp] = {}
+
+  def note_given_up(webhook_id: UUID, company_id: UUID, reason: str, delivery_id: UUID, disabled: bool = False) -> None:
+    entry = given_up.setdefault(webhook_id, _GivenUp(webhook_id=webhook_id, company_id=company_id))
+    entry.dead += 1
+    entry.reasons[reason] = entry.reasons.get(reason, 0) + 1
+    entry.delivery_ids.append(delivery_id)
+    entry.disabled = entry.disabled or disabled
+
+  # The rows the stuck sweep took dead, under their webhooks too.
+  swept_unattributed = await _note_swept_dead(session, dead_ids, note_given_up)
+
+  async def report() -> None:
+    await _report_given_up(session, given_up, swept_unattributed, now)
 
   # A real clock, not the injectable `now`: the budget bounds this run's wall time.
   cycle_started_at = clock()
@@ -181,10 +203,18 @@ async def dispatch_due_deliveries(
   due = await _claim_due_deliveries(session, batch_size, now)
   summary.picked = len(due)
   if not due:
+    await report()
     return summary
 
   webhook_ids = list(dict.fromkeys(d.webhook_id for d in due))
   webhooks = await _load_webhooks_by_ids(session, webhook_ids)
+  if webhooks is None:
+    # The lookup failed, not the webhooks: read as an empty map, every claimed row would die as 'webhook_deleted', a
+    # terminal state for an endpoint that still exists. Hand the claims back for the next tick instead.
+    await _release_unattempted(session, due, now)
+    summary.released = len(due)
+    await report()
+    return summary
 
   for index, delivery in enumerate(due):
     # Out of budget: hand back what this cycle will not reach instead of stranding it in in_flight.
@@ -234,6 +264,7 @@ async def dispatch_due_deliveries(
       if delivery.attempts + 1 >= MAX_ATTEMPTS:
         await _mark_dead(session, delivery.id, "endpoint_unverified", withheld)
         summary.dead += 1
+        note_given_up(webhook.id, webhook.company_id, "endpoint_unverified", delivery.id)
       else:
         await _mark_failed_for_retry(session, delivery.id, delivery.attempts, withheld, now)
       log.info(
@@ -266,6 +297,7 @@ async def dispatch_due_deliveries(
       await _mark_dead(session, delivery.id, outcome.reason, outcome)
       log.warn("delivery dead", {**log_ctx, "reason": outcome.reason, "responseStatus": outcome.response_status})
       summary.dead += 1
+      note_given_up(webhook.id, webhook.company_id, outcome.reason, delivery.id, outcome.disable_webhook)
       if outcome.disable_webhook:
         await _disable_webhook(session, webhook.id, webhook.company_id, outcome.reason)
         log.warn("webhook auto-disabled", {**log_ctx, "reason": outcome.reason})
@@ -273,18 +305,128 @@ async def dispatch_due_deliveries(
       await _mark_dead(session, delivery.id, "attempts_exhausted", outcome)
       log.warn("delivery dead: attempts exhausted", {**log_ctx, "lastError": outcome.error})
       summary.dead += 1
+      note_given_up(webhook.id, webhook.company_id, "attempts_exhausted", delivery.id)
     else:
       await _mark_failed_for_retry(session, delivery.id, delivery.attempts, outcome, now)
       log.info("delivery failed: retry scheduled", {**log_ctx, "error": outcome.error, "responseStatus": outcome.response_status})
       summary.failed += 1
 
+  await report()
   return summary
+
+
+@dataclass(slots=True)
+class _GivenUp:
+  webhook_id: UUID
+  company_id: UUID
+  dead: int = 0
+  reasons: dict[str, int] = field(default_factory=dict)
+  """Dead deliveries by reason: attempts_exhausted, endpoint_unverified, http_410_gone, redirect_blocked,
+  url_unsafe:<class>, stalled."""
+  delivery_ids: list[UUID] = field(default_factory=list)
+  """The deliveries this cycle took dead, so the 24-hour look-back leaves them out."""
+  disabled: bool = False
+  """This cycle disabled the webhook (410, unsafe URL, redirect): always an error."""
+
+
+GIVEN_UP_ERROR_WINDOW = timedelta(hours=24)
+"""A dead delivery is an error when its webhook had no other in this window before it (a streak starts), a warning
+while the streak goes on."""
+
+
+async def _note_swept_dead(session: AsyncSession, dead_ids: list[UUID], note: Callable[[UUID, UUID, str, UUID], None]) -> int:
+  """The rows the stuck sweep took dead (its function answers ids only): read their webhooks and note them as
+  'stalled'. Answers how many could not be put under a webhook (the read failed), which the report names as an error."""
+  if not dead_ids:
+    return 0
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("SELECT id, webhook_id, company_id FROM webhook_deliveries WHERE id IN :ids").bindparams(bindparam("ids", expanding=True)),
+          {"ids": dead_ids},
+        )
+      ).all()
+  except Exception:
+    # The report must never break the cycle: the rows are named as unattributed.
+    return len(dead_ids)
+  unattributed = len(dead_ids) - len(rows)
+  for row in rows:
+    if row.webhook_id:
+      note(row.webhook_id, row.company_id, "stalled", row.id)
+    else:
+      unattributed += 1
+  return unattributed
+
+
+async def _dead_in_window_before(session: AsyncSession, entry: _GivenUp, since: datetime) -> bool:
+  """Whether the webhook had another dead delivery since `since`, this cycle's own left out. A failed read answers
+  False: the report must never break the cycle, and unknown counts as first."""
+  try:
+    async with session.begin_nested():
+      found = (
+        await session.execute(
+          text(
+            "SELECT id FROM webhook_deliveries WHERE webhook_id = :webhook_id AND status = 'dead' AND updated_at >= :since "  # noqa: ISC002
+            "AND NOT (id IN :ids) LIMIT 1"
+          ).bindparams(bindparam("ids", expanding=True)),
+          {"webhook_id": entry.webhook_id, "since": since, "ids": entry.delivery_ids},
+        )
+      ).first()
+  except Exception:
+    return False
+  return found is not None
+
+
+async def _report_given_up(session: AsyncSession, given_up: Mapping[UUID, _GivenUp], swept_unattributed: int, now: datetime) -> None:
+  """The cycle's report of what it gave up on, per webhook and reason: an error for each webhook with no other dead
+  delivery in the 24 hours before (read from webhook_deliveries, leaving out this cycle's), so a streak of deaths is one
+  error when it starts and warnings while it goes on, never one error per event. A webhook this cycle disabled is
+  always an error. When the look-back fails the webhook counts as first: never quiet on a guess. Nothing is logged for
+  a cycle that gave up on none. A delivery whose webhook was deleted is not in it: nobody is waiting for that event."""
+  if not given_up and swept_unattributed == 0:
+    return
+  since = now - GIVEN_UP_ERROR_WINDOW
+  first: list[_GivenUp] = []
+  again: list[_GivenUp] = []
+  for entry in given_up.values():
+    if await _dead_in_window_before(session, entry, since) and not entry.disabled:
+      again.append(entry)
+    else:
+      first.append(entry)
+
+  def shape(entries: list[_GivenUp]) -> list[dict[str, Any]]:
+    return [
+      {
+        "webhookId": str(entry.webhook_id),
+        "companyId": str(entry.company_id),
+        "dead": entry.dead,
+        "reasons": entry.reasons,
+        **({"disabled": True} if entry.disabled else {}),
+      }
+      for entry in entries
+    ]
+
+  if first or swept_unattributed > 0:
+    log.error(
+      "webhook deliveries given up on",
+      {
+        "dead": sum(entry.dead for entry in first),
+        **({"sweptDeadUnattributed": swept_unattributed} if swept_unattributed > 0 else {}),
+        "webhooks": shape(first),
+      },
+    )
+  if again:
+    log.warn(
+      "webhook deliveries given up on: each webhook had another dead delivery in the 24 hours before",
+      {"dead": sum(entry.dead for entry in again), "webhooks": shape(again)},
+    )
 
 
 # ── DB ops ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _recover_stuck_in_flight(session: AsyncSession, now: datetime) -> tuple[int, int]:
+async def _recover_stuck_in_flight(session: AsyncSession, now: datetime) -> tuple[int, int, list[UUID]]:
   """Best effort: a failure is logged and does not block the rest of the cycle. MAX_ATTEMPTS and the backoff are
   passed in so the cap and the schedule stay single-sourced here."""
   stuck_before = now - timedelta(milliseconds=STUCK_IN_FLIGHT_AFTER_MS)
@@ -296,12 +438,14 @@ async def _recover_stuck_in_flight(session: AsyncSession, now: datetime) -> tupl
     await session.commit()
   except Exception as e:
     log.warn("stuck in_flight recovery failed", {"code": _sqlstate(e)})
-    return 0, 0
-  dead = sum(1 for r in rows if r.status == "dead")
+    return 0, 0, []
+  dead_ids = [r.id for r in rows if r.status == "dead"]
+  dead = len(dead_ids)
   if rows:
     log.warn("recovered stuck in_flight rows", {"count": len(rows), "dead": dead, "retrying": len(rows) - dead})
-  # Returned as well as logged: a tick that takes deliveries terminal is the event worth alerting on.
-  return len(rows), dead
+  # Returned as well as logged: a tick that takes deliveries terminal is the event worth alerting on. The dead ids go
+  # to the cycle's report, under their webhooks.
+  return len(rows), dead, dead_ids
 
 
 async def _claim_due_deliveries(session: AsyncSession, batch_size: int, now: datetime) -> list[DueDelivery]:
@@ -315,7 +459,8 @@ async def _claim_due_deliveries(session: AsyncSession, batch_size: int, now: dat
   return due
 
 
-async def _load_webhooks_by_ids(session: AsyncSession, ids: list[UUID]) -> dict[UUID, WebhookForDelivery]:
+async def _load_webhooks_by_ids(session: AsyncSession, ids: list[UUID]) -> dict[UUID, WebhookForDelivery] | None:
+  """None when the lookup itself failed, so a read error is never mistaken for deleted webhooks."""
   # company_id is loaded so the loop can assert the delivery's company matches the webhook's (the
   # assert_webhook_delivery_company_match trigger enforces the same at INSERT).
   try:
@@ -331,7 +476,7 @@ async def _load_webhooks_by_ids(session: AsyncSession, ids: list[UUID]) -> dict[
     await session.commit()
   except Exception as e:
     log.error("webhook lookup for dispatch failed", e)  # noqa: TRY400 (create_logger, not logging)
-    return {}
+    return None
   return {row.id: WebhookForDelivery(**row._mapping) for row in rows}
 
 

@@ -229,7 +229,7 @@ def test_classify_address(address: str, expected: str) -> None:
 
 class TestPayloads:
   def test_every_core_event_type_has_a_payload_model(self) -> None:
-    assert len(CORE_EVENT_TYPES) == 85
+    assert len(CORE_EVENT_TYPES) == 101
     assert all(EVENT_PAYLOADS[t].event_type == t for t in CORE_EVENT_TYPES)
 
   def test_ids_held_as_uuids_by_emit_sites_are_carried_as_strings(self) -> None:
@@ -253,7 +253,6 @@ class TestPayloads:
       "invoice.paid": ["payment_amount"],
       "supplier_invoice.paid": ["payment_amount"],
       "reconciliation.signed_off": ["unexplained_difference"],
-      "receipt.confirmed": ["business_total", "private_total"],
       "skattekonto.synced": ["balance_skv", "balance_kfm"],
       "skattekonto.balance.changed": ["previous_balance", "current_balance"],
       "skattekonto.transaction.upcoming": ["belopp_skatteverket"],
