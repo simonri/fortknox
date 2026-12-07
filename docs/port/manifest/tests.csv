@@ -1169,7 +1169,7 @@ src/components/settings/__tests__/permission-detail.test.ts,test,tenancy,8,76,do
 src/components/settings/__tests__/sales-orders-toggle-placement.test.ts,test,tenancy,4,38,done,delta new at f55bc8614; apps/web/src/components/settings/sales-orders-toggle-placement.test.ts (vitest); cases 4/4 (the Kundorder switch moved to InvoicingSettingsContent by tenancy.delta.05)
 src/components/settings/__tests__/scope-card.test.ts,test,tenancy,3,61,done,delta new at f55bc8614; apps/web/src/components/settings/scope-card.test.ts (vitest); cases 3/3
 src/components/settings/__tests__/scope-selection.test.ts,test,tenancy,10,100,done,apps/web/src/components/settings/scope-selection.test.ts; cases 10/10 (ported early by tenancy.delta.03)
-src/components/settings/__tests__/settings-input-date-picker.test.ts,test,tenancy,4,46,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-input-date-picker.test.ts (vitest); cases 4/4, skipped until web_shell.web.02 brings the kit's typed date Input (SettingsInput keeps the native date input, DECISIONS tenancy.delta.04)"
+src/components/settings/__tests__/settings-input-date-picker.test.ts,test,tenancy,4,46,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-input-date-picker.test.ts (vitest); cases 4/4, skipped until web_shell.delta.02 brings the kit's typed date Input (SettingsInput keeps the native date input, DECISIONS tenancy.delta.04)"
 src/components/settings/__tests__/settings-menu-paths-in-code.test.ts,test,tenancy,1,175,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-menu-paths-in-code.test.ts (vitest); cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (read through dynamic imports, with lib/legal/documents.ts and the TypeScript parser)"
 src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-menu-paths.test.ts (vitest); cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture"
 src/components/settings/__tests__/template-form-dimensions.test.ts,test,tenancy,7,121,done,delta new at f55bc8614; apps/web/src/components/settings/template-form-dimensions.test.ts (vitest); cases 7/7
@@ -2635,7 +2635,7 @@ src/lib/bookkeeping/accruals/__tests__/service.test.ts,test,bookkeeping,58,1579,
 src/lib/bookkeeping/accruals/__tests__/single-month.test.ts,test,bookkeeping,5,172,todo,
 src/lib/bookkeeping/handlers/__tests__/cancel-accruals-on-origin-reversal.test.ts,test,bookkeeping,3,63,todo,
 src/lib/bookkeeping/handlers/__tests__/unlearn-on-reversal.test.ts,test,bookkeeping,18,396,todo,
-src/lib/branding/__tests__/brand-style.test.ts,test,tenancy,13,150,delta,delta b0b481b9d..f55bc8614: +5/-2; services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
+src/lib/branding/__tests__/brand-style.test.ts,test,tenancy,13,150,done,delta b0b481b9d..f55bc8614: +5/-2; services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (the rail selector and --strong at the pin); parity fixtures re-recorded at f55bc8614
 src/lib/branding/__tests__/fonts.test.ts,test,tenancy,4,33,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
 src/lib/branding/__tests__/popup-outcome-page.test.ts,test,tenancy,5,56,todo,
 src/lib/branding/__tests__/public-brand.test.ts,test,tenancy,4,86,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
@@ -2697,7 +2697,7 @@ src/lib/categories/__tests__/purchase-categories.test.ts,test,purchasing,22,275,
 src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,5,45,todo,
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,purchasing,11,101,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19
-src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,todo,
+src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_fetch_client_overview.py; cases 9/9 (the attest happy path needs_stub on purchasing's loadAttestQueues)
 src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,todo,
 src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,todo,
 src/lib/collections/__tests__/activation-form.test.ts,test,invoicing,14,171,todo,
@@ -2770,34 +2770,34 @@ src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,todo,
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,todo,
 src/lib/company/__tests__/accounting-method-no-default.test.ts,test,tenancy,2,83,todo,
 src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,todo,
-src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,delta,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 21/21; server actions as services; the books-gate cookie is arm_books_gate; the rollback case asserts the FK-order deletes
+src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,done,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 35/35 at the pin (13 behind_pin on create-company.ts for tenancy.delta.07); the 5 switchCompany cases stay while switch_company does
 src/lib/company/__tests__/auto-lock.test.ts,test,tenancy,10,88,todo,
 src/lib/company/__tests__/client-profile.test.ts,test,tenancy,7,99,todo,
 src/lib/company/__tests__/company-copies.test.ts,test,tenancy,17,175,todo,
 src/lib/company/__tests__/company-picker.test.ts,test,tenancy,14,165,done,services/api/src/api/tests/tenancy/test_company_picker.py; cases 14/14
-src/lib/company/__tests__/compute-fiscal-period.test.ts,test,tenancy,21,216,delta,delta b0b481b9d..f55bc8614: +80/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 12/12
+src/lib/company/__tests__/compute-fiscal-period.test.ts,test,tenancy,21,216,done,delta b0b481b9d..f55bc8614: +80/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 21/21 (5 behind_pin on compute-fiscal-period.ts for tenancy.delta.07)
 src/lib/company/__tests__/connection-iban.test.ts,test,tenancy,10,67,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 10/10
-src/lib/company/__tests__/context.test.ts,test,tenancy,30,540,delta,"delta b0b481b9d..f55bc8614: +71/-0; services/api/src/api/tests/tenancy/test_company_context.py; cases 22/25; 3 dropped: the 42501, zero-row and PGRST202 RPC fallbacks (Supabase plumbing, one query here); cookie assertions dropped with the legacy cookies"
+src/lib/company/__tests__/context.test.ts,test,tenancy,30,540,done,"delta b0b481b9d..f55bc8614: +71/-0; services/api/src/api/tests/tenancy/test_company_context.py; cases 25/30 (3 role-facts cases behind_pin on active-company.ts); 5 dropped: the 42501, zero-row and PGRST202 RPC fallbacks, the role-column deploy race and the query fallback path (Supabase plumbing, one query here), plus the unknown-role half (CHECK refuses it)"
 src/lib/company/__tests__/create-company-team-authorization.pg.test.ts,pg_test,tenancy,5,126,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 5/5
 src/lib/company/__tests__/default-team.test.ts,test,tenancy,4,67,todo,
 src/lib/company/__tests__/deleted-company-export.test.ts,test,tenancy,15,154,todo,
-src/lib/company/__tests__/entity-type.test.ts,test,tenancy,15,226,delta,delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 15/15; the resolver-agreement half is its own needs_stub case on bookkeeping
-src/lib/company/__tests__/first-year-defaults.test.ts,test,tenancy,9,75,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
-src/lib/company/__tests__/fiscal-year.test.ts,test,tenancy,11,56,delta,delta b0b481b9d..f55bc8614: +13/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
+src/lib/company/__tests__/entity-type.test.ts,test,tenancy,15,226,done,delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 15/15 (the supported-forms list behind_pin on entity-type.ts for bostadsrattsforening)
+src/lib/company/__tests__/first-year-defaults.test.ts,test,tenancy,9,75,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9 (the registration-day case behind_pin on first-year-defaults.ts)
+src/lib/company/__tests__/fiscal-year.test.ts,test,tenancy,11,56,done,delta b0b481b9d..f55bc8614: +13/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 11/11 (fiscalYearStartMonthFor behind_pin on fiscal-year.ts)
 src/lib/company/__tests__/home-domain.test.ts,test,tenancy,23,277,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 23/23
 src/lib/company/__tests__/invoice-number-series.test.ts,test,tenancy,9,104,todo,
-src/lib/company/__tests__/landing-server.test.ts,test,tenancy,16,201,delta,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/tenancy/test_home_domain.py; cases 11/11
-src/lib/company/__tests__/legal-forms.test.ts,test,tenancy,13,204,delta,delta b0b481b9d..f55bc8614: +53/-3; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 10/10; the BAS reference case is needs_stub on ledger's get_bas_reference
+src/lib/company/__tests__/landing-server.test.ts,test,tenancy,16,201,done,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/tenancy/test_home_domain.py; cases 16/16 (2 start-page cases behind_pin on landing-server.ts)
+src/lib/company/__tests__/legal-forms.test.ts,test,tenancy,13,204,done,"delta b0b481b9d..f55bc8614: +53/-3; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 13/13 (the bostadsrätt, förenklat årsbokslut, flag and profile-field cases behind_pin on entity-type.ts; the BAS reference case is needs_stub on ledger)"
 src/lib/company/__tests__/member-company-access.test.ts,test,tenancy,5,51,todo,
 src/lib/company/__tests__/no-company-routes.test.ts,test,tenancy,4,55,todo,
-src/lib/company/__tests__/offers-payroll.test.ts,test,tenancy,3,35,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3
-src/lib/company/__tests__/onboarding-input.test.ts,test,tenancy,21,256,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 20/20
+src/lib/company/__tests__/offers-payroll.test.ts,test,tenancy,3,35,done,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3 (bostadsrattsforening rows behind_pin on entity-type.ts)
+src/lib/company/__tests__/onboarding-input.test.ts,test,tenancy,21,256,done,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 21/21 (the running-year case behind_pin on compute-fiscal-period.ts)
 src/lib/company/__tests__/org-number-rule.test.ts,test,tenancy,14,115,todo,
 src/lib/company/__tests__/org-number.test.ts,test,tenancy,20,175,todo,
-src/lib/company/__tests__/other-account-hint.test.ts,test,tenancy,12,215,delta,delta b0b481b9d..f55bc8614: +54/-20; services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 10/10
-src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,delta,delta b0b481b9d..f55bc8614: +221/-12; services/api/src/api/tests/tenancy/test_pending_invites.py; cases 24/24
-src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,todo,
-src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,delta,delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 8/8
+src/lib/company/__tests__/other-account-hint.test.ts,test,tenancy,12,215,done,delta b0b481b9d..f55bc8614: +54/-20; services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 12/12
+src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta b0b481b9d..f55bc8614: +221/-12; services/api/src/api/tests/tenancy/test_pending_invites.py; cases 35/35
+src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case skipped until tenancy.delta.07 brings post-login-landing.ts and tenancy.api.06 start-page.ts)
+src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,tenancy,7,47,todo,
 src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,todo,
 src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,todo,
