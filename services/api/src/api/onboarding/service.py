@@ -74,3 +74,11 @@ async def is_sandbox_company(session: AsyncSession, company_id: UUID) -> bool:
   """src/lib/sandbox/guard.ts isSandboxCompany: company_settings.is_sandbox is true for the company (a missing row or
   a failed read is false)."""
   raise PortStub("src/lib/sandbox/guard.ts:isSandboxCompany")
+
+
+def resolve_sandbox_salary_periods(today: Any) -> dict[str, Any]:
+  raise PortStub("src/app/api/sandbox/seed/salary.ts:resolveSandboxSalaryPeriods")
+
+
+def build_sandbox_vat_deadline(today: Any) -> dict[str, Any]:
+  raise PortStub("src/app/api/sandbox/seed/vat-deadline.ts:buildSandboxVatDeadline")

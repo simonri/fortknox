@@ -223,3 +223,11 @@ def vat_number_country_prefix(vat_number: str | None) -> str | None:
   """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
   dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
   raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")
+
+
+def current_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
+  raise PortStub("src/lib/vat/period-defaults.ts:currentVatPeriod")
+
+
+def most_recent_ended_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
+  raise PortStub("src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod")

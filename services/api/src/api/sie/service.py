@@ -222,3 +222,13 @@ async def apply_invoice_delivery_provider_event(
   (`to:<n>`/`cc:<n>` in provider_recipient_statuses, lower(btrim()) address match), never downgrading one; BCC and
   unknown addresses are ignored. Stub (PLAN 4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
   raise PortStub("function:apply_invoice_delivery_provider_event")
+
+
+def build_sie_opening_balance_entry(
+  fiscal_period_id: str, parsed: Any, mapped_accounts: Any, year_index: int, voucher_series: str, balancing_account: str
+) -> dict[str, Any] | None:
+  raise PortStub("src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry")
+
+
+def validate_sie_file(parsed: Any) -> dict[str, Any]:
+  raise PortStub("src/lib/import/sie-parser.ts:validateSIEFile")

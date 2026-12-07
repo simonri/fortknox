@@ -304,3 +304,8 @@ def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str,
 def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
   """The lönejournal's column totals, Math.round(x*100)/100 each."""
   raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")
+
+
+def parse_ledger_as_of_date(value: Any, now: Any = None) -> dict[str, Any]:
+  """The as-of date of a reskontra request: a valid date within the Swedish year's tolerance, or the refusal."""
+  raise PortStub("src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate")

@@ -2925,7 +2925,7 @@ src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vites
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,todo,
 src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (18 behind_pin on src/lib/dates/iso.ts)
 src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
-src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,todo,
+src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
 src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,todo,
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,todo,
 src/lib/deadlines/__tests__/completion.test.ts,test,tax,20,321,todo,

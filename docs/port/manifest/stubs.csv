@@ -1153,3 +1153,15 @@ web:apps/web/src/lib/documents/upload-size.ts isShrinkableImage,documents,web_sh
 web:apps/web/src/lib/onboarding/navigation.ts,onboarding,web_shell.web.03,"src/lib/onboarding/navigation.ts:readNavigationDraft,recordNavigation (throw),NavigationDraft,DRAFT_TTL_MS (useOnboardingNavigation)",todo,
 web:apps/web/src/lib/salary/agi-submission-state.ts AgiSubmissionState,salary,web_shell.web.03,"src/lib/salary/agi-submission-state.ts:AgiSubmissionState (type only, copied verbatim) (useAgiSubmission)",done,replaced by the full port (salary.api.02): apps/web/src/lib/salary/agi-submission-state.ts
 web:apps/web/src/lib/transactions/underlag-read.ts UnderlagFacts,banking,web_shell.web.03,"src/lib/transactions/underlag-read.ts:UnderlagFacts (type only, copied verbatim) (useDocumentExtraction)",done,"the type is the port's browser half (verbatim); readUnderlagFacts runs on the API (underlag_read.py), the extraction route returns facts (banking.api.09)"
+api.reports.service.parse_ledger_as_of_date,reports,platform.delta.04,src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.agent.service.vat_review_capture,agent,platform.delta.04,src/lib/agent/intents/vat-review.ts:vatReview.capture (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.agent.service.is_salary_run_late,agent,platform.delta.04,src/lib/worklist/resume.ts:isSalaryRunLate (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.agent.service.count_reconciliation_due,agent,platform.delta.04,src/lib/worklist/categories.ts:countReconciliationDue (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.onboarding.service.resolve_sandbox_salary_periods,onboarding,platform.delta.04,src/app/api/sandbox/seed/salary.ts:resolveSandboxSalaryPeriods (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.onboarding.service.build_sandbox_vat_deadline,onboarding,platform.delta.04,src/app/api/sandbox/seed/vat-deadline.ts:buildSandboxVatDeadline (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:currentVatPeriod (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub),todo,

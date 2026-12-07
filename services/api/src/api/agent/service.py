@@ -158,3 +158,16 @@ def get_risk_level(operation_type: str) -> str:
   carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
   attach_document_to_transaction)."""
   raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
+
+
+async def vat_review_capture(args: Mapping[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
+  """The vatReview agent intent's capture: the VAT period under review (the Swedish year's when none is named)."""
+  raise PortStub("src/lib/agent/intents/vat-review.ts:vatReview.capture")
+
+
+def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:
+  raise PortStub("src/lib/worklist/resume.ts:isSalaryRunLate")
+
+
+async def count_reconciliation_due(session: AsyncSession, company_id: UUID | str, now: Any = None) -> int:
+  raise PortStub("src/lib/worklist/categories.ts:countReconciliationDue")

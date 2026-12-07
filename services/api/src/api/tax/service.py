@@ -1,5 +1,7 @@
 """Tax services. Stubs for the parts other modules need before tax is ported (PLAN 4.10)."""
 
+from typing import Any
+
 from api.common.port_stub import PortStub
 
 
@@ -15,3 +17,7 @@ def is_swedish_holiday_iso(iso_date: str) -> bool:
   """src/lib/tax/swedish-holidays.ts isSwedishHolidayISO: whether a YYYY-MM-DD date is a Swedish public holiday
   (helgdag). Stub (PLAN 4.10) for salary.api.01 (lib/salary/shift-premium-engine.ts computePremiumLines)."""
   raise PortStub("src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO")
+
+
+def build_info_sru(submitter: Any, now: Any) -> str:
+  raise PortStub("src/lib/reports/sru/envelope.ts:buildInfoSru")
