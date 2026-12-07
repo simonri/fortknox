@@ -8,10 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // from the byrå client list).
 //
 // Fortknox reaches the API through apiFetch (the generated client's base URL),
-// so the request is asserted there, on the path minus /api. The cases marked
-// `it.fails` wait for switch-client.ts at the pin (tenancy.delta.07, another
-// part): the switch route's { data: { company_id, start_path } } answer and its
-// structured refusal codes. They go red once it lands; flip them to `it`.
+// so the request is asserted there, on the path minus /api.
 
 const markCompanySwitchInFlight = vi.fn();
 const markSelfSwitchTarget = vi.fn();
@@ -105,7 +102,7 @@ describe("performCompanySwitch", () => {
     expect(assign).toHaveBeenCalledWith("/");
   });
 
-  it.fails("lands on the person's start page the switch route answers with", async () => {
+  it("lands on the person's start page the switch route answers with", async () => {
     fetchMock.mockResolvedValueOnce(
       json({ data: { company_id: COMPANY_ID, start_path: "/bookkeeping" } }),
     );
@@ -139,7 +136,7 @@ describe("performCompanySwitch", () => {
     }
   });
 
-  it.fails.each([
+  it.each([
     ["COMPANY_SWITCH_NOT_MEMBER", 403, "not_member"],
     ["COMPANY_SWITCH_LOCKED", 403, "company_locked"],
   ])(
@@ -178,7 +175,7 @@ describe("performCompanySwitch", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it.fails("reads any other failure as a retryable persist_failed", async () => {
+  it("reads any other failure as a retryable persist_failed", async () => {
     // MFA step-up (403 with a plain string), a validation 400, the tab
     // guard's own 409, and a non-JSON body.
     fetchMock
@@ -196,7 +193,7 @@ describe("performCompanySwitch", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it.fails("never navigates on a 200 that does not confirm the company", async () => {
+  it("never navigates on a 200 that does not confirm the company", async () => {
     fetchMock
       .mockResolvedValueOnce(
         new Response("<html>login</html>", { status: 200 }),
@@ -211,7 +208,7 @@ describe("performCompanySwitch", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it.fails("answers persist_failed when the request never gets an answer, and clears the guard flag", async () => {
+  it("answers persist_failed when the request never gets an answer, and clears the guard flag", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
     await expect(performCompanySwitch(COMPANY_ID)).resolves.toEqual({
       error: "persist_failed",

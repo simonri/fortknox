@@ -1,15 +1,14 @@
 """Ports of src/lib/company/__tests__/actions.test.ts (35 cases at f55bc8614) and
 create-company-team-authorization.pg.test.ts (5 cases).
 
-actions.ts's server actions are services here (api.companies.create_company.switch_company /
-create_company_from_onboarding, DECISIONS.md tenancy.api.03); the chainable Supabase mock becomes rows in the test
+actions.ts's server action is a service here (api.companies.create_company.create_company_from_onboarding,
+DECISIONS.md tenancy.api.03); the chainable Supabase mock becomes rows in the test
 database. The owner stubs the TS mocked are faked the same way while they still raise PortStub: the chart seed (the
 mocked RPC answered null), the tax-deadline generator (recorded, rejecting on demand), the books gate (its TS rule)
 and SCB. The books-gate cookie becomes the result's arm_books_gate.
 
-The pin moved switchCompany out of actions.ts into POST /api/company/switch (tenancy.api.05); until that chunk ports
-the route, api.companies.create_company.switch_company is the body of Fortknox's POST /company/switch and its five
-cases stay here.
+The pin moved switchCompany out of actions.ts into POST /api/company/switch, whose cases are in test_page_endpoints.py
+(the route, ported early by tenancy.delta.07).
 """
 
 from dataclasses import dataclass, field
@@ -21,8 +20,8 @@ import pytest
 from api.accounts import service as accounts_service
 from api.common.port_stub import PortStub
 from api.companies import create_company
-from api.companies.active_company import CompanyContextError, get_active_company_id
-from api.companies.create_company import CompanyCreationRefused, create_company_from_onboarding, create_company_with_owner, switch_company
+from api.companies.active_company import get_active_company_id
+from api.companies.create_company import CompanyCreationRefused, create_company_from_onboarding, create_company_with_owner
 from api.companies.onboarding_input import FiscalPeriodInput
 from api.deadlines import service as deadlines_service
 from api.models.user import User
@@ -104,40 +103,6 @@ async def company_count(session: AsyncSession, user: User) -> int:
 
 async def settings_row(session: AsyncSession, company_id: UUID) -> Any:
   return (await session.execute(text("SELECT registered_office, city, entity_type FROM company_settings WHERE company_id = :c"), {"c": company_id})).one()
-
-
-# ── switchCompany ─────────────────────────────────────────────────────
-
-
-class TestSwitchCompany:
-  async def test_returns_empty_when_the_switch_persists(self, session: AsyncSession, user: User) -> None:
-    company_id = await insert_company(session, user.id)
-    await insert_company_member(session, company_id, user.id, "owner")
-    assert await switch_company(session, user.id, company_id) == {}
-    prefs = (await session.execute(text("SELECT active_company_id FROM user_preferences WHERE user_id = :u"), {"u": user.id})).scalar_one()
-    assert prefs == company_id
-
-  async def test_returns_unauthorized_when_there_is_no_user(self, session: AsyncSession) -> None:
-    assert await switch_company(session, None, uuid4()) == {"error": "Unauthorized"}
-
-  async def test_maps_a_membership_failure_to_the_not_member_code(self, session: AsyncSession, user: User) -> None:
-    assert await switch_company(session, user.id, await insert_company(session, user.id)) == {"error": "not_member"}
-
-  async def test_maps_a_failed_user_preferences_write_to_persist_failed(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def failing(*_: Any) -> None:
-      raise CompanyContextError("Failed to persist active company: timeout", "persist_failed")
-
-    monkeypatch.setattr(create_company, "set_active_company", failing)
-    assert await switch_company(session, user.id, uuid4()) == {"error": "persist_failed"}
-
-  async def test_maps_unexpected_errors_to_persist_failed_rather_than_claiming_missing_access(
-    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    async def failing(*_: Any) -> None:
-      raise RuntimeError("cookies unavailable")
-
-    monkeypatch.setattr(create_company, "set_active_company", failing)
-    assert await switch_company(session, user.id, uuid4()) == {"error": "persist_failed"}
 
 
 # ── createCompanyFromOnboarding ──────────────────────────────────────

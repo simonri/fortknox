@@ -6,10 +6,6 @@ import { resolvePostLoginDestination } from "./post-login-landing";
  * The pin's src/lib/company/__tests__/post-login-landing.test.ts (3 cases), then the Fortknox-only cases written
  * before Accounted had a test: only the whitelisted destinations pass, every failure lands on '/', and the brand host
  * the app is served on goes to GET /clients/landing as ?host=.
- *
- * 'follows the cockpit and every start page' is skipped until tenancy.delta.07 brings post-login-landing.ts to the
- * pin (isStartPagePath over lib/company/start-page.ts, tenancy.api.06): the whitelist is '/clients' and '/' alone
- * until then.
  */
 
 let answer: () => Promise<Response> = async () => new Response("{}");
@@ -40,7 +36,7 @@ function json(body: unknown, status = 200) {
 }
 
 describe("resolvePostLoginDestination at the pin", () => {
-  it.skip("follows the cockpit and every start page", async () => {
+  it("follows the cockpit and every start page", async () => {
     for (const destination of [
       "/clients",
       "/",

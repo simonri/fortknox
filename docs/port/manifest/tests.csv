@@ -261,7 +261,7 @@ src/app/api/company/members/__tests__/route.test.ts,test,tenancy,5,109,done,"ser
 src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,23,466,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 23/23
 src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,30,731,done,services/api/src/api/tests/tenancy/test_member_routes.py at f55bc8614 by tenancy.delta.01; cases 30/30
 src/app/api/company/search/__tests__/route.test.ts,test,tenancy,11,174,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 11/11 (3 needs_stub on company_lookup's to_company_suggestion and own-firm stubs)
-src/app/api/company/switch/__tests__/route.test.ts,test,tenancy,11,183,todo,
+src/app/api/company/switch/__tests__/route.test.ts,test,tenancy,11,183,done,services/api/src/api/tests/tenancy/test_page_endpoints.py TestCompanySwitch; cases 11/11 (the MFA case through the real step-up); ported early by tenancy.delta.07
 src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
@@ -2770,7 +2770,7 @@ src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,todo,
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,todo,
 src/lib/company/__tests__/accounting-method-no-default.test.ts,test,tenancy,2,83,todo,
 src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,todo,
-src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,done,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 35/35 at the pin (13 behind_pin on create-company.ts for tenancy.delta.07); the 5 switchCompany cases stay while switch_company does
+src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,done,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 35/35 at the pin (13 behind_pin on create-company.ts for tenancy.delta.07); the 5 switchCompany cases left with switch_company when tenancy.delta.07 ported POST /api/company/switch (test_page_endpoints.py)
 src/lib/company/__tests__/auto-lock.test.ts,test,tenancy,10,88,todo,
 src/lib/company/__tests__/client-profile.test.ts,test,tenancy,7,99,todo,
 src/lib/company/__tests__/company-copies.test.ts,test,tenancy,17,175,todo,
@@ -2796,7 +2796,7 @@ src/lib/company/__tests__/org-number-rule.test.ts,test,tenancy,14,115,todo,
 src/lib/company/__tests__/org-number.test.ts,test,tenancy,20,175,todo,
 src/lib/company/__tests__/other-account-hint.test.ts,test,tenancy,12,215,done,delta b0b481b9d..f55bc8614: +54/-20; services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 12/12
 src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta b0b481b9d..f55bc8614: +221/-12; services/api/src/api/tests/tenancy/test_pending_invites.py; cases 35/35
-src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case skipped until tenancy.delta.07 brings post-login-landing.ts and tenancy.api.06 start-page.ts)
+src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case runs since tenancy.delta.07)
 src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,tenancy,7,47,todo,
 src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,"new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (5 behind_pin: 4 on settings-service.ts for tenancy.delta.07, the catalogue on public-events.ts for events.delta.02; 14 needs_stub: 13 reach tax's deadline helpers, 1 the webhook fan-out); the 3 cases of the lock operation (src/lib/operations/company-settings.ts, agent.api.07, not ported) are placeholders that fail once their needs_stub mark goes"
@@ -2806,8 +2806,8 @@ src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,service
 src/lib/company/__tests__/snapshot-statuses.test.ts,test,tenancy,5,77,done,apps/web/src/lib/company/snapshot-statuses.test.ts; cases 5/5 (ported early by tenancy.delta.03)
 src/lib/company/__tests__/start-page-server.test.ts,test,tenancy,8,108,done,services/api/src/api/tests/tenancy/test_start_page.py; cases 8/8 (the queued mock as rows; getActiveCompanyId replaced as the TS mocked it); ported early by tenancy.delta.07
 src/lib/company/__tests__/start-page.test.ts,test,tenancy,12,101,done,services/api/src/api/tests/tenancy/test_start_page.py; cases 12/12; ported early by tenancy.delta.07
-src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,done,"new at f55bc8614; apps/web/src/lib/company/switch-client.test.ts (apiFetch as the request seam, the path minus /api); cases 11/11 (6 it.fails until switch-client.ts reaches the pin, tenancy.delta.07)"
-src/lib/company/__tests__/tab-guard.test.ts,test,tenancy,48,465,delta,delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest); cases 25/25; waits for tab-guard.ts at the pin (tenancy.delta.07
+src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,done,"new at f55bc8614; apps/web/src/lib/company/switch-client.test.ts (apiFetch as the request seam, the path minus /api); cases 11/11"
+src/lib/company/__tests__/tab-guard.test.ts,test,tenancy,48,465,done,"delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest, copied at the pin); cases 48/48"
 src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_tic_refresh_outcomes.py; cases 11/11 (8 behind_pin on tic-refresh.ts for tenancy.delta.07)
 src/lib/company-lookup/__tests__/engagements.test.ts,test,company_lookup,15,147,todo,
 src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,company_lookup,17,157,todo,

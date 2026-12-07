@@ -35,7 +35,6 @@ from api.common.js_error import UNDEFINED
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.common.zod import js_trim
-from api.companies.active_company import CompanyContextError
 from api.companies.context import set_active_company
 from api.companies.entity_type import ENTITY_TYPES, EntityType, fiscal_year_locked_to_calendar, is_entity_type, is_entity_type_creatable
 from api.companies.onboarding_input import CreateCompanyInput, FiscalPeriodInput
@@ -429,26 +428,6 @@ async def _create(
 
 
 # ── actions.ts ───────────────────────────────────────────────────────
-
-
-async def switch_company(session: AsyncSession, user_id: UUID | str | None, company_id: UUID | str) -> dict[str, str]:
-  """switchCompany: {} on success, else {error}: 'Unauthorized', 'not_member', 'company_locked', or 'persist_failed'
-  for a failed write and anything unexpected (retryable, never a permissions claim). The caller hard-navigates."""
-  if user_id is None:
-    return {"error": "Unauthorized"}
-  try:
-    async with session.begin_nested():
-      await set_active_company(session, user_id, company_id)
-  except PortStub:
-    raise
-  except Exception as e:
-    log.error("[switchCompany] failed", e)  # noqa: TRY400 - console.error, as the TS logged it
-    if isinstance(e, CompanyContextError) and e.code == "not_member":
-      return {"error": "not_member"}
-    if isinstance(e, CompanyContextError) and e.code == "company_locked":
-      return {"error": "company_locked"}
-    return {"error": "persist_failed"}
-  return {}
 
 
 @dataclass(frozen=True, slots=True)

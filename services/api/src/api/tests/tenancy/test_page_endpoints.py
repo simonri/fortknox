@@ -12,8 +12,10 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.auth.identity import Factor, InMemoryIdentityProvider, set_identity_provider
 from api.common.dates import today_iso_stockholm
 from api.companies import page_endpoints as company_pages
+from api.companies.active_company import CompanyContextError
 from api.models.user import User
 from api.settings import settings
 from api.supplier_invoices import service as supplier_invoices
@@ -54,29 +56,134 @@ async def active_company_id(session: AsyncSession, user: User) -> Any:
 
 
 class TestCompanySwitch:
-  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "POST", "/company/switch", json={"company_id": str(uuid4())})).status_code == 401
+  """Port of src/app/api/company/switch/__tests__/route.test.ts (11 cases; the route ported early by
+  tenancy.delta.07). setActiveCompany's write is real, its failures are faked on the name the route calls, and
+  resolveStartPath is recorded where the TS mocked it."""
 
-  async def test_switches_the_active_company_of_a_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  @pytest.fixture
+  def start_paths(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, Any]]:
+    asked: list[tuple[Any, Any]] = []
+    real = company_pages.resolve_start_path
+
+    async def recording(session: AsyncSession, user_id: Any, company_id: Any = None) -> str:
+      asked.append((user_id, company_id))
+      return await real(session, user_id, company_id)
+
+    monkeypatch.setattr(company_pages, "resolve_start_path", recording)
+    return asked
+
+  def failing_switch(self, monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
+    async def failing(*_: Any) -> None:
+      raise error
+
+    monkeypatch.setattr(company_pages, "set_active_company", failing)
+
+  async def test_returns_401_when_signed_out_without_touching_the_active_company(self, app: FastAPI, session: AsyncSession, user: User) -> None:
+    mine = await make_company(session, user)
+    other = await make_company(session, user, name="Beta AB", active=False)
+    assert (await anonymous(app, "POST", "/company/switch", json={"company_id": str(other)})).status_code == 401
+    assert await active_company_id(session, user) == mine
+
+  async def test_refuses_a_session_below_the_mfa_level_its_user_has_enrolled_for(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    provider = InMemoryIdentityProvider()
+    provider.add_user("auth0|test-user", "test@example.com", factors=[Factor(id="f1", factor_type="totp", status="verified")])
+    set_identity_provider(provider)
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "REQUIRE_MFA", "false")
+    try:
+      mine = await make_company(session, user)
+      other = await make_company(session, user, name="Beta AB", active=False)
+      response = await client.post("/company/switch", json={"company_id": str(other)})
+    finally:
+      set_identity_provider(None)
+    assert response.status_code == 403
+    assert await active_company_id(session, user) == mine
+
+  async def test_returns_400_for_a_missing_or_malformed_company_id(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    mine = await make_company(session, user)
+    for body in ({}, {"company_id": "not-a-uuid"}, {"company_id": 42}):
+      assert (await client.post("/company/switch", json=body)).status_code == 400
+    assert await active_company_id(session, user) == mine
+
+  async def test_returns_400_for_a_body_that_is_not_json(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    mine = await make_company(session, user)
+    response = await client.post("/company/switch", content=b"company_id=x", headers={"Content-Type": "application/json"})
+    assert response.status_code == 400
+    assert await active_company_id(session, user) == mine
+
+  async def test_saves_the_company_as_active_and_names_it_in_the_answer(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, start_paths: list[tuple[Any, Any]]
+  ) -> None:
     await make_company(session, user, name="Alpha AB")
     other = await make_company(session, user, name="Beta AB", active=False)
     response = await client.post("/company/switch", json={"company_id": str(other)})
     assert response.status_code == 200
-    assert response.json() == {"data": {}}
+    assert response.json() == {"data": {"company_id": str(other), "start_path": "/"}}
     assert await active_company_id(session, user) == other
 
-  async def test_refuses_a_company_the_caller_is_not_a_member_of(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_answers_the_persons_start_page_in_the_company_switched_to(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, start_paths: list[tuple[Any, Any]]
+  ) -> None:
+    mine = await make_company(session, user, name="Alpha AB")
+    other = await make_company(session, user, name="Beta AB", active=False)
+    # The choice for the company switched to; another for the company left, which must not be read.
+    await session.execute(
+      text("UPDATE user_preferences SET ui_state = CAST(:s AS jsonb) WHERE user_id = :u"),
+      {"s": json.dumps({"start_page": {str(other): "supplier_invoices", str(mine): "invoices"}}), "u": user.id},
+    )
+    response = await client.post("/company/switch", json={"company_id": str(other)})
+    assert response.status_code == 200
+    assert response.json()["data"]["start_path"] == "/supplier-invoices"
+    # Asked for the company switched to, after the switch was saved.
+    assert start_paths == [(user.id, str(other))]
+
+  async def test_never_asks_for_a_start_page_when_the_switch_is_refused(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, start_paths: list[tuple[Any, Any]]
+  ) -> None:
+    await make_company(session, user)
+    theirs = await insert_company(session, await insert_user(session), name="Främmande AB")
+    await client.post("/company/switch", json={"company_id": str(theirs)})
+    assert start_paths == []
+
+  async def test_maps_a_missing_membership_to_company_switch_not_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     mine = await make_company(session, user)
-    stranger = await insert_user(session)
-    theirs = await insert_company(session, stranger, name="Främmande AB")
+    theirs = await insert_company(session, await insert_user(session), name="Främmande AB")
     response = await client.post("/company/switch", json={"company_id": str(theirs)})
     assert response.status_code == 403
-    assert response.json() == {"error": "not_member"}
+    assert response.json()["error"]["code"] == "COMPANY_SWITCH_NOT_MEMBER"
+    assert response.json()["error"]["message"] == "Du har inte tillgång till detta företag."
     assert await active_company_id(session, user) == mine
 
-  async def test_refuses_a_body_without_a_uuid(self, client: httpx.AsyncClient) -> None:
-    response = await client.post("/company/switch", json={"company_id": "nope"})
-    assert response.status_code == 400
+  async def test_maps_a_company_paused_for_this_membership_to_company_switch_locked(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    self.failing_switch(monkeypatch, CompanyContextError("Company is frozen for this membership", "company_locked"))
+    response = await client.post("/company/switch", json={"company_id": str(uuid4())})
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "COMPANY_SWITCH_LOCKED"
+
+  async def test_maps_a_failed_or_unverified_write_to_a_retryable_persist_failed_never_to_missing_access(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    self.failing_switch(monkeypatch, CompanyContextError("Active company write did not persist", "persist_failed"))
+    response = await client.post("/company/switch", json={"company_id": str(uuid4())})
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "COMPANY_SWITCH_PERSIST_FAILED"
+
+  async def test_maps_an_unexpected_error_to_persist_failed(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    self.failing_switch(monkeypatch, RuntimeError("connection reset"))
+    response = await client.post("/company/switch", json={"company_id": str(uuid4())})
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "COMPANY_SWITCH_PERSIST_FAILED"
+    # The raw cause stays in the log, never in the answer.
+    assert "connection reset" not in response.text
 
 
 # ── POST /select-company ─────────────────────────────────────────────────────────────────────────────────────
