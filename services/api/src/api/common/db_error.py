@@ -3,9 +3,9 @@
 The idiom `raise Exception(f"Database error: {error.message}")` keeps the prose and discards `code`, the SQLSTATE,
 which get_structured_error's transient check reads FIRST: 57014 (statement timeout), 40001, 40P01, 53300 and friends
 are in TRANSIENT_SQLSTATES. Strip the code and a retryable timeout arrives as an anonymous error, misses every
-transient check, and resolves to UNKNOWN_ERROR ("Något gick fel. Försök igen."), which agents cannot dispatch on.
-Measured on Accounted's production over 60 days: 645 of 1 024 real-agent tool failures were UNKNOWN_ERROR, and
-53.1% of all real-agent error calls sat inside a retry streak.
+transient check, and resolves to UNKNOWN_ERROR ("Något gick fel. Försök igen."). Most agent tool failures used to
+arrive that way, and a statement timeout among them looked like every other failure when it should have been
+TRANSIENT_ERROR all along. Agents cannot dispatch on "something went wrong", so they repeated the same failing call.
 
 Attaching `code` is safe: extract_code() only reads a code as an application code when it matches /^[A-Z_]+$/, and
 every SQLSTATE (57014, 42P01, 23505) and PostgREST code (PGRST200) carries a digit.
@@ -32,9 +32,9 @@ class DatabaseError(Exception):
 
 
 def db_error(error: Any, context: str | None = "Database error") -> DatabaseError:
-  """`context` prefixes the message; it defaults to the historical "Database error" so message-pattern matching in
-  infer_code keeps working. None keeps the driver's message verbatim, for call sites whose exact text callers
-  already depend on."""
+  """`context` prefixes the message; it defaults to the historical "Database error" so the message reads as before
+  (and the database lock refusals classifyError reads still match). None keeps the driver's message verbatim, for
+  call sites whose exact text callers already depend on."""
   source = database_error_fields(error) or (error if error is not None else {})
   message_value = prop(source, "message")
   raw = js_trim(message_value) if isinstance(message_value, str) and js_trim(message_value) else None

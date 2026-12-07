@@ -3,14 +3,7 @@
 from decimal import Decimal
 from typing import Any
 
-from api.common.dates import (
-  add_months_iso,
-  bank_booking_day,
-  end_of_day_iso_stockholm,
-  previous_month_end_iso,
-  stockholm_wall_time_to_utc,
-  today_iso_stockholm,
-)
+from api.common.dates import add_months_iso, bank_booking_day, end_of_day_iso_stockholm, previous_month_end_iso, stockholm_wall_time_to_utc, today_iso_stockholm
 
 
 def _number(x: Any) -> float:

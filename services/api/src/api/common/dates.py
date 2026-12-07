@@ -96,9 +96,7 @@ def _js_floor(x: float) -> float:
   return float(math.floor(x)) if math.isfinite(x) else x
 
 
-def _js_date_utc(
-  year: float, month: float, day: float, hours: float = 0.0, minutes: float = 0.0, seconds: float = 0.0, *, full_year: bool = False
-) -> float:
+def _js_date_utc(year: float, month: float, day: float, hours: float = 0.0, minutes: float = 0.0, seconds: float = 0.0, *, full_year: bool = False) -> float:
   """`Date.UTC(year, month, day, hours, minutes, seconds)`: NaN for a non-finite part or a time value past ±8.64e15 ms.
 
   A year 0..99 is 19xx (not with `full_year`, as Date.parse reads one); each part is truncated toward zero and rolls

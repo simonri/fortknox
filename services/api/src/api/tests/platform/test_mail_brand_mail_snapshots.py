@@ -1,5 +1,5 @@
 """Port of src/lib/email/__tests__/brand-mail-snapshots.test.ts: the WL-13 brand-mail suite. For every template class
-(invite, payslip, invoice, reminder) the three sender states:
+(invite, payslip, invoice) the three sender states:
 
   - branded company   -> brand sender + brand-domain links + no platform ("Accounted") leakage in the body
   - unbranded company -> the platform output, unchanged
@@ -17,7 +17,6 @@ import pytest
 from api.mailer.brand_sender import BrandSender, get_base_url_for_brand, get_sender_for_company
 from api.mailer.invite_templates import InviteEmailData, generate_invite_email_html, generate_invite_email_subject, generate_invite_email_text
 from api.mailer.invoice_templates import InvoiceEmailData, generate_invoice_email_html
-from api.mailer.reminder_templates import ReminderEmailData, generate_reminder_email_html, generate_reminder_email_text
 from api.salary.service import build_payslip_link_email
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
 from api.tests.platform.mail_fakes import BrandResolver, make_brand
@@ -162,51 +161,3 @@ class TestInvoiceMail:
     brand.result = UNVERIFIED
     sender = await get_sender_for_company("company-1")
     assert sender.from_address is None
-
-
-def _reminder_data(action_url: str) -> ReminderEmailData:
-  return ReminderEmailData(
-    invoice=make_invoice(invoice_number="F-1001", invoice_date="2026-05-01", due_date="2026-06-01", total=1250, currency="SEK"),
-    customer=make_customer(name="Erik Andersson", email="erik@example.se"),
-    company=make_company_settings(company_name="Kund AB"),
-    reminder_level=1,
-    days_overdue=20,
-    action_url=action_url,
-    interest_amount=0,
-    interest_rate=0,
-    interest_from_date="2026-06-02",
-    interest_days=0,
-    reminder_fee=0,
-  )
-
-
-class TestReminderMail:
-  @pytest.mark.asyncio
-  async def test_branded_action_link_on_the_brand_home_domain_no_accounted_leakage(self, brand: BrandResolver) -> None:
-    brand.result = VERIFIED
-    sender = await get_sender_for_company("company-1")
-    base_url = get_base_url_for_brand(sender.brand)
-    data = _reminder_data(f"{base_url}/invoice-action/tok-1")
-    html = generate_reminder_email_html(data)
-    text = generate_reminder_email_text(data)
-    assert sender.from_address == "noreply@post.siffra.se"
-    assert "https://app.siffra.se/invoice-action/tok-1" in html
-    assert not _accounted(html)
-    assert "https://app.siffra.se/invoice-action/tok-1" in text
-
-  @pytest.mark.asyncio
-  async def test_unbranded_canonical_action_link_and_unchanged_output(self, brand: BrandResolver) -> None:
-    sender = await get_sender_for_company("company-1")
-    base_url = get_base_url_for_brand(sender.brand)
-    html = generate_reminder_email_html(_reminder_data(f"{base_url}/invoice-action/tok-1"))
-    assert sender.from_address is None
-    assert "https://app.gnubok.se/invoice-action/tok-1" in html
-    assert not _accounted(html)
-    assert html == SNAPSHOTS["reminder mail (template class: reminder) > unbranded: canonical action link and unchanged output 1"]
-
-  @pytest.mark.asyncio
-  async def test_unverified_sender_domain_brand_link_but_platform_from_address(self, brand: BrandResolver) -> None:
-    brand.result = UNVERIFIED
-    sender = await get_sender_for_company("company-1")
-    assert sender.from_address is None
-    assert get_base_url_for_brand(sender.brand) == "https://app.siffra.se"

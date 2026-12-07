@@ -1,4 +1,11 @@
-"""Payment reminder mail templates; port of src/lib/email/reminder-templates.ts.
+"""Amounts for invoice reminders; port of src/lib/email/reminder-templates.ts.
+
+At the f55bc8614 pin the file holds only REMINDER_FEE_CURRENCY, ReminderAmounts and calculate_reminder_amounts: the
+automatic reminder sender, its cron and its email templates were removed (Plan 2 step 18), and what stays is the
+amount split the public reminder action page shows for reminders already sent. Everything else here is a bridge at
+the previous pin for the reminder processor (api.invoices.reminder_processor) and the settings copies that still
+import it; it goes when invoicing's delta deletes them (invoicing.delta.17, FOLLOWUPS platform.delta.04), and so does
+its test file test_mail_reminder_templates_bridge.py.
 
 Rows are mappings as in api.mailer.invoice_templates. Amounts are JS numbers in the TS: sums and the
 `Math.round(x * 100) / 100` idiom are evaluated on doubles (api.money.js_round2) and returned as Decimal.
@@ -54,9 +61,9 @@ class ReminderEmailData:
 
 # The lagstadgad påminnelseavgift is a Swedish-krona statute: Lag (1981:739) om ersättning för inkassokostnader
 # m.m. 2 §, with the amount fixed at 60 kr by förordning (1981:1057) 1 §. There is no conversion rule for a
-# foreign-currency claim, and the fee is booked 1510/3990 in SEK regardless of the invoice currency. So the fee is
-# always quoted in SEK: rendering "60" with the invoice's currency code would demand roughly ten times the
-# statutory amount from a EUR customer and would not match the receivable in the books.
+# foreign-currency claim, and the reminder sender booked the fee 1510/3990 in SEK regardless of the invoice currency.
+# So the fee is always quoted in SEK: rendering "60" with the invoice's currency code would demand roughly ten times
+# the statutory amount from a EUR customer and would not match the receivable in the books.
 REMINDER_FEE_CURRENCY = "SEK"
 
 

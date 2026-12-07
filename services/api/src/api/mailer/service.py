@@ -40,6 +40,9 @@ class SendEmailOptions:
   # resolve_invoice_sender(): never build one from raw user input.
   from_: EmailFrom | None = None
   attachments: list[EmailAttachment] = field(default_factory=list)
+  # The same key on a second request makes the provider answer the first one's result instead of sending again
+  # (Resend keeps it 24 hours). A provider without the concept (SMTP) ignores it.
+  idempotency_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +51,10 @@ class SendEmailResult:
   provider: str | None = None
   message_id: str | None = None
   error: str | None = None
+  # On a failure: True when the mail may have gone out anyway (no answer, a server error after the provider took it,
+  # an idempotency conflict); False when the provider refused it, so nothing went out. None: the service cannot tell,
+  # and a caller that must not send twice reads it as unknown.
+  outcome_unknown: bool | None = None
 
 
 class EmailService(Protocol):
@@ -68,6 +75,8 @@ _email_service: EmailService = NoopEmailService()
 
 
 def get_email_service() -> EmailService:
+  """The registered service. Synchronous where the TS awaits whenInitialized(): api.common.init registers it at
+  startup, before any request or job runs (DECISIONS platform.delta.04)."""
   return _email_service
 
 

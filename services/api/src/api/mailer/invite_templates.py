@@ -6,7 +6,12 @@ None means the platform default from get_branding(), which keeps unbranded compa
 
 from dataclasses import dataclass
 
+from api.auth.invite_ttl import INVITE_TTL_HOURS
 from api.companies import service as companies
+
+# How long the link in the mail works, as the mail says it ("24 timmar"): read from the invitation lifetime itself,
+# so the mail cannot promise more than `expires_at` grants.
+INVITE_VALIDITY = f"{INVITE_TTL_HOURS} timmar"
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +66,7 @@ def generate_invite_email_html(data: InviteEmailData) -> str:
 
       <!-- Info -->
       <p style="margin: 0; color: #999; font-size: 13px;">
-        Länken är giltig i 7 dagar. Om du inte förväntade dig denna inbjudan kan du ignorera detta meddelande.
+        Länken är giltig i {INVITE_VALIDITY}. Om du inte förväntade dig denna inbjudan kan du ignorera detta meddelande.
       </p>
     </div>
   </div>
@@ -75,7 +80,7 @@ def generate_invite_email_text(data: InviteEmailData) -> str:
 
 Acceptera inbjudan: {data.invite_url}
 
-Länken är giltig i 7 dagar."""
+Länken är giltig i {INVITE_VALIDITY}."""
 
 
 # ── Team invite ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -139,7 +144,7 @@ def generate_team_invite_email_html(data: TeamInviteEmailData) -> str:
 
       <!-- Info -->
       <p style="margin: 0; color: #999; font-size: 13px;">
-        Länken är giltig i 7 dagar. Om du inte förväntade dig denna inbjudan kan du ignorera detta meddelande.
+        Länken är giltig i {INVITE_VALIDITY}. Om du inte förväntade dig denna inbjudan kan du ignorera detta meddelande.
       </p>
     </div>
   </div>
@@ -153,9 +158,9 @@ def generate_team_invite_email_text(data: TeamInviteEmailData) -> str:
 
 Acceptera inbjudan: {data.invite_url}
 
-Länken är giltig i 7 dagar."""
+Länken är giltig i {INVITE_VALIDITY}."""
   return f"""Du har bjudits in som konsult till ett team på {companies.get_branding().app_name.lower()} av {data.inviter_email}. Du får tillgång till alla företag i teamet.
 
 Acceptera inbjudan: {data.invite_url}
 
-Länken är giltig i 7 dagar."""  # noqa: E501
+Länken är giltig i {INVITE_VALIDITY}."""  # noqa: E501

@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from api.common.zod import js_trim
 from api.invoices.payment_accounts import bank_code_label_key
 from api.payment_files import service as luhn
 
@@ -71,6 +72,25 @@ def _clean(value: Any) -> str | None:
 def _show(value: Any, default: bool) -> bool:
   """`company.flag ?? default`."""
   return default if value is None else bool(value)
+
+
+# The Autogiro heading and sentence of an invoice Bankgirot debits (payment-rows.ts at the f55bc8614 pin, ported early
+# by platform.delta.04 for the invoice email; the payer-number row itself arrives with invoicing's delta).
+INVOICE_AUTOGIRO_TEXT: dict[str, dict[str, str]] = {
+  "sv": {"heading": "Autogiro", "notice": "Beloppet dras från ditt konto via Autogiro på förfallodagen."},
+  "en": {"heading": "Autogiro", "notice": "The amount is debited from your account by Autogiro on the due date."},
+}
+
+
+def invoice_autogiro_payer_number(invoice: Mapping[str, Any]) -> str | None:
+  """The Autogiro payer number an invoice is debited under, or None when the customer pays it (`value?.trim() ||
+  null`: a non-string raises TypeError as the TS did)."""
+  value = invoice.get("autogiro_payer_number")
+  if value is None:
+    return None
+  if not isinstance(value, str):
+    raise TypeError("value?.trim is not a function")
+  return js_trim(value) or None
 
 
 # ── ocr-reference.ts ──
