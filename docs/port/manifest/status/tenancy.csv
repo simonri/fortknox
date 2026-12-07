@@ -877,3 +877,9 @@ files,src/lib/company/__tests__/no-company-routes.test.ts,done,apps/web/src/lib/
 tests,src/lib/company/__tests__/no-company-routes.test.ts,done,apps/web/src/lib/company/no-company-routes.test.ts; cases 4/4 (the page check reads routes/_app/settings/security.tsx and the sections it imports)
 files,src/lib/company/__tests__/company-copies.test.ts,done,apps/web/src/lib/company/company-copies.test.ts against the web copy; cases 17/17
 tests,src/lib/company/__tests__/company-copies.test.ts,done,apps/web/src/lib/company/company-copies.test.ts against the web copy; cases 17/17
+files,src/lib/company/auto-lock.ts,done,"services/api/src/api/companies/auto_lock.py (auto_lock_floor, auto_lock_target; previousMonthEndIso a private copy until platform's iso.ts delta); the nightly actor is bookkeeping's (crons /api/bookkeeping/auto-lock/cron)"
+files,src/lib/company/__tests__/auto-lock.test.ts,done,services/api/src/api/tests/tenancy/test_auto_lock.py; cases 10/10
+tests,src/lib/company/__tests__/auto-lock.test.ts,done,services/api/src/api/tests/tenancy/test_auto_lock.py; cases 10/10
+files,src/lib/company/accounting-method.ts,done,"services/api/src/api/companies/accounting_method.py (require_accounting_method, check_accounting_method, parse_accounting_method, SettingsRead; NoResultFound reads as PGRST116); the ~20 booking paths that still default to accrual switch to it with their owners' delta chunks"
+files,src/lib/company/__tests__/accounting-method.test.ts,done,services/api/src/api/tests/tenancy/test_accounting_method.py; cases 7/7 (the 2 registry cases behind_pin on src/lib/errors/structured-errors.ts: platform.delta.06 adds the two codes)
+tests,src/lib/company/__tests__/accounting-method.test.ts,done,services/api/src/api/tests/tenancy/test_accounting_method.py; cases 7/7 (the 2 registry cases behind_pin on src/lib/errors/structured-errors.ts: platform.delta.06 adds the two codes)
