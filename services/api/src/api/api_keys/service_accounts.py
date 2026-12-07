@@ -736,7 +736,7 @@ async def mint_service_account_key(
     scopes=scopes,
     mode=mode,
     access="read_only" if data.read_only else "read_write",
-    created_at=datetime.now(UTC).isoformat(),
+    created_at=datetime.now(UTC),
     last_used_at=None,
     revoked_at=None,
   )

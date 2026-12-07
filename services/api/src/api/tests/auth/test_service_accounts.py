@@ -336,6 +336,7 @@ class TestV1Schemas:
   def test_is_uuid(self) -> None:
     assert is_uuid("5B6C1D2E-0000-4000-8000-0000000000A1")
     assert not is_uuid("not-a-uuid")
+    assert not is_uuid("5b6c1d2e-0000-4000-8000-0000000000a1\n")
 
   def test_create_body_refuses_a_blank_name(self) -> None:
     assert safe_parse(CreateServiceAccountBody, {"name": "Synk"}).success
@@ -346,3 +347,8 @@ class TestV1Schemas:
     assert safe_parse(MintServiceAccountKeyBody, {"scopes": ["invoices:read"]}).success
     assert not safe_parse(MintServiceAccountKeyBody, {"scopes": ["service_accounts:manage"]}).success
     assert not safe_parse(MintServiceAccountKeyBody, {"scopes": []}).success
+    refused = safe_parse(MintServiceAccountKeyBody, {"scopes": ["invoices:read", "service_accounts:manage"]})
+    assert refused.error is not None
+    [issue] = refused.error.issues
+    assert (issue.code, issue.path) == ("invalid_value", ["scopes", 1])
+    assert issue.message.startswith('Invalid option: expected one of "')

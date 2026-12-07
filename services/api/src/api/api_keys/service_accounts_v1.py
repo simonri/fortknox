@@ -7,7 +7,6 @@ Routes (public_api.api.14): /api/v1/companies/{companyId}/service-accounts (GET 
 service_accounts:manage, a person's key, and an owner or admin.
 """
 
-import re
 from typing import Annotated, Any, Literal, Protocol
 from uuid import UUID
 
@@ -25,10 +24,10 @@ from api.api_keys.service_accounts import (
   assert_can_manage_service_accounts,
 )
 from api.common.logger import Logger
-from api.common.zod import ZBool, ZodModel, ZString, js_trim, max_len, min_len, refine, uuid
+from api.common.zod import ZBool, ZodModel, ZString, compile_js_regex, js_trim, max_len, min_len, refine, uuid
 from api.public_v1.service import v1_error_response_from_code
 
-_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+_UUID_RE = compile_js_regex(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", ignore_case=True)
 
 
 def is_uuid(value: str) -> bool:
@@ -79,6 +78,9 @@ type _Uuid = Annotated[ZString, uuid()]
 
 GRANTABLE_SCOPES: list[str] = [scope for scope in ALL_SCOPES if scope != SERVICE_ACCOUNTS_MANAGE_SCOPE]
 
+# z.enum(GRANTABLE_SCOPES): each element its own option issue at ["scopes", i], as Zod reports it.
+_GrantableScope = Literal[tuple(GRANTABLE_SCOPES)]  # type: ignore[valid-type]
+
 
 class CreateServiceAccountBody(ZodModel):
   name: Annotated[_Name, Field(description="Unique among the company's live service accounts; leading and trailing spaces are dropped.")]
@@ -90,10 +92,9 @@ class CreateServiceAccountBody(ZodModel):
 class MintServiceAccountKeyBody(ZodModel):
   name: Annotated[_Name | None, Field(description="A label for this key. Defaults to the account's name.")] = None
   scopes: Annotated[
-    list[ZString],
+    list[_GrantableScope],  # type: ignore[valid-type]
     min_len(1),
     max_len(len(GRANTABLE_SCOPES)),
-    refine(lambda scopes: all(scope in GRANTABLE_SCOPES for scope in scopes), "Invalid option", code="invalid_value"),
     Field(description="What the key may do. Each must be a scope the calling key holds itself; service_accounts:manage is never granted to a service account."),
   ]
   mode: Annotated[Literal["live", "test"] | None, Field(description="live (default) or test: a test key forces dry-run on every write.")] = None
