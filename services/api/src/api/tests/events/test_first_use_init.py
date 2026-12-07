@@ -15,6 +15,7 @@ import pytest
 from api.events import registry
 from api.events.bus import EventBus, event_bus, handler_name
 from api.events.types import PeriodLocked, event
+from api.integrations.catalog import configured_extension_ids
 
 LOCKED = event(PeriodLocked(period={"id": "period-1"}, user_id="user-1", company_id="company-1"))
 
@@ -34,7 +35,9 @@ class TestFirstUse:
     import api.app  # noqa: F401 (the app's wiring)
 
     # Nothing has been emitted on this process bus by this test: the subscriptions are there before the first event.
-    assert [handler_name(h) for h in event_bus.handlers_for("document.uploaded")] == ["event-log", "document-read", "webhooks", "ext:document-extraction"]
+    # The core-only build (FORTKNOX_INTEGRATIONS_ENABLED empty) loads no integration handler.
+    extraction = ["ext:document-extraction"] if "document-extraction" in configured_extension_ids() else []
+    assert [handler_name(h) for h in event_bus.handlers_for("document.uploaded")] == ["event-log", "document-read", "webhooks", *extraction]
 
   @pytest.mark.asyncio
   async def test_resolves_only_after_every_handler_has_finished(self) -> None:
