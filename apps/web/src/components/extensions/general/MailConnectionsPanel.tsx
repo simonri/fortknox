@@ -26,6 +26,7 @@ import {
   isExtensionEnabled,
 } from "@/lib/extensions/catalog";
 import { useFormat } from "@/lib/hooks/use-format";
+import { markPortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
 import {
   disconnectMailbox,
@@ -367,4 +368,18 @@ export function MailConnectionsPanel({
       <DestructiveConfirmDialog {...dialogProps} />
     </>
   );
+}
+
+/**
+ * Non-throwing stub of the f55bc8614 MailAccessFacts (integrations_core's
+ * MailConnectionsPanel delta, row in docs/port/manifest/stubs/tenancy.csv):
+ * at the pin the access facts move from the panel's own group into the Gmail
+ * page's header. Until the owner's delta lands the panel still draws them, so
+ * the header renders nothing rather than say them twice.
+ */
+export function MailAccessFacts(_: { className?: string }) {
+  markPortStub(
+    "src/components/extensions/general/MailConnectionsPanel.tsx:MailAccessFacts",
+  );
+  return null;
 }

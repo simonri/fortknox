@@ -81,3 +81,11 @@ export async function unenrollFactor(
 ): Promise<{ error: AuthClientError | null }> {
   throw new PortStub("src/lib/auth/session-client.ts:unenrollFactor");
 }
+
+/**
+ * End every session of the user at the auth server, this one included, then
+ * leave for /login (which says so when the other devices were not confirmed).
+ */
+export async function signOutEverywhereAndLeave(): Promise<void> {
+  throw new PortStub("src/lib/auth/session-client.ts:signOutEverywhereAndLeave");
+}

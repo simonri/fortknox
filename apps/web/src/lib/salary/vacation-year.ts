@@ -68,6 +68,34 @@ export function getCurrentVacationYear(
   return { start, end: lastDay.toISOString().slice(0, 10) };
 }
 
+/**
+ * Whether a basis needs a kollektivavtal (Semesterlagen 2 a §): only an
+ * agreement concluded or approved by a central employee organisation may move
+ * the semesterår (2 a § andra stycket), so every basis but the statutory one
+ * does.
+ */
+export function vacationYearBasisNeedsAgreement(
+  basis: VacationYearBasis,
+): boolean {
+  return basis !== "statutory_apr_mar";
+}
+
+/**
+ * What the semesterår row on the salary settings page says about that
+ * agreement: nothing for the statutory year, a quiet note for another year
+ * already saved, and the note with a confirmation the save waits for while
+ * another year is being chosen.
+ */
+export type VacationBasisAgreementPrompt = "none" | "note" | "confirm";
+
+export function vacationBasisAgreementPrompt(
+  saved: VacationYearBasis,
+  shown: VacationYearBasis,
+): VacationBasisAgreementPrompt {
+  if (!vacationYearBasisNeedsAgreement(shown)) return "none";
+  return shown === saved ? "note" : "confirm";
+}
+
 /** GET /api/settings/vacation-year-basis: the settings service's verdict. */
 export interface VacationBasisChangeAnswer {
   changeable: boolean;

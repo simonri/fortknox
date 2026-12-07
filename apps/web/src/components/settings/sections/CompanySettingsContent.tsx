@@ -1,16 +1,25 @@
 "use client";
 
+import { Button } from "@fortknox/ui/components/button";
+import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { CompanyDangerZone } from "@/components/settings/CompanyDangerZone";
 import { CompanyInfoForm } from "@/components/settings/CompanyInfoForm";
 import { CompanyProfileSection } from "@/components/settings/CompanyProfileSection";
-import type { CompanyDeleteDoor } from "@/components/settings/company-deletion";
+import {
+  ADD_COMPANY_HREF,
+  type CompanyDeleteDoor,
+} from "@/components/settings/company-deletion";
 import { LogoUpload } from "@/components/settings/LogoUpload";
 import { SettingsFormWrapper } from "@/components/settings/SettingsFormWrapper";
 import { SettingsLoadError } from "@/components/settings/SettingsLoadError";
 import { SettingsLoadingSkeleton } from "@/components/settings/SettingsLoadingSkeleton";
-import { SettingsSectionHeader } from "@/components/settings/SettingsRows";
+import {
+  SettingsSectionHeader,
+  SettingsViewerScope,
+} from "@/components/settings/SettingsRows";
 import { ShareCapitalForm } from "@/components/settings/ShareCapitalForm";
 import { useSettings } from "@/components/settings/useSettings";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -21,10 +30,14 @@ export function CompanySettingsContent() {
   const router = useRouter();
   const tNav = useTranslations("settings_nav");
   const tIntro = useTranslations("settings_intro");
+  const tSwitcher = useTranslations("company_switcher");
   const { settings, isLoading, updateSettings, refetch } = useSettings();
-  // Brought to the pin by tenancy.delta.03 for the delete-company dialog's two
-  // doors (the rest of this section comes with tenancy.delta.06).
-  const { role, isSandbox, company } = useCompany();
+  const {
+    role,
+    isSandbox,
+    company,
+    addCompanyHref = ADD_COMPANY_HREF,
+  } = useCompany();
   // The delete-company dialog lives in the danger zone at the foot of the
   // page and has two doors: its own row, and the locked org number row at the
   // top, where an owner who set up the wrong company looks for a way out.
@@ -107,9 +120,21 @@ export function CompanySettingsContent() {
 
   return (
     <div>
+      {/* Another company is added here too, where new users look for it
+          (PH 216, PH 202); the user menu holds the same door. */}
       <SettingsSectionHeader
         title={tNav("company")}
         intro={tIntro("company")}
+        action={
+          isSandbox ? undefined : (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={addCompanyHref as string}>
+                <Plus className="h-4 w-4" aria-hidden />
+                {tSwitcher("add_company")}
+              </Link>
+            </Button>
+          )
+        }
       />
 
       <SettingsFormWrapper onSave={handleSave}>
@@ -135,7 +160,10 @@ export function CompanySettingsContent() {
         onUpdate={(url) => updateSettings({ logo_url: url })}
       />
 
-      <CompanyProfileSection />
+      {/* Hämta writes the company's snapshot: locked for a read-only member. */}
+      <SettingsViewerScope>
+        <CompanyProfileSection />
+      </SettingsViewerScope>
 
       <div id="archive-start-fresh" ref={scrollToArchive}>
         <CompanyDangerZone

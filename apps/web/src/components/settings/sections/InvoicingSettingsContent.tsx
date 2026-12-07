@@ -1,27 +1,48 @@
 "use client";
 
+import { Button } from "@fortknox/ui/components/button";
+import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
+import {
+  collectionsEntryShown,
+  useCollectionsAvailability,
+} from "@/components/collections/collections-client";
 import { InvoicePaymentAccountsSettings } from "@/components/settings/InvoicePaymentAccountsSettings";
 import { InvoicePaymentLinkSettings } from "@/components/settings/InvoicePaymentLinkSettings";
 import { InvoicePreviewCard } from "@/components/settings/InvoicePreviewCard";
 import { InvoiceSettingsForm } from "@/components/settings/InvoiceSettingsForm";
 import { InvoiceTypesSettings } from "@/components/settings/InvoiceTypesSettings";
 import { NavGateToggle } from "@/components/settings/NavGateToggle";
+import { NordeaSignerIdSettings, nordeaSignerIdUpdates } from "@/components/settings/NordeaSignerIdSettings";
 import { PdfPrintSettings } from "@/components/settings/PdfPrintSettings";
+import {
+  SelfBillingSettings,
+  selfBillingSettingsUpdates,
+} from "@/components/settings/SelfBillingSettings";
 import { SettingsFormWrapper } from "@/components/settings/SettingsFormWrapper";
 import { SettingsLoadError } from "@/components/settings/SettingsLoadError";
 import { SettingsLoadingSkeleton } from "@/components/settings/SettingsLoadingSkeleton";
 import {
   SettingsGroup,
+  SettingsRow,
+  SettingsRowEnd,
   SettingsSectionHeader,
+  SettingsViewerScope,
 } from "@/components/settings/SettingsRows";
+import {
+  SwedbankFileIdsSettings,
+  swedbankFileIdUpdates,
+} from "@/components/settings/SwedbankFileIdsSettings";
 import { useSettings } from "@/components/settings/useSettings";
 import type { CompanySettings } from "@/types";
 
 export function InvoicingSettingsContent() {
   const tNav = useTranslations("settings_nav");
   const tIntro = useTranslations("settings_intro");
+  const tCollections = useTranslations("settings_collections");
+  const tConnections = useTranslations("settings_connections");
   const { settings, isLoading, updateSettings, refetch } = useSettings();
+  const collections = useCollectionsAvailability();
 
   if (isLoading) return <SettingsLoadingSkeleton />;
   if (!settings) return <SettingsLoadError onRetry={refetch} />;
@@ -42,6 +63,9 @@ export function InvoicingSettingsContent() {
         (formData.get("invoice_default_notes") as string) || null,
       default_our_reference:
         (formData.get("default_our_reference") as string) || null,
+      ...(settings ? swedbankFileIdUpdates(formData, settings) : {}),
+      ...(settings ? nordeaSignerIdUpdates(formData, settings) : {}),
+      ...selfBillingSettingsUpdates(formData),
     };
     return {
       updates,
@@ -66,6 +90,11 @@ export function InvoicingSettingsContent() {
       />
 
       <SettingsFormWrapper onSave={handleSave}>
+        {/* Swedbank's ids and Nordea's Signer ID for payment files, next to
+            the bank details above: owner/admin of a company at that bank
+            only, saved with this form. */}
+        <SwedbankFileIdsSettings settings={settings} />
+        <NordeaSignerIdSettings settings={settings} />
         <InvoiceSettingsForm
           settings={settings}
           // Invoice kinds on/off, right after Fakturainställningar: each
@@ -85,16 +114,41 @@ export function InvoicingSettingsContent() {
             </>
           }
         />
+        {/* Självfakturor on the purchase side, saved with this form (crm#1367). */}
+        <SelfBillingSettings settings={settings} />
       </SettingsFormWrapper>
 
       {/* Payment link opt-in: saves individually via toggle switch */}
-      <InvoicePaymentLinkSettings
-        settings={settings}
-        onUpdate={updateSettings}
-      />
+      <SettingsViewerScope>
+        <InvoicePaymentLinkSettings
+          settings={settings}
+          onUpdate={updateSettings}
+        />
+      </SettingsViewerScope>
 
       {/* PDF settings: saves individually via toggle switches */}
-      <PdfPrintSettings settings={settings} onUpdate={updateSettings} />
+      <SettingsViewerScope>
+        <PdfPrintSettings settings={settings} onUpdate={updateSettings} />
+      </SettingsViewerScope>
+
+      {/* Påminnelser och inkasso lives under Kopplingar; linked here only
+          where the installation offers it or a connection exists. */}
+      {collectionsEntryShown(collections) ? (
+        <SettingsGroup>
+          <SettingsRow
+            label={tCollections("title")}
+            help={tConnections("collections_help")}
+          >
+            <SettingsRowEnd>
+              <Button variant="outline" asChild>
+                <Link to={"/settings/collections" as string}>
+                  {tConnections("open")}
+                </Link>
+              </Button>
+            </SettingsRowEnd>
+          </SettingsRow>
+        </SettingsGroup>
+      ) : null}
     </div>
   );
 }
