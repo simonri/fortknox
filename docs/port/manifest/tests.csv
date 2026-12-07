@@ -2769,9 +2769,9 @@ src/lib/community/__tests__/discord-invite.test.ts,test,agent,3,32,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,done,services/api/src/api/tests/tenancy/test_accounting_method_change.py against real Postgres; cases 12/12; ported early by tenancy.delta.07
 src/lib/company/__tests__/accounting-method-no-default.test.ts,test,tenancy,2,83,todo,
-src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,todo,
+src/lib/company/__tests__/accounting-method.test.ts,test,tenancy,7,81,done,services/api/src/api/tests/tenancy/test_accounting_method.py; cases 7/7 (the 2 registry cases behind_pin on src/lib/errors/structured-errors.ts: platform.delta.06 adds the two codes)
 src/lib/company/__tests__/actions.test.ts,test,tenancy,28,831,done,delta b0b481b9d..f55bc8614: +242/-61; services/api/src/api/tests/tenancy/test_create_company.py; cases 35/35 at the pin (13 behind_pin on create-company.ts for tenancy.delta.07); the 5 switchCompany cases left with switch_company when tenancy.delta.07 ported POST /api/company/switch (test_page_endpoints.py)
-src/lib/company/__tests__/auto-lock.test.ts,test,tenancy,10,88,todo,
+src/lib/company/__tests__/auto-lock.test.ts,test,tenancy,10,88,done,services/api/src/api/tests/tenancy/test_auto_lock.py; cases 10/10
 src/lib/company/__tests__/client-profile.test.ts,test,tenancy,7,99,todo,
 src/lib/company/__tests__/company-copies.test.ts,test,tenancy,17,175,done,apps/web/src/lib/company/company-copies.test.ts against the web copy; cases 17/17
 src/lib/company/__tests__/company-picker.test.ts,test,tenancy,14,165,done,services/api/src/api/tests/tenancy/test_company_picker.py; cases 14/14
@@ -2779,8 +2779,8 @@ src/lib/company/__tests__/compute-fiscal-period.test.ts,test,tenancy,21,216,done
 src/lib/company/__tests__/connection-iban.test.ts,test,tenancy,10,67,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 10/10
 src/lib/company/__tests__/context.test.ts,test,tenancy,30,540,done,"delta b0b481b9d..f55bc8614: +71/-0; services/api/src/api/tests/tenancy/test_company_context.py; cases 25/30 (the 3 role-facts cases run since tenancy.delta.07); 5 dropped: the 42501, zero-row and PGRST202 RPC fallbacks, the role-column deploy race and the query fallback path (Supabase plumbing, one query here), plus the unknown-role half (CHECK refuses it)"
 src/lib/company/__tests__/create-company-team-authorization.pg.test.ts,pg_test,tenancy,5,126,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 5/5
-src/lib/company/__tests__/default-team.test.ts,test,tenancy,4,67,todo,
-src/lib/company/__tests__/deleted-company-export.test.ts,test,tenancy,15,154,todo,
+src/lib/company/__tests__/default-team.test.ts,test,tenancy,4,67,done,services/api/src/api/tests/tenancy/test_default_team.py against real Postgres; cases 4/4 (the embed-selects-its-order-columns case becomes the created_at tie broken by the lowest id)
+src/lib/company/__tests__/deleted-company-export.test.ts,test,tenancy,15,154,done,services/api/src/api/tests/tenancy/test_deleted_company_export.py against real Postgres; cases 15/15
 src/lib/company/__tests__/entity-type.test.ts,test,tenancy,15,226,done,delta b0b481b9d..f55bc8614: +3/-0; services/api/src/api/tests/tenancy/test_legal_forms.py; cases 15/15 (the supported-forms list behind_pin on entity-type.ts for bostadsrattsforening)
 src/lib/company/__tests__/first-year-defaults.test.ts,test,tenancy,9,75,done,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9 (the registration-day case behind_pin on first-year-defaults.ts)
 src/lib/company/__tests__/fiscal-year.test.ts,test,tenancy,11,56,done,delta b0b481b9d..f55bc8614: +13/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 11/11 (fiscalYearStartMonthFor behind_pin on fiscal-year.ts)
@@ -2793,7 +2793,7 @@ src/lib/company/__tests__/no-company-routes.test.ts,test,tenancy,4,55,done,apps/
 src/lib/company/__tests__/offers-payroll.test.ts,test,tenancy,3,35,done,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3 (bostadsrattsforening rows behind_pin on entity-type.ts)
 src/lib/company/__tests__/onboarding-input.test.ts,test,tenancy,21,256,done,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 21/21 (the running-year case behind_pin on compute-fiscal-period.ts)
 src/lib/company/__tests__/org-number-rule.test.ts,test,tenancy,14,115,done,services/api/src/api/tests/tenancy/test_org_number_rule.py; cases 14/14; ported early by tenancy.delta.07
-src/lib/company/__tests__/org-number.test.ts,test,tenancy,20,175,todo,
+src/lib/company/__tests__/org-number.test.ts,test,tenancy,20,175,done,"services/api/src/api/tests/tenancy/test_org_number.py (16) and test_org_number_rule.py (the 4 resolveOrgNumberChange cases, tenancy.delta.07), against real Postgres; cases 20/20"
 src/lib/company/__tests__/other-account-hint.test.ts,test,tenancy,12,215,done,delta b0b481b9d..f55bc8614: +54/-20; services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 12/12
 src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta b0b481b9d..f55bc8614: +221/-12; services/api/src/api/tests/tenancy/test_pending_invites.py; cases 35/35
 src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case runs since tenancy.delta.07)
