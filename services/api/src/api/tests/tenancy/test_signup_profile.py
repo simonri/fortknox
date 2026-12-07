@@ -19,9 +19,7 @@ class TestProfilesApplyOnSignup:
 
 class TestSignupProfileColumns:
   def test_records_the_derived_profile_as_a_suggestion_and_as_the_profile_only_when_applied(self) -> None:
-    assert signup_profile_columns("aktiebolag", False) == SignupProfileColumns(
-      suggested_profile_id="limited-company-no-employees", suggested_profile_version=1
-    )
+    assert signup_profile_columns("aktiebolag", False) == SignupProfileColumns(suggested_profile_id="limited-company-no-employees", suggested_profile_version=1)
     assert signup_profile_columns("enskild_firma", True) == SignupProfileColumns(
       suggested_profile_id="sole-trader", suggested_profile_version=1, profile_id="sole-trader", profile_version=1
     )

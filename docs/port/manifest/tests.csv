@@ -2806,9 +2806,9 @@ src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,service
 src/lib/company/__tests__/snapshot-statuses.test.ts,test,tenancy,5,77,done,apps/web/src/lib/company/snapshot-statuses.test.ts; cases 5/5 (ported early by tenancy.delta.03)
 src/lib/company/__tests__/start-page-server.test.ts,test,tenancy,8,108,done,services/api/src/api/tests/tenancy/test_start_page.py; cases 8/8 (the queued mock as rows; getActiveCompanyId replaced as the TS mocked it); ported early by tenancy.delta.07
 src/lib/company/__tests__/start-page.test.ts,test,tenancy,12,101,done,services/api/src/api/tests/tenancy/test_start_page.py; cases 12/12; ported early by tenancy.delta.07
-src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,todo,
+src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,done,"new at f55bc8614; apps/web/src/lib/company/switch-client.test.ts (apiFetch as the request seam, the path minus /api); cases 11/11 (6 it.fails until switch-client.ts reaches the pin, tenancy.delta.07)"
 src/lib/company/__tests__/tab-guard.test.ts,test,tenancy,48,465,delta,delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest); cases 25/25
-src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,todo,
+src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_tic_refresh_outcomes.py; cases 11/11 (8 behind_pin on tic-refresh.ts for tenancy.delta.07)
 src/lib/company-lookup/__tests__/engagements.test.ts,test,company_lookup,15,147,todo,
 src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,company_lookup,17,157,todo,
 src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,company_lookup,15,169,todo,
