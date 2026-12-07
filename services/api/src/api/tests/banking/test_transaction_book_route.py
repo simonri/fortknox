@@ -386,7 +386,7 @@ class TestLinkFailures:
       res = await book(client, t)
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "INTERNAL_ERROR"
-    assert res.json()["error"]["message"] == "Ett oväntat serverfel uppstod. Försök igen senare."
+    assert res.json()["error"]["message"] == "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
     assert [r[1:3] for r in fakes.reversed] == [(user.id, je_new)]
 
   async def test_stornos_the_posted_orphan_when_another_booking_wins_the_link_race(

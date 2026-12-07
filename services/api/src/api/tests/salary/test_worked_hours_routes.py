@@ -16,6 +16,7 @@ import httpx
 import pytest
 from api.models.user import User
 from api.salary.shift_premium_engine import compute_premium_lines
+from api.tests.port_manifest import behind_pin
 from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_row, insert_run, insert_run_employee, rename_table
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -114,6 +115,11 @@ class TestPostWorkedHours:
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/worked-hours", json={"work_date": "2026-07-01", "hours": 8})).status_code == 404
 
+  @behind_pin(
+    "files",
+    "src/app/api/salary/employees/[id]/worked-hours/route.ts",
+    "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
+  )
   async def test_returns_409_when_a_calculated_run_already_read_the_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -244,6 +250,11 @@ class TestBatch:
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/worked-hours/batch", json=VALID_BATCH)).status_code == 404
 
+  @behind_pin(
+    "files",
+    "src/app/api/salary/employees/[id]/worked-hours/route.ts",
+    "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
+  )
   async def test_returns_409_when_a_calculated_run_already_read_a_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

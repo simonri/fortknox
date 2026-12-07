@@ -11,6 +11,7 @@ from uuid import UUID
 import httpx
 import pytest
 from api.models.user import User
+from api.tests.port_manifest import behind_pin
 from api.tests.salary.conftest import anonymous, as_viewer, count, insert_employee, insert_run, refuse
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,6 +74,11 @@ class TestPostAbsence:
     assert body["code"] == "ABSENCE_HOURS_CONFLICT"
     assert "Total tid" in body["error"]
 
+  @behind_pin(
+    "files",
+    "src/app/api/salary/employees/[id]/absence/route.ts",
+    "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
+  )
   async def test_409_with_the_run_when_a_calculated_run_already_read_the_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
