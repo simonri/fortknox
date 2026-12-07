@@ -5467,12 +5467,12 @@ src/lib/articles/ensure-article-number.ts,lib,api,31,parties,parties.api.01,delt
 src/lib/articles/line-name.ts,lib,api,60,parties,parties.api.04,todo,
 src/lib/articles/sort.ts,lib,api,31,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/sort.ts (copied verbatim)
 src/lib/articles/validate-revenue-account.ts,lib,api,42,parties,parties.api.01,delta,"delta b0b481b9d..f55bc8614: +0/-28; services/api/src/api/articles/service.py check_revenue_account, is_valid_revenue_account"
-src/lib/attribution/__tests__/acting-byra.test.ts,test,api,37,tenancy,tenancy.api.05,todo,
-src/lib/attribution/__tests__/format-actor.test.ts,test,api,167,tenancy,tenancy.api.05,todo,
-src/lib/attribution/__tests__/person-names.test.ts,test,api,87,tenancy,tenancy.api.05,todo,
-src/lib/attribution/acting-byra.ts,lib,api,23,tenancy,tenancy.api.05,todo,
-src/lib/attribution/format-actor.ts,lib,api,215,tenancy,tenancy.api.05,todo,
-src/lib/attribution/person-names.ts,lib,api,95,tenancy,tenancy.api.05,todo,
+src/lib/attribution/__tests__/acting-byra.test.ts,test,api,37,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_attribution.py TestActingByraName; cases 3/3
+src/lib/attribution/__tests__/format-actor.test.ts,test,api,167,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_attribution.py (credentialActor's labels written out until auth ports it); cases 23/23
+src/lib/attribution/__tests__/person-names.test.ts,test,api,87,tenancy,tenancy.api.05,done,"services/api/src/api/tests/tenancy/test_attribution.py TestResolvePersonNames, TestResolveCreators, TestCreatorFields; cases 8/8"
+src/lib/attribution/acting-byra.ts,lib,api,23,tenancy,tenancy.api.05,done,services/api/src/api/companies/attribution.py acting_byra_name
+src/lib/attribution/format-actor.ts,lib,api,215,tenancy,tenancy.api.05,done,"services/api/src/api/companies/attribution.py (agent_display_name, format_actor_attribution, mcp_client_display_name, SV_ATTRIBUTION_WORDS, attribution_words_from); parity tests/parity/tenancy/test_parity_attribution.py; the web copy apps/web/src/lib/attribution/format-actor.ts already existed (tenancy.delta.03)"
+src/lib/attribution/person-names.ts,lib,api,95,tenancy,tenancy.api.05,done,"services/api/src/api/companies/attribution.py (resolve_person_names, resolve_creators, creator_of, creator_fields, UNNAMED_CREATOR)"
 src/lib/attribution/use-attribution.ts,lib,web,70,tenancy,tenancy.web.09,todo,
 src/lib/auth/__tests__/active-company-verdict.test.ts,test,api,70,auth,auth.api.04,todo,
 src/lib/auth/__tests__/api-keys.test.ts,test,api,928,auth,auth.api.01,delta,delta b0b481b9d..f55bc8614: +355/-3; services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
@@ -6532,19 +6532,19 @@ src/lib/bookkeeping/voucher-warnings-guard.ts,lib,api,139,bookkeeping,bookkeepin
 src/lib/bookkeeping/voucher-warnings-refusal.ts,lib,api,34,bookkeeping,bookkeeping.api.16,todo,
 src/lib/branding/__tests__/brand-style.test.ts,test,api,150,tenancy,tenancy.api.02,done,delta b0b481b9d..f55bc8614: +5/-2; services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (the rail selector and --strong at the pin); parity fixtures re-recorded at f55bc8614
 src/lib/branding/__tests__/fonts.test.ts,test,api,33,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
-src/lib/branding/__tests__/popup-outcome-page.test.ts,test,api,56,tenancy,tenancy.api.05,todo,
+src/lib/branding/__tests__/popup-outcome-page.test.ts,test,api,56,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_standalone_page.py; cases 5/5
 src/lib/branding/__tests__/public-brand.test.ts,test,api,86,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
 src/lib/branding/__tests__/resolve.test.ts,test,api,237,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 21/21 (real brands rows; query counting through a session wrapper)
 src/lib/branding/__tests__/service.test.ts,test,api,148,tenancy,tenancy.api.02,done,"services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (defaults are Fortknox's, so the default-value expectations are rebranded)"
 src/lib/branding/brand-context.tsx,lib,web,44,tenancy,tenancy.web.07,done,"apps/web/src/lib/branding/brand-context.tsx (ported early by tenancy.web.01); the root route passes it the host's brand from GET /brand (api.companies.brand_endpoints, apps/web/src/lib/branding/host-brand.ts)"
 src/lib/branding/brand-style.ts,lib,api,215,tenancy,tenancy.api.02,done,delta b0b481b9d..f55bc8614: +11/-7; services/api/src/api/companies/brand_style.py at the pin (nav[data-shell-rail] and --strong); parity tests/parity/tenancy re-recorded at f55bc8614
 src/lib/branding/fonts.ts,lib,api,70,tenancy,tenancy.api.02,done,services/api/src/api/companies/branding_config.py get_brand_font_pair
-src/lib/branding/popup-outcome-page.ts,lib,api,64,tenancy,tenancy.api.05,todo,
+src/lib/branding/popup-outcome-page.ts,lib,api,64,tenancy,tenancy.api.05,done,services/api/src/api/companies/standalone_page.py render_popup_outcome_page; parity tests/parity/tenancy/test_parity_attribution.py (byte for byte)
 src/lib/branding/public-brand.ts,lib,api,69,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding_config.py to_public_brand, merge_client_branding; also web: apps/web/src/lib/branding/public-brand.ts (PublicBrand, ClientBranding, mergeClientBranding; tenancy.web.01)"
 src/lib/branding/request-brand.ts,lib,api,50,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding.py resolve_request_brand(host), get_request_app_name(host); BRAND_DEV_DOMAIN = FORTKNOX_BRAND_DEV_DOMAIN"
 src/lib/branding/resolve.ts,lib,api,361,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding.py (resolvers and cache by tenancy.api.01; derive_chrome_color, get_effective_chrome, hsl_to_hex, is_brand_color_accessible by tenancy.api.02)"
 src/lib/branding/service.ts,lib,api,131,tenancy,tenancy.api.02,done,delta b0b481b9d..f55bc8614: +4/-1; services/api/src/api/companies/branding_config.py DEFAULT_LOGO_PATH; the web copy apps/web/src/lib/branding/service.ts already had it
-src/lib/branding/standalone-page-css.ts,lib,api,64,tenancy,tenancy.api.05,todo,
+src/lib/branding/standalone-page-css.ts,lib,api,64,tenancy,tenancy.api.05,done,"services/api/src/api/companies/standalone_page.py STANDALONE_HEADING_CSS, STANDALONE_FRAME_CSS (pinned through the popup page parity fixture)"
 src/lib/branding/team-brands.ts,lib,api,83,tenancy,tenancy.api.02,done,services/api/src/api/companies/branding.py resolve_brands_for_teams (ported early by tenancy.api.01)
 src/lib/browser/__tests__/action-failure.test.ts,test,api,95,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
 src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,api,62,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
@@ -6585,11 +6585,11 @@ src/lib/byra/__tests__/kpi-aggregate.test.ts,test,api,185,tenancy,tenancy.api.02
 src/lib/byra/brand-access.ts,lib,api,41,tenancy,tenancy.api.02,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
 src/lib/byra/kpi-aggregate.ts,lib,api,226,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +6/-4; services/api/src/api/teams/kpi.py resolve_period_preset reads an instant as its Stockholm day (hasEnded is the same comparison); parity re-recorded, the 37 year-1/999/10000 cases left out (DECISIONS 2026-12-07)"
 src/lib/byra/kpi-overview.ts,lib,api,294,tenancy,tenancy.api.02,done,"services/api/src/api/teams/kpi.py fetch_byra_kpi_overview; the KPI aggregates and kpi.ts calculators are reports stubs, compute_prior_opening_balances an import_export stub; also web: apps/web/src/lib/byra/kpi.ts (ByraKpiClientRow, ByraKpiOverview; tenancy.web.01)"
-src/lib/byra/tasks/__tests__/format.test.ts,test,api,27,tenancy,tenancy.api.05,todo,
+src/lib/byra/tasks/__tests__/format.test.ts,test,api,27,tenancy,tenancy.api.05,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
 src/lib/byra/tasks/__tests__/load.test.ts,test,api,207,tenancy,tenancy.api.05,todo,
 src/lib/byra/tasks/__tests__/schedule.test.ts,test,api,73,tenancy,tenancy.api.05,todo,
 src/lib/byra/tasks/__tests__/week.test.ts,test,api,190,tenancy,tenancy.api.05,todo,
-src/lib/byra/tasks/format.ts,lib,api,67,tenancy,tenancy.api.05,todo,
+src/lib/byra/tasks/format.ts,lib,api,67,tenancy,tenancy.api.05,done,apps/web/src/lib/byra/tasks/format.ts (web only: its callers are the byrå Uppgifter components; Intl formatting stays TypeScript)
 src/lib/byra/tasks/load.ts,lib,api,275,tenancy,tenancy.api.05,todo,
 src/lib/byra/tasks/route.ts,lib,api,80,tenancy,tenancy.api.05,todo,
 src/lib/byra/tasks/schedule.ts,lib,api,70,tenancy,tenancy.api.05,todo,

@@ -770,3 +770,19 @@ chunks,tenancy.delta.07,done,all 35 rows closed over three parts; part 3 brought
 files,src/lib/settings/__tests__/settings-save-doors.test.ts,done,"apps/web/src/lib/settings/settings-save-doors.test.ts (vitest): the door is apiFetch PUT /settings; the VAT chooser is expected once reports ports VatDeclarationView.tsx, and files in an open delta chunk are left out until it closes; cases 1/1"
 tests,src/lib/settings/__tests__/settings-save-doors.test.ts,done,apps/web/src/lib/settings/settings-save-doors.test.ts; cases 1/1
 chunks,tenancy.delta.08,done,"15/15 rows closed: keys.ts at the pin (Python and web copy), invoicer left out of the shared membership checks (0014), settings-save-doors.test.ts ported; the six portfolio/mcp-connections rows and correct_company_entity_type were ported early"
+files,src/lib/attribution/acting-byra.ts,done,services/api/src/api/companies/attribution.py acting_byra_name
+files,src/lib/attribution/format-actor.ts,done,"services/api/src/api/companies/attribution.py (agent_display_name, format_actor_attribution, mcp_client_display_name, SV_ATTRIBUTION_WORDS, attribution_words_from); parity tests/parity/tenancy/test_parity_attribution.py; the web copy apps/web/src/lib/attribution/format-actor.ts already existed (tenancy.delta.03)"
+files,src/lib/attribution/person-names.ts,done,"services/api/src/api/companies/attribution.py (resolve_person_names, resolve_creators, creator_of, creator_fields, UNNAMED_CREATOR)"
+files,src/lib/branding/popup-outcome-page.ts,done,services/api/src/api/companies/standalone_page.py render_popup_outcome_page; parity tests/parity/tenancy/test_parity_attribution.py (byte for byte)
+files,src/lib/branding/standalone-page-css.ts,done,"services/api/src/api/companies/standalone_page.py STANDALONE_HEADING_CSS, STANDALONE_FRAME_CSS (pinned through the popup page parity fixture)"
+files,src/lib/byra/tasks/format.ts,done,apps/web/src/lib/byra/tasks/format.ts (web only: its callers are the byrå Uppgifter components; Intl formatting stays TypeScript)
+files,src/lib/attribution/__tests__/acting-byra.test.ts,done,services/api/src/api/tests/tenancy/test_attribution.py TestActingByraName; cases 3/3
+tests,src/lib/attribution/__tests__/acting-byra.test.ts,done,services/api/src/api/tests/tenancy/test_attribution.py TestActingByraName; cases 3/3
+files,src/lib/attribution/__tests__/format-actor.test.ts,done,services/api/src/api/tests/tenancy/test_attribution.py (credentialActor's labels written out until auth ports it); cases 23/23
+tests,src/lib/attribution/__tests__/format-actor.test.ts,done,services/api/src/api/tests/tenancy/test_attribution.py (credentialActor's labels written out until auth ports it); cases 23/23
+files,src/lib/attribution/__tests__/person-names.test.ts,done,"services/api/src/api/tests/tenancy/test_attribution.py TestResolvePersonNames, TestResolveCreators, TestCreatorFields; cases 8/8"
+tests,src/lib/attribution/__tests__/person-names.test.ts,done,"services/api/src/api/tests/tenancy/test_attribution.py TestResolvePersonNames, TestResolveCreators, TestCreatorFields; cases 8/8"
+files,src/lib/branding/__tests__/popup-outcome-page.test.ts,done,services/api/src/api/tests/tenancy/test_standalone_page.py; cases 5/5
+tests,src/lib/branding/__tests__/popup-outcome-page.test.ts,done,services/api/src/api/tests/tenancy/test_standalone_page.py; cases 5/5
+files,src/lib/byra/tasks/__tests__/format.test.ts,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
+tests,src/lib/byra/tasks/__tests__/format.test.ts,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
