@@ -10,6 +10,7 @@ import pytest
 from api.common.gl_lines import get_unlinked_gl_lines
 from api.reconciliation.candidates import bank_account_unlinked_entries
 from api.tests.fixtures.pg import Line, Seeded, as_user, insert_cash_account, insert_posted_journal_entry, insert_transaction, insert_user, seed_company
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -49,6 +50,25 @@ class TestSecondLegOfATransfer:
 
     assert [(r.journal_entry_id, r.linked_elsewhere) for r in await get_unlinked_gl_lines(session, s.company_id, "1930")] == [(entry, False)]
     assert [(r.journal_entry_id, r.linked_elsewhere) for r in await get_unlinked_gl_lines(session, s.company_id, "1940")] == [(entry, False)]
+
+
+class TestNarrowingSource:
+  async def test_reads_the_same_verifikat_from_journal_entries_before_the_ledger_index_is_built(self, session: AsyncSession) -> None:
+    """A new company is indexed (ledger_days_company_insert), so the other cases read ledger_account_entries; without
+    the company's ledger_account_days_companies row the narrowing reads journal_entries."""
+    s = await seed_company(session)
+    await insert_cash_account(session, s.company_id, "1930")
+    savings = await insert_cash_account(session, s.company_id, "1940")
+    entry = await transfer(session, s, 1)
+    other = await transfer(session, s, 2)
+    await insert_transaction(
+      session, s.company_id, s.user_id, amount=-1500, transaction_date=date(2026, 6, 10), journal_entry_id=other, cash_account_id=savings
+    )
+    indexed = await bank_account_unlinked_entries(session, s.company_id, "1940", None, None)
+
+    await session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": s.company_id})
+    assert await bank_account_unlinked_entries(session, s.company_id, "1940", None, None) == indexed == [entry]
+    assert [r.journal_entry_id for r in await get_unlinked_gl_lines(session, s.company_id, "1940")] == [entry]
 
 
 class TestTenantGuard:
