@@ -63,7 +63,7 @@ async def set_company_data_choice(
   params = {"c": str(company_id), "k": key}
 
   await session.execute(
-    text("SELECT pg_advisory_xact_lock(hashtextextended('company-data-choice:' || CAST(:c AS text) || ':' || CAST(:k AS text), 0))"), params
+    text("SELECT pg_advisory_xact_lock(hashtextextended('company-data-choice:' || CAST(CAST(:c AS uuid) AS text) || ':' || CAST(:k AS text), 0))"), params
   )
   old = (
     await session.execute(
