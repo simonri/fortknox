@@ -14,9 +14,7 @@ import pytest
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.structured_errors import get_error_entry
-from api.tests.platform.errors_at_pin import at_pin, errors_at_pin
-
-PERMISSION_AT_PIN = errors_at_pin("the pin's 42501 sentence")
+from api.tests.platform.errors_at_pin import at_pin
 
 
 def pg(code: str, message: str, details: str | None = None) -> dict[str, Any]:
@@ -65,13 +63,11 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
         "42501",
         'new row violates row-level security policy for table "invoices"',
         "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
-        marks=PERMISSION_AT_PIN,
       ),
       pytest.param(
         "42501",
         "permission denied for table invoices",
         "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
-        marks=PERMISSION_AT_PIN,
       ),
     ],
   )
@@ -83,7 +79,6 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
   def test_a_quoted_value_with_aao_does_not_make_the_database_text_pass_as_swedish(self) -> None:
     assert get_error_message(pg("22P02", 'invalid input syntax for type integer: "två"')) == "Ogiltigt värde angavs."
 
-  @at_pin("the pin's 400 and generic floor sentences")
   def test_a_code_without_its_own_sentence_falls_back_to_status_then_context_then_generic(self) -> None:
     too_long = pg("22001", "value too long for type character varying(50)")
     assert get_error_message(too_long, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
@@ -102,7 +97,6 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
   def test_the_same_envelope_forwarded_inside_error_is_floored_too(self) -> None:
     assert get_error_message({"error": UNMAPPED_FK}) == "Posten kan inte ändras eftersom den refereras av annan data."
 
-  @at_pin("the pin's 42501 sentence")
   def test_english_prose_raised_under_42501_around_a_swedish_name_is_floored(self) -> None:
     assert (
       get_error_message(pg("42501", "Only byrå team owners and admins can create client companies"))

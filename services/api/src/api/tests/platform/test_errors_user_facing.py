@@ -15,7 +15,6 @@ from api.common.js_error import error_with, own_props
 from api.common.structured_errors import get_error_entry
 from api.common.user_facing import user_facing, user_facing_code
 from api.common.zod import safe_parse
-from api.tests.platform.errors_at_pin import at_pin
 
 LOG = structlog.get_logger()
 
@@ -70,7 +69,6 @@ class TestUserFacing:
     assert body["error"]["code"] == "INTERNAL_ERROR"
     assert status == 500
 
-  @at_pin("a refused connection is TRANSIENT_ERROR")
   def test_leaves_an_unmarked_error_alone_so_nothing_leaks_by_default(self) -> None:
     status, body = envelope_of(Exception("connect ECONNREFUSED 127.0.0.1:5432"))
     assert "ECONNREFUSED" not in body["error"]["message"]

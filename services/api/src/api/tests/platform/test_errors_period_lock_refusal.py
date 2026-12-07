@@ -26,7 +26,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response, get_structured_error
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry
-from api.tests.platform.errors_at_pin import at_pin, errors_at_pin, pin_value
+from api.tests.platform.errors_at_pin import at_pin, pin_value
 
 PERIOD = {"code": "P0001", "message": 'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-01-31)'}
 LOCK_DATE = Exception("Bokföringen är låst t.o.m. 2025-12-31. Ändringar före detta datum kan inte göras.")
@@ -83,7 +83,6 @@ LOCKS = [
 ]
 
 
-@at_pin("classifyError, isPeriodLockRefusal and isLockDateRefusal")
 class TestDatabaseLockRefusals:
   @pytest.mark.parametrize("error", LOCKS)
   def test_classifies_as_period_locked(self, error: Any) -> None:
@@ -229,7 +228,7 @@ class TestEveryLockRefusalAPostingFunctionRaisesIsReadAsALock:
         assert found is not None and found.code == "PERIOD_LOCKED", f"{where}: {raised}"
         assert found.lock_date is bool(re.search(r"locked through", raised, re.I)), f"{where}: {raised}"
 
-  @pytest.mark.parametrize("_", [pytest.param(None, marks=errors_at_pin("isLockDateRefusal"), id="is_lock_date_refusal")])
+  @pytest.mark.parametrize("_", [pytest.param(None, id="is_lock_date_refusal")])
   def test_is_lock_date_refusal_reads_the_same(self, _: None) -> None:
     is_lock_date_refusal = pin_value(errors, "is_lock_date_refusal")
     for raised in [s for sentences in _posting_functions().values() for s in sentences]:

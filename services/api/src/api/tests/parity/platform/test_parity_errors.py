@@ -5,6 +5,11 @@ the bank-connection callback messages.
 
 A recorded `{"$error": message, ...props}` is a thrown Error with own props; here it is an exception with those
 attributes. The recording carries Accounted's branding: expected strings are rebranded as error_registry.py was.
+
+The recording is at the f55bc8614 pin (platform.delta.05), registry included. The registry itself reaches the pin with
+platform.delta.06, so the two mappers' cases are behind_pin on structured-errors.ts until then. Two subjects of other
+open work are left out while they are: the bank-sync hold sentences (banking's syncHoldMessage, a non-throwing stub
+in api.transactions.sync_hold_message) and a fractional öre amount in formatCurrency (lib/utils.ts, platform.delta.07).
 """
 
 import re
@@ -22,6 +27,8 @@ from api.common.error_messages import (
 from api.common.errors import get_structured_error
 from api.common.foreign_key_refusal import foreign_key_refusal
 from api.common.js_error import error_with
+from api.tests.port_manifest import behind_pin, pending_repin
+from api.transactions.sync_hold_message import sync_hold_message
 
 
 def _rebrand(value: Any) -> Any:
@@ -34,24 +41,29 @@ def _rebrand(value: Any) -> Any:
   return value
 
 
-# Registry texts brought to the f55bc8614 pin ahead of the registry's regeneration (platform.delta.06): the storage
-# route's header token, ported early by platform.delta.01. The recording is at b0b481b9d, so its text for these codes
-# is swapped for the pin's; the rest of each case is compared as recorded.
-AT_PIN = {
-  "Länken saknar sin signerade token.": "Anropet saknar sin signerade token. Skicka den i Authorization-headern.",
-  "The link is missing its signed token.": "The request is missing its signed token. Send the headers returned next to the URL "
-  + "(upload_headers, signed_url_headers, download_headers, original_url_headers): Authorization: Bearer <token>.",
-}
+REGISTRY_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "the recording's registry sentences arrive with error_registry.py at the pin")
+
+UTILS_AT_PIN = "src/lib/utils.ts" not in pending_repin("files")
+
+# banking's syncHoldMessage words these codes itself; its stub answers None, so the registry's line stands meanwhile.
+SYNC_HOLD_CODES = ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED", "BANK_THROTTLED")
 
 
-def _at_pin(value: Any) -> Any:
-  if isinstance(value, str):
-    return AT_PIN.get(value, value)
+def _code_of(value: Any) -> Any:
   if isinstance(value, dict):
-    return {k: _at_pin(v) for k, v in value.items()}
-  if isinstance(value, list):
-    return [_at_pin(v) for v in value]
-  return value
+    inner = value.get("error")
+    return inner.get("code") if isinstance(inner, dict) else value.get("code")
+  return None
+
+
+def _waits_on_other_work(value: Any) -> bool:
+  """A case whose answer comes from code another open chunk or module brings to the pin (module docstring)."""
+  if _code_of(value) in SYNC_HOLD_CODES and sync_hold_message(_code_of(value), None, "sv") is None:
+    return True
+  if not UTILS_AT_PIN and _code_of(value) == "JOURNAL_ENTRY_NOT_BALANCED":
+    details = value["error"].get("details") if isinstance(value.get("error"), dict) else None
+    return isinstance(details, dict) and any(isinstance(v, Decimal) and v != int(v) for v in details.values())
+  return False
 
 
 def _revive(value: Any) -> Any:
@@ -73,26 +85,20 @@ def _options(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _check(fixture: Any, fn: Callable[..., Any], assert_parity: Any) -> None:
-  fixture.cases[:] = [type(c)(args=c.args, result=_at_pin(_rebrand(c.result))) for c in fixture.cases]
+  fixture.cases[:] = [type(c)(args=c.args, result=_rebrand(c.result)) for c in fixture.cases if not _waits_on_other_work(c.args[0])]
   assert_parity(fn, fixture)
-
-
-# The strong words 'ange'/'anges' of get-error-message.ts at the f55bc8614 pin, ported early by platform.delta.03 (the
-# validation summary keeps a schema's own 'Ange ...' message). The recording is at b0b481b9d: a text that scores only
-# on them takes the pin's answer; drop this when platform.delta.05 re-records.
-LOOKS_AT_PIN = {"Kundordern saknar kund. Ange en kund innan du fakturerar.": True}
 
 
 def test_swedish_heuristics_match_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_swedish.expected.json.gz")
-  assert len(fixture.cases) == 5048
-  fixture.cases[:] = [type(c)(args=c.args, result={**c.result, "looks": LOOKS_AT_PIN[c.args[0]]}) if c.args[0] in LOOKS_AT_PIN else c for c in fixture.cases]
+  assert len(fixture.cases) == 7060
   assert_parity(lambda text: {"user": is_swedish_user_message(text), "looks": looks_like_user_facing_swedish(text)}, fixture)
 
 
+@REGISTRY_AT_PIN
 def test_get_error_message_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_message.expected.json.gz")
-  assert len(fixture.cases) == 9785
+  assert len(fixture.cases) == 15821
 
   def call(value: Any, options: dict[str, Any]) -> str:
     if isinstance(value, Decimal):
@@ -102,9 +108,10 @@ def test_get_error_message_matches_ts(parity_fixture, assert_parity) -> None:
   _check(fixture, call, assert_parity)
 
 
+@REGISTRY_AT_PIN
 def test_get_structured_error_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/errors_structured.expected.json.gz")
-  assert len(fixture.cases) == 6545
+  assert len(fixture.cases) == 10569
   _check(fixture, lambda value: get_structured_error(_revive(value)).to_dict(), assert_parity)
 
 

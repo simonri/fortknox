@@ -11,7 +11,7 @@ from api.common.refusal import FieldIssue, coded_refusal, field_validation_error
 from api.common.structured_errors import get_error_entry
 from api.common.zod import RefineCtx, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, safe_parse, zod_refine
 from api.common.zod import email as email_format
-from api.tests.platform.errors_at_pin import at_pin, pin_value
+from api.tests.platform.errors_at_pin import pin_value
 
 
 def entry(code: str) -> Any:
@@ -52,7 +52,6 @@ class TestFieldValidationError:
     assert s.message_sv == "f0: Fel 0. f1: Fel 1. f2: Fel 2. (+2 till)"
 
 
-@at_pin("badArgument (refusal.ts at the pin)")
 class TestBadArgument:
   def test_keeps_the_english_sentence_verbatim_and_names_the_field_in_swedish(self) -> None:
     bad_argument = pin_value(refusal, "bad_argument")

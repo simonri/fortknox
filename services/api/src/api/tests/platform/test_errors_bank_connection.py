@@ -3,7 +3,6 @@ Raw provider tokens used to reach the user verbatim ("server_error", "invalid_st
 to act on and support with nothing to answer."""
 
 from api.common.error_messages import classify_bank_connection_denial, get_bank_connection_error_message
-from api.tests.platform.errors_at_pin import at_pin
 
 
 class TestGetBankConnectionErrorMessage:
@@ -92,7 +91,6 @@ class TestClassifyBankConnectionDenial:
     assert classify_bank_connection_denial("access_denied", "You cannot retrieve account information, please ask PSU to contact bank") == "account_access"
     assert classify_bank_connection_denial("access_denied", "ASPSP internal policy 42") == "other"
 
-  @at_pin("a cancel named in the code itself")
   def test_reads_a_cancel_named_in_the_code_itself_with_no_description_as_a_cancel(self) -> None:
     assert classify_bank_connection_denial("cancelled") == "cancelled"
     assert "Anslutningen avbröts hos banken" in get_bank_connection_error_message("cancelled")

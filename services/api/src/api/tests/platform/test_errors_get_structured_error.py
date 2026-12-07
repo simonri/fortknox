@@ -90,14 +90,12 @@ class TestGetStructuredError:
     assert re.search("do not lock first", result.remediation["description"])
     assert result.remediation["tool"] == "gnubok_unlock_period"
 
-  @at_pin("badArgument")
   def test_maps_an_over_long_reason_to_validation_error_with_a_specific_swedish_message(self) -> None:
     bad_argument = pin_value(refusal, "bad_argument")
     result = get_structured_error(bad_argument("reason", "reason must be 500 characters or fewer", "Motiveringen får vara högst 500 tecken."))
     assert result.code == "VALIDATION_ERROR"
     assert result.message_sv == "reason: Motiveringen får vara högst 500 tecken."
 
-  @at_pin("a user-facing refusal on the MCP door")
   def test_answers_a_user_facing_refusal_with_its_code_and_its_own_sentence(self) -> None:
     sentence = "Kan inte låsa period: 3 banktransaktion(er) i perioden saknar bokföring."
     result = get_structured_error(user_facing(Exception(sentence), "PERIOD_HAS_UNBOOKED_TRANSACTIONS"))
@@ -117,7 +115,6 @@ class TestGetStructuredError:
       "Invoice not found",
     ],
   )
-  @at_pin("no code read into a plain sentence")
   def test_reads_no_code_into_the_plain_sentence(self, sentence: str) -> None:
     assert get_structured_error(Exception(sentence)).code == "UNKNOWN_ERROR"
 
@@ -142,7 +139,6 @@ class TestGetStructuredError:
     assert '"bookkeeping:write"' in result.remediation["description"]
     assert result.remediation["resource"] == "Accounted://capabilities"
 
-  @at_pin("the review list's name at the pin (Att göra > Rutin)")
   def test_points_a_key_without_approve_at_the_review_list_in_the_app(self) -> None:
     result = get_structured_error(
       coded_refusal("INSUFFICIENT_SCOPE", 'Insufficient scope: this API key does not have the "pending_operations:approve" scope'),
@@ -162,7 +158,6 @@ class TestGetStructuredError:
     assert result.code == "UNKNOWN_ERROR"
     assert result.remediation is None
 
-  @at_pin("no code read into a plain sentence")
   def test_handles_plain_string_errors(self) -> None:
     result = get_structured_error("Period must be locked before closing")
     assert result.code == "UNKNOWN_ERROR"
@@ -218,7 +213,6 @@ class TestRetryableContract:
   # A fetch that outlives AbortSignal.timeout rejects with the platform's own error: a DOMException named
   # TimeoutError, "The operation was aborted due to timeout" (here Python's TimeoutError with that sentence). No
   # pattern knew it, so twelve Skatteverket calls on 2026-11-05 answered UNKNOWN_ERROR, not retryable.
-  @at_pin("the platform timeout")
   def test_classifies_the_platform_timeout_as_transient_and_says_what_to_do(self) -> None:
     result = get_structured_error(TimeoutError("The operation was aborted due to timeout"))
     assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
@@ -228,12 +222,10 @@ class TestRetryableContract:
     )
     assert result.message_sv == "En tjänst som behövs för det här svarade inte i tid. Försök igen om en stund."
 
-  @at_pin("the platform timeout")
   def test_keeps_the_words_of_a_failure_that_wraps_the_platform_timeout(self) -> None:
     result = get_structured_error(Exception("Bank sync failed: The operation was aborted due to timeout"))
     assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "Bank sync failed: The operation was aborted due to timeout")
 
-  @at_pin("a timeout read by its name")
   def test_reads_a_timeout_by_its_name_whatever_it_says(self) -> None:
     named = error_with("gave up waiting", name="TimeoutError")
     result = get_structured_error(named)
@@ -292,7 +284,6 @@ def _entry(code: str) -> Any:
 
 
 class TestATypedErrorThrownWithoutASentence:
-  @at_pin("the registry text for a typed error thrown without a sentence")
   def test_answers_the_registry_text_in_both_languages_when_the_thrown_message_is_empty(self) -> None:
     result = get_structured_error(_NoSentence())
     entry = _entry("ASSET_JAMKNING_DATA_REQUIRED")
@@ -304,13 +295,11 @@ class TestATypedErrorThrownWithoutASentence:
       None,
     )
 
-  @at_pin("the registry text for a typed error thrown without a sentence")
   def test_answers_the_registry_english_when_the_thrown_message_is_only_the_code(self) -> None:
     result = get_structured_error(_CodeAsSentence())
     entry = _entry("ASSET_ADJUSTMENT_DOCUMENT_REQUIRED")
     assert (result.message_en, result.message_sv) == (entry.message_en, entry.message_sv)
 
-  @at_pin("the registry text for a typed error thrown without a sentence")
   def test_answers_the_registry_swedish_for_a_plain_object_whose_message_is_only_the_code(self) -> None:
     result = get_structured_error({"code": "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED", "message": "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED"})
     entry = _entry("ASSET_ADJUSTMENT_DOCUMENT_REQUIRED")

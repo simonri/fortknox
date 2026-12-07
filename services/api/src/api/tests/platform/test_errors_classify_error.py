@@ -18,7 +18,7 @@ from api.common.js_error import error_with
 from api.common.refusal import coded_refusal
 from api.common.user_facing import user_facing
 from api.common.zod import ZNumber, ZodModel, safe_parse
-from api.tests.platform.errors_at_pin import at_pin, pin_value
+from api.tests.platform.errors_at_pin import pin_value
 
 LOG = structlog.get_logger()
 
@@ -80,7 +80,6 @@ CASES: list[tuple[str, Any, str]] = [
 ]
 
 
-@at_pin("classifyError, one classification behind every door")
 class TestClassifyErrorTheSameCodeOnEveryDoor:
   @pytest.mark.parametrize(("make", "code"), [pytest.param(make, code, id=label) for label, make, code in CASES])
   def test_case(self, make: Any, code: str) -> None:

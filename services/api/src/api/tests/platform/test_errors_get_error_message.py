@@ -209,7 +209,6 @@ class TestAccumulatedValidationDetails:
     assert "(+2 till)" in msg
     assert "Anställd 6" not in msg
 
-  @at_pin("the pin's 400 sentence")
   def test_ignores_a_non_string_details_array_and_falls_through_to_the_status_fallback(self) -> None:
     assert (
       get_error_message({"error": "oklart fel", "details": [{"x": 1}]}, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
@@ -254,11 +253,9 @@ class TestExistingPatternsStillWork:
   def test_falls_through_to_context_fallback_when_no_pattern_matches(self) -> None:
     assert get_error_message("Random English error", context="transaction") == "Kunde inte hantera transaktionen. Försök igen."
 
-  @at_pin("the pin's 404 sentence")
   def test_falls_through_to_http_status_map(self) -> None:
     assert get_error_message(None, status_code=404) == "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan."
 
-  @at_pin("the pin's generic sentence")
   def test_falls_through_to_generic_message(self) -> None:
     assert get_error_message(None) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
@@ -299,7 +296,6 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
 
     assert js_str(ENVELOPE["error"]) == "[object Object]"
 
-  @at_pin("the pin's generic sentence")
   def test_an_error_of_body_error_discards_the_reason_and_yields_the_generic_fallback(self) -> None:
     assert get_error_message(Exception("[object Object]")) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
@@ -327,7 +323,6 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     assert not re.search("tillfälligt", sv, re.I)
     assert not re.search("temporarily", en, re.I)
 
-  @at_pin("the pin's 403 sentence")
   def test_the_same_call_handles_an_unparseable_body_via_status_code(self) -> None:
     assert get_error_message(None, status_code=403) == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
 
@@ -355,7 +350,6 @@ class TestSwedishHeuristicCoversRealRouteSentences:
     assert "låst eller saknad räkenskapsperiod" in msg
     assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
-  @at_pin("the pin's 500 sentence")
   def test_an_english_body_still_falls_to_the_status_map_not_passthrough(self) -> None:
     assert (
       get_error_message({"error": "Extension context required"}, status_code=500)
@@ -470,7 +464,6 @@ class TestSwedishRouteMessagesWithoutAKeywordPassThrough:
     assert get_error_message({"error": text}, status_code=400) == text
     assert get_error_message({"message": text}, status_code=400) == text
 
-  @at_pin("the pin's 500 sentence")
   def test_still_hides_english_and_technical_text_behind_the_status_context_fallback(self) -> None:
     server_error = "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
     assert get_error_message({"error": "Failed to fetch customer"}, status_code=500) == server_error
@@ -618,7 +611,6 @@ class TestThePayingAccountOfAPaymentFile:
     }
   }
 
-  @at_pin("the composed English of a payment file refusal")
   def test_shows_the_sentence_naming_the_account_in_an_english_ui_not_the_registry_line(self) -> None:
     assert get_error_message(self.BODY, locale="en", status_code=422) == self.BODY["error"]["message_en"]
 
@@ -643,12 +635,10 @@ class TestAMailboxSendRefusedWhileSendingIsNotActive:
 
 
 class TestExistingPatternsAtThePin:
-  @at_pin("COLLECTION_CASE_OPEN")
   def test_explains_the_refusal_to_cancel_an_invoice_with_an_open_collection_case(self) -> None:
     db_error = error_with("COLLECTION_CASE_OPEN: withdraw the open collection case before cancelling the invoice", code="23514")
     assert get_error_message(db_error) == "Fakturan har ett öppet inkassoärende. Återkalla ärendet på fakturan innan du makulerar den."
 
-  @at_pin("the 504 and 408 sentences")
   def test_says_a_platform_timeout_504_408_is_worth_waiting_for_not_the_generic_line(self) -> None:
     # A function past its time limit answers 504 from the platform with a plain-text body: only the status reaches
     # the reader.
@@ -673,7 +663,6 @@ def _body(response: Any) -> Any:
   return json.loads(bytes(response.body))
 
 
-@at_pin("SI_CREATE_INVALID_INPUT_REASONS")
 class TestSiCreateInvalidInputNamesTheRule:
   """#96, crm#1377: every SI_CREATE_INVALID_INPUT showed "Ogiltig kombination av fakturafält", so the customer could
   not tell which rule refused the save."""
@@ -758,7 +747,6 @@ class TestSieImportOrgNumberMismatch:
     assert get_error_message({"error": error}, locale="en") == entry("SIE_IMPORT_ORG_NUMBER_MISMATCH").message_en
 
 
-@at_pin("getErrorMessage's caller fallback")
 class TestTheCallerFallback:
   def test_answers_the_caller_sentence_when_nothing_in_the_error_is_readable(self) -> None:
     fallback = "Kunde inte nollställa året."
@@ -888,7 +876,6 @@ class TestTargetPeriodClosed:
     assert "Settings → Bookkeeping → Fiscal years" in msg
     assert not re.search(r"cannot be reopened", msg, re.I)
 
-  @at_pin("TARGET_PERIOD_CLOSED's copy")
   def test_the_typed_error_itself_resolves_to_the_same_sentence(self) -> None:
     assert get_error_message(TargetPeriodClosedError("2026-04-21")) == entry("TARGET_PERIOD_CLOSED").message_sv
 
@@ -920,10 +907,16 @@ def _hold_envelope(code: str, details: dict[str, Any]) -> Any:
   return _body(error_response_from_code(code, LOG, details=details))
 
 
+# banking's syncHoldMessage (banking.api.13) words a hold with its time; until it lands its non-throwing stub answers
+# None and the registry's sentence stands.
+_SYNC_HOLD_STUB = "api.transactions.sync_hold_message.sync_hold_message"
+
+
 class TestABankSyncHeldBackSaysWhen:
   """BANK_SYNC_COOLDOWN, BANK_RATE_LIMITED, BANK_THROTTLED: the envelope the session sync route answers, as the Synka
   nu button hands it over. Inside the cooldown the registry sentence pointed at a field."""
 
+  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
   @at_pin("the hold's time read out of the envelope")
   def test_reads_the_time_out_of_the_envelope_instead_of_naming_the_field_in_both_languages(self) -> None:
     for code in ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED"):
@@ -931,6 +924,7 @@ class TestABankSyncHeldBackSaysWhen:
       assert re.search(r"tidigast (\d{1,2} \w+\.? )?15:43\.", get_error_message(body)), code
       assert re.search(r"at (\d{1,2} \w+ )?15:43 \(Swedish time\) at the earliest", get_error_message(body, locale="en")), code
 
+  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
   @at_pin("no hold names a field")
   def test_no_hold_reaches_a_person_with_a_field_name_in_it_either_language_with_the_time_and_without(self) -> None:
     for code in _HOLDS:
@@ -956,11 +950,11 @@ class TestABankSyncHeldBackSaysWhen:
     assert offenders == []
 
 
-_FAILURE_TEXTS_STUB = "api.open_banking.failure_text.OPEN_BANKING_FAILURE_TEXTS"
+_FAILURE_TEXTS_STUB = "api.transactions.bank_feed_failure_text.OPEN_BANKING_FAILURE_TEXTS"
 
 
 def _failure_texts() -> dict[str, dict[str, str]]:
-  from api.open_banking.failure_text import OPEN_BANKING_FAILURE_TEXTS  # type: ignore[import-not-found]
+  from api.transactions.bank_feed_failure_text import OPEN_BANKING_FAILURE_TEXTS  # type: ignore[attr-defined]
 
   return OPEN_BANKING_FAILURE_TEXTS
 

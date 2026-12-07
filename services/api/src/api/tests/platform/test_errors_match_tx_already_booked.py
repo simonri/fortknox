@@ -57,7 +57,6 @@ class TestBankRowAlreadyBookedMessages:
     assert "ett verifikat, som bokfördes från den" in by_id["message_sv"]
     assert "verifikat je-1" in by_id["message_en"]
 
-  @at_pin("getErrorMessage reads the booked-row sentences")
   def test_reaches_the_ui_in_its_own_language(self) -> None:
     body = {"error": {"code": "MATCH_INVOICE_TX_ALREADY_BOOKED", "details": {"voucher": "A12", "undo": "uncategorize"}}}
     assert "återför A12" in get_error_message(body, locale="sv")

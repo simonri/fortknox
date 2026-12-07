@@ -29,6 +29,7 @@ from api.common.js_error import _OBJECT_PROTOTYPE_STRINGS, UNDEFINED, error_with
 from api.common.refusal import zod_error_field_issues
 from api.common.zod import ZodIssue, ZodValidationError
 from api.tests.parity.conftest import Throws, load_parity
+from api.tests.port_manifest import behind_pin
 
 _JS_UNDEFINED = {"str": "undefined", "type": "undefined"}
 _PROTO_KEYS = frozenset(_OBJECT_PROTOTYPE_STRINGS)
@@ -125,7 +126,7 @@ def test_get_structured_error_prototype_keys_and_null_entries() -> None:
     if "message_sv" not in expected:
       undefined_message_sv += 1
     if _refused_prototype_constraint(value):
-      assert set(expected) == {"message_sv"}, case.args
+      assert set(expected) == {"message_en", "message_sv"}, case.args
     remediation = expected.get("remediation")
     if isinstance(remediation, dict) and remediation.get("type") == "object":
       # Recorded as typeof plus String(); the port's remediation is the dict itself.
@@ -136,6 +137,7 @@ def test_get_structured_error_prototype_keys_and_null_entries() -> None:
   assert undefined_message_sv == 36
 
 
+@behind_pin("files", "src/lib/errors/structured-errors.ts", "the INTERNAL_ERROR sentences arrive with error_registry.py at the pin")
 def test_error_response_refused_delete_on_prototype_constraint_names() -> None:
   fixture = load_parity("platform/errors_proto_error_response.expected.json.gz")
   assert len(fixture.cases) == 39
