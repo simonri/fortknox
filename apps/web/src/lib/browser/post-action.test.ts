@@ -147,7 +147,8 @@ describe("postAction", () => {
     expect(result).toEqual({
       ok: false,
       reason: "network",
-      message: "Något gick fel. Försök igen, och kontakta support om det fortsätter.",
+      message:
+        "Något gick fel. Försök igen, och kontakta support om det fortsätter.",
     });
   });
 

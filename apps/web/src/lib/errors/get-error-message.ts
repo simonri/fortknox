@@ -18,25 +18,28 @@
  * users will still see them on Skatteverket-bound surfaces.
  */
 
-import { formatCurrency } from "@/lib/utils";
+import { bankRefusalMessage } from "@/lib/bank-feed/failure-text";
+import { syncHoldMessage } from "@/lib/bank-sync/sync-hold-message";
 // Pure module (no next/server): safe for the client bundles this file lives in.
 import { formatDimensionValidationIssues } from "@/lib/bookkeeping/dimension-errors";
+import { ACCOUNT_NUMBER_MESSAGE } from "@/lib/invariants/account-number";
 import {
   describeMissingInvoicePaymentAccount,
   isInvoicePaymentAccountCurrency,
 } from "@/lib/invoices/payment-accounts";
+import { formatCurrency } from "@/lib/utils";
+import { DOCUMENT_PERIOD_LOCK_REFUSAL } from "./document-period-lock-refusal";
+import {
+  FOREIGN_KEY_REFUSAL_CODES,
+  foreignKeyRefusal,
+} from "./foreign-key-refusal";
+import { bankRowAlreadyBookedMessages } from "./match-si-tx-already-booked";
 import {
   conflictCode,
   getErrorEntry,
   hasErrorEntry,
   siCreateInvalidInputMessages,
 } from "./structured-errors";
-import { bankRowAlreadyBookedMessages } from "./match-si-tx-already-booked";
-import { FOREIGN_KEY_REFUSAL_CODES, foreignKeyRefusal } from "./foreign-key-refusal";
-import { DOCUMENT_PERIOD_LOCK_REFUSAL } from "./document-period-lock-refusal";
-import { ACCOUNT_NUMBER_MESSAGE } from "@/lib/invariants/account-number";
-import { syncHoldMessage } from "@/lib/bank-sync/sync-hold-message";
-import { bankRefusalMessage } from "@/lib/bank-feed/failure-text";
 
 export type ErrorContext =
   | "invoice"
@@ -76,7 +79,11 @@ function pick(b: Bilingual, locale: ErrorLocale): string {
 // live in ./foreign-key-refusal (one definition for this mapper,
 // getStructuredError and errorResponse). An unmapped refusal still gets the
 // generic 23503 sentence below, never the database's own text.
-function matchForeignKeyRefusal(code: string, message: string, locale: ErrorLocale): string | null {
+function matchForeignKeyRefusal(
+  code: string,
+  message: string,
+  locale: ErrorLocale,
+): string | null {
   const refusal = foreignKeyRefusal({ code, message });
   if (!refusal || refusal.message_sv === null) return null;
   return locale === "en" ? refusal.message_en : refusal.message_sv;
@@ -92,12 +99,18 @@ const POSTGRES_ERROR_MAP: Record<string, Bilingual> = {
     sv: "Posten kan inte ändras eftersom den refereras av annan data.",
     en: "This record cannot be changed because other data refers to it.",
   },
-  "23502": { sv: "Ett obligatoriskt fält saknas.", en: "A required field is missing." },
+  "23502": {
+    sv: "Ett obligatoriskt fält saknas.",
+    en: "A required field is missing.",
+  },
   "42501": {
     sv: "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
     en: "You do not have permission to do this in the company. Ask an owner or administrator for access.",
   },
-  "42P01": { sv: "Resursen kunde inte hittas.", en: "The resource could not be found." },
+  "42P01": {
+    sv: "Resursen kunde inte hittas.",
+    en: "The resource could not be found.",
+  },
   "23514": {
     sv: "Värdet uppfyller inte de tillåtna kraven.",
     en: "The value does not meet the allowed constraints.",
@@ -115,7 +128,10 @@ const POSTGRES_ERROR_MAP: Record<string, Bilingual> = {
     en: "A conflict occurred. Please try again.",
   },
   "22P02": { sv: "Ogiltigt värde angavs.", en: "Invalid value supplied." },
-  "22003": { sv: "Värdet är utanför tillåtet intervall.", en: "Value is out of allowed range." },
+  "22003": {
+    sv: "Värdet är utanför tillåtet intervall.",
+    en: "Value is out of allowed range.",
+  },
 };
 
 // Why a month-end cannot take an upplupen kostnad or intäkt
@@ -299,7 +315,10 @@ const ERROR_PATTERN_MAP: [RegExp, string | null][] = [
     /SETOFF_DELETE_BLOCKED|SETOFF_IMMUTABLE/,
     "En kvittning tas aldrig bort eller ändras. Återför kvittningsverifikationen (storno) i stället.",
   ],
-  [/Entry date .+ is outside fiscal period/i, "Datumet ligger utanför det valda räkenskapsåret."],
+  [
+    /Entry date .+ is outside fiscal period/i,
+    "Datumet ligger utanför det valda räkenskapsåret.",
+  ],
   [
     /Only company owners and admins can delete vouchers/i,
     "Endast ägare och administratörer kan radera verifikationer.",
@@ -338,7 +357,10 @@ const ERROR_PATTERN_MAP: [RegExp, string | null][] = [
     /undone SIE import cannot be restored/i,
     "Verifikationen makulerar en ångrad SIE-import och kan inte raderas: då blir importens verifikationer aktiva igen. Importera filen på nytt under Bokföring > Importera/Exportera, eller börja om med tomma verifikationsserier med Gör om migrering under Inställningar > Företaget > Företagsuppgifter > Riskzon.",
   ],
-  [/timed out after \d+m?s/i, "Anslutningen mot tjänsten tog för lång tid. Försök igen."],
+  [
+    /timed out after \d+m?s/i,
+    "Anslutningen mot tjänsten tog för lång tid. Försök igen.",
+  ],
   [
     /already has a journal entry/i,
     "Transaktionen är redan bokförd. Ångra kategoriseringen om du vill ändra den.",
@@ -391,7 +413,8 @@ function tryMatchKnownError(message: string): string | null {
  */
 function isDatabaseErrorCode(code: unknown): code is string {
   return (
-    typeof code === "string" && (/^(?=.*\d)[0-9A-Z]{5}$/.test(code) || /^PGRST\d{3}$/.test(code))
+    typeof code === "string" &&
+    (/^(?=.*\d)[0-9A-Z]{5}$/.test(code) || /^PGRST\d{3}$/.test(code))
   );
 }
 
@@ -404,14 +427,21 @@ function isDatabaseErrorCode(code: unknown): code is string {
  * and the rest) are not in this set: their message is ours.
  */
 function isDatabaseAuthoredCode(code: string): boolean {
-  return code.startsWith("PGRST") || ["22", "23", "42"].includes(code.slice(0, 2));
+  return (
+    code.startsWith("PGRST") || ["22", "23", "42"].includes(code.slice(0, 2))
+  );
 }
 
 /** A message that opens with a registered code ("CODE" or "CODE: detail"). */
-function registeredCodeMessage(message: string, locale: ErrorLocale): string | null {
+function registeredCodeMessage(
+  message: string,
+  locale: ErrorLocale,
+): string | null {
   const code = /^([A-Z][A-Z0-9_]*)(?::|$)/.exec(message)?.[1];
   const entry = code ? getErrorEntry(code) : undefined;
-  return entry ? pick({ sv: entry.message_sv, en: entry.message_en }, locale) : null;
+  return entry
+    ? pick({ sv: entry.message_sv, en: entry.message_en }, locale)
+    : null;
 }
 
 /**
@@ -461,8 +491,10 @@ function fallbackMessage({
   locale = "sv",
   fallback,
 }: GetErrorMessageOptions): string {
-  if (statusCode && HTTP_STATUS_MAP[statusCode]) return pick(HTTP_STATUS_MAP[statusCode], locale);
-  if (context && CONTEXT_FALLBACKS[context]) return pick(CONTEXT_FALLBACKS[context], locale);
+  if (statusCode && HTTP_STATUS_MAP[statusCode])
+    return pick(HTTP_STATUS_MAP[statusCode], locale);
+  if (context && CONTEXT_FALLBACKS[context])
+    return pick(CONTEXT_FALLBACKS[context], locale);
   if (fallback?.trim()) return fallback;
   return pick(GENERIC_FALLBACK, locale);
 }
@@ -682,7 +714,10 @@ export function isSwedishUserMessage(message: string): boolean {
     /verifikation/i,
     /importera|importen/i,
   ];
-  return swedishPatterns.some((p) => p.test(message)) || looksLikeUserFacingSwedish(message);
+  return (
+    swedishPatterns.some((p) => p.test(message)) ||
+    looksLikeUserFacingSwedish(message)
+  );
 }
 
 /**
@@ -741,7 +776,10 @@ function tryParseZodErrors(error: unknown): string | null {
  * @param error - The raw error. Can be an API response body (object), Error instance, string, or unknown.
  * @param options - Optional context and HTTP status code.
  */
-export function getErrorMessage(error: unknown, options: GetErrorMessageOptions = {}): string {
+export function getErrorMessage(
+  error: unknown,
+  options: GetErrorMessageOptions = {},
+): string {
   const { locale = "sv" } = options;
 
   // 1. If it's a string, check if it's already Swedish or matches a known pattern
@@ -761,7 +799,11 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
     // a route body like { error: 'Swedish sentence', code } is not one.
     if (obj.code === "PT409") return conflictMessage(obj.message, locale);
     if (isDatabaseErrorCode(obj.code) && typeof obj.message === "string") {
-      const databaseMessage = databaseErrorMessage(obj.code, obj.message, options);
+      const databaseMessage = databaseErrorMessage(
+        obj.code,
+        obj.message,
+        options,
+      );
       if (databaseMessage !== null) return databaseMessage;
     }
 
@@ -769,7 +811,11 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
     // Happens when a caller forwards `result.error` (the inner object) instead
     // of the whole `result`. Pick the English variant when the UI locale is
     // English; otherwise fall back to the Swedish `message`.
-    if (typeof obj.code === "string" && typeof obj.message === "string" && obj.message.trim()) {
+    if (
+      typeof obj.code === "string" &&
+      typeof obj.message === "string" &&
+      obj.message.trim()
+    ) {
       // Typed domain exceptions (lib/bookkeeping/errors.ts classes) also match
       // this shape, but their `message` is raw English (often a DB constraint
       // string) and must never reach the user verbatim. Normalize the instance
@@ -793,7 +839,8 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
               error: {
                 code: obj.code,
                 message: obj.message,
-                account_numbers: (obj as { accountNumbers?: unknown }).accountNumbers,
+                account_numbers: (obj as { accountNumbers?: unknown })
+                  .accountNumbers,
                 details: { ...obj },
               },
             },
@@ -801,7 +848,11 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
           );
         }
       } else {
-        if (locale === "en" && typeof obj.message_en === "string" && obj.message_en.trim()) {
+        if (
+          locale === "en" &&
+          typeof obj.message_en === "string" &&
+          obj.message_en.trim()
+        ) {
           return obj.message_en;
         }
         return obj.message;
@@ -817,30 +868,50 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         account_numbers?: unknown;
         details?: unknown;
       };
-      if (structured.code === "PT409") return conflictMessage(structured.message, locale);
+      if (structured.code === "PT409")
+        return conflictMessage(structured.message, locale);
 
       // A bank sync that is held back: the registry sentence points agents at
       // the field the time is in (next_allowed_at); a person reads the time.
-      const syncHold = syncHoldMessage(structured.code, structured.details, locale);
+      const syncHold = syncHoldMessage(
+        structured.code,
+        structured.details,
+        locale,
+      );
       if (syncHold) return syncHold;
 
       // A bank's refusal the bank feed has a sentence for (another BankID
       // session still open, a missing right, KYC): the route words only the
       // Swedish, and the registry's English for the code is the line for a
       // refusal without one.
-      const bankRefusal = bankRefusalMessage(structured.code, structured.details, locale);
+      const bankRefusal = bankRefusalMessage(
+        structured.code,
+        structured.details,
+        locale,
+      );
       if (bankRefusal) return bankRefusal;
 
       // A refused delete as errorResponse sends it: the envelope already
       // carries the register's own sentence in both languages (#2831).
-      if (typeof structured.code === "string" && FOREIGN_KEY_REFUSAL_CODES.has(structured.code)) {
-        const own = locale === "en" ? structured.message_en : structured.message;
+      if (
+        typeof structured.code === "string" &&
+        FOREIGN_KEY_REFUSAL_CODES.has(structured.code)
+      ) {
+        const own =
+          locale === "en" ? structured.message_en : structured.message;
         if (typeof own === "string" && own.trim()) return own;
       }
 
       // A database error forwarded inside the envelope is judged the same way.
-      if (isDatabaseErrorCode(structured.code) && typeof structured.message === "string") {
-        const databaseMessage = databaseErrorMessage(structured.code, structured.message, options);
+      if (
+        isDatabaseErrorCode(structured.code) &&
+        typeof structured.message === "string"
+      ) {
+        const databaseMessage = databaseErrorMessage(
+          structured.code,
+          structured.message,
+          options,
+        );
         if (databaseMessage !== null) return databaseMessage;
       }
 
@@ -851,11 +922,18 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         if (Array.isArray(details?.issues)) {
           const messages = details.issues.flatMap((issue: unknown) => {
             if (!issue || typeof issue !== "object") return [];
-            const item = issue as { field?: unknown; message?: unknown; sourceAccount?: unknown };
-            if (typeof item.message !== "string" || !item.message.trim()) return [];
-            const field = typeof item.field === "string" ? item.field.slice(0, 120) : "";
+            const item = issue as {
+              field?: unknown;
+              message?: unknown;
+              sourceAccount?: unknown;
+            };
+            if (typeof item.message !== "string" || !item.message.trim())
+              return [];
+            const field =
+              typeof item.field === "string" ? item.field.slice(0, 120) : "";
             const source =
-              typeof item.sourceAccount === "string" && /^\d{1,40}$/.test(item.sourceAccount)
+              typeof item.sourceAccount === "string" &&
+              /^\d{1,40}$/.test(item.sourceAccount)
                 ? item.sourceAccount
                 : null;
             if (item.message === ACCOUNT_NUMBER_MESSAGE) {
@@ -877,7 +955,11 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
                     : ACCOUNT_NUMBER_MESSAGE;
               return [label ? `${label}: ${message}` : message];
             }
-            if (TECHNICAL_LEAK_PATTERNS.some((pattern) => pattern.test(item.message as string)))
+            if (
+              TECHNICAL_LEAK_PATTERNS.some((pattern) =>
+                pattern.test(item.message as string),
+              )
+            )
               return [];
             const message = item.message.slice(0, 500);
             return [field ? `${field}: ${message}` : message];
@@ -886,7 +968,9 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
             const remaining = messages.length - 3;
             return (
               messages.slice(0, 3).join(" ") +
-              (remaining > 0 ? ` (+${remaining} ${locale === "en" ? "more" : "till"})` : "")
+              (remaining > 0
+                ? ` (+${remaining} ${locale === "en" ? "more" : "till"})`
+                : "")
             );
           }
         }
@@ -900,9 +984,14 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         // Own local name on purpose: the sek-labelled-amount guard keys
         // currency reads by owner path, and `details` is also the owner of
         // the SEK-only journal totals formatted further down.
-        const paymentDetails = structured.details as { currency?: unknown } | undefined;
+        const paymentDetails = structured.details as
+          | { currency?: unknown }
+          | undefined;
         if (isInvoicePaymentAccountCurrency(paymentDetails?.currency)) {
-          return pick(describeMissingInvoicePaymentAccount(paymentDetails.currency), locale);
+          return pick(
+            describeMissingInvoicePaymentAccount(paymentDetails.currency),
+            locale,
+          );
         }
       }
 
@@ -911,7 +1000,8 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
       // change (crm#1377, #96). Both locales, before the English shortcut.
       if (structured.code === "SI_CREATE_INVALID_INPUT") {
         const reason = siCreateInvalidInputMessages(structured.details);
-        if (reason) return locale === "en" ? reason.message_en : reason.message_sv;
+        if (reason)
+          return locale === "en" ? reason.message_en : reason.message_sv;
       }
 
       // A match on a booked bank row: name the verifikat that books it, in
@@ -920,7 +1010,8 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         typeof structured.code === "string"
           ? bankRowAlreadyBookedMessages(structured.code, structured.details)
           : null;
-      if (booked) return locale === "en" ? booked.message_en : booked.message_sv;
+      if (booked)
+        return locale === "en" ? booked.message_en : booked.message_sv;
 
       // A refused re-date names each blocker (a verifikat, a lock date, a
       // filed declaration) in Swedish domain copy, and the blockers are what
@@ -931,14 +1022,18 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         (structured.code === "FISCAL_PERIOD_DATES_BLOCKED" ||
           structured.code === "FISCAL_PERIOD_DELETE_BLOCKED")
       ) {
-        const blockers = (structured.details as { blockers?: unknown } | undefined)?.blockers;
+        const blockers = (
+          structured.details as { blockers?: unknown } | undefined
+        )?.blockers;
         const named = Array.isArray(blockers)
           ? blockers.flatMap((b: unknown) => {
               const sv = (b as { message_sv?: unknown } | null)?.message_sv;
               return typeof sv === "string" && sv.trim() ? [sv.trim()] : [];
             })
           : [];
-        return [getErrorEntry(structured.code)?.message_en ?? "", ...named].join(" ").trim();
+        return [getErrorEntry(structured.code)?.message_en ?? "", ...named]
+          .join(" ")
+          .trim();
       }
 
       // Vacation days the calculation cannot price (issue #85), and a
@@ -987,12 +1082,15 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
       // point back at that choice, never at a page outside the user's flow.
       // The English registry text is returned above unchanged.
       if (structured.code === "SIE_IMPORT_UNSUPPORTED_ACCOUNT_CLASS") {
-        const accounts = (structured.details as { account_numbers?: unknown } | undefined)
-          ?.account_numbers;
+        const accounts = (
+          structured.details as { account_numbers?: unknown } | undefined
+        )?.account_numbers;
         if (Array.isArray(accounts) && accounts.length > 0) {
           const list = (accounts as string[]).join(", ");
           const subject =
-            accounts.length === 1 ? `Målkonto ${list} ligger` : `Målkontona ${list} ligger`;
+            accounts.length === 1
+              ? `Målkonto ${list} ligger`
+              : `Målkontona ${list} ligger`;
           return `${subject} utanför 1000-8999 och kan inte ta emot belopp i balans- och resultatrapporterna. Välj ett konto i 1000-8999 i kontomappningen och försök igen (observationskonton i klass 9 hör hemma på 2999 OBS-konto).`;
         }
       }
@@ -1065,10 +1163,16 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         // Name the currency and the date: the user needs to know exactly which
         // rate is missing to judge whether to wait or pick another closing
         // date. Nothing was posted, so this is never a partial-state message.
-        const details = structured.details as { missingRates?: unknown } | undefined;
+        const details = structured.details as
+          | { missingRates?: unknown }
+          | undefined;
         const missing = Array.isArray(details?.missingRates)
           ? (details.missingRates as { currency?: unknown; date?: unknown }[])
-              .filter((m) => typeof m?.currency === "string" && typeof m?.date === "string")
+              .filter(
+                (m) =>
+                  typeof m?.currency === "string" &&
+                  typeof m?.date === "string",
+              )
               .map((m) => `${m.currency as string} per ${m.date as string}`)
           : [];
         const what = missing.length > 0 ? missing.join(", ") : "balansdagen";
@@ -1087,7 +1191,10 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         const details = structured.details as { issues?: unknown } | undefined;
         const formatted = formatDimensionValidationIssues(details?.issues);
         if (formatted) return formatted;
-        if (typeof structured.message === "string" && structured.message.trim()) {
+        if (
+          typeof structured.message === "string" &&
+          structured.message.trim()
+        ) {
           return structured.message;
         }
         return "Ett angivet dimensionsvärde finns inte i dimensionsregistret eller är arkiverat. Skapa värdet i registret först.";
@@ -1115,14 +1222,22 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         structured.code === "SI_ACCRUED_COST_PERIOD_LOCKED" ||
         structured.code === "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"
       ) {
-        const income = structured.code === "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED";
-        const blocked = (structured.details as { blocked?: unknown } | undefined)?.blocked;
+        const income =
+          structured.code === "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED";
+        const blocked = (
+          structured.details as { blocked?: unknown } | undefined
+        )?.blocked;
         const named = Array.isArray(blocked)
           ? blocked.flatMap((entry: unknown) => {
-              const { date, reason } = (entry ?? {}) as { date?: unknown; reason?: unknown };
+              const { date, reason } = (entry ?? {}) as {
+                date?: unknown;
+                reason?: unknown;
+              };
               if (typeof date !== "string") return [];
               const why =
-                typeof reason === "string" ? ACCRUED_COST_BLOCK_REASON_SV[reason] : undefined;
+                typeof reason === "string"
+                  ? ACCRUED_COST_BLOCK_REASON_SV[reason]
+                  : undefined;
               return [why ? `${date} (${why})` : date];
             })
           : [];
@@ -1171,7 +1286,10 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
         return `${depthPart}${rootPart}. Räkna ut nettoeffekten av hela kedjan och gör EN rättelse istället, eller skicka allow_deep_chain=true för att rätta ändå.`;
       }
 
-      if (structured.code === "BOOKKEEPING_DATABASE_ERROR" || structured.code === "PERIOD_LOCKED") {
+      if (
+        structured.code === "BOOKKEEPING_DATABASE_ERROR" ||
+        structured.code === "PERIOD_LOCKED"
+      ) {
         // A DB-layer error may carry a user-relevant cause (e.g. period lock
         // trigger), and a lock refusal the engine names PERIOD_LOCKED carries
         // the trigger's own text, the lock date in it. Try the known-pattern
@@ -1204,7 +1322,8 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
           !isSwedishUserMessage(structured.message)
         ) {
           const entry = getErrorEntry(structured.code);
-          if (entry?.message_sv && !entry.thrown_message_sv) return entry.message_sv;
+          if (entry?.message_sv && !entry.thrown_message_sv)
+            return entry.message_sv;
         }
         return structured.message;
       }
@@ -1223,7 +1342,10 @@ export function getErrorMessage(error: unknown, options: GetErrorMessageOptions 
       const items = (obj.details as string[]).map((d) => d.trim());
       const shown = items.slice(0, 5).join(" • ");
       const more = items.length > 5 ? ` (+${items.length - 5} till)` : "";
-      const lead = typeof obj.error === "string" && obj.error.trim() ? `${obj.error.trim()}: ` : "";
+      const lead =
+        typeof obj.error === "string" && obj.error.trim()
+          ? `${obj.error.trim()}: `
+          : "";
       return `${lead}${shown}${more}`;
     }
 
@@ -1298,7 +1420,8 @@ const BANK_CONNECTION_ERROR_MAP: Record<string, string> = {
     "Anslutningsförsöket kunde inte matchas mot ett pågående försök. Det kan hända om försöket tog för lång tid eller om ett nytt försök startades under tiden. Starta bankkopplingen på nytt.",
   missing_parameters:
     "Banken skickade ett ofullständigt svar tillbaka. Starta bankkopplingen på nytt.",
-  invalid_code_format: "Banken skickade ett ogiltigt svar tillbaka. Starta bankkopplingen på nytt.",
+  invalid_code_format:
+    "Banken skickade ett ogiltigt svar tillbaka. Starta bankkopplingen på nytt.",
 };
 
 const BANK_CONNECTION_CANCELLED_MESSAGE =
@@ -1365,13 +1488,17 @@ export function classifyBankConnectionDenial(
   // A cancel can arrive under any code ("server_error: Cancelled by user").
   // Matched on the description alone: the code access_denied itself contains
   // "denied" and must not turn every denial into a cancel.
-  if (description && BANK_DENIAL_CANCEL_PATTERN.test(description)) return "cancelled";
+  if (description && BANK_DENIAL_CANCEL_PATTERN.test(description))
+    return "cancelled";
   // Some banks name the cancel in the code itself (error=cancelled, no
   // description). Only cancel/abort count there, for the reason above.
-  if (code !== "access_denied") return /cancel|abort/i.test(code) ? "cancelled" : null;
+  if (code !== "access_denied")
+    return /cancel|abort/i.test(code) ? "cancelled" : null;
   if (!description) return "cancelled";
-  if (BANK_DENIAL_CREDENTIALS_PATTERN.test(description)) return "invalid_credentials";
-  if (BANK_DENIAL_ACCOUNT_ACCESS_PATTERN.test(description)) return "account_access";
+  if (BANK_DENIAL_CREDENTIALS_PATTERN.test(description))
+    return "invalid_credentials";
+  if (BANK_DENIAL_ACCOUNT_ACCESS_PATTERN.test(description))
+    return "account_access";
   return "other";
 }
 
@@ -1414,7 +1541,9 @@ export function getBankConnectionErrorMessage(
 
   // Surface the underlying provider error: without it the user (and support,
   // via a screenshot) cannot tell one failure from another.
-  return description && description !== code ? `${base} (${description})` : base;
+  return description && description !== code
+    ? `${base} (${description})`
+    : base;
 }
 
 const PROVIDER_REASON_PREFIX: Bilingual = {
@@ -1446,7 +1575,9 @@ export function getProviderResourceForbiddenMessage(
   const entry = getErrorEntry("PROVIDER_RESOURCE_FORBIDDEN")!;
   const base = pick({ sv: entry.message_sv, en: entry.message_en }, locale);
   const detail = reason?.trim();
-  return detail ? `${base} ${pick(PROVIDER_REASON_PREFIX, locale)}: "${detail}"` : base;
+  return detail
+    ? `${base} ${pick(PROVIDER_REASON_PREFIX, locale)}: "${detail}"`
+    : base;
 }
 
 /**
@@ -1459,8 +1590,16 @@ export async function getResponseErrorMessage(
 ): Promise<string> {
   try {
     const body = await response.json();
-    return getErrorMessage(body, { context, statusCode: response.status, locale });
+    return getErrorMessage(body, {
+      context,
+      statusCode: response.status,
+      locale,
+    });
   } catch {
-    return getErrorMessage(null, { context, statusCode: response.status, locale });
+    return getErrorMessage(null, {
+      context,
+      statusCode: response.status,
+      locale,
+    });
   }
 }

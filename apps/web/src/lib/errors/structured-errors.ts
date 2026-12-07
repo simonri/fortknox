@@ -7545,13 +7545,15 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
       "inbox_item_id is only accepted with paid_with_private_funds; register a company-paid inbox item with POST /inbox-items/{id}/convert.",
   },
   inbox_item_not_found: {
-    message_sv: "Underlaget i inkorgen hittades inte. Ladda om sidan och försök igen.",
+    message_sv:
+      "Underlaget i inkorgen hittades inte. Ladda om sidan och försök igen.",
     message_en: "inbox_item_id is missing or belongs to another company.",
   },
   inbox_item_already_booked: {
     message_sv:
       "Underlaget i inkorgen är redan bokfört. Ladda om sidan för att se fakturan eller verifikationen.",
-    message_en: "The inbox item is already booked: it has a supplier invoice or a verifikat.",
+    message_en:
+      "The inbox item is already booked: it has a supplier invoice or a verifikat.",
   },
   document_unavailable: {
     message_sv:
@@ -7562,7 +7564,8 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
   document_already_used: {
     message_sv:
       "Underlaget hör redan till en annan leverantörsfaktura. Ladda upp rätt faktura som underlag.",
-    message_en: "document_id is already the underlag of another supplier invoice.",
+    message_en:
+      "document_id is already the underlag of another supplier invoice.",
   },
   accrual_with_private_payment: {
     message_sv:
@@ -7585,7 +7588,8 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
   expense_claim_lines_invalid: {
     message_sv:
       "Utläggets rader kunde inte bokföras. Kontrollera konto och belopp på varje rad och försök igen.",
-    message_en: "The expense claim lines are invalid: details.detail names the rule.",
+    message_en:
+      "The expense claim lines are invalid: details.detail names the rule.",
   },
   // The MCP inbox staging (gnubok_create_supplier_invoice_from_inbox): the
   // agent reads the thrown English, the Swedish is for the person it relays to.
@@ -7598,7 +7602,8 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
   total_missing: {
     message_sv:
       "Underlaget saknar ett totalbelopp. Ange fakturans totalbelopp från underlaget och försök igen.",
-    message_en: "The underlag has no usable total: set totals.total from the underlag, then retry.",
+    message_en:
+      "The underlag has no usable total: set totals.total from the underlag, then retry.",
   },
   invoice_date_missing: {
     message_sv:
@@ -7613,7 +7618,8 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
       "No invoice number was read from the underlag: set invoice.invoiceNumber from the underlag, then retry.",
   },
   lines_missing: {
-    message_sv: "Underlaget saknar fakturarader. Lägg in raderna från underlaget och försök igen.",
+    message_sv:
+      "Underlaget saknar fakturarader. Lägg in raderna från underlaget och försök igen.",
     message_en:
       "No line items were read from the underlag: set lineItems from the underlag, then retry.",
   },
@@ -7637,14 +7643,18 @@ export const SI_CREATE_INVALID_INPUT_REASONS = {
   },
 } as const satisfies Record<string, { message_sv: string; message_en: string }>;
 
-export type SiCreateInvalidInputReason = keyof typeof SI_CREATE_INVALID_INPUT_REASONS;
+export type SiCreateInvalidInputReason =
+  keyof typeof SI_CREATE_INVALID_INPUT_REASONS;
 
 /** The sentences for a SI_CREATE_INVALID_INPUT refusal's details.reason, or null when it names none listed. */
 export function siCreateInvalidInputMessages(
   details: unknown,
 ): { message_sv: string; message_en: string } | null {
   const reason = (details as { reason?: unknown } | null | undefined)?.reason;
-  if (typeof reason !== "string" || !Object.hasOwn(SI_CREATE_INVALID_INPUT_REASONS, reason))
+  if (
+    typeof reason !== "string" ||
+    !Object.hasOwn(SI_CREATE_INVALID_INPUT_REASONS, reason)
+  )
     return null;
   return SI_CREATE_INVALID_INPUT_REASONS[reason as SiCreateInvalidInputReason];
 }
