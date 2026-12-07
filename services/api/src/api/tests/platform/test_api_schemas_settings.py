@@ -4,7 +4,6 @@ import pytest
 from api.bookkeeping.service import standard_voucher_series_map
 from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.tests.platform.api_schemas_helpers import data, find, issues, ok, parse
-from api.tests.port_manifest import behind_pin
 
 S = UpdateSettingsSchema
 VAT_NUMBER_STUB = "api.vat.service.normalize_vat_number"
@@ -351,7 +350,6 @@ class TestSwedbankPaymentFileIds:
     for typed in ["075566778899B001", "065566778899C001", "0655667788B001"]:
       assert issues(S, {"swedbank_signer_id": typed})[0].message == "SignerID ska ha formatet 123456789ORI0001 (9 siffror, ORI, 4 siffror)"
 
-  @behind_pin("files", "src/lib/errors/refusal.ts", "fieldIssue reads an issue's params.en for message_en")
   def test_answers_the_iso_1_0_refusal_to_an_agent_in_english_and_swedish(self) -> None:
     from api.common.errors import get_structured_error
 

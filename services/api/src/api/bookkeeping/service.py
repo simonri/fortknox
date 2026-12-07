@@ -545,8 +545,9 @@ class AccruedIncomePeriodLockedError(_BookkeepingErrorStub):
 
 
 class DeferralPeriodPastError(_BookkeepingErrorStub):
-  """Its code is SI_PREPAID_COST_PERIOD_PAST or INVOICE_DEFERRED_INCOME_PERIOD_PAST, by direction."""
+  """Its code is set per instance, by direction."""
 
+  CODES: ClassVar[dict[str, str]] = {"expense": "SI_PREPAID_COST_PERIOD_PAST", "revenue": "INVOICE_DEFERRED_INCOME_PERIOD_PAST"}
   FIELDS: ClassVar[tuple[str, ...]] = ("direction", "periodStart", "periodEnd", "invoiceDate", "balanceAccount", "suggestedAccount")
 
 

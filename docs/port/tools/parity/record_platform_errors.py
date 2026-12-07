@@ -2,6 +2,7 @@
 
   docs/port/tools/parity/setup.sh                                   # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_platform_errors.py       # writes error_registry.py and the fixtures
+  python3 -I docs/port/tools/parity/record_platform_errors.py --stubs   # only the stub_*.expected.json.gz fixtures
 
 1. services/api/src/api/common/error_registry.py is generated from parity:errors_oracle.ts#registryDump: every code
    of lib/errors/structured-errors.ts in listErrorCodes() order (the order its spreads leave), with its entry. The
@@ -23,6 +24,7 @@
 |                                          | errorResponseRaw (errorResponse's status and body)  | .error_response                              |
 | stub_error_classes.expected.json.gz      | bookkeeping_errors_oracle.ts errorClasses           | the stub classes in api.bookkeeping.service  |
 | stub_bookkeeping_database_error_code...  | bookkeeping_errors_oracle.ts bookkeepingDatabase... | and api.dimensions.service (RULINGS ruling 1)|
+| stub_deferral_period_past.expected...    | bookkeeping_errors_oracle.ts deferralPeriodPast     | DeferralPeriodPastError, its details stub    |
 
 A thrown Error goes to Node as {"$error": message, ...own props}; errors_oracle.ts revives it with Object.assign.
 The recorded strings carry Accounted's branding; the parity test rebrands them the same way as step 1 before it
@@ -34,6 +36,7 @@ import json
 import random
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -479,7 +482,12 @@ def record_stub_error_classes(tmp: Path) -> None:
     for p in [None, "PT409", "23505", "P0001"]
   ]
   node("bookkeepingDatabaseErrorCode", causes, PLATFORM / "stub_bookkeeping_database_error_code.expected.json.gz", tmp, oracle="bookkeeping_errors_oracle.ts")
+  node("deferralPeriodPast", [["expense"], ["revenue"]], PLATFORM / "stub_deferral_period_past.expected.json.gz", tmp, oracle="bookkeeping_errors_oracle.ts")
 
 
 if __name__ == "__main__":
-  main()
+  if sys.argv[1:] == ["--stubs"]:
+    with tempfile.TemporaryDirectory() as stub_tmp:
+      record_stub_error_classes(Path(stub_tmp))
+  else:
+    main()

@@ -9,7 +9,6 @@ from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, TypeMessage, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_output
 from api.common.zod import email as email_format
-from api.tests.port_manifest import behind_pin
 from starlette.datastructures import QueryParams
 from starlette.requests import Request
 
@@ -54,11 +53,6 @@ def refused_query(params: dict[str, str], schema: Any) -> int:
   with pytest.raises(ValidationFailed) as failed:
     validate_query(query(params), schema)
   return failed.value.response.status_code
-
-
-# Whether a schema's own message is Swedish ('Ange ...'), and get_error_message reading a body's summary before its
-# errors[], are lib/errors/get-error-message.ts at the pin (platform.delta.05).
-MESSAGES_AT_PIN = behind_pin("files", "src/lib/errors/get-error-message.ts", "ange/anges as Swedish words; the summary before errors[]")
 
 
 class TestValidateBody:
@@ -121,7 +115,6 @@ class TestValidateBody:
     # Clients that forward the whole body keep the errors[] path.
     assert "Ange periodens startdatum" in get_error_message(body, status_code=400)
 
-  @MESSAGES_AT_PIN
   @pytest.mark.asyncio
   async def test_names_a_row_field_by_its_row_and_words_query_refusals_in_swedish_too(self) -> None:
     class Row(ZodModel):
