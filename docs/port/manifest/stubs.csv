@@ -951,6 +951,7 @@ api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib
 api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only),todo,
 api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only),todo,
 api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only),todo,
+api.currency.currency_utils.is_ledger_currency,ledger,platform.delta.07,src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency,todo,
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py),todo,

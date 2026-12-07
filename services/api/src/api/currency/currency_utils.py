@@ -7,6 +7,7 @@ from the currency fields on invoices, transactions and supplier invoices. Roundi
 
 from typing import NotRequired, TypedDict
 
+from api.common.port_stub import PortStub
 from api.money import Number, js_round2, to_double
 
 
@@ -60,3 +61,10 @@ def build_currency_metadata(currency: str | None, amount_in_currency: Number | N
   if exchange_rate is not None and to_double(exchange_rate) > 0:
     out["exchange_rate"] = exchange_rate
   return out
+
+
+def is_ledger_currency(currency: str | None) -> bool:
+  """`isLedgerCurrency` (src/lib/bookkeeping/currency-utils.ts at f55bc8614): whether an amount in `currency` is
+  already the ledger's SEK. Owned by ledger; a stub for platform.delta.07's format_row_amount until ledger brings this
+  module to the pin."""
+  raise PortStub("src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency")

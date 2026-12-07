@@ -269,3 +269,4 @@ api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib
 api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only)
 api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only)
 api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only)
+api.currency.currency_utils.is_ledger_currency,ledger,platform.delta.07,src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency

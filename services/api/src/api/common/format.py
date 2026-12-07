@@ -1,6 +1,10 @@
 """Display formatters from src/lib/utils.ts (formatCurrency, formatDate and getCompanyDisplayName ported early by
 platform.api.03 for the mail templates; formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday,
-formatOrgNumber and utcDateStamp by platform.api.06), plus the `Intl.NumberFormat` decimal output they are built on.
+formatOrgNumber and utcDateStamp by platform.api.06; formatKronor and formatRowAmount by platform.delta.07), plus the
+`Intl.NumberFormat` decimal output they are built on.
+
+f55bc8614 removed formatOrgNumber and utcDateStamp from utils.ts. Their ports stay while invoicing and tenancy code at
+the previous pin still calls them (FOLLOWUPS); their parity fixtures are the b0b481b9d recordings.
 
 Pinned against Node by tests/parity/platform/test_parity_intl.py:
 
@@ -22,6 +26,8 @@ from zoneinfo import ZoneInfo
 
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
+from api.currency import currency_utils
+from api.money import round_ore_double, to_double
 
 type NumberLocale = Literal["sv-SE", "en-US"]
 
@@ -68,9 +74,17 @@ def _as_double(amount: Any) -> float:
   return float(amount)
 
 
-def intl_decimal(amount: Any, *, locale: NumberLocale = "sv-SE", minimum_fraction_digits: int = 0, maximum_fraction_digits: int = 3) -> str:
+def intl_decimal(
+  amount: Any,
+  *,
+  locale: NumberLocale = "sv-SE",
+  minimum_fraction_digits: int = 0,
+  maximum_fraction_digits: int = 3,
+  strip_if_integer: bool = False,
+) -> str:
   """`new Intl.NumberFormat(locale, {minimumFractionDigits, maximumFractionDigits}).format(amount)` for the decimal
-  style. `amount` is taken as the JS number it stands for (a Decimal is first made a double)."""
+  style. `amount` is taken as the JS number it stands for (a Decimal is first made a double). `strip_if_integer` is
+  `trailingZeroDisplay: 'stripIfInteger'`: no fraction at all when the rounded value is a whole number."""
   if minimum_fraction_digits > maximum_fraction_digits:
     raise ValueError("maximumFractionDigits value is out of range.")
   group, point, minus = _SEPARATORS[locale]
@@ -83,6 +97,8 @@ def intl_decimal(amount: Any, *, locale: NumberLocale = "sv-SE", minimum_fractio
   digits = Decimal(repr(abs(x))).quantize(Decimal(1).scaleb(-maximum_fraction_digits), rounding=ROUND_HALF_UP, context=_WIDE)
   integer, _, fraction = f"{digits:f}".partition(".")
   fraction = fraction.rstrip("0")
+  if strip_if_integer and not fraction:
+    minimum_fraction_digits = 0
   if len(fraction) < minimum_fraction_digits:
     fraction = fraction.ljust(minimum_fraction_digits, "0")
   grouped = ""
@@ -94,22 +110,48 @@ def intl_decimal(amount: Any, *, locale: NumberLocale = "sv-SE", minimum_fractio
   return f"{minus}{text}" if negative else text
 
 
+def _currency_fraction_digits(minimum_fraction_digits: int | None = None, maximum_fraction_digits: int | None = None) -> dict[str, Any]:
+  """`currencyFractionDigits`: öre are shown as two digits or not at all (174.5 -> "174,50 kr", 1000 -> "1 000 kr").
+  A caller that passes a minimum gets exactly what it asked for; one that passes only a maximum below 2 gets that
+  maximum as the minimum too."""
+  if minimum_fraction_digits is not None:
+    return {"minimum_fraction_digits": minimum_fraction_digits, "maximum_fraction_digits": 2 if maximum_fraction_digits is None else maximum_fraction_digits}
+  max_fd = 2 if maximum_fraction_digits is None else maximum_fraction_digits
+  return {"minimum_fraction_digits": min(2, max_fd), "maximum_fraction_digits": max_fd, "strip_if_integer": True}
+
+
 def format_currency(amount: Any, currency: str | None = None, *, minimum_fraction_digits: int | None = None, maximum_fraction_digits: int | None = None) -> str:
-  """Money with a currency symbol, sv-SE grouping: 1234.5 -> "1 234,50 kr" (U+00A0 spaces).
+  """Money with a currency symbol, sv-SE grouping: 1234.5 -> "1 234,50 kr", 1000 -> "1 000 kr" (U+00A0 spaces).
 
   The currency defaults to SEK and stays sv-SE in both UI locales (a Swedish accounting convention, not a UI
   string). Pass the record's own currency whenever it has one. A falsy currency (a legacy NULL) is SEK; a value
   that is not a currency code is shown after the plain number rather than raising.
   """
   code = currency or "SEK"
-  min_fd = 0 if minimum_fraction_digits is None else minimum_fraction_digits
-  max_fd = 2 if maximum_fraction_digits is None else maximum_fraction_digits
-  number = intl_decimal(amount, locale="sv-SE", minimum_fraction_digits=min_fd, maximum_fraction_digits=max_fd)
+  number = intl_decimal(amount, locale="sv-SE", **_currency_fraction_digits(minimum_fraction_digits, maximum_fraction_digits))
   if not _CURRENCY_CODE.fullmatch(code):
     # Intl throws RangeError on a malformed code; the TS catch prints the number and the raw value.
     return f"{number} {code}"
   upper = code.upper()
   return f"{number}{_NBSP}{SV_CURRENCY_SYMBOLS.get(upper, upper)}"
+
+
+def format_kronor(amount: Any) -> str:
+  """An amount in kronor with öre only when it has them: whole kronor without decimals ("12 500 kr"), otherwise both
+  öre digits ("11 250,50 kr"). The collections screens and the kundförlust texts show amounts this way."""
+  ore = round_ore_double(to_double(amount))
+  if math.isfinite(ore) and ore == math.trunc(ore):
+    return format_currency(ore, "SEK", maximum_fraction_digits=0)
+  return format_currency(ore, "SEK", minimum_fraction_digits=2, maximum_fraction_digits=2)
+
+
+def format_row_amount(amount: Any, currency: str | None = None) -> str:
+  """An amount in a list or table row (no "kr" in rows; it stays on headlines, totals and dialogs). A SEK amount
+  shows as the bare number with format_currency's digits; any other currency keeps its code, so a EUR invoice in a
+  krona list is never read as kronor. A NULL currency is the legacy SEK default."""
+  if not currency_utils.is_ledger_currency(currency):
+    return format_currency(amount, currency)
+  return intl_decimal(amount, locale="sv-SE", **_currency_fraction_digits())
 
 
 # ── formatDate (date-fns parseISO + format 'yyyy-MM-dd') ─────────────────────────────────────────────────────
