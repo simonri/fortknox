@@ -532,7 +532,7 @@ workspace.script.02,workspace,script,6,1,688,scripts/generate-support-page-texts
 workspace.web.02,workspace,web,6,13,2169,src/app/(dashboard)/hem-first-thing-section.tsx,src/lib/support/dock.ts,todo,
 agent.tests.02,agent,tests,6,10,1936,tests/pg/agent-identities.pg.test.ts,tests/pg/pending-operations-system-rejection-categories.pg.test.ts,todo,
 assets.tests.02,assets,tests,3,3,1830,tests/pg/asset-components.pg.test.ts,tests/pg/posting-parity-tax-assets.pg.test.ts,todo,
-auth.tests.02,auth,tests,0,5,817,tests/pg/api-key-rate-limit-retry-after.pg.test.ts,tests/pg/company-profile.pg.test.ts,todo,
+auth.tests.02,auth,tests,0,5,817,tests/pg/api-key-rate-limit-retry-after.pg.test.ts,tests/pg/company-profile.pg.test.ts,done,5/5 file rows closed; cases 26/27
 banking.tests.04,banking,tests,2,15,3361,tests/pg/archive-cash-account.pg.test.ts,tests/pg/bank-row-single-booking.pg.test.ts,todo,
 banking.tests.05,banking,tests,2,10,3266,tests/pg/bank-rows-booked-twice.pg.test.ts,tests/pg/collection-bank-sweep.pg.test.ts,todo,
 banking.tests.06,banking,tests,2,4,960,tests/pg/correction-meets-open-bank-row.pg.test.ts,tests/pg/transactions-is-booked.pg.test.ts,todo,

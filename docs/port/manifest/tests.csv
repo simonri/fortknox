@@ -5000,10 +5000,10 @@ tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,auth,7,188,done,"servi
 tests/pg/api-key-audit-noise.pg.test.ts,pg_test,auth,1,72,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
 tests/pg/api-key-companies.pg.test.ts,pg_test,auth,11,288,done,"services/api/src/api/tests/auth/test_pg_api_key_companies.py; cases 10/11 (dropped: RLS enabled/no policies/no anon-authenticated privileges, PLAN 4.1 step 4)"
 tests/pg/api-key-company-access.pg.test.ts,pg_test,auth,14,295,done,"services/api/src/api/tests/auth/test_pg_api_key_company_access.py; cases 13/14 ('no overload of the old signatures' as 'no SQL function of the three ported RPCs left'; dropped: the EXECUTE-grant case, PLAN 4.1 step 4)"
-tests/pg/api-key-rate-limit-retry-after.pg.test.ts,pg_test,auth,5,127,todo,
-tests/pg/api-key-stale-company.pg.test.ts,pg_test,auth,7,177,todo,
+tests/pg/api-key-rate-limit-retry-after.pg.test.ts,pg_test,auth,5,127,done,"services/api/src/api/tests/auth/test_pg_api_key_rate_limit_retry_after.py; cases 5/5 (through api.api_keys.service.validate_and_increment_api_key; 'exactly one signature' as 'no SQL function', PLAN 4.4; the window cases run on the row window with Redis down, each with a Redis-window twin)"
+tests/pg/api-key-stale-company.pg.test.ts,pg_test,auth,7,177,done,services/api/src/api/tests/auth/test_pg_api_key_stale_company.py; cases 7/7 (through api.api_keys.service.validate_and_increment_api_key)
 tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,bookkeeping,5,138,done,services/api/src/api/tests/integrity/test_pg_api_key_unattended_commit_limit.py; cases 5/5 (the one-signature case asserts the SQL function is gone and the Python port api.api_keys.service.validate_and_increment_api_key returns the ceiling)
-tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,auth,7,233,todo,
+tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,auth,7,233,done,"services/api/src/api/tests/auth/test_pg_api_keys_require_mfa_session.py; cases 6/7 (through the real app with the session gate on: the RESTRICTIVE policies and session_is_mfa_assured are the session gate's AAL2 rule, PLAN 4.1 step 4; dropped: revoke at AAL1, a PostgREST-only path, Accounted's DELETE route sat behind the same gate)"
 tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,auth,6,193,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
 tests/pg/api-keys-unbound.pg.test.ts,pg_test,auth,1,41,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/archive-cash-account.pg.test.ts,pg_test,banking,10,266,todo,
@@ -5026,7 +5026,7 @@ tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,667,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/audit-actor-from-request.pg.test.ts,pg_test,platform,12,277,todo,
-tests/pg/audit-actor-from-session.pg.test.ts,pg_test,auth,3,141,todo,
+tests/pg/audit-actor-from-session.pg.test.ts,pg_test,auth,3,141,done,"services/api/src/api/tests/integrity/test_pg_audit_actor_from_session.py; cases 3/3 (withUserContext as as_user, the service role as no session context, commit through journal_rpc.commit_journal_entry)"
 tests/pg/audit-trace-and-rule-versions.pg.test.ts,pg_test,platform,12,228,todo,
 tests/pg/autogiro.pg.test.ts,pg_test,platform,8,230,todo,
 tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,pg_test,tax,5,195,todo,
@@ -5148,7 +5148,7 @@ tests/pg/company-name-sync.pg.test.ts,pg_test,tenancy,8,252,todo,
 tests/pg/company-package-choices.pg.test.ts,pg_test,tenancy,8,226,todo,
 tests/pg/company-payment-verifications.pg.test.ts,pg_test,tenancy,5,130,todo,
 tests/pg/company-portals.pg.test.ts,pg_test,tenancy,10,208,todo,
-tests/pg/company-profile.pg.test.ts,pg_test,auth,5,139,todo,
+tests/pg/company-profile.pg.test.ts,pg_test,auth,5,139,done,services/api/src/api/tests/auth/test_pg_company_profile.py; cases 5/5 (PROFILE_IDS from the model enums CompanyProfileId/CompanySuggestedProfileId until tenancy.api.07 ports profiles.ts; the companies_update policy case through api.companies.permissions.user_is_company_admin)
 tests/pg/company-question-operations.pg.test.ts,pg_test,tenancy,7,156,todo,
 tests/pg/company-questions.pg.test.ts,pg_test,tenancy,10,247,todo,
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed), and the is_company_admin gate half runs now that auth landed (needs_stub marker removed)"
