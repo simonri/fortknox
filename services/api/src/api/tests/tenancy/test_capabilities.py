@@ -1,8 +1,8 @@
 """Port of src/lib/entitlements/__tests__/has-capability.test.ts at the f55bc8614 pin (73 cases; 71 ported, 2 dropped).
 
 The pin's new and changed cases (excludeTrial, readCapabilityAxes, the entitled/config-key report, the deleted-company
-filter, the grants-read error log) run since tenancy.delta.07 brought has-capability.ts to the pin; the collections
-connector key's cases hold behind_pin on keys.ts (tenancy.delta.08).
+filter, the grants-read error log) run since tenancy.delta.07 brought has-capability.ts to the pin, the collections
+connector key's since tenancy.delta.08 brought keys.ts there.
 
 The per-table Supabase mock becomes rows in the test database (each company's creation-time trial grants are cleared
 first, so a case sees exactly the grants it inserts). "Without touching the DB" is a session that fails the test on
@@ -37,7 +37,6 @@ from api.companies.capabilities import (
 from api.companies.entitlement_keys import CAPABILITY, CONNECTOR_CAPABILITIES, PAID_CAPABILITIES
 from api.settings import Environment, settings
 from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_user
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +44,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 LOCAL_PAID = [k for k in PAID_CAPABILITIES if k not in CONNECTOR_CAPABILITIES]
-KEYS_AT_PIN = behind_pin("files", "src/lib/entitlements/keys.ts", "collections as a connector key (tenancy.delta.08)")
 CRED_VARS = (
   "ENABLE_BANKING_APP_ID",
   "ENABLE_BANKING_APP_ID_PRODUCTION",
@@ -654,7 +652,6 @@ class TestSelfHostedOwnCredentialsSeam:
     assert await get_company_ids_with_capability(session, [str(company_id)], CAPABILITY.bank_sync) == {str(company_id)}
     assert await get_company_ids_with_capability(session, [str(company_id)], CAPABILITY.skatteverket) == set()
 
-  @KEYS_AT_PIN
   async def test_entitlements_count_own_credential_keys_as_local_paid_and_narrow_the_read(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, grant_rows_calls: list[GrantRowsCall]
   ) -> None:
@@ -667,7 +664,6 @@ class TestSelfHostedOwnCredentialsSeam:
     # collections has no own-credentials form: it always needs a connector grant.
     assert [c[1] for c in grant_rows_calls] == [[CAPABILITY.skatteverket, CAPABILITY.collections]]
 
-  @KEYS_AT_PIN
   async def test_entitlements_read_grants_only_for_collections_when_every_other_connector_upstream_has_own_credentials(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, grant_rows_calls: list[GrantRowsCall]
   ) -> None:
@@ -761,7 +757,6 @@ class TestReadCapabilityAxes:
     assert list(axes.disabled_config_keys) == ["package:bank"]
     assert list(axes.enabled_config_keys) == ["package:payroll"]
 
-  @KEYS_AT_PIN
   async def test_on_a_self_host_holds_local_keys_outright_and_asks_only_for_connector_grants(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, grant_rows_calls: list[GrantRowsCall]
   ) -> None:

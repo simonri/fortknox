@@ -11,7 +11,7 @@ The company is resolved by the CALLER (the request context, the validated API ke
 here.
 
 Self-hosted deployments are all-on for everything the instance runs itself. The exception is the
-CONNECTOR_CAPABILITIES (bank sync, Skatteverket, org lookup, migration, Peppol): those run on services the hosted
+CONNECTOR_CAPABILITIES (bank sync, Skatteverket, org lookup, migration, Peppol, collections): those run on services the hosted
 operator runs, so on a self-host they fall through to the grant lookup, reading only `source = 'connector'` grants
 (the trial-seed trigger writes trial rows on every company insert, self-hosts included), unless the instance serves
 the upstream from its own credentials (api.companies.own_credentials).

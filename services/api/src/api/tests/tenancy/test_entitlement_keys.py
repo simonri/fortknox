@@ -1,8 +1,7 @@
 """Ports of src/lib/entitlements/__tests__/capability-maps.test.ts (8 cases) and extension-gating.test.ts (4 cases)
 over api.companies.entitlement_keys. requiredCapabilityForExtension's `undefined` is None.
 
-The cases are at the f55bc8614 pin; the ones keys.ts changed hold behind_pin on src/lib/entitlements/keys.ts until
-tenancy.delta.08 brings entitlement_keys.py to the pin."""
+The cases are at the f55bc8614 pin (tenancy.delta.08 brought entitlement_keys.py there)."""
 
 from api.companies import entitlement_keys
 from api.companies.entitlement_keys import (
@@ -15,9 +14,7 @@ from api.companies.entitlement_keys import (
   is_connector_capability,
   required_capability_for_extension,
 )
-from api.tests.port_manifest import behind_pin
 
-KEYS_AT_PIN = behind_pin("files", "src/lib/entitlements/keys.ts", "the capability maps at the pin (tenancy.delta.08)")
 
 # MCP tools that invoke a paid capability directly (no stage-commit round trip), so they are gated at DISPATCH only
 # and have no commit-time (operation-map) counterpart.
@@ -31,7 +28,6 @@ DISPATCH_ONLY_MCP_TOOLS = {
 
 
 class TestMcpToolCapabilityMap:
-  @KEYS_AT_PIN
   def test_gates_exactly_the_paid_mcp_tools_the_document_uploads_gate_only_their_ocr_call(self) -> None:
     assert MCP_TOOL_CAPABILITY_MAP == {
       "gnubok_send_invoice": CAPABILITY.email_send,
@@ -53,7 +49,6 @@ class TestMcpToolCapabilityMap:
 
 
 class TestPaidOperationCapabilityMap:
-  @KEYS_AT_PIN
   def test_gates_exactly_the_paid_pending_operation_types(self) -> None:
     assert PAID_OPERATION_CAPABILITY_MAP == {
       "send_invoice": CAPABILITY.email_send,
@@ -69,7 +64,6 @@ class TestPaidOperationCapabilityMap:
     for key in PAID_OPERATION_CAPABILITY_MAP.values():
       assert key in PAID_CAPABILITIES
 
-  @KEYS_AT_PIN
   def test_covers_the_same_capabilities_as_the_staging_mcp_tools(self) -> None:
     # Parity applies to staging tools only: an op that can be staged via MCP or approved in the UI must be gated on
     # both transports.
@@ -78,7 +72,6 @@ class TestPaidOperationCapabilityMap:
 
 
 class TestConnectorCapabilities:
-  @KEYS_AT_PIN
   def test_names_only_real_capability_keys_with_the_two_connector_only_keys_outside_the_paid_set(self) -> None:
     every = {v for k, v in vars(type(CAPABILITY)).items() if not k.startswith("_")}
     for key in CONNECTOR_CAPABILITIES:
@@ -92,24 +85,21 @@ class TestConnectorCapabilities:
 
 
 class TestPaidPlanOnlyAndTrialCapabilities:
-  @KEYS_AT_PIN
   def test_puts_collections_in_the_trial_like_every_other_paid_key(self) -> None:
-    paid_plan_only = entitlement_keys.PAID_PLAN_ONLY_CAPABILITIES  # type: ignore[attr-defined]
-    trial = entitlement_keys.TRIAL_CAPABILITIES  # type: ignore[attr-defined]
+    paid_plan_only = entitlement_keys.PAID_PLAN_ONLY_CAPABILITIES
+    trial = entitlement_keys.TRIAL_CAPABILITIES
     assert list(paid_plan_only) == []
     assert "collections" in PAID_CAPABILITIES
     assert "collections" in trial
 
-  @KEYS_AT_PIN
   def test_makes_the_trial_set_exactly_the_paid_set_minus_the_paid_plan_only_keys_in_order(self) -> None:
-    paid_plan_only = entitlement_keys.PAID_PLAN_ONLY_CAPABILITIES  # type: ignore[attr-defined]
-    trial = entitlement_keys.TRIAL_CAPABILITIES  # type: ignore[attr-defined]
+    paid_plan_only = entitlement_keys.PAID_PLAN_ONLY_CAPABILITIES
+    trial = entitlement_keys.TRIAL_CAPABILITIES
     assert list(trial) == [k for k in PAID_CAPABILITIES if k not in paid_plan_only]
     assert len(trial) + len(paid_plan_only) == len(PAID_CAPABILITIES)
 
 
 class TestRequiredCapabilityForExtension:
-  @KEYS_AT_PIN
   def test_leaves_the_invoice_inbox_workspace_open_on_every_plan(self) -> None:
     # The inbox and the Kivra and Billo mailboxes that deliver into it are open on every plan; only the AI reading is
     # gated, where it runs.
@@ -123,13 +113,11 @@ class TestRequiredCapabilityForExtension:
 
 
 class TestExtensionLockedInSandbox:
-  @KEYS_AT_PIN
   def test_keeps_the_inbox_locked_for_the_sandbox_company_although_it_needs_no_capability(self) -> None:
-    assert entitlement_keys.extension_locked_in_sandbox("general", "invoice-inbox") is True  # type: ignore[attr-defined]
+    assert entitlement_keys.extension_locked_in_sandbox("general", "invoice-inbox") is True
 
-  @KEYS_AT_PIN
   def test_leaves_every_other_open_extension_unlocked(self) -> None:
-    locked = entitlement_keys.extension_locked_in_sandbox  # type: ignore[attr-defined]
+    locked = entitlement_keys.extension_locked_in_sandbox
     assert locked("general", "enable-banking") is False
     assert locked("other", "invoice-inbox") is False
     assert locked("general", "does-not-exist") is False
