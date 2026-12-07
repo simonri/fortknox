@@ -55,7 +55,10 @@ class ExtensionRegistry:
     self._extensions[extension.id] = extension
 
     consumer = extension_event_consumer(extension)
-    self._unsubscribers[extension.id] = [event_bus.on(event_type, deliver) for event_type, deliver in consumer.items()]
+    consumer_id = f"ext:{extension.id}"
+    self._unsubscribers[extension.id] = [
+      event_bus.on(event_type, deliver, consumer_id=consumer_id) for event_type, deliver in consumer.items()
+    ]
 
   def unregister(self, extension_id: str) -> None:
     """Unhook all event handlers and remove the extension."""

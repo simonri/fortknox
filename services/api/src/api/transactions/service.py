@@ -115,3 +115,18 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
     )
   ).one()
   return {"released": int(row.released), "dropped": int(row.dropped)}
+
+
+OPEN_PAYMENTS_AGGREGATOR = "open_payments"
+"""src/lib/bank-sync/aggregator.ts OPEN_PAYMENTS_AGGREGATOR (bank_connections.aggregator). An owner value copied for
+events.api.03 (RULINGS 1), pinned by tests/events/test_handlers.py."""
+
+
+async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:
+  """src/lib/bank-feed/service.ts disconnectBankFeedConnection (ctx = {supabase, companyId, userId, log}): the
+  disconnect a person makes (local disconnect, consent ended at the bank, an unended consent named for the daily
+  retry). Answers the OperationOutcome `{ok: True, data}` or `{ok: False, code}`. Stub (PLAN 4.10), needed by
+  events.api.03 (the deleted-company-bank-feeds consumer of company.deleted)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/bank-feed/service.ts:disconnectBankFeedConnection")

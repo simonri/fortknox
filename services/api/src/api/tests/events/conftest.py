@@ -39,13 +39,25 @@ async def insert_webhook(
   grace_ends_at: datetime | None = None,
   active: bool = True,
   name: str = "Bokföring",
+  event_types: list[str] | None = None,
 ) -> UUID:
+  """`event_types` None leaves the list to the sync trigger (ARRAY[event_type]), as a writer of only the legacy column."""
   webhook_id = uuid4()
   await session.execute(
     text(
-      "INSERT INTO webhooks (id, company_id, event_type, webhook_url, secret, name, active) VALUES (:id, :company_id, :event_type, :url, :secret, :name, :active)"  # noqa: E501
+      "INSERT INTO webhooks (id, company_id, event_type, event_types, webhook_url, secret, name, active) "  # noqa: ISC002
+      "VALUES (:id, :company_id, :event_type, CAST(:event_types AS text[]), :url, :secret, :name, :active)"
     ),
-    {"id": webhook_id, "company_id": company_id, "event_type": event_type, "url": url, "secret": secret, "name": name, "active": active},
+    {
+      "id": webhook_id,
+      "company_id": company_id,
+      "event_type": event_type,
+      "event_types": event_types,
+      "url": url,
+      "secret": secret,
+      "name": name,
+      "active": active,
+    },
   )
   # Verification columns are written after the insert, as the server records outcomes.
   await session.execute(
