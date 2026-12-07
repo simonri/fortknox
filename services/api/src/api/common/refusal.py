@@ -59,6 +59,26 @@ def field_validation_error(context: str, issues: Sequence[FieldIssue]) -> Except
   return error_with(text, code="VALIDATION_ERROR", issues=[{"field": issue.field, "message": issue.sv} for issue in issues])
 
 
+_IS_REQUIRED = js_re(r"\b(is|are) required\b")
+
+
+def bad_argument(field: str, message: str, sv: str | None = None) -> Exception:
+  """VALIDATION_ERROR for one argument a door checks by hand (the hand-written MCP tools). `message` is the English
+  sentence the agent reads, verbatim as message_en, so it names the field itself. The Swedish reason is `sv`, else
+  the message when it is Swedish already, else the generic one for a missing or a wrong value; message_sv renders it
+  as "<field>: <skäl>"."""
+  reason = (
+    sv
+    if sv is not None
+    else message
+    if is_swedish_user_message(message)
+    else "Obligatoriskt fält saknas."
+    if _IS_REQUIRED.search(message)
+    else "Ogiltigt värde."
+  )
+  return error_with(message, code="VALIDATION_ERROR", issues=[{"field": field, "message": reason}])
+
+
 def zod_field_issues(error: ZodValidationError, parsed_input: Any) -> list[FieldIssue]:
   """Every issue of a failed Zod parse as a FieldIssue: Zod's own message in English, and a Swedish reason (the
   schema's words where it wrote Swedish, otherwise rendered from the issue). `parsed_input` is what was parsed, so a
@@ -83,7 +103,9 @@ def zod_error_field_issues(error: ZodValidationError) -> list[FieldIssue]:
 
 
 def _field_issue(issue: ZodIssue, value: Any) -> FieldIssue:
-  return FieldIssue(field=".".join(js_str(p) for p in issue.path) or "arguments", en=issue.message, sv=_swedish_reason(issue, value))
+  # A refinement worded in Swedish may carry its English in params.en.
+  en = issue.params.get("en") if issue.code == "custom" and isinstance(issue.params.get("en"), str) else issue.message
+  return FieldIssue(field=".".join(js_str(p) for p in issue.path) or "arguments", en=en, sv=_swedish_reason(issue, value))
 
 
 def service_refusal(context: str, failure: Mapping[str, Any]) -> Exception:
