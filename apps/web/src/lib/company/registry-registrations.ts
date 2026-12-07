@@ -1,6 +1,6 @@
 /**
  * Web copy of Accounted's src/lib/company/registry-registrations.ts (tenancy.api.06), for TaxSettingsForm
- * (tenancy.delta.05); the server port lands with tenancy.api.06.
+ * (tenancy.delta.05). Only the settings components read it, so it has no server port.
  *
  * The F-skatt and moms registrations the company's registry snapshot
  * (companies.tic_snapshot, the cached company lookup) names, and when it was

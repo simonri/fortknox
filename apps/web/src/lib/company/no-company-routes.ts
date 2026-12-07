@@ -17,7 +17,8 @@
  * here keeps them in step.
  *
  * Web copy of Accounted's src/lib/company/no-company-routes.ts (tenancy.api.06's row), copied verbatim by
- * tenancy.delta.03 for AccountDangerZone's deep link; the dashboard shell's no-company routing comes with that row.
+ * tenancy.delta.03 for AccountDangerZone's deep link. Its readers are all web: Accounted's middleware and the
+ * dashboard and onboarding layouts become the SPA shell's routing (web_shell).
  */
 
 /** The settings page that holds the delete-account action (AccountDangerZone). */
