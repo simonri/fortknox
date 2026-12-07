@@ -20,7 +20,7 @@ path,schedule,module,source,status,notes
 /api/documents/reanchor/cron,30 3 * * *,documents,vercel,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
 /api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC (services/api/src/api/events/jobs.py)"
-/api/permissions/shadow-log/cleanup/cron,15 2 * * *,tenancy,vercel,todo,
+/api/permissions/shadow-log/cleanup/cron,15 2 * * *,tenancy,vercel,replaced,"actor permissions.shadow_log_cleanup, CronTrigger 15 2 * * * UTC (services/api/src/api/companies/jobs.py)"
 /api/events/dispatch/cron,* * * * *,events,vercel,todo,
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
 /api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"

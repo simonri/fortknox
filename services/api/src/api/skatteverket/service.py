@@ -111,3 +111,23 @@ async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, 
   (entry id pairs) among entries touching 1630 in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
   reconciliation.api.01's skattekonto reconciliation."""
   raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
+
+
+# src/lib/skatteverket/skattekonto-account-service.ts (skatteverket.api.07): the skattekonto account settings
+# operations, needed by /settings/skattekonto-account (tenancy.api.05). Each answers an operation outcome as
+# lib/operations/session.ts shapes it ({ok, dryRun, data | preview} or {ok: false, code, details}).
+
+
+async def get_skattekonto_account_state(ctx: Any) -> Any:
+  """skattekonto-account-service.ts getSkattekontoAccountState({supabase, companyId, userId, log})."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState")
+
+
+async def set_skattekonto_account(ctx: Any, account: str) -> Any:
+  """skattekonto-account-service.ts setSkattekontoAccount(ctx, account)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount")
+
+
+async def create_skattekonto_transfer_draft(ctx: Any, input_: Any) -> Any:
+  """skattekonto-account-service.ts createSkattekontoTransferDraft(ctx, {entry_date?})."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft")

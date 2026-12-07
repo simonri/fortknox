@@ -253,7 +253,7 @@ src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,done
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
 src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
 src/app/api/company/accounting-framework/__tests__/route.test.ts,test,tenancy,2,67,done,services/api/src/api/tests/tenancy/test_accounting_framework_route.py; cases 2/2 (+1: the company_fallback year) (ported early by tenancy.delta.03)
-src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,todo,
+src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestAccountingPolicies; cases 6/6 (2 needs_stub closing's setDevelopmentModel, the 422 behind the pin of structured-errors.ts)"
 src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,10,183,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
 src/app/api/company/current/__tests__/route.test.ts,test,tenancy,20,372,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
 src/app/api/company/members/[id]/__tests__/route.test.ts,test,tenancy,19,290,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 18/19 (n/a: the read without the source column, which always exists here)"
@@ -489,7 +489,7 @@ src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,to
 src/app/api/onboarding/books/exit/__tests__/route.test.ts,test,onboarding,10,162,todo,
 src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,onboarding,10,200,todo,
-src/app/api/packages/[packageId]/__tests__/route.test.ts,test,tenancy,6,115,todo,
+src/app/api/packages/[packageId]/__tests__/route.test.ts,test,tenancy,6,115,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestPackageSwitch; cases 6/6 (PACKAGE_NOT_SWITCHABLE and PACKAGE_NOT_IN_PLAN behind the pin of structured-errors.ts)
 src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
 src/app/api/parties/[id]/open-items/__tests__/route.test.ts,test,parties,3,70,todo,
 src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,test,parties,7,133,todo,
@@ -526,7 +526,7 @@ src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,7,
 src/app/api/peppol/daily-report/cron/__tests__/route.test.ts,test,peppol,4,67,todo,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,17,370,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,135,todo,
-src/app/api/permissions/shadow-log/cleanup/cron/__tests__/route.test.ts,test,tenancy,3,69,todo,
+src/app/api/permissions/shadow-log/cleanup/cron/__tests__/route.test.ts,test,tenancy,3,69,done,services/api/src/api/tests/tenancy/test_shadow_log_cleanup.py; cases 3/3 (the cron secret case is the actor's schedule and no HTTP route)
 src/app/api/pos-sales/__tests__/routes.test.ts,test,webshops,8,191,todo,
 src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,test,webshops,4,66,todo,
 src/app/api/pos-sales/cron/__tests__/route.test.ts,test,webshops,5,84,todo,
@@ -677,7 +677,7 @@ src/app/api/settings/booking-templates/import/__tests__/route.test.ts,test,tenan
 src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,test,tenancy,4,76,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 4/4 (against the booking_templates.sync actor; the missing-Supabase-config case became the schedule check)
 src/app/api/settings/collections/__tests__/routes.test.ts,test,tenancy,19,384,todo,
 src/app/api/settings/counterparty-templates/__tests__/route.test.ts,test,tenancy,21,328,done,"delta b0b481b9d..f55bc8614: +26/-0; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 21/21 (the 1,000-row page case as 1,200 rows in one read)"
-src/app/api/settings/data-sharing/__tests__/route.test.ts,test,tenancy,7,92,todo,
+src/app/api/settings/data-sharing/__tests__/route.test.ts,test,tenancy,7,92,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestDataSharing (workspace's store replaced, it is a stub); cases 7/7"
 src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,test,tenancy,4,98,done,delta b0b481b9d..f55bc8614: +50/-13; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 4/4 (euTradeInRutor faked while it is reports' stub)
 src/app/api/settings/invoice-font/__tests__/route.test.ts,test,tenancy,11,220,done,delta b0b481b9d..f55bc8614: +61/-16; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 11/11
 src/app/api/settings/ku-signal/__tests__/route.test.ts,test,tenancy,6,158,done,delta b0b481b9d..f55bc8614: +70/-23; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 6/6 (kuSignalTriggers faked while it is tax's stub)
@@ -686,9 +686,9 @@ src/app/api/settings/oauth-clients/[id]/__tests__/route.test.ts,test,mcp,4,89,to
 src/app/api/settings/oauth-clients/__tests__/route.test.ts,test,mcp,4,99,todo,
 src/app/api/settings/peppol/__tests__/route.test.ts,test,tenancy,17,357,done,delta b0b481b9d..f55bc8614: +29/-10; services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 16/16 (14 needs_stub on invoicing's Peppol services; maxDuration became a no-platform-timeout note)
 src/app/api/settings/peppol/access/__tests__/route.test.ts,test,tenancy,12,259,done,delta b0b481b9d..f55bc8614: +94/-16; services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 12/12 (11 needs_stub on invoicing's peppol access service at the pin)
-src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,test,tenancy,5,78,todo,
+src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,test,tenancy,5,78,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestRegisteredOfficeFromRegister; cases 7/7
 src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4 (a comment's dash only)
-src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,tenancy,13,179,todo,
+src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,tenancy,13,179,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestSkattekontoAccount (+1: ?view=account); cases 12/12 (the SKATTEKONTO_* statuses behind the pin of structured-errors.ts)
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
 src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,todo,
 src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,

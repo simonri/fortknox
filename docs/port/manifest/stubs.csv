@@ -1170,6 +1170,19 @@ api.common.shared_types.CompanyRole invoicer,platform,tenancy.delta.07,src/types
 api.company_lookup.service.read_tic_purpose_spent,company_lookup,tenancy.delta.07,"src/lib/tic-budget/status.ts:readTicPurposeSpent (company_lookup.api.04): {spent, resumesOn} for a TIC call purpose, or None when the counters cannot be read",todo,
 api.invoices.numbering.invoice_number_series_status,invoicing,tenancy.delta.07,function:invoice_number_series_status (the RPC readInvoiceSeries calls; invoicing ports the function),todo,
 api.billing.service.sync_company_stripe_identity,billing,tenancy.delta.07,src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity (BILLING_IDENTITY_COLUMNS and billingIdentityChanged copied ahead in api.billing.service; billing closes the file),todo,
+api.closing.service.get_development_model,closing,tenancy.api.05,src/lib/bokslut/assets/development-model.ts:getDevelopmentModel,todo,
+api.closing.service.set_development_model,closing,tenancy.api.05,src/lib/bokslut/assets/development-model.ts:setDevelopmentModel,todo,
+api.closing.service.DevelopmentModelSchema,closing,tenancy.api.05,"src/lib/bokslut/assets/development-model.ts:DevelopmentModelSchema,DEVELOPMENT_MODELS,DevelopmentModelRefusedError (value stubs, RULINGS 1)",todo,
+api.workspace.service.read_company_data_choices,workspace,tenancy.api.05,src/lib/legal/data-choices-store.ts:readCompanyDataChoices,todo,
+api.workspace.service.set_company_data_choice,workspace,tenancy.api.05,"src/lib/legal/data-choices-store.ts:setCompanyDataChoice (calls tenancy's set_company_data_choice RPC, db_objects python_service)",todo,
+api.workspace.service.DATA_CHOICES,workspace,tenancy.api.05,"src/lib/legal/data-choices.ts:DATA_CHOICES,DATA_CHOICE_CONFIG_KEYS (value stubs, RULINGS 1)",todo,
+api.skatteverket.service.get_skattekonto_account_state,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState,todo,
+api.skatteverket.service.set_skattekonto_account,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount,todo,
+api.skatteverket.service.create_skattekonto_transfer_draft,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft,todo,
+api.agent.service.SWITCHABLE_PACKAGE_IDS,agent,tenancy.api.05,"src/lib/suggestions/package-switch.ts:SWITCHABLE_PACKAGE_IDS (value stub, RULINGS 1)",todo,
+api.agent.service.PACKAGES_ENABLE,agent,tenancy.api.05,"src/lib/operations/packages.ts:packagesEnable,packagesDisable (OperationStub)",todo,
+api.agent.service.stage_operation,agent,tenancy.api.05,src/lib/operations/stage.ts:stageOperation,todo,
+api.common.api_schemas.settings.SetSkattekontoAccountSchema,platform,tenancy.api.05,"src/lib/api/schemas.ts:SetSkattekontoAccountSchema,SkattekontoTransferDraftSchema,PackageSwitchBodySchema (added ahead of the schemas.ts delta, RULINGS 1)",todo,
 web:apps/web/src/lib/invoices/payment-accounts.ts describeMissingInvoicePaymentAccount,invoicing,web_shell.api.01,src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount (web copy of getErrorMessage reads it for INVOICE_PAYMENT_ACCOUNT_MISSING),done,"ported: apps/web/src/lib/invoices/payment-accounts.ts, the whole file verbatim (invoicing.web.04)"
 web:apps/web/src/lib/invoices/payment-accounts.ts isInvoicePaymentAccountCurrency,invoicing,web_shell.api.01,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency (Currency typed as string until the owner lands),done,"ported: apps/web/src/lib/invoices/payment-accounts.ts, the whole file verbatim (invoicing.web.04)"
 web:apps/web/src/lib/bookkeeping/dimension-errors.ts formatDimensionValidationIssues,ledger,web_shell.api.01,src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues (web copy of getErrorMessage reads it for DIMENSION_VALUE_INVALID),done,ported: apps/web/src/lib/bookkeeping/dimension-errors.ts

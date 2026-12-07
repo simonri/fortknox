@@ -1,0 +1,43 @@
+"""Workspace services. Stubs for the parts other modules need before workspace is ported (PLAN 4.10)."""
+
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from api.common.port_stub import PortStub
+
+# src/lib/legal/data-choices.ts (workspace.api.02): the company's data choices (Inställningar, Datadelning och AI),
+# needed by GET/PATCH /settings/data-sharing (tenancy.api.05). Value stubs (RULINGS 1, pinned by
+# tests/tenancy/test_owner_value_stubs.py).
+type DataChoice = Literal["ai", "pooling", "contribution"]
+DATA_CHOICES: tuple[DataChoice, ...] = ("ai", "pooling", "contribution")
+DATA_CHOICE_CONFIG_KEYS: dict[DataChoice, str] = {"ai": "ai", "pooling": "data:pooling", "contribution": "data:contribution"}
+
+
+@dataclass(frozen=True, slots=True)
+class SetDataChoiceResult:
+  """data-choices-store.ts SetDataChoiceResult: ok with unchanged/enabled, or a refusal code
+  (DATA_CHOICE_ADMIN_REQUIRED, DATA_CHOICE_UNKNOWN)."""
+
+  ok: bool
+  unchanged: bool = False
+  enabled: bool | None = None
+  code: str | None = None
+
+
+async def read_company_data_choices(session: Any, company_id: Any) -> dict[str, bool]:
+  """data-choices-store.ts readCompanyDataChoices: the three choices, defaults filled in; raises on a failed read."""
+  raise PortStub("src/lib/legal/data-choices-store.ts:readCompanyDataChoices")
+
+
+async def set_company_data_choice(
+  session: Any,
+  *,
+  company_id: Any,
+  choice: DataChoice,
+  enabled: bool,
+  decided_by: Any,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+) -> SetDataChoiceResult:
+  """data-choices-store.ts setCompanyDataChoice: the one write, through set_company_data_choice."""
+  raise PortStub("src/lib/legal/data-choices-store.ts:setCompanyDataChoice")

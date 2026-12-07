@@ -238,6 +238,246 @@
         }
       }
     },
+    "/company/accounting-policies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The company's accounting policies",
+        "description": "The accounting policies the books depend on: today the model for internally generated intangible assets under\nK3 (punkt 18.7).",
+        "operationId": "get_accounting_policies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Choose the development expenditure model",
+        "description": "set_development_expenditure_model writes it for an owner or admin and records the change in audit_log, so the\nroute asks for an admin.",
+        "operationId": "update_accounting_policies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/data-sharing": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The company's data choices",
+        "description": "The company's data choices (Inst\u00e4llningar, Datadelning och AI): AI processing, pooled anonymous patterns,\ncontent contribution. Every member reads them.",
+        "operationId": "get_data_sharing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the company's data choices",
+        "description": "Owners and admins change them (set_company_data_choice asks the same predicate again). Each change is a\ncompany_capability_config row with who decided and a dated line in behandlingshistorik. Browser-only: what a company\nlets us do with its data is decided by a person, never an agent.",
+        "operationId": "update_data_sharing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/registered-office/from-register": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Fill a missing s\u00e4te from the register",
+        "description": "Asks the register for the company's s\u00e4te when it has none, and stores the answer. Never replaces a stored s\u00e4te,\nand answers 200 with what happened (present, filled, not_found, not_saved): the register having no answer is an\noutcome here, not an error. Owner and admin only, like every write to company_settings.",
+        "operationId": "registered_office_from_register",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/skattekonto-account": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The skattekonto's ledger account",
+        "description": "The skattekonto's ledger account (PH 175): what every skattekonto reader uses now, the stored choice, the\naccounts the legal form may choose, what the books suggest, and the balance on each choosable account.\n?view=account answers the account alone, for pages that only label or preview with it (one read, no balances).",
+        "operationId": "get_skattekonto_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Choose the skattekonto's ledger account",
+        "description": "Store the choice (owners and admins: a company setting). 2012 only for an enskild firma; the account is added to\nthe chart when missing. Nothing in the ledger moves: the answer says what is left on the previous account, and\nPOST .../transfer-draft drafts the transfer for the user to post.",
+        "operationId": "set_skattekonto_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/skattekonto-account/transfer-draft": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Draft the skattekonto balance transfer",
+        "description": "After the skattekonto account changed (PH 175): one DRAFT verifikat that moves the balance left on the previous\naccount to the current one. Never posted here: the user reviews and posts it like any draft.",
+        "operationId": "skattekonto_transfer_draft",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/packages/{package_id}": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Switch a package on or off",
+        "description": "The Anpassa page's switch for one package. {enabled, dry_run: true} answers the dry run of packages.enable or\npackages.disable: for switching off, what is still open and will keep the package winding down; for switching on, a\nrefusal when the plan, the country or the legal form does not offer it. Without dry_run it stages enable_package or\ndisable_package as the signed-in user and answers the pending operation; the page then approves it through POST\n/pending-operations/{id}/commit, where set_company_package_choice re-checks that the approver is an owner or admin.",
+        "operationId": "switch_package",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Package Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/rot-rut-signal": {
       "get": {
         "tags": [
@@ -608,6 +848,7 @@
           "companies"
         ],
         "summary": "Switch the active company",
+        "description": "Make `company_id` the signed-in user's active company, for every company switch in the browser\n(lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page\nin that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or\nCOMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401\nwhen signed out. requireAuth only: the request replaces the active company, so it must not depend on the current\none; set_active_company checks the membership and the seat gate of the target company itself.",
         "operationId": "switch_active_company",
         "responses": {
           "200": {

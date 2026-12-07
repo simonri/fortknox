@@ -116,3 +116,83 @@ def test_skattekonto_account_default() -> None:
   from api.skatteverket import service as skatteverket
 
   assert skatteverket.SKATTEKONTO_ACCOUNT_DEFAULT == "1630"
+
+
+# tenancy.api.05's owner values.
+
+
+def test_development_model_values() -> None:
+  # lib/bokslut/assets/development-model.ts: DEVELOPMENT_MODELS, DevelopmentModelSchema, DevelopmentModelRefusedError.
+  from api.closing import service as closing
+
+  assert closing.DEVELOPMENT_MODELS == ("expense", "capitalise")
+  assert parse(closing.DevelopmentModelSchema, {"development_expenditure_model": "capitalise"}).development_expenditure_model == "capitalise"
+  with pytest.raises(ZodValidationError):
+    parse(closing.DevelopmentModelSchema, {"development_expenditure_model": "both"})
+  not_k3, capitalised = closing.DevelopmentModelRefusedError("not_k3"), closing.DevelopmentModelRefusedError("capitalised_assets")
+  assert (not_k3.code, not_k3.reason) == ("DEVELOPMENT_MODEL_REFUSED", "not_k3")
+  assert str(not_k3) == (
+    "Modellen för internt upparbetade immateriella tillgångar väljs bara enligt K3 (punkt 18.7); enligt K2 kostnadsförs eget utvecklingsarbete alltid."
+  )
+  assert str(capitalised) == " ".join(
+    (
+      "Aktiverat eget utvecklingsarbete finns i anläggningsregistret.",
+      "Ett byte till kostnadsföringsmodellen är ett byte av redovisningsprincip (K3 kap. 10) och görs inte här.",
+    )
+  )
+
+
+def test_data_choices() -> None:
+  # lib/legal/data-choices.ts: DATA_CHOICES, DATA_CHOICE_CONFIG_KEYS (workspace's).
+  from api.workspace import service as workspace
+
+  assert workspace.DATA_CHOICES == ("ai", "pooling", "contribution")
+  assert workspace.DATA_CHOICE_CONFIG_KEYS == {"ai": "ai", "pooling": "data:pooling", "contribution": "data:contribution"}
+
+
+def test_switchable_package_ids() -> None:
+  # lib/suggestions/package-switch.ts: every package of lib/modules/packages.ts with switchable: true (agent's).
+  from api.agent import service as agent
+
+  assert agent.SWITCHABLE_PACKAGE_IDS == (
+    "bank",
+    "customer-invoices",
+    "supplier-invoices-and-payments",
+    "receipts-and-documents",
+    "expenses",
+    "payroll",
+    "assets",
+    "pos-and-webshop",
+  )
+  assert (agent.PACKAGES_ENABLE.id, agent.PACKAGES_DISABLE.id) == ("packages.enable", "packages.disable")
+
+
+@pytest.mark.parametrize(
+  ("schema", "body", "ok"),
+  [
+    ("SetSkattekontoAccountSchema", {"account": "1630"}, True),
+    ("SetSkattekontoAccountSchema", {"account": "2012"}, True),
+    ("SetSkattekontoAccountSchema", {"account": "1930"}, False),
+    ("SetSkattekontoAccountSchema", {"account": 1630}, False),
+    ("SetSkattekontoAccountSchema", {}, False),
+    ("SkattekontoTransferDraftSchema", {}, True),
+    ("SkattekontoTransferDraftSchema", {"entry_date": "2026-10-14"}, True),
+    ("SkattekontoTransferDraftSchema", {"entry_date": "2026-13-45"}, False),
+    ("SkattekontoTransferDraftSchema", {"entry_date": "2026-02-30"}, False),
+    ("PackageSwitchBodySchema", {"enabled": True}, True),
+    ("PackageSwitchBodySchema", {"enabled": False, "dry_run": True}, True),
+    ("PackageSwitchBodySchema", {}, False),
+    ("PackageSwitchBodySchema", {"enabled": "true"}, False),
+    ("PackageSwitchBodySchema", {"enabled": True, "dry_run": 1}, False),
+  ],
+)
+def test_tenancy_api_05_body_schemas(schema: str, body: dict[str, object], ok: bool) -> None:
+  # lib/api/schemas.ts (platform's): SetSkattekontoAccountSchema, SkattekontoTransferDraftSchema, PackageSwitchBodySchema.
+  from api.common.api_schemas import settings, tail
+
+  model = getattr(settings, schema, None) or getattr(tail, schema)
+  if ok:
+    parse(model, body)
+  else:
+    with pytest.raises(ZodValidationError):
+      parse(model, body)

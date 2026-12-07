@@ -253,3 +253,16 @@ api.common.shared_types.CompanyRole invoicer,platform,tenancy.delta.07,"src/type
 api.company_lookup.service.read_tic_purpose_spent,company_lookup,tenancy.delta.07,"src/lib/tic-budget/status.ts:readTicPurposeSpent (company_lookup.api.04): {spent, resumesOn} for a TIC call purpose, or None when the counters cannot be read"
 api.invoices.numbering.invoice_number_series_status,invoicing,tenancy.delta.07,"function:invoice_number_series_status (the RPC readInvoiceSeries calls; invoicing ports the function)"
 api.billing.service.sync_company_stripe_identity,billing,tenancy.delta.07,"src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity (BILLING_IDENTITY_COLUMNS and billingIdentityChanged copied ahead in api.billing.service; billing closes the file)"
+api.closing.service.get_development_model,closing,tenancy.api.05,src/lib/bokslut/assets/development-model.ts:getDevelopmentModel
+api.closing.service.set_development_model,closing,tenancy.api.05,src/lib/bokslut/assets/development-model.ts:setDevelopmentModel
+api.closing.service.DevelopmentModelSchema,closing,tenancy.api.05,"src/lib/bokslut/assets/development-model.ts:DevelopmentModelSchema,DEVELOPMENT_MODELS,DevelopmentModelRefusedError (value stubs, RULINGS 1)"
+api.workspace.service.read_company_data_choices,workspace,tenancy.api.05,src/lib/legal/data-choices-store.ts:readCompanyDataChoices
+api.workspace.service.set_company_data_choice,workspace,tenancy.api.05,"src/lib/legal/data-choices-store.ts:setCompanyDataChoice (calls tenancy's set_company_data_choice RPC, db_objects python_service)"
+api.workspace.service.DATA_CHOICES,workspace,tenancy.api.05,"src/lib/legal/data-choices.ts:DATA_CHOICES,DATA_CHOICE_CONFIG_KEYS (value stubs, RULINGS 1)"
+api.skatteverket.service.get_skattekonto_account_state,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState
+api.skatteverket.service.set_skattekonto_account,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount
+api.skatteverket.service.create_skattekonto_transfer_draft,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft
+api.agent.service.SWITCHABLE_PACKAGE_IDS,agent,tenancy.api.05,"src/lib/suggestions/package-switch.ts:SWITCHABLE_PACKAGE_IDS (value stub, RULINGS 1)"
+api.agent.service.PACKAGES_ENABLE,agent,tenancy.api.05,"src/lib/operations/packages.ts:packagesEnable,packagesDisable (OperationStub)"
+api.agent.service.stage_operation,agent,tenancy.api.05,src/lib/operations/stage.ts:stageOperation
+api.common.api_schemas.settings.SetSkattekontoAccountSchema,platform,tenancy.api.05,"src/lib/api/schemas.ts:SetSkattekontoAccountSchema,SkattekontoTransferDraftSchema,PackageSwitchBodySchema (added ahead of the schemas.ts delta, RULINGS 1)"

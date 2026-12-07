@@ -297,6 +297,146 @@ export type HostBrandResponses = {
 
 export type HostBrandResponse = HostBrandResponses[keyof HostBrandResponses];
 
+export type GetAccountingPoliciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-policies";
+};
+
+export type GetAccountingPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateAccountingPoliciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-policies";
+};
+
+export type UpdateAccountingPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDataSharingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/data-sharing";
+};
+
+export type GetDataSharingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateDataSharingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/data-sharing";
+};
+
+export type UpdateDataSharingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegisteredOfficeFromRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/registered-office/from-register";
+};
+
+export type RegisteredOfficeFromRegisterResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSkattekontoAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account";
+};
+
+export type GetSkattekontoAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetSkattekontoAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account";
+};
+
+export type SetSkattekontoAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SkattekontoTransferDraftData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account/transfer-draft";
+};
+
+export type SkattekontoTransferDraftResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SwitchPackageData = {
+  body?: never;
+  path: {
+    /**
+     * Package Id
+     */
+    package_id: string;
+  };
+  query?: never;
+  url: "/packages/{package_id}";
+};
+
+export type SwitchPackageErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SwitchPackageError = SwitchPackageErrors[keyof SwitchPackageErrors];
+
+export type SwitchPackageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type RotRutSignalData = {
   body?: never;
   path?: never;

@@ -198,6 +198,7 @@ import {
   extractionFields,
   extractionStatus,
   finalizeInvoice,
+  getAccountingPolicies,
   getAgiXml,
   getArticle,
   getAsset,
@@ -205,6 +206,7 @@ import {
   getCounterparts,
   getCurrentCompany,
   getCustomer,
+  getDataSharing,
   getDocument,
   getDossier,
   getEmployee,
@@ -243,6 +245,7 @@ import {
   getSalaryPain001,
   getSettings,
   getSignupAccess,
+  getSkattekontoAccount,
   getSupplier,
   getSupplierInvoice,
   health,
@@ -406,6 +409,7 @@ import {
   refreshExchangeRate,
   refreshInvoiceExchangeRate,
   registeredExpenseClaims,
+  registeredOfficeFromRegister,
   registerPeppol,
   registryLookup,
   remindBankSwitch,
@@ -453,9 +457,11 @@ import {
   setPayeeDefault,
   setProfile,
   setQuoteStatus,
+  setSkattekontoAccount,
   settlePayoutRequest,
   setUiState,
   signup,
+  skattekontoTransferDraft,
   stagePeppolDocument,
   status,
   strikeLines,
@@ -466,6 +472,7 @@ import {
   supplierInvoiceExists,
   supplierInvoiceLifecycle,
   switchActiveCompany,
+  switchPackage,
   taggingApply,
   taggingLines,
   taxDepreciationSave,
@@ -486,6 +493,7 @@ import {
   unlockFiscalPeriod,
   unmatchedEntries,
   unmatchedOutgoing,
+  updateAccountingPolicies,
   updateApiKey,
   updateArticle,
   updateAsset,
@@ -494,6 +502,7 @@ import {
   updateCashAccount,
   updateChartAccount,
   updateCustomer,
+  updateDataSharing,
   updateDimension,
   updateDimensionRule,
   updateDimensionValue,
@@ -834,6 +843,7 @@ import type {
   ExtractionStatusError,
   FinalizeInvoiceData,
   FinalizeInvoiceError,
+  GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
   GetArticleData,
@@ -845,6 +855,7 @@ import type {
   GetCurrentCompanyData,
   GetCustomerData,
   GetCustomerError,
+  GetDataSharingData,
   GetDocumentData,
   GetDocumentError,
   GetDossierData,
@@ -912,6 +923,7 @@ import type {
   GetSalaryPain001Error,
   GetSettingsData,
   GetSignupAccessData,
+  GetSkattekontoAccountData,
   GetSupplierData,
   GetSupplierError,
   GetSupplierInvoiceData,
@@ -1138,6 +1150,7 @@ import type {
   RefreshInvoiceExchangeRateData,
   RefreshInvoiceExchangeRateError,
   RegisteredExpenseClaimsData,
+  RegisteredOfficeFromRegisterData,
   RegisterPeppolData,
   RegistryLookupData,
   RemindBankSwitchData,
@@ -1215,10 +1228,12 @@ import type {
   SetProfileData,
   SetQuoteStatusData,
   SetQuoteStatusError,
+  SetSkattekontoAccountData,
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
   SignupData,
+  SkattekontoTransferDraftData,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StatusData,
@@ -1232,6 +1247,8 @@ import type {
   SupplierInvoiceExistsData,
   SupplierInvoiceLifecycleData,
   SwitchActiveCompanyData,
+  SwitchPackageData,
+  SwitchPackageError,
   TaggingApplyData,
   TaggingLinesData,
   TaxDepreciationSaveData,
@@ -1263,6 +1280,7 @@ import type {
   UnlockFiscalPeriodError,
   UnmatchedEntriesData,
   UnmatchedOutgoingData,
+  UpdateAccountingPoliciesData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
@@ -1279,6 +1297,7 @@ import type {
   UpdateChartAccountError,
   UpdateCustomerData,
   UpdateCustomerError,
+  UpdateDataSharingData,
   UpdateDimensionData,
   UpdateDimensionError,
   UpdateDimensionRuleData,
@@ -1609,6 +1628,283 @@ export const hostBrandOptions = (options?: Options<HostBrandData>) =>
     queryKey: hostBrandQueryKey(options),
   });
 
+export const getAccountingPoliciesQueryKey = (
+  options?: Options<GetAccountingPoliciesData>,
+) => createQueryKey("getAccountingPolicies", options);
+
+/**
+ * The company's accounting policies
+ *
+ * The accounting policies the books depend on: today the model for internally generated intangible assets under
+ * K3 (punkt 18.7).
+ */
+export const getAccountingPoliciesOptions = (
+  options?: Options<GetAccountingPoliciesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAccountingPoliciesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAccountingPolicies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAccountingPoliciesQueryKey(options),
+  });
+
+/**
+ * Choose the development expenditure model
+ *
+ * set_development_expenditure_model writes it for an owner or admin and records the change in audit_log, so the
+ * route asks for an admin.
+ */
+export const updateAccountingPoliciesMutation = (
+  options?: Partial<Options<UpdateAccountingPoliciesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateAccountingPoliciesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateAccountingPoliciesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateAccountingPolicies({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDataSharingQueryKey = (options?: Options<GetDataSharingData>) =>
+  createQueryKey("getDataSharing", options);
+
+/**
+ * The company's data choices
+ *
+ * The company's data choices (Inställningar, Datadelning och AI): AI processing, pooled anonymous patterns,
+ * content contribution. Every member reads them.
+ */
+export const getDataSharingOptions = (options?: Options<GetDataSharingData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDataSharingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDataSharing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDataSharingQueryKey(options),
+  });
+
+/**
+ * Change the company's data choices
+ *
+ * Owners and admins change them (set_company_data_choice asks the same predicate again). Each change is a
+ * company_capability_config row with who decided and a dated line in behandlingshistorik. Browser-only: what a company
+ * lets us do with its data is decided by a person, never an agent.
+ */
+export const updateDataSharingMutation = (
+  options?: Partial<Options<UpdateDataSharingData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateDataSharingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateDataSharingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDataSharing({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fill a missing säte from the register
+ *
+ * Asks the register for the company's säte when it has none, and stores the answer. Never replaces a stored säte,
+ * and answers 200 with what happened (present, filled, not_found, not_saved): the register having no answer is an
+ * outcome here, not an error. Owner and admin only, like every write to company_settings.
+ */
+export const registeredOfficeFromRegisterMutation = (
+  options?: Partial<Options<RegisteredOfficeFromRegisterData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RegisteredOfficeFromRegisterData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RegisteredOfficeFromRegisterData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await registeredOfficeFromRegister({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSkattekontoAccountQueryKey = (
+  options?: Options<GetSkattekontoAccountData>,
+) => createQueryKey("getSkattekontoAccount", options);
+
+/**
+ * The skattekonto's ledger account
+ *
+ * The skattekonto's ledger account (PH 175): what every skattekonto reader uses now, the stored choice, the
+ * accounts the legal form may choose, what the books suggest, and the balance on each choosable account.
+ * ?view=account answers the account alone, for pages that only label or preview with it (one read, no balances).
+ */
+export const getSkattekontoAccountOptions = (
+  options?: Options<GetSkattekontoAccountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSkattekontoAccountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSkattekontoAccount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSkattekontoAccountQueryKey(options),
+  });
+
+/**
+ * Choose the skattekonto's ledger account
+ *
+ * Store the choice (owners and admins: a company setting). 2012 only for an enskild firma; the account is added to
+ * the chart when missing. Nothing in the ledger moves: the answer says what is left on the previous account, and
+ * POST .../transfer-draft drafts the transfer for the user to post.
+ */
+export const setSkattekontoAccountMutation = (
+  options?: Partial<Options<SetSkattekontoAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetSkattekontoAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetSkattekontoAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setSkattekontoAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Draft the skattekonto balance transfer
+ *
+ * After the skattekonto account changed (PH 175): one DRAFT verifikat that moves the balance left on the previous
+ * account to the current one. Never posted here: the user reviews and posts it like any draft.
+ */
+export const skattekontoTransferDraftMutation = (
+  options?: Partial<Options<SkattekontoTransferDraftData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SkattekontoTransferDraftData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SkattekontoTransferDraftData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await skattekontoTransferDraft({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Switch a package on or off
+ *
+ * The Anpassa page's switch for one package. {enabled, dry_run: true} answers the dry run of packages.enable or
+ * packages.disable: for switching off, what is still open and will keep the package winding down; for switching on, a
+ * refusal when the plan, the country or the legal form does not offer it. Without dry_run it stages enable_package or
+ * disable_package as the signed-in user and answers the pending operation; the page then approves it through POST
+ * /pending-operations/{id}/commit, where set_company_package_choice re-checks that the approver is an owner or admin.
+ */
+export const switchPackageMutation = (
+  options?: Partial<Options<SwitchPackageData>>,
+): UseMutationOptions<
+  unknown,
+  SwitchPackageError,
+  Options<SwitchPackageData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SwitchPackageError,
+    Options<SwitchPackageData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await switchPackage({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const rotRutSignalQueryKey = (options?: Options<RotRutSignalData>) =>
   createQueryKey("rotRutSignal", options);
 
@@ -1909,6 +2205,13 @@ export const resendInviteMutation = (
 
 /**
  * Switch the active company
+ *
+ * Make `company_id` the signed-in user's active company, for every company switch in the browser
+ * (lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page
+ * in that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or
+ * COMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401
+ * when signed out. requireAuth only: the request replaces the active company, so it must not depend on the current
+ * one; set_active_company checks the membership and the seat gate of the target company itself.
  */
 export const switchActiveCompanyMutation = (
   options?: Partial<Options<SwitchActiveCompanyData>>,

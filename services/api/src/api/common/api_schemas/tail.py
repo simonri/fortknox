@@ -531,3 +531,11 @@ class PartyAliasActionSchema(ZodModel):
       ctx.add("name is required for rename", ["name"])
     ctx.done()
     return self
+
+
+class PackageSwitchBodySchema(ZodModel):
+  """POST /packages/{package_id}: the Anpassa page's switch for one package. Added ahead of platform's schemas.ts delta
+  by tenancy.api.05 (RULINGS 1)."""
+
+  enabled: ZBool
+  dry_run: ZBool = OMIT

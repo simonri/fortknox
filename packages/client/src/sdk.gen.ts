@@ -501,6 +501,8 @@ import type {
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
+  GetAccountingPoliciesData,
+  GetAccountingPoliciesResponses,
   GetAgiXmlData,
   GetAgiXmlErrors,
   GetAgiXmlResponses,
@@ -519,6 +521,8 @@ import type {
   GetCustomerData,
   GetCustomerErrors,
   GetCustomerResponses,
+  GetDataSharingData,
+  GetDataSharingResponses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
@@ -622,6 +626,8 @@ import type {
   GetSettingsResponses,
   GetSignupAccessData,
   GetSignupAccessResponses,
+  GetSkattekontoAccountData,
+  GetSkattekontoAccountResponses,
   GetSupplierData,
   GetSupplierErrors,
   GetSupplierInvoiceData,
@@ -1009,6 +1015,8 @@ import type {
   RefreshInvoiceExchangeRateResponses,
   RegisteredExpenseClaimsData,
   RegisteredExpenseClaimsResponses,
+  RegisteredOfficeFromRegisterData,
+  RegisteredOfficeFromRegisterResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
   RegistryLookupData,
@@ -1133,6 +1141,8 @@ import type {
   SetQuoteStatusData,
   SetQuoteStatusErrors,
   SetQuoteStatusResponses,
+  SetSkattekontoAccountData,
+  SetSkattekontoAccountResponses,
   SettlePayoutRequestData,
   SettlePayoutRequestErrors,
   SettlePayoutRequestResponses,
@@ -1140,6 +1150,8 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  SkattekontoTransferDraftData,
+  SkattekontoTransferDraftResponses,
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
@@ -1163,6 +1175,9 @@ import type {
   SupplierInvoiceLifecycleResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
+  SwitchPackageData,
+  SwitchPackageErrors,
+  SwitchPackageResponses,
   TaggingApplyData,
   TaggingApplyResponses,
   TaggingLinesData,
@@ -1214,6 +1229,8 @@ import type {
   UnmatchedEntriesResponses,
   UnmatchedOutgoingData,
   UnmatchedOutgoingResponses,
+  UpdateAccountingPoliciesData,
+  UpdateAccountingPoliciesResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -1238,6 +1255,8 @@ import type {
   UpdateCustomerData,
   UpdateCustomerErrors,
   UpdateCustomerResponses,
+  UpdateDataSharingData,
+  UpdateDataSharingResponses,
   UpdateDimensionData,
   UpdateDimensionErrors,
   UpdateDimensionResponses,
@@ -1482,6 +1501,190 @@ export const hostBrand = <ThrowOnError extends boolean = false>(
   >({ url: "/brand", ...options });
 
 /**
+ * The company's accounting policies
+ *
+ * The accounting policies the books depend on: today the model for internally generated intangible assets under
+ * K3 (punkt 18.7).
+ */
+export const getAccountingPolicies = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAccountingPoliciesData, ThrowOnError>,
+): RequestResult<GetAccountingPoliciesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAccountingPoliciesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/accounting-policies",
+    ...options,
+  });
+
+/**
+ * Choose the development expenditure model
+ *
+ * set_development_expenditure_model writes it for an owner or admin and records the change in audit_log, so the
+ * route asks for an admin.
+ */
+export const updateAccountingPolicies = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateAccountingPoliciesData, ThrowOnError>,
+): RequestResult<UpdateAccountingPoliciesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateAccountingPoliciesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/accounting-policies",
+    ...options,
+  });
+
+/**
+ * The company's data choices
+ *
+ * The company's data choices (Inställningar, Datadelning och AI): AI processing, pooled anonymous patterns,
+ * content contribution. Every member reads them.
+ */
+export const getDataSharing = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDataSharingData, ThrowOnError>,
+): RequestResult<GetDataSharingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDataSharingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/data-sharing",
+    ...options,
+  });
+
+/**
+ * Change the company's data choices
+ *
+ * Owners and admins change them (set_company_data_choice asks the same predicate again). Each change is a
+ * company_capability_config row with who decided and a dated line in behandlingshistorik. Browser-only: what a company
+ * lets us do with its data is decided by a person, never an agent.
+ */
+export const updateDataSharing = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateDataSharingData, ThrowOnError>,
+): RequestResult<UpdateDataSharingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateDataSharingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/data-sharing",
+    ...options,
+  });
+
+/**
+ * Fill a missing säte from the register
+ *
+ * Asks the register for the company's säte when it has none, and stores the answer. Never replaces a stored säte,
+ * and answers 200 with what happened (present, filled, not_found, not_saved): the register having no answer is an
+ * outcome here, not an error. Owner and admin only, like every write to company_settings.
+ */
+export const registeredOfficeFromRegister = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<RegisteredOfficeFromRegisterData, ThrowOnError>,
+): RequestResult<
+  RegisteredOfficeFromRegisterResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    RegisteredOfficeFromRegisterResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/registered-office/from-register",
+    ...options,
+  });
+
+/**
+ * The skattekonto's ledger account
+ *
+ * The skattekonto's ledger account (PH 175): what every skattekonto reader uses now, the stored choice, the
+ * accounts the legal form may choose, what the books suggest, and the balance on each choosable account.
+ * ?view=account answers the account alone, for pages that only label or preview with it (one read, no balances).
+ */
+export const getSkattekontoAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSkattekontoAccountData, ThrowOnError>,
+): RequestResult<GetSkattekontoAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSkattekontoAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/skattekonto-account",
+    ...options,
+  });
+
+/**
+ * Choose the skattekonto's ledger account
+ *
+ * Store the choice (owners and admins: a company setting). 2012 only for an enskild firma; the account is added to
+ * the chart when missing. Nothing in the ledger moves: the answer says what is left on the previous account, and
+ * POST .../transfer-draft drafts the transfer for the user to post.
+ */
+export const setSkattekontoAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<SetSkattekontoAccountData, ThrowOnError>,
+): RequestResult<SetSkattekontoAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    SetSkattekontoAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/skattekonto-account",
+    ...options,
+  });
+
+/**
+ * Draft the skattekonto balance transfer
+ *
+ * After the skattekonto account changed (PH 175): one DRAFT verifikat that moves the balance left on the previous
+ * account to the current one. Never posted here: the user reviews and posts it like any draft.
+ */
+export const skattekontoTransferDraft = <ThrowOnError extends boolean = false>(
+  options?: Options<SkattekontoTransferDraftData, ThrowOnError>,
+): RequestResult<SkattekontoTransferDraftResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SkattekontoTransferDraftResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/skattekonto-account/transfer-draft",
+    ...options,
+  });
+
+/**
+ * Switch a package on or off
+ *
+ * The Anpassa page's switch for one package. {enabled, dry_run: true} answers the dry run of packages.enable or
+ * packages.disable: for switching off, what is still open and will keep the package winding down; for switching on, a
+ * refusal when the plan, the country or the legal form does not offer it. Without dry_run it stages enable_package or
+ * disable_package as the signed-in user and answers the pending operation; the page then approves it through POST
+ * /pending-operations/{id}/commit, where set_company_package_choice re-checks that the approver is an owner or admin.
+ */
+export const switchPackage = <ThrowOnError extends boolean = false>(
+  options: Options<SwitchPackageData, ThrowOnError>,
+): RequestResult<SwitchPackageResponses, SwitchPackageErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SwitchPackageResponses,
+    SwitchPackageErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/packages/{package_id}",
+    ...options,
+  });
+
+/**
  * Whether invoices carry ROT/RUT deductions
  */
 export const rotRutSignal = <ThrowOnError extends boolean = false>(
@@ -1671,6 +1874,13 @@ export const resendInvite = <ThrowOnError extends boolean = false>(
 
 /**
  * Switch the active company
+ *
+ * Make `company_id` the signed-in user's active company, for every company switch in the browser
+ * (lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page
+ * in that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or
+ * COMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401
+ * when signed out. requireAuth only: the request replaces the active company, so it must not depend on the current
+ * one; set_active_company checks the membership and the seat gate of the target company itself.
  */
 export const switchActiveCompany = <ThrowOnError extends boolean = false>(
   options?: Options<SwitchActiveCompanyData, ThrowOnError>,

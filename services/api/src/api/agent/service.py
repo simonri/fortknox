@@ -211,3 +211,41 @@ def get_risk_level(operation_type: str) -> str:
   carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
   attach_document_to_transaction)."""
   raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
+
+
+# src/lib/suggestions/package-switch.ts SWITCHABLE_PACKAGE_IDS: every package of lib/modules/packages.ts but Bokföring.
+# A value stub (RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py), needed by POST /packages/{package_id}
+# (tenancy.api.05): agent replaces this line when it ports package-switch.ts.
+SWITCHABLE_PACKAGE_IDS: tuple[str, ...] = (
+  "bank",
+  "customer-invoices",
+  "supplier-invoices-and-payments",
+  "receipts-and-documents",
+  "expenses",
+  "payroll",
+  "assets",
+  "pos-and-webshop",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class OperationStub:
+  """A lib/operations operation (defineOperation) another module needs before agent ports it: its id, and `run`
+  raising PortStub. agent replaces each with the real operation."""
+
+  id: str
+  source: str
+
+  async def run(self, ctx: Any, input_: Any, *, dry_run: bool) -> Any:
+    raise PortStub(self.source)
+
+
+# src/lib/operations/packages.ts packagesEnable / packagesDisable (agent.api.22).
+PACKAGES_ENABLE = OperationStub("packages.enable", "src/lib/operations/packages.ts:packagesEnable")
+PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/packages.ts:packagesDisable")
+
+
+async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:
+  """src/lib/operations/stage.ts stageOperation (agent.api.23): the operation's dry run, then a pending_operations row
+  for an approver. Answers {ok: false, outcome} | {ok: true, dryRun: true, plan} | {ok: true, dryRun: false, plan, row}."""
+  raise PortStub("src/lib/operations/stage.ts:stageOperation")

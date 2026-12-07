@@ -783,8 +783,8 @@ src/app/api/company/[id]/migration-reset/archive/route.ts,route,api,168,tenancy,
 src/app/api/company/[id]/migration-reset/route.ts,route,api,128,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET/POST /company/{id}/migration-reset) at f55bc8614 by tenancy.delta.01: httpOnly cookie options
 src/app/api/company/accounting-framework/__tests__/route.test.ts,test,api,67,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_accounting_framework_route.py; cases 2/2 (+1: the company_fallback year) (ported early by tenancy.delta.03)
 src/app/api/company/accounting-framework/route.ts,route,api,31,tenancy,tenancy.api.05,done,"services/api/src/api/companies/endpoints.py (GET /company/accounting-framework), ported early by tenancy.delta.03 for the settings form; list_fiscal_year_frameworks and company_default_framework in services/api/src/api/companies/accounting_framework.py"
-src/app/api/company/accounting-policies/__tests__/route.test.ts,test,api,104,tenancy,tenancy.api.05,todo,
-src/app/api/company/accounting-policies/route.ts,route,api,46,tenancy,tenancy.api.05,todo,
+src/app/api/company/accounting-policies/__tests__/route.test.ts,test,api,104,tenancy,tenancy.api.05,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestAccountingPolicies; cases 6/6 (2 needs_stub closing's setDevelopmentModel, the 422 behind the pin of structured-errors.ts)"
+src/app/api/company/accounting-policies/route.ts,route,api,46,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies); closing's development-model.ts is a stub (stubs/tenancy.csv)
 src/app/api/company/check-org-number/__tests__/route.test.ts,test,api,183,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
 src/app/api/company/check-org-number/route.ts,route,api,100,tenancy,tenancy.api.01,done,"services/api/src/api/companies/endpoints.py (POST /company/check-org-number) at f55bc8614 by tenancy.delta.01: body schema (CheckOrgNumberBodySchema value stub), role and created_at, oldest copy first (order_company_copies)"
 src/app/api/company/current/__tests__/route.test.ts,test,api,372,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
@@ -1269,8 +1269,8 @@ src/app/api/onboarding/findings/__tests__/route.test.ts,test,api,64,onboarding,o
 src/app/api/onboarding/findings/route.ts,route,api,29,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,api,200,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/route.ts,route,api,123,onboarding,onboarding.api.01,todo,
-src/app/api/packages/[packageId]/__tests__/route.test.ts,test,api,115,tenancy,tenancy.api.05,todo,
-src/app/api/packages/[packageId]/route.ts,route,api,63,tenancy,tenancy.api.05,todo,
+src/app/api/packages/[packageId]/__tests__/route.test.ts,test,api,115,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestPackageSwitch; cases 6/6 (PACKAGE_NOT_SWITCHABLE and PACKAGE_NOT_IN_PLAN behind the pin of structured-errors.ts)
+src/app/api/packages/[packageId]/route.ts,route,api,63,tenancy,tenancy.api.05,done,"services/api/src/api/companies/company_policy_endpoints.py (POST /packages/{package_id}); agent's packagesEnable/Disable, stageOperation and SWITCHABLE_PACKAGE_IDS are stubs (stubs/tenancy.csv)"
 src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
 src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
 src/app/api/parties/[id]/enrich/route.ts,route,api,201,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich)
@@ -1356,8 +1356,8 @@ src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,api,370,peppol,pepp
 src/app/api/peppol/inbound/cron/route.ts,route,api,226,peppol,peppol.api.01,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,api,135,peppol,peppol.api.01,todo,
 src/app/api/peppol/outbound/status/cron/route.ts,route,api,66,peppol,peppol.api.01,todo,
-src/app/api/permissions/shadow-log/cleanup/cron/__tests__/route.test.ts,test,api,69,tenancy,tenancy.api.05,todo,
-src/app/api/permissions/shadow-log/cleanup/cron/route.ts,route,api,33,tenancy,tenancy.api.05,todo,
+src/app/api/permissions/shadow-log/cleanup/cron/__tests__/route.test.ts,test,api,69,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_shadow_log_cleanup.py; cases 3/3 (the cron secret case is the actor's schedule and no HTTP route)
+src/app/api/permissions/shadow-log/cleanup/cron/route.ts,route,api,33,tenancy,tenancy.api.05,done,services/api/src/api/companies/jobs.py actor permissions.shadow_log_cleanup (15 2 * * * UTC)
 src/app/api/pos-sales/__tests__/routes.test.ts,test,api,191,webshops,webshops.api.06,todo,
 src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,test,api,66,webshops,webshops.api.06,todo,
 src/app/api/pos-sales/clearing-balance/route.ts,route,api,22,webshops,webshops.api.06,todo,
@@ -1709,8 +1709,8 @@ src/app/api/settings/collections/signature/route.ts,route,api,40,tenancy,tenancy
 src/app/api/settings/collections/terms/route.ts,route,api,34,tenancy,tenancy.api.05,todo,
 src/app/api/settings/counterparty-templates/__tests__/route.test.ts,test,api,328,tenancy,tenancy.api.01,done,"delta b0b481b9d..f55bc8614: +26/-0; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 21/21 (the 1,000-row page case as 1,200 rows in one read)"
 src/app/api/settings/counterparty-templates/route.ts,route,api,128,tenancy,tenancy.api.01,done,"delta b0b481b9d..f55bc8614: +37/-96; services/api/src/api/companies/settings_endpoints.py (GET/DELETE/PATCH /settings/counterparty-templates) at the pin by tenancy.delta.02: the list ordered by occurrence_count, id (one read, no page cap); the rename is rules_service.rename_counterparty_template (ported ahead at api.bookkeeping.rules_service)"
-src/app/api/settings/data-sharing/__tests__/route.test.ts,test,api,92,tenancy,tenancy.api.05,todo,
-src/app/api/settings/data-sharing/route.ts,route,api,59,tenancy,tenancy.api.05,todo,
+src/app/api/settings/data-sharing/__tests__/route.test.ts,test,api,92,tenancy,tenancy.api.05,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestDataSharing (workspace's store replaced, it is a stub); cases 7/7"
+src/app/api/settings/data-sharing/route.ts,route,api,59,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /settings/data-sharing); workspace's data-choices store is a stub (stubs/tenancy.csv)
 src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,test,api,98,tenancy,tenancy.api.01,done,delta b0b481b9d..f55bc8614: +50/-13; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 4/4 (euTradeInRutor faked while it is reports' stub)
 src/app/api/settings/eu-trade-signal/route.ts,route,api,46,tenancy,tenancy.api.01,done,"delta b0b481b9d..f55bc8614: +30/-27; services/api/src/api/companies/settings_endpoints.py (GET /settings/eu-trade-signal) at the pin by tenancy.delta.02: has_eu_sales, has_eu_purchases and eu_trade_rutor from reports' stubs load_vat_declaration_ledger and eu_trade_in_rutor over the last 15 months to today (Stockholm)"
 src/app/api/settings/invoice-font/__tests__/route.test.ts,test,api,220,tenancy,tenancy.api.01,done,delta b0b481b9d..f55bc8614: +61/-16; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 11/11
@@ -1727,14 +1727,14 @@ src/app/api/settings/peppol/__tests__/route.test.ts,test,api,357,tenancy,tenancy
 src/app/api/settings/peppol/access/__tests__/route.test.ts,test,api,259,tenancy,tenancy.api.01,done,delta b0b481b9d..f55bc8614: +94/-16; services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 12/12 (11 needs_stub on invoicing's peppol access service at the pin)
 src/app/api/settings/peppol/access/route.ts,route,api,37,tenancy,tenancy.api.01,done,delta b0b481b9d..f55bc8614: +6/-8; services/api/src/api/companies/peppol_endpoints.py (POST /settings/peppol/access) at the pin by tenancy.delta.02: no requester address passed on; plan_required as the service answers it (invoicing.delta.16 brings peppol-settings-service.ts to the pin)
 src/app/api/settings/peppol/route.ts,route,api,154,tenancy,tenancy.api.01,done,delta b0b481b9d..f55bc8614: +13/-8; services/api/src/api/companies/peppol_endpoints.py (GET/POST/DELETE /settings/peppol) at the pin by tenancy.delta.02: a successful DELETE records receive_enabled = false
-src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,test,api,78,tenancy,tenancy.api.05,todo,
-src/app/api/settings/registered-office/from-register/route.ts,route,api,35,tenancy,tenancy.api.05,todo,
+src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,test,api,78,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestRegisteredOfficeFromRegister; cases 7/7
+src/app/api/settings/registered-office/from-register/route.ts,route,api,35,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/registered-office/from-register) over api.companies.registered_office
 src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,api,85,tenancy,tenancy.api.02,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4 (a comment's dash only)
 src/app/api/settings/rot-rut-signal/route.ts,route,api,31,tenancy,tenancy.api.02,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/rot-rut-signal)
 src/app/api/settings/route.ts,route,api,129,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +47/-5; services/api/src/api/companies/company_settings_endpoints.py (GET/PUT /settings) at the pin by tenancy.delta.02: acknowledge_filed_vat_periods (SettingsSaveSchema), BOOKKEEPING_LOCK_REOPENS_FILED_VAT in the structured envelope, the reminder batch withdrawn when reminders go off (invoicing stub withdraw_pending_reminder_batches); the service options it passes were ported ahead into settings_service (tenancy.delta.07)"
-src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,api,179,tenancy,tenancy.api.05,todo,
-src/app/api/settings/skattekonto-account/route.ts,route,api,57,tenancy,tenancy.api.05,todo,
-src/app/api/settings/skattekonto-account/transfer-draft/route.ts,route,api,29,tenancy,tenancy.api.05,todo,
+src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,api,179,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestSkattekontoAccount (+1: ?view=account); cases 12/12 (the SKATTEKONTO_* statuses behind the pin of structured-errors.ts)
+src/app/api/settings/skattekonto-account/route.ts,route,api,57,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PUT /settings/skattekonto-account); skatteverket's skattekonto-account-service is a stub (stubs/tenancy.csv); ?view=account reads the real resolve_skattekonto_account
+src/app/api/settings/skattekonto-account/transfer-draft/route.ts,route,api,29,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/skattekonto-account/transfer-draft); createSkattekontoTransferDraft is a skatteverket stub
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,api,61,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
 src/app/api/settings/vacation-year-basis/route.ts,route,api,20,tenancy,tenancy.api.02,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/vacation-year-basis)
 src/app/api/signera/[token]/cancel/route.ts,route,api,5,corporate,corporate.api.01,todo,
