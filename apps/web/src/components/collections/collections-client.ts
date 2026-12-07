@@ -49,5 +49,7 @@ export function collectionsEntryShown(
       })
     | null,
 ): boolean {
-  return !!a && (a.start !== "hidden" || a.connection !== null || a.obligations);
+  return (
+    !!a && (a.start !== "hidden" || a.connection !== null || a.obligations)
+  );
 }

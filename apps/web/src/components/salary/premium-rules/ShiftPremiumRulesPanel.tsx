@@ -12,6 +12,8 @@ export function ShiftPremiumRulesPanel(_: {
   settings?: CompanySettings;
   onSaved?: (updates: Partial<CompanySettings>) => void;
 }) {
-  markPortStub("src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx:ShiftPremiumRulesPanel");
+  markPortStub(
+    "src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx:ShiftPremiumRulesPanel",
+  );
   return null;
 }

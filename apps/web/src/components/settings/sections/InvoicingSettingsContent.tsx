@@ -13,7 +13,10 @@ import { InvoicePreviewCard } from "@/components/settings/InvoicePreviewCard";
 import { InvoiceSettingsForm } from "@/components/settings/InvoiceSettingsForm";
 import { InvoiceTypesSettings } from "@/components/settings/InvoiceTypesSettings";
 import { NavGateToggle } from "@/components/settings/NavGateToggle";
-import { NordeaSignerIdSettings, nordeaSignerIdUpdates } from "@/components/settings/NordeaSignerIdSettings";
+import {
+  NordeaSignerIdSettings,
+  nordeaSignerIdUpdates,
+} from "@/components/settings/NordeaSignerIdSettings";
 import { PdfPrintSettings } from "@/components/settings/PdfPrintSettings";
 import {
   SelfBillingSettings,

@@ -203,7 +203,8 @@ export function useAssistantReadsAvailable(): boolean {
   const ctx = useContext(CompanyContext);
   if (!ctx) return true;
   return (
-    !ctx.isSandbox && (ctx.capabilities as readonly string[]).includes(CAPABILITY.ai)
+    !ctx.isSandbox &&
+    (ctx.capabilities as readonly string[]).includes(CAPABILITY.ai)
   );
 }
 

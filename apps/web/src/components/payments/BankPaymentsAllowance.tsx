@@ -24,7 +24,9 @@ export function usePaymentPacks(_enabled: boolean): {
   view: PaymentPacksView | "failed" | null;
   reload: () => void;
 } {
-  markPortStub("src/components/payments/BankPaymentsAllowance.tsx:usePaymentPacks");
+  markPortStub(
+    "src/components/payments/BankPaymentsAllowance.tsx:usePaymentPacks",
+  );
   return { view: null, reload: () => {} };
 }
 
@@ -33,6 +35,8 @@ export function BuyPaymentPacksDialog(_: {
   onOpenChange: (open: boolean) => void;
   onChanged: () => void;
 }) {
-  markPortStub("src/components/payments/BankPaymentsAllowance.tsx:BuyPaymentPacksDialog");
+  markPortStub(
+    "src/components/payments/BankPaymentsAllowance.tsx:BuyPaymentPacksDialog",
+  );
   return null;
 }

@@ -8,6 +8,8 @@ import { markPortStub } from "@/lib/port-stub";
  * the settings PUT takes direct_booking_enabled (platform.delta.03's UpdateSettingsSchema strips it, so the switch would never save).
  */
 export function DirectBookingToggle() {
-  markPortStub("src/components/settings/DirectBookingToggle.tsx:DirectBookingToggle");
+  markPortStub(
+    "src/components/settings/DirectBookingToggle.tsx:DirectBookingToggle",
+  );
   return null;
 }

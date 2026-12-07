@@ -8,6 +8,8 @@ import { markPortStub } from "@/lib/port-stub";
  * GET/PATCH /company/accounting-policies are served.
  */
 export function DevelopmentModelForm() {
-  markPortStub("src/components/settings/DevelopmentModelForm.tsx:DevelopmentModelForm");
+  markPortStub(
+    "src/components/settings/DevelopmentModelForm.tsx:DevelopmentModelForm",
+  );
   return null;
 }

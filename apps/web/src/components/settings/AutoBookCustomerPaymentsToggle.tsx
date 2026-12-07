@@ -8,6 +8,8 @@ import { markPortStub } from "@/lib/port-stub";
  * the settings PUT takes auto_book_customer_payments (platform.delta.03's UpdateSettingsSchema strips it, so the switch would never save).
  */
 export function AutoBookCustomerPaymentsToggle() {
-  markPortStub("src/components/settings/AutoBookCustomerPaymentsToggle.tsx:AutoBookCustomerPaymentsToggle");
+  markPortStub(
+    "src/components/settings/AutoBookCustomerPaymentsToggle.tsx:AutoBookCustomerPaymentsToggle",
+  );
   return null;
 }

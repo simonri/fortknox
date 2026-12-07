@@ -19,11 +19,11 @@ import { TaxSettingsForm } from "@/components/settings/TaxSettingsForm";
 import { useSettings } from "@/components/settings/useSettings";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useBranding } from "@/lib/branding/brand-context";
+import { fetchCompanyProfile } from "@/lib/company/profile";
 import {
   type RegistryRegistrations,
   registryRegistrationsOf,
 } from "@/lib/company/registry-registrations";
-import { fetchCompanyProfile } from "@/lib/company/profile";
 import { plannedLegalFormOfSnapshot } from "@/lib/company-lookup/entity-type-map";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";

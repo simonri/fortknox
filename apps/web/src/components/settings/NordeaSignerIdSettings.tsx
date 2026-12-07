@@ -11,11 +11,16 @@ import type { CompanySettings } from "@/types";
  * would show and never save), and the payment-file account hook and lib/payments/nordea.ts are ported.
  */
 export function NordeaSignerIdSettings(_: { settings: CompanySettings }) {
-  markPortStub("src/components/settings/NordeaSignerIdSettings.tsx:NordeaSignerIdSettings");
+  markPortStub(
+    "src/components/settings/NordeaSignerIdSettings.tsx:NordeaSignerIdSettings",
+  );
   return null;
 }
 
 /** nordeaSignerIdUpdates of the f55bc8614 component: nothing to save while the group renders nothing. */
-export function nordeaSignerIdUpdates(_formData: FormData, _settings: CompanySettings): Record<string, unknown> {
+export function nordeaSignerIdUpdates(
+  _formData: FormData,
+  _settings: CompanySettings,
+): Record<string, unknown> {
   return {};
 }

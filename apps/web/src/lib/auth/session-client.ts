@@ -87,5 +87,7 @@ export async function unenrollFactor(
  * leave for /login (which says so when the other devices were not confirmed).
  */
 export async function signOutEverywhereAndLeave(): Promise<void> {
-  throw new PortStub("src/lib/auth/session-client.ts:signOutEverywhereAndLeave");
+  throw new PortStub(
+    "src/lib/auth/session-client.ts:signOutEverywhereAndLeave",
+  );
 }

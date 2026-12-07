@@ -8,6 +8,8 @@ import { markPortStub } from "@/lib/port-stub";
  * POST /bookkeeping/currency-revaluation/monthly is served; fxMonthlyRevaluationEnabled is off until then.
  */
 export function MonthlyFxRevaluationAction() {
-  markPortStub("src/components/settings/MonthlyFxRevaluationAction.tsx:MonthlyFxRevaluationAction");
+  markPortStub(
+    "src/components/settings/MonthlyFxRevaluationAction.tsx:MonthlyFxRevaluationAction",
+  );
   return null;
 }

@@ -12,6 +12,8 @@ export function VacationLiabilitySettings(_: {
   settings?: CompanySettings;
   onSaved?: (updates: Partial<CompanySettings>) => void;
 }) {
-  markPortStub("src/components/settings/sections/VacationLiabilitySettings.tsx:VacationLiabilitySettings");
+  markPortStub(
+    "src/components/settings/sections/VacationLiabilitySettings.tsx:VacationLiabilitySettings",
+  );
   return null;
 }

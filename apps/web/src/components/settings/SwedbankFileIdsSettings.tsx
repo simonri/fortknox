@@ -11,11 +11,16 @@ import type { CompanySettings } from "@/types";
  * would show and never save), and the payment-file account hook and lib/payments/swedbank.ts are ported.
  */
 export function SwedbankFileIdsSettings(_: { settings: CompanySettings }) {
-  markPortStub("src/components/settings/SwedbankFileIdsSettings.tsx:SwedbankFileIdsSettings");
+  markPortStub(
+    "src/components/settings/SwedbankFileIdsSettings.tsx:SwedbankFileIdsSettings",
+  );
   return null;
 }
 
 /** swedbankFileIdUpdates of the f55bc8614 component: nothing to save while the group renders nothing. */
-export function swedbankFileIdUpdates(_formData: FormData, _settings: CompanySettings): Record<string, unknown> {
+export function swedbankFileIdUpdates(
+  _formData: FormData,
+  _settings: CompanySettings,
+): Record<string, unknown> {
   return {};
 }

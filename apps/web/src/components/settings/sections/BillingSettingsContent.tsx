@@ -9,11 +9,11 @@ import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { BillingActions } from "@/components/settings/BillingActions";
 import {
   BuyPaymentPacksDialog,
   usePaymentPacks,
 } from "@/components/payments/BankPaymentsAllowance";
+import { BillingActions } from "@/components/settings/BillingActions";
 import { PLAN_PRICES, planPrice } from "@/components/settings/billing-plans";
 import { ConnectorSettingsSection } from "@/components/settings/ConnectorSettingsSection";
 import {

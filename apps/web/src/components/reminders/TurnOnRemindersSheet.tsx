@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReminderOverview } from "@/lib/reminders/overview";
 import { markPortStub } from "@/lib/port-stub";
+import type { ReminderOverview } from "@/lib/reminders/overview";
 
 /**
  * Non-throwing stub of src/components/reminders/TurnOnRemindersSheet.tsx (invoicing.web.11, row in
@@ -13,6 +13,8 @@ export function TurnOnRemindersSheet(_: {
   onOpenChange: (open: boolean) => void;
   onChanged: (overview: ReminderOverview) => void;
 }) {
-  markPortStub("src/components/reminders/TurnOnRemindersSheet.tsx:TurnOnRemindersSheet");
+  markPortStub(
+    "src/components/reminders/TurnOnRemindersSheet.tsx:TurnOnRemindersSheet",
+  );
   return null;
 }

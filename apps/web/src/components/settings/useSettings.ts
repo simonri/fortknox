@@ -101,7 +101,9 @@ export function useCompanySettings(): SettingsState {
     isLoading: firstLoadPending,
     // Same contract as before SWR: error means "settled without a row"
     // (query failure or missing company_settings row), never mid-flight.
-    error: companyId ? !firstLoadPending && (Boolean(queryError) || !data) : false,
+    error: companyId
+      ? !firstLoadPending && (Boolean(queryError) || !data)
+      : false,
     loadFailed: companyId
       ? !firstLoadPending && Boolean(queryError) && !data
       : false,

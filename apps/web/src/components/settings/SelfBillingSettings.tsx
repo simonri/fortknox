@@ -11,11 +11,15 @@ import type { CompanySettings } from "@/types";
  * would show and never save).
  */
 export function SelfBillingSettings(_: { settings: CompanySettings }) {
-  markPortStub("src/components/settings/SelfBillingSettings.tsx:SelfBillingSettings");
+  markPortStub(
+    "src/components/settings/SelfBillingSettings.tsx:SelfBillingSettings",
+  );
   return null;
 }
 
 /** selfBillingSettingsUpdates of the f55bc8614 component: nothing to save while the group renders nothing. */
-export function selfBillingSettingsUpdates(_formData: FormData): Record<string, unknown> {
+export function selfBillingSettingsUpdates(
+  _formData: FormData,
+): Record<string, unknown> {
   return {};
 }

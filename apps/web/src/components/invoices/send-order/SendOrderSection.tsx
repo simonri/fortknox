@@ -9,6 +9,8 @@ import type { CompanySettings } from "@/types";
  * Renders nothing until invoicing ports it with its routes.
  */
 export function SendOrderSection(_: { settings: CompanySettings }) {
-  markPortStub("src/components/invoices/send-order/SendOrderSection.tsx:SendOrderSection");
+  markPortStub(
+    "src/components/invoices/send-order/SendOrderSection.tsx:SendOrderSection",
+  );
   return null;
 }

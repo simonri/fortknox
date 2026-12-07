@@ -290,7 +290,9 @@ export function BookkeepingSettingsContent() {
               <SettingsSelect
                 id="fx_revaluation_monthly"
                 name="fx_revaluation_monthly"
-                defaultValue={settings.fx_revaluation_monthly ? "true" : "false"}
+                defaultValue={
+                  settings.fx_revaluation_monthly ? "true" : "false"
+                }
               >
                 <option value="false">{t("fx_revaluation_yearly")}</option>
                 <option value="true">{t("fx_revaluation_monthly")}</option>

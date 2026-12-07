@@ -9,6 +9,8 @@ import { markPortStub } from "@/lib/port-stub";
  * offered to.
  */
 export function useSigningAvailability(): { offered: boolean } {
-  markPortStub("src/components/signing/use-signing-availability.ts:useSigningAvailability");
+  markPortStub(
+    "src/components/signing/use-signing-availability.ts:useSigningAvailability",
+  );
   return { offered: false };
 }

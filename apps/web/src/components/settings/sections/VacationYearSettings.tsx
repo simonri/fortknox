@@ -131,7 +131,9 @@ export function VacationYearSettings({
               })}
             </SettingsRowNote>
             {agreementPrompt !== "none" && (
-              <SettingsRowNote>{t("vacation_year_agreement_note")}</SettingsRowNote>
+              <SettingsRowNote>
+                {t("vacation_year_agreement_note")}
+              </SettingsRowNote>
             )}
             {agreementPrompt === "confirm" && (
               <div className="flex items-start gap-2">

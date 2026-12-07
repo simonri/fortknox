@@ -11,6 +11,8 @@ import { markPortStub } from "@/lib/port-stub";
  * read" on every visit to the delete-account page.
  */
 export function DeletedCompaniesExport() {
-  markPortStub("src/components/settings/DeletedCompaniesExport.tsx:DeletedCompaniesExport");
+  markPortStub(
+    "src/components/settings/DeletedCompaniesExport.tsx:DeletedCompaniesExport",
+  );
   return null;
 }
