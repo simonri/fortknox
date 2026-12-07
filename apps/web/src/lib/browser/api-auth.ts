@@ -19,6 +19,11 @@ export function setBrowserRequestToken(next: TokenGetter | null): void {
   tokenGetter = next;
 }
 
+/** The registered getter, for a helper that hands it to another transport (lib/auth/sign-out.ts). */
+export function browserRequestToken(): TokenGetter | null {
+  return tokenGetter;
+}
+
 function isApiUrl(url: string): boolean {
   let base: URL;
   let target: URL;

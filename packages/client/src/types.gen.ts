@@ -2321,6 +2321,20 @@ export type UnenrollMfaFactorResponses = {
   200: unknown;
 };
 
+export type GetOwnBankidIdentityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/bankid-identity";
+};
+
+export type GetOwnBankidIdentityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListDeletedCompaniesData = {
   body?: never;
   path?: never;

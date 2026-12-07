@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.bankid_identity import router as auth_bankid_identity_router
 from api.auth.callback import router as auth_callback_router
 from api.auth.cookie_options import http_only_cookie_options, request_protocol_from_headers
 from api.auth.email_hook import router as auth_email_hook_router
@@ -287,9 +288,18 @@ router.add_api_route("/account/delete", delete_account, methods=["POST"], summar
 router.add_api_route("/account/password", set_password, methods=["POST"], summary="Set or change the caller's password", tags=["account"])
 
 # The anonymous auth routes (signup, password reset), the post-login/auth-mail routes and the session's own AAL1 routes
-# (/auth/me, /auth/mfa; api.auth), and the deleted companies' archives (api.users.deleted_companies).
-# Registered route by route (not include_router) so they are this module's own routes, like the heartbeat above.
-for _auth_router in (auth_flow_router, auth_email_hook_router, auth_callback_router, auth_logout_router, auth_session_router, deleted_companies_router):
+# (/auth/me, /auth/mfa; api.auth), the user's own BankID identity, and the deleted companies' archives
+# (api.users.deleted_companies). Registered route by route (not include_router) so they are this module's own routes,
+# like the heartbeat above.
+for _auth_router in (
+  auth_flow_router,
+  auth_email_hook_router,
+  auth_callback_router,
+  auth_logout_router,
+  auth_session_router,
+  auth_bankid_identity_router,
+  deleted_companies_router,
+):
   for _route in _auth_router.routes:
     if isinstance(_route, APIRoute):
       router.add_api_route(_route.path, _route.endpoint, methods=sorted(_route.methods or ()), summary=_route.summary, tags=list(_route.tags))

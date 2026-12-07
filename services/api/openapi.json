@@ -3417,6 +3417,31 @@
         ]
       }
     },
+    "/auth/bankid-identity": {
+      "get": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "The signed-in user's linked BankID identity",
+        "operationId": "get_own_bankid_identity",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/account/deleted-companies": {
       "get": {
         "tags": [

@@ -575,6 +575,8 @@ import type {
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
+  GetOwnBankidIdentityData,
+  GetOwnBankidIdentityResponses,
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
@@ -3166,6 +3168,22 @@ export const unenrollMfaFactor = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/auth/mfa/unenroll",
+    ...options,
+  });
+
+/**
+ * The signed-in user's linked BankID identity
+ */
+export const getOwnBankidIdentity = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOwnBankidIdentityData, ThrowOnError>,
+): RequestResult<GetOwnBankidIdentityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOwnBankidIdentityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/bankid-identity",
     ...options,
   });
 

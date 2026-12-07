@@ -226,6 +226,7 @@ import {
   getMfaStatus,
   getOpeningBalances,
   getOrder,
+  getOwnBankidIdentity,
   getPaymentBatch,
   getPayrollConfig,
   getPeppol,
@@ -886,6 +887,7 @@ import type {
   GetOpeningBalancesError,
   GetOrderData,
   GetOrderError,
+  GetOwnBankidIdentityData,
   GetPaymentBatchData,
   GetPaymentBatchError,
   GetPayrollConfigData,
@@ -4448,6 +4450,34 @@ export const unenrollMfaFactorMutation = (
   };
   return mutationOptions;
 };
+
+export const getOwnBankidIdentityQueryKey = (
+  options?: Options<GetOwnBankidIdentityData>,
+) => createQueryKey("getOwnBankidIdentity", options);
+
+/**
+ * The signed-in user's linked BankID identity
+ */
+export const getOwnBankidIdentityOptions = (
+  options?: Options<GetOwnBankidIdentityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getOwnBankidIdentityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOwnBankidIdentity({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOwnBankidIdentityQueryKey(options),
+  });
 
 export const listDeletedCompaniesQueryKey = (
   options?: Options<ListDeletedCompaniesData>,
