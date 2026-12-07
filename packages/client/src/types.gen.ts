@@ -297,6 +297,132 @@ export type HostBrandResponses = {
 
 export type HostBrandResponse = HostBrandResponses[keyof HostBrandResponses];
 
+export type GetCollectionsSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections";
+};
+
+export type GetCollectionsSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateCollectionsSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections";
+};
+
+export type UpdateCollectionsSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsConsentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/consent";
+};
+
+export type CollectionsConsentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsOnboardingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/onboarding";
+};
+
+export type CollectionsOnboardingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsSignatureData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/signature";
+};
+
+export type CollectionsSignatureResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsTermsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/terms";
+};
+
+export type CollectionsTermsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsRefreshData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/refresh";
+};
+
+export type CollectionsRefreshResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsCancelData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/cancel";
+};
+
+export type CollectionsCancelResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsDisconnectData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/disconnect";
+};
+
+export type CollectionsDisconnectResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetAccountingPoliciesData = {
   body?: never;
   path?: never;

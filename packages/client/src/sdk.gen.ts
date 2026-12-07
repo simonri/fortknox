@@ -199,6 +199,20 @@ import type {
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyErrors,
   CloseFiscalPeriodExternallyResponses,
+  CollectionsCancelData,
+  CollectionsCancelResponses,
+  CollectionsConsentData,
+  CollectionsConsentResponses,
+  CollectionsDisconnectData,
+  CollectionsDisconnectResponses,
+  CollectionsOnboardingData,
+  CollectionsOnboardingResponses,
+  CollectionsRefreshData,
+  CollectionsRefreshResponses,
+  CollectionsSignatureData,
+  CollectionsSignatureResponses,
+  CollectionsTermsData,
+  CollectionsTermsResponses,
   CommitJournalEntryData,
   CommitJournalEntryErrors,
   CommitJournalEntryResponses,
@@ -514,6 +528,8 @@ import type {
   GetAssetResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCollectionsSettingsData,
+  GetCollectionsSettingsResponses,
   GetCounterpartsData,
   GetCounterpartsResponses,
   GetCurrentCompanyData,
@@ -1252,6 +1268,8 @@ import type {
   UpdateChartAccountData,
   UpdateChartAccountErrors,
   UpdateChartAccountResponses,
+  UpdateCollectionsSettingsData,
+  UpdateCollectionsSettingsResponses,
   UpdateCustomerData,
   UpdateCustomerErrors,
   UpdateCustomerResponses,
@@ -1499,6 +1517,184 @@ export const hostBrand = <ThrowOnError extends boolean = false>(
     HostBrandErrors,
     ThrowOnError
   >({ url: "/brand", ...options });
+
+/**
+ * The collections settings page's state
+ *
+ * Everything the settings page renders from. Any member may read it (the page shows the status); the activation
+ * form's prefill (company details, payout accounts) is returned only to an owner or admin, and only while the
+ * application has not been sent. The provider's profile comes from the Connect catalogue, or the fake's for a sandbox
+ * or local development.
+ */
+export const getCollectionsSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCollectionsSettingsData, ThrowOnError>,
+): RequestResult<GetCollectionsSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCollectionsSettingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections",
+    ...options,
+  });
+
+/**
+ * Change the live collections connection's rules
+ *
+ * Change the rules of the live connection (minimum amount, first step, the reminder fee and late interest the
+ * company's terms allow, delivery, the daily batch and its days). Turning delivery on and choosing the daily batch are
+ * start work and pass their gates; turning the batch off withdraws the batch waiting for approval; everything else
+ * serves a connection that exists.
+ */
+export const updateCollectionsSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateCollectionsSettingsData, ThrowOnError>,
+): RequestResult<UpdateCollectionsSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateCollectionsSettingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections",
+    ...options,
+  });
+
+/**
+ * Consent to the collections provider's terms
+ *
+ * An owner or admin has read the provider's terms and agrees to share customer data with it. Creates the
+ * connection row (connecting, not started) with the terms version, the data processing terms version, who and when.
+ * Nothing leaves the app here.
+ */
+export const collectionsConsent = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsConsentData, ThrowOnError>,
+): RequestResult<CollectionsConsentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsConsentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/consent",
+    ...options,
+  });
+
+/**
+ * Send the collections application
+ *
+ * "Skicka ansökan". The company's details, know-your-customer answers and rules go to the provider through Connect;
+ * the rules are stored on the connection first. A timeout leaves the application submitted and the status poll
+ * finishes it (Connect gives onboarding 120 s and the adapter waits 130 s for it).
+ */
+export const collectionsOnboarding = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsOnboardingData, ThrowOnError>,
+): RequestResult<CollectionsOnboardingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsOnboardingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/onboarding",
+    ...options,
+  });
+
+/**
+ * Start the signature of the collections agreement
+ *
+ * Start the signature of the provider's agreement. sendToSigner false answers a signUrl the admin opens in a new
+ * tab; true has the provider mail the link to a firmatecknare. The provider returns the signer to this settings
+ * page.
+ */
+export const collectionsSignature = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsSignatureData, ThrowOnError>,
+): RequestResult<CollectionsSignatureResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsSignatureResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/signature",
+    ...options,
+  });
+
+/**
+ * Accept the collections provider's newer terms
+ *
+ * Accept the provider's terms in the version it presents now, when that is not the version consented to before the
+ * application. Stores the version, who and when, then tells the provider.
+ */
+export const collectionsTerms = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsTermsData, ThrowOnError>,
+): RequestResult<CollectionsTermsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsTermsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/terms",
+    ...options,
+  });
+
+/**
+ * Refresh the collections connection's status
+ *
+ * "Uppdatera status". Reads the connection at the provider and stores what it says. Starts nothing, so no start
+ * gate: a company whose start gates have closed still sees where its connection stands.
+ */
+export const collectionsRefresh = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsRefreshData, ThrowOnError>,
+): RequestResult<CollectionsRefreshResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsRefreshResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/refresh",
+    ...options,
+  });
+
+/**
+ * Cancel the collections activation
+ *
+ * "Avbryt aktiveringen", any time before the connection is active. Stopping work is never gated.
+ */
+export const collectionsCancel = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsCancelData, ThrowOnError>,
+): RequestResult<CollectionsCancelResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsCancelResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/cancel",
+    ...options,
+  });
+
+/**
+ * End the collections connection
+ *
+ * "Avsluta kopplingen". Refused while the company has open cases, unbooked collected payments or unbooked
+ * settlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is
+ * ended outside the app, per its terms.
+ */
+export const collectionsDisconnect = <ThrowOnError extends boolean = false>(
+  options?: Options<CollectionsDisconnectData, ThrowOnError>,
+): RequestResult<CollectionsDisconnectResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CollectionsDisconnectResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/collections/disconnect",
+    ...options,
+  });
 
 /**
  * The company's accounting policies

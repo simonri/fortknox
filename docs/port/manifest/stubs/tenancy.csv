@@ -266,3 +266,4 @@ api.agent.service.SWITCHABLE_PACKAGE_IDS,agent,tenancy.api.05,"src/lib/suggestio
 api.agent.service.PACKAGES_ENABLE,agent,tenancy.api.05,"src/lib/operations/packages.ts:packagesEnable,packagesDisable (OperationStub)"
 api.agent.service.stage_operation,agent,tenancy.api.05,src/lib/operations/stage.ts:stageOperation
 api.common.api_schemas.settings.SetSkattekontoAccountSchema,platform,tenancy.api.05,"src/lib/api/schemas.ts:SetSkattekontoAccountSchema,SkattekontoTransferDraftSchema,PackageSwitchBodySchema (added ahead of the schemas.ts delta, RULINGS 1)"
+api.invoices.collections,invoicing,tenancy.api.05,"src/lib/collections/{flags,availability,registry,catalogue,activation-form,connection,connection-service,settings-routes}.ts: every function the /settings/collections routes call (one module of stubs); invoicing also ports the 15 remaining cases of src/app/api/settings/collections/__tests__/routes.test.ts next to the lib"

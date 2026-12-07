@@ -81,6 +81,13 @@ import {
   clearNoDocumentRequired,
   clientsLanding,
   closeFiscalPeriodExternally,
+  collectionsCancel,
+  collectionsConsent,
+  collectionsDisconnect,
+  collectionsOnboarding,
+  collectionsRefresh,
+  collectionsSignature,
+  collectionsTerms,
   commitJournalEntry,
   companyProfile,
   confirmSuggestions,
@@ -203,6 +210,7 @@ import {
   getArticle,
   getAsset,
   getByraBrand,
+  getCollectionsSettings,
   getCounterparts,
   getCurrentCompany,
   getCustomer,
@@ -501,6 +509,7 @@ import {
   updateBookingTemplate,
   updateCashAccount,
   updateChartAccount,
+  updateCollectionsSettings,
   updateCustomer,
   updateDataSharing,
   updateDimension,
@@ -658,6 +667,13 @@ import type {
   ClientsLandingError,
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyError,
+  CollectionsCancelData,
+  CollectionsConsentData,
+  CollectionsDisconnectData,
+  CollectionsOnboardingData,
+  CollectionsRefreshData,
+  CollectionsSignatureData,
+  CollectionsTermsData,
   CommitJournalEntryData,
   CommitJournalEntryError,
   CompanyProfileData,
@@ -851,6 +867,7 @@ import type {
   GetAssetData,
   GetAssetError,
   GetByraBrandData,
+  GetCollectionsSettingsData,
   GetCounterpartsData,
   GetCurrentCompanyData,
   GetCustomerData,
@@ -1295,6 +1312,7 @@ import type {
   UpdateCashAccountError,
   UpdateChartAccountData,
   UpdateChartAccountError,
+  UpdateCollectionsSettingsData,
   UpdateCustomerData,
   UpdateCustomerError,
   UpdateDataSharingData,
@@ -1627,6 +1645,280 @@ export const hostBrandOptions = (options?: Options<HostBrandData>) =>
     },
     queryKey: hostBrandQueryKey(options),
   });
+
+export const getCollectionsSettingsQueryKey = (
+  options?: Options<GetCollectionsSettingsData>,
+) => createQueryKey("getCollectionsSettings", options);
+
+/**
+ * The collections settings page's state
+ *
+ * Everything the settings page renders from. Any member may read it (the page shows the status); the activation
+ * form's prefill (company details, payout accounts) is returned only to an owner or admin, and only while the
+ * application has not been sent. The provider's profile comes from the Connect catalogue, or the fake's for a sandbox
+ * or local development.
+ */
+export const getCollectionsSettingsOptions = (
+  options?: Options<GetCollectionsSettingsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCollectionsSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCollectionsSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCollectionsSettingsQueryKey(options),
+  });
+
+/**
+ * Change the live collections connection's rules
+ *
+ * Change the rules of the live connection (minimum amount, first step, the reminder fee and late interest the
+ * company's terms allow, delivery, the daily batch and its days). Turning delivery on and choosing the daily batch are
+ * start work and pass their gates; turning the batch off withdraws the batch waiting for approval; everything else
+ * serves a connection that exists.
+ */
+export const updateCollectionsSettingsMutation = (
+  options?: Partial<Options<UpdateCollectionsSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateCollectionsSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateCollectionsSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCollectionsSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Consent to the collections provider's terms
+ *
+ * An owner or admin has read the provider's terms and agrees to share customer data with it. Creates the
+ * connection row (connecting, not started) with the terms version, the data processing terms version, who and when.
+ * Nothing leaves the app here.
+ */
+export const collectionsConsentMutation = (
+  options?: Partial<Options<CollectionsConsentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsConsentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsConsentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsConsent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send the collections application
+ *
+ * "Skicka ansökan". The company's details, know-your-customer answers and rules go to the provider through Connect;
+ * the rules are stored on the connection first. A timeout leaves the application submitted and the status poll
+ * finishes it (Connect gives onboarding 120 s and the adapter waits 130 s for it).
+ */
+export const collectionsOnboardingMutation = (
+  options?: Partial<Options<CollectionsOnboardingData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsOnboardingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsOnboardingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsOnboarding({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start the signature of the collections agreement
+ *
+ * Start the signature of the provider's agreement. sendToSigner false answers a signUrl the admin opens in a new
+ * tab; true has the provider mail the link to a firmatecknare. The provider returns the signer to this settings
+ * page.
+ */
+export const collectionsSignatureMutation = (
+  options?: Partial<Options<CollectionsSignatureData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsSignatureData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsSignatureData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsSignature({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Accept the collections provider's newer terms
+ *
+ * Accept the provider's terms in the version it presents now, when that is not the version consented to before the
+ * application. Stores the version, who and when, then tells the provider.
+ */
+export const collectionsTermsMutation = (
+  options?: Partial<Options<CollectionsTermsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CollectionsTermsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsTermsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsTerms({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Refresh the collections connection's status
+ *
+ * "Uppdatera status". Reads the connection at the provider and stores what it says. Starts nothing, so no start
+ * gate: a company whose start gates have closed still sees where its connection stands.
+ */
+export const collectionsRefreshMutation = (
+  options?: Partial<Options<CollectionsRefreshData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsRefreshData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsRefreshData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsRefresh({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel the collections activation
+ *
+ * "Avbryt aktiveringen", any time before the connection is active. Stopping work is never gated.
+ */
+export const collectionsCancelMutation = (
+  options?: Partial<Options<CollectionsCancelData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsCancelData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsCancelData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsCancel({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * End the collections connection
+ *
+ * "Avsluta kopplingen". Refused while the company has open cases, unbooked collected payments or unbooked
+ * settlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is
+ * ended outside the app, per its terms.
+ */
+export const collectionsDisconnectMutation = (
+  options?: Partial<Options<CollectionsDisconnectData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsDisconnectData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsDisconnectData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsDisconnect({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getAccountingPoliciesQueryKey = (
   options?: Options<GetAccountingPoliciesData>,

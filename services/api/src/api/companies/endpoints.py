@@ -45,6 +45,7 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, compile_js_regex, max_len, min_len, transform
 from api.companies import (
   brand_endpoints,
+  collections_settings_endpoints,
   company_policy_endpoints,
   company_settings_endpoints,
   entity_type_change,
@@ -76,6 +77,7 @@ _ROUTE_FILES = (
   brand_endpoints,
   members_endpoints,
   settings_endpoints,
+  collections_settings_endpoints,
   company_policy_endpoints,
   company_settings_endpoints,
   peppol_endpoints,

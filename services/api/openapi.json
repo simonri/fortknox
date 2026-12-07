@@ -238,6 +238,229 @@
         }
       }
     },
+    "/settings/collections": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The collections settings page's state",
+        "description": "Everything the settings page renders from. Any member may read it (the page shows the status); the activation\nform's prefill (company details, payout accounts) is returned only to an owner or admin, and only while the\napplication has not been sent. The provider's profile comes from the Connect catalogue, or the fake's for a sandbox\nor local development.",
+        "operationId": "get_collections_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the live collections connection's rules",
+        "description": "Change the rules of the live connection (minimum amount, first step, the reminder fee and late interest the\ncompany's terms allow, delivery, the daily batch and its days). Turning delivery on and choosing the daily batch are\nstart work and pass their gates; turning the batch off withdraws the batch waiting for approval; everything else\nserves a connection that exists.",
+        "operationId": "update_collections_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/consent": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Consent to the collections provider's terms",
+        "description": "An owner or admin has read the provider's terms and agrees to share customer data with it. Creates the\nconnection row (connecting, not started) with the terms version, the data processing terms version, who and when.\nNothing leaves the app here.",
+        "operationId": "collections_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/onboarding": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Send the collections application",
+        "description": "\"Skicka ans\u00f6kan\". The company's details, know-your-customer answers and rules go to the provider through Connect;\nthe rules are stored on the connection first. A timeout leaves the application submitted and the status poll\nfinishes it (Connect gives onboarding 120 s and the adapter waits 130 s for it).",
+        "operationId": "collections_onboarding",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/signature": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Start the signature of the collections agreement",
+        "description": "Start the signature of the provider's agreement. sendToSigner false answers a signUrl the admin opens in a new\ntab; true has the provider mail the link to a firmatecknare. The provider returns the signer to this settings\npage.",
+        "operationId": "collections_signature",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/terms": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Accept the collections provider's newer terms",
+        "description": "Accept the provider's terms in the version it presents now, when that is not the version consented to before the\napplication. Stores the version, who and when, then tells the provider.",
+        "operationId": "collections_terms",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/refresh": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Refresh the collections connection's status",
+        "description": "\"Uppdatera status\". Reads the connection at the provider and stores what it says. Starts nothing, so no start\ngate: a company whose start gates have closed still sees where its connection stands.",
+        "operationId": "collections_refresh",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/cancel": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Cancel the collections activation",
+        "description": "\"Avbryt aktiveringen\", any time before the connection is active. Stopping work is never gated.",
+        "operationId": "collections_cancel",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/disconnect": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "End the collections connection",
+        "description": "\"Avsluta kopplingen\". Refused while the company has open cases, unbooked collected payments or unbooked\nsettlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is\nended outside the app, per its terms.",
+        "operationId": "collections_disconnect",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/company/accounting-policies": {
       "get": {
         "tags": [
