@@ -266,11 +266,13 @@ class TestExtractInvoiceFields:
     assert data["confidence"] == 1
 
   async def test_stays_bounded_on_pathological_brace_laden_input_and_falls_through_unchanged(self, backend: FakeBackend) -> None:
-    # 100k unclosed braces: the attempt cap makes the helper bail fast and return the input.
+    # 100k unclosed braces: the attempt cap makes the helper bail fast and return the input. Uncapped, the scan is
+    # quadratic (~5e9 steps, minutes); capped it takes ~0.3 s, and up to ~1.2 s under CI's coverage tracing and
+    # parallel load, so the TS's 1 s bound is 5 s here: still far below the quadratic case.
     pathological = "{" * 100_000
     started = time.perf_counter()
     assert extract_json_object(pathological) == pathological
-    assert time.perf_counter() - started < 1.0
+    assert time.perf_counter() - started < 5.0
 
     backend.queue(answer(pathological))
     data = (await extract())["data"]
