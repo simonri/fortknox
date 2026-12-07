@@ -30,7 +30,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
-pytestmark = pytest.mark.asyncio
 
 NUMBER = "199001011239"
 
@@ -104,6 +103,7 @@ async def batch_row(session: AsyncSession, batch_id: UUID) -> dict[str, Any] | N
   return {**row, "ip": str(row["ip"]) if row["ip"] is not None else None}
 
 
+@pytest.mark.asyncio
 class TestThePsuIdABankConsentWasCreatedWith:
   async def test_reads_back_the_stored_number_with_its_source_and_none_when_none_is_kept(self, session: AsyncSession) -> None:
     company_id, connection_id, _ = await world(session)
@@ -169,6 +169,7 @@ class TestThePsuIdABankConsentWasCreatedWith:
     assert await scalar(session, "SELECT count(*) FROM bank_connections WHERE id = :k", k=connection_id) == 1
 
 
+@pytest.mark.asyncio
 class TestThePsuIdASigningsPaymentsWereCreatedWith:
   async def test_stores_it_per_batch_and_reads_it_back_an_undecryptable_one_falls_back_with_a_warn_line(self, session: AsyncSession) -> None:
     company_id, _, batch_id = await world(session)
@@ -189,14 +190,15 @@ class TestThePsuIdASigningsPaymentsWereCreatedWith:
     expect_no_number_logged(logs)
 
 
-class TestTheIpAddressASigningWasStartedFrom:
-  @pytest.mark.filterwarnings("ignore::pytest.PytestWarning")
-  def test_keeps_only_a_plain_ipv4_or_ipv6_address(self) -> None:
-    assert signer_ip_address(" 203.0.113.10 ") == "203.0.113.10"
-    assert signer_ip_address("2001:db8::1") == "2001:db8::1"
-    for not_one in (None, "", "unknown", "203.0.113.10, 10.0.0.1", "10.0.0.0/8", "fe80::1%eth0", "999.1.1.1", 42):
-      assert signer_ip_address(not_one) is None
+def test_the_ip_address_a_signing_was_started_from_keeps_only_a_plain_ipv4_or_ipv6_address() -> None:
+  assert signer_ip_address(" 203.0.113.10 ") == "203.0.113.10"
+  assert signer_ip_address("2001:db8::1") == "2001:db8::1"
+  for not_one in (None, "", "unknown", "203.0.113.10, 10.0.0.1", "10.0.0.0/8", "fe80::1%eth0", "999.1.1.1", 42):
+    assert signer_ip_address(not_one) is None
 
+
+@pytest.mark.asyncio
+class TestTheIpAddressASigningWasStartedFrom:
   async def test_is_stored_with_the_psu_id_at_the_signing_start_and_left_out_when_it_is_not_an_address(self, session: AsyncSession) -> None:
     company_id, _, batch_id = await world(session)
     await remember_batch_psu(session, batch_id=batch_id, company_id=company_id, personal_number=NUMBER, ip_address="203.0.113.10")
