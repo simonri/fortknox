@@ -223,6 +223,7 @@ class Settings(BaseSettings):
   #   MULTI_USER_SEAT_GATE        re-arms the owner-only multi-user dormancy rule on a hosted instance (off by default)
   #   IDEELL_FORENING_ENABLED     a new company may be an ideell förening (Accounted's NEXT_PUBLIC_IDEELL_FORENING_ENABLED)
   #   EKONOMISK_FORENING_ENABLED  ... an ekonomisk förening (NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED)
+  #   BOSTADSRATTSFORENING_ENABLED ... a bostadsrättsförening (NEXT_PUBLIC_BOSTADSRATTSFORENING_ENABLED)
   #   AUTH_SIGNUPS_DISABLED       public signup is off: a company invite provisions the invitee's account first
   #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
   #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
@@ -240,6 +241,7 @@ class Settings(BaseSettings):
   DISABLE_PAYWALL: str = ""
   IDEELL_FORENING_ENABLED: str = ""
   EKONOMISK_FORENING_ENABLED: str = ""
+  BOSTADSRATTSFORENING_ENABLED: str = ""
   AUTH_SIGNUPS_DISABLED: str = ""
 
   # White-label branding (api.companies.branding_config get_branding: defaults < these < register_branding_service),

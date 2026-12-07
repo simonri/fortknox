@@ -99,6 +99,7 @@ async def resolve_company_entity_type(session: AsyncSession, company_id: UUID | 
 # (FORTKNOX_IDEELL_FORENING_ENABLED, ...), read at call time.
 IDEELL_FORENING_FLAG = "NEXT_PUBLIC_IDEELL_FORENING_ENABLED"
 EKONOMISK_FORENING_FLAG = "NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED"
+BOSTADSRATTSFORENING_FLAG = "NEXT_PUBLIC_BOSTADSRATTSFORENING_ENABLED"
 
 
 def _setting(name: str) -> Callable[[], str | None]:
@@ -113,6 +114,7 @@ def _setting(name: str) -> Callable[[], str | None]:
 _CREATION_FLAG_READERS: dict[str, Callable[[], str | None]] = {
   IDEELL_FORENING_FLAG: _setting("IDEELL_FORENING_ENABLED"),
   EKONOMISK_FORENING_FLAG: _setting("EKONOMISK_FORENING_ENABLED"),
+  BOSTADSRATTSFORENING_FLAG: _setting("BOSTADSRATTSFORENING_ENABLED"),
 }
 
 
@@ -189,6 +191,12 @@ def prepares_arsredovisning(entity_type: EntityType) -> bool:
   return legal_form_profile(entity_type).filings.arsredovisning
 
 
+def prepares_forenklat_arsbokslut(entity_type: EntityType) -> Literal["BFNAR 2010:1"] | None:
+  """The förenklat årsbokslut the product prepares for the form, by the BFN allmänt råd it follows (ideell förening:
+  BFNAR 2010:1); None when none."""
+  return legal_form_profile(entity_type).filings.forenklat_arsbokslut
+
+
 def files_income_return(entity_type: EntityType) -> IncomeReturn:
   """The income return the product prepares for the form; None when none is modelled."""
   return legal_form_profile(entity_type).filings.income_return
@@ -213,6 +221,11 @@ def supports_accounting_framework(entity_type: EntityType, framework: Accounting
   return framework in legal_form_profile(entity_type).filings.frameworks
 
 
+def has_k3_arsredovisning_document(entity_type: EntityType) -> bool:
+  """Whether the product's K3 årsredovisning document is built for the form (the aktiebolag today)."""
+  return legal_form_profile(entity_type).filings.k3_document
+
+
 def supports_ixbrl(entity_type: EntityType) -> bool:
   """Whether a Bolagsverket iXBRL taxonomy covers the form (the K2 taxonomy is aktiebolag-only)."""
   return legal_form_profile(entity_type).filings.ixbrl
@@ -223,9 +236,25 @@ def requires_auditor_regardless_of_size(entity_type: EntityType) -> bool:
   return legal_form_profile(entity_type).filings.auditor_always_required
 
 
+def keeps_share_register(entity_type: EntityType) -> bool:
+  """The company keeps an aktiebok (ABL 5 kap.): aktiebolag only."""
+  return legal_form_profile(entity_type).equity.share_register
+
+
+def revisorspateckning_lagrum(entity_type: EntityType) -> str | None:
+  """The provision behind the revisorspåteckning (the revisor's hänvisning to the revisionsberättelse on the
+  årsredovisning) for the form, as the PDF cites it; None when no statute has the form's revisor make one."""
+  return legal_form_profile(entity_type).filings.revisorspateckning_lagrum
+
+
 def supports_member_capital(entity_type: EntityType) -> bool:
   """Bound equity is member capital (2083/2084) rather than aktiekapital (2081)."""
   return legal_form_profile(entity_type).equity.member_capital
+
+
+def requires_development_fund(entity_type: EntityType) -> bool:
+  """ÅRL 4 kap. 2 § andra stycket: capitalised own development needs a fond för utvecklingsutgifter."""
+  return legal_form_profile(entity_type).equity.development_fund
 
 
 def fiscal_year_locked_to_calendar(entity_type: EntityType) -> bool:
@@ -251,3 +280,20 @@ def simplified_year_end_regelverk(entity_type: EntityType) -> Literal["K1", "K2"
 def legal_form_glossary(entity_type: EntityType) -> Glossary:
   """Swedish nouns that differ by law, for standalone labels. Sentences stay form-neutral."""
   return legal_form_profile(entity_type).glossary
+
+
+def maintenance_fund_account(entity_type: EntityType) -> str | None:
+  """Fond för yttre underhåll (K3 38.14-38.15): the bundet account its omföring moves to and from, or None for a form
+  without one."""
+  return legal_form_profile(entity_type).equity.maintenance_fund
+
+
+def cash_flow_statement_requirement(entity_type: EntityType) -> Literal["always", "larger"] | None:
+  """When the årsredovisning must hold a kassaflödesanalys (ÅRL 2 kap. 1 § andra stycket): always for a
+  bostadsrättsförening, as a större företag otherwise, None when no årsredovisning is prepared."""
+  return legal_form_profile(entity_type).filings.cash_flow_statement
+
+
+def requires_housing_key_ratios(entity_type: EntityType) -> bool:
+  """The förvaltningsberättelse carries the ÅRL 6 kap. 3 a § key ratios (bostadsrättsförening)."""
+  return legal_form_profile(entity_type).filings.housing_key_ratios

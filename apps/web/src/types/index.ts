@@ -10,7 +10,8 @@ export type EntityType =
   | "enskild_firma"
   | "aktiebolag"
   | "ideell_forening"
-  | "ekonomisk_forening";
+  | "ekonomisk_forening"
+  | "bostadsrattsforening";
 
 // Swedish accounting framework. K2 (BFNAR 2016:10) is the default simplified
 // ruleset for smaller AB; K3 (BFNAR 2012:1) is the principles-based ruleset

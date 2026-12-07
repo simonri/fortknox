@@ -85,6 +85,15 @@ def derive_swedish_vat_number(org_number: str | None) -> str | None:
   raise PortStub("src/lib/vat/vat-number.ts:deriveSwedishVatNumber")
 
 
+def vat_registered_without_org_number(vat_registered: bool | None, org_number: str | None) -> bool:
+  """src/lib/vat/vat-number.ts vatRegisteredWithoutOrgNumber: a VAT-registered company without an org number, which
+  every creation door refuses (the momsregistreringsnummer is derived from it). Ported ahead of vat.api.01 by
+  tenancy.delta.07 (stubs/tenancy.csv)."""
+  from api.common.zod import js_trim
+
+  return vat_registered is True and not (js_trim(org_number) if isinstance(org_number, str) else org_number)
+
+
 def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
 

@@ -37,7 +37,7 @@ UNDEFINED = {"$undefined": True}
 DAY_MS = 24 * 60 * 60 * 1000
 MONTH_MS = 1000 * 60 * 60 * 24 * 30.44
 # The form codes of src/lib/company/entity-type.ts ENTITY_TYPES, plus values that are not a form.
-FORMS: list[object] = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "handelsbolag", "", "AKTIEBOLAG", None, UNDEFINED]
+FORMS: list[object] = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening", "handelsbolag", "", "AKTIEBOLAG", None, UNDEFINED]
 
 
 def encode(x: object) -> object:

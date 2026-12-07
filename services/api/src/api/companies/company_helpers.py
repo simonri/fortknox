@@ -7,19 +7,22 @@ first-year-defaults.ts and compute-fiscal-period.ts; snapshot-bank.ts ported ear
 import calendar
 import math
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from api.bookkeeping import service as bookkeeping_service
+from api.common.dates import today_iso_stockholm
+from api.common.js_json import js_number, js_to_number
 from api.common.zod import compile_js_regex
 from api.companies.entity_type import fiscal_year_locked_to_calendar, is_entity_type, uses_personnummer_as_org_number
 from api.payment_files import service as payment_files_service
 
 
 def _today() -> date:
-  """Today's local date (the TS's `new Date()` read through getFullYear/getMonth)."""
-  return date.today()
+  """Today's Stockholm calendar date (the TS's `new Date()` read through stockholmYearMonth)."""
+  return date.fromisoformat(today_iso_stockholm())
 
 
 def _now_ms() -> float:
@@ -101,29 +104,51 @@ def format_iban_groups(iban: str) -> str:
 # ── fiscal-year.ts ────────────────────────────────────────────────────
 
 
-def _start_month(settings: dict[str, Any] | None) -> int:
-  start_month = _js_or_one((settings or {}).get("fiscal_year_start_month"))
+def fiscal_year_start_month_for(settings: Mapping[str, Any] | None) -> int:
+  """The month (1-12) a company's räkenskapsår starts by its settings. A form bound to the calendar year starts in
+  January whatever the setting says (BFL 3 kap.); a recorded year outranks this month (nextFiscalYearRange)."""
   entity_type = (settings or {}).get("entity_type")
   if is_entity_type(entity_type) and fiscal_year_locked_to_calendar(entity_type):
-    start_month = 1
-  return int(start_month)
+    return 1
+  return int(_js_or_one((settings or {}).get("fiscal_year_start_month")))
 
 
-def get_current_fiscal_year_start(settings: dict[str, Any] | None, today: date | None = None) -> str:
-  """ISO date of the start of the fiscal year containing `today`, from fiscal_year_start_month; an enskild firma is
-  locked to the calendar year (BFL)."""
-  today = today or _today()
-  start_month = _start_month(settings)
-  year = today.year if today.month >= start_month else today.year - 1
-  return f"{year}-{start_month:02d}-01"
+def _stockholm_year_month(today: date | None) -> tuple[float, float]:
+  """stockholmYearMonth(today): Number() of the year and month slices of the sv-SE Stockholm date (an unpadded year,
+  so a year below 1000 or past 9999 reads as NaN or a cut number, as in JS). An instant (a datetime) is read as its
+  Stockholm calendar day; a bare date already is one; None is now."""
+  if today is None:
+    today = _today()
+  if isinstance(today, datetime):
+    try:
+      today = date.fromisoformat(today_iso_stockholm(today))
+    except OverflowError:
+      # Only the last Stockholm hours of 9999-12-31 UTC, whose Swedish day is 10000-01-01.
+      return js_to_number("1000"), js_to_number("-0")
+  shown = f"{today.year}-{today.month:02d}-{today.day:02d}"
+  return js_to_number(shown[0:4]), js_to_number(shown[5:7])
 
 
-def get_previous_fiscal_year_start(settings: dict[str, Any] | None, today: date | None = None) -> str:
+def _js_year(year: float) -> str:
+  """A year number as a template literal prints it (NaN as `NaN`)."""
+  return "NaN" if math.isnan(year) else js_number(year)
+
+
+def get_current_fiscal_year_start(settings: Mapping[str, Any] | None, today: date | None = None) -> str:
+  """ISO date of the start of the fiscal year containing `today` (its Stockholm calendar day), from
+  fiscal_year_start_month; a form bound to the calendar year starts in January (BFL)."""
+  start_month = fiscal_year_start_month_for(settings)
+  current_year, month = _stockholm_year_month(today)
+  year = current_year if month >= start_month else current_year - 1
+  return f"{_js_year(year)}-{start_month:02d}-01"
+
+
+def get_previous_fiscal_year_start(settings: Mapping[str, Any] | None, today: date | None = None) -> str:
   """ISO date of the start of the PREVIOUS fiscal year (to backfill the year that just closed)."""
-  today = today or _today()
-  start_month = _start_month(settings)
-  current_year_start = today.year if today.month >= start_month else today.year - 1
-  return f"{current_year_start - 1}-{start_month:02d}-01"
+  start_month = fiscal_year_start_month_for(settings)
+  year, month = _stockholm_year_month(today)
+  current_year_start = year if month >= start_month else year - 1
+  return f"{_js_year(current_year_start - 1)}-{start_month:02d}-01"
 
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -175,7 +200,9 @@ class FirstYearDefaults:
 def derive_first_year_defaults(registration_date: float | None, now: float | None = None, *, no_closed_period: bool = False) -> FirstYearDefaults:
   """First-year defaults from TIC's `registrationDate` (epoch ms): a company registered less than 12 months ago, or
   less than 18 when the registry shows no closed period (BFL 3 kap 3 §), is in its first räkenskapsår, seeded to start
-  on the 1st of its UTC registration month. Only ever a confirm-question suggestion."""
+  on the registration day itself (UTC date, as the onboarding shows it). An aktiebolag is bokföringsskyldigt from its
+  registration and only the first year may start mid-month (BFL 2 and 3 kap.), so rounding to the 1st of the month
+  seeded a start before the company existed (crm#1140). Only ever a confirm-question suggestion."""
   empty = FirstYearDefaults(is_first_fiscal_year=False, first_year_start=None)
   if not registration_date or not math.isfinite(registration_date) or abs(registration_date) > _JS_DATE_MAX_MS:
     return empty
@@ -186,25 +213,49 @@ def derive_first_year_defaults(registration_date: float | None, now: float | Non
   months_ago = (now - reg_ms) / (1000 * 60 * 60 * 24 * 30.44)
   if months_ago >= window_months:
     return empty
-  year, month = _utc_year_month(reg_ms)
-  return FirstYearDefaults(is_first_fiscal_year=True, first_year_start=f"{year}-{month:02d}-01")
+  return FirstYearDefaults(is_first_fiscal_year=True, first_year_start=_js_iso_string(reg_ms)[:10])
 
 
-def _utc_year_month(ms: int) -> tuple[int, int]:
-  """getUTCFullYear / getUTCMonth()+1 over the whole JS Date range (years -271821..275760; Python's datetime stops at
-  9999): the proleptic Gregorian civil date of the day number (days_from_civil inverted, H. Hinnant)."""
+def _js_iso_string(ms: int) -> str:
+  """The date part of `new Date(ms).toISOString()` over the whole JS Date range: years 0..9999 as four digits, others
+  as a signed six-digit expanded year (`+010000`, `-000001`), so `.slice(0, 10)` cuts it where JS does."""
+  year, month, day = _utc_civil(ms)
+  shown = f"{year:04d}" if 0 <= year <= 9999 else f"{'+' if year > 0 else '-'}{abs(year):06d}"
+  return f"{shown}-{month:02d}-{day:02d}"
+
+
+def _utc_civil(ms: int) -> tuple[int, int, int]:
+  """getUTCFullYear / getUTCMonth()+1 / getUTCDate over the whole JS Date range (years -271821..275760; Python's
+  datetime stops at 9999): the proleptic Gregorian civil date of the day number (days_from_civil inverted, H.
+  Hinnant)."""
   z = ms // _DAY_MS + 719468
   era = z // 146097
   doe = z - era * 146097
   yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
   doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
   mp = (5 * doy + 2) // 153
+  day = doy - (153 * mp + 2) // 5 + 1
   month = mp + 3 if mp < 10 else mp - 9
   year = yoe + era * 400 + (1 if month <= 2 else 0)
-  return year, month
+  return year, month, day
 
 
 # ── compute-fiscal-period.ts ──────────────────────────────────────────
+
+
+# The name a company's first räkenskapsår gets when its creator says the company is in its first year
+# (is_first_fiscal_year). That answer is not stored anywhere else, so the name is how a later reader knows that no
+# räkenskapsår came before this one.
+_FIRST_YEAR_NAME = "Första räkenskapsåret"
+_FIRST_YEAR_NAME_SHAPE = compile_js_regex(r"^Första räkenskapsåret \d{4}(?:\/\d{4})?$")
+
+
+def is_declared_first_fiscal_year_name(name: str | None) -> bool:
+  """Whether a fiscal period carries the name compute_fiscal_period gives a declared first räkenskapsår. A renamed
+  period no longer says so, and is read like any other year."""
+  from api.common.zod import js_trim
+
+  return isinstance(name, str) and _FIRST_YEAR_NAME_SHAPE.search(js_trim(name)) is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,8 +268,8 @@ class ComputedFiscalPeriod:
 
 def compute_fiscal_period(s: dict[str, Any]) -> ComputedFiscalPeriod:
   """The first fiscal period for a newly created company from the onboarding settings: the first-year dates verbatim
-  (BFL 3 kap.) when all three helpers are set, else a year bootstrapped from fiscal_year_start_month in the current
-  year. Returns the dates, a Swedish period name and the validation error (None when valid)."""
+  (BFL 3 kap.) when all three helpers are set, else the räkenskapsår running today by fiscal_year_start_month.
+  Returns the dates, a Swedish period name and the validation error (None when valid)."""
   is_first_year = s.get("is_first_fiscal_year")
   first_year_start = s.get("first_year_start")
   first_year_end = s.get("first_year_end")
@@ -227,23 +278,27 @@ def compute_fiscal_period(s: dict[str, Any]) -> ComputedFiscalPeriod:
     start_str, end_str = first_year_start, first_year_end
     start_year = bookkeeping_service.parse_date_parts(first_year_start)[0]
     end_year = bookkeeping_service.parse_date_parts(first_year_end)[0]
-    period_name = f"Första räkenskapsåret {start_year}" if start_year == end_year else f"Första räkenskapsåret {start_year}/{end_year}"
+    period_name = f"{_FIRST_YEAR_NAME} {start_year}" if start_year == end_year else f"{_FIRST_YEAR_NAME} {start_year}/{end_year}"
   else:
-    start_month = int(_js_or_one(s.get("fiscal_year_start_month")))
-    entity_type = s.get("entity_type")
-    if is_entity_type(entity_type) and fiscal_year_locked_to_calendar(entity_type):
-      start_month = 1
-    current_year = _today().year
-    start_str = f"{current_year}-{start_month:02d}-01"
+    # The year running today: a broken year that starts in July is, in January, the one that began last July, never
+    # the one still to come.
+    start_str = get_current_fiscal_year_start(s)
+    start_year, start_month, _ = bookkeeping_service.parse_date_parts(start_str)
     if start_month == 1:
-      end_year, end_month = current_year, 12
+      end_year, end_month = start_year, 12
     else:
-      end_year, end_month = current_year + 1, start_month - 1
+      end_year, end_month = start_year + 1, start_month - 1
     last_day = calendar.monthrange(end_year, end_month)[1]
     end_str = f"{end_year}-{end_month:02d}-{last_day:02d}"
-    period_name = f"Räkenskapsår {current_year}" if start_month == 1 else f"Räkenskapsår {current_year}/{current_year + 1}"
+    period_name = f"Räkenskapsår {start_year}" if start_month == 1 else f"Räkenskapsår {start_year}/{start_year + 1}"
 
-  validation_error = bookkeeping_service.validate_period_duration(start_str, end_str, is_first_period=bool(is_first_year))
+  entity_type = s.get("entity_type")
+  validation_error = bookkeeping_service.validate_period_duration(
+    start_str,
+    end_str,
+    is_first_period=bool(is_first_year),
+    calendar_year_only=is_entity_type(entity_type) and fiscal_year_locked_to_calendar(entity_type),
+  )
   if validation_error:
     return ComputedFiscalPeriod(error=validation_error, start_str="", end_str="", period_name="")
   return ComputedFiscalPeriod(error=None, start_str=start_str, end_str=end_str, period_name=period_name)

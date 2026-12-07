@@ -10,7 +10,6 @@ from api.common.zod import parse, safe_parse
 from api.companies import company_helpers
 from api.companies.onboarding_input import CompanySetupSchema, plan_company_setup
 from api.settings import settings
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.usefixtures("owner_fakes")
@@ -147,7 +146,6 @@ class TestPlanCompanySetup:
     plan = plan_company_setup(parse(CompanySetupSchema, with_(first_fiscal_year={"start": "2026-01-01", "end": "2027-12-31"})))
     assert plan.ok is False
 
-  @behind_pin("files", "src/lib/company/compute-fiscal-period.ts", "the running year of a broken fiscal year (tenancy.delta.07)")
   def test_gives_a_broken_year_company_the_year_running_today_not_the_next_one(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(company_helpers, "_today", lambda: date(2027, 1, 15))
     plan = plan_company_setup(parse(CompanySetupSchema, with_(fiscal_year_start_month=7)))

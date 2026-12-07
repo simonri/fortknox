@@ -1,5 +1,6 @@
 import type { EntityType } from "@/types";
 import { SE_AKTIEBOLAG } from "./se-aktiebolag";
+import { SE_BOSTADSRATTSFORENING } from "./se-bostadsrattsforening";
 import { SE_EKONOMISK_FORENING } from "./se-ekonomisk-forening";
 import { SE_ENSKILD_FIRMA } from "./se-enskild-firma";
 import { SE_IDEELL_FORENING } from "./se-ideell-forening";
@@ -18,6 +19,7 @@ export const LEGAL_FORMS: Readonly<Record<EntityType, LegalFormProfile>> = {
   aktiebolag: SE_AKTIEBOLAG,
   ideell_forening: SE_IDEELL_FORENING,
   ekonomisk_forening: SE_EKONOMISK_FORENING,
+  bostadsrattsforening: SE_BOSTADSRATTSFORENING,
 };
 
 /**
@@ -26,12 +28,6 @@ export const LEGAL_FORMS: Readonly<Record<EntityType, LegalFormProfile>> = {
  * the nearest supported form and get the wrong equity chart.
  */
 export const PLANNED_LEGAL_FORMS: ReadonlyArray<PlannedLegalForm> = [
-  {
-    jurisdiction: "SE",
-    code: "bostadsrattsforening",
-    label: "Bostadsrättsförening",
-    reference: "#2666",
-  },
   {
     jurisdiction: "SE",
     code: "samfallighetsforening",
@@ -43,4 +39,8 @@ export const PLANNED_LEGAL_FORMS: ReadonlyArray<PlannedLegalForm> = [
     label: "Stiftelse",
     reference: "#2072",
   },
+  // A handelsbolag (a kommanditbolag is a kind of one) files INK4, not
+  // INK2, and its equity and bokslut differ from an aktiebolag's (PH 207).
+  { jurisdiction: "SE", code: "handelsbolag", label: "Handelsbolag" },
+  { jurisdiction: "SE", code: "kommanditbolag", label: "Kommanditbolag" },
 ];
