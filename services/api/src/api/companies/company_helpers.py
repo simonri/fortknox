@@ -14,6 +14,7 @@ from typing import Any
 
 from api.bookkeeping import service as bookkeeping_service
 from api.common.dates import today_iso_stockholm
+from api.common.invariants.org_number import org_number_key
 from api.common.js_json import js_number, js_to_number
 from api.common.zod import compile_js_regex
 from api.companies.entity_type import fiscal_year_locked_to_calendar, is_entity_type, uses_personnummer_as_org_number
@@ -307,24 +308,22 @@ def compute_fiscal_period(s: dict[str, Any]) -> ComputedFiscalPeriod:
 # ── snapshot-bank.ts (ported early from tenancy.api.04) ───────────────
 
 _SEPARATORS = compile_js_regex(r"[-\s]")
-_NON_DIGIT = compile_js_regex(r"\D")
+_NON_ALNUM = compile_js_regex(r"[^0-9A-Za-z]")
 
 
-def _org_numbers_match(a: str, b: str | None) -> bool:
-  """Digits-only identity compare; a 12-vs-10 pair matches on the trailing 10 digits."""
-  if not b:
-    return False
-  da = _NON_DIGIT.sub("", a)
-  db = _NON_DIGIT.sub("", b)
-  if not da or not db:
-    return False
-  if da == db:
-    return True
-  if len(da) == 12 and len(db) == 10:
-    return da[2:] == db
-  if len(da) == 10 and len(db) == 12:
-    return da == db[2:]
-  return False
+def _party_org_key(value: str | None) -> str | None:
+  """partyOrgKey (lib/invariants/org-number.ts): the 10-digit key for a Swedish number, the letters and digits in
+  upper case for any other."""
+  if not value:
+    return None
+  return org_number_key(value) or (_NON_ALNUM.sub("", value).upper() or None)
+
+
+def _same_org_number(a: str | None, b: str | None) -> bool:
+  """sameOrgNumber (lib/invariants/org-number.ts, platform's, not yet in api.common.invariants.org_number): whether two
+  written numbers are the same number. A side with nothing on it is not the same as anything."""
+  key = _party_org_key(a)
+  return key is not None and key == _party_org_key(b)
 
 
 def bankgiro_from_tic_snapshot(snapshot: Any, company_org_number: str | None) -> str | None:
@@ -334,7 +333,7 @@ def bankgiro_from_tic_snapshot(snapshot: Any, company_org_number: str | None) ->
   if not isinstance(snapshot, dict):
     return None
   snapshot_org = snapshot.get("orgNumber")
-  if not isinstance(snapshot_org, str) or not _org_numbers_match(snapshot_org, company_org_number):
+  if not isinstance(snapshot_org, str) or not _same_org_number(snapshot_org, company_org_number):
     return None
   accounts = snapshot.get("bankAccounts")
   if not isinstance(accounts, list):
