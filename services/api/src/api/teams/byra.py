@@ -3,8 +3,9 @@ src/lib/byra/brand-access.ts, ported early by tenancy.api.01).
 
 The overview runs a handful of grouped queries across all client companies (never N per company): the byrå team
 membership, the client companies, their display names and the byrå's own customer numbers, unbooked transactions,
-unconsumed inbox documents, open deadlines, the latest posted verifikat and, when asked for, the bank switch campaign
-state and the attest queues (the clientNumber, bankSwitch and attest fields ported early by tenancy.delta.01). The pure helpers are api.teams.aggregate.
+the documents of the open inbox items, open deadlines, the latest posted verifikat and, when asked for, the bank switch campaign
+state and the attest queues (the clientNumber, bankSwitch and attest fields ported early by tenancy.delta.01, the rest at f55bc8614 by
+tenancy.delta.06). The pure helpers are api.teams.aggregate.
 """
 
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import today_iso_stockholm
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
+from api.companies.org_number import effective_org_number
 from api.supplier_invoices import service as supplier_invoices
 from api.teams import aggregate
 from api.transactions import service as banking
@@ -36,8 +38,11 @@ class ByraMembership:
 
 
 async def get_byra_membership(session: AsyncSession, user_id: UUID) -> ByraMembership | None:
-  """The caller's byrå team membership, or None for non-byrå users (and on a failed read). With several byrå teams
-  the earliest-created membership wins."""
+  """The caller's byrå team membership, or None for non-byrå users. With several byrå teams the earliest-created
+  membership wins.
+
+  A failed read raises: it is not an answer that the caller has no byrå, so a cockpit page shows the error instead of
+  sending a byrå member to the start page."""
   try:
     async with session.begin_nested():
       row = (
@@ -52,8 +57,9 @@ async def get_byra_membership(session: AsyncSession, user_id: UUID) -> ByraMembe
           {"u": user_id},
         )
       ).one_or_none()
-  except Exception:
-    return None
+  except SQLAlchemyError as error:
+    log.error("byrå membership read failed", {"error": str(error)})  # noqa: TRY400 - log.error, as the TS logged it
+    raise RuntimeError(f"byrå membership read failed: {error}") from error
   if row is None:
     return None
   role: ByraRole = row.role if row.role in ("owner", "admin") else "member"
@@ -181,20 +187,23 @@ async def fetch_overview_rows_for_companies(
     {"company_id": str(r["company_id"])}
     for r in await rows("SELECT company_id FROM transactions WHERE company_id = ANY(:ids) AND is_business IS NULL AND is_ignored = false")
   )
-  # Unconsumed inbox documents: items with a file that became nothing yet, whose document is still unlinked.
+  # The documents of the open inbox items, each once, as the worklist counts them (lib/documents/inbox-item-state.ts
+  # isOpenInboxItem: nothing holds the item, Arkiv did not take it, and no verifikat that still books anything holds
+  # its document). A document shared by several items counts for the item read last.
   inbox = aggregate.count_by_company(
     {"company_id": str(r["company_id"])}
     for r in await rows("""
-      SELECT d.company_id FROM document_attachments d
-      WHERE d.id IN (
-        SELECT i.document_id FROM invoice_inbox_items i
-        WHERE i.company_id = ANY(:ids) AND i.document_id IS NOT NULL AND i.created_supplier_invoice_id IS NULL
-          AND i.created_journal_entry_id IS NULL AND i.matched_transaction_id IS NULL
-      )
-        AND d.journal_entry_id IS NULL AND d.is_current_version = true
+      SELECT DISTINCT ON (i.document_id) i.company_id FROM invoice_inbox_items i
+      LEFT JOIN document_attachments d ON d.id = i.document_id
+      LEFT JOIN journal_entries je ON je.id = d.journal_entry_id
+      WHERE i.company_id = ANY(:ids) AND i.document_id IS NOT NULL AND i.created_supplier_invoice_id IS NULL
+        AND i.created_journal_entry_id IS NULL AND i.matched_transaction_id IS NULL AND i.routed_to_arkiv_at IS NULL
+        AND NOT (d.journal_entry_id IS NOT NULL AND (je.status IS NULL OR je.status NOT IN ('reversed', 'cancelled')))
+      ORDER BY i.document_id, i.id DESC
     """)
   )
-  # Open deadlines, then the earliest per company with the 14-day ACTION_NEEDED semantics.
+  # Open deadlines (lib/deadlines/open.ts: not completed, not dismissed), then the earliest per company with the
+  # 14-day ACTION_NEEDED semantics.
   open_deadlines = [
     {**r, "company_id": str(r["company_id"]), "due_date": r["due_date"].isoformat()}
     for r in await rows("""
@@ -239,12 +248,11 @@ async def fetch_overview_rows_for_companies(
   overview: list[dict[str, Any]] = []
   for company in companies:
     settings = settings_by_company.get(company["id"])
-    org_number = company["org_number"] if company["org_number"] is not None else (settings or {}).get("org_number")
     overview.append(
       {
         "companyId": company["id"],
         "name": (settings or {}).get("company_name") or company["name"],
-        "orgNumber": org_number,
+        "orgNumber": effective_org_number((settings or {}).get("org_number"), company["org_number"]),
         "clientNumber": client_number_by_company.get(company["id"]),
         "unbookedCount": unbooked.get(company["id"], 0),
         "inboxCount": inbox.get(company["id"], 0),

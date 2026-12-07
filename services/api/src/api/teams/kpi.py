@@ -11,7 +11,7 @@ roundOre did (round_ore_double); the margin is a percent with two decimals (Math
 
 import functools
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -19,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import today_iso_stockholm
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.migration_providers import service as migration
@@ -75,11 +76,14 @@ def _month_index(year: int, month0: int) -> int:
   return year * 12 + month0
 
 
-def resolve_period_preset(raw: str | None, today: date) -> tuple[KpiPeriodPreset, KpiRange]:
-  """The period preset from the URL as a calendar date range ending today; unknown or missing values are 'ytd'."""
+def resolve_period_preset(raw: str | None, today: date | datetime) -> tuple[KpiPeriodPreset, KpiRange]:
+  """The period preset from the URL as a calendar date range ending today; unknown or missing values are 'ytd'.
+
+  An instant is read as its Europe/Stockholm calendar day; a plain date is that day.
+  """
   preset: KpiPeriodPreset = raw if raw in KPI_PERIOD_PRESETS else "ytd"  # type: ignore[assignment]
-  y, m = today.year, today.month - 1
-  to_date = _iso_date(y, m, today.day)
+  to_date = today_iso_stockholm(today) if isinstance(today, datetime) else today.isoformat()
+  y, m = int(to_date[0:4]), int(to_date[5:7]) - 1
   if preset == "month":
     from_date = _iso_date(y, m, 1)
   elif preset == "quarter":
@@ -244,7 +248,7 @@ async def _fetch_company_numbers(session: AsyncSession, company_id: str, periods
 
 
 async def fetch_byra_kpi_overview(
-  session: AsyncSession, user_id: UUID, *, preset: str | None = None, company_ids: list[str] | None = None, today: date | None = None
+  session: AsyncSession, user_id: UUID, *, preset: str | None = None, company_ids: list[str] | None = None, today: date | datetime | None = None
 ) -> dict[str, Any] | None:
   """The Nyckeltal overview for the caller's byrå team; None for a non-byrå user. A client whose numbers cannot be
   read is marked `failed` (zeros, rendered as dashes) instead of failing the page.
@@ -255,7 +259,7 @@ async def fetch_byra_kpi_overview(
   if overview is None:
     return None
 
-  resolved_preset, range_ = resolve_period_preset(preset, today or date.today())
+  resolved_preset, range_ = resolve_period_preset(preset, today or datetime.now(UTC))
   today_iso = range_.to_date
 
   roster = overview.clients

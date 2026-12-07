@@ -1,4 +1,4 @@
-"""Port of src/lib/company/__tests__/onboarding-input.test.ts (20 cases).
+"""Port of src/lib/company/__tests__/onboarding-input.test.ts (21 cases).
 
 The TS's `{...base, key: undefined}` is the key left out here."""
 
@@ -7,8 +7,10 @@ from typing import Any
 
 import pytest
 from api.common.zod import parse, safe_parse
+from api.companies import company_helpers
 from api.companies.onboarding_input import CompanySetupSchema, plan_company_setup
 from api.settings import settings
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.usefixtures("owner_fakes")
@@ -145,6 +147,17 @@ class TestPlanCompanySetup:
     plan = plan_company_setup(parse(CompanySetupSchema, with_(first_fiscal_year={"start": "2026-01-01", "end": "2027-12-31"})))
     assert plan.ok is False
 
+  @behind_pin("files", "src/lib/company/compute-fiscal-period.ts", "the running year of a broken fiscal year (tenancy.delta.07)")
+  def test_gives_a_broken_year_company_the_year_running_today_not_the_next_one(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(company_helpers, "_today", lambda: date(2027, 1, 15))
+    plan = plan_company_setup(parse(CompanySetupSchema, with_(fiscal_year_start_month=7)))
+    assert plan.ok and plan.fiscal_period is not None
+    assert (plan.fiscal_period.start_date, plan.fiscal_period.end_date, plan.fiscal_period.name) == (
+      "2026-07-01",
+      "2027-06-30",
+      "Räkenskapsår 2026/2027",
+    )
+
   def test_leaves_vat_number_null_and_moms_period_null_for_a_non_vat_company(self) -> None:
     plan = plan_company_setup(parse(CompanySetupSchema, without("moms_period", vat_registered=False)))
     assert plan.ok and plan.input is not None
@@ -152,7 +165,7 @@ class TestPlanCompanySetup:
     assert plan.input.settings["moms_period"] is None
 
 
-IDEELL = {"name": "SS Testklubb", "entity_type": "ideell_forening", "org_number": "8144009464", "vat_registered": False, "f_skatt": False}
+IDEELL = {"name": "SS Testklubb", "entity_type": "ideell_forening", "org_number": "8144334458", "vat_registered": False, "f_skatt": False}
 
 
 class TestIdeellForening:

@@ -3,8 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePostLoginDestination } from "./post-login-landing";
 
 /**
- * Fortknox-only cases (Accounted had no test for post-login-landing.ts): only '/clients' passes the whitelist, every
- * failure lands on '/', and the brand host the app is served on goes to GET /clients/landing as ?host=.
+ * The pin's src/lib/company/__tests__/post-login-landing.test.ts (3 cases), then the Fortknox-only cases written
+ * before Accounted had a test: only the whitelisted destinations pass, every failure lands on '/', and the brand host
+ * the app is served on goes to GET /clients/landing as ?host=.
+ *
+ * 'follows the cockpit and every start page' is skipped until tenancy.delta.07 brings post-login-landing.ts to the
+ * pin (isStartPagePath over lib/company/start-page.ts, tenancy.api.06): the whitelist is '/clients' and '/' alone
+ * until then.
  */
 
 let answer: () => Promise<Response> = async () => new Response("{}");
@@ -33,6 +38,47 @@ function json(body: unknown, status = 200) {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+describe("resolvePostLoginDestination at the pin", () => {
+  it.skip("follows the cockpit and every start page", async () => {
+    for (const destination of [
+      "/clients",
+      "/",
+      "/bookkeeping",
+      "/att-bokfora",
+      "/supplier-invoices",
+      "/invoices",
+      "/reports/resultatrapport",
+    ]) {
+      answer = async () => json({ data: { destination } });
+      expect(await resolvePostLoginDestination()).toBe(destination);
+    }
+  });
+
+  it("lands on / for anything else the answer names", async () => {
+    for (const destination of [
+      "https://evil.example/",
+      "//evil.example",
+      "/settings/api",
+      null,
+      3,
+    ]) {
+      answer = async () => json({ data: { destination } });
+      expect(await resolvePostLoginDestination()).toBe("/");
+    }
+  });
+
+  it("lands on / when the question fails", async () => {
+    answer = async () => json({ error: "x" }, 500);
+    expect(await resolvePostLoginDestination()).toBe("/");
+    answer = async () => {
+      throw new TypeError("offline");
+    };
+    expect(await resolvePostLoginDestination()).toBe("/");
+    answer = async () => new Response("<html>", { status: 200 });
+    expect(await resolvePostLoginDestination()).toBe("/");
+  });
+});
 
 describe("resolvePostLoginDestination", () => {
   it("returns /clients when the server says so, asking with the app's host", async () => {

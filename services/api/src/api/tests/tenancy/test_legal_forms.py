@@ -1,4 +1,4 @@
-"""Ports of src/lib/company/__tests__/entity-type.test.ts (15 cases) and legal-forms.test.ts (10 cases).
+"""Ports of src/lib/company/__tests__/entity-type.test.ts (15 cases) and legal-forms.test.ts (13 cases).
 
 The Supabase stub of resolveCompanyEntityType becomes rows in the test database; the creation-flag env stubs are the
 settings fields FORTKNOX_IDEELL_FORENING_ENABLED / FORTKNOX_EKONOMISK_FORENING_ENABLED. The cross-module parts of two
@@ -47,9 +47,14 @@ from api.companies.forms import LEGAL_FORMS, PLANNED_LEGAL_FORMS, Glossary, Lega
 from api.models.user import User
 from api.settings import settings
 from api.tests.fixtures.pg import insert_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ARMS = {"enskild_firma": 1, "aktiebolag": 2, "ideell_forening": 3, "ekonomisk_forening": 4}
+ARMS = {"enskild_firma": 1, "aktiebolag": 2, "ideell_forening": 3, "ekonomisk_forening": 4, "bostadsrattsforening": 5}
+
+# The pin adds the bostadsrättsförening form and new profile fields (src/lib/company/forms/*, entity-type.ts), which
+# tenancy.delta.07 brings.
+FORMS_AT_PIN = behind_pin("files", "src/lib/company/entity-type.ts", "bostadsrattsforening and the new profile fields (tenancy.delta.07)")
 
 
 def flags(monkeypatch: pytest.MonkeyPatch, *, ideell: str = "", ekonomisk: str = "") -> None:
@@ -61,8 +66,9 @@ def flags(monkeypatch: pytest.MonkeyPatch, *, ideell: str = "", ekonomisk: str =
 
 
 class TestParsing:
+  @FORMS_AT_PIN
   def test_lists_the_supported_forms(self) -> None:
-    assert list(ENTITY_TYPES) == ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+    assert list(ENTITY_TYPES) == ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
 
   def test_narrows_known_values_and_rejects_everything_else(self) -> None:
     assert is_entity_type("ideell_forening")
@@ -200,19 +206,27 @@ def leaves(profile: LegalFormProfile) -> dict[str, object]:
     "bookkeeping.defaultMethod": profile.bookkeeping.default_method,
     "bookkeeping.simplifiedRegelverk": profile.bookkeeping.simplified_regelverk,
     "bookkeeping.templateColumn": profile.bookkeeping.template_column,
+    "bookkeeping.skattekontoAccounts": json.dumps(getattr(profile.bookkeeping, "skattekonto_accounts", None), default=vars),
     "equity.closing": profile.equity.closing,
     "equity.priorYearCarry": profile.equity.prior_year_carry,
     "equity.retained": profile.equity.retained,
     "equity.hasOwners": profile.equity.has_owners,
     "equity.settlement": json.dumps([profile.equity.settlement.withdrawal, profile.equity.settlement.contribution]),
     "equity.memberCapital": profile.equity.member_capital,
+    "equity.maintenanceFund": getattr(profile.equity, "maintenance_fund", None),
+    "equity.shareRegister": getattr(profile.equity, "share_register", None),
     "filings.incomeReturn": profile.filings.income_return,
     "filings.booksCurrentTax": profile.filings.books_current_tax,
     "filings.corporateTaxDispositions": profile.filings.corporate_tax_dispositions,
     "filings.arsredovisning": profile.filings.arsredovisning,
     "filings.frameworks": json.dumps(profile.filings.frameworks),
     "filings.ixbrl": profile.filings.ixbrl,
+    "filings.k3Document": getattr(profile.filings, "k3_document", None),
     "filings.auditorAlwaysRequired": profile.filings.auditor_always_required,
+    "filings.forenklatArsbokslut": getattr(profile.filings, "forenklat_arsbokslut", None),
+    "filings.revisorspateckningLagrum": getattr(profile.filings, "revisorspateckning_lagrum", None),
+    "filings.cashFlowStatement": getattr(profile.filings, "cash_flow_statement", None),
+    "filings.housingKeyRatios": getattr(profile.filings, "housing_key_ratios", None),
   }
 
 
@@ -220,13 +234,15 @@ def named_equity_accounts() -> list[tuple[str, str]]:
   named: list[tuple[str, str]] = []
   for form in ENTITY_TYPES:
     equity = LEGAL_FORMS[form].equity
-    for account in (equity.closing, equity.prior_year_carry, equity.settlement.withdrawal, equity.settlement.contribution):
+    maintenance_fund = getattr(equity, "maintenance_fund", None)
+    for account in (equity.closing, equity.prior_year_carry, equity.settlement.withdrawal, equity.settlement.contribution, maintenance_fund):
       if account is not None:
         named.append((form, account))
   return named
 
 
 class TestRegistry:
+  @FORMS_AT_PIN
   def test_has_one_profile_per_form_keyed_by_its_own_code_all_swedish(self) -> None:
     for form in ENTITY_TYPES:
       assert LEGAL_FORMS[form].code == form
@@ -237,6 +253,7 @@ class TestRegistry:
       "aktiebolag": "Aktiebolag",
       "ideell_forening": "Ideell förening",
       "ekonomisk_forening": "Ekonomisk förening",
+      "bostadsrattsforening": "Bostadsrättsförening",
     }
 
   def test_refuses_a_corrupt_form_at_runtime(self) -> None:
@@ -247,6 +264,7 @@ class TestRegistry:
     for form, account in named_equity_accounts():
       assert accounts_service.get_bas_reference(account) is not None, f"{form}: {account} is not a BAS reference account"
 
+  @FORMS_AT_PIN
   def test_has_no_field_every_form_answers_the_same_way(self) -> None:
     per_form = [leaves(LEGAL_FORMS[form]) for form in ENTITY_TYPES]
     for key in per_form[0]:
@@ -269,10 +287,11 @@ class TestRegistry:
 
 
 class TestCapabilityReaders:
+  @FORMS_AT_PIN
   def test_report_the_filing_capabilities_of_each_form(self) -> None:
     assert files_income_return("aktiebolag") == "INK2"
     assert files_income_return("enskild_firma") == "NE"
-    assert files_income_return("ideell_forening") is None
+    assert files_income_return("ideell_forening") == "INK3"
     assert books_current_tax("aktiebolag") is True
     assert books_current_tax("ideell_forening") is False
     assert supports_corporate_tax_dispositions("aktiebolag") is True
@@ -281,6 +300,44 @@ class TestCapabilityReaders:
     assert supports_accounting_framework("aktiebolag", "K3") is True
     assert supports_accounting_framework("ideell_forening", "K2") is False
     assert supports_accounting_framework("ideell_forening", "K1") is True
+
+  @FORMS_AT_PIN
+  def test_give_a_bostadsrattsforening_k3_only_an_always_required_kassaflodesanalys_the_6_3_a_key_ratios_and_its_fund(self) -> None:
+    from api.companies import entity_type
+
+    assert supports_accounting_framework("bostadsrattsforening", "K3") is True  # type: ignore[arg-type]
+    assert supports_accounting_framework("bostadsrattsforening", "K2") is False  # type: ignore[arg-type]
+    cash_flow_statement_requirement = entity_type.cash_flow_statement_requirement  # type: ignore[attr-defined]
+    assert cash_flow_statement_requirement("bostadsrattsforening") == "always"
+    assert cash_flow_statement_requirement("aktiebolag") == "larger"
+    assert cash_flow_statement_requirement("enskild_firma") is None
+    requires_housing_key_ratios = entity_type.requires_housing_key_ratios  # type: ignore[attr-defined]
+    assert requires_housing_key_ratios("bostadsrattsforening") is True
+    # The K3 document is the aktiebolag's: kapitel 38 is not in it yet.
+    has_k3_arsredovisning_document = entity_type.has_k3_arsredovisning_document  # type: ignore[attr-defined]
+    assert has_k3_arsredovisning_document("bostadsrattsforening") is False
+    assert has_k3_arsredovisning_document("ekonomisk_forening") is False
+    assert has_k3_arsredovisning_document("aktiebolag") is True
+    assert requires_housing_key_ratios("ekonomisk_forening") is False
+    maintenance_fund_account = entity_type.maintenance_fund_account  # type: ignore[attr-defined]
+    assert maintenance_fund_account("bostadsrattsforening") == "2088"
+    assert maintenance_fund_account("aktiebolag") is None
+    # Not modelled yet: no income return, no tax booking, no dispositions.
+    assert files_income_return("bostadsrattsforening") is None  # type: ignore[arg-type]
+    assert books_current_tax("bostadsrattsforening") is False  # type: ignore[arg-type]
+    assert supports_corporate_tax_dispositions("bostadsrattsforening") is False  # type: ignore[arg-type]
+    assert has_owners("bostadsrattsforening") is False  # type: ignore[arg-type]
+
+  @FORMS_AT_PIN
+  def test_prepare_the_forenklat_arsbokslut_only_where_an_allmant_rad_for_it_is_modelled(self) -> None:
+    from api.companies import entity_type
+
+    prepares_forenklat_arsbokslut = entity_type.prepares_forenklat_arsbokslut  # type: ignore[attr-defined]
+    assert prepares_forenklat_arsbokslut("ideell_forening") == "BFNAR 2010:1"
+    assert prepares_forenklat_arsbokslut("aktiebolag") is None
+    assert prepares_forenklat_arsbokslut("ekonomisk_forening") is None
+    # BFNAR 2006:1 for the enskild firma is not built yet.
+    assert prepares_forenklat_arsbokslut("enskild_firma") is None
 
   def test_know_that_a_forening_has_members_not_owners(self) -> None:
     assert has_owners("enskild_firma") is True
@@ -306,3 +363,10 @@ class TestCreationGateReadsTheProfileFlag:
     flags(monkeypatch, ideell="true")
     assert is_entity_type_creatable("ideell_forening") is True
     assert is_entity_type_creatable("aktiebolag") is True
+
+  @FORMS_AT_PIN
+  def test_keeps_bostadsrattsforening_closed_until_its_flag_is_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "BOSTADSRATTSFORENING_ENABLED", "", raising=False)
+    assert is_entity_type_creatable("bostadsrattsforening") is False  # type: ignore[arg-type]
+    monkeypatch.setattr(settings, "BOSTADSRATTSFORENING_ENABLED", "true", raising=False)
+    assert is_entity_type_creatable("bostadsrattsforening") is True  # type: ignore[arg-type]

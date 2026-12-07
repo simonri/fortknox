@@ -1,4 +1,4 @@
-"""Port of src/lib/company/__tests__/context.test.ts (25 cases; 22 ported, 3 dropped).
+"""Port of src/lib/company/__tests__/context.test.ts (30 cases; 25 ported, 5 dropped).
 
 The chainable Supabase mock becomes rows in the test database; a queued `{error}` becomes the database refusing (a
 temporary trigger raising, or the table renamed inside the test transaction). getActiveCompanyId is one query here
@@ -10,6 +10,11 @@ client lacks EXECUTE)', 'falls back to the query path on zero RPC rows (NULL aut
 schema cache are gone, and the resolution always filters by the explicit user. The cookie assertions of 'sets the
 cookies only after the write is verified' are dropped with Accounted's legacy cookies (DECISIONS.md tenancy.api.03);
 its write and read-back are asserted.
+
+The pin's role facts (getActiveCompanyId's `facts`, tenancy.delta.07's active-company.ts) are behind_pin. Dropped
+with the RPC: 'leaves facts.role unset when the database predates the role column (deploy race)' and 'leaves
+facts.role unset on the query fallback path (service-role client)'; the unknown-role half of 'leaves facts.role unset
+for an unknown role value or when no company resolved' (company_members.role's CHECK refuses one).
 """
 
 from uuid import UUID, uuid4
@@ -20,6 +25,7 @@ from api.models.user import User
 from api.settings import settings
 from api.tests.fixtures.pg import insert_company, insert_company_member
 from api.tests.fixtures.pg import set_active_company as set_preference
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -154,6 +160,33 @@ class TestResolution:
     with pytest.raises(CompanyContextError) as raised:
       await get_active_company_id(session, user.id)
     assert raised.value.code == "resolution_failed"
+
+
+ROLE_FACTS_AT_PIN = behind_pin("files", "src/lib/company/active-company.ts", "the role facts of getActiveCompanyId (tenancy.delta.07)")
+
+
+class TestGetActiveCompanyIdReportsTheRole:
+  @ROLE_FACTS_AT_PIN
+  async def test_fills_facts_role_from_the_resolution_row(self, session: AsyncSession, user: User) -> None:
+    viewed = await company(session, user, role="viewer")
+    facts: dict[str, str] = {}
+    assert await get_active_company_id(session, user.id, facts) == viewed  # type: ignore[call-arg]
+    assert facts == {"role": "viewer"}
+
+  @ROLE_FACTS_AT_PIN
+  @pytest.mark.usefixtures("seat_gate")
+  async def test_fills_facts_role_from_the_gated_resolution_too(self, session: AsyncSession, user: User) -> None:
+    administered = await company(session, user, role="admin")
+    # Its creation-time multi_user trial keeps it open to the admin under the gate.
+    facts: dict[str, str] = {}
+    assert await get_active_company_id(session, user.id, facts) == administered  # type: ignore[call-arg]
+    assert facts == {"role": "admin"}
+
+  @ROLE_FACTS_AT_PIN
+  async def test_leaves_facts_role_unset_when_no_company_resolved(self, session: AsyncSession, user: User) -> None:
+    facts: dict[str, str] = {}
+    assert await get_active_company_id(session, user.id, facts) is None  # type: ignore[call-arg]
+    assert facts == {}
 
 
 @pytest.mark.usefixtures("seat_gate")

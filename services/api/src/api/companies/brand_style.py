@@ -2,7 +2,7 @@
 
 Pure functions that turn a brand's colors into the `<style id="brand-vars">` block a branded host renders: brand
 primary, ring and deep chrome frame in the light and the dark theme, plus light-text tokens scoped to the sidebar
-(`.bg-frame > aside`) and the mobile bottom nav (`nav[data-mobile-nav]`). The selectors are `html[data-brand]...`
+(`nav[data-shell-rail]`, the icon rail) and the mobile bottom nav (`nav[data-mobile-nav]`). The selectors are `html[data-brand]...`
 (specificity 0,2,1), so they beat `:root`, `.dark` and the palette selectors without relying on stylesheet order.
 
 No brand, or a brand whose color fails the accessibility gate, renders no block: build_brand_vars_css answers None
@@ -139,6 +139,8 @@ def build_brand_vars_css(brand_color: str, chrome_color: str | None) -> str | No
   sidebar_vars = "\n".join(
     [
       f"  --foreground: {SIDEBAR_FOREGROUND};",
+      # The rail draws the active area and the plus in the strong ink, near black in the light theme.
+      f"  --strong: {SIDEBAR_FOREGROUND};",
       f"  --muted-foreground: {SIDEBAR_MUTED_FOREGROUND};",
       f"  --primary: {SIDEBAR_FOREGROUND};",
       f"  --primary-foreground: {chrome_triplet};",
@@ -168,7 +170,7 @@ def build_brand_vars_css(brand_color: str, chrome_color: str | None) -> str | No
       "html[data-brand].dark {",
       dark_brand_vars,
       "}",
-      "html[data-brand] .bg-frame > aside {",
+      "html[data-brand] nav[data-shell-rail] {",
       sidebar_vars,
       "}",
       "html[data-brand] nav[data-mobile-nav] {",

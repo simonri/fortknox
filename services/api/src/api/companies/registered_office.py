@@ -1,11 +1,19 @@
 """A company's säte (registered office) from the register (port of src/lib/company/registered-office.ts).
 
-SCB's Säteskommun, the municipality the company is registered in, is the only source company creation fills
-`company_settings.registered_office` from. The postal town of the registered address is `city` and never säte.
+SCB's Säteskommun, the municipality the company is registered in, is the only source
+`company_settings.registered_office` is filled from without a person typing it: at company creation, and by
+fill_registered_office_from_registry for a company that has none. The postal town of the registered address is `city`
+and never säte.
 """
 
 import asyncio
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
@@ -48,3 +56,61 @@ async def registered_office_from_registry(org_number: str | None, *, deadline_ms
   except Exception as e:
     log.warn("scb lookup failed", {"message": str(e)})
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class RegisteredOfficeFill:
+  """What asking the register for a company's missing säte came to.
+
+  present: the company already has one (nothing asked, nothing written); filled: the register had one and it is
+  stored now; not_found: no settings row, or the register gave none; not_saved: the register had one but no row
+  changed (a säte arrived meanwhile, or the row is closed to this writer)."""
+
+  status: Literal["present", "filled", "not_found", "not_saved"]
+  registered_office: str | None = None
+
+
+async def fill_registered_office_from_registry(session: AsyncSession, company_id: UUID | str, *, deadline_ms: int | None = None) -> RegisteredOfficeFill:
+  """Fills an empty company_settings.registered_office from the register. A company created before company creation
+  asked the register has none, and its annual report cannot be finalised without it.
+
+  A stored säte is never replaced: the write is guarded on the empty value that was read, so one typed in meanwhile
+  stays, and a write that changed no row answers not_saved. The caller decides who may ask (an owner's or admin's
+  table; the route requires that role). Raises when the settings cannot be read or written."""
+  try:
+    async with session.begin_nested():
+      settings = (
+        await session.execute(text("SELECT registered_office, org_number FROM company_settings WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
+      ).one_or_none()
+  except SQLAlchemyError as error:
+    raise RuntimeError(f"Failed to read the company's registered office: {error}") from error
+  if settings is None:
+    return RegisteredOfficeFill("not_found")
+
+  stored = settings.registered_office
+  present = js_trim(stored) if isinstance(stored, str) else ""
+  if present:
+    return RegisteredOfficeFill("present", present)
+
+  registered_office = await registered_office_from_registry(settings.org_number, deadline_ms=deadline_ms)
+  if not registered_office:
+    return RegisteredOfficeFill("not_found")
+
+  # Blank is NULL or an empty or whitespace-only string: guard on the one that was read.
+  guard = "registered_office = :stored" if isinstance(stored, str) else "registered_office IS NULL"
+  params: dict[str, Any] = {"ro": registered_office, "c": str(company_id)}
+  if isinstance(stored, str):
+    params["stored"] = stored
+  try:
+    async with session.begin_nested():
+      changed = (
+        await session.execute(
+          text(f"UPDATE company_settings SET registered_office = :ro WHERE company_id = CAST(:c AS uuid) AND {guard} RETURNING registered_office"),
+          params,
+        )
+      ).all()
+  except SQLAlchemyError as error:
+    raise RuntimeError(f"Failed to store the registered office: {error}") from error
+  if not changed:
+    return RegisteredOfficeFill("not_saved")
+  return RegisteredOfficeFill("filled", registered_office)

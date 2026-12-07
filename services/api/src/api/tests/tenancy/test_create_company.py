@@ -1,11 +1,16 @@
-"""Ports of src/lib/company/__tests__/actions.test.ts (21 cases) and create-company-team-authorization.pg.test.ts
-(5 cases).
+"""Ports of src/lib/company/__tests__/actions.test.ts (35 cases at f55bc8614) and
+create-company-team-authorization.pg.test.ts (5 cases).
 
 actions.ts's server actions are services here (api.companies.create_company.switch_company /
 create_company_from_onboarding, DECISIONS.md tenancy.api.03); the chainable Supabase mock becomes rows in the test
 database. The owner stubs the TS mocked are faked the same way while they still raise PortStub: the chart seed (the
 mocked RPC answered null), the tax-deadline generator (recorded, rejecting on demand), the books gate (its TS rule)
 and SCB. The books-gate cookie becomes the result's arm_books_gate.
+
+The pin removed switchCompany from actions.ts (the client switch is switch-client.ts); its five cases stay here while
+api.companies.create_company.switch_company does, and go with it when tenancy.delta.07 brings actions.ts to the pin.
+The pin's server-side checks in createCompanyCore (the VAT org number, the räkenskapsår, the derived profile) are
+behind_pin on create-company.ts until tenancy.delta.07 ports them.
 """
 
 from dataclasses import dataclass, field
@@ -25,7 +30,9 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.parties import service as parties_service
 from api.parties.service import ScbFact, ScbLookupResult
+from api.settings import settings as app_settings
 from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_user
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, new_team
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 from sqlalchemy import text
@@ -34,6 +41,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("owner_fakes")]
 
 PERIOD = FiscalPeriodInput(start_date="2026-01-01", end_date="2026-12-31", name="Räkenskapsår 2026")
+
+CREATE_AT_PIN = behind_pin("files", "src/lib/company/create-company.ts", "createCompanyCore's server-side checks and profile (tenancy.delta.07)")
 
 
 @dataclass
@@ -84,12 +93,12 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
   return seam
 
 
-async def onboard(session: AsyncSession, user: User, team_id: UUID, settings: dict[str, Any], **kwargs: Any) -> Any:
+async def onboard(session: AsyncSession, user: User, team_id: UUID, settings: dict[str, Any], fiscal_period: FiscalPeriodInput = PERIOD, **kwargs: Any) -> Any:
   # As the web request runs: the signed-in user is the session user (app.user_id), so the membership and cash-account
   # triggers take their real branches.
   async with as_user(session, user.id):
     return await create_company_from_onboarding(
-      session, user_id=user.id, user_email=user.email, team_id=team_id, settings=settings, fiscal_period=PERIOD, **kwargs
+      session, user_id=user.id, user_email=user.email, team_id=team_id, settings=settings, fiscal_period=fiscal_period, **kwargs
     )
 
 
@@ -151,6 +160,27 @@ class TestOrgNumberValidation:
     result = await onboard(session, user, team, {"entity_type": "aktiebolag", "company_name": "Fake AB", "org_number": "5560125791"})
     assert result.error == "org_number_invalid"
     assert await company_count(session, user) == 0
+
+  @CREATE_AT_PIN
+  async def test_refuses_a_vat_registered_company_without_an_org_number_before_any_write(self, session: AsyncSession, user: User) -> None:
+    team = await new_team(session, user)
+    # No org_number: the momsregistreringsnummer would have nothing to derive from.
+    result = await onboard(
+      session, user, team, {"entity_type": "aktiebolag", "company_name": "Testbolaget AB", "vat_registered": True, "moms_period": "quarterly"}
+    )
+    assert result.error == "Ett momsregistrerat företag behöver organisationsnummer."
+    assert await company_count(session, user) == 0
+
+  async def test_creates_a_company_without_an_org_number_when_it_is_not_vat_registered(self, session: AsyncSession, user: User) -> None:
+    team = await new_team(session, user)
+    result = await onboard(
+      session,
+      user,
+      team,
+      {"entity_type": "aktiebolag", "company_name": "Testbolaget AB", "vat_registered": False, "vat_number": None, "moms_period": None},
+    )
+    assert result.error is None
+    assert result.company_id is not None
 
 
 BASE_SETTINGS = {"entity_type": "aktiebolag", "company_name": "Klient AB"}
@@ -303,6 +333,25 @@ class TestSateFromTheRegister:
     assert (await settings_row(session, result.company_id)).registered_office is None
 
 
+class TestVacationYear:
+  async def test_leaves_the_vacation_year_to_the_column_default_the_statutory_1_april_to_31_march(self, session: AsyncSession, user: User) -> None:
+    team = await new_team(session, user)
+    result = await onboard(session, user, team, {"entity_type": "aktiebolag", "company_name": "Ny AB"})
+    assert result.to_json() == {"companyId": str(result.company_id), "registeredOffice": None}
+    basis = (
+      await session.execute(text("SELECT salary_vacation_year_basis FROM company_settings WHERE company_id = :c"), {"c": result.company_id})
+    ).scalar_one()
+    default = (
+      await session.execute(
+        text("""
+          SELECT column_default FROM information_schema.columns
+          WHERE table_name = 'company_settings' AND column_name = 'salary_vacation_year_basis'
+        """)
+      )
+    ).scalar_one()
+    assert default is not None and f"'{basis}'" in default
+
+
 GATE_SETTINGS = {"entity_type": "aktiebolag", "company_name": "Ny AB"}
 
 
@@ -348,6 +397,153 @@ class TestFirstSessionBooksGate:
     team = await new_team(session, user)
     result = await onboard(session, user, team, GATE_SETTINGS)
     assert result.arm_books_gate is False
+
+
+class TestTheProfileDerivedFromTheLegalForm:
+  async def create(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, entity_type: str, *, apply: str, kind: str = "personal") -> Any:
+    monkeypatch.setattr(app_settings, "PROFILES_APPLY_ON_SIGNUP", apply, raising=False)
+    monkeypatch.setattr(app_settings, "IDEELL_FORENING_ENABLED", "true")
+    team = await new_team(session, user, kind=kind, role="owner")
+    result = await onboard(session, user, team, {"entity_type": entity_type, "company_name": "Ny Firma"})
+    assert result.company_id is not None, result
+    return result
+
+  async def profile(self, session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+    row = (
+      await session.execute(
+        text("SELECT suggested_profile_id, suggested_profile_version, profile_id, profile_version FROM companies WHERE id = :c"), {"c": company_id}
+      )
+    ).one()
+    return dict(row._mapping)
+
+  @CREATE_AT_PIN
+  async def test_records_the_derived_profile_as_a_suggestion_only_while_profiles_apply_on_signup_is_off(
+    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    result = await self.create(session, user, monkeypatch, "aktiebolag", apply="")
+    assert await self.profile(session, result.company_id) == {
+      "suggested_profile_id": "limited-company-no-employees",
+      "suggested_profile_version": 1,
+      "profile_id": None,
+      "profile_version": None,
+    }
+
+  @CREATE_AT_PIN
+  @pytest.mark.parametrize(("entity_type", "profile"), [("enskild_firma", "sole-trader"), ("ideell_forening", "association")])
+  async def test_derives_the_profile(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, entity_type: str, profile: str) -> None:
+    result = await self.create(session, user, monkeypatch, entity_type, apply="")
+    assert await self.profile(session, result.company_id) == {
+      "suggested_profile_id": profile,
+      "suggested_profile_version": 1,
+      "profile_id": None,
+      "profile_version": None,
+    }
+
+  @CREATE_AT_PIN
+  async def test_applies_the_derived_profile_on_public_signup_once_the_instance_sets_profiles_apply_on_signup(
+    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    result = await self.create(session, user, monkeypatch, "enskild_firma", apply="true")
+    assert await self.profile(session, result.company_id) == {
+      "suggested_profile_id": "sole-trader",
+      "suggested_profile_version": 1,
+      "profile_id": "sole-trader",
+      "profile_version": 1,
+    }
+
+  @CREATE_AT_PIN
+  async def test_never_applies_it_to_a_byra_client_company_even_with_the_flag_on(
+    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    result = await self.create(session, user, monkeypatch, "aktiebolag", apply="true", kind="byra")
+    assert await self.profile(session, result.company_id) == {
+      "suggested_profile_id": "limited-company-no-employees",
+      "suggested_profile_version": 1,
+      "profile_id": None,
+      "profile_version": None,
+    }
+
+  async def test_still_creates_the_company_when_the_suggestion_cannot_be_written(
+    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await session.execute(
+      text("""
+        CREATE FUNCTION pg_temp.refuse_profile() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.suggested_profile_id IS DISTINCT FROM OLD.suggested_profile_id THEN
+            RAISE EXCEPTION 'column "suggested_profile_id" does not exist';
+          END IF;
+          RETURN NEW;
+        END $$
+      """)
+    )
+    await session.execute(text("CREATE TRIGGER refuse_profile BEFORE UPDATE ON companies FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_profile()"))
+    monkeypatch.setattr(app_settings, "PROFILES_APPLY_ON_SIGNUP", "", raising=False)
+    team = await new_team(session, user)
+    result = await onboard(session, user, team, {"entity_type": "aktiebolag", "company_name": "Ny Firma"})
+    assert result.to_json() == {"companyId": str(result.company_id), "registeredOffice": None}
+
+
+FIRST_YEAR = {"entity_type": "aktiebolag", "is_first_fiscal_year": True}
+
+
+class TestTheRakenskapsarIsCheckedOnTheServer:
+  """The journey works the dates out in the browser. The server asks the one rule (checkPeriodDuration) itself
+  before it writes anything."""
+
+  async def create(self, session: AsyncSession, user: User, settings: dict[str, Any], start: str, end: str) -> tuple[Any, Any]:
+    team = await new_team(session, user)
+    period = FiscalPeriodInput(start_date=start, end_date=end, name="Första räkenskapsåret")
+    result = await onboard(session, user, team, {"company_name": "Testbolaget AB", "vat_registered": False, **settings}, fiscal_period=period)
+    written = (
+      await session.execute(
+        text(
+          "SELECT fp.period_start::text AS s, fp.period_end::text AS e FROM fiscal_periods fp JOIN companies c ON c.id = fp.company_id WHERE c.created_by = :u"
+        ),
+        {"u": user.id},
+      )
+    ).all()
+    return result, written
+
+  @CREATE_AT_PIN
+  @pytest.mark.parametrize(
+    ("label", "settings", "start", "end"),
+    [
+      ("a first year of 19 months", FIRST_YEAR, "2026-06-15", "2027-12-31"),
+      ("an end that is not the last of a month", FIRST_YEAR, "2026-09-01", "2027-12-30"),
+      ("an end before the start", FIRST_YEAR, "2026-09-01", "2026-08-31"),
+      ("a date that does not exist", FIRST_YEAR, "2026-02-30", "2026-12-31"),
+      ("a date in another shape", FIRST_YEAR, "1/9 2026", "2026-12-31"),
+      ("a mid-month start on a year that is not the first", {"entity_type": "aktiebolag"}, "2026-01-15", "2026-12-31"),
+      (
+        "a first year ending in June for a form bound to the calendar year",
+        {"entity_type": "enskild_firma", "is_first_fiscal_year": True},
+        "2026-09-01",
+        "2027-06-30",
+      ),
+    ],
+  )
+  async def test_refuses_before_any_write(self, session: AsyncSession, user: User, label: str, settings: dict[str, Any], start: str, end: str) -> None:
+    result, written = await self.create(session, user, settings, start, end)
+    assert result.error == "period_invalid", label
+    assert await company_count(session, user) == 0
+    assert written == []
+
+  async def test_creates_an_extended_first_year_of_18_months_from_a_mid_month_start(self, session: AsyncSession, user: User) -> None:
+    result, written = await self.create(session, user, FIRST_YEAR, "2026-07-15", "2027-12-31")
+    assert result.error is None
+    assert result.company_id is not None
+    assert [(w.s, w.e) for w in written] == [("2026-07-15", "2027-12-31")]
+
+  async def test_creates_an_extended_first_year_to_31_december_for_a_form_bound_to_the_calendar_year(self, session: AsyncSession, user: User) -> None:
+    result, written = await self.create(session, user, {"entity_type": "enskild_firma", "is_first_fiscal_year": True}, "2026-09-10", "2027-12-31")
+    assert result.error is None
+    assert [(w.s, w.e) for w in written] == [("2026-09-10", "2027-12-31")]
+
+  async def test_creates_a_shortened_first_year_which_has_no_minimum_length(self, session: AsyncSession, user: User) -> None:
+    result, written = await self.create(session, user, FIRST_YEAR, "2026-11-20", "2026-12-31")
+    assert result.error is None
+    assert [(w.s, w.e) for w in written] == [("2026-11-20", "2026-12-31")]
 
 
 # ── create-company-team-authorization.pg.test.ts ─────────────────────
