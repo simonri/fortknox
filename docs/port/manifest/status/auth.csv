@@ -540,3 +540,7 @@ files,src/lib/ui-state/fab-preference.ts,done,apps/web/src/lib/ui-state/fab-pref
 files,src/lib/ui-state/__tests__/fab-preference.test.ts,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 tests,src/lib/ui-state/__tests__/fab-preference.test.ts,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 chunks,auth.web.03,done,"11/11 file rows closed: 4 ported early by auth.delta.01 (confirm page, confirm-link-form, autostart and its test), 7 ported here"
+files,tests/pg/api-key-rate-limit-retry-after.pg.test.ts,done,"services/api/src/api/tests/auth/test_pg_api_key_rate_limit_retry_after.py; cases 5/5 (through api.api_keys.service.validate_and_increment_api_key; 'exactly one signature' as 'no SQL function', PLAN 4.4; the window cases run on the row window with Redis down, each with a Redis-window twin)"
+tests,tests/pg/api-key-rate-limit-retry-after.pg.test.ts,done,"services/api/src/api/tests/auth/test_pg_api_key_rate_limit_retry_after.py; cases 5/5 (through api.api_keys.service.validate_and_increment_api_key; 'exactly one signature' as 'no SQL function', PLAN 4.4; the window cases run on the row window with Redis down, each with a Redis-window twin)"
+files,tests/pg/api-key-stale-company.pg.test.ts,done,services/api/src/api/tests/auth/test_pg_api_key_stale_company.py; cases 7/7 (through api.api_keys.service.validate_and_increment_api_key)
+tests,tests/pg/api-key-stale-company.pg.test.ts,done,services/api/src/api/tests/auth/test_pg_api_key_stale_company.py; cases 7/7 (through api.api_keys.service.validate_and_increment_api_key)
