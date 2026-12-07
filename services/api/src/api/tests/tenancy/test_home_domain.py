@@ -20,7 +20,6 @@ from api.companies.home_domain import (
 )
 from api.companies.landing import resolve_landing_destination
 from api.models.user import User
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import new_team
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -197,11 +196,8 @@ def start(monkeypatch: pytest.MonkeyPatch) -> StartSeam:
     seam.calls.append((session, user_id))
     return seam.path
 
-  monkeypatch.setattr(landing, "resolve_start_path", resolve_start_path, raising=False)
+  monkeypatch.setattr(landing, "resolve_start_path", resolve_start_path)
   return seam
-
-
-START_PAGE_AT_PIN = behind_pin("files", "src/lib/company/landing-server.ts", "the start page landing (tenancy.delta.07)")
 
 
 async def byra(session: AsyncSession, user: User, role: str = "owner") -> str:
@@ -270,7 +266,6 @@ class TestResolveLandingDestination:
     assert brands.team_calls == [[admin_team]]
 
   # Startsida (lib/company/start-page.ts): wherever the cockpit does not apply.
-  @START_PAGE_AT_PIN
   async def test_lands_a_regular_user_on_their_start_page_in_the_active_company(
     self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam
   ) -> None:
@@ -278,7 +273,6 @@ class TestResolveLandingDestination:
     assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/bookkeeping"
     assert start.calls == [(session, user.id)]
 
-  @START_PAGE_AT_PIN
   async def test_lands_a_plain_byra_member_on_their_start_page_too(self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam) -> None:
     start.path = "/supplier-invoices"
     await byra(session, user, "member")

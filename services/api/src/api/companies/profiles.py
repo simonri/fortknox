@@ -9,6 +9,8 @@ of each version, and the resolvers over them, come with the rest of profiles.ts 
 from dataclasses import dataclass
 from typing import Literal, TypeGuard, get_args
 
+from api.companies.forms import EntityTypeCode
+
 type ProfileId = Literal[
   "sole-trader",
   "limited-company-no-employees",
@@ -66,3 +68,24 @@ def get_profile(profile_id: str, version: int | None = None) -> ProfileDefinitio
 def latest_profile(profile_id: ProfileId) -> ProfileDefinition:
   """The latest version of a known profile."""
   return _LATEST_BY_ID[profile_id]
+
+
+# The profile each legal form starts with on public signup (ported early by tenancy.delta.07 for createCompanyCore).
+# Typed over every form, so a new legal form does not type-check until it names one.
+_SIGNUP_PROFILE_BY_FORM: dict[EntityTypeCode, ProfileId] = {
+  "aktiebolag": "limited-company-no-employees",
+  "enskild_firma": "sole-trader",
+  "ideell_forening": "association",
+  "ekonomisk_forening": "association",
+  "bostadsrattsforening": "association",
+}
+
+
+def derive_signup_profile(entity_type: object) -> ProfileId | None:
+  """The profile public signup derives from the onboarding answers, with no extra step: an aktiebolag starts as
+  "Aktiebolag utan anställda", an enskild firma as "Enskild firma", an ideell or ekonomisk förening as "Förening". The
+  first employee, kassa or supplier invoice later brings a suggestion. F-skatt and moms, the other onboarding answers,
+  decide nothing today: no proposed profile differs by them. None for an unknown legal form."""
+  if not isinstance(entity_type, str):
+    return None
+  return _SIGNUP_PROFILE_BY_FORM.get(entity_type)  # type: ignore[call-overload]

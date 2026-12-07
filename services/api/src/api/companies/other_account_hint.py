@@ -34,14 +34,16 @@ async def has_any_journal_entry(session: AsyncSession, company_ids: list[str]) -
 async def should_show_other_account_hint(session: AsyncSession, user_id: UUID | str) -> bool:
   try:
     async with session.begin_nested():
-      # The caller's own non-archived companies (Accounted's RLS scope, user_company_ids()).
+      # The caller's own non-archived companies, read through their own memberships by user_id (one index probe of
+      # company_members and one companies_pkey lookup per membership): the same rows as Accounted's RLS scope,
+      # user_company_ids() or invoicer_company_ids(), without walking every active company.
       own = (
         await session.execute(
           text("""
             SELECT c.id::text AS id, c.org_number
             FROM companies c JOIN company_members cm ON cm.company_id = c.id AND cm.user_id = :u
             WHERE c.archived_at IS NULL
-            ORDER BY c.id
+            ORDER BY cm.company_id
           """),
           {"u": user_id},
         )

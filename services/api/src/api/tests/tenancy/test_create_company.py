@@ -7,10 +7,9 @@ database. The owner stubs the TS mocked are faked the same way while they still 
 mocked RPC answered null), the tax-deadline generator (recorded, rejecting on demand), the books gate (its TS rule)
 and SCB. The books-gate cookie becomes the result's arm_books_gate.
 
-The pin removed switchCompany from actions.ts (the client switch is switch-client.ts); its five cases stay here while
-api.companies.create_company.switch_company does, and go with it when tenancy.delta.07 brings actions.ts to the pin.
-The pin's server-side checks in createCompanyCore (the VAT org number, the räkenskapsår, the derived profile) are
-behind_pin on create-company.ts until tenancy.delta.07 ports them.
+The pin moved switchCompany out of actions.ts into POST /api/company/switch (tenancy.api.05); until that chunk ports
+the route, api.companies.create_company.switch_company is the body of Fortknox's POST /company/switch and its five
+cases stay here.
 """
 
 from dataclasses import dataclass, field
@@ -32,7 +31,6 @@ from api.parties import service as parties_service
 from api.parties.service import ScbFact, ScbLookupResult
 from api.settings import settings as app_settings
 from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_user
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, new_team
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 from sqlalchemy import text
@@ -41,8 +39,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("owner_fakes")]
 
 PERIOD = FiscalPeriodInput(start_date="2026-01-01", end_date="2026-12-31", name="Räkenskapsår 2026")
-
-CREATE_AT_PIN = behind_pin("files", "src/lib/company/create-company.ts", "createCompanyCore's server-side checks and profile (tenancy.delta.07)")
 
 
 @dataclass
@@ -161,7 +157,6 @@ class TestOrgNumberValidation:
     assert result.error == "org_number_invalid"
     assert await company_count(session, user) == 0
 
-  @CREATE_AT_PIN
   async def test_refuses_a_vat_registered_company_without_an_org_number_before_any_write(self, session: AsyncSession, user: User) -> None:
     team = await new_team(session, user)
     # No org_number: the momsregistreringsnummer would have nothing to derive from.
@@ -416,7 +411,6 @@ class TestTheProfileDerivedFromTheLegalForm:
     ).one()
     return dict(row._mapping)
 
-  @CREATE_AT_PIN
   async def test_records_the_derived_profile_as_a_suggestion_only_while_profiles_apply_on_signup_is_off(
     self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -428,7 +422,6 @@ class TestTheProfileDerivedFromTheLegalForm:
       "profile_version": None,
     }
 
-  @CREATE_AT_PIN
   @pytest.mark.parametrize(("entity_type", "profile"), [("enskild_firma", "sole-trader"), ("ideell_forening", "association")])
   async def test_derives_the_profile(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, entity_type: str, profile: str) -> None:
     result = await self.create(session, user, monkeypatch, entity_type, apply="")
@@ -439,7 +432,6 @@ class TestTheProfileDerivedFromTheLegalForm:
       "profile_version": None,
     }
 
-  @CREATE_AT_PIN
   async def test_applies_the_derived_profile_on_public_signup_once_the_instance_sets_profiles_apply_on_signup(
     self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -451,7 +443,6 @@ class TestTheProfileDerivedFromTheLegalForm:
       "profile_version": 1,
     }
 
-  @CREATE_AT_PIN
   async def test_never_applies_it_to_a_byra_client_company_even_with_the_flag_on(
     self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -505,7 +496,6 @@ class TestTheRakenskapsarIsCheckedOnTheServer:
     ).all()
     return result, written
 
-  @CREATE_AT_PIN
   @pytest.mark.parametrize(
     ("label", "settings", "start", "end"),
     [

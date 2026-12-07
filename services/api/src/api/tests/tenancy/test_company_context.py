@@ -11,7 +11,7 @@ schema cache are gone, and the resolution always filters by the explicit user. T
 cookies only after the write is verified' are dropped with Accounted's legacy cookies (DECISIONS.md tenancy.api.03);
 its write and read-back are asserted.
 
-The pin's role facts (getActiveCompanyId's `facts`, tenancy.delta.07's active-company.ts) are behind_pin. Dropped
+The pin's role facts (getActiveCompanyId's `facts`) are filled from the resolution's role column. Dropped
 with the RPC: 'leaves facts.role unset when the database predates the role column (deploy race)' and 'leaves
 facts.role unset on the query fallback path (service-role client)'; the unknown-role half of 'leaves facts.role unset
 for an unknown role value or when no company resolved' (company_members.role's CHECK refuses one).
@@ -20,12 +20,11 @@ for an unknown role value or when no company resolved' (company_members.role's C
 from uuid import UUID, uuid4
 
 import pytest
-from api.companies.context import CompanyContextError, get_active_company_id, get_company_display_name, set_active_company
+from api.companies.context import ActiveCompanyFacts, CompanyContextError, get_active_company_id, get_company_display_name, set_active_company
 from api.models.user import User
 from api.settings import settings
 from api.tests.fixtures.pg import insert_company, insert_company_member
 from api.tests.fixtures.pg import set_active_company as set_preference
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -162,31 +161,25 @@ class TestResolution:
     assert raised.value.code == "resolution_failed"
 
 
-ROLE_FACTS_AT_PIN = behind_pin("files", "src/lib/company/active-company.ts", "the role facts of getActiveCompanyId (tenancy.delta.07)")
-
-
 class TestGetActiveCompanyIdReportsTheRole:
-  @ROLE_FACTS_AT_PIN
   async def test_fills_facts_role_from_the_resolution_row(self, session: AsyncSession, user: User) -> None:
     viewed = await company(session, user, role="viewer")
-    facts: dict[str, str] = {}
-    assert await get_active_company_id(session, user.id, facts) == viewed  # type: ignore[call-arg]
-    assert facts == {"role": "viewer"}
+    facts = ActiveCompanyFacts()
+    assert await get_active_company_id(session, user.id, facts) == viewed
+    assert facts == ActiveCompanyFacts(role="viewer")
 
-  @ROLE_FACTS_AT_PIN
   @pytest.mark.usefixtures("seat_gate")
   async def test_fills_facts_role_from_the_gated_resolution_too(self, session: AsyncSession, user: User) -> None:
     administered = await company(session, user, role="admin")
     # Its creation-time multi_user trial keeps it open to the admin under the gate.
-    facts: dict[str, str] = {}
-    assert await get_active_company_id(session, user.id, facts) == administered  # type: ignore[call-arg]
-    assert facts == {"role": "admin"}
+    facts = ActiveCompanyFacts()
+    assert await get_active_company_id(session, user.id, facts) == administered
+    assert facts == ActiveCompanyFacts(role="admin")
 
-  @ROLE_FACTS_AT_PIN
   async def test_leaves_facts_role_unset_when_no_company_resolved(self, session: AsyncSession, user: User) -> None:
-    facts: dict[str, str] = {}
-    assert await get_active_company_id(session, user.id, facts) is None  # type: ignore[call-arg]
-    assert facts == {}
+    facts = ActiveCompanyFacts()
+    assert await get_active_company_id(session, user.id, facts) is None
+    assert facts == ActiveCompanyFacts()
 
 
 @pytest.mark.usefixtures("seat_gate")

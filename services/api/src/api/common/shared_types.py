@@ -41,7 +41,7 @@ type AccountingFramework = Literal["k2", "k3"]
 
 
 # Company role for multi-tenant access
-type CompanyRole = Literal["owner", "admin", "member", "viewer"]
+type CompanyRole = Literal["owner", "admin", "member", "viewer", "invoicer"]
 
 
 # Team (consulting firm grouping). 'personal' teams are the implicit

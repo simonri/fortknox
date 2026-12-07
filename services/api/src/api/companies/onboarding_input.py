@@ -9,10 +9,10 @@ an org_number, F-skatt is stated explicitly, and an enskild firma stays on the c
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
+from api.bookkeeping.validate_period_duration import check_period_duration
 from api.common.invariants.org_number import normalize_org_number
 from api.common.invariants.zod import SaneIsoDateSchema
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZodModel, ZString, gte, lte, max_len, min_len, trim, uuid, zod_refine
-from api.bookkeeping.validate_period_duration import check_period_duration
 from api.companies.company_helpers import ComputedFiscalPeriod, compute_fiscal_period, fiscal_year_start_month_for
 from api.companies.entity_type import EntityType, default_accounting_method, fiscal_year_locked_to_calendar, is_entity_type_creatable
 from api.vat import service as vat_service
@@ -101,6 +101,10 @@ class CreateCompanyInput:
   settings: dict[str, Any]
   fiscal_period: FiscalPeriodInput
   tic_lookup: Any = None
+  # Whether the profile derived from the legal form also becomes the company's profile (companies.profile_id). The
+  # derived profile is always recorded as a suggestion; only public signup with PROFILES_APPLY_ON_SIGNUP on applies it
+  # (api.companies.signup_profile). Default False: the company keeps Standard (allt på).
+  apply_derived_profile: bool = False
 
 
 @dataclass(frozen=True, slots=True)

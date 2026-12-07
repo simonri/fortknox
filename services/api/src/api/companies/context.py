@@ -12,12 +12,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.companies.active_company import CompanyContextError, get_active_company_id
+from api.companies.active_company import ActiveCompanyFacts, CompanyContextError, get_active_company_id
 from api.companies.entitlements import is_membership_active
 from api.companies.entity_type import EntityType
 
 __all__ = [
   "COMPANY_PICKED_COOKIE",
+  "ActiveCompanyFacts",
   "CompanyContextError",
   "get_active_company_id",
   "get_company_display_name",
@@ -52,7 +53,9 @@ async def get_company_entity_type(session: AsyncSession, company_id: UUID | str)
 
 async def get_company_display_name(session: AsyncSession, company_id: UUID | str) -> str | None:
   """A company's current display name: company_settings.company_name (what Settings edits and the invoice PDF
-  renders), else the onboarding-time companies.name; an empty settings name falls through too."""
+  renders), else companies.name for a company whose settings name is blank. Every non-blank settings name is mirrored
+  onto companies.name by a trigger (Accounted migration 20261015201209), so the two agree; before it, a rename left
+  companies.name at the onboarding name."""
   name = await _read_or_none(session, "SELECT company_name FROM company_settings WHERE company_id = :c", {"c": company_id})
   if name:
     return name
@@ -140,9 +143,10 @@ async def set_active_company(session: AsyncSession, user_id: UUID | str, company
     raise CompanyContextError("Active company write did not persist", "persist_failed")
 
 
-async def require_company_id(session: AsyncSession, user_id: UUID | str) -> UUID:
-  """The active company for an API route; raises when none can be resolved."""
-  company_id = await get_active_company_id(session, user_id)  # type: ignore[arg-type]
+async def require_company_id(session: AsyncSession, user_id: UUID | str, facts: ActiveCompanyFacts | None = None) -> UUID:
+  """The active company for an API route; raises when none can be resolved. `facts`, when given, is filled with what
+  the resolution reported (the caller's role)."""
+  company_id = await get_active_company_id(session, user_id, facts)  # type: ignore[arg-type]
   if not company_id:
     raise RuntimeError("No company context")
   return company_id
