@@ -6,9 +6,10 @@ from typing import Any
 
 import pytest
 from api.common.abort import DOMException
+from api.common.invariants.org_number import FilingIdentityError
 from api.common.js_error import error_with
 from api.common.observability.is_client_disconnect import is_client_disconnect_error
-from api.common.observability.redact import REDACTED, redact, redact_request_path, redact_string, redacted_error
+from api.common.observability.redact import REDACTED, describe_thrown, redact, redact_request_path, redact_string, redacted_error
 from api.common.observability.sink import (
   ObservabilityContext,
   ObservabilityLevel,
@@ -184,6 +185,12 @@ class TestRedactedError:
     assert out.message == "clean failure"
     assert "at " in out.stack
     assert redacted_error("boom").message == "boom"
+
+  def test_keeps_a_code_the_exception_class_declares(self) -> None:
+    # The TS reads err.code, any property: Fortknox errors carry code as a class attribute.
+    out = redacted_error(_raised(FilingIdentityError()))
+    assert out.code == "FILING_IDENTITY_REFUSED"
+    assert describe_thrown(FilingIdentityError())["code"] == "FILING_IDENTITY_REFUSED"
 
   def test_rebuilds_redacts_serialized_error_with_its_name_message_stack_and_code(self) -> None:
     # Regression (PostHog error tracking, "Error: [object Object]"): the logger hands the sink redact()'s serialized

@@ -248,8 +248,7 @@ def describe_thrown(err: Any) -> dict[str, Any]:
   """The name, message, stack and code of any thrown value: an exception's own, a plain object's from the shapes
   _message_of_object knows, a string as its own message. Not redacted: redacted_error redacts for a vendor."""
   if isinstance(err, BaseException):
-    own = vars(err) if hasattr(err, "__dict__") else {}
-    return {"name": error_name(err), "message": error_message(err), "stack": error_stack(err), "code": own.get("code", UNDEFINED)}
+    return {"name": error_name(err), "message": error_message(err), "stack": error_stack(err), "code": getattr(err, "code", UNDEFINED)}
   if isinstance(err, Mapping):
     return {"name": _name_of_object(err), "message": _message_of_object(err), "stack": _non_empty_string(err.get("stack")), "code": err.get("code", UNDEFINED)}
   message = err if isinstance(err, str) else f"Non-Error value captured: {_js_string(err)}"
