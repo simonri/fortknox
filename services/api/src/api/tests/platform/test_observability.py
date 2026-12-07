@@ -1,12 +1,14 @@
 """Ports of src/lib/observability/__tests__/{is-client-disconnect,redact,sink,timing-headers}.test.ts."""
 
+import asyncio
+import time
 from typing import Any
 
 import pytest
 from api.common.abort import DOMException
 from api.common.js_error import error_with
 from api.common.observability.is_client_disconnect import is_client_disconnect_error
-from api.common.observability.redact import REDACTED, redact, redact_string
+from api.common.observability.redact import REDACTED, redact, redact_request_path, redact_string, redacted_error
 from api.common.observability.sink import (
   ObservabilityContext,
   ObservabilityLevel,
@@ -66,9 +68,25 @@ class TestRedactString:
     s = "company 57484518-3409-4b29-9d23-5d22f08bda63 ok"
     assert redact_string(s) == s
 
-  def test_scrubs_gnubok_api_keys_in_place_keeping_the_rest_of_the_line(self) -> None:
+  def test_scrubs_api_keys_in_place_keeping_the_rest_of_the_line(self) -> None:
     assert redact_string("auth failed for key gnubok_sk_live_abc123 on /v1") == "auth failed for key [REDACTED_API_KEY] on /v1"
     assert redact_string("invite gnubok_inv_XyZ_9 expired") == "invite [REDACTED_API_KEY] expired"
+
+  def test_masks_a_whole_base64url_credential_hyphens_included(self) -> None:
+    # Half of all keys contain a '-': the pattern used to stop there.
+    key = "gnubok_sk_aB3-dE_f9-Zz0QwErTy-12"
+    out = redact_string(f"auth failed for key {key} on /v1")
+    assert out == "auth failed for key [REDACTED_API_KEY] on /v1"
+    assert "dE_f9" not in out
+    assert "12" not in out
+
+  def test_masks_refresh_tokens_and_connector_keys_too(self) -> None:
+    assert redact_string("reuse of gnubok_rt_abc-DEF_123 detected") == "reuse of [REDACTED_API_KEY] detected"
+    assert redact_string("connector gnubok_ck_live_x-y_z rejected") == "connector [REDACTED_API_KEY] rejected"
+
+  def test_leaves_mcp_tool_names_in_the_gnubok_namespace_readable(self) -> None:
+    assert redact_string("tool gnubok_get_invoice_pdf failed") == "tool gnubok_get_invoice_pdf failed"
+    assert redact_string("tool gnubok_set_voucher_note failed") == "tool gnubok_set_voucher_note failed"
 
   def test_scrubs_swedish_ibans_compact_and_space_grouped(self) -> None:
     assert redact_string("payout to SE4550000000058398257466 bounced") == "payout to [REDACTED_IBAN] bounced"
@@ -126,6 +144,111 @@ class TestRedactOnErrors:
     assert "[REDACTED_API_KEY]" in out_key["stack"]
     assert "gnubok_sk_live_abc" not in out_key["stack"]
     assert "at " in out_key["stack"]
+
+
+class TestRedactRequestPath:
+  def test_replaces_an_org_number_in_the_query_string_and_only_its_value(self) -> None:
+    # A sole trader's org number is the owner's personnummer (#95).
+    assert redact_request_path("/api/company/check-org-number?org_number=8001011234") == f"/api/company/check-org-number?org_number={REDACTED}"
+    assert redact_request_path("/api/extensions/ext/tic/lookup?org_number=556012-5790&x=1") == f"/api/extensions/ext/tic/lookup?org_number={REDACTED}&x=1"
+
+  def test_replaces_an_identity_key_whatever_the_value_looks_like(self) -> None:
+    # '+' (the over-100 separator) decodes to a space, which the regex misses.
+    assert redact_request_path("/x?personnummer=121212%2B1212&pnr=121212+1212") == f"/x?personnummer={REDACTED}&pnr={REDACTED}"
+    assert redact_request_path("/x?token=abc") == f"/x?token={REDACTED}"
+
+  def test_redacts_a_personnummer_under_any_other_key_and_emails_in_place(self) -> None:
+    assert redact_request_path("/x?q=19800101-1234&page=2") == f"/x?q={REDACTED}&page=2"
+    assert redact_request_path("/x?email=anna%40example.com") == "/x?email=[REDACTED_EMAIL]"
+
+  def test_leaves_a_path_without_personal_data_as_it_was(self) -> None:
+    assert redact_request_path("/api/invoices/57484518-3409-4b29-9d23-5d22f08bda63") == "/api/invoices/57484518-3409-4b29-9d23-5d22f08bda63"
+    assert redact_request_path("/api/reports/vat?period=2026-09&page=2") == "/api/reports/vat?period=2026-09&page=2"
+    assert redact_request_path("/x?") == "/x"
+    assert redact_request_path("/x?flag") == "/x?flag"
+
+  def test_redacts_a_personnummer_in_the_pathname_itself(self) -> None:
+    assert redact_request_path("/api/thing/800101-1234") == REDACTED
+
+
+class TestRedactedError:
+  def test_is_an_error_instance_with_the_message_and_stack_redacted(self) -> None:
+    out = redacted_error(_raised(TypeError("no company for 8001011234")))
+    assert isinstance(out, Exception)
+    assert out.name == "TypeError"
+    assert out.message == REDACTED
+    assert out.stack == REDACTED
+
+  def test_keeps_a_clean_error_readable_and_wraps_a_thrown_non_error(self) -> None:
+    out = redacted_error(_raised(Exception("clean failure")))
+    assert out.message == "clean failure"
+    assert "at " in out.stack
+    assert redacted_error("boom").message == "boom"
+
+  def test_rebuilds_redacts_serialized_error_with_its_name_message_stack_and_code(self) -> None:
+    # Regression (PostHog error tracking, "Error: [object Object]"): the logger hands the sink redact()'s serialized
+    # Error, a plain object, and the adapter stringified it.
+    thrown = _raised(Exception('Database operation "commit_entry" failed: X'))
+    thrown.name = "BookkeepingDatabaseError"  # type: ignore[attr-defined]
+    thrown.code = "BANK_BOOKING_SETTLEMENT_CHANGED"  # type: ignore[attr-defined]
+    serialized = redact(thrown)
+    out = redacted_error(serialized)
+
+    assert isinstance(out, Exception)
+    assert "[object Object]" not in out.message
+    assert out.name == "BookkeepingDatabaseError"
+    assert out.message == 'Database operation "commit_entry" failed: X'
+    assert out.code == "BANK_BOOKING_SETTLEMENT_CHANGED"
+    # The frames are the ones that threw, not redacted_error's own.
+    assert out.stack == redact_string(serialized["stack"])
+
+  def test_names_a_postgrest_shaped_object_and_carries_its_code_never_its_details(self) -> None:
+    out = redacted_error(
+      {
+        "message": 'null value in column "name" violates not-null constraint',
+        "code": "23502",
+        "details": "Failing row contains (Anna Andersson, Storgatan 1).",
+        "hint": None,
+      }
+    )
+    assert out.name == "PostgrestError"
+    assert out.message == 'null value in column "name" violates not-null constraint'
+    assert out.code == "23502"
+    assert "Anna" not in f"{out.message}{out.stack}{out.code}"
+
+  def test_reads_the_message_of_gotrue_and_google_style_error_bodies(self) -> None:
+    gotrue = redacted_error({"code": "over_email_send_rate_limit", "msg": "Email rate limit exceeded"})
+    assert gotrue.name == "AuthError"
+    assert gotrue.message == "Email rate limit exceeded"
+
+    oauth = redacted_error({"error": "invalid_grant", "error_description": "Token has been expired or revoked."})
+    assert oauth.name == "AuthError"
+    assert oauth.message == "Token has been expired or revoked."
+
+    assert redacted_error({"error": {"code": 403, "message": "Insufficient Permission"}}).message == "Insufficient Permission"
+
+  def test_names_only_the_keys_of_an_object_with_no_message_never_its_values(self) -> None:
+    out = redacted_error({"amount": 1250, "counterparty": "Anna Andersson"})
+    assert out.message == "Non-Error object captured (keys: amount, counterparty)"
+    assert "Anna" not in out.stack
+
+  def test_redacts_pii_in_an_object_message_and_code(self) -> None:
+    out = redacted_error({"message": "no company for 800101-1234", "code": "gnubok_sk_live_abc"})
+    assert out.message == REDACTED
+    assert out.code == "[REDACTED_API_KEY]"
+    assert redacted_error({"message": "mail to a@b.se bounced"}).message == "mail to [REDACTED_EMAIL] bounced"
+
+  def test_gives_a_stackless_value_a_header_only_stack_not_redacted_error_frames(self) -> None:
+    out = redacted_error({"message": "canceling statement due to statement timeout", "code": "57014"})
+    assert out.stack == "Error: canceling statement due to statement timeout"
+    assert "at " not in out.stack
+
+  def test_describes_primitives_other_than_strings(self) -> None:
+    from api.common.js_error import UNDEFINED
+
+    assert redacted_error(UNDEFINED).message == "Non-Error value captured: undefined"
+    assert redacted_error(None).message == "Non-Error value captured: null"
+    assert redacted_error(42).message == "Non-Error value captured: 42"
 
 
 # ── sink.test.ts ────────────────────────────────────────────────────────────────────────────────────────────
@@ -282,6 +405,27 @@ class TestObservabilitySink:
     assert sink.flushes == [500]
     register_observability_sink(BrokenSink())
     assert await flush_observability() is False
+
+  @pytest.mark.asyncio
+  async def test_gives_up_on_an_adapter_that_does_not_answer_inside_the_timeout_whatever_the_adapter_does_with_it(self) -> None:
+    # The PostHog adapter ignores the timeout it is handed: its client retries for most of a minute.
+    class HangingSink:
+      name = "hanging"
+
+      def capture_exception(self, error: Any, context: Any) -> None:
+        pass
+
+      def capture_message(self, message: str, level: Any, context: Any) -> None:
+        pass
+
+      async def flush(self, timeout_ms: int | None = None) -> bool:
+        await asyncio.Event().wait()
+        return True
+
+    register_observability_sink(HangingSink())
+    started = time.monotonic()
+    assert await flush_observability(50) is False
+    assert time.monotonic() - started < 1
 
 
 # ── timing-headers.test.ts ──────────────────────────────────────────────────────────────────────────────────

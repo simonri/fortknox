@@ -13,7 +13,7 @@ Three mechanisms:
   2. A personnummer regex applied to every string. UUIDs are stripped first, because a UUID's hex runs can otherwise
      look like a 10/12-digit personnummer. A hit replaces the WHOLE string: the digits around a personnummer are
      usually themselves identifying.
-  3. Substring patterns for emails, Swedish IBANs and gnubok API keys, replaced in place with a placeholder naming
+  3. Substring patterns for emails, Swedish IBANs and API keys, replaced in place with a placeholder naming
      what was removed, so the rest of a log line or stack trace stays useful.
 
 `redact()` is idempotent: running it twice produces the same result, which is what lets the sink re-redact records
@@ -58,8 +58,12 @@ REDACT_KEYS = frozenset(
 
 _UUID_PATTERN = js_re(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "gi")
 _PERSONNUMMER_PATTERN = js_re(r"\b\d{6}-?\d{4}\b|\b\d{8}-?\d{4}\b")
-# gnubok API keys (secret keys and invite tokens). The wire-format prefix is permanent (PLAN 1 decision 2).
-_API_KEY_PATTERN = js_re(r"gnubok_(?:sk|inv)_[A-Za-z0-9_]+", "g")
+# Credentials this app issues: API keys (sk), invite tokens (inv), MCP OAuth refresh tokens (rt) and connector keys
+# (ck). The wire-format prefix is permanent (PLAN 1 decision 2). The prefixes are listed, not matched loosely: MCP tool
+# names share the gnubok_ namespace (gnubok_get_..., gnubok_set_...) and must stay readable in logs. The body is
+# base64url, which includes '-': without it in the class the match stopped at the first hyphen and left the rest of
+# the credential in the log line.
+_API_KEY_PATTERN = js_re(r"gnubok_(?:sk|inv|rt|ck)_[A-Za-z0-9_-]+", "g")
 # Swedish IBAN: SE + 22 digits, optionally grouped with spaces.
 _SE_IBAN_PATTERN = js_re(r"\bSE(?:\s?\d){22}\b", "g")
 # Pragmatic email shape: the domain must end in a TLD, so "pkg@1.2.3" is not an email.
