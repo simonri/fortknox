@@ -61,8 +61,18 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
       ("23502", 'null value in column "company_id" of relation "invoices" violates not-null constraint', "Ett obligatoriskt fält saknas."),
       ("22P02", 'invalid input syntax for type uuid: "Företag AB"', "Ogiltigt värde angavs."),
       ("22003", "numeric field overflow", "Värdet är utanför tillåtet intervall."),
-      pytest.param("42501", 'new row violates row-level security policy for table "invoices"', "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.", marks=PERMISSION_AT_PIN),
-      pytest.param("42501", "permission denied for table invoices", "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.", marks=PERMISSION_AT_PIN),
+      pytest.param(
+        "42501",
+        'new row violates row-level security policy for table "invoices"',
+        "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
+        marks=PERMISSION_AT_PIN,
+      ),
+      pytest.param(
+        "42501",
+        "permission denied for table invoices",
+        "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
+        marks=PERMISSION_AT_PIN,
+      ),
     ],
   )
   def test_code_message(self, code: str, message: str, expected: str) -> None:
@@ -94,7 +104,10 @@ class TestTheSwedishFloorForDatabaseAuthoredCodes:
 
   @at_pin("the pin's 42501 sentence")
   def test_english_prose_raised_under_42501_around_a_swedish_name_is_floored(self) -> None:
-    assert get_error_message(pg("42501", "Only byrå team owners and admins can create client companies")) == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
+    assert (
+      get_error_message(pg("42501", "Only byrå team owners and admins can create client companies"))
+      == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
+    )
 
   def test_reaches_the_agent_facing_message_sv_too_while_message_en_keeps_the_raw_text(self) -> None:
     structured = get_structured_error(UNIQUE)

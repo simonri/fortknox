@@ -78,7 +78,9 @@ class TestTheDatabaseRefusalTable:
     assert database_refusal("permission denied") is None
 
 
-LOCKS = [pytest.param(e, id=i) for i, e in (("period", PERIOD), ("lock_date", LOCK_DATE), ("tax_adjustments", TAX_ADJUSTMENTS), ("tax_elections", TAX_ELECTIONS))]
+LOCKS = [
+  pytest.param(e, id=i) for i, e in (("period", PERIOD), ("lock_date", LOCK_DATE), ("tax_adjustments", TAX_ADJUSTMENTS), ("tax_elections", TAX_ELECTIONS))
+]
 
 
 @at_pin("classifyError, isPeriodLockRefusal and isLockDateRefusal")
@@ -153,7 +155,7 @@ class TestADocumentOnAVerifikatInALockedOrClosedYear:
   def test_ends_the_upload_and_link_doors_next_step_with_keeping_the_file_unlinked(self) -> None:
     assert re.search(
       r"lock or close the year again\. A year that stays closed: the file is kept unlinked\. Send an upload again without journal_entry_id; a "
-      r"document that is already stored stays as it is \(GET /documents\?linked=false lists both\)\.$",
+      + r"document that is already stored stays as it is \(GET /documents\?linked=false lists both\)\.$",
       _entry("DOC_UPLOAD_PERIOD_LOCKED").remediation["description"],
     )
 

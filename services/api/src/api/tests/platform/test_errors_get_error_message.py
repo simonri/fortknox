@@ -210,9 +210,10 @@ class TestAccumulatedValidationDetails:
     assert "Anställd 6" not in msg
 
   @at_pin("the pin's 400 sentence")
-
   def test_ignores_a_non_string_details_array_and_falls_through_to_the_status_fallback(self) -> None:
-    assert get_error_message({"error": "oklart fel", "details": [{"x": 1}]}, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
+    assert (
+      get_error_message({"error": "oklart fel", "details": [{"x": 1}]}, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
+    )
 
 
 class TestPaymentFileRouteMessagesSurface:
@@ -254,12 +255,10 @@ class TestExistingPatternsStillWork:
     assert get_error_message("Random English error", context="transaction") == "Kunde inte hantera transaktionen. Försök igen."
 
   @at_pin("the pin's 404 sentence")
-
   def test_falls_through_to_http_status_map(self) -> None:
     assert get_error_message(None, status_code=404) == "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan."
 
   @at_pin("the pin's generic sentence")
-
   def test_falls_through_to_generic_message(self) -> None:
     assert get_error_message(None) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
@@ -301,7 +300,6 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     assert js_str(ENVELOPE["error"]) == "[object Object]"
 
   @at_pin("the pin's generic sentence")
-
   def test_an_error_of_body_error_discards_the_reason_and_yields_the_generic_fallback(self) -> None:
     assert get_error_message(Exception("[object Object]")) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
@@ -330,7 +328,6 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     assert not re.search("temporarily", en, re.I)
 
   @at_pin("the pin's 403 sentence")
-
   def test_the_same_call_handles_an_unparseable_body_via_status_code(self) -> None:
     assert get_error_message(None, status_code=403) == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
 
@@ -359,9 +356,11 @@ class TestSwedishHeuristicCoversRealRouteSentences:
     assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   @at_pin("the pin's 500 sentence")
-
   def test_an_english_body_still_falls_to_the_status_map_not_passthrough(self) -> None:
-    assert get_error_message({"error": "Extension context required"}, status_code=500) == "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
+    assert (
+      get_error_message({"error": "Extension context required"}, status_code=500)
+      == "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
+    )
 
   def test_the_0_verifikationer_import_guard_sentence_passes_through_verbatim(self) -> None:
     thrown = Exception(
@@ -433,7 +432,6 @@ class TestInvoiceSendPaymentAccountMissing:
     assert "IBAN" in msg
 
   @at_pin("the invoice settings path at the pin", PAYMENT_ACCOUNTS)
-
   def test_english_locale_gets_the_currency_specific_english_text(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400, locale="en")
     assert "bankgiro" in msg
@@ -473,7 +471,6 @@ class TestSwedishRouteMessagesWithoutAKeywordPassThrough:
     assert get_error_message({"message": text}, status_code=400) == text
 
   @at_pin("the pin's 500 sentence")
-
   def test_still_hides_english_and_technical_text_behind_the_status_context_fallback(self) -> None:
     server_error = "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
     assert get_error_message({"error": "Failed to fetch customer"}, status_code=500) == server_error
@@ -811,11 +808,14 @@ class TestFiscalYearRefusalsInAnEnglishUi:
     "error": {
       "code": "FISCAL_PERIOD_DATES_BLOCKED",
       "message": "Datumen kan inte ändras. En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24). "
-      "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först.",
+      + "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först.",
       "details": {
         "blockers": [
           {"code": "entries_outside", "message_sv": "En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24).", "count": 1},
-          {"code": "company_lock_date", "message_sv": "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först."},
+          {
+            "code": "company_lock_date",
+            "message_sv": "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först.",
+          },
         ]
       },
     }
@@ -826,8 +826,8 @@ class TestFiscalYearRefusalsInAnEnglishUi:
     msg = get_error_message(self.BLOCKED, locale="en")
     assert msg == (
       "The dates cannot be changed: something in the fiscal year would be affected. The name can still be changed. "
-      "En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24). "
-      "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först."
+      + "En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24). "
+      + "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först."
     )
     assert "details." not in msg
 

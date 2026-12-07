@@ -42,4 +42,6 @@ class TestDeletingAVerifikationOfAnSieImport:
     assert get_error_message({"error": batch_text}, context="journal_entry") == batch_text
 
   def test_leaves_the_other_delete_refusals_as_they_were(self) -> None:
-    assert get_error_message({"code": "P0001", "message": "Cannot delete voucher in a locked fiscal period"}) == "Verifikationen kan inte raderas: perioden är låst."
+    assert (
+      get_error_message({"code": "P0001", "message": "Cannot delete voucher in a locked fiscal period"}) == "Verifikationen kan inte raderas: perioden är låst."
+    )

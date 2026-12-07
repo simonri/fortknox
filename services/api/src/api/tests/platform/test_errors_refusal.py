@@ -71,7 +71,10 @@ class TestBadArgument:
       get_structured_error(bad_argument("filters", "Ange minst ett filter: en företagsbred omtaggning måste avgränsas.")).message_sv
       == "filters: Ange minst ett filter: en företagsbred omtaggning måste avgränsas."
     )
-    assert get_structured_error(bad_argument("batch_id", "Pass either operation_id or batch_id, not both", "Ange inte båda.")).message_sv == "batch_id: Ange inte båda."
+    assert (
+      get_structured_error(bad_argument("batch_id", "Pass either operation_id or batch_id, not both", "Ange inte båda.")).message_sv
+      == "batch_id: Ange inte båda."
+    )
 
 
 class Nested(ZodModel):

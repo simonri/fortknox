@@ -13,8 +13,8 @@ from api.tests.platform.errors_at_pin import at_pin
 
 SV = (
   "Transaktionen är redan bokförd på en annan verifikation, så ingenting bokfördes. Ladda om sidan. Står transaktionen "
-  "ändå kvar som obokförd är verifikationen bokförd från den men aldrig kopplad till den: koppla den under Avstämning, "
-  "Matcha manuellt, eller återför den (storno)."
+  + "ändå kvar som obokförd är verifikationen bokförd från den men aldrig kopplad till den: koppla den under Avstämning, "
+  + "Matcha manuellt, eller återför den (storno)."
 )
 
 
@@ -31,9 +31,7 @@ class TestBankRowAlreadyBookedTheRefusalWhereTheVerifikatIsPosted:
     assert err.code == "BANK_ROW_ALREADY_BOOKED"
     assert get_structured_error(err).code == "BANK_ROW_ALREADY_BOOKED"
     assert get_error_message(err, context="transaction") == SV
-    assert "The bank transaction is already booked on another voucher, so nothing was booked." in get_error_message(
-      err, context="transaction", locale="en"
-    )
+    assert "The bank transaction is already booked on another voucher, so nothing was booked." in get_error_message(err, context="transaction", locale="en")
 
   def test_reads_the_same_from_the_raw_database_error_a_direct_rpc_answers_with(self) -> None:
     raw = {"code": "PT409", "message": "BANK_ROW_ALREADY_BOOKED", "details": '{"transaction_id":"t","journal_entry_id":"j"}', "hint": None}

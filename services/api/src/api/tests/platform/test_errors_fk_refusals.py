@@ -199,9 +199,7 @@ class TestForeignKeyRefusal:
     ("constraint", "table"),
     [("salary_absence_days_carried_to_run_fkey", "salary_absence_days"), ("salary_worked_days_carried_to_run_fkey", "salary_worked_days")],
   )
-  def test_refuses_to_delete_a_draft_run_late_days_are_carried_to_for_both_registers_in_swedish_for_the_dashboard(
-    self, constraint: str, table: str
-  ) -> None:
+  def test_refuses_to_delete_a_draft_run_late_days_are_carried_to_for_both_registers_in_swedish_for_the_dashboard(self, constraint: str, table: str) -> None:
     refused = refused_delete("salary_runs", constraint, table)
     found = foreign_key_refusal(refused)
     assert found is not None

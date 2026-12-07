@@ -98,7 +98,6 @@ class TestGetStructuredError:
     assert result.message_sv == "reason: Motiveringen får vara högst 500 tecken."
 
   @at_pin("a user-facing refusal on the MCP door")
-
   def test_answers_a_user_facing_refusal_with_its_code_and_its_own_sentence(self) -> None:
     sentence = "Kan inte låsa period: 3 banktransaktion(er) i perioden saknar bokföring."
     result = get_structured_error(user_facing(Exception(sentence), "PERIOD_HAS_UNBOOKED_TRANSACTIONS"))
@@ -225,7 +224,7 @@ class TestRetryableContract:
     assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
     assert (
       result.message_en
-      == "A service this request depends on did not answer in time. Retry after a short wait; if the request changes something, first check whether it already went through."
+      == "A service this request depends on did not answer in time. Retry after a short wait; if the request changes something, first check whether it already went through."  # noqa: E501
     )
     assert result.message_sv == "En tjänst som behövs för det här svarade inte i tid. Försök igen om en stund."
 
