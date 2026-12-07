@@ -1,8 +1,8 @@
 """Port of src/lib/entitlements/__tests__/has-capability.test.ts at the f55bc8614 pin (73 cases; 71 ported, 2 dropped).
 
 The pin's new and changed cases (excludeTrial, readCapabilityAxes, the entitled/config-key report, the deleted-company
-filter, the grants-read error log) hold behind_pin on src/lib/entitlements/has-capability.ts until the part of
-tenancy.delta.07 that ports it; the collections connector key's cases hold behind_pin on keys.ts (tenancy.delta.08).
+filter, the grants-read error log) run since tenancy.delta.07 brought has-capability.ts to the pin; the collections
+connector key's cases hold behind_pin on keys.ts (tenancy.delta.08).
 
 The per-table Supabase mock becomes rows in the test database (each company's creation-time trial grants are cleared
 first, so a case sees exactly the grants it inserts). "Without touching the DB" is a session that fails the test on
@@ -45,7 +45,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 LOCAL_PAID = [k for k in PAID_CAPABILITIES if k not in CONNECTOR_CAPABILITIES]
-HAS_CAPABILITY_AT_PIN = behind_pin("files", "src/lib/entitlements/has-capability.ts", "the capability resolver at the pin (tenancy.delta.07)")
 KEYS_AT_PIN = behind_pin("files", "src/lib/entitlements/keys.ts", "collections as a connector key (tenancy.delta.08)")
 CRED_VARS = (
   "ENABLE_BANKING_APP_ID",
@@ -221,7 +220,6 @@ class TestHasCapability:
     await disable(session, company_id, CAPABILITY.ai)
     assert await has_capability(session, company_id, CAPABILITY.ai) is False
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_fails_closed_when_the_grants_query_errors_and_logs_it(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
   ) -> None:
@@ -232,28 +230,27 @@ class TestHasCapability:
     assert await has_capability(session, company_id, CAPABILITY.ai) is False
     assert any("capability grants read failed; failing closed" in r.getMessage() for r in caplog.records if r.levelname == "ERROR")
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_exclude_trial_the_seeded_trial_alone_does_not_entitle_a_paid_grant_beside_it_does(self, session: AsyncSession) -> None:
     trial_only = await bare_company(session)
     await grant(session, CAPABILITY.bank_sync, company_id=trial_only, source="trial", expires_at=at(MINUTE))
     assert await has_capability(session, trial_only, CAPABILITY.bank_sync) is True
-    assert await has_capability(session, trial_only, CAPABILITY.bank_sync, exclude_trial=True) is False  # type: ignore[call-arg]
+    assert await has_capability(session, trial_only, CAPABILITY.bank_sync, exclude_trial=True) is False
 
     # A card entered during the trial: Stripe keeps the subscription 'trialing' and writes a stripe grant next to it.
     carded = await bare_company(session)
     await grant(session, CAPABILITY.bank_sync, company_id=carded, source="trial", expires_at=at(MINUTE))
     await grant(session, CAPABILITY.bank_sync, company_id=carded, source="stripe")
-    assert await has_capability(session, carded, CAPABILITY.bank_sync, exclude_trial=True) is True  # type: ignore[call-arg]
+    assert await has_capability(session, carded, CAPABILITY.bank_sync, exclude_trial=True) is True
 
     for source in ("manual", "comp"):
       agreement = await bare_company(session)
       await grant(session, CAPABILITY.bank_sync, company_id=agreement, source=source)
-      assert await has_capability(session, agreement, CAPABILITY.bank_sync, exclude_trial=True) is True  # type: ignore[call-arg]
+      assert await has_capability(session, agreement, CAPABILITY.bank_sync, exclude_trial=True) is True
 
     expired_paid = await bare_company(session)
     await grant(session, CAPABILITY.bank_sync, company_id=expired_paid, source="trial", expires_at=at(MINUTE))
     await grant(session, CAPABILITY.bank_sync, company_id=expired_paid, source="stripe", expires_at=at(-MINUTE))
-    assert await has_capability(session, expired_paid, CAPABILITY.bank_sync, exclude_trial=True) is False  # type: ignore[call-arg]
+    assert await has_capability(session, expired_paid, CAPABILITY.bank_sync, exclude_trial=True) is False
 
   async def test_entitles_a_byra_client_through_the_team_grant(self, session: AsyncSession, grant_rows_calls: list[GrantRowsCall]) -> None:
     # The client company's user is a company member, never a team member: the team grant still entitles it.
@@ -294,7 +291,6 @@ class TestGetCompanyIdsWithCapability:
     result = await get_company_ids_with_capability(session, [str(direct), str(firm), str(expired), str(disabled)], CAPABILITY.bank_sync)
     assert sorted(result) == sorted([str(direct), str(firm)])
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_exclude_trial_leaves_out_companies_covered_by_the_seeded_trial_alone(self, session: AsyncSession) -> None:
     team_id = await bare_team(session)
     direct = await bare_company(session)
@@ -306,7 +302,7 @@ class TestGetCompanyIdsWithCapability:
     await grant(session, CAPABILITY.bank_sync, company_id=trial_only, source="trial", expires_at=at(MINUTE))
     ids = [str(direct), str(firm), str(trial_only)]
     assert sorted(await get_company_ids_with_capability(session, ids, CAPABILITY.bank_sync)) == sorted(ids)
-    paid = await get_company_ids_with_capability(session, ids, CAPABILITY.bank_sync, exclude_trial=True)  # type: ignore[call-arg]
+    paid = await get_company_ids_with_capability(session, ids, CAPABILITY.bank_sync, exclude_trial=True)
     assert sorted(paid) == sorted([str(direct), str(firm)])
 
   async def test_returns_every_valid_live_requested_company_when_the_paywall_is_bypassed(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -669,7 +665,7 @@ class TestSelfHostedOwnCredentialsSeam:
     assert CAPABILITY.skatteverket not in result.capabilities
     assert result.entitlement_state == "none"
     # collections has no own-credentials form: it always needs a connector grant.
-    assert [c[1] for c in grant_rows_calls] == [[CAPABILITY.skatteverket, CAPABILITY.collections]]  # type: ignore[attr-defined]
+    assert [c[1] for c in grant_rows_calls] == [[CAPABILITY.skatteverket, CAPABILITY.collections]]
 
   @KEYS_AT_PIN
   async def test_entitlements_read_grants_only_for_collections_when_every_other_connector_upstream_has_own_credentials(
@@ -712,12 +708,10 @@ class TestDeletedCompanyBulkResolution:
     every = [str(c) for c in (live, live_client, deleted_own, deleted_trial, deleted_client)]
     return every, sorted([str(live), str(live_client)])
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_is_entitled_to_nothing_whether_its_own_grant_the_trial_or_a_byra_team_grant_covers_it(self, session: AsyncSession) -> None:
     every, live = await self.world(session)
     assert sorted(await get_company_ids_with_capability(session, every, CAPABILITY.bank_sync)) == live
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_is_entitled_to_nothing_when_the_paywall_is_bypassed_too(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     every, live = await self.world(session)
     env(monkeypatch, SELF_HOSTED="true")
@@ -741,54 +735,48 @@ AXES_KEYS = ["ai", "bank_sync", "skatteverket", "collections"]
 class TestReadCapabilityAxes:
   """readCapabilityAxes: entitlement (grants) and enablement (company_capability_config) read apart, for many keys."""
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_keeps_entitlement_and_enablement_apart(self, session: AsyncSession) -> None:
     company_id = await bare_company(session)
     await grant(session, CAPABILITY.bank_sync, company_id=company_id, source="stripe", expires_at=at(MINUTE))
     await grant(session, CAPABILITY.ai, company_id=company_id, source="comp")
     await grant(session, CAPABILITY.skatteverket, company_id=company_id, source="trial", expires_at=at(-MINUTE))
     await config(session, company_id, "ai", False)
-    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS)  # type: ignore[attr-defined]
+    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS)
     assert sorted(axes.entitled) == ["ai", "bank_sync"]
     assert list(axes.disabled) == ["ai"]
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_reads_every_key_in_one_grant_read(self, session: AsyncSession, grant_rows_calls: list[GrantRowsCall]) -> None:
     company_id = await bare_company(session)
-    await capabilities.read_capability_axes(session, company_id, [*AXES_KEYS, "ai"])  # type: ignore[attr-defined]
+    await capabilities.read_capability_axes(session, company_id, [*AXES_KEYS, "ai"])
     assert grant_rows_calls == [(company_id, AXES_KEYS, False)]
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_counts_a_row_as_turned_off_unless_it_says_enabled_and_reports_config_only_keys_apart(self, session: AsyncSession) -> None:
     company_id = await bare_company(session)
     await config(session, company_id, "ai", True)
     await config(session, company_id, "bank_sync", False)
     await config(session, company_id, "package:payroll", True)
     await config(session, company_id, "package:bank", False)
-    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS, config_keys=["package:payroll", "package:bank"])  # type: ignore[attr-defined]
+    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS, config_keys=["package:payroll", "package:bank"])
     assert list(axes.disabled) == ["bank_sync"]
     assert list(axes.disabled_config_keys) == ["package:bank"]
     assert list(axes.enabled_config_keys) == ["package:payroll"]
 
-  @HAS_CAPABILITY_AT_PIN
   @KEYS_AT_PIN
   async def test_on_a_self_host_holds_local_keys_outright_and_asks_only_for_connector_grants(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, grant_rows_calls: list[GrantRowsCall]
   ) -> None:
     env(monkeypatch, SELF_HOSTED="true")
     company_id = await bare_company(session)
-    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS)  # type: ignore[attr-defined]
+    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS)
     assert list(axes.entitled) == ["ai"]
     assert grant_rows_calls == [(company_id, ["bank_sync", "skatteverket", "collections"], True)]
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_raises_on_a_failed_grant_or_config_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     company_id = await bare_company(session)
     failing(monkeypatch, capabilities, "company_capability_grant_rows")
     with pytest.raises(Exception, match="capability grants"):
-      await capabilities.read_capability_axes(session, company_id, AXES_KEYS)  # type: ignore[attr-defined]
+      await capabilities.read_capability_axes(session, company_id, AXES_KEYS)
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_reads_extra_config_only_keys_never_as_grants_and_reports_them_apart(
     self, session: AsyncSession, grant_rows_calls: list[GrantRowsCall]
   ) -> None:
@@ -796,21 +784,19 @@ class TestReadCapabilityAxes:
     await grant(session, CAPABILITY.ai, company_id=company_id, source="stripe")
     await config(session, company_id, "package:payroll", None)
     await config(session, company_id, "bank_sync", None)
-    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS, config_keys=["package:payroll", "package:bank"])  # type: ignore[attr-defined]
+    axes = await capabilities.read_capability_axes(session, company_id, AXES_KEYS, config_keys=["package:payroll", "package:bank"])
     assert grant_rows_calls == [(company_id, AXES_KEYS, False)]
     assert list(axes.disabled) == ["bank_sync"]
     assert list(axes.disabled_config_keys) == ["package:payroll"]
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_refuses_a_company_id_that_is_not_a_uuid_and_answers_an_empty_key_list_without_a_query(self) -> None:
     with pytest.raises(Exception, match="uuid"):
-      await capabilities.read_capability_axes(NO_DB, "not-a-uuid", AXES_KEYS)  # type: ignore[attr-defined]
-    axes = await capabilities.read_capability_axes(NO_DB, str(uuid4()), [])  # type: ignore[attr-defined]
+      await capabilities.read_capability_axes(NO_DB, "not-a-uuid", AXES_KEYS)
+    axes = await capabilities.read_capability_axes(NO_DB, str(uuid4()), [])
     assert len(axes.entitled) + len(axes.disabled) == 0
 
 
 class TestGetCompanyEntitlementsConfigKeys:
-  @HAS_CAPABILITY_AT_PIN
   async def test_keeps_entitlement_before_enablement_and_every_turned_off_config_key(self, session: AsyncSession) -> None:
     company_id = await bare_company(session)
     await grant(session, CAPABILITY.ai, company_id=company_id, source="stripe")
@@ -824,7 +810,6 @@ class TestGetCompanyEntitlementsConfigKeys:
     assert result.disabled_config_keys == ["bank_sync", "package:assets"]
     assert result.enabled_config_keys == []
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_reads_every_config_row_subtracts_only_the_ones_turned_off_and_reports_the_ones_turned_on_apart(self, session: AsyncSession) -> None:
     company_id = await bare_company(session)
     await grant(session, CAPABILITY.ai, company_id=company_id, source="stripe")
@@ -838,7 +823,6 @@ class TestGetCompanyEntitlementsConfigKeys:
     assert result.disabled_config_keys == ["bank_sync"]
     assert result.enabled_config_keys == ["ai", "package:payroll"]
 
-  @HAS_CAPABILITY_AT_PIN
   async def test_reports_no_turned_off_config_keys_when_nothing_is_entitled_and_every_paid_key_under_the_bypass(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

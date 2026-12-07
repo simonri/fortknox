@@ -3,8 +3,7 @@ src/lib/entitlements/__tests__/deleted-company-entitlement.tool.test.ts, new at 
 
 get_company_ids_with_capability is the work list of the bank-sync, Open Payments and skattekonto crons. A deleted
 company is only companies.archived_at, and the grants that cover it outlive the delete: the 30-day trial the insert
-trigger seeds, a company grant, a byrå team grant that never expires (accounted#198). behind_pin on has-capability.ts
-until the part of tenancy.delta.07 that brings the resolver to the pin."""
+trigger seeds, a company grant, a byrå team grant that never expires (accounted#198)."""
 
 from uuid import UUID, uuid4
 
@@ -13,14 +12,10 @@ from api.companies.capabilities import get_company_ids_with_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.settings import Environment, settings
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/entitlements/has-capability.ts", "the archived-company filter (tenancy.delta.07)"),
-]
+pytestmark = pytest.mark.asyncio
 
 
 @pytest.fixture(autouse=True)
