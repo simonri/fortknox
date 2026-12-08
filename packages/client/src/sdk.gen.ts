@@ -131,6 +131,8 @@ import type {
   BatchWorkedHoursData,
   BatchWorkedHoursErrors,
   BatchWorkedHoursResponses,
+  BilloWebhookData,
+  BilloWebhookResponses,
   BokslutChecklistData,
   BokslutChecklistErrors,
   BokslutChecklistResponses,
@@ -531,9 +533,6 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
-  GetExtensionSettingsData,
-  GetExtensionSettingsErrors,
-  GetExtensionSettingsResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInviteInfoData,
@@ -667,6 +666,8 @@ import type {
   JournalEntryChainData,
   JournalEntryChainErrors,
   JournalEntryChainResponses,
+  KivraWebhookData,
+  KivraWebhookResponses,
   KommunerData,
   KommunerResponses,
   KuSignalData,
@@ -746,8 +747,6 @@ import type {
   ListExpenseClaimsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
-  ListInvoiceCalendarRowsData,
-  ListInvoiceCalendarRowsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -1245,9 +1244,6 @@ import type {
   UpdateEmployeeData,
   UpdateEmployeeErrors,
   UpdateEmployeeResponses,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsErrors,
-  UpdateExtensionSettingsResponses,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
@@ -3143,6 +3139,41 @@ export const listEvents = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Billo Mailbox API callback
+ *
+ * Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
+ * six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
+ * left to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.
+ */
+export const billoWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<BilloWebhookData, ThrowOnError>,
+): RequestResult<BilloWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BilloWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/billo", ...options });
+
+/**
+ * Kivra Partner API event
+ *
+ * X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
+ * five-minute replay window.
+ *
+ * integration.created  the company activated the integration: bind it
+ * integration.deleted  the company switched it off: stop reading
+ * content.created      a new content: file it (after the answer)
+ */
+export const kivraWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<KivraWebhookData, ThrowOnError>,
+): RequestResult<KivraWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    KivraWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/kivra", ...options });
+
+/**
  * Qvalia delivery-status callback
  *
  * No session auth by design: authenticity comes from the provider.
@@ -3241,50 +3272,10 @@ export const setExtensionData = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Extension Settings
- */
-export const getExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<GetExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  GetExtensionSettingsResponses,
-  GetExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetExtensionSettingsResponses,
-    GetExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
-    ...options,
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  UpdateExtensionSettingsResponses,
-  UpdateExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).patch<
-    UpdateExtensionSettingsResponses,
-    UpdateExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
-    ...options,
-  });
-
-/**
- * The sector and extension registry the /extensions pages render
+ * The extension registry the /extensions pages render
  *
  * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
- * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
  * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
  * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
  * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.
@@ -8667,25 +8658,6 @@ export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/list-rows",
-    ...options,
-  });
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRows = <ThrowOnError extends boolean = false>(
-  options?: Options<ListInvoiceCalendarRowsData, ThrowOnError>,
-): RequestResult<ListInvoiceCalendarRowsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListInvoiceCalendarRowsResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/calendar-rows",
     ...options,
   });
 

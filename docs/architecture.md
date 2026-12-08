@@ -28,7 +28,7 @@ Two invariants hold for every entry:
 - Debits equal credits, and both sides are greater than zero.
 - Once committed, an entry is never silently edited or deleted. BFL 5 kap. 5 § allows two correction paths, and the code has exactly those two:
   - Storno: `reverse_entry` cancels a voucher with a reversal entry and `correct_entry` replaces it. Always allowed.
-  - Inline rättelse (founder-approved in Accounted 2026-07-23): `correct_entry_metadata` and `correct_entry_lines_inline` strike-and-replace inside the same voucher, keeping the original readable and writing an immutable who/when record to `journal_entry_rattelse_log`. Only while the period is open and unlocked; past a lock, close, or declared state, storno is the only path.
+  - Inline rättelse: `correct_entry_metadata` and `correct_entry_lines_inline` strike-and-replace inside the same voucher, keeping the original readable and writing an immutable who/when record to `journal_entry_rattelse_log`. Only while the period is open and unlocked; past a lock, close, or lock date, storno is the only path. A filed VAT or AGI declaration does not freeze the period: both paths stay open, and the VAT page shows every change made after filing (the port of Accounted's `src/lib/vat/filed-period-changes.ts`) so the declaration is corrected.
 
 If a gap still occurs in a voucher series (for example around imported history), it must be documented, and the explanation is stored (`voucher_gap_explanations`), following BFNAR 2013:2.
 
@@ -46,7 +46,7 @@ Application code never works around these triggers. If a code path hits one, the
 
 Two smaller invariants that show up everywhere in the codebase:
 
-- Money is `Decimal` end to end, never float. Where Accounted rounded with `Math.round(x * 100) / 100`, Fortknox uses `api.money.js_round2`, which reproduces that result exactly; where Accounted used `ore-rounding.ts` or SQL `round()`, the port reproduces those. String-based rounding such as `toFixed()` drifts at the öre level and breaks entry balance, which is why Accounted never used it.
+- Money is `Decimal` end to end, never float. Amounts round with `api.money.round_ore()`, the port of Accounted's `roundOre()` from `src/lib/money.ts` (`roundOre()` in `apps/web/src/lib/money.ts` on the web). Where ported TS still rounds with a hand-written `Math.round(x * 100) / 100`, Fortknox keeps it exact as `api.money.js_round2`; where Accounted used `ore-rounding.ts` or SQL `round()`, the port reproduces those. String-based rounding such as `toFixed()`, or a new hand-written `Math.round(x * 100) / 100`, drifts at the öre level and breaks entry balance.
 - Account numbers are strings (`'1930'`, never `1930`) in models, schemas and the client. They are identifiers, not quantities.
 
 ## Multi-tenancy and security
@@ -70,14 +70,14 @@ Core is a complete accounting product on its own. Accounted shipped optional fun
 - Integrations react to core activity through domain events, not direct calls.
 - Accounted's connector (a self-hosted instance reaching the hosted bank, Skatteverket and Peppol services with a connector key) is carried as behavior by the mcp module ([DEPLOYMENT.md](DEPLOYMENT.md#connector-subscription-instance-side)).
 
-The project is AGPL-3.0; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
+The project, integrations included, is licensed under AGPL-3.0-or-later; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
 
 ## Agent surface (MCP)
 
 The bookkeeping engine is exposed as an MCP (Model Context Protocol) server, so AI agents can operate the ledger: list and categorize transactions, draft vouchers, reconcile periods, generate reports and declarations. The server lives in `services/api/src/api/mcp/`; the tools are ported by the mcp and agent modules.
 
 - Tool names keep Accounted's `gnubok_*` names and the `accounted_*` aliases, and API keys keep the `gnubok_sk_` prefix (PLAN §1 decision 2), because the skills, the Claude plugin, the CLI and the npm bridges reference them.
-- Authentication uses scoped API keys (stored as SHA-256 hashes, rate limited per key), or OAuth 2.1 through Auth0 dynamic client registration for Claude and other connectors. The API is to serve the `.well-known` discovery documents pointing at Auth0 (the mcp and auth ports; not on this branch yet).
+- Authentication uses scoped API keys (stored as SHA-256 hashes, rate limited per key), or OAuth 2.1 through Auth0 dynamic client registration for Claude and other connectors. The API is to serve the `.well-known` discovery documents pointing at Auth0 (the mcp and auth ports; not on this branch yet). Accounted also signs in native apps (iPhone, Android, desktop) through the system browser with the code sent back to their own reverse-domain URI scheme (RFC 8252), as public clients bound by PKCE alone, and can issue a partner client (`oauth_partner_clients`) a client secret, making it a confidential client that authenticates with HTTP Basic or in the form body on every code exchange and refresh, PKCE still required (`src/lib/auth/oauth-client-auth.ts`, auth.api.04); the auth port carries that onto Auth0.
 - Posting operations are staged: an agent proposes an operation, and a human approves it before anything is committed to the journal.
 
 ## Events

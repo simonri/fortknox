@@ -13,7 +13,7 @@ from api.bookkeeping.template_library import (
   derive_template_lines_from_booking,
   get_template_scope,
 )
-from api.integrations.validation import js_parse_float
+from api.common.js_number import js_parse_float
 
 
 def make_library_template(lines: Any, **overrides: Any) -> dict[str, Any]:

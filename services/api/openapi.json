@@ -3453,6 +3453,46 @@
         ]
       }
     },
+    "/webhooks/billo": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Billo Mailbox API callback",
+        "description": "Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over\nsix hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is\nleft to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.",
+        "operationId": "billo_webhook",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/kivra": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Kivra Partner API event",
+        "description": "X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of \"<t>:<raw body>\">) with KIVRA_WEBHOOK_SECRET, a\nfive-minute replay window.\n\n  integration.created  the company activated the integration: bind it\n  integration.deleted  the company switched it off: stop reading\n  content.created      a new content: file it (after the answer)",
+        "operationId": "kivra_webhook",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/webhooks/peppol/qvalia": {
       "post": {
         "tags": [
@@ -3671,119 +3711,13 @@
         }
       }
     },
-    "/extensions/{sector}/{slug}/settings": {
-      "get": {
-        "tags": [
-          "integrations"
-        ],
-        "summary": "Get Extension Settings",
-        "operationId": "get_extension_settings",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "sector",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Sector"
-            }
-          },
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "integrations"
-        ],
-        "summary": "Update Extension Settings",
-        "operationId": "update_extension_settings",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "sector",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Sector"
-            }
-          },
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/extensions/catalog": {
       "get": {
         "tags": [
           "integrations"
         ],
-        "summary": "The sector and extension registry the /extensions pages render",
-        "description": "The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,\nwhich read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of\n_generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows\nFORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as\nGET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.",
+        "summary": "The extension registry the /extensions pages render",
+        "description": "The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,\nwhich read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of\n_generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows\nFORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as\nGET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.",
         "operationId": "extension_catalog",
         "parameters": [
           {
@@ -13716,31 +13650,6 @@
         "summary": "Every invoice of the company for the invoice and quote lists",
         "description": "`{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],\ndeduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).",
         "operationId": "list_invoice_list_rows",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/invoices/calendar-rows": {
-      "get": {
-        "tags": [
-          "invoices"
-        ],
-        "summary": "Every invoice of the company for the payment calendar",
-        "description": "CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):\n`{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.",
-        "operationId": "list_invoice_calendar_rows",
         "responses": {
           "200": {
             "description": "Successful Response",

@@ -26,6 +26,7 @@ const PUBLIC_ENV = [
   "FORTKNOX_TURNSTILE_SITE_KEY",
   "FORTKNOX_BUILD_ID",
   "FORTKNOX_SYSTEM_NOTICE_UNTIL",
+  "FORTKNOX_INTEGRATIONS_ENABLED",
 ];
 
 // The dev server's /sw.js, stamped from public/sw.template.js like the build's (scripts/write-service-worker.mjs).

@@ -32,6 +32,9 @@ interface ImportMetaEnv {
   // Operator-set system notice deadline, an ISO timestamp with an offset (Accounted's
   // NEXT_PUBLIC_SYSTEM_NOTICE_UNTIL). Unset or past: no banner.
   readonly FORTKNOX_SYSTEM_NOTICE_UNTIL?: string;
+  // Comma-separated enabled integration ids (Accounted's extensions.config.json; the API reads the same variable).
+  // Unset: the 16 Accounted shipped. Empty: the core-only build. Read by lib/extensions/enabled-extensions.ts.
+  readonly FORTKNOX_INTEGRATIONS_ENABLED?: string;
 }
 
 interface ImportMeta {

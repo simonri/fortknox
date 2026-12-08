@@ -59,7 +59,7 @@ async def _request(session: AsyncSession, company: UUID, user: User, **columns: 
   )
 
 
-@pytest.mark.parametrize("path", ["/invoices/list-rows", "/invoices/register-coverage", "/invoices/calendar-rows"])
+@pytest.mark.parametrize("path", ["/invoices/list-rows", "/invoices/register-coverage"])
 async def test_every_route_answers_401_without_a_signed_in_user(app: FastAPI, company: UUID, path: str) -> None:
   assert (await anonymous(app, "GET", path)).status_code == 401
 
@@ -157,30 +157,6 @@ class TestListRows:
     assert "error" in response.json()
 
 
-class TestCalendarRows:
-  async def test_lists_every_invoice_by_due_date_with_its_customers_name(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
-    late = await insert_invoice(session, company, user.id, invoice_number="F2", due_date=date(2026, 7, 1))
-    early = await insert_invoice(session, company, user.id, invoice_number="F1", customer_id=None, due_date=date(2026, 6, 1))
-    other = await make_company(session, user, name="Other AB", active=False)
-    await insert_invoice(session, other, user.id, invoice_number="F1", due_date=date(2026, 5, 1))
-
-    response = await client.get("/invoices/calendar-rows")
-
-    assert response.status_code == 200
-    rows = response.json()["data"]
-    assert [(r["id"], r["customer"]) for r in rows] == [(str(early), None), (str(late), {"name": "Test AB"})]
-    assert rows[0]["total"] == 12500
-
-  async def test_a_failed_read_answers_500(self, client: httpx.AsyncClient, company: UUID) -> None:
-    with pytest.MonkeyPatch.context() as mp:
-      mp.setattr(list_reads, "_CALENDAR_ROWS_SQL", "SELECT 1 / 0")
-      response = await client.get("/invoices/calendar-rows")
-    assert response.status_code == 500
-    assert "error" in response.json()
-
-
 class TestRegisterCoverage:
   async def test_an_empty_register_has_no_boundary(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get("/invoices/register-coverage")).json() == {"data": {"covers_from": None, "has_pre_register_invoices": False}}
@@ -207,5 +183,4 @@ class TestRegisterCoverage:
 async def test_the_single_segment_routes_are_not_shadowed_by_the_id_routes(client: httpx.AsyncClient, company: UUID) -> None:
   assert (await client.get("/invoices/list-rows")).status_code == 200
   assert (await client.get("/invoices/register-coverage")).status_code == 200
-  assert (await client.get("/invoices/calendar-rows")).status_code == 200
   assert (await client.get("/invoices/peppol-failed")).status_code == 200

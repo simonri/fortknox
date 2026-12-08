@@ -58,7 +58,7 @@ from api.companies import trusted_origin
 from api.companies.capabilities import require_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.events.types import BankConnectionAccountSelectionChanged, BankConnectionConsentGranted, event
-from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, SettingsPanelDefinition
+from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
 from api.money import js_math_round
 from api.open_banking import api_client, retire_connection, session_sharing
 from api.open_banking import sync_lease as lease
@@ -1580,7 +1580,6 @@ enable_banking_extension = Extension(
   id="enable-banking",
   name="Enable Banking (PSD2)",
   version="1.0.0",
-  settings_panel=SettingsPanelDefinition(label="Bankintegration (PSD2)", path="/settings/banking"),
   # Registry-resolved services for core callers (contract: lib/bank-sync/trigger-sync-contract.ts). The agent-triggered
   # sync behind POST /v1/companies/{id}/bank-connections/{connectionId}/sync and the MCP tool.
   services={"triggerConnectionSync": trigger_connection_sync},
@@ -1589,7 +1588,9 @@ enable_banking_extension = Extension(
     ApiRouteDefinition(method="GET", path="/reusable-sessions", handler=list_reusable_sessions),
     ApiRouteDefinition(method="POST", path="/attach", handler=attach_session),
     ApiRouteDefinition(method="POST", path="/connect", handler=connect_bank),
-    ApiRouteDefinition(method="POST", path="/sync", handler=sync_connection),
+    # A viewer syncs too, on purpose: the handler gives it rawInsertOnly, so its rows land uncategorised and nothing
+    # is booked.
+    ApiRouteDefinition(method="POST", path="/sync", handler=sync_connection, viewer_may=True),
     ApiRouteDefinition(method="PATCH", path="/accounts", handler=update_accounts),
     ApiRouteDefinition(method="DELETE", path="/disconnect", handler=disconnect),
   ],

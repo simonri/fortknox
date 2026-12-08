@@ -8,7 +8,6 @@ page's query handed back, scoped to the active company as the RLS policies scope
                                    narrowed by `.not('deduction_lines.deduction_type', 'is', null)`, ordered
                                    `invoice_date desc, id desc`: every row, since the page paged past PostgREST's cap
   GET /invoices/register-coverage  fetchInvoiceRegisterCoverage (lib/invoices/invoice-register-coverage.ts)
-  GET /invoices/calendar-rows      CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')`
 
 A failed list read answers 500 with the error (fetchAllRows threw, and the page toasted). The coverage read never
 fails: a failed lookup is NO_INVOICE_REGISTER_COVERAGE, as the helper returned.
@@ -72,27 +71,6 @@ async def list_invoice_list_rows(ctx: RouteContext) -> Response:
   deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending)."""
   try:
     rows = await _list_rows(ctx.session, ctx.company_id)
-  except DBAPIError as e:
-    return _json({"error": get_error_message(e)}, 500)
-  return _json({"data": rows})
-
-
-_CALENDAR_ROWS_SQL = """
-  SELECT i.*, (SELECT json_build_object('name', cu.name) FROM customers cu WHERE cu.id = i.customer_id) AS customer
-  FROM invoices i
-  WHERE i.company_id = CAST(:c AS uuid)
-  ORDER BY i.due_date
-"""
-
-
-@router.get("/invoices/calendar-rows", summary="Every invoice of the company for the payment calendar", response_model=None)
-@with_route_context("invoice.calendar_rows")
-async def list_invoice_calendar_rows(ctx: RouteContext) -> Response:
-  """CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
-  `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged."""
-  try:
-    async with ctx.session.begin_nested():
-      rows = [pg_row(r) for r in (await ctx.session.execute(text(_CALENDAR_ROWS_SQL), {"c": str(ctx.company_id)})).mappings().all()]
   except DBAPIError as e:
     return _json({"error": get_error_message(e)}, 500)
   return _json({"data": rows})

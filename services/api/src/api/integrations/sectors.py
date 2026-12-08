@@ -1,50 +1,24 @@
-"""Sector & extension registry (port of src/lib/extensions/sectors.ts).
+"""Extension definitions (port of src/lib/extensions/sectors.ts).
 
-Sector shells are structural and always present. Extension definitions per sector come from the enabled set
-(api.integrations.catalog, Accounted's generated file controlled by extensions.config.json). The TS built SECTORS
-once at module load; here `sectors()` builds it from the settings at call time.
+Definitions come from the enabled set (api.integrations.catalog, Accounted's generated file controlled by
+extensions.config.json), grouped by the manifest's sector slug, which is also the first URL segment of
+/extensions/<sector>/<slug> and /e/<sector>/<slug>. The TS read them once at module load; here they are read from the
+settings at call time.
 """
 
 from typing import TypedDict
 
 from api.companies.entitlement_keys import CapabilityKey, required_capability_for_extension
 from api.integrations.catalog import extension_definitions, workspace_keys
-from api.integrations.types import ExtensionDefinition, Sector, SectorSlug
+from api.integrations.types import ExtensionDefinition
 
 
-class _SectorShell(TypedDict):
-  slug: SectorSlug
-  name: str
-  icon: str
-  description: str
-
-
-# Sector shells: structural metadata, always available.
-SECTOR_SHELLS: tuple[_SectorShell, ...] = (
-  {
-    "slug": "general",
-    "name": "Generella verktyg",
-    "icon": "Layers",
-    "description": "Verktyg som passar alla verksamheter",
-  },
-)
-
-
-def sectors() -> list[Sector]:
-  """SECTORS: the shells with their extensions merged from the enabled definitions."""
-  definitions = extension_definitions()
-  return [{**shell, "extensions": list(definitions.get(shell["slug"], []))} for shell in SECTOR_SHELLS]
-
-
-def get_sector(slug: str) -> Sector | None:
-  return next((s for s in sectors() if s["slug"] == slug), None)
+def get_all_extensions() -> list[ExtensionDefinition]:
+  return [e for definitions in extension_definitions().values() for e in definitions]
 
 
 def get_extension_definition(sector_slug: str, extension_slug: str) -> ExtensionDefinition | None:
-  sector = next((s for s in sectors() if s["slug"] == sector_slug), None)
-  if sector is None:
-    return None
-  return next((e for e in sector["extensions"] if e["slug"] == extension_slug), None)
+  return next((e for e in get_all_extensions() if e["sector"] == sector_slug and e["slug"] == extension_slug), None)
 
 
 def required_capability_for_extension_id(extension_id: str) -> CapabilityKey | None:
@@ -53,15 +27,6 @@ def required_capability_for_extension_id(extension_id: str) -> CapabilityKey | N
   that hides its sidebar item and blocks its page (api.companies.entitlement_keys)."""
   ext = next((e for e in get_all_extensions() if e["slug"] == extension_id), None)
   return required_capability_for_extension(ext["sector"], ext["slug"]) if ext is not None else None
-
-
-def get_all_extensions() -> list[ExtensionDefinition]:
-  return [e for s in sectors() for e in s["extensions"]]
-
-
-def get_extensions_by_sector(slug: str) -> list[ExtensionDefinition]:
-  sector = get_sector(slug)
-  return sector["extensions"] if sector is not None else []
 
 
 class NavItem(TypedDict):
