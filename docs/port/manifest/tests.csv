@@ -1159,7 +1159,7 @@ src/components/settings/__tests__/agent-memory-panel-language.test.ts,test,tenan
 src/components/settings/__tests__/agent-memory-panel-read.test.ts,test,tenancy,3,63,done,delta new at f55bc8614; apps/web/src/components/settings/agent-memory-panel-read.test.ts (vitest; the read recorded through apiFetch); cases 3/3
 src/components/settings/__tests__/agent-memory-row.test.ts,test,tenancy,15,178,done,apps/web/src/components/settings/agent-memory-row.test.ts; cases 15/15 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/company-deletion.test.ts,test,tenancy,10,110,done,"apps/web/src/components/settings/company-deletion.test.ts; cases 10/10 (the switcher, user menu, palette and layout source checks run once web_shell ports CompanySwitcher; the middleware check reads the /select-company route outside _app)"
-src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,done,delta new at f55bc8614; apps/web/src/components/settings/company-page-one-title.test.ts (vitest); cases 2/2
+src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,done,delta new at f55bc8614; apps/web/src/components/settings/company-page-one-title.test.ts (vitest); cases 2/2 (since the tenancy.tests.03 merge the catalog case is it.fails while the catalogs carry b0b481b9d leaves
 src/components/settings/__tests__/connection-shared-names.test.ts,test,tenancy,12,175,done,delta new at f55bc8614; apps/web/src/components/settings/connection-shared-names.test.ts (vitest); cases 12/12
 src/components/settings/__tests__/fab-visibility-row.test.ts,test,tenancy,4,46,done,apps/web/src/components/settings/fab-visibility-row.test.ts; cases 4/4
 src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
@@ -5484,7 +5484,7 @@ tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,t
 tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,todo,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
 tests/pg/reskontra-population-rpc.pg.test.ts,pg_test,platform,12,606,todo,
-tests/pg/resolve-active-company-role.pg.test.ts,pg_test,tenancy,11,218,done,"services/api/src/api/tests/integrity/test_pg_resolve_active_company_role.py; cases 11/12 (dropped 1: grants and SECURITY DEFINER, no client database role)"
+tests/pg/resolve-active-company-role.pg.test.ts,pg_test,tenancy,11,218,done,"services/api/src/api/tests/integrity/test_pg_resolve_active_company_role.py; cases 11/11 (the uncounted definitions it.each dropped: grants and SECURITY DEFINER, no client database role)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,tenancy,9,174,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)
 tests/pg/resource-psus.pg.test.ts,pg_test,platform,4,96,todo,
 tests/pg/restated-functions.pg.test.ts,pg_test,platform,1,72,todo,

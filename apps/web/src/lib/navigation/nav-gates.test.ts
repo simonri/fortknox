@@ -1,7 +1,7 @@
 // Fortknox: Accounted's src/lib/navigation/__tests__/nav-gates.test.ts (the subject was ported early by web_shell.delta.01).
 // The it.fails cases (needs_stub) read stubs that answer neutrally until their owners land: the real menu (reports'
-// nav-v2, reports.web.02), the invoicing-only role (auth's invoicer-role, auth.api.04) and keepsShareRegister
-// (tenancy's entity-type, tenancy.api.03). Each must pass, with the mark removed, once its owner ports it.
+// nav-v2, reports.web.02) and the invoicing-only role (auth's invoicer-role, auth.api.04). Each must pass, with the
+// mark removed, once its owner ports it (keepsShareRegister's did when tenancy's entity-type reached master).
 import { describe, expect, it } from "vitest";
 import type { NavGateFlags } from "@/components/dashboard/nav-v2";
 import { gateNavTree, type NavGateContext, passesNavGates } from "./nav-gates";
