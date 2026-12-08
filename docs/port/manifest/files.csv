@@ -12055,7 +12055,7 @@ tests/pg/posting-parity-sql-producers.fixture.json,doc,knowledge,1083,platform,p
 tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,api,1298,platform,platform.tests.11,todo,
 tests/pg/posting-parity-supplier-invoices.fixture.json,doc,knowledge,1525,platform,platform.knowledge.08,done,"services/api/src/api/tests/fixtures/posting-parity-supplier-invoices.fixture.json (content verbatim, byte-identical after biome; the expected dumps and register of tests/pg/posting-parity-supplier-invoices.pg.test.ts: registration incl. EU reverse charge in EUR, staged approval, deferred Bokfor booking, inbox conversion, credit notes, uncredit by storno, failed invoice and credit note links rolled back); 0 original test cases, checked by services/api/src/api/tests/platform/test_posting_parity_supplier_invoices_fixture.py (every entry balances, accounts and amounts are strings, the D series runs without gaps, each reversed entry is followed by its storno, reverse charge self-assesses its moms, credit notes mirror their invoices, register vouchers and underlag are in the dumps)"
 tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,api,976,purchasing,purchasing.tests.04,todo,
-tests/pg/posting-parity-supplier-payments.fixture.json,doc,knowledge,1233,platform,platform.knowledge.09,todo,
+tests/pg/posting-parity-supplier-payments.fixture.json,doc,knowledge,1233,platform,platform.knowledge.09,done,
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,api,1504,purchasing,purchasing.tests.04,todo,
 tests/pg/posting-parity-tax-assets.fixture.json,doc,knowledge,744,platform,platform.knowledge.09,todo,
 tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,api,818,assets,assets.tests.02,todo,
