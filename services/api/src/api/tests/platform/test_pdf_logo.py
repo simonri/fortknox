@@ -5,6 +5,7 @@ outbound URL guard's DNS validator are faked and the real image pipeline runs. T
 
 import base64
 import io
+from collections.abc import AsyncIterator
 from typing import Any
 
 import anyio
@@ -22,6 +23,9 @@ pytestmark = pytest.mark.asyncio
 
 PNG_DATA_URL_PREFIX = "data:image/png;base64,"
 SVG_LOGO = b'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#1a1a1a"/></svg>'
+
+
+SVG_VIEWBOX_LOGO = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30"><circle cx="30" cy="15" r="10" fill="red"/></svg>'
 
 
 def raster(fmt: str, size: tuple[int, int] = (120, 40)) -> bytes:
@@ -89,8 +93,35 @@ class TestEmbeddableLogoUrl:
   async def test_re_encodes_an_svg_logo_as_a_png(self, monkeypatch: pytest.MonkeyPatch) -> None:
     serve(monkeypatch, content=SVG_LOGO, content_type="image/svg+xml")
     image = png_of(await embeddable_logo_url("https://example.test/logo.svg"))
-    # Rasterised at 288 dpi: four times the SVG's 120x40 CSS pixels at 72 dpi, not its intrinsic size.
-    assert image.size[0] > 120
+    # Rasterised at 288 dpi: four times the SVG's 120x40 CSS pixels at 72 dpi, and only the SVG itself.
+    assert image.size == (480, 160)
+    assert image.mode == "RGBA"
+    assert image.getpixel((0, 0)) == image.getpixel((479, 159)) == (26, 26, 26, 255)
+
+  async def test_keeps_an_svg_logo_background_transparent(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, content=SVG_VIEWBOX_LOGO, content_type="image/svg+xml")
+    image = png_of(await embeddable_logo_url("https://example.test/mark.svg"))
+    assert image.size == (240, 120)
+    assert image.getpixel((0, 0)) == (0, 0, 0, 0)
+    assert image.getpixel((120, 60)) == (255, 0, 0, 255)
+
+  async def test_sniffs_an_svg_behind_a_byte_order_mark(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, content=b"\xef\xbb\xbf\n" + SVG_LOGO, content_type="application/octet-stream")
+    assert png_of(await embeddable_logo_url("https://example.test/bom.svg")).size == (480, 160)
+
+  async def test_a_stalled_body_read_times_out(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Stalled(httpx.AsyncByteStream):
+      async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield b"\x89PNG"
+        await anyio.sleep_forever()
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda _request: httpx.Response(200, headers={"content-type": "image/png"}, stream=Stalled())))
+    monkeypatch.setattr(fetch_module, "_shared_client", lambda: client)
+    monkeypatch.setattr(logo, "LOGO_FETCH_TIMEOUT_MS", 50)
+    with anyio.fail_after(5):
+      assert await embeddable_logo_url("https://cdn.example.org/slow.png") is None
+      assert await embeddable_logo_url("https://example.test/storage/logos/slow.png") == "https://example.test/storage/logos/slow.png"
+    await client.aclose()
 
   async def test_re_encodes_a_webp_logo_as_a_png(self, monkeypatch: pytest.MonkeyPatch) -> None:
     serve(monkeypatch, content=raster("WEBP"), content_type="image/webp")

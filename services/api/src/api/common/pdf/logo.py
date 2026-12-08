@@ -3,7 +3,7 @@ invoices it issues in a supplier's name). Port of lib/pdf/logo.ts (platform.api.
 
 Why the logo needs resolving (issue #772: "Logotyp kommer inte med på fakturor"): the logo upload route and the
 `logos` bucket accept SVG and WebP, which Accounted's react-pdf could not decode and silently dropped. The stored logo
-is fetched and re-encoded to a PNG data URL (Pillow in place of sharp; an SVG is rasterised by WeasyPrint's own
+is fetched and re-encoded to a PNG data URL (Pillow in place of sharp; an SVG is rasterised alone by WeasyPrint's
 renderer at sharp's 288 dpi), so it renders whatever the uploaded format and the render never depends on a remote
 fetch succeeding.
 
@@ -16,16 +16,21 @@ import base64
 import io
 import time
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import anyio
 
+from api.common.abort import AbortSignal
 from api.common.js_regex import js_re
 from api.common.logger import create_logger
 from api.common.safe_fetch import SafeFetchOptions, is_unsafe_url_error, read_body_with_cap, safe_fetch
 from api.common.whatwg_url import url_origin
+from api.common.zod import js_trim_start
 from api.invoices.pdf_parts import LOGO_UPLOAD_MAX_BYTES
 from api.settings import settings
+
+if TYPE_CHECKING:
+  from PIL.Image import Image as PILImage
 
 logo_log = create_logger("invoice.logo")
 
@@ -40,7 +45,7 @@ _logo_data_url_cache: dict[str, tuple[str, float]] = {}
 LOGO_MAX_PX = 600
 
 # Bound the logo fetch so a slow or oversized response can't hang or balloon a render.
-LOGO_FETCH_TIMEOUT_S = 5.0
+LOGO_FETCH_TIMEOUT_MS = 5000
 
 _SVG = js_re("svg", "i")
 
@@ -109,21 +114,57 @@ async def _resolve_logo_data_url(logo_url: str) -> LogoResolution:
     work.done.set()
 
 
+# sharp's `density: 288`: the SVG's CSS pixels are taken at 72 dpi, so it rasterises at 4x its own size.
+SVG_DENSITY_DPI = 288
+# The CSS size of an SVG with neither width/height nor a viewBox: the default object size of a replaced element.
+_SVG_DEFAULT_SIZE = (300.0, 150.0)
+
+
+def _svg_size(content: bytes) -> tuple[float, float]:
+  """The SVG's own width and height in CSS px: its width/height attributes; a missing one follows the viewBox ratio,
+  and with neither attribute the viewBox is the size."""
+  from xml.etree import ElementTree
+
+  from weasyprint.svg import SVG
+
+  svg = SVG(ElementTree.fromstring(content), None, None)
+  width, height = svg.get_intrinsic_size(16)
+  viewbox = svg.get_viewbox()
+  if viewbox and len(viewbox) == 4 and viewbox[2] > 0 and viewbox[3] > 0:
+    if not width and not height:
+      width, height = viewbox[2], viewbox[3]
+    elif not height:
+      height = width * viewbox[3] / viewbox[2]
+    elif not width:
+      width = height * viewbox[2] / viewbox[3]
+  return float(width or _SVG_DEFAULT_SIZE[0]), float(height or _SVG_DEFAULT_SIZE[1])
+
+
+def _rasterise_svg(content: bytes) -> "PILImage":
+  """The SVG alone, on a transparent background, at SVG_DENSITY_DPI: a page the SVG's own size holding only the
+  image, rendered with a transparent fill."""
+  import pypdfium2
+  from weasyprint import HTML
+
+  width, height = _svg_size(content)
+  data_url = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
+  style = f"@page{{margin:0;size:{width}px {height}px}}html,body{{margin:0}}img{{display:block;width:{width}px;height:{height}px}}"
+  html = f'<html><head><style>{style}</style></head><body><img src="{data_url}"></body></html>'
+  pdf = HTML(string=html).write_pdf()
+  doc = pypdfium2.PdfDocument(pdf)
+  try:
+    # A PDF point is 4/3 CSS px, and the SVG's px are taken at 72 dpi.
+    return doc[0].render(scale=SVG_DENSITY_DPI / 72 * 4 / 3, fill_color=(0, 0, 0, 0)).to_pil()
+  finally:
+    doc.close()
+
+
 def _encode_png(content: bytes, is_svg: bool) -> bytes:
   from PIL import Image
 
   if is_svg:
     # SVGs are rasterised at a higher density, or they come out at their intrinsic (often tiny) size and blurry.
-    import pypdfium2
-    from weasyprint import HTML
-
-    data_url = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
-    pdf = HTML(string=f'<html><head><style>@page{{margin:0;size:auto}}</style></head><body style="margin:0"><img src="{data_url}"></body></html>').write_pdf()
-    doc = pypdfium2.PdfDocument(pdf)
-    try:
-      image = doc[0].render(scale=288 / 72).to_pil()
-    finally:
-      doc.close()
+    image = _rasterise_svg(content)
   else:
     image = Image.open(io.BytesIO(content))
     image.load()
@@ -138,8 +179,12 @@ def _encode_png(content: bytes, is_svg: bool) -> bytes:
 
 async def _encode_logo(logo_url: str) -> LogoResolution:
   try:
-    with anyio.fail_after(LOGO_FETCH_TIMEOUT_S):
-      res = await safe_fetch(logo_url, {}, SafeFetchOptions(trusted_origins=tuple(_trusted_logo_origins())))
+    # The signal bounds the body read too: api.common.fetch races every read of the stream against it.
+    res = await safe_fetch(
+      logo_url,
+      {"signal": AbortSignal.timeout(LOGO_FETCH_TIMEOUT_MS)},
+      SafeFetchOptions(trusted_origins=tuple(_trusted_logo_origins())),
+    )
   except Exception as err:  # any fetch failure: refused by the guard, else transient
     if is_unsafe_url_error(err):
       logo_log.warn(
@@ -157,7 +202,7 @@ async def _encode_logo(logo_url: str) -> LogoResolution:
     if not content:
       return LogoResolution("failed")
     content_type = res.headers.get("content-type") or ""
-    is_svg = bool(_SVG.search(content_type)) or content[:256].decode("utf-8", "replace").lstrip().startswith("<")
+    is_svg = bool(_SVG.search(content_type)) or js_trim_start(content[:256].decode("utf-8", "replace")).startswith("<")
     png = await anyio.to_thread.run_sync(lambda: _encode_png(content, is_svg))
     data_url = f"data:image/png;base64,{base64.b64encode(png).decode()}"
 

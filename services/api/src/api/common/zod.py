@@ -1077,6 +1077,11 @@ def js_trim(value: str) -> str:
   return value.strip(_JS_WS)
 
 
+def js_trim_start(value: str) -> str:
+  """String.prototype.trimStart()."""
+  return value.lstrip(_JS_WS)
+
+
 def trim() -> BeforeValidator:
   """.trim(): runs before the string's checks. A non-string is left for the type check."""
   return BeforeValidator(lambda v: js_trim(v) if isinstance(v, str) else v)
