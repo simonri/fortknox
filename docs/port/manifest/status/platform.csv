@@ -2570,3 +2570,10 @@ files,src/lib/crypto/__tests__/aes-gcm.test.ts,done,"services/api/src/api/tests/
 tests,src/lib/crypto/__tests__/aes-gcm.test.ts,done,services/api/src/api/tests/platform/test_aes_gcm.py; cases 11/11
 files,src/lib/csv-records.ts,done,services/api/src/api/common/csv_records.py split_csv_records (JS trim for the blank-record test); tests/platform/test_csv_records_and_months.py
 files,src/lib/dates/swedish-months.ts,done,"services/api/src/api/common/swedish_months.py SWEDISH_MONTH_NAMES, swedish_month_name (None outside 1-12, as the TS undefined); tests/platform/test_csv_records_and_months.py"
+files,src/lib/analytics/identify.ts,done,apps/web/src/lib/analytics/identify.ts identifySignedInPerson (web: the analytics client runs in the browser); the AnalyticsIdentify component's switch to it is web_shell.delta.01's
+files,src/lib/analytics/__tests__/identify.test.ts,done,apps/web/src/lib/analytics/identify.test.ts; cases 13/13 (NEXT_PUBLIC_* stubbed as FORTKNOX_*)
+tests,src/lib/analytics/__tests__/identify.test.ts,done,apps/web/src/lib/analytics/identify.test.ts; cases 13/13
+files,src/lib/analytics/__tests__/boundary-error.test.ts,done,apps/web/src/lib/analytics/boundary-error.test.ts (against the client.ts port); cases 8/8
+tests,src/lib/analytics/__tests__/boundary-error.test.ts,done,apps/web/src/lib/analytics/boundary-error.test.ts; cases 8/8
+files,src/lib/analytics/__tests__/exception-redaction.test.ts,done,apps/web/src/lib/analytics/exception-redaction.test.ts (the real posthog-js 1.449.1 with its exception-autocapture bundle); cases 9/9
+tests,src/lib/analytics/__tests__/exception-redaction.test.ts,done,apps/web/src/lib/analytics/exception-redaction.test.ts; cases 9/9

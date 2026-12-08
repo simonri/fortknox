@@ -5277,13 +5277,13 @@ src/lib/ai/services/anthropic-family.ts,lib,api,411,platform,platform.api.01,don
 src/lib/ai/services/openai-compatible.ts,lib,api,267,platform,platform.api.01,done,delta b0b481b9d..f55bc8614; services/api/src/api/ai/service.py ChatCompletionsService over httpx: signals on every call; the lazy SDK import has no counterpart
 src/lib/ai/types.ts,lib,api,283,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; services/api/src/api/ai/types.py (AiEffort, AiProgressEvent, signal/effort/cache_prompt/on_progress, truncated/stop_reason/forced_final, strict, ai_switched_off)"
 src/lib/ai-handoff/tasks.ts,lib,api,26,agent,agent.api.06,todo,
-src/lib/analytics/__tests__/boundary-error.test.ts,test,api,147,platform,platform.api.09,todo,
+src/lib/analytics/__tests__/boundary-error.test.ts,test,api,147,platform,platform.api.09,done,apps/web/src/lib/analytics/boundary-error.test.ts (against the client.ts port); cases 8/8
 src/lib/analytics/__tests__/delete-person.test.ts,test,api,43,platform,platform.api.09,done,services/api/src/api/tests/platform/test_delete_person.py; cases 3/3
 src/lib/analytics/__tests__/early-errors.test.ts,test,api,137,platform,platform.api.09,done,apps/web/src/lib/analytics/early-errors.test.ts; cases 8/8; ported early by platform.delta.01
 src/lib/analytics/__tests__/enabled.test.ts,test,api,66,platform,platform.api.01,done,services/api/src/api/tests/platform/test_analytics_server.py and apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
 src/lib/analytics/__tests__/ensure-observability.test.ts,test,api,111,platform,platform.api.09,done,services/api/src/api/tests/platform/test_ensure_observability.py; cases 6/6 (ported early by platform.delta.07)
-src/lib/analytics/__tests__/exception-redaction.test.ts,test,api,289,platform,platform.api.09,todo,
-src/lib/analytics/__tests__/identify.test.ts,test,api,229,platform,platform.api.09,todo,
+src/lib/analytics/__tests__/exception-redaction.test.ts,test,api,289,platform,platform.api.09,done,apps/web/src/lib/analytics/exception-redaction.test.ts (the real posthog-js 1.449.1 with its exception-autocapture bundle); cases 9/9
+src/lib/analytics/__tests__/identify.test.ts,test,api,229,platform,platform.api.09,done,apps/web/src/lib/analytics/identify.test.ts; cases 13/13 (NEXT_PUBLIC_* stubbed as FORTKNOX_*)
 src/lib/analytics/__tests__/identity-hash.test.ts,test,api,49,platform,platform.api.01,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
 src/lib/analytics/__tests__/posthog-observability.test.ts,test,api,80,platform,platform.delta.01,done,services/api/src/api/tests/platform/test_posthog_observability.py; cases 4/4
 src/lib/analytics/__tests__/properties.test.ts,test,api,78,platform,platform.api.01,done,delta b0b481b9d..f55bc8614; apps/web/src/lib/analytics/properties.test.ts; cases 8/8
@@ -5294,7 +5294,7 @@ src/lib/analytics/delete-person.ts,lib,api,53,platform,platform.api.09,done,serv
 src/lib/analytics/early-errors.ts,lib,api,68,platform,platform.api.09,done,apps/web/src/lib/analytics/early-errors.ts; ported early by platform.delta.01
 src/lib/analytics/enabled.ts,lib,api,50,platform,platform.api.01,done,services/api/src/api/common/analytics/enabled.py; also web: apps/web/src/lib/analytics/enabled.ts
 src/lib/analytics/ensure-observability.ts,lib,api,67,platform,platform.api.09,done,services/api/src/api/common/analytics/ensure_observability.py (ported early by platform.delta.07 for lib/init.ts; the lazy loader imports the adapter synchronously on the first capture)
-src/lib/analytics/identify.ts,lib,api,64,platform,platform.api.09,todo,
+src/lib/analytics/identify.ts,lib,api,64,platform,platform.api.09,done,apps/web/src/lib/analytics/identify.ts identifySignedInPerson (web: the analytics client runs in the browser); the AnalyticsIdentify component's switch to it is web_shell.delta.01's
 src/lib/analytics/identity-hash.ts,lib,api,26,platform,platform.api.01,done,services/api/src/api/common/analytics/identity_hash.py
 src/lib/analytics/posthog-observability.ts,lib,api,101,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; services/api/src/api/common/analytics/posthog_observability.py (redacted_error, error_code, the stable server distinct id)"
 src/lib/analytics/posthog-server.ts,lib,api,47,platform,platform.api.01,done,services/api/src/api/common/analytics/posthog_server.py (posthog python)

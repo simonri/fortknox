@@ -2029,13 +2029,13 @@ src/lib/ai/__tests__/meter.test.ts,test,platform,6,81,done,services/api/src/api/
 src/lib/ai/__tests__/openai-compatible.test.ts,test,platform,15,289,done,services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15 (the change is the lazy SDK import; httpx has nothing to defer)
 src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23 (createAiClient became async for a lazy SDK import; the Python client stays sync)
 src/lib/ai/__tests__/rasterize-pdf.test.ts,test,platform,5,76,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
-src/lib/analytics/__tests__/boundary-error.test.ts,test,platform,8,147,todo,
+src/lib/analytics/__tests__/boundary-error.test.ts,test,platform,8,147,done,apps/web/src/lib/analytics/boundary-error.test.ts; cases 8/8
 src/lib/analytics/__tests__/delete-person.test.ts,test,platform,3,43,done,services/api/src/api/tests/platform/test_delete_person.py; cases 3/3
 src/lib/analytics/__tests__/early-errors.test.ts,test,platform,8,137,done,apps/web/src/lib/analytics/early-errors.test.ts; cases 8/8; ported early by platform.delta.01
 src/lib/analytics/__tests__/enabled.test.ts,test,platform,7,66,done,services/api/src/api/tests/platform/test_analytics_server.py + apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
 src/lib/analytics/__tests__/ensure-observability.test.ts,test,platform,6,111,done,services/api/src/api/tests/platform/test_ensure_observability.py; cases 6/6 (ported early by platform.delta.07)
-src/lib/analytics/__tests__/exception-redaction.test.ts,test,platform,9,289,todo,
-src/lib/analytics/__tests__/identify.test.ts,test,platform,13,229,todo,
+src/lib/analytics/__tests__/exception-redaction.test.ts,test,platform,9,289,done,apps/web/src/lib/analytics/exception-redaction.test.ts; cases 9/9
+src/lib/analytics/__tests__/identify.test.ts,test,platform,13,229,done,apps/web/src/lib/analytics/identify.test.ts; cases 13/13
 src/lib/analytics/__tests__/identity-hash.test.ts,test,platform,7,49,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
 src/lib/analytics/__tests__/posthog-observability.test.ts,test,platform,4,80,done,services/api/src/api/tests/platform/test_posthog_observability.py; cases 4/4
 src/lib/analytics/__tests__/properties.test.ts,test,platform,8,78,done,delta b0b481b9d..f55bc8614; apps/web/src/lib/analytics/properties.test.ts; cases 8/8
