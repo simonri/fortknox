@@ -24,23 +24,18 @@ This directory explains how to understand, develop, operate and extend Fortknox.
 - Legal-form research: [bostadsrättsförening](research/bostadsrattsforening-support-research.md), [ekonomisk förening](research/ekonomisk-forening-support-design.md).
 - [Reference materials](reference/README.md): the K2 taxonomy package and annual-report example used by the iXBRL generator and its tests.
 - [Community registry](../registry/README.md): registry entries and author profiles read by the community skills flow.
-- [Skills v2](skills-v2-implementation.md): AI handoff, company and firm instructions, community skills decisions.
 
 ## Hosting and operations
 
 - [Deployment and operator notes](DEPLOYMENT.md): the production compose project, what replaced Accounted's self-hosting kit, and vendor credential facts.
-- [SIE import operations](operations/sie-import-backbone.md), [resumable provider registers](operations/provider-migration-jobs.md) and [Bokio supplier-invoice completion](plans/bokio-supplier-completion.md): runtime contracts, limits, flags and recovery.
-- [Company migration reset](support/company-migration-reset.md): the support runbook for the archive-and-replace reset.
+- [SIE import operations](operations/sie-import-backbone.md) and [provider migration jobs](operations/provider-migration-jobs.md): runtime contracts, limits, flags and recovery.
 - [Switch-on checklist](port/PLAN.md#9-switch-on-checklist-the-users-part): what the user flips on.
 
 ## Security and policies
 
-- [Company authorization policy](../.compliance/authorization-policy.md): membership and shared-resource decisions.
 - [Privileged operations](security/authorization-policy.md): the actor, gate and retention contracts of the SIE and migration-reset operations.
 - [Logging and observability](security/logging-and-observability.md): the redaction contract for anything sent to a third party.
 - [Auth bot protection](security/auth-abuse-protection.md): the Turnstile rollout and rollback order.
-- [Data classification and handling](../.compliance/Data_Classification_Handling.md), [DSAR runbook](../.compliance/dsar_runbook.md), [records of processing](../.compliance/ropa.yaml).
-- [Compliance configuration](../.compliance/config.yml).
 
 ## Project history
 
