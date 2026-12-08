@@ -1,15 +1,65 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
+import { Switch } from "@fortknox/ui/components/switch";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import { SettingsRow } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
+import { useSettings } from "@/components/settings/useSettings";
+import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { cn } from "@/lib/utils";
 
 /**
- * Non-throwing stub of src/components/settings/AutoBookCustomerPaymentsToggle.tsx (tenancy.web.08, row
- * in docs/port/manifest/stubs/tenancy.csv): the switch for booking a payment that names its customer invoice by OCR on arrival (crm#2226). Renders nothing until
- * the settings PUT takes auto_book_customer_payments (platform.delta.03's UpdateSettingsSchema strips it, so the switch would never save).
+ * The company's switch for booking an incoming payment against the customer
+ * invoice it names by OCR or invoice number, without a person
+ * (company_settings.auto_book_customer_payments, crm#2226;
+ * lib/invoices/customer-payment-auto-book.ts). Off by default. Saved through
+ * the standard settings PUT (owner or admin), audited like every setting.
  */
 export function AutoBookCustomerPaymentsToggle() {
-  markPortStub(
-    "src/components/settings/AutoBookCustomerPaymentsToggle.tsx:AutoBookCustomerPaymentsToggle",
+  const t = useTranslations("settings_bookkeeping");
+  const { settings, updateSettings } = useSettings();
+  const { canWrite } = useCanWrite();
+  const saveSettings = useSaveSettings();
+  const [isSaving, setIsSaving] = useState(false);
+
+  // The column defaults to off; a row read before the migration has no key.
+  const enabled = settings?.auto_book_customer_payments === true;
+
+  async function handleChange(next: boolean) {
+    setIsSaving(true);
+    const saved = await saveSettings(
+      { auto_book_customer_payments: next },
+      { failedTitle: t("auto_book_customer_payments_save_failed") },
+    );
+    if (saved) updateSettings({ auto_book_customer_payments: next });
+    setIsSaving(false);
+  }
+
+  const locked = isSaving || !canWrite;
+
+  return (
+    <SettingsRow
+      label={t("auto_book_customer_payments_label")}
+      help={t("auto_book_customer_payments_help")}
+    >
+      <Switch
+        id="auto-book-customer-payments"
+        checked={enabled}
+        onCheckedChange={(next) => void handleChange(next)}
+        disabled={locked}
+      />
+      <label
+        htmlFor="auto-book-customer-payments"
+        className={cn(
+          "text-sm",
+          locked ? "text-muted-foreground" : "cursor-pointer",
+        )}
+      >
+        {enabled
+          ? t("auto_book_customer_payments_on")
+          : t("auto_book_customer_payments_off")}
+      </label>
+    </SettingsRow>
   );
-  return null;
 }

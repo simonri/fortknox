@@ -1,18 +1,94 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
+import { Switch } from "@fortknox/ui/components/switch";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { SettingsRow } from "@/components/settings/SettingsRows";
+import { stopAnalytics } from "@/lib/analytics/client";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
  * Inställningar → Konto: the person's own analytics choice, the same one the
- * acceptance prompt asked.
- *
- * Stub of Accounted's src/components/settings/AnalyticsConsentRow.tsx (tenancy.web.08's row), added by
- * tenancy.delta.05 because AccountSettingsContent mounts it at the pin. The row reads and writes
- * GET/PUT /user/analytics-consent (auth.api.04) and stops PostHog through platform's lib/analytics/client.ts, none of
- * which Fortknox has yet, so it renders nothing until tenancy.web.08 ports it over them.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * acceptance prompt asked. A change reloads the page: saying yes starts
+ * PostHog through AnalyticsIdentify, saying no stops it here and the reload
+ * keeps it from starting again.
  */
 export function AnalyticsConsentRow() {
-  markPortStub("src/components/settings/AnalyticsConsentRow.tsx");
-  return null;
+  const t = useTranslations("settings");
+  const locale = useLocale() as ErrorLocale;
+  const { toast } = useToast();
+  const [granted, setGranted] = useState<boolean | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Self-contained client read, like the other rows on this page.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiFetch("/user/analytics-consent");
+        const body = await res.json().catch(() => null);
+        if (active && res.ok)
+          setGranted((body?.data?.granted as boolean | null) ?? null);
+      } finally {
+        if (active) setLoaded(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function change(next: boolean) {
+    setSaving(true);
+    try {
+      const res = await apiFetch("/user/analytics-consent", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ granted: next }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast({
+          title: t("analytics_consent_failed"),
+          description: getErrorMessage(body, {
+            statusCode: res.status,
+            locale,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setGranted(next);
+      if (!next) stopAnalytics();
+      window.location.reload();
+    } catch (error) {
+      toast({
+        title: t("analytics_consent_failed"),
+        description: getErrorMessage(error, { locale }),
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SettingsRow
+      label={t("analytics_consent_label")}
+      help={t("analytics_consent_help")}
+    >
+      <Switch
+        checked={granted !== false}
+        disabled={!loaded || saving}
+        aria-label={t("analytics_consent_label")}
+        onCheckedChange={(next) => void change(next)}
+      />
+    </SettingsRow>
+  );
 }

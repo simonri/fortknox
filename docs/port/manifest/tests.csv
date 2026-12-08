@@ -1161,7 +1161,7 @@ src/components/settings/__tests__/agent-memory-row.test.ts,test,tenancy,15,178,d
 src/components/settings/__tests__/company-deletion.test.ts,test,tenancy,10,110,todo,
 src/components/settings/__tests__/company-page-one-title.test.ts,test,tenancy,2,25,done,delta new at f55bc8614; apps/web/src/components/settings/company-page-one-title.test.ts (vitest); cases 2/2
 src/components/settings/__tests__/connection-shared-names.test.ts,test,tenancy,12,175,done,delta new at f55bc8614; apps/web/src/components/settings/connection-shared-names.test.ts (vitest); cases 12/12
-src/components/settings/__tests__/fab-visibility-row.test.ts,test,tenancy,4,46,todo,
+src/components/settings/__tests__/fab-visibility-row.test.ts,test,tenancy,4,46,done,apps/web/src/components/settings/fab-visibility-row.test.ts; cases 4/4
 src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
 src/components/settings/__tests__/members-payload.test.ts,test,tenancy,13,163,done,delta b0b481b9d..f55bc8614: +37/-4; apps/web/src/components/settings/members-payload.test.ts; cases 13/13 (ported early by tenancy.delta.03)
 src/components/settings/__tests__/migration-reset-attestation.test.ts,test,tenancy,3,53,done,"delta new at f55bc8614; apps/web/src/components/settings/migration-reset-attestation.test.ts (vitest, the two catalog cases) and services/api/src/api/tests/tenancy/test_migration_reset_attestation.py (the schema case, behind_pin until platform.delta.03 brings CompanyMigrationResetSchema's message to the pin); cases 3/3"

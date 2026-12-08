@@ -1,18 +1,142 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
+import { Switch } from "@fortknox/ui/components/switch";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useCallback, useId, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  SettingsRow,
+  SettingsRowEnd,
+} from "@/components/settings/SettingsRows";
+import {
+  type StoredPreferences,
+  useStoredPreference,
+} from "@/components/settings/use-stored-preference";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
+import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
+import {
+  type FabKind,
+  saveFabHidden,
+  storedFabHidden,
+} from "@/lib/ui-state/fab-preference";
 
-/**
- * The floating button in the corner, shown or hidden for this person: the
- * built-in assistant's, or the support's where the company has no chat.
- *
- * Stub of Accounted's src/components/settings/FabVisibilityRow.tsx (tenancy.web.08's row), added by
- * tenancy.delta.05 because AccountSettingsContent mounts it at the pin. The row reads use-stored-preference
- * (tenancy.web.09) and auth's lib/ui-state/fab-preference.ts and writes the fab keys of POST /user/ui-state, which
- * auth.api.01's delta brings to the server; it renders nothing until tenancy.web.08 ports it over them.
- * Row: docs/port/manifest/stubs/tenancy.csv.
- */
-export function FabVisibilityRow(_props: { support?: boolean }) {
-  markPortStub("src/components/settings/FabVisibilityRow.tsx");
-  return null;
+// Per-user toggle for the floating button bottom-right, a row of Ditt konto
+// (/settings/account): the built-in assistant's button, or with `support`
+// the support's, which holds the corner in a company without that assistant
+// (components/support/SupportDock.tsx). Each button has its own stored
+// choice (lib/ui-state/fab-preference.ts). The value
+// lives on user_preferences (server-rendered into the dashboard layout), so
+// a successful save triggers router.refresh() to make the button react
+// immediately instead of on next navigation.
+export function FabVisibilityRow({ support = false }: { support?: boolean }) {
+  const t = useTranslations("settings_assistant");
+  const errorLocale = useLocale() as ErrorLocale;
+  const { toast } = useToast();
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+  const errorId = useId();
+  const title = t(support ? "fab_support_title" : "fab_title");
+  const kind: FabKind = support ? "support" : "assistant";
+
+  // The unknown value stays unknown (use-stored-preference.ts): defaulting to
+  // false on a failed GET drew an interactive switch in the "assistant button
+  // visible" position whatever the stored preference was, and here that claim
+  // is contradicted on screen: the button is server-rendered from the same
+  // column in the dashboard layout, so an empty corner sat next to a switch
+  // insisting it was on. The switch keeps its disabled state and one line
+  // says the value could not be read.
+  const pickHidden = useCallback(
+    (data: StoredPreferences) => storedFabHidden(kind, data),
+    [kind],
+  );
+  const {
+    value: hideFab,
+    setValue: setHideFab,
+    loadError,
+    retry,
+  } = useStoredPreference(pickHidden);
+
+  // Rolling the switch back is necessary but not sufficient: a switch that
+  // flips and flips again reads as a broken control, not as a refused save, so
+  // the user retries the same click instead of signing in again (401 on an
+  // expired session is by far the likeliest refusal here, and the status map
+  // says exactly that). One toast per failed click, never two: TOAST_LIMIT is
+  // 1 (components/ui/use-toast.tsx) and a second would evict the first.
+  //
+  // Only the fetch sits inside the try. A router.refresh() that threw must not
+  // roll the switch back and claim the save failed, because by then the write
+  // has landed.
+  async function handleToggle(showFab: boolean) {
+    const nextHide = !showFab;
+    const previous = hideFab;
+    setHideFab(nextHide);
+    setSaving(true);
+    try {
+      const res = await saveFabHidden(kind, nextHide);
+      if (!res.ok) {
+        // Not-JSON bodies (an HTML error page, an empty 502) leave null, and
+        // getErrorMessage falls back to the status map.
+        const body = await res.json().catch(() => null);
+        setHideFab(previous);
+        toast({
+          title: t("fab_save_failed"),
+          description: getErrorMessage(body, {
+            statusCode: res.status,
+            locale: errorLocale,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+    } catch (err) {
+      setHideFab(previous);
+      toast({
+        title: t("fab_save_failed"),
+        description: getErrorMessage(err, { locale: errorLocale }),
+        variant: "destructive",
+      });
+      return;
+    } finally {
+      setSaving(false);
+    }
+    router.refresh();
+  }
+
+  return (
+    <SettingsRow
+      label={title}
+      help={t(support ? "fab_support_description" : "fab_description")}
+    >
+      {/* Live region always mounted so the failure is announced when it
+          appears, not merely inserted. */}
+      <div id={errorId} role="status" aria-live="polite" className="min-w-0">
+        {loadError && (
+          <AttnLine
+            action={
+              loadError.detail
+                ? undefined
+                : { label: t("fab_load_retry"), onClick: retry }
+            }
+          >
+            {loadError.detail
+              ? `${t("fab_load_failed")} ${loadError.detail}`
+              : t("fab_load_failed")}
+          </AttnLine>
+        )}
+      </div>
+      <SettingsRowEnd>
+        <Switch
+          checked={hideFab === null ? true : !hideFab}
+          onCheckedChange={handleToggle}
+          disabled={hideFab === null || saving}
+          aria-label={title}
+          aria-describedby={loadError ? errorId : undefined}
+        />
+      </SettingsRowEnd>
+    </SettingsRow>
+  );
 }
