@@ -359,7 +359,7 @@ integrations_core.web.06,integrations_core,web,0,8,1771,src/components/extension
 platform.api.09,platform,api,0,49,3467,src/app/api/health/cron-runs/cron/route.ts,src/lib/email/send-signing-request.ts,done,
 platform.api.10,platform,api,0,43,2589,src/lib/email/signing-completed-templates.ts,src/lib/status-display.ts,done,"68/68 rows closed over two parts (part 2: initialized and server-baseline replaced by api.common.init, bundled-fonts replaced by api.common.pdf.render, logo, vat-number, reference-number, require-https, trace-column, status-display); new stub api.agent.agent_reason.is_missing_column_error"
 platform.knowledge.03,platform,knowledge,0,20,3327,tests/engine-input.ts,tests/pg/parallel.ts,done,"20 rows closed: 13 done, 7 replaced (Supabase fakes, the pg-real worker setup and its test)"
-platform.knowledge.04,platform,knowledge,0,3,2526,tests/pg/postgrest-over-pg.ts,tests/pg/posting-parity-blocks.fixture.json,todo,
+platform.knowledge.04,platform,knowledge,0,3,2526,tests/pg/postgrest-over-pg.ts,tests/pg/posting-parity-blocks.fixture.json,done,"3 rows closed over two parts: 2 done (the accruals and blocks posting-parity fixtures), 1 replaced (postgrest-over-pg, the supabase-js fetch shim)"
 platform.knowledge.05,platform,knowledge,0,2,3412,tests/pg/posting-parity-invoice-payments.fixture.json,tests/pg/posting-parity-invoices.fixture.json,todo,
 platform.knowledge.06,platform,knowledge,0,1,2671,tests/pg/posting-parity-ledger.fixture.json,tests/pg/posting-parity-ledger.fixture.json,todo,
 platform.knowledge.07,platform,knowledge,0,4,3419,tests/pg/posting-parity-opening-balances.fixture.json,tests/pg/posting-parity-sie-import.fixture.json,todo,
