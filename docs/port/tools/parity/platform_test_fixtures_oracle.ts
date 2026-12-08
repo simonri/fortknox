@@ -72,7 +72,7 @@ export function fullRawTransactionShape(): unknown {
  * A tests/pg module's exports without its imports. The pg fixtures import tests/pg/setup.ts, which registers vitest
  * hooks and cannot load outside a vitest run; the constants and the pure helpers read here use none of the imports.
  */
-function pgModuleWithoutImports(path: string): Record<string, never> {
+function pgModuleWithoutImports(path: string): Record<string, any> {
   const source = readFileSync(path, "utf8").replace(
     /^import\s[\s\S]*?\sfrom\s+'[^']+'\n/gm,
     "",
