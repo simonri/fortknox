@@ -7,11 +7,6 @@ import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { cn } from "@/lib/utils";
 
 /**
- * Port of Accounted's src/components/ui/viewer-lock.tsx (web_shell.web.06's row), ported ahead by tenancy.delta.03
- * for the settings panels that lock a viewer's write controls. Fortknox: router.replace is a history replace.
- */
-
-/**
  * The one lock for a read-only member (role viewer, use-can-write.ts).
  * A write control takes `disabled={!canWrite || ...}` and `title={lockedTitle}`;
  * `lockedTitle` is undefined for a writer, so a writer's button is untouched.
@@ -59,6 +54,8 @@ export function ViewerLock({
 /**
  * A create or edit page is not offered to a read-only member: they land on
  * the list instead. Returns canWrite so the page can render nothing meanwhile.
+ *
+ * Fortknox: router.replace(listHref) is the history's replace of the same string href (useAppRouter's mapping).
  */
 export function useViewerRedirect(listHref: string): boolean {
   const { canWrite } = useCanWrite();

@@ -3,10 +3,11 @@
 
   python3 docs/port/tools/port_messages.py en          # writes apps/web/src/messages/en.json
   python3 docs/port/tools/port_messages.py sv --check  # exits 1 if the committed catalog differs
+  python3 docs/port/tools/port_messages.py en --no-carry  # head only, once every module delta chunk has closed
 
 PLAN 4.7 copies the catalogs verbatim; PLAN 1 (Naming, decision 2) says only user-visible branding becomes Fortknox
-and wire identifiers keep their names. The file is copied as text, never parsed and re-serialised, so formatting,
-key order and Accounted's duplicate keys survive byte for byte. Only JSON string *values* are rewritten (keys such as
+and wire identifiers keep their names. With --no-carry the file is copied as text, never parsed and re-serialised, so
+formatting, key order and Accounted's duplicate keys survive byte for byte (see Carry below for the default). Only JSON string *values* are rewritten (keys such as
 `tab_accounted` or `source_accounted` are lookup identifiers and stay):
 
   accounted.se           -> fortknox.example   (the placeholder domain, DECISIONS tenancy.api.02)
@@ -19,6 +20,14 @@ key order and Accounted's duplicate keys survive byte for byte. Only JSON string
 Kept as wire identifiers: the MCP tool aliases `accounted_*` (accounted_get_task, ...) and the API key prefix
 `gnubok_sk_`. After rewriting, the script checks that the key tree is unchanged and that every remaining
 "accounted"/"gnubok" in a value is one of those identifiers.
+
+Carry (web_shell.delta.04, DECISIONS): after a re-pin, components still ported at the base pin read keys the head
+catalog dropped (1360 of them at b0b481b9d..f55bc8614). Until their module delta chunks bring them to head, the
+catalog is the head catalog plus every base-only leaf, appended at the end of its parent object, so those components
+keep rendering their text instead of key paths. Carrying needs a parse and a re-serialisation (2-space indent, as
+Accounted's files): Accounted's duplicate keys collapse as JSON.parse does (last value wins, first position). Once the
+last delta chunk closes, regenerate with --no-carry (FOLLOWUPS web_shell.delta.04); message-keys.test.ts then shows
+any key a component still reads that the head dropped.
 """
 
 from __future__ import annotations
@@ -28,9 +37,10 @@ import re
 import sys
 from pathlib import Path
 
-from pin import head_tree
+from pin import base_tree, head_tree
 
 ACCOUNTED_SRC = head_tree()
+ACCOUNTED_BASE = base_tree()
 REPO = Path(__file__).resolve().parents[3]
 TARGET_DIR = REPO / "apps/web/src/messages"
 
@@ -90,11 +100,30 @@ def leaves(node: object, prefix: str = ""):
         yield prefix, node
 
 
-def verify(source: str, ported: str) -> list[str]:
+def carry(head: dict, base: dict) -> int:
+    """Add to `head` every leaf of `base` it lacks; returns how many leaves were added."""
+    added = 0
+    for key, value in base.items():
+        if key not in head:
+            head[key] = value
+            added += sum(1 for _ in leaves(value)) or 1
+        elif isinstance(value, dict) and isinstance(head[key], dict):
+            added += carry(head[key], value)
+    return added
+
+
+def expected_tree(source: str, base: str | None) -> object:
+    tree = json.loads(source)
+    if base is not None:
+        carry(tree, json.loads(base))
+    return key_tree(tree)
+
+
+def verify(source: str, ported: str, base: str | None) -> list[str]:
     problems: list[str] = []
-    src, dst = json.loads(source), json.loads(ported)
-    if key_tree(src) != key_tree(dst):
-        problems.append("the key tree differs from Accounted's catalog")
+    dst = json.loads(ported)
+    if expected_tree(source, base) != key_tree(dst):
+        problems.append("the key tree differs from Accounted's catalog (plus the carried base keys)")
     for path, value in leaves(dst):
         if LEFTOVER.search(ALLOWED_LEFT.sub("", value)):
             problems.append(f"unbranded value at {path}: {value[:120]!r}")
@@ -105,10 +134,17 @@ def main(argv: list[str]) -> int:
     if not argv or argv[0] not in ("en", "sv"):
         print(__doc__)
         return 2
-    locale, check = argv[0], "--check" in argv[1:]
+    locale, check, no_carry = argv[0], "--check" in argv[1:], "--no-carry" in argv[1:]
     source = (ACCOUNTED_SRC / f"src/messages/{locale}.json").read_text(encoding="utf-8")
+    base = None if no_carry else (ACCOUNTED_BASE / f"src/messages/{locale}.json").read_text(encoding="utf-8")
     ported = rebrand(source)
-    problems = verify(source, ported)
+    carried = 0
+    if base is not None:
+        tree = json.loads(ported)
+        carried = carry(tree, json.loads(rebrand(base)))
+        if carried:
+            ported = json.dumps(tree, ensure_ascii=False, indent=2) + "\n"
+    problems = verify(source, ported, base)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
@@ -120,8 +156,7 @@ def main(argv: list[str]) -> int:
         return 0
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(ported, encoding="utf-8")
-    changed = sum(a != b for a, b in zip(source.splitlines(), ported.splitlines(), strict=True))
-    print(f"wrote {target.relative_to(REPO)} ({changed} lines rebranded)")
+    print(f"wrote {target.relative_to(REPO)} ({carried} base-only leaves carried)")
     return 0
 
 

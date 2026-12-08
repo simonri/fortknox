@@ -7,12 +7,21 @@ import {
   POPOVER_ENTER_CLASS,
   POPOVER_SURFACE_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
-import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
+import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useCompany } from "@/contexts/CompanyContext";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import { sameWindow, windowFitsPeriod } from "@/lib/reports/report-drilldown";
+import {
+  clampToPeriod,
+  type RangePreset,
+  resolvePreset,
+  restoreRangeChoice,
+  type StoredRangeChoice,
+  serializeRangeChoice,
+} from "@/lib/reports/report-range-preset";
 import { cn, formatDate } from "@/lib/utils";
 
 export type DateRangeValue = {
@@ -22,13 +31,7 @@ export type DateRangeValue = {
   toDate?: string;
 };
 
-type Preset =
-  | "full_year"
-  | "ytd"
-  | "this_month"
-  | "last_month"
-  | "this_quarter"
-  | "custom";
+type Preset = RangePreset;
 
 interface Props {
   /** Selected fiscal period: bounds the range. */
@@ -66,109 +69,21 @@ interface Props {
 }
 
 const STORAGE_KEY_PREFIX = "Accounted:report-range-preset:";
-const PRESETS: Preset[] = [
-  "full_year",
-  "ytd",
-  "this_month",
-  "last_month",
-  "this_quarter",
-  "custom",
-];
 const MENU_PRESETS: Exclude<Preset, "custom">[] = [
   "full_year",
   "ytd",
   "this_month",
   "last_month",
   "this_quarter",
+  "last_quarter",
 ];
-
-function todayIso(): string {
-  // Local calendar date: using toISOString() returns UTC, which falls a day
-  // behind for Swedish users between midnight and 01:00/02:00 local time and
-  // would silently truncate "today" from YTD / this-month / this-quarter.
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function clampToPeriod(
-  date: string,
-  periodStart: string,
-  periodEnd: string,
-): string {
-  if (date < periodStart) return periodStart;
-  if (date > periodEnd) return periodEnd;
-  return date;
-}
-
-/**
- * Resolve a preset to a concrete range inside the fiscal period.
- *
- * Endpoints are always clamped to the period: e.g. "this month" outside the
- * period collapses to a zero-width range at whichever boundary you're nearest.
- * `full_year` returns `{}` so the API call omits the params entirely and the
- * report falls back to its full-period default (preserves cache parity with
- * the pre-feature behaviour).
- */
-export function resolvePreset(
-  preset: Preset,
-  periodStart: string,
-  periodEnd: string,
-  reference: string,
-): DateRangeValue {
-  if (preset === "full_year") return {};
-  if (preset === "custom") return {};
-  if (preset === "ytd") {
-    const to = clampToPeriod(reference, periodStart, periodEnd);
-    return { fromDate: periodStart, toDate: to };
-  }
-  const ref = new Date(reference);
-  // Same UTC pitfall as todayIso(): Date.toISOString() returns UTC, so a
-  // local Date constructed via `new Date(y, m, d)` round-trips to the wrong
-  // calendar day in any timezone west of UTC. Use the local components.
-  const toLocalIso = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  if (preset === "this_month") {
-    const y = ref.getFullYear();
-    const m = ref.getMonth();
-    const start = `${y}-${String(m + 1).padStart(2, "0")}-01`;
-    const end = toLocalIso(new Date(y, m + 1, 0));
-    return {
-      fromDate: clampToPeriod(start, periodStart, periodEnd),
-      toDate: clampToPeriod(end, periodStart, periodEnd),
-    };
-  }
-  if (preset === "last_month") {
-    const y = ref.getFullYear();
-    const m = ref.getMonth() - 1;
-    const start = toLocalIso(new Date(y, m, 1));
-    const end = toLocalIso(new Date(y, m + 1, 0));
-    return {
-      fromDate: clampToPeriod(start, periodStart, periodEnd),
-      toDate: clampToPeriod(end, periodStart, periodEnd),
-    };
-  }
-  if (preset === "this_quarter") {
-    const y = ref.getFullYear();
-    const q = Math.floor(ref.getMonth() / 3);
-    const start = `${y}-${String(q * 3 + 1).padStart(2, "0")}-01`;
-    const end = toLocalIso(new Date(y, q * 3 + 3, 0));
-    return {
-      fromDate: clampToPeriod(start, periodStart, periodEnd),
-      toDate: clampToPeriod(end, periodStart, periodEnd),
-    };
-  }
-  return {};
-}
 
 /**
  * Period picker for the resultat-/balansrapport family and the reconciliation
  * workspace: one pill that names the range in force and opens a menu with the
  * presets and a custom from/to. Nothing renders inline in the toolbar when a
- * choice is made, so the row keeps one control per axis (Jakob, 2026-09-09:
- * "dropdowns that are overlays instead of inline").
+ * choice is made, so the row keeps one control per axis (design decision
+ * 2026-09-09: "dropdowns that are overlays instead of inline").
  *
  * Default = "Hittills i år" (YTD) which matches Fortnox/Visma. A "Hela året"
  * preset clears the range entirely so the API falls back to full-period
@@ -199,9 +114,11 @@ export function ReportDateRange({
   // Consumed by the first resolution below, whether or not it fits.
   const pendingInitialRef = useRef(initialValue);
 
-  // Restore last-used preset per company, then resolve it against the
+  // Restore the last choice per company, then resolve it against the
   // current fiscal period. The period selector lives upstream: when it
   // changes, we re-resolve so the dates always sit inside the visible year.
+  // A custom range is restored with its dates; one outside this year falls
+  // back to the default (lib/reports/report-range-preset.ts).
   useEffect(() => {
     if (!company?.id || typeof window === "undefined") return;
     const initialWindow = pendingInitialRef.current;
@@ -210,7 +127,7 @@ export function ReportDateRange({
       initialWindow &&
       windowFitsPeriod(initialWindow, periodStart, periodEnd)
     ) {
-      const today = todayIso();
+      const today = todayIsoStockholm();
       const match = MENU_PRESETS.find((p) =>
         sameWindow(
           resolvePreset(p, periodStart, periodEnd, today),
@@ -227,22 +144,33 @@ export function ReportDateRange({
       );
       return;
     }
-    const stored = window.localStorage.getItem(
-      storageKeyPrefix + company.id,
-    ) as Preset | null;
-    const initial: Preset =
-      stored && PRESETS.includes(stored) ? stored : defaultPreset;
-    setPreset(initial);
-    if (initial !== "custom") {
-      onChange(resolvePreset(initial, periodStart, periodEnd, todayIso()));
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(storageKeyPrefix + company.id);
+    } catch {
+      // Storage blocked (private mode, site data disabled): open on the default.
     }
+    const restored = restoreRangeChoice(stored, {
+      periodStart,
+      periodEnd,
+      defaultPreset,
+      today: todayIsoStockholm(),
+    });
+    setPreset(restored.preset);
+    onChange(restored.value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [company?.id, periodStart, periodEnd, storageKeyPrefix, defaultPreset]);
 
   const remember = useCallback(
-    (next: Preset) => {
-      if (company?.id && typeof window !== "undefined") {
-        window.localStorage.setItem(storageKeyPrefix + company.id, next);
+    (next: StoredRangeChoice) => {
+      if (!company?.id || typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(
+          storageKeyPrefix + company.id,
+          serializeRangeChoice(next),
+        );
+      } catch {
+        // Storage blocked or full: the choice applies now, it is just not remembered.
       }
     },
     [company?.id, storageKeyPrefix],
@@ -251,8 +179,10 @@ export function ReportDateRange({
   const choosePreset = useCallback(
     (next: Exclude<Preset, "custom">) => {
       setPreset(next);
-      remember(next);
-      onChange(resolvePreset(next, periodStart, periodEnd, todayIso()));
+      remember({ preset: next });
+      onChange(
+        resolvePreset(next, periodStart, periodEnd, todayIsoStockholm()),
+      );
       setOpen(false);
     },
     [onChange, periodEnd, periodStart, remember],
@@ -270,7 +200,7 @@ export function ReportDateRange({
         ? { fromDate: from, toDate: to }
         : { fromDate: to, toDate: from };
     setPreset("custom");
-    remember("custom");
+    remember({ preset: "custom", ...ordered });
     onChange(ordered);
     setOpen(false);
   }, [draft.from, draft.to, onChange, periodEnd, periodStart, remember]);
@@ -293,7 +223,9 @@ export function ReportDateRange({
     if (!open) return;
     setDraft({
       from: value.fromDate ?? periodStart,
-      to: value.toDate ?? clampToPeriod(todayIso(), periodStart, periodEnd),
+      to:
+        value.toDate ??
+        clampToPeriod(todayIsoStockholm(), periodStart, periodEnd),
     });
     const raf = requestAnimationFrame(() => updatePosition());
     return () => cancelAnimationFrame(raf);
@@ -306,8 +238,8 @@ export function ReportDateRange({
       const target = e.target as HTMLElement;
       if (!target.isConnected) return;
       if (
-        (!triggerRef.current || !triggerRef.current.contains(target)) &&
-        (!panelRef.current || !panelRef.current.contains(target))
+        !triggerRef.current?.contains(target) &&
+        !panelRef.current?.contains(target)
       ) {
         setOpen(false);
       }
@@ -330,6 +262,7 @@ export function ReportDateRange({
       this_month: t("date_range_preset_this_month"),
       last_month: t("date_range_preset_last_month"),
       this_quarter: t("date_range_preset_this_quarter"),
+      last_quarter: t("date_range_preset_last_quarter"),
       custom: t("date_range_preset_custom"),
     }),
     [t],
@@ -352,10 +285,10 @@ export function ReportDateRange({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("date_range_label")}
-        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-secondary/60"
+        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-secondary/60"
       >
         <span className="max-w-[260px] truncate tabular-nums">{summary}</span>
-        <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+        <ChevronDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
       </button>
       {open &&
         createPortal(
@@ -388,7 +321,7 @@ export function ReportDateRange({
                   >
                     <span>{presetLabels[p]}</span>
                     {active ? (
-                      <Check className="h-3.5 w-3.5 text-muted-foreground" />
+                      <CheckIcon className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : null}
                   </button>
                 );
@@ -396,7 +329,7 @@ export function ReportDateRange({
             </div>
             <div className="my-1 h-px bg-border" />
             <div className="space-y-2 px-3 py-2">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-medium text-muted-foreground">
                 {presetLabels.custom}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -432,9 +365,7 @@ export function ReportDateRange({
                 </div>
               </div>
               <div className="flex justify-end">
-                <Button size="sm" onClick={applyCustom}>
-                  {t("date_range_apply")}
-                </Button>
+                <Button onClick={applyCustom}>{t("date_range_apply")}</Button>
               </div>
             </div>
           </div>,

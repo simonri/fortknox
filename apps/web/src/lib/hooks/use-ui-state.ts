@@ -1,7 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import type { DashboardContext } from "@/lib/dashboard/context";
 import { dashboardContextQuery } from "@/lib/dashboard/query";
 import type { UserUiState } from "@/lib/ui-state/client";
+
+type UiStateUpdate =
+  | UserUiState
+  | ((current: UserUiState | undefined) => UserUiState | undefined);
 
 /**
  * Accounted's src/lib/hooks/use-ui-state.ts (web_shell.web.03).
@@ -20,11 +25,22 @@ import type { UserUiState } from "@/lib/ui-state/client";
  * (the app-wide default).
  *
  * Errors degrade to an empty state: the UI falls back to its defaults.
+ *
+ * `mutate` is SWR's bound mutate over that entry: a page that stores a choice
+ * puts it in the cache too, so coming back to the page within the dedupe
+ * window shows it. A value or an updater replaces the context's uiState (an
+ * updater given no loaded context changes nothing), then the context is
+ * re-read unless `{ revalidate: false }`; no argument only re-reads.
  */
 export function useUiState(): {
   uiState: UserUiState | undefined;
   loaded: boolean;
+  mutate: (
+    next?: UiStateUpdate,
+    options?: { revalidate?: boolean },
+  ) => Promise<void>;
 } {
+  const queryClient = useQueryClient();
   const { data, isError } = useQuery({
     ...dashboardContextQuery(),
     staleTime: 60_000,
@@ -32,5 +48,24 @@ export function useUiState(): {
       ((body as DashboardContext).uiState as UserUiState | null) ?? {},
   });
   const uiState = isError ? {} : data;
-  return { uiState, loaded: uiState !== undefined };
+
+  const mutate = useCallback(
+    async (next?: UiStateUpdate, options?: { revalidate?: boolean }) => {
+      const { queryKey } = dashboardContextQuery();
+      if (next !== undefined) {
+        queryClient.setQueryData(queryKey, (context) => {
+          if (!context) return context;
+          const current =
+            ((context as DashboardContext).uiState as UserUiState | null) ?? {};
+          const value = typeof next === "function" ? next(current) : next;
+          return { ...context, uiState: value } as typeof context;
+        });
+      }
+      if (options?.revalidate ?? true)
+        await queryClient.invalidateQueries({ queryKey });
+    },
+    [queryClient],
+  );
+
+  return { uiState, loaded: uiState !== undefined, mutate };
 }

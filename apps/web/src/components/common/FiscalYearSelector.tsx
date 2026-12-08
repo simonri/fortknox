@@ -7,20 +7,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Lock } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "use-intl";
 import {
   ALL_YEARS_VALUE,
   STORAGE_KEY_PREFIX,
 } from "@/components/common/fiscal-year-storage";
+import { LockClosedIcon } from "@/components/icons";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { FiscalPeriod } from "@/lib/reference-data/fiscal-scope";
 import {
   prepareFiscalPeriods,
   resolveInitialFiscalScope,
 } from "@/lib/reference-data/fiscal-scope";
 import { useFiscalPeriods } from "@/lib/reference-data/hooks";
+import type { FiscalPeriod } from "@/types";
 
 // Re-exported so other surfaces (e.g. JournalEntryList's filter dialog) can
 // read and write the same persisted selection without duplicating the magic
@@ -197,7 +197,7 @@ export function FiscalYearSelector({
               lockState === "locked" ? t("tooltip_locked") : t("tooltip_closed")
             }
           >
-            <Lock className="h-3 w-3" />
+            <LockClosedIcon className="h-3 w-3" />
             {lockState === "locked" ? t("badge_locked") : t("badge_closed")}
           </Badge>
         )}

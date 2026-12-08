@@ -24,7 +24,7 @@ import { useSearchParams } from "@/lib/navigation/use-search-params";
  * /wiki itself would lead on.
  *
  * Fortknox: getDashboardCompanyId() and isAgentsPageEnabled(companyId) are the dashboard context's companyId and
- * `nav.agentsEnabled` (GET /dashboard/context; the layout has already read it, so this is its cache entry). The
+ * `navGate.agentsEnabled` (GET /dashboard/context; the layout has already read it, so this is its cache entry). The
  * wiki helpers are agent's (agent.api.16), PortStubs until agent lands (stubs/tenancy.csv): until then the forward
  * throws into the page boundary, and /wiki has no page yet either.
  */
@@ -48,7 +48,7 @@ function forwardOf(
 ): string {
   const companyId = context.companyId;
   const agentsEnabled =
-    context.shell === "company" ? context.nav.agentsEnabled : false;
+    context.shell === "company" ? context.navGate.agentsEnabled : false;
   const company = wikiCompany(companyId);
   if (company.picture) {
     return wikiDestination(

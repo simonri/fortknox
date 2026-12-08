@@ -45,6 +45,7 @@ export interface ComboboxNavigationOptions {
    * past an emptied list): the caller checks. Return false to let the Enter
    * reach the form instead of being consumed.
    */
+  // biome-ignore lint/suspicious/noConfusingVoidType: a handler that returns nothing consumes the Enter, as in the TS.
   activate: (index: number) => boolean | void;
   /** The element holding the options: the one marked data-highlighted="true" is kept in view. */
   listRef: RefObject<HTMLElement | null>;

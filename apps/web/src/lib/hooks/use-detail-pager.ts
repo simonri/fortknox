@@ -4,6 +4,7 @@ import { resolveArrowKeyAction } from "@/lib/hooks/detail-pager-guards";
 import {
   computeNeighbors,
   type ListContext,
+  listReturnHref,
   readListContext,
 } from "@/lib/navigation/list-context";
 
@@ -88,4 +89,22 @@ export function useDetailPager(
     goPrev,
     goNext,
   };
+}
+
+/**
+ * The detail page's link back to its list: the list's address as it was when
+ * this record was opened from it (filters, search, page), `basePath` when the
+ * record was reached some other way. Read in an effect like the pager's
+ * context, so the prerender and the first client render agree.
+ */
+export function useListReturnHref(
+  contextKey: string,
+  basePath: string,
+  currentId: string,
+): string {
+  const [context, setContext] = useState<ListContext | null>(null);
+  useEffect(() => {
+    setContext(readListContext(contextKey));
+  }, [contextKey]);
+  return listReturnHref(context, currentId, basePath);
 }

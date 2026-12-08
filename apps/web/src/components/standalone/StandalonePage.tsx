@@ -1,7 +1,7 @@
-import { FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { BrandWordmark } from "@/components/branding/BrandWordmark";
 import { SourceCodeFooter } from "@/components/branding/SourceCodeFooter";
+import { DocumentTextIcon } from "@/components/icons";
 import { StandaloneBrand } from "@/components/standalone/StandaloneBrand";
 import { cn } from "@/lib/utils";
 
@@ -18,10 +18,6 @@ import { cn } from "@/lib/utils";
  *
  * No state and no strings of its own beyond the source-code line (`common`,
  * a root namespace): it renders in server and client pages alike.
- *
- * Port of Accounted's src/components/standalone/StandalonePage.tsx (web_shell.web.06's row), ported ahead by
- * tenancy.delta.03 for the invite page and its loading state. Fortknox: DocumentTextIcon (components/icons, not
- * ported yet) is lucide's FileText.
  */
 const WIDTH = {
   auth: "sm:max-w-[400px]",
@@ -266,7 +262,7 @@ export function StandaloneFile({
       className="flex min-h-11 items-center gap-2 rounded-lg bg-control px-3 py-1.5 shadow-raised"
       data-ph-mask=""
     >
-      <FileText
+      <DocumentTextIcon
         className="h-4 w-4 shrink-0 text-muted-foreground"
         aria-hidden="true"
       />

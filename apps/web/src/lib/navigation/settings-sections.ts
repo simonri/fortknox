@@ -1,12 +1,5 @@
 import { isInvoicerPagePath, isInvoicerRole } from "@/lib/auth/invoicer-role";
 
-/**
- * Accounted's src/lib/navigation/settings-sections.ts (web_shell owns it, web_shell.api.02), ported ahead at its
- * owner's path by tenancy.delta.01 for the settings top bar (components/settings/SettingsTopBar.tsx); web_shell
- * closes it with its test and moves the rail (useSettingsNavItems) onto it. Row:
- * docs/port/manifest/stubs/tenancy.csv.
- */
-
 export type SettingsGroupKey =
   | "company"
   | "accounting"

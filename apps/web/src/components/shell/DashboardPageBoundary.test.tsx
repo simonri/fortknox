@@ -95,7 +95,7 @@ describe("DashboardPageBoundary", () => {
     await renderAt("/lazy");
     expect(await screen.findByText("Sidomeny")).toBeTruthy();
     expect(
-      document.querySelectorAll(".animate-pulse.bg-muted").length,
+      document.querySelectorAll(".skeleton-shimmer").length,
     ).toBeGreaterThan(0);
   });
 

@@ -6,6 +6,7 @@ import {
   STORAGE_KEY_PREFIX,
 } from "@/components/common/fiscal-year-storage";
 import { useCompany } from "@/contexts/CompanyContext";
+import { fiscalYearShortName } from "@/lib/bookkeeping/suggest-fiscal-period";
 import type { FiscalPeriod } from "@/lib/reference-data/fiscal-scope";
 import {
   prepareFiscalPeriods,
@@ -50,6 +51,10 @@ interface FyPickerProps {
    * without any cross-session hazard.
    */
   requireExplicitChoice?: boolean;
+  // suppressAutoRestore, onReady, initialPeriods, initialCompanyId and storageKeyPrefix are gone from Accounted's
+  // head, whose callers moved to the app-wide fiscal scope (FiscalScopeProvider). They stay, as at the previous pin,
+  // for the callers still ported there (JournalEntryList, the transactions page, ReconciliationWorkspace) until
+  // their modules' deltas move them (DECISIONS web_shell.delta.02).
   /**
    * Skip ONLY the on-load restore of a persisted selection (and its
    * newest-period fallback) while keeping manual picks persisted as usual.
@@ -185,12 +190,16 @@ export function FyPicker({
         : undefined;
 
   const selected = value ? periods.find((p) => p.id === value) : null;
-  // Real period names often already read "Räkenskapsår 2026"; only prefix
-  // the label when the name is a bare year/name so the chip never doubles up.
-  const chipLabel = (p: FiscalPeriod) =>
-    p.name.toLowerCase().includes(t("label").toLowerCase())
-      ? p.name
-      : `${t("label")} ${p.name}`;
+  // The chip carries the label itself, so a generated name shows only its year
+  // ("Räkenskapsår 2026", "Fiscal year 2026", never "Fiscal year Räkenskapsår
+  // 2026" or "Räkenskapsår FY 2026", crm#1380). A hand-written name that
+  // already contains the label is shown as is, so the chip never doubles up.
+  const chipLabel = (p: FiscalPeriod) => {
+    const name = fiscalYearShortName(p.name);
+    return name.toLowerCase().includes(t("label").toLowerCase())
+      ? name
+      : `${t("label")} ${name}`;
+  };
   const triggerLabel = selected
     ? chipLabel(selected)
     : includeAllOption

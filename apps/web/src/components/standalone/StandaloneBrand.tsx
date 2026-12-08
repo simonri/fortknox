@@ -1,5 +1,10 @@
 "use client";
 
+/*
+ * Fortknox: next/image becomes a plain <img> with the same box, as in BrandHomeLink. The tenant logo was `unoptimized`
+ * already (the browser fetches the public object directly); the default mark is a static asset.
+ */
+
 import { useBranding } from "@/lib/branding/brand-context";
 import { DEFAULT_LOGO_PATH } from "@/lib/branding/service";
 import { cn } from "@/lib/utils";
@@ -10,9 +15,6 @@ import { cn } from "@/lib/utils";
  * On a branded host with an uploaded logo the logo carries the brand alone,
  * the rule BrandHomeLink and BrandWordmark follow (byrå logos usually carry
  * their own name).
- *
- * Port of Accounted's src/components/standalone/StandaloneBrand.tsx (web_shell.web.06's row), ported ahead by
- * tenancy.delta.03 for the invite page. Fortknox: next/image becomes a plain <img> with the same box.
  */
 export function StandaloneBrand({ className }: { className?: string }) {
   const { appName, logoUrl, logoPath } = useBranding();

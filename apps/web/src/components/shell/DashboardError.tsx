@@ -1,7 +1,9 @@
 import { Button } from "@fortknox/ui/components/button";
+import { StatusGlyph } from "@fortknox/ui/components/status-glyph";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { SupportLink } from "@/components/ui/support-link";
+import { captureBoundaryError } from "@/lib/analytics/client";
 
 /**
  * The dashboard's error boundary (Accounted's src/app/(dashboard)/error.tsx), rendered by DashboardPageBoundary
@@ -12,19 +14,32 @@ import { SupportLink } from "@/components/ui/support-link";
 export function DashboardError({ error, reset }: ErrorComponentProps) {
   useEffect(() => {
     console.error("[dashboard] Unhandled error:", error);
+    captureBoundaryError(error, "dashboard");
   }, [error]);
 
+  // Stil v3 states: the error sits in the page, centered where the content
+  // would be, with the red glyph, one sentence and "Försök igen".
   return (
-    <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-      <h2 className="text-xl">Något gick fel</h2>
-      <p className="text-muted-foreground text-sm max-w-md text-center">
+    <section
+      role="alert"
+      className="mx-auto flex max-w-[560px] flex-col items-center gap-1 pb-2 pt-10 text-center animate-rise"
+    >
+      <StatusGlyph tone="error" size={16} className="mb-2" />
+      <h2 className="text-[15px] font-medium leading-[22px] text-strong">
+        Något gick fel
+      </h2>
+      <p className="text-[13px] text-muted-foreground">
         Ett oväntat fel uppstod. Försök igen eller{" "}
-        <SupportLink variant="inline" subject="Oväntat fel">
+        <SupportLink variant="inline" subject="Oväntat fel" assistant={false}>
           kontakta support
         </SupportLink>{" "}
         om problemet kvarstår.
       </p>
-      <Button onClick={reset}>Försök igen</Button>
-    </div>
+      <div className="mt-3">
+        <Button variant="outline" size="toolbar" onClick={reset}>
+          Försök igen
+        </Button>
+      </div>
+    </section>
   );
 }

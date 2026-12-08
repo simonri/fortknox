@@ -28,6 +28,9 @@ export interface SubmitFeedbackResult {
   ok: boolean;
   channels: SupportChannel[];
   error?: string;
+  /** Mail delivery only: the address the answer goes to (the mail's Reply-To,
+   *  the signed-in user's own), when the server reported it. */
+  replyTo?: string;
 }
 
 export async function submitFeedback(

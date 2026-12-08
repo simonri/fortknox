@@ -12,20 +12,20 @@ src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,do
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,19,234,delta,delta b0b481b9d..f55bc8614: +49/-14; apps/web/src/routes/-register-invite-email-prefill.test.ts; cases 16/16
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 19/19 (the page-wiring and wording cases read apps/web/src/routes/reset-password.tsx and the catalogues, un-skipped by auth.web.01)"
 src/app/(dashboard)/__tests__/agent-pages-lead-to-picture.test.ts,test,web_shell,14,294,todo,
-src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,todo,
-src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,delta,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
-src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,todo,
+src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,done,apps/web/src/components/shell/DashboardShell.test.tsx; cases 3/3
+src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 3/3 (the list-silhouette cases wait for parties/invoicing/purchasing/banking/bookkeeping/salary .delta.01)
+src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
 src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,todo,
 src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,todo,
 src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,todo,
-src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,todo,
-src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,todo,
-src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,todo,
-src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,test,web_shell,9,99,todo,
-src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,39,todo,
-src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,todo,
-src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,todo,
-src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,todo,
+src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
+src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
+src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)
+src/app/(dashboard)/__tests__/salary-run-book-confirm.test.ts,test,web_shell,9,99,done,apps/web/src/routes/_app/-salary-run-book-confirm.test.ts; cases 9/9 (wait for salary.delta.01)
+src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,39,done,apps/web/src/routes/_app/-sales-purchasing-layout.test.ts; cases 3/3 (wait for their subjects)
+src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,done,apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts; cases 3/3 (wait for their subjects)
+src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
+src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
 src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
@@ -43,7 +43,7 @@ src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,5,86,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,3,70,todo,
 src/app/.well-known/skills/__tests__/directory-redirect.test.ts,test,public_api,2,29,todo,
-src/app/__tests__/robots.test.ts,test,web_shell,4,79,todo,
+src/app/__tests__/robots.test.ts,test,web_shell,4,79,done,apps/web/src/routes/-robots.test.ts: reads public/robots.txt; the allow/deny cases evaluate it with the RFC 9309 rules of parties' parser inline; cases 4/4
 src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
 src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,auth,8,126,todo,
 src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,todo,
@@ -989,8 +989,8 @@ src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,todo,
 src/app/docs/api/errors/[code]/__tests__/route.test.ts,test,public_api,5,67,todo,
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the drift guard reads INVITE_TTL_HOURS of apps/web/src/lib/auth/invite-ttl.ts; the equality case is a strict xfail until auth.delta.02 brings get_invite_expiry to 24 hours); cases 14/14
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
-src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,todo,
-src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,todo,
+src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,done,apps/web/src/components/english-ui-chrome.test.ts; cases 3/3 (every surface waits for its component's owner)
+src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,done,apps/web/src/components/fetched-api-routes-exist.test.ts; cases 2/2
 src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,todo,
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153,todo,
@@ -1061,9 +1061,9 @@ src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeepi
 src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,12,181,todo,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
-src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,todo,
-src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,todo,
-src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,todo,
+src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
+src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (3 run, the actions-only bank rows case among them; 34 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/context-graph/__tests__/node-text.test.ts,test,agent,27,370,todo,
 src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,todo,
 src/components/dashboard/__tests__/nav-modules.test.ts,test,reports,3,56,todo,
@@ -1090,7 +1090,7 @@ src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,
 src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,done,apps/web/src/components/extensions/general/inbox-address-copy.test.ts; cases 6/6
 src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,done,delta b0b481b9d..f55bc8614 ported early by integrations_core.delta.03: apps/web/src/components/extensions/general/mail-connections.test.ts; cases 21/21
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
-src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,todo,
+src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,todo,
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,todo,
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,todo,
@@ -1214,17 +1214,17 @@ src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking
 src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,todo,
 src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,todo,
 src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,todo,
-src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,todo,
-src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,todo,
-src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,delta,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
-src/components/ui/__tests__/fab-clearance.test.ts,test,web_shell,5,51,todo,
-src/components/ui/__tests__/input-date-picker.test.ts,test,web_shell,8,82,todo,
-src/components/ui/__tests__/page-header-fold.test.ts,test,web_shell,8,42,todo,
-src/components/ui/__tests__/row-select-checkbox.test.ts,test,web_shell,8,115,todo,
-src/components/ui/__tests__/toast-duration.test.ts,test,web_shell,9,74,todo,
+src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
+src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
+src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
+src/components/ui/__tests__/fab-clearance.test.ts,test,web_shell,5,51,done,"apps/web/src/components/ui/fab-clearance.test.ts; cases 5/5 (each waits, skipped, for its subjects' owners: agent.web.02, reports.web.02, banking.delta.06, banking.delta.01, reconciliation.delta.01)"
+src/components/ui/__tests__/input-date-picker.test.ts,test,web_shell,8,82,done,new at f55bc8614; apps/web/src/components/ui/input-date-picker.test.ts; cases 8/8 (renders under use-intl's IntlProvider in place of platform's tests/i18n-render.ts)
+src/components/ui/__tests__/page-header-fold.test.ts,test,web_shell,8,42,done,ported early by web_shell.delta.02: apps/web/src/components/ui/page-header-fold.test.ts; cases 8/8
+src/components/ui/__tests__/row-select-checkbox.test.ts,test,web_shell,8,115,done,"new at f55bc8614; apps/web/src/components/ui/row-select-checkbox.test.ts; cases 8/8 (the ratchet scans apps/web/src and packages/ui/src; eight call sites at the previous pin are allowed until their owner chunk closes (bookkeeping.delta.05/.06, invoicing.delta.02, banking.delta.05/.06, purchasing.delta.02, integrations_core.delta.03))"
+src/components/ui/__tests__/toast-duration.test.ts,test,web_shell,9,74,done,ported early by web_shell.delta.03: apps/web/src/components/ui/toast-duration.test.ts (the source check reads packages/ui/src/hooks/use-toast.ts); cases 9/9
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
-src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,todo,
-src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,todo,
+src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
+src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
 src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,todo,
@@ -1914,7 +1914,7 @@ src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,26,349,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
-src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,todo,
+src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,dropped,"its subject is dropped (DECISIONS 2026-12-02, web_shell.delta.01); cases 0/3"
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,268,delta,"delta b0b481b9d..f55bc8614: +10/-13; services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,platform,14,98,delta,delta b0b481b9d..f55bc8614: +19/-1; services/api/src/api/tests/platform/test_format.py; cases 12/12
@@ -2644,13 +2644,13 @@ src/lib/branding/__tests__/service.test.ts,test,tenancy,13,148,done,"services/ap
 src/lib/browser/__tests__/action-failure.test.ts,test,web_shell,7,95,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
 src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,web_shell,6,62,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
 src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
-src/lib/browser/__tests__/deploy-navigation.test.ts,test,web_shell,23,265,todo,
-src/lib/browser/__tests__/download-file.test.ts,test,web_shell,14,317,delta,delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 10/10
-src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,web_shell,2,57,todo,
-src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,todo,
-src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9
-src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,todo,
-src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,todo,
+src/lib/browser/__tests__/deploy-navigation.test.ts,test,web_shell,23,265,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/deploy-navigation.test.ts; cases 23/23 (the last case watches TanStack Router's link.js in place of next/link)
+src/lib/browser/__tests__/download-file.test.ts,test,web_shell,14,317,done,"delta b0b481b9d..f55bc8614: +75/-1; apps/web/src/lib/browser/download-file.test.ts; cases 14/14 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05, the web getErrorMessage copy)"
+src/lib/browser/__tests__/hand-rolled-downloads.test.ts,test,web_shell,2,57,done,"apps/web/src/lib/browser/hand-rolled-downloads.test.ts (vitest over apps/web/src and packages/ui/src; the new-tab guard also matches apiUrl(); 3 ports still at b0b481b9d that save by hand are listed behind_pin with their delta chunks (salary.delta.01/03, invoicing.delta.01) and a third case keeps that list shrinking); cases 2/2"
+src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,done,apps/web/src/lib/browser/pdf-embed.test.ts; cases 9/9
+src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05)
+src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
+src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
 src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,reports,8,84,todo,
 src/lib/budgets/__tests__/copy.test.ts,test,reports,7,77,todo,
 src/lib/budgets/__tests__/grid.test.ts,test,reports,4,63,todo,
@@ -3148,15 +3148,15 @@ src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,agent,13,218,todo,
 src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,todo,
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
-src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web_shell,6,86,todo,
-src/lib/hooks/__tests__/use-clock-value.test.ts,test,web_shell,5,73,todo,
-src/lib/hooks/__tests__/use-combobox-navigation.test.ts,test,web_shell,7,87,todo,
-src/lib/hooks/__tests__/use-export-download.test.ts,test,web_shell,4,46,todo,
-src/lib/hooks/__tests__/use-oauth-popup.test.ts,test,web_shell,5,57,todo,
-src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,todo,
+src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web_shell,6,86,done,"apps/web/src/lib/hooks/use-bulk-selection.test.ts; cases 6/6 (the per-list source cases wait, skipped, for each list's owner chunk)"
+src/lib/hooks/__tests__/use-clock-value.test.ts,test,web_shell,5,73,done,apps/web/src/lib/hooks/use-clock-value.test.ts; cases 5/5
+src/lib/hooks/__tests__/use-combobox-navigation.test.ts,test,web_shell,7,87,done,"apps/web/src/lib/hooks/use-combobox-navigation.test.ts; cases 7/7 (the per-combobox source cases wait, skipped, for each component's owner chunk)"
+src/lib/hooks/__tests__/use-export-download.test.ts,test,web_shell,4,46,done,apps/web/src/lib/hooks/use-export-download.test.ts; cases 4/4
+src/lib/hooks/__tests__/use-oauth-popup.test.ts,test,web_shell,5,57,done,"apps/web/src/lib/hooks/use-oauth-popup.test.ts; cases 5/5 (the listener scan allows ArcimMigrationWorkspace, AGIPanel and SkatteverketConnectPanel until their delta chunks close)"
+src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,done,apps/web/src/lib/hooks/use-proposal-preview.test.ts; cases 2/2
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
-src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,todo,
-src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,todo,
+src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,done,apps/web/src/lib/hooks/use-url-sort.test.ts; cases 4/4
+src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,done,"apps/web/src/lib/hooks/use-worklist-badges.test.tsx (the SWR options as TanStack names, the refresh predicate read off invalidateQueries); cases 4/4"
 src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,delta,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
 src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,todo,
@@ -3631,7 +3631,7 @@ src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,todo,
 src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,todo,
 src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,todo,
 src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,todo,
-src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,todo,
+src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/measures/__tests__/explain-year-end.test.ts,test,reports,2,59,todo,
 src/lib/measures/__tests__/explain.test.ts,test,reports,11,143,todo,
@@ -3660,16 +3660,16 @@ src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,replaced,"
 src/lib/modules/__tests__/profiles.test.ts,test,tenancy,11,121,done,services/api/src/api/tests/tenancy/test_module_profiles.py (freezing as frozen dataclasses and a read-only packages mapping); cases 11/11
 src/lib/modules/__tests__/resolve.test.ts,test,tenancy,13,109,done,services/api/src/api/tests/tenancy/test_module_resolve.py; cases 13/13
 src/lib/modules/__tests__/signup-profile.test.ts,test,tenancy,3,43,done,services/api/src/api/tests/tenancy/test_signup_profile.py; cases 3/3; ported early by tenancy.delta.07
-src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,todo,
-src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,web_shell,3,34,todo,
-src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,todo,
-src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,21,173,delta,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
-src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,todo,
-src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,todo,
-src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,todo,
-src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,todo,
-src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,todo,
-src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,todo,
+src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,done,"navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out, it.fails needs_stub reports.web.07; cases 8/8"
+src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,web_shell,3,34,done,services/api/src/api/tests/web_shell/test_nav_rollouts.py TestTheChattRow (navRollouts is the server's; the two switch cases needs_stub platform.api.10); cases 3/3
+src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,done,apps/web/src/lib/navigation/favorites.test.ts: the three cases on the real menu are it.fails needs_stub reports.web.07 (nav-v3); cases 19/19
+src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,21,173,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
+src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
+src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,done,"apps/web/src/lib/navigation/nav-gates.test.ts: four cases are it.fails needs_stub (the real menu reports.web.02, the invoicer role auth.api.04, keepsShareRegister tenancy.api.03); cases 17/17"
+src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
+src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
+src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,"apps/web/src/lib/navigation/rollouts-off.test.ts: every case reads reports' nav-v3 (reports.web.07): it.fails where the empty stub fails, it.skip where it would pass vacuously, all needs_stub; cases 8/8"
+src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,todo,

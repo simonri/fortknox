@@ -3,11 +3,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
- * Port of Accounted's src/lib/hooks/use-oauth-popup.ts (web_shell.web.06's row), ported ahead whole by
- * tenancy.delta.05 for the settings Skatteverket panel. Row: docs/port/manifest/stubs/tenancy.csv.
- */
-
-/**
  * OAuth popups and tabs (Skatteverket, Enable Banking, the migration
  * providers) report their outcome with window.postMessage from the callback
  * page. Any window can post to this one, so a message is trusted only when

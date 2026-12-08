@@ -1,6 +1,5 @@
 "use client";
 
-// Web copy of Accounted's src/lib/hooks/use-bulk-selection.ts (web_shell, web_shell.web.06) at the pin, TS body unchanged; the owner's port replaces it.
 import { useCallback, useMemo, useState } from "react";
 import { useRangeSelect } from "@/lib/hooks/use-range-select";
 
