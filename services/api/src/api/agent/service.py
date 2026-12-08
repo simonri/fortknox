@@ -264,3 +264,10 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
   PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
   inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+
+
+async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
+  """src/lib/worklist/categories.ts countInboxDocuments: the documents waiting in the Att göra inbox row (open
+  invoice_inbox_items with a document, counted per document). Stub (PLAN 4.10) for tenancy.api.06 (the
+  unhandled_documents obligation of api.companies.modules.obligations)."""
+  raise PortStub("src/lib/worklist/categories.ts:countInboxDocuments")
