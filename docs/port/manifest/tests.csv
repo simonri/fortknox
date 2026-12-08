@@ -3146,7 +3146,7 @@ src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,todo,
 src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,todo,
 src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,agent,13,218,todo,
-src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,todo,
+src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web_shell,6,86,todo,
 src/lib/hooks/__tests__/use-clock-value.test.ts,test,web_shell,5,73,todo,

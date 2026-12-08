@@ -2727,3 +2727,10 @@ files,src/lib/email/__tests__/signing-mail-sender.test.ts,done,services/api/src/
 tests,src/lib/email/__tests__/signing-mail-sender.test.ts,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4 (2 needs_stub: mail_logo stood in (corporate.api.07); signing_sender_brand takes the company id alone)
 files,src/lib/email/__tests__/signing-request-templates.test.ts,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
 tests,src/lib/email/__tests__/signing-request-templates.test.ts,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
+files,src/lib/handles/fields.ts,done,services/api/src/api/common/handles/fields.py
+files,src/lib/handles/format.ts,done,services/api/src/api/common/handles/format.py
+files,src/lib/handles/index.ts,done,services/api/src/api/common/handles/__init__.py
+files,src/lib/handles/path.ts,done,services/api/src/api/common/handles/path.py
+files,src/lib/handles/registry.ts,done,services/api/src/api/common/handles/registry.py; ported by platform.api.10 part 1 with the handles it serves (fields/format/path import it)
+files,src/lib/handles/__tests__/handles.test.ts,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
+tests,src/lib/handles/__tests__/handles.test.ts,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20

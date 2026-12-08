@@ -7683,12 +7683,12 @@ src/lib/grants/enforce.ts,lib,api,316,agent,agent.api.17,todo,
 src/lib/grants/flag.ts,lib,api,16,agent,agent.api.17,todo,
 src/lib/grants/review.ts,lib,api,133,agent,agent.api.17,todo,
 src/lib/grants/types.ts,lib,api,299,agent,agent.api.17,todo,
-src/lib/handles/__tests__/handles.test.ts,test,api,276,platform,platform.api.10,todo,
-src/lib/handles/fields.ts,lib,api,234,platform,platform.api.10,todo,
-src/lib/handles/format.ts,lib,api,58,platform,platform.api.10,todo,
-src/lib/handles/index.ts,lib,api,28,platform,platform.api.10,todo,
-src/lib/handles/path.ts,lib,api,50,platform,platform.api.10,todo,
-src/lib/handles/registry.ts,lib,api,127,platform,platform.api.10,todo,
+src/lib/handles/__tests__/handles.test.ts,test,api,276,platform,platform.api.10,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
+src/lib/handles/fields.ts,lib,api,234,platform,platform.api.10,done,services/api/src/api/common/handles/fields.py
+src/lib/handles/format.ts,lib,api,58,platform,platform.api.10,done,services/api/src/api/common/handles/format.py
+src/lib/handles/index.ts,lib,api,28,platform,platform.api.10,done,services/api/src/api/common/handles/__init__.py
+src/lib/handles/path.ts,lib,api,50,platform,platform.api.10,done,services/api/src/api/common/handles/path.py
+src/lib/handles/registry.ts,lib,api,127,platform,platform.api.10,done,services/api/src/api/common/handles/registry.py; ported by platform.api.10 part 1 with the handles it serves (fields/format/path import it)
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-bulk-selection.test.ts,test,web,86,web_shell,web_shell.web.06,todo,
 src/lib/hooks/__tests__/use-clock-value.test.ts,test,web,73,web_shell,web_shell.web.06,todo,
