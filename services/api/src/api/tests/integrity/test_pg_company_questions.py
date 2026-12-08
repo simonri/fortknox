@@ -176,9 +176,7 @@ class TestCompanyQuestions:
     )
     await set_active_company(session, seeded.user_id, seeded.company_id)
     async with company_scope(session, seeded.user_id, seeded.company_id):
-      seen = (
-        await session.execute(select(CompanyQuestion.close_note, CompanyQuestion.close_evidence).where(CompanyQuestion.id == question_id))
-      ).one()
+      seen = (await session.execute(select(CompanyQuestion.close_note, CompanyQuestion.close_evidence).where(CompanyQuestion.id == question_id))).one()
     assert seen.close_note == "Booked against the supplier invoice."
     assert len(seen.close_evidence) == 1
 
@@ -218,13 +216,18 @@ class TestCompanyQuestions:
     for reason in ["dont_know", "not_relevant", "withdrawn"]:
       closed = await insert_question(session, seeded.company_id)
       await refuses_check(session, closed, "status = 'closed', close_reason = :r, answered_at = now(), close_note = 'Booked.'", r=reason)
-      await refuses_check(session, closed, "status = 'closed', close_reason = :r, answered_at = now(), close_evidence = CAST(:e AS jsonb)", r=reason, e=evidence)
+      await refuses_check(
+        session, closed, "status = 'closed', close_reason = :r, answered_at = now(), close_evidence = CAST(:e AS jsonb)", r=reason, e=evidence
+      )
       await update(session, closed, "status = 'closed', close_reason = :r, answered_at = now()", r=reason)
 
     # A settled one carries both, and cannot be opened again while it does.
     settled = await insert_question(session, seeded.company_id)
     await update(
-      session, settled, "status = 'closed', close_reason = 'settled', answered_at = now(), close_note = 'Booked.', close_evidence = CAST(:e AS jsonb)", e=evidence
+      session,
+      settled,
+      "status = 'closed', close_reason = 'settled', answered_at = now(), close_note = 'Booked.', close_evidence = CAST(:e AS jsonb)",
+      e=evidence,
     )
     await refuses_check(session, settled, "status = 'open', close_reason = NULL, answered_at = NULL")
     await update(session, settled, "status = 'open', close_reason = NULL, answered_at = NULL, close_note = NULL, close_evidence = '[]'::jsonb")

@@ -11757,7 +11757,7 @@ tests/pg/company-suggestions.pg.test.ts,pg_test,api,232,tenancy,tenancy.tests.02
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,done,ported early by invoicing.api.04: services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRowsRpc + test_serializes_two_writers_on_one_invoice; cases 10/10 (no-JWT and grants sub-cases adapted: DECISIONS)
 tests/pg/contract-revenue.pg.test.ts,pg_test,api,686,platform,platform.tests.06,todo,
 tests/pg/corporate-meetings.pg.test.ts,pg_test,api,310,platform,platform.tests.06,todo,
-tests/pg/correct-company-entity-type.pg.test.ts,pg_test,api,221,tenancy,tenancy.tests.02,todo,its budget case ported early by tenancy.delta.01 (services/api/src/api/tests/tenancy/test_entity_type_change.py); the rest remains
+tests/pg/correct-company-entity-type.pg.test.ts,pg_test,api,221,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/tenancy/test_entity_type_change.py; cases 11/11 (the budget case ported early by tenancy.delta.01; the other ten by tenancy.tests.02 against api.companies.entity_type_change.correct_company_entity_type, the caller's id in place of withUserContext)"
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,api,408,banking,banking.tests.06,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
 tests/pg/counterparty-setoff.pg.test.ts,pg_test,api,867,parties,parties.tests.02,todo,
@@ -11945,7 +11945,7 @@ tests/pg/link-supplier-invoice-voucher-owner-paid.pg.test.ts,pg_test,api,444,pur
 tests/pg/link-supplier-invoice-voucher-share.pg.test.ts,pg_test,api,701,purchasing,purchasing.tests.03,todo,
 tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,api,1051,bookkeeping,bookkeeping.tests.02,delta,delta b0b481b9d..f55bc8614: +20/-10; services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,api,217,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
-tests/pg/list-company-accounts.pg.test.ts,pg_test,api,239,tenancy,tenancy.tests.02,todo,
+tests/pg/list-company-accounts.pg.test.ts,pg_test,api,239,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/tenancy/test_list_company_accounts.py; cases 7/9 (filtering, ordering, select(*) parity and the member's read against api.companies.accounts.list_company_accounts; not ported: the non-member RLS case, the caller passes the resolved ctx.company_id, and the migration re-run, there is no SQL function)"
 tests/pg/list-verifikat-missing-underlag.pg.test.ts,pg_test,api,620,bookkeeping,bookkeeping.tests.06,todo,
 tests/pg/mail-connections.pg.test.ts,pg_test,api,213,channels,channels.tests.01,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,api,100,channels,channels.tests.01,todo,

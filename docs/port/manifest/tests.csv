@@ -5158,7 +5158,7 @@ tests/pg/company-suggestions.pg.test.ts,pg_test,tenancy,11,232,done,"services/ap
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
 tests/pg/contract-revenue.pg.test.ts,pg_test,platform,19,686,todo,
 tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,todo,
-tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,todo,its budget case (accounted#134) ported early by tenancy.delta.01 in services/api/src/api/tests/tenancy/test_entity_type_change.py; the other 10 cases remain for tenancy.tests.02
+tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,done,"services/api/src/api/tests/tenancy/test_entity_type_change.py; cases 11/11 (the budget case ported early by tenancy.delta.01; the other ten by tenancy.tests.02 against api.companies.entity_type_change.correct_company_entity_type, the caller's id in place of withUserContext)"
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,banking,4,408,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/counterparty-setoff.pg.test.ts,pg_test,parties,20,867,todo,
@@ -5343,7 +5343,7 @@ tests/pg/link-supplier-invoice-voucher-owner-paid.pg.test.ts,pg_test,purchasing,
 tests/pg/link-supplier-invoice-voucher-share.pg.test.ts,pg_test,purchasing,21,701,todo,
 tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1051,delta,delta b0b481b9d..f55bc8614: +20/-10; services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
-tests/pg/list-company-accounts.pg.test.ts,pg_test,tenancy,9,239,todo,
+tests/pg/list-company-accounts.pg.test.ts,pg_test,tenancy,9,239,done,"services/api/src/api/tests/tenancy/test_list_company_accounts.py; cases 7/9 (filtering, ordering, select(*) parity and the member's read against api.companies.accounts.list_company_accounts; not ported: the non-member RLS case, the caller passes the resolved ctx.company_id, and the migration re-run, there is no SQL function)"
 tests/pg/list-verifikat-missing-underlag.pg.test.ts,pg_test,bookkeeping,14,620,todo,
 tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,

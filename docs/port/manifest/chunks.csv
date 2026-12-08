@@ -577,7 +577,7 @@ salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test
 salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,todo,
 skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,todo,
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,todo,
-tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,todo,
+tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
 tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.test.ts,tests/pg/team-member-company-access.pg.test.ts,todo,
 vat.tests.02,vat,tests,4,10,1721,tests/pg/account-default-vat-rate.pg.test.ts,tests/pg/vat-totals-shape-pass.pg.test.ts,todo,
 webshops.tests.02,webshops,tests,5,2,224,tests/pg/webshop-orders-kustom-platform.pg.test.ts,tests/pg/webshop-orders-voided-mark.pg.test.ts,todo,
