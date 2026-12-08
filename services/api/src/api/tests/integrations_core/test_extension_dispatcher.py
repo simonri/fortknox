@@ -549,7 +549,9 @@ class TestDeclaredRoleGates:
     response = await client.post("/extensions/ext/test-ext/write", json={})
 
     assert response.status_code == 403
-    assert response.json() == {"error": "Du har endast läsbehörighet i detta företag."}
+    error = response.json()["error"]
+    assert (error["code"], error["details"]) == ("FORBIDDEN", {"code": "ROLE_READ_ONLY"})
+    assert "läsbehörighet" in error["message"]
     assert handler.calls == []
 
   async def test_dispatches_a_require_write_route_for_a_writer(
