@@ -2577,3 +2577,25 @@ files,src/lib/analytics/__tests__/boundary-error.test.ts,done,apps/web/src/lib/a
 tests,src/lib/analytics/__tests__/boundary-error.test.ts,done,apps/web/src/lib/analytics/boundary-error.test.ts; cases 8/8
 files,src/lib/analytics/__tests__/exception-redaction.test.ts,done,apps/web/src/lib/analytics/exception-redaction.test.ts (the real posthog-js 1.449.1 with its exception-autocapture bundle); cases 9/9
 tests,src/lib/analytics/__tests__/exception-redaction.test.ts,done,apps/web/src/lib/analytics/exception-redaction.test.ts; cases 9/9
+files,src/lib/composition/unbooked-bank-lines.ts,done,services/api/src/api/common/composition/unbooked_bank_lines.py UNBOOKED_BANK_LINES (contract api.bookkeeping.unbooked_bank_lines typed stub)
+files,src/lib/composition/__tests__/unbooked-bank-lines.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4 (the import scan over the module's AST)
+tests,src/lib/composition/__tests__/unbooked-bank-lines.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
+files,src/lib/composition/reconciliation-signoffs.ts,done,services/api/src/api/common/composition/reconciliation_signoffs.py RECONCILIATION_SIGNOFFS (contract api.reports.reconciliation_signoffs typed stub)
+files,src/lib/composition/__tests__/reconciliation-signoffs.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
+tests,src/lib/composition/__tests__/reconciliation-signoffs.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
+files,src/lib/composition/closing-reconciliation.ts,done,services/api/src/api/common/composition/closing_reconciliation.py CLOSING_RECONCILIATION (contract api.reports.closing_reconciliation typed stub; the providers getter is specification_providers_source)
+files,src/lib/composition/__tests__/closing-reconciliation.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 6/6
+tests,src/lib/composition/__tests__/closing-reconciliation.test.ts,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 6/6
+files,src/lib/composition/voucher-block-warnings.ts,done,services/api/src/api/common/composition/voucher_block_warnings.py VOUCHER_BLOCK_WARNINGS (leaves stubbed in api.vat and api.invoices; contract api.bookkeeping.voucher_block_warnings typed stub)
+files,src/lib/composition/__tests__/voucher-block-warnings.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub: the control path from the voucher guard; the cycle guard walks module-level imports)
+tests,src/lib/composition/__tests__/voucher-block-warnings.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub)
+files,src/lib/composition/payment-attest-gate.ts,done,services/api/src/api/common/composition/payment_attest_gate.py PAYMENT_ATTEST_GATE (leaves stubbed in api.supplier_invoices.attest_policy_read; contract api.transactions.payments.attest_gate typed stub)
+files,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub: the control path from the payment batch)
+tests,src/lib/composition/__tests__/payment-attest-gate.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub)
+files,src/lib/composition/missing-underlag-errands.ts,done,services/api/src/api/common/composition/missing_underlag_errands.py MISSING_UNDERLAG_ERRANDS (VERIFIKAT_WINDOW and verifikat_next_step_kinds stubbed in api.expenses.receipt_hunt.agent_worklist)
+files,src/lib/composition/__tests__/missing-underlag-errands.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
+tests,src/lib/composition/__tests__/missing-underlag-errands.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
+files,src/lib/composition/bank-line-suggestions.ts,done,services/api/src/api/common/composition/bank_line_suggestions.py BANK_LINE_SUGGESTIONS (bank_proposal_rules_revision and confidence_band stubbed in api.transactions; contract api.agent.suggestion_log typed stub)
+files,src/lib/composition/__tests__/bank-line-suggestions.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 5/5 (3 needs_stub: rules revision and confidence band)
+tests,src/lib/composition/__tests__/bank-line-suggestions.test.ts,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 5/5 (3 needs_stub)
+files,src/lib/composition/ledger-move-twins.ts,done,services/api/src/api/common/composition/ledger_move_twins.py LEDGER_MOVE_TWINS (prepare_move_twins and apply_twins stubbed in api.transactions.channel_twins; contract api.cash_accounts.move_twins typed stub); no TS test

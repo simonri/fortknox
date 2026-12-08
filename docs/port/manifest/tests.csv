@@ -2819,18 +2819,18 @@ src/lib/company-lookup/__tests__/own-firm.test.ts,test,company_lookup,13,145,tod
 src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,company_lookup,3,44,todo,
 src/lib/company-lookup/__tests__/signatory.test.ts,test,company_lookup,9,86,todo,
 src/lib/composition/__tests__/assistant-reads.test.ts,test,platform,2,41,todo,
-src/lib/composition/__tests__/bank-line-suggestions.test.ts,test,platform,5,91,todo,
+src/lib/composition/__tests__/bank-line-suggestions.test.ts,test,platform,5,91,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 5/5 (3 needs_stub)
 src/lib/composition/__tests__/clearing-proposals.test.ts,test,platform,2,20,todo,
-src/lib/composition/__tests__/closing-reconciliation.test.ts,test,platform,6,97,todo,
+src/lib/composition/__tests__/closing-reconciliation.test.ts,test,platform,6,97,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 6/6
 src/lib/composition/__tests__/ingest-feeds.test.ts,test,platform,2,29,todo,
 src/lib/composition/__tests__/ingest-matchers.test.ts,test,platform,2,41,todo,
-src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,platform,4,57,todo,
+src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,platform,4,57,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 4/4
 src/lib/composition/__tests__/open-invoices.test.ts,test,platform,4,56,todo,
-src/lib/composition/__tests__/payment-attest-gate.test.ts,test,platform,6,114,todo,
-src/lib/composition/__tests__/reconciliation-signoffs.test.ts,test,platform,4,78,todo,
+src/lib/composition/__tests__/payment-attest-gate.test.ts,test,platform,6,114,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub)
+src/lib/composition/__tests__/reconciliation-signoffs.test.ts,test,platform,4,78,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
 src/lib/composition/__tests__/reversal-hooks.test.ts,test,platform,29,428,todo,
-src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,platform,4,59,todo,
-src/lib/composition/__tests__/voucher-block-warnings.test.ts,test,platform,7,128,todo,
+src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,platform,4,59,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
+src/lib/composition/__tests__/voucher-block-warnings.test.ts,test,platform,7,128,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub)
 src/lib/connect/__tests__/return-bounce.test.ts,test,mcp,4,35,todo,
 src/lib/connect/hosted/__tests__/state.test.ts,test,mcp,6,53,todo,
 src/lib/connect/instance/__tests__/config.test.ts,test,mcp,6,56,todo,
