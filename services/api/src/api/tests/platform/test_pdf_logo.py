@@ -105,6 +105,10 @@ class TestEmbeddableLogoUrl:
     assert image.getpixel((0, 0)) == (0, 0, 0, 0)
     assert image.getpixel((120, 60)) == (255, 0, 0, 255)
 
+  async def test_drops_an_svg_past_sharps_pixel_limit(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, content=b'<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000"/>', content_type="image/svg+xml")
+    assert await embeddable_logo_url("https://cdn.example.org/huge.svg") is None
+
   async def test_sniffs_an_svg_behind_a_byte_order_mark(self, monkeypatch: pytest.MonkeyPatch) -> None:
     serve(monkeypatch, content=b"\xef\xbb\xbf\n" + SVG_LOGO, content_type="application/octet-stream")
     assert png_of(await embeddable_logo_url("https://example.test/bom.svg")).size == (480, 160)

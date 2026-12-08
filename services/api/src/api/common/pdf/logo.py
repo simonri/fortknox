@@ -116,6 +116,8 @@ async def _resolve_logo_data_url(logo_url: str) -> LogoResolution:
 
 # sharp's `density: 288`: the SVG's CSS pixels are taken at 72 dpi, so it rasterises at 4x its own size.
 SVG_DENSITY_DPI = 288
+# sharp's default limitInputPixels (0x3FFF squared): a larger raster throws, and the logo is dropped.
+SHARP_LIMIT_INPUT_PIXELS = 0x3FFF * 0x3FFF
 # The CSS size of an SVG with neither width/height nor a viewBox: the default object size of a replaced element.
 _SVG_DEFAULT_SIZE = (300.0, 150.0)
 
@@ -147,6 +149,9 @@ def _rasterise_svg(content: bytes) -> "PILImage":
   from weasyprint import HTML
 
   width, height = _svg_size(content)
+  scale = SVG_DENSITY_DPI / 72
+  if width * scale * height * scale > SHARP_LIMIT_INPUT_PIXELS:
+    raise ValueError("Input image exceeds pixel limit")
   data_url = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
   style = f"@page{{margin:0;size:{width}px {height}px}}html,body{{margin:0}}img{{display:block;width:{width}px;height:{height}px}}"
   html = f'<html><head><style>{style}</style></head><body><img src="{data_url}"></body></html>'
@@ -154,7 +159,7 @@ def _rasterise_svg(content: bytes) -> "PILImage":
   doc = pypdfium2.PdfDocument(pdf)
   try:
     # A PDF point is 4/3 CSS px, and the SVG's px are taken at 72 dpi.
-    return doc[0].render(scale=SVG_DENSITY_DPI / 72 * 4 / 3, fill_color=(0, 0, 0, 0)).to_pil()
+    return doc[0].render(scale=scale * 4 / 3, fill_color=(0, 0, 0, 0)).to_pil()
   finally:
     doc.close()
 
