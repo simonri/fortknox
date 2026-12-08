@@ -788,6 +788,12 @@ export interface CompanySettings {
   salary_calculation_policy?: Partial<
     import("@/lib/salary/calculation-policy").SalaryCalculationPolicy
   >;
+  // How the semesterlöneskuld is booked (migration 20261027213121): 'accrual'
+  // (the default, trued up at the semesterårsavslut) or 'remeasure' (every
+  // run books the difference to the computed liability). Changed only
+  // through POST /api/salary/vacation-liability/method, which books the
+  // catch-up first.
+  salary_vacation_liability_method?: import("@/lib/salary/vacation-liability-method").VacationLiabilityMethod;
 
   // Sandbox
   is_sandbox: boolean;
