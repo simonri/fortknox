@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import type { PaletteNavGate } from "./CommandPalette";
 
 const CommandPalette = lazy(() => import("./CommandPalette"));
 
@@ -9,7 +10,11 @@ const CommandPalette = lazy(() => import("./CommandPalette"));
  * Once mounted, the palette's own global key listener takes over toggling;
  * this wrapper's listener only fires the first time.
  */
-export default function LazyCommandPalette() {
+export default function LazyCommandPalette({
+  navGate = null,
+}: {
+  navGate?: PaletteNavGate | null;
+}) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -26,7 +31,7 @@ export default function LazyCommandPalette() {
 
   return mounted ? (
     <Suspense fallback={null}>
-      <CommandPalette initialOpen />
+      <CommandPalette initialOpen navGate={navGate} />
     </Suspense>
   ) : null;
 }

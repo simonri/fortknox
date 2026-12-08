@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST_ACTION_TIMEOUT_MS, postAction } from "@/lib/browser/post-action";
 
+// The pin's generic network message ("... och kontakta support om det fortsätter.") comes from getErrorMessage, whose
+// web copy (apps/web/src/lib/errors/get-error-message.ts) is still at b0b481b9d until platform.delta.05 brings it to
+// f55bc8614. That one assertion is `it.fails` (the strict behind_pin of the pytest suites) and must pass, with the
+// mark removed, once that chunk closes.
+const NETWORK_MESSAGE_AT_PIN =
+  "Något gick fel. Försök igen, och kontakta support om det fortsätter.";
+
 const originalFetch = globalThis.fetch;
 
 const MARK_PAID_URL = "/api/skatteverket/tax-payments/2026-04/mark-paid";
@@ -75,7 +82,7 @@ describe("postAction", () => {
       status: 404,
       // The route's own Swedish sentence is shown as-is (issue #2086): it
       // used to be dropped for lacking one of getErrorMessage's keywords and
-      // replaced by the status map's "Resursen kunde inte hittas.".
+      // replaced by the status map's "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan.".
       message: "Ingen AGI för perioden 2026-04.",
     });
   });
@@ -144,11 +151,20 @@ describe("postAction", () => {
 
     const result = await postAction({ url: MARK_PAID_URL });
 
+    expect(result).toMatchObject({ ok: false, reason: "network" });
+  });
+
+  it.fails("reports the pin's network message (behind_pin platform.delta.05)", async () => {
+    (globalThis as { fetch: unknown }).fetch = vi
+      .fn()
+      .mockRejectedValue(new TypeError("fetch failed"));
+
+    const result = await postAction({ url: MARK_PAID_URL });
+
     expect(result).toEqual({
       ok: false,
       reason: "network",
-      message:
-        "Något gick fel. Försök igen, och kontakta support om det fortsätter.",
+      message: NETWORK_MESSAGE_AT_PIN,
     });
   });
 

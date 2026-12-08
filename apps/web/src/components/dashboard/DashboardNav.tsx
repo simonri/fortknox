@@ -1,30 +1,32 @@
-import type { ExtensionNavItem } from "@/lib/dashboard/context";
+import type { ReactNode } from "react";
+import type { PaletteNavGate } from "@/components/common/CommandPalette";
+import type {
+  ExtensionNavItem,
+  WithoutCompanyNavGate,
+} from "@/lib/dashboard/context";
 import { markPortStub } from "@/lib/port-stub";
 
-/** The props the dashboard layout passes (DashboardNav.tsx DashboardNavProps). */
+/** The props the dashboard layout passes (DashboardNav.tsx at the f55bc8614 pin). */
 export interface DashboardNavProps {
-  companyName: string;
-  entityType: string;
-  paysSalaries?: boolean;
-  dimensionsEnabled?: boolean;
-  salesOrdersEnabled?: boolean;
-  quotesEnabled?: boolean;
-  hasWebshop?: boolean;
-  hasMileage?: boolean;
-  hasExpenseClaims?: boolean;
-  arkivEnabled?: boolean;
-  agentsEnabled?: boolean;
+  /** The menu's gates as the layout resolved them; the command palette is handed the same object. */
+  navGate: PaletteNavGate | WithoutCompanyNavGate;
   isSandbox?: boolean;
   extensionNavItems?: ExtensionNavItem[];
   userName?: string | null;
   userEmail?: string | null;
+  showDiscordInvite?: boolean;
+  /** The person's favourite menu rows (ui_state.nav_favorites). */
+  navFavorites?: unknown;
+  /** The page (<main>): the shell's panel holds the area sidebar and the page. */
+  children: ReactNode;
 }
 
 /**
- * Stub of Accounted's src/components/dashboard/DashboardNav.tsx (reports.web.01), mounted by the dashboard shell (web_shell.web.01):
- * renders nothing until the owner ports it.
+ * Stub of Accounted's src/components/dashboard/DashboardNav.tsx (reports.web.01), mounted by the dashboard shell
+ * (web_shell.web.01, around the page since web_shell.delta.01): renders the page it wraps, without the rail and
+ * the sidebar, until the owner ports it.
  */
-export default function DashboardNav(_props: DashboardNavProps) {
+export default function DashboardNav({ children }: DashboardNavProps) {
   markPortStub("src/components/dashboard/DashboardNav.tsx:default");
-  return null;
+  return <>{children}</>;
 }

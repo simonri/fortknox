@@ -1,8 +1,8 @@
-import { PortStub } from "@/lib/port-stub";
-
 /**
- * Stubs of Accounted's src/lib/reports/report-drilldown.ts (reports.api.07), which ReportDateRange
- * (web_shell.web.02) calls; reports replaces them with the port.
+ * Web copies of two functions of Accounted's src/lib/reports/report-drilldown.ts (reports.api.07), verbatim, which
+ * ReportDateRange (web_shell.web.02) and report-range-preset.ts call. web_shell.delta.02 turns them from throwing stubs
+ * into the functions themselves: the picker reads them on every render and on restoring a custom range. Reports
+ * replaces this file with the port.
  */
 
 /** Inclusive window inside one fiscal period; an open end is the period's own. */
@@ -11,19 +11,32 @@ export interface DrilldownWindow {
   toDate?: string;
 }
 
+/**
+ * True when `range` names at least one bound, both bounds lie inside the
+ * period and they are in order: the only windows a drill-down may open on.
+ */
 export function windowFitsPeriod(
-  _range: DrilldownWindow,
-  _periodStart: string,
-  _periodEnd: string,
+  range: DrilldownWindow,
+  periodStart: string,
+  periodEnd: string,
 ): boolean {
-  throw new PortStub("src/lib/reports/report-drilldown.ts:windowFitsPeriod");
+  const { fromDate, toDate } = range;
+  if (!fromDate && !toDate) return false;
+  const inside = (date?: string) =>
+    !date || (date >= periodStart && date <= periodEnd);
+  if (!inside(fromDate) || !inside(toDate)) return false;
+  return !fromDate || !toDate || fromDate <= toDate;
 }
 
+/** Two windows cover the same dates, reading an open end as the period's own. */
 export function sameWindow(
-  _a: DrilldownWindow,
-  _b: DrilldownWindow,
-  _periodStart: string,
-  _periodEnd: string,
+  a: DrilldownWindow,
+  b: DrilldownWindow,
+  periodStart: string,
+  periodEnd: string,
 ): boolean {
-  throw new PortStub("src/lib/reports/report-drilldown.ts:sameWindow");
+  return (
+    (a.fromDate ?? periodStart) === (b.fromDate ?? periodStart) &&
+    (a.toDate ?? periodEnd) === (b.toDate ?? periodEnd)
+  );
 }

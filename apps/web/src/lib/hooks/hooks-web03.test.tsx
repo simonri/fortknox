@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
  * The hooks web_shell.web.03 ported (no Accounted test covers them; use-range-select's own test is
- * use-range-select.test.ts). The transport is global fetch, stubbed per test: the plain-fetch hooks (useFetch,
- * useDocumentExtraction, useAgiSubmission, useSubmitWithAccountActivation) call the API's URL with the bearer
- * token, and the query hooks (useUiState, useWorklistBadges) go through the generated client.
+ * use-range-select.test.ts), at f55bc8614 by web_shell.delta.03 (useFetch is gone upstream; the worklist badges'
+ * refresh policy has its own test, use-worklist-badges.test.tsx). The transport is global fetch, stubbed per test:
+ * the plain-fetch hooks (useDocumentExtraction, useSubmitWithAccountActivation) call the API's URL with the bearer
+ * token, and the query hooks (useAgiSubmission, useUiState, useWorklistBadges) go through the generated client.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -16,6 +17,7 @@ import {
 } from "@/contexts/CompanyContext";
 import { apiUrl } from "@/lib/api-base-url";
 import { setBrowserRequestToken } from "@/lib/browser/api-auth";
+import { softNavigationHeld } from "@/lib/browser/deploy-navigation";
 import { dashboardContextQuery } from "@/lib/dashboard/query";
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -27,6 +29,53 @@ vi.mock("@fortknox/ui/hooks/use-toast", () => ({
 const navigation = vi.hoisted(() => ({
   readNavigationDraft: vi.fn(),
   recordNavigation: vi.fn(),
+  replaceNavigation: vi.fn(),
+  // Accounted's src/lib/onboarding/navigation.ts at f55bc8614: onboarding's, a PortStub here until
+  // onboarding.api.02. Their bodies stand in so the hook's wiring is checked over the real moves.
+  readHistoryMarker: (historyState: unknown, key: string) => {
+    const marker = (
+      historyState as {
+        onboarding?: { key?: unknown; index?: unknown; depth?: unknown };
+      } | null
+    )?.onboarding;
+    if (
+      !marker ||
+      marker.key !== key ||
+      !Number.isInteger(marker.index) ||
+      (marker.index as number) < 0
+    )
+      return null;
+    const index = marker.index as number;
+    const depth = Number.isInteger(marker.depth)
+      ? Math.min(Math.max(marker.depth as number, 0), index)
+      : 0;
+    return { index, depth };
+  },
+  resumeDraft: <S,>(
+    saved: { index: number; entries: { step: string; state: S }[] } | null,
+    marker: { index: number; depth: number } | null,
+  ) => {
+    if (!saved || !marker || !saved.entries[marker.index])
+      return { draft: saved, depth: 0 };
+    return { draft: { ...saved, index: marker.index }, depth: marker.depth };
+  },
+  previousStepIndex: (draft: {
+    index: number;
+    entries: { step: string }[];
+  }) => {
+    const step = draft.entries[draft.index]?.step;
+    for (let index = draft.index - 1; index >= 0; index--) {
+      if (draft.entries[index]?.step !== step) return index;
+    }
+    return -1;
+  },
+  backMove: (index: number, depth: number, target: number) => {
+    if (target < 0) return { kind: "fallback" as const };
+    const distance = index - target;
+    return distance <= depth
+      ? { kind: "history" as const, distance }
+      : { kind: "restore" as const, index: target };
+  },
 }));
 vi.mock("@/lib/onboarding/navigation", () => navigation);
 
@@ -34,7 +83,6 @@ import { useAgiSubmission } from "./use-agi-submission";
 import { useCanWrite } from "./use-can-write";
 import { useDocumentExtraction } from "./use-document-extraction";
 import { useErrorToast } from "./use-error-toast";
-import { useFetch } from "./use-fetch";
 import { useFormat } from "./use-format";
 import { useOnboardingNavigation } from "./use-onboarding-navigation";
 import {
@@ -91,85 +139,6 @@ function requestOf(call: Parameters<typeof fetch>) {
     return { url: input.url, headers: input.headers };
   return { url: String(input), headers: new Headers(init?.headers) };
 }
-
-describe("useFetch", () => {
-  it("fetches the URL with the bearer token and hands back the selected body", async () => {
-    fetchMock.mockResolvedValue(json({ data: [{ id: 1 }] }));
-    const url = apiUrl("/bookkeeping/accounts");
-    const { result } = renderHook(
-      () =>
-        useFetch<{ data: { id: number }[] }, { id: number }[]>(url, {
-          select: (body) => body.data,
-        }),
-      { wrapper: intl() },
-    );
-    expect(result.current.loading).toBe(true);
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.data).toEqual([{ id: 1 }]);
-    expect(result.current.error).toBeNull();
-    const req = requestOf(fetchMock.mock.calls[0]);
-    expect(req.url).toBe(url);
-    expect(req.headers.get("Authorization")).toBe("Bearer tok");
-  });
-
-  it("skips the request for a null url or while disabled", () => {
-    const { result: noUrl } = renderHook(() => useFetch(null), {
-      wrapper: intl(),
-    });
-    const { result: disabled } = renderHook(
-      () => useFetch(apiUrl("/x"), { enabled: false }),
-      { wrapper: intl() },
-    );
-    expect(noUrl.current.loading).toBe(false);
-    expect(disabled.current.loading).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("reports a refusal through getErrorMessage, keeping a Swedish message as is", async () => {
-    fetchMock.mockResolvedValue(
-      json({ error: "Kontot finns inte" }, { status: 404 }),
-    );
-    const { result } = renderHook(() => useFetch(apiUrl("/x")), {
-      wrapper: intl(),
-    });
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toBe("Kontot finns inte");
-    expect(result.current.data).toBeNull();
-  });
-
-  it("keeps the previous data while a refetch is in flight", async () => {
-    fetchMock.mockResolvedValueOnce(json({ n: 1 }));
-    const { result } = renderHook(() => useFetch<{ n: number }>(apiUrl("/x")), {
-      wrapper: intl(),
-    });
-    await waitFor(() => expect(result.current.data).toEqual({ n: 1 }));
-    let release: (r: Response) => void = () => {};
-    fetchMock.mockReturnValueOnce(
-      new Promise<Response>((resolve) => {
-        release = resolve;
-      }),
-    );
-    act(() => result.current.refetch());
-    await waitFor(() => expect(result.current.loading).toBe(true));
-    expect(result.current.data).toEqual({ n: 1 });
-    await act(async () => release(json({ n: 2 })));
-    await waitFor(() => expect(result.current.data).toEqual({ n: 2 }));
-  });
-
-  it("aborts the request on unmount and sets no state after it", async () => {
-    let signal: AbortSignal | undefined;
-    fetchMock.mockImplementation((_input, init) => {
-      signal = init?.signal ?? undefined;
-      return new Promise<Response>(() => {});
-    });
-    const { unmount } = renderHook(() => useFetch(apiUrl("/x")), {
-      wrapper: intl(),
-    });
-    await waitFor(() => expect(signal).toBeDefined());
-    unmount();
-    expect(signal?.aborted).toBe(true);
-  });
-});
 
 describe("useErrorToast", () => {
   it("toasts the envelope's message with remediation and the request id", async () => {
@@ -379,6 +348,21 @@ describe("useUnsavedChanges", () => {
     window.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(false);
   });
+
+  it("holds soft navigation while dirty, so a pending deploy never turns a click into a full load", () => {
+    const { rerender, unmount } = renderHook(
+      ({ dirty }) => useUnsavedChanges(dirty),
+      { initialProps: { dirty: false } },
+    );
+    expect(softNavigationHeld()).toBe(false);
+    rerender({ dirty: true });
+    expect(softNavigationHeld()).toBe(true);
+    rerender({ dirty: false });
+    expect(softNavigationHeld()).toBe(false);
+    rerender({ dirty: true });
+    unmount();
+    expect(softNavigationHeld()).toBe(false);
+  });
 });
 
 describe("useDocumentExtraction", () => {
@@ -449,7 +433,7 @@ describe("useAgiSubmission", () => {
       json({ data: { status: "signed", kvittensnummer: "K1" } }),
     );
     const { result } = renderHook(() => useAgiSubmission("202603"), {
-      wrapper: intl(),
+      wrapper: withQuery(),
     });
     await waitFor(() =>
       expect(result.current.submission).toEqual({
@@ -457,23 +441,78 @@ describe("useAgiSubmission", () => {
         kvittensnummer: "K1",
       }),
     );
-    expect(requestOf(fetchMock.mock.calls[0]).url).toBe(
+    const request = requestOf(fetchMock.mock.calls[0]);
+    expect(request.url).toBe(
       apiUrl("/extensions/ext/skatteverket/agi/status?period=202603"),
     );
   });
 
   it("skips the fetch without a period and refetches when the tab is visible again", async () => {
-    const none = renderHook(() => useAgiSubmission(null), { wrapper: intl() });
+    const none = renderHook(() => useAgiSubmission(null), {
+      wrapper: withQuery(),
+    });
     expect(none.result.current.submission).toBeNull();
+    none.result.current.refresh();
     expect(fetchMock).not.toHaveBeenCalled();
 
     fetchMock.mockImplementation(async () => json({ data: null }));
-    renderHook(() => useAgiSubmission("202604"), { wrapper: intl() });
+    renderHook(() => useAgiSubmission("202604"), { wrapper: withQuery() });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("visibilitychange"));
     });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("does not retry a refusal (503: the extension is off) and answers null", async () => {
+    fetchMock.mockImplementation(async () =>
+      json({ error: { code: "EXTENSION_DISABLED" } }, { status: 503 }),
+    );
+    const queryClient = new QueryClient();
+    const { result } = renderHook(() => useAgiSubmission("202605"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      ),
+    });
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([
+          "/extensions/ext/skatteverket/agi/status?period=202605",
+          null,
+        ])?.status,
+      ).toBe("error"),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.submission).toBeNull();
+  });
+
+  it("keys the record by company, so a switch never shows another company's", async () => {
+    fetchMock.mockImplementation(async () => json({ data: null }));
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const company = (id: string) =>
+      ({
+        company: { id, name: id },
+        role: "owner",
+      }) as unknown as CompanyContextValue;
+    let current = "c-1";
+    const { rerender } = renderHook(() => useAgiSubmission("202606"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <CompanyProvider value={company(current)}>{children}</CompanyProvider>
+        </QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    current = "c-2";
+    rerender();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const path = "/extensions/ext/skatteverket/agi/status?period=202606";
+    expect(queryClient.getQueryState([path, "c-1"])).toBeDefined();
+    expect(queryClient.getQueryState([path, "c-2"])).toBeDefined();
   });
 });
 
@@ -542,20 +581,82 @@ describe("useUiState", () => {
   });
 });
 
+describe("useUiState mutate", () => {
+  it("puts a stored choice in the cache without a re-read when asked not to revalidate", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    queryClient.setQueryData(
+      dashboardContextQuery().queryKey,
+      { uiState: { create_mode: { bookkeeping: "mall" } } } as never,
+      { updatedAt: Date.now() },
+    );
+    const { result } = renderHook(() => useUiState(), { wrapper });
+    await act(async () => {
+      await result.current.mutate(
+        (current) =>
+          current ? { ...current, journal_density: "compact" } : current,
+        { revalidate: false },
+      );
+    });
+    await waitFor(() =>
+      expect(result.current.uiState).toEqual({
+        create_mode: { bookkeeping: "mall" },
+        journal_density: "compact",
+      }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("re-reads the context by default", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    queryClient.setQueryData(
+      dashboardContextQuery().queryKey,
+      { uiState: {} } as never,
+      { updatedAt: Date.now() },
+    );
+    fetchMock.mockResolvedValue(json({ uiState: { nav_folds: ["a"] } }));
+    const { result } = renderHook(() => useUiState(), { wrapper });
+    await act(async () => {
+      await result.current.mutate();
+    });
+    await waitFor(() =>
+      expect(result.current.uiState).toEqual({ nav_folds: ["a"] }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useWorklistBadges", () => {
-  it("reads the counts for the company", async () => {
+  it("reads the counts from GET /worklist/badges", async () => {
     fetchMock.mockResolvedValue(
-      json({ uncategorized: 7, pendingOperations: 2 }),
+      json({ data: { pending_operations: 2, inbox: 5 } }),
     );
     const { result } = renderHook(() => useWorklistBadges("c-1"), {
       wrapper: withQuery(),
     });
-    expect(result.current.uncategorized).toBe(0);
-    await waitFor(() => expect(result.current.uncategorized).toBe(7));
+    expect(result.current.inbox).toBe(0);
+    await waitFor(() => expect(result.current.inbox).toBe(5));
     expect(result.current.pendingOperations).toBe(2);
-    const url = new URL(requestOf(fetchMock.mock.calls[0]).url);
-    expect(url.pathname).toBe("/dashboard/worklist-badges");
-    expect(url.searchParams.get("company_id")).toBe("c-1");
+    const request = requestOf(fetchMock.mock.calls[0]);
+    expect(new URL(request.url).pathname).toBe("/worklist/badges");
+  });
+
+  it("keeps the counts at 0 when the read fails", async () => {
+    fetchMock.mockResolvedValue(json({ detail: "Not Found" }, { status: 404 }));
+    const { result } = renderHook(() => useWorklistBadges("c-1"), {
+      wrapper: withQuery(),
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(result.current).toMatchObject({ pendingOperations: 0, inbox: 0 });
   });
 
   it("asks nothing without a company and keeps refresh stable", () => {
@@ -565,21 +666,42 @@ describe("useWorklistBadges", () => {
     const first = result.current.refresh;
     rerender();
     expect(result.current.refresh).toBe(first);
-    expect(result.current).toMatchObject({
-      uncategorized: 0,
-      pendingOperations: 0,
-    });
+    expect(result.current).toMatchObject({ pendingOperations: 0, inbox: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("refresh does nothing without a company", async () => {
+  it("refresh and nudge do nothing without a company", async () => {
     const { result } = renderHook(() => useWorklistBadges(null), {
       wrapper: withQuery(),
     });
     await act(async () => {
       await result.current.refresh();
+      result.current.nudge();
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a navigation re-reads only once the counts are stale", async () => {
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      fetchMock.mockImplementation(async () =>
+        json({ data: { pending_operations: 1, inbox: 1 } }),
+      );
+      const { result } = renderHook(() => useWorklistBadges("c-nudge"), {
+        wrapper: withQuery(),
+      });
+      await waitFor(() => expect(result.current.inbox).toBe(1));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      now += 1_000;
+      act(() => result.current.nudge());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      now += 15_000;
+      act(() => result.current.nudge());
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 
@@ -632,6 +754,7 @@ describe("useOnboardingNavigation", () => {
     expect(window.history.state.onboarding).toEqual({
       key: "accounted:onboarding:v1:company",
       index: 0,
+      depth: 0,
     });
     rerender({ step: "org_number" });
     await waitFor(() => expect(pushState).toHaveBeenCalled());
@@ -640,11 +763,18 @@ describe("useOnboardingNavigation", () => {
         sessionStorage.getItem("accounted:onboarding:v1:company") ?? "{}",
       ).index,
     ).toBe(1);
+    expect(window.history.state.onboarding).toEqual({
+      key: "accounted:onboarding:v1:company",
+      index: 1,
+      depth: 1,
+    });
     const fallback = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
     result.current.back(fallback);
-    expect(back).toHaveBeenCalled();
+    // The entry behind is the flow's own: Back goes through the browser.
+    expect(go).toHaveBeenCalledWith(-1);
     expect(fallback).not.toHaveBeenCalled();
+    go.mockRestore();
     result.current.clear();
     expect(
       sessionStorage.getItem("accounted:onboarding:v1:company"),
@@ -670,5 +800,84 @@ describe("useOnboardingNavigation", () => {
     rerender({ blocked: true });
     result.current.back(fallback);
     expect(fallback).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores in place, not through the browser, when the entry behind is not the flow's own", async () => {
+    // A reload of the second question: the stored draft knows both, but the entry behind is another page's.
+    window.history.replaceState({}, "");
+    navigation.readNavigationDraft.mockReturnValue({
+      version: 1,
+      updatedAt: 0,
+      index: 1,
+      entries: [
+        { step: "name", state: { step: "name" } },
+        { step: "org_number", state: { step: "org_number" } },
+      ],
+    });
+    const restore = vi.fn();
+    const { result } = renderHook(() =>
+      useOnboardingNavigation({
+        scope: "reload",
+        step: "org_number",
+        state: { step: "org_number" },
+        restore,
+        blocked: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(restore).toHaveBeenLastCalledWith({ step: "org_number" });
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+    const fallback = vi.fn();
+    act(() => result.current.back(fallback));
+    expect(go).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+    expect(restore).toHaveBeenLastCalledWith({ step: "name" });
+    go.mockRestore();
+  });
+
+  it("stepBack replaces the current entry instead of pushing one", async () => {
+    navigation.replaceNavigation
+      .mockReset()
+      .mockImplementation(
+        (
+          draft: { index: number; entries: unknown[] } | null,
+          step: string,
+          state: unknown,
+          now: number,
+        ) => ({
+          version: 1,
+          updatedAt: now,
+          index: draft?.index ?? 0,
+          entries: [
+            ...(draft?.entries.slice(0, draft.index) ?? []),
+            { step, state },
+          ],
+        }),
+      );
+    const pushState = vi.spyOn(window.history, "pushState");
+    const { result, rerender } = renderHook(
+      ({ step }) =>
+        useOnboardingNavigation({
+          scope: "step-back",
+          step,
+          state: { step },
+          restore: vi.fn(),
+          blocked: false,
+        }),
+      { initialProps: { step: "plan" } },
+    );
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    pushState.mockClear();
+    act(() => result.current.stepBack(() => rerender({ step: "intro" })));
+    await waitFor(() =>
+      expect(navigation.replaceNavigation).toHaveBeenCalledTimes(1),
+    );
+    expect(pushState).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(
+        sessionStorage.getItem("accounted:onboarding:v1:step-back") ?? "{}",
+      ).entries,
+    ).toEqual([{ step: "intro", state: { step: "intro" } }]);
+    pushState.mockRestore();
   });
 });

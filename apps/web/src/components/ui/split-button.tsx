@@ -1,22 +1,29 @@
 // Accounted's src/components/ui/split-button.tsx (web_shell.web.03); in the app, not @fortknox/ui, because it reads
 // use-intl and the ui_state client.
-
 import { Button, type ButtonProps } from "@fortknox/ui/components/button";
 import {
   POPOVER_ENTER_CLASS,
   POPOVER_SURFACE_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
-import { Check, ChevronDown, Loader2, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  type Icon,
+  SpinnerIcon,
+} from "@/components/icons";
 import { rememberCreateMode } from "@/lib/ui-state/client";
 import { cn } from "@/lib/utils";
 
 export interface SplitButtonOption {
   key: string;
   label: string;
-  icon?: LucideIcon;
+  // LucideIcon is not in Accounted's head: callers still ported at the previous pin pass lucide icons until their
+  // modules' deltas move them to @/components/icons (DECISIONS web_shell.delta.02).
+  icon?: Icon | LucideIcon;
   /** Muted second line in the menu describing what the mode does. */
   description?: string;
   /** Disable the option (e.g. viewers): renders inert with disabledTitle
@@ -95,8 +102,8 @@ export function SplitButton({
       const target = e.target as HTMLElement;
       if (!target.isConnected) return;
       if (
-        (!caretRef.current || !caretRef.current.contains(target)) &&
-        (!menuRef.current || !menuRef.current.contains(target))
+        !caretRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
       ) {
         setOpen(false);
       }
@@ -127,34 +134,32 @@ export function SplitButton({
           9), so it takes the toolbar height like everything else there. */}
       <Button
         variant={variant}
-        size="sm"
+        size="toolbar"
         className="rounded-r-none"
         disabled={active.disabled}
         loading={active.busy}
         title={active.disabled ? active.disabledTitle : undefined}
         onClick={() => runOption(active)}
       >
-        {!active.busy && active.icon && (
-          <active.icon className="mr-1.5 h-4 w-4" />
-        )}
+        {!active.busy && active.icon && <active.icon className="h-4 w-4" />}
         {active.busy ? (active.busyLabel ?? active.label) : active.label}
       </Button>
+      {/* Stil v3: the caret is its own 30px rectangle a hairline gap away,
+          the pair reading as one control with a seam. */}
       <Button
         ref={caretRef}
         variant={variant}
-        size="sm"
+        size="toolbar"
         aria-label={tCommon("more_options")}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={cn(
-          "rounded-l-none px-2",
-          variant === "default" && "border-l border-primary-foreground/20",
-          variant === "outline" && "border-l-0",
-          variant === "secondary" && "border-l border-foreground/10",
-        )}
+        // The caret stays beside its primary when a phone's top bar folds
+        // the other actions (PageHeaderActions).
+        data-topbar-keep=""
+        className="ml-px w-[30px] rounded-l-none px-0"
         onClick={() => setOpen((v) => !v)}
       >
-        <ChevronDown className="h-4 w-4" />
+        <ChevronDownIcon className="h-3 w-3" />
       </Button>
 
       {open &&
@@ -163,13 +168,13 @@ export function SplitButton({
             ref={menuRef}
             role="menu"
             className={cn(
-              "fixed z-[60] min-w-[240px] py-1",
+              "fixed z-[60] min-w-[240px] p-1",
               POPOVER_SURFACE_CLASS,
               POPOVER_ENTER_CLASS,
             )}
             style={{ top: pos.top, left: pos.left }}
           >
-            <div className="px-1">
+            <div>
               {options.map((option) => (
                 <button
                   key={option.key}
@@ -182,14 +187,14 @@ export function SplitButton({
                     runOption(option);
                   }}
                   className={cn(
-                    "flex w-full items-start gap-2.5 rounded-sm px-2.5 py-2 text-left transition-colors",
+                    "flex min-h-7.5 w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left transition-colors duration-150",
                     option.disabled
-                      ? "cursor-not-allowed text-muted-foreground/40"
+                      ? "cursor-not-allowed text-muted-foreground/60"
                       : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                   )}
                 >
                   {option.busy ? (
-                    <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin" />
+                    <SpinnerIcon className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin" />
                   ) : (
                     option.icon && (
                       <option.icon className="mt-0.5 h-4 w-4 flex-shrink-0" />
@@ -200,13 +205,13 @@ export function SplitButton({
                       {option.label}
                     </span>
                     {option.description && (
-                      <span className="block text-[11px] leading-snug text-muted-foreground">
+                      <span className="block text-[12px] leading-4 text-muted-foreground">
                         {option.description}
                       </span>
                     )}
                   </span>
                   {option.key === activeKey && (
-                    <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
+                    <CheckIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-strong" />
                   )}
                 </button>
               ))}

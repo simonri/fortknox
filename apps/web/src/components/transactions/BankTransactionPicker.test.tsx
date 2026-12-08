@@ -6,7 +6,9 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sv from "@/messages/sv.json";
 import BankTransactionPicker from "./BankTransactionPicker";
 
 // banking.web.03: BankTransactionPicker has no Accounted test. These cases pin what the component did with the rows
@@ -54,14 +56,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function renderPicker(onPick = vi.fn()) {
+  // The kit dialog's close button reads common.close (web_shell.delta.02).
   render(
-    <BankTransactionPicker
-      open
-      onOpenChange={() => {}}
-      targetAmount={1250}
-      targetCurrency="SEK"
-      onPick={onPick}
-    />,
+    <IntlProvider locale="sv" messages={sv}>
+      <BankTransactionPicker
+        open
+        onOpenChange={() => {}}
+        targetAmount={1250}
+        targetCurrency="SEK"
+        onPick={onPick}
+      />
+    </IntlProvider>,
   );
   return onPick;
 }
