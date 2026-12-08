@@ -3974,10 +3974,10 @@ src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,agent,56,196
 src/lib/pending-operations/__tests__/withdraw.test.ts,test,agent,12,188,todo,
 src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,agent,12,104,todo,
 src/lib/permissions/__tests__/decide.test.ts,test,tenancy,6,126,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
-src/lib/permissions/__tests__/doors.test.ts,test,tenancy,20,281,todo,
-src/lib/permissions/__tests__/mandate.test.ts,test,tenancy,2,100,todo,
+src/lib/permissions/__tests__/doors.test.ts,test,tenancy,20,281,done,"services/api/src/api/tests/tenancy/test_permission_doors.py; cases 20/20 (13 needs_stub on the route parity table, operations, pending types, risk tiers and v1 registry; 3 split with their table half running)"
+src/lib/permissions/__tests__/mandate.test.ts,test,tenancy,2,100,done,services/api/src/api/tests/tenancy/test_permission_mandate.py; cases 2/2 (the ten derivations parametrized)
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,tenancy,3,265,todo,
-src/lib/permissions/__tests__/presets.test.ts,test,tenancy,14,130,todo,
+src/lib/permissions/__tests__/presets.test.ts,test,tenancy,14,130,done,"services/api/src/api/tests/tenancy/test_permission_presets.py (capScopesForRole spelled in the test: its oauth-allowlist.ts row is replaced by Auth0; copy read from apps/web/src/messages, its permissions block added to both catalogs); cases 14/14 (1 needs_stub on the pinned scope catalogue, auth.delta.03)"
 src/lib/permissions/__tests__/shadow.test.ts,test,tenancy,11,259,todo,
 src/lib/portfolio/__tests__/overview.test.ts,test,tenancy,16,343,done,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/tenancy/test_portfolio_overview_lib.py; cases 16/16 (ported early by tenancy.delta.03)
 src/lib/portfolio/__tests__/runner.test.ts,test,tenancy,9,156,done,services/api/src/api/tests/tenancy/test_portfolio_runner.py; cases 9/9

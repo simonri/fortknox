@@ -9330,16 +9330,16 @@ src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,to
 src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,todo,
 src/lib/pending-operations/withdraw.ts,lib,api,115,agent,agent.api.25,todo,
 src/lib/permissions/__tests__/decide.test.ts,test,api,126,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
-src/lib/permissions/__tests__/doors.test.ts,test,api,281,tenancy,tenancy.api.08,todo,
-src/lib/permissions/__tests__/mandate.test.ts,test,api,100,tenancy,tenancy.api.08,todo,
+src/lib/permissions/__tests__/doors.test.ts,test,api,281,tenancy,tenancy.api.08,done,"services/api/src/api/tests/tenancy/test_permission_doors.py; cases 20/20 (13 needs_stub on the route parity table, operations, pending types, risk tiers and v1 registry; 3 split with their table half running)"
+src/lib/permissions/__tests__/mandate.test.ts,test,api,100,tenancy,tenancy.api.08,done,services/api/src/api/tests/tenancy/test_permission_mandate.py; cases 2/2 (the ten derivations parametrized)
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,api,265,tenancy,tenancy.api.08,todo,
-src/lib/permissions/__tests__/presets.test.ts,test,api,130,tenancy,tenancy.api.08,todo,
+src/lib/permissions/__tests__/presets.test.ts,test,api,130,tenancy,tenancy.api.08,done,"services/api/src/api/tests/tenancy/test_permission_presets.py (capScopesForRole spelled in the test: its oauth-allowlist.ts row is replaced by Auth0; copy read from apps/web/src/messages, its permissions block added to both catalogs); cases 14/14 (1 needs_stub on the pinned scope catalogue, auth.delta.03)"
 src/lib/permissions/__tests__/shadow.test.ts,test,api,259,tenancy,tenancy.api.08,todo,
 src/lib/permissions/catalog.ts,lib,api,84,tenancy,tenancy.api.07,done,services/api/src/api/companies/member_permissions/catalog.py (a package of its own: api.companies.permissions holds the RLS helper predicates); test services/api/src/api/tests/tenancy/test_permission_catalog.py
 src/lib/permissions/decide.ts,lib,api,137,tenancy,tenancy.api.07,done,"services/api/src/api/companies/member_permissions/decide.py (principals as PersonPrincipal/AgentPrincipal frozen dataclasses with snake_case fields; DecideInput.self_approval/web_only default False); DoorClass from member_permissions/doors.py, ported early for it"
-src/lib/permissions/doors.ts,lib,api,946,tenancy,tenancy.api.08,todo,tenancy.api.08: DoorEffect and DoorClass (or_permission for orPermission) ported early by tenancy.api.07 into services/api/src/api/companies/member_permissions/doors.py for decide.py; the door tables and resolvers are still to port there
-src/lib/permissions/mandate.ts,lib,api,75,tenancy,tenancy.api.08,todo,
-src/lib/permissions/preset-exceptions.ts,lib,api,176,tenancy,tenancy.api.08,todo,
+src/lib/permissions/doors.ts,lib,api,946,tenancy,tenancy.api.08,done,"services/api/src/api/companies/member_permissions/doors.py (DoorSpec and OutsideDoor frozen dataclasses, staging() as a private _StagingSpec; OUTSIDE.newCompany is OUTSIDE[""new_company""]; session keys keep the /api prefix as package_doors does); DoorClass ported early by tenancy.api.07"
+src/lib/permissions/mandate.ts,lib,api,75,tenancy,tenancy.api.08,done,"services/api/src/api/companies/member_permissions/mandate.py (MandateKey and DerivedMandate frozen dataclasses, companyAccess as company_access)"
+src/lib/permissions/preset-exceptions.ts,lib,api,176,tenancy,tenancy.api.08,done,"services/api/src/api/companies/member_permissions/preset_exceptions.py (lists as tuples, PRESET_EXCEPTIONS in the TS order)"
 src/lib/permissions/presets.ts,lib,api,81,tenancy,tenancy.api.08,done,"services/api/src/api/companies/member_permissions/presets.py (effective_person_permissions returns a frozenset), ported early by tenancy.api.07 (decide.test.ts reads it); its test stays with tenancy.api.08"
 src/lib/permissions/shadow-writer.ts,lib,api,40,tenancy,tenancy.api.08,todo,
 src/lib/permissions/shadow.ts,lib,api,420,tenancy,tenancy.api.08,todo,
