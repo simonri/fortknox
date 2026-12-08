@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 import pytest
 from api.api_keys.scope_catalog import ALL_SCOPES
+from api.companies.member_permissions import doors
 from api.companies.member_permissions.catalog import is_permission
 from api.companies.member_permissions.doors import (
   OPERATION_DOORS,
@@ -318,6 +319,26 @@ class TestDoorLookups:
     assert session_request_door("post", "/api/assets/abc/dispose") == DoorClass("bookkeeping.write", "ledger", False)
     assert session_request_door("POST", "/api/nowhere") is None
     assert session_rule_for_key("POST /api/invoices/:id/send") == "/api/invoices"
+
+  def test_a_literal_segment_beats_a_param_and_a_named_method_beats_none_then_the_first_rule_wins(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # No pair of today's rules ties on length, so these weights of the score are checked on rules of their own.
+    rules = {
+      "/api/x/:id/go": DoorSpec("bookkeeping.read", "read"),
+      "/api/x/fixed/go": DoorSpec("bookkeeping.write", "ledger"),
+      "/api/y": DoorSpec("invoicing", "ledger"),
+      "POST /api/y": DoorSpec("periods", "ledger"),
+      "/api/z": DoorSpec("payroll.write", "ledger"),
+      "/api/:any": DoorSpec("tax.prepare", "ledger"),
+      "/api/w/:a": DoorSpec("settings", "record"),
+      "/api/w/:b": DoorSpec("members", "record"),
+    }
+    monkeypatch.setattr(doors, "_PARSED_RULES", tuple(doors._parse(key, rule) for key, rule in rules.items()))
+    assert session_request_door("POST", "/api/x/fixed/go") == DoorClass("bookkeeping.write", "ledger", False)
+    assert session_request_door("POST", "/api/x/other/go") == DoorClass("bookkeeping.read", "read", False)
+    assert session_request_door("POST", "/api/y") == DoorClass("periods", "ledger", False)
+    assert session_request_door("PUT", "/api/y") == DoorClass("invoicing", "ledger", False)
+    assert session_request_door("PUT", "/api/z") == DoorClass("payroll.write", "ledger", False)
+    assert session_request_door("POST", "/api/w/q") == DoorClass("settings", "record", False)
 
 
 class TestTheBolagetDoors:
