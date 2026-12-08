@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
 from api.common.port_stub import PortStub
+from api.companies.modules import obligations
 from api.companies.modules.packages_off import read_packages_off
 from api.tests.fixtures.pg import seed_company
 from sqlalchemy import text
@@ -30,6 +31,21 @@ class Reads:
 
   def tables(self) -> list[str]:
     return [t for sql, _ in self.calls for t in re.findall(r"\bFROM\s+([a-z_]+)", sql)]
+
+
+@pytest.fixture(autouse=True)
+def failed_open(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+  """A probe that fails counts as open, so a package left out of the set could be a crash: no probe may fail."""
+  failed: list[str] = []
+  real = obligations._failed_open
+
+  def record(code: Any, company_id: str, message: str | None) -> bool:
+    failed.append(code)
+    return real(code, company_id, message)
+
+  monkeypatch.setattr(obligations, "_failed_open", record)
+  yield failed
+  assert failed == [], f"probes failed open: {failed}"
 
 
 @pytest_asyncio.fixture(autouse=True)
