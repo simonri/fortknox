@@ -74,20 +74,20 @@ async def _send(company_id: UUID | str, email: str, log: Logger, template: str, 
     # Nothing reached the provider.
     log.exception("attest mail not prepared", error=str(error), template=template)
     return AttestMailSendResult(outcome="refused")
-  task = asyncio.ensure_future(
-    email_service.send_email(
-      SendEmailOptions(
-        to=email,
-        subject=mail.subject,
-        html=mail.html,
-        text=mail.text,
-        from_name=sender.from_name,
-        from_address=sender.from_address,
-        reply_to=sender.reply_to,
+  try:
+    task = asyncio.ensure_future(
+      email_service.send_email(
+        SendEmailOptions(
+          to=email,
+          subject=mail.subject,
+          html=mail.html,
+          text=mail.text,
+          from_name=sender.from_name,
+          from_address=sender.from_address,
+          reply_to=sender.reply_to,
+        )
       )
     )
-  )
-  try:
     done, _ = await asyncio.wait({task}, timeout=ATTEST_SEND_TIMEOUT_MS / 1000)
     if not done:
       _late_sends.add(task)
