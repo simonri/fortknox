@@ -41,6 +41,7 @@ from api.companies.capabilities import require_capability
 from api.companies.http import RouteUser
 from api.companies.http import require_auth as require_route_user
 from api.companies.scoping import clear_scope, scope_session
+from api.common.observability.trace_context import run_request_in_trace, trace_id_from_request
 from api.companies.tab_guard import ACTIVE_COMPANY_HEADER
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.integrations import sectors
@@ -245,6 +246,14 @@ async def dispatch_extension_route(
   route_session: DBSession,
   route_user: Annotated[UserInfo | None, Depends(bearer_request_user)],
 ) -> Response:
+  """Run the dispatch in the request's trace scope (api.common.observability.trace_context): the trace of a valid
+  `traceparent` header, else a new one, named on the response in X-Trace-Id unless the handler named its own (the
+  MCP dispatch reads a trace per JSON-RPC message)."""
+  trace_id = trace_id_from_request(request)
+  return await run_request_in_trace(trace_id, lambda: _dispatch_request(request, path, route_session, route_user, trace_id))
+
+
+async def _dispatch_request(request: Request, path: str, route_session: DBSession, route_user: UserInfo | None, trace_id: str) -> Response:
   """Catch-all for integration-declared API routes: /extensions/ext/{extension_id}/{...route path}, e.g.
   POST /extensions/ext/mcp-server/mcp -> the mcp-server integration's POST /mcp.
 
@@ -253,12 +262,11 @@ async def dispatch_extension_route(
   skips the company context), applies the declared role gates and the paywall, and calls the handler with an
   ExtensionContext as the signed-in user.
 
-  Accounted's dispatcher also runs the request in its trace scope (X-Trace-Id), refuses a write from a tab that shows
-  another company (ACTIVE_COMPANY_CHANGED), refuses the invoicing-only role, records the permission shadow and refuses
-  a package start while the package is off. Those are the owners' (platform trace-context, tenancy tab-guard,
-  permissions shadow and package doors, auth invoicer-role) and with_route_context has none of them yet either; they
-  are stubs (api.common.observability.trace_context, api.companies.tab_guard, api.companies.permission_shadow,
-  api.companies.package_gate, api.auth.invoicer_role) that the owners wire into both session doors (FOLLOWUPS)."""
+  Accounted's dispatcher also refuses a write from a tab that shows another company (ACTIVE_COMPANY_CHANGED), refuses
+  the invoicing-only role, records the permission shadow and refuses a package start while the package is off. Those
+  are the owners' (tenancy tab-guard, permissions shadow and package doors, auth invoicer-role); they are stubs
+  (api.companies.tab_guard, api.companies.permission_shadow, api.companies.package_gate, api.auth.invoicer_role) that
+  the owners wire into both session doors (FOLLOWUPS)."""
   request_id = generate_request_id()
   start = time.perf_counter()
   segments = [s for s in path.split("/") if s]
@@ -270,7 +278,7 @@ async def dispatch_extension_route(
   route_path = "/" + "/".join(rest)
   method = request.method
 
-  log = dispatcher_log.child({"requestId": request_id, "extensionId": extension_id, "routePath": route_path, "method": method})
+  log = dispatcher_log.child({"requestId": request_id, "traceId": trace_id, "extensionId": extension_id, "routePath": route_path, "method": method})
 
   extension = extension_registry.get(extension_id)
   if extension is None or not extension.api_routes:

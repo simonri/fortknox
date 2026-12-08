@@ -2734,3 +2734,8 @@ files,src/lib/handles/path.ts,done,services/api/src/api/common/handles/path.py
 files,src/lib/handles/registry.ts,done,services/api/src/api/common/handles/registry.py; ported by platform.api.10 part 1 with the handles it serves (fields/format/path import it)
 files,src/lib/handles/__tests__/handles.test.ts,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
 tests,src/lib/handles/__tests__/handles.test.ts,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
+stubs,api.common.observability.trace_context.trace_id_from_request,done,services/api/src/api/common/observability/trace_context.py (platform.delta.03); the extension dispatcher calls it since platform.api.10
+stubs,api.common.observability.trace_context.run_request_in_trace,done,services/api/src/api/common/observability/trace_context.py (platform.delta.03); the extension dispatcher runs in it since platform.api.10 and its 3 needs_stub cases run
+stubs,api.common.observability.trace_context.get_trace_id,done,services/api/src/api/common/observability/trace_context.py (platform.delta.03)
+stubs,api.common.observability.trace_context.run_with_trace,done,services/api/src/api/common/observability/trace_context.py (platform.delta.03)
+stubs,web:apps/web/src/lib/analytics/client.ts captureAnalyticsEvent,done,apps/web/src/lib/analytics/client.ts (the port of client.ts by platform.delta.01/api.09)
