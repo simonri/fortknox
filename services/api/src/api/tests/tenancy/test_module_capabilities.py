@@ -438,8 +438,7 @@ class TestLoadCompanyCapabilities:
     result = await load_company_capabilities(session, company_id)
     # companies twice: the company row as before, and the profile in a read of its own that resolves to Standard when
     # it fails. The grants are the company_capability_grant_rows read.
-    loader_tables = [t for t in reads.tables() if t in ("companies", "company_settings", "company_capability_config")]
-    assert sorted(loader_tables) == ["companies", "companies", "company_capability_config", "company_settings"]
+    assert sorted(reads.tables()) == ["companies", "companies", "company_capability_config", "company_settings"]
     assert reads.grant_rows == 1
     assert result is not None
     assert capability_digest(result) == [

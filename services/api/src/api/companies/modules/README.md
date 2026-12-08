@@ -1,6 +1,6 @@
 <!--
 Fortknox port of Accounted's src/lib/modules/README.md at the f55bc8614 pin (tenancy.api.06). The text below is
-Accounted's, with the product name changed; the TS names it uses map to Fortknox as follows:
+Accounted's, with the product name (and the system actor's label) changed; the TS names it uses map to Fortknox as follows:
 
 | Accounted (TS) | Fortknox (Python) |
 | --- | --- |
@@ -124,7 +124,7 @@ A detector is an event type (or a schedule), a condition and a proposed
 operation with a plain Swedish title and reason (`types.ts`), the shape a
 user flow's trigger shares. It only proposes: `stage_company_suggestion`
 (migration `20261016200600`) stages one pending operation as the system
-(actor `system`, label "Accounted") per company and key while it is open.
+(actor `system`, label "Fortknox") per company and key while it is open.
 The answer comes through the doors every staged operation has (Att göra,
 /pending, v1, MCP), and a trigger on `pending_operations` keeps
 `company_suggestions` in step: approved is accepted, a rejection with the
