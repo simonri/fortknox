@@ -224,6 +224,16 @@ async def apply_invoice_delivery_provider_event(
   raise PortStub("function:apply_invoice_delivery_provider_event")
 
 
+async def apply_invoice_reminder_provider_status(
+  session: AsyncSession, provider: str, provider_message_id: str, status: str, occurred_at: datetime | None, detail: str | None
+) -> UUID | None:
+  """The `apply_invoice_reminder_provider_status(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail)`
+  RPC (db_objects: import_export, python_service): record a provider outcome on the sent invoice reminder with that
+  provider message id. None when no reminder matches. Stub (PLAN 4.10), needed by platform.api.09
+  (api.mailer.delivery_reports)."""
+  raise PortStub("function:apply_invoice_reminder_provider_status")
+
+
 def build_sie_opening_balance_entry(
   fiscal_period_id: str, parsed: Any, mapped_accounts: Any, year_index: int, voucher_series: str, balancing_account: str
 ) -> dict[str, Any] | None:

@@ -2645,3 +2645,23 @@ files,src/lib/email/__tests__/payment-signing-request-templates.test.ts,done,ser
 tests,src/lib/email/__tests__/payment-signing-request-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub)
 files,src/lib/email/__tests__/peppol-plan-required-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
 tests,src/lib/email/__tests__/peppol-plan-required-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
+files,src/lib/email/send-attest-batch.ts,done,services/api/src/api/mailer/send_attest_batch.py send_attest_batch_mail / send_attest_notice_mail (the timeout does not cancel the send: DECISIONS 2026-12-08)
+files,src/lib/email/send-attest-decision.ts,done,services/api/src/api/mailer/send_attest_decision.py send_attest_decision_mail (bool for { emailSent }); tests/platform/test_mail_send_attest_and_signing.py
+files,src/lib/email/send-attest-request.ts,done,services/api/src/api/mailer/send_attest_request.py send_attest_request_mail; tests/platform/test_mail_send_attest_and_signing.py
+files,src/lib/email/send-bank-connect-invite.ts,done,services/api/src/api/mailer/send_bank_connect_invite.py send_bank_connect_invite_mail; tests/platform/test_mail_send_attest_and_signing.py
+files,src/lib/email/send-payment-signing-request.ts,done,services/api/src/api/mailer/send_payment_signing_request.py send_payment_signing_request_mail; tests/platform/test_mail_send_attest_and_signing.py
+files,src/lib/email/send-signing-completed.ts,done,services/api/src/api/mailer/send_signing_completed.py send_signing_completed_mail (int for { sent })
+files,src/lib/email/send-signing-request.ts,done,services/api/src/api/mailer/send_signing_request.py send_signing_request_mail
+files,src/lib/email/delivery-reports.ts,done,"services/api/src/api/mailer/delivery_reports.py apply_delivery_report over import_export's RPC stubs (api.sie.service); MISSING_FUNCTION_CODES not ported (DECISIONS 2026-12-08); tests/platform/test_mail_delivery_reports.py"
+files,src/lib/email/resend-client.ts,replaced,"Resend is called over httpx: api.supplier_invoices.resend_inbound.resend_request with its RESEND_API_KEY check (same message), no SDK client (DECISIONS 2026-12-08)"
+files,src/lib/email/signing-mail-layout.ts,done,ported early by platform.api.09: services/api/src/api/mailer/signing_mail_layout.py (company_initials is corporate's stub api.signing.logo); bytes pinned by tests/parity/platform/test_parity_mail_templates_api09.py
+files,src/lib/email/signing-request-templates.ts,done,ported early by platform.api.09: services/api/src/api/mailer/signing_request_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/signing-completed-templates.ts,done,"ported early by platform.api.09: services/api/src/api/mailer/signing_completed_templates.py (formatSigningMoment, formatSigningShortMoment are corporate's stubs api.signing.format); parity test_parity_mail_templates_api09.py"
+files,src/lib/email/signing-mail-sender.ts,done,"ported early by platform.api.09: services/api/src/api/mailer/signing_mail_sender.py signing_from_identity, resolve_signing_mail_identity (signing brand and logo through corporate's stubs api.signing.brand / api.signing.logo; reads in sequence: DECISIONS 2026-12-08)"
+files,src/lib/email/__tests__/send-attest-batch.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
+tests,src/lib/email/__tests__/send-attest-batch.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
+files,src/lib/email/__tests__/send-signing-completed.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4 (corporate's signing format and initials stood in with fixed answers)
+tests,src/lib/email/__tests__/send-signing-completed.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4
+files,src/lib/email/__tests__/send-signing-request.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
+tests,src/lib/email/__tests__/send-signing-request.test.ts,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
+chunks,platform.api.09,done,

@@ -1,5 +1,6 @@
 """platform.api.09's mail templates against Accounted, byte for byte: subject, html and text of every template over
-the fixture docs/port/tools/parity/record_platform_mail_templates.py records (1568 cases)."""
+the fixture docs/port/tools/parity/record_platform_mail_templates.py records (2076 cases), with
+platform.api.10's signing request and signed copy mails ported early."""
 
 import re
 from collections.abc import Callable
@@ -17,7 +18,12 @@ from api.mailer import (
   payment_failed_templates,
   payment_signing_request_templates,
   peppol_plan_required_templates,
+  signing_completed_templates,
+  signing_request_templates,
 )
+from api.signing import format as signing_format
+from api.signing import logo as signing_logo
+from api.signing.logo import MailLogo
 from api.tests.parity.conftest import ParityFixture, parity_diff
 from api.tests.platform.mail_fakes import ACCOUNTED_BRANDING
 from api.transactions.payments import signing_link_expiry
@@ -53,6 +59,23 @@ def _failed(d: dict[str, Any]) -> payment_failed_templates.PaymentFailedEmailDat
   return payment_failed_templates.PaymentFailedEmailData(**s)
 
 
+def _logo(value: dict[str, Any] | None) -> MailLogo | None:
+  return MailLogo(**value) if value is not None else None
+
+
+def _signing_request(d: dict[str, Any]) -> signing_request_templates.SigningRequestEmailData:
+  s = _snake(d)
+  s["logo"] = _logo(s.get("logo"))
+  return signing_request_templates.SigningRequestEmailData(**s)
+
+
+def _signing_completed(d: dict[str, Any]) -> signing_completed_templates.SigningCompletedEmailData:
+  s = _snake(d)
+  s["logo"] = _logo(s.get("logo"))
+  s["signers"] = [signing_completed_templates.SigningCompletedSigner(**_snake(x)) for x in s["signers"]]
+  return signing_completed_templates.SigningCompletedEmailData(**s)
+
+
 def _render(m: Any, prefix: str, data: Any, *, subject_takes_data: bool = True) -> dict[str, str]:
   subject = getattr(m, f"generate_{prefix}_email_subject")
   return {
@@ -78,6 +101,8 @@ RENDER: dict[str, Callable[[dict[str, Any]], dict[str, str]]] = {
   "peppol_plan_required": lambda d: _render(
     peppol_plan_required_templates, "peppol_plan_required", peppol_plan_required_templates.PeppolPlanRequiredEmailData(**_snake(d)), subject_takes_data=False
   ),
+  "signing_request": lambda d: _render(signing_request_templates, "signing_request", _signing_request(d)),
+  "signing_completed": lambda d: _render(signing_completed_templates, "signing_completed", _signing_completed(d)),
 }
 
 
@@ -94,6 +119,11 @@ class TestMailTemplatesApi09Parity:
       # banking's formatSigningLinkExpiry is a stub until banking.api.15: it answers what the TS printed.
       expiry = expected.pop("expiry", None)
       monkeypatch.setattr(signing_link_expiry, "format_signing_link_expiry", lambda _iso, expiry=expiry: expiry)
+      # corporate's signing leaves likewise, until corporate.api.07.
+      initials, moment, short = expected.pop("initials", None), expected.pop("moment", None), expected.pop("short", None)
+      monkeypatch.setattr(signing_logo, "company_initials", lambda _name, initials=initials: initials)
+      monkeypatch.setattr(signing_format, "format_signing_moment", lambda _iso, moment=moment: moment)
+      monkeypatch.setattr(signing_format, "format_signing_short_moment", lambda iso, short=short: short[iso])
       diffs = parity_diff(RENDER[template](data), expected)
       if diffs and len(failures) < 10:
         failures.append(f"case {i} ({template}): " + "; ".join(diffs)[:2000])

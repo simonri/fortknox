@@ -1,5 +1,6 @@
 """Re-record the platform.api.09 mail template fixture from Accounted (PLAN §6.2): every branch of the attest,
-bank-connect, bank-switch, payment-failed, payment-signing and Peppol mails, subject, html and text byte for byte.
+bank-connect, bank-switch, payment-failed, payment-signing and Peppol mails (and platform.api.10's signing
+request and signed copy mails, ported early), subject, html and text byte for byte.
 
   docs/port/tools/parity/setup.sh                                       # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_platform_mail_templates.py   # writes the fixture
@@ -165,6 +166,61 @@ def cases() -> list[list[object]]:
     out.append(["payment_signing_request", data])
   for company, app in itertools.product(["Bolaget & Co <AB>", "Enkel AB"], apps):
     out.append(["peppol_plan_required", with_app({"companyName": company, "billingUrl": "https://app.accounted.se/settings/billing?x=1&y=<2>"}, app)])
+  out.extend(signing_cases())
+  return out
+
+
+LOGOS = [
+  None,
+  {"src": "https://storage.example.test/logos/c/logo-1.png?a=1&b=2", "width": 47, "height": 48},
+  {"src": "https://x.test/wide.png", "width": 160, "height": 40},
+]
+
+
+def signing_cases() -> list[list[object]]:
+  """platform.api.10's signing mails, ported early: the request (reminder, message, page and signer counts, logo or
+  initials, the requester equal to the company) and the signed copy (roles, counts, verify URLs)."""
+  out: list[list[object]] = []
+  people = [("Anna Andersson", "Arcim Technology AB"), (" arcim technology ab ", "Arcim Technology AB"), ("", "Bolaget & <Co> AB")]
+  messages = [None, "", "  Hej!\nSe avtalet & <bilagan>.\r\nMvh  "]
+  for (requester, company), message, reminder, (pages, signers), logo, platform in itertools.product(
+    people, messages, [False, True], [(None, None), (3, 2), (1, 1), (0, 0)], LOGOS, [None, "Byrån & Co"]
+  ):
+    data: dict[str, object] = {
+      "companyName": company,
+      "requester": requester,
+      "title": "Hyresavtal\n2026 & <bilaga>",
+      "signingUrl": "https://app.accounted.se/signera/tok?x=1&y=<2>",
+      "expiresAt": "2026-11-05T08:18:00.000Z",
+      "message": message,
+      "reminder": reminder,
+      "pageCount": pages,
+      "signerCount": signers,
+      "logo": logo,
+    }
+    if platform is not None:
+      data["platformName"] = platform
+    out.append(["signing_request", data])
+  for expires in ["2026-03-29T00:59:00.000Z", "2026-03-29T01:00:00.000Z", "2026-10-25T00:30:00.000Z", "2026-12-31T23:00:00.000Z"]:
+    out.append(["signing_request", {"companyName": "AB", "requester": "AB", "title": "T", "signingUrl": "https://x", "expiresAt": expires}])
+  signer_sets = [
+    [{"name": "Anna Andersson", "role": "VD", "signedAt": "2026-10-17T12:05:00.000Z"}],
+    [{"name": "Anna <A>", "role": None, "signedAt": "2026-01-02T23:30:00.000Z"}, {"name": "Karin", "role": "", "signedAt": "2026-07-01T06:00:00.000Z"}],
+  ]
+  for signers, pages, verify, logo, company in itertools.product(
+    signer_sets, [None, 2, 1], ["https://app.accounted.se/verifiera/", "http://x.test/v?a=1&b=2", "app.test/v"], LOGOS[:2], ["Bolaget AB", " Fisk & <Co> "]
+  ):
+    data = {
+      "companyName": company,
+      "title": "Hyresavtal\r\n& <bilaga>",
+      "completedAt": "2026-10-17T12:05:00.000Z",
+      "signers": signers,
+      "pageCount": pages,
+      "verifyUrl": verify,
+      "logo": logo,
+      "platformName": "Accounted",
+    }
+    out.append(["signing_completed", data])
   return out
 
 

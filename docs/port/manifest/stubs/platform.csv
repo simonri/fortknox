@@ -342,3 +342,13 @@ api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,
 api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible
 api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible
 api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry
+api.sie.service.apply_invoice_reminder_provider_status,import_export,platform.api.09,"function:apply_invoice_reminder_provider_status (RPC, db_objects python_service; src/lib/email/delivery-reports.ts)"
+api.signing.logo.SigningLogo,corporate,platform.api.09,src/lib/signing/logo.ts:SigningLogo (typed stub)
+api.signing.logo.MailLogo,corporate,platform.api.09,src/lib/signing/logo.ts:MailLogo (typed stub)
+api.signing.logo.resolve_signing_logo,corporate,platform.api.09,src/lib/signing/logo.ts:resolveSigningLogo
+api.signing.logo.mail_logo,corporate,platform.api.09,src/lib/signing/logo.ts:mailLogo
+api.signing.logo.company_initials,corporate,platform.api.09,src/lib/signing/logo.ts:companyInitials
+api.signing.brand.SigningSenderBrand,corporate,platform.api.09,src/lib/signing/brand.ts:SigningSenderBrand (typed stub)
+api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing/brand.ts:signingSenderBrand
+api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment
+api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment

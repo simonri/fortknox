@@ -9,7 +9,14 @@ import * as bankSwitch from "@/lib/email/bank-switch-templates";
 import * as paymentFailed from "@/lib/email/payment-failed-templates";
 import * as paymentSigning from "@/lib/email/payment-signing-request-templates";
 import * as peppol from "@/lib/email/peppol-plan-required-templates";
+import * as signingCompleted from "@/lib/email/signing-completed-templates";
+import * as signingRequest from "@/lib/email/signing-request-templates";
 import { formatSigningLinkExpiry } from "@/lib/payments/orders/signing-link-expiry";
+import {
+  formatSigningMoment,
+  formatSigningShortMoment,
+} from "@/lib/signing/format";
+import { companyInitials } from "@/lib/signing/logo";
 
 type Data = Record<string, unknown>;
 
@@ -62,6 +69,27 @@ const TEMPLATES: Record<string, (data: Data) => Record<string, string>> = {
     subject: peppol.generatePeppolPlanRequiredEmailSubject(),
     html: peppol.generatePeppolPlanRequiredEmailHtml(d as never),
     text: peppol.generatePeppolPlanRequiredEmailText(d as never),
+  }),
+  // platform.api.10's signing mails, ported early: corporate's leaves (companyInitials, formatSigningMoment,
+  // formatSigningShortMoment) are recorded beside them for the Python test's stand-ins.
+  signing_request: (d) => ({
+    subject: signingRequest.generateSigningRequestEmailSubject(d as never),
+    html: signingRequest.generateSigningRequestEmailHtml(d as never),
+    text: signingRequest.generateSigningRequestEmailText(d as never),
+    initials: companyInitials(d.companyName as string),
+  }),
+  signing_completed: (d) => ({
+    subject: signingCompleted.generateSigningCompletedEmailSubject(d as never),
+    html: signingCompleted.generateSigningCompletedEmailHtml(d as never),
+    text: signingCompleted.generateSigningCompletedEmailText(d as never),
+    initials: companyInitials(d.companyName as string),
+    moment: formatSigningMoment(d.completedAt as string),
+    short: Object.fromEntries(
+      (d.signers as { signedAt: string }[]).map((s) => [
+        s.signedAt,
+        formatSigningShortMoment(s.signedAt),
+      ]),
+    ) as never,
   }),
 };
 

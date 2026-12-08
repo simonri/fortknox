@@ -7422,9 +7422,9 @@ src/lib/email/__tests__/payment-failed-templates.test.ts,test,api,54,platform,pl
 src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,api,64,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub: formatSigningLinkExpiry itself; the rest run with a stand-in printing the TS's recorded expiry)
 src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,api,28,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
 src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 5/5 (the previous pin's template cases moved with the template to the invoicing bridge, test_mail_reminder_templates_bridge.py)"
-src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,todo,
-src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,todo,
-src/lib/email/__tests__/send-signing-request.test.ts,test,api,69,platform,platform.api.09,todo,
+src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
+src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4 (corporate's signing format and initials stood in with fixed answers)
+src/lib/email/__tests__/send-signing-request.test.ts,test,api,69,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
 src/lib/email/__tests__/signing-completed-templates.test.ts,test,api,72,platform,platform.api.10,todo,
 src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platform.api.10,todo,
 src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,todo,
@@ -7441,7 +7441,7 @@ src/lib/email/bank-switch-templates.ts,lib,api,245,platform,platform.api.09,done
 src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/brand_sender.py; the upstream change is comment-only, which the port does not carry"
 src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,done,services/api/src/api/mailer/community_templates.py
 src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,done,services/api/src/api/mailer/consent_notification_templates.py
-src/lib/email/delivery-reports.ts,lib,api,73,platform,platform.api.09,todo,
+src/lib/email/delivery-reports.ts,lib,api,73,platform,platform.api.09,done,services/api/src/api/mailer/delivery_reports.py apply_delivery_report over import_export's RPC stubs (api.sie.service); MISSING_FUNCTION_CODES not ported (DECISIONS 2026-12-08); tests/platform/test_mail_delivery_reports.py
 src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,"services/api/src/api/mailer/domain_name.py on url.domainToASCII in services/api/src/api/common/whatwg_url.py domain_to_ascii; new URL().hostname via whatwg_url.url_hostname (IDN punycoded, IPv6 bracketed); RESEND_FROM_EMAIL/RESEND_INBOUND_DOMAIN/NEXT_PUBLIC_APP_URL are FORTKNOX_MAIL_FROM (address parsed out of the display form)/FORTKNOX_MAIL_INBOUND_DOMAIN/FORTKNOX_FRONTEND_BASE_URL; parity test_parity_mail.py"
 src/lib/email/invite-templates.ts,lib,api,169,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/mailer/invite_templates.py (INVITE_VALIDITY from api.auth.invite_ttl.INVITE_TTL_HOURS)
 src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/invoice_sender.py (company_sending_domains via SQLAlchemy); hasCapability is a tenancy stub
@@ -7450,21 +7450,21 @@ src/lib/email/payment-failed-templates.ts,lib,api,123,platform,platform.api.09,d
 src/lib/email/payment-signing-request-templates.ts,lib,api,115,platform,platform.api.09,done,services/api/src/api/mailer/payment_signing_request_templates.py (formatSigningLinkExpiry is banking's stub api.transactions.payments.signing_link_expiry); parity test_parity_mail_templates_api09.py
 src/lib/email/peppol-plan-required-templates.ts,lib,api,59,platform,platform.api.09,done,services/api/src/api/mailer/peppol_plan_required_templates.py; parity test_parity_mail_templates_api09.py
 src/lib/email/reminder-templates.ts,lib,api,59,platform,platform.api.03,done,"delta b0b481b9d..f55bc8614: +7/-553; services/api/src/api/mailer/reminder_templates.py at f55bc8614 (REMINDER_FEE_CURRENCY, ReminderAmounts, calculate_reminder_amounts: amounts summed as doubles then api.money.js_round2, as the TS); the previous pin's templates stay as a bridge for invoicing's reminder processor until invoicing.delta.17 (FOLLOWUPS)"
-src/lib/email/resend-client.ts,lib,api,13,platform,platform.api.09,todo,
-src/lib/email/send-attest-batch.ts,lib,api,143,platform,platform.api.09,todo,
-src/lib/email/send-attest-decision.ts,lib,api,47,platform,platform.api.09,todo,
-src/lib/email/send-attest-request.ts,lib,api,48,platform,platform.api.09,todo,
-src/lib/email/send-bank-connect-invite.ts,lib,api,52,platform,platform.api.09,todo,
+src/lib/email/resend-client.ts,lib,api,13,platform,platform.api.09,replaced,"Resend is called over httpx: api.supplier_invoices.resend_inbound.resend_request with its RESEND_API_KEY check (same message), no SDK client (DECISIONS 2026-12-08)"
+src/lib/email/send-attest-batch.ts,lib,api,143,platform,platform.api.09,done,services/api/src/api/mailer/send_attest_batch.py send_attest_batch_mail / send_attest_notice_mail (the timeout does not cancel the send: DECISIONS 2026-12-08)
+src/lib/email/send-attest-decision.ts,lib,api,47,platform,platform.api.09,done,services/api/src/api/mailer/send_attest_decision.py send_attest_decision_mail (bool for { emailSent }); tests/platform/test_mail_send_attest_and_signing.py
+src/lib/email/send-attest-request.ts,lib,api,48,platform,platform.api.09,done,services/api/src/api/mailer/send_attest_request.py send_attest_request_mail; tests/platform/test_mail_send_attest_and_signing.py
+src/lib/email/send-bank-connect-invite.ts,lib,api,52,platform,platform.api.09,done,services/api/src/api/mailer/send_bank_connect_invite.py send_bank_connect_invite_mail; tests/platform/test_mail_send_attest_and_signing.py
 src/lib/email/send-company-invite.ts,lib,api,75,platform,platform.api.03,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/mailer/send_invite.py send_company_invite_mail (get_email_service stays synchronous, DECISIONS platform.delta.04)"
-src/lib/email/send-payment-signing-request.ts,lib,api,65,platform,platform.api.09,todo,
-src/lib/email/send-signing-completed.ts,lib,api,72,platform,platform.api.09,todo,
-src/lib/email/send-signing-request.ts,lib,api,70,platform,platform.api.09,todo,
+src/lib/email/send-payment-signing-request.ts,lib,api,65,platform,platform.api.09,done,services/api/src/api/mailer/send_payment_signing_request.py send_payment_signing_request_mail; tests/platform/test_mail_send_attest_and_signing.py
+src/lib/email/send-signing-completed.ts,lib,api,72,platform,platform.api.09,done,services/api/src/api/mailer/send_signing_completed.py send_signing_completed_mail (int for { sent })
+src/lib/email/send-signing-request.ts,lib,api,70,platform,platform.api.09,done,services/api/src/api/mailer/send_signing_request.py send_signing_request_mail
 src/lib/email/send-team-invite.ts,lib,api,73,platform,platform.api.03,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/mailer/send_invite.py send_team_invite_mail (get_email_service stays synchronous, DECISIONS platform.delta.04); resolveBrandForTeam is a tenancy stub"
 src/lib/email/service.ts,lib,api,90,platform,platform.api.03,done,"delta b0b481b9d..f55bc8614: +26/-4; services/api/src/api/mailer/service.py (idempotency_key, outcome_unknown; the process-wide holder is the module global, registered by api.common.init before any request; DECISIONS platform.delta.04); the SMTP implementation is api.mailer.smtp"
-src/lib/email/signing-completed-templates.ts,lib,api,130,platform,platform.api.10,todo,
-src/lib/email/signing-mail-layout.ts,lib,api,138,platform,platform.api.10,todo,
-src/lib/email/signing-mail-sender.ts,lib,api,56,platform,platform.api.10,todo,
-src/lib/email/signing-request-templates.ts,lib,api,105,platform,platform.api.10,todo,
+src/lib/email/signing-completed-templates.ts,lib,api,130,platform,platform.api.10,done,"ported early by platform.api.09: services/api/src/api/mailer/signing_completed_templates.py (formatSigningMoment, formatSigningShortMoment are corporate's stubs api.signing.format); parity test_parity_mail_templates_api09.py"
+src/lib/email/signing-mail-layout.ts,lib,api,138,platform,platform.api.10,done,ported early by platform.api.09: services/api/src/api/mailer/signing_mail_layout.py (company_initials is corporate's stub api.signing.logo); bytes pinned by tests/parity/platform/test_parity_mail_templates_api09.py
+src/lib/email/signing-mail-sender.ts,lib,api,56,platform,platform.api.10,done,"ported early by platform.api.09: services/api/src/api/mailer/signing_mail_sender.py signing_from_identity, resolve_signing_mail_identity (signing brand and logo through corporate's stubs api.signing.brand / api.signing.logo; reads in sequence: DECISIONS 2026-12-08)"
+src/lib/email/signing-request-templates.ts,lib,api,105,platform,platform.api.10,done,ported early by platform.api.09: services/api/src/api/mailer/signing_request_templates.py; parity test_parity_mail_templates_api09.py
 src/lib/email/standard-webhook.ts,lib,api,78,platform,platform.api.03,done,"services/api/src/api/mailer/standard_webhook.py (Buffer base64 decoding ported, parity test_parity_mail.py)"
 src/lib/email/user-text.ts,lib,api,41,platform,platform.api.03,done,services/api/src/api/mailer/user_text.py
 src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,api,113,mcp,tenancy.api.04,delta,delta b0b481b9d..f55bc8614: +15/-7; services/api/src/api/tests/integrity/test_pg_capability_grants_connector.py; cases 4/4 (company_has_capability is dropped: the resolver is api.companies.service.has_capability)
