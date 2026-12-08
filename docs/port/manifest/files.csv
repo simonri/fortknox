@@ -7425,9 +7425,9 @@ src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform
 src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
 src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4 (corporate's signing format and initials stood in with fixed answers)
 src/lib/email/__tests__/send-signing-request.test.ts,test,api,69,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
-src/lib/email/__tests__/signing-completed-templates.test.ts,test,api,72,platform,platform.api.10,todo,
-src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platform.api.10,todo,
-src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,todo,
+src/lib/email/__tests__/signing-completed-templates.test.ts,test,api,72,platform,platform.api.10,done,"services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5 (4 needs_stub: format_signing_moment, format_signing_short_moment and company_initials stood in (corporate.api.07))"
+src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4 (2 needs_stub: mail_logo stood in (corporate.api.07); signing_sender_brand takes the company id alone)
+src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
 src/lib/email/__tests__/standard-webhook.test.ts,test,api,128,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
 src/lib/email/__tests__/user-text.test.ts,test,api,63,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
 src/lib/email/attest-batch-templates.ts,lib,api,112,platform,platform.api.09,done,services/api/src/api/mailer/attest_batch_templates.py; parity test_parity_mail_templates_api09.py

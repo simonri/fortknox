@@ -3055,9 +3055,9 @@ src/lib/email/__tests__/reminder-templates.test.ts,test,platform,5,53,done,platf
 src/lib/email/__tests__/send-attest-batch.test.ts,test,platform,6,93,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
 src/lib/email/__tests__/send-signing-completed.test.ts,test,platform,4,66,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4
 src/lib/email/__tests__/send-signing-request.test.ts,test,platform,3,69,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
-src/lib/email/__tests__/signing-completed-templates.test.ts,test,platform,5,72,todo,
-src/lib/email/__tests__/signing-mail-sender.test.ts,test,platform,4,76,todo,
-src/lib/email/__tests__/signing-request-templates.test.ts,test,platform,10,109,todo,
+src/lib/email/__tests__/signing-completed-templates.test.ts,test,platform,5,72,done,"services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5 (4 needs_stub: format_signing_moment, format_signing_short_moment and company_initials stood in (corporate.api.07))"
+src/lib/email/__tests__/signing-mail-sender.test.ts,test,platform,4,76,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4 (2 needs_stub: mail_logo stood in (corporate.api.07); signing_sender_brand takes the company id alone)
+src/lib/email/__tests__/signing-request-templates.test.ts,test,platform,10,109,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
 src/lib/email/__tests__/standard-webhook.test.ts,test,platform,8,128,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
 src/lib/email/__tests__/user-text.test.ts,test,platform,11,63,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
 src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,mcp,4,113,delta,delta b0b481b9d..f55bc8614: +15/-7; services/api/src/api/tests/integrity/test_pg_capability_grants_connector.py; cases 4/4 (company_has_capability is dropped: the resolver is api.companies.service.has_capability)
