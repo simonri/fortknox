@@ -73,10 +73,7 @@
                 }
               ]
             },
-            "p_tx_ids": [
-              "<id:3>",
-              "<id:4>"
-            ],
+            "p_tx_ids": ["<id:3>", "<id:4>"],
             "p_user_id": "<user>"
           }
         }
@@ -224,11 +221,7 @@
                 }
               ]
             },
-            "p_tx_ids": [
-              "<id:3>",
-              "<id:4>",
-              "<id:5>"
-            ],
+            "p_tx_ids": ["<id:3>", "<id:4>", "<id:5>"],
             "p_user_id": "<user>"
           }
         }
@@ -258,10 +251,7 @@
             "p_company_id": "<company>",
             "p_existing_journal_entry_id": "<id:3>",
             "p_new_entry": null,
-            "p_tx_ids": [
-              "<id:4>",
-              "<id:5>"
-            ],
+            "p_tx_ids": ["<id:4>", "<id:5>"],
             "p_user_id": "<user>"
           }
         }
@@ -732,10 +722,7 @@
             "p_actor_label": null,
             "p_actor_type": "user",
             "p_cash_account": "1930",
-            "p_claim_ids": [
-              "<id:3>",
-              "<id:4>"
-            ],
+            "p_claim_ids": ["<id:3>", "<id:4>"],
             "p_company_id": "<company>",
             "p_notes": null,
             "p_payout_date": "2026-03-20",
@@ -793,9 +780,7 @@
             "p_actor_label": null,
             "p_actor_type": "user",
             "p_cash_account": "1930",
-            "p_claim_ids": [
-              "<id:3>"
-            ],
+            "p_claim_ids": ["<id:3>"],
             "p_company_id": "<company>",
             "p_notes": null,
             "p_payout_date": "2026-03-21",
@@ -816,9 +801,7 @@
           "total_debit": 98000,
           "total_credit": 98000,
           "cascade": {
-            "corrected": [
-              "2027"
-            ],
+            "corrected": ["2027"],
             "skipped": 0
           }
         }
