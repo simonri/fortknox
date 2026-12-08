@@ -12251,7 +12251,7 @@ tests/pg/tax-account-source-type.pg.test.ts,pg_test,api,106,tax,tax.tests.02,tod
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
 tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,api,236,tax,tax.tests.02,todo,
-tests/pg/team-member-company-access.pg.test.ts,pg_test,api,304,tenancy,tenancy.tests.03,todo,
+tests/pg/team-member-company-access.pg.test.ts,pg_test,api,304,tenancy,tenancy.tests.03,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (the all_companies default and team sync triggers, the team_members and team_invitations CHECKs as SQL, set_team_member_companies and sync_team_to_company through their Python ports, the reads through the user's memberships; dropped 1: the function's EXECUTE grant, no client database role)"
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py

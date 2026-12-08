@@ -5602,7 +5602,7 @@ tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,todo,
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
 tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,todo,
-tests/pg/team-member-company-access.pg.test.ts,pg_test,tenancy,16,304,todo,
+tests/pg/team-member-company-access.pg.test.ts,pg_test,tenancy,16,304,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (dropped 1: the EXECUTE grant from a user session, no client database role)"
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,banking,7,367,done,"cases 7/7 (services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py; the kept SQL trigger block_contradictory_invoice_denorm and the kept SQL is_transaction_booked, on the trusted path)"
