@@ -1925,7 +1925,7 @@ src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,platform,59,523,done,"services/api/src/api/tests/platform/test_money.py; cases 59/59 (the 32 new parser/multiplyOre/roundToWholeKronor cases behind_pin on src/lib/money.ts, platform.delta.07; the 5 web call-site source checks are non-strict xfail until the web modules land, wave 7 makes them strict)"
 src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
-src/lib/__tests__/status-display.test.ts,test,platform,9,110,todo,
+src/lib/__tests__/status-display.test.ts,test,platform,9,110,done,"apps/web/src/lib/status-display.test.ts; cases 0/22 here: every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
 src/lib/__tests__/utils.test.ts,test,platform,14,101,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts)
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,delta,"delta b0b481b9d..f55bc8614: +18/-28; services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
@@ -3159,7 +3159,7 @@ src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,todo,
 src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,todo,
 src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
-src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,todo,
+src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,done,services/api/src/api/tests/platform/test_require_https.py; cases 6/6
 src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
 src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,todo,
 src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,todo,
@@ -3329,7 +3329,7 @@ src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,
 src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,done,"delta b0b481b9d..f55bc8614: +134/-4; services/api/src/api/tests/platform/test_invariants.py; cases 36/36; the owner rules (Luhn, entity type, personnummer century) stood in by the TS rules while a stub (tests/platform/org_number_owner_rules.py)"
 src/lib/invariants/__tests__/personal-number-shape.test.ts,test,parties,23,195,delta,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts"
 src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
-src/lib/invariants/__tests__/vat-number.test.ts,test,platform,4,40,todo,
+src/lib/invariants/__tests__/vat-number.test.ts,test,platform,4,40,done,services/api/src/api/tests/platform/test_invariants_vat_reference.py and apps/web/src/lib/invariants/vat-number.test.ts; cases 4/4
 src/lib/invoices/__tests__/active-credit-note.test.ts,test,invoicing,4,40,todo,
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,22,317,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 21/21 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
 src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,13,106,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 12/12 (test_amount_due.py)
@@ -3677,7 +3677,7 @@ src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,
 src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,done,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 27/27; a Python stack exists once raised: the errors are raised and caught first
 src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,done,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 13/13; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV; the hanging adapter waits on real time (50 ms) where the TS advanced fake timers
 src/lib/observability/__tests__/timing-headers.test.ts,test,platform,4,48,done,services/api/src/api/tests/platform/test_observability.py; cases 4/4; the VERCEL_ENV/NODE_ENV table is FORTKNOX_ENV's
-src/lib/observability/__tests__/trace-column.test.ts,test,platform,5,42,todo,
+src/lib/observability/__tests__/trace-column.test.ts,test,platform,5,42,done,services/api/src/api/tests/platform/test_trace_column.py; cases 5/5
 src/lib/observability/__tests__/trace-context.test.ts,test,platform,17,155,done,services/api/src/api/tests/platform/test_trace_context.py; cases 17/17; ported early by platform.delta.03
 src/lib/onboarding/__tests__/ai-clients-server.test.ts,test,onboarding,18,159,todo,
 src/lib/onboarding/__tests__/ai-clients.test.ts,test,onboarding,32,246,todo,
