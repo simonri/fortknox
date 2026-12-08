@@ -20,6 +20,7 @@ whether a package is in use at all, this one asks what must be settled before th
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, TypeGuard, get_args
 from uuid import UUID
@@ -179,7 +180,7 @@ async def _unfiled_agi(ctx: _ProbeContext) -> bool:
           AND payment_date >= CAST(:since AS date)
         LIMIT :cap
       """,
-      {"since": since, "cap": PROBE_ROW_CAP},
+      {"since": date.fromisoformat(since), "cap": PROBE_ROW_CAP},
     )
   except Exception as e:
     return _failed_open("unfiled_agi", ctx.company_id, str(e))
@@ -233,7 +234,7 @@ async def _unmatched_salary_payments(ctx: _ProbeContext) -> bool:
           AND payment_date >= CAST(:since AS date) AND payment_date <= CAST(:today AS date)
         LIMIT :cap
       """,
-      {"since": since, "today": ctx.today, "cap": PROBE_ROW_CAP},
+      {"since": date.fromisoformat(since), "today": date.fromisoformat(ctx.today), "cap": PROBE_ROW_CAP},
     )
   except Exception as e:
     return _failed_open("unmatched_salary_payments", ctx.company_id, str(e))
