@@ -1,6 +1,8 @@
 """Ports of src/lib/env/__tests__/*-switch.test.ts and signing-seal.test.ts (the `env` argument as in the TS), plus the
 settings default the TS read from process.env."""
 
+import inspect
+
 import pytest
 from api.common import whatwg_url
 from api.common.structured_errors import get_error_entry
@@ -140,13 +142,21 @@ class TestAssistantChatUntil:
 
 class TestAssistantChatNoIntent:
   def test_has_no_exemption_nothing_the_module_exports_takes_an_intent(self) -> None:
-    assert sorted(chat_switch.__all__) == [
+    public = {
+      name: value
+      for name, value in vars(chat_switch).items()
+      if callable(value) and not name.startswith("_") and getattr(value, "__module__", None) == chat_switch.__name__
+    }
+    assert sorted(public) == [
       "assistant_chat_enabled",
       "assistant_chat_enabled_for",
       "assistant_chat_off_for_everyone",
       "assistant_chat_row_shown",
       "assistant_chat_until",
     ]
+    assert sorted(chat_switch.__all__) == sorted(public)
+    for fn in public.values():
+      assert "intent" not in inspect.signature(fn).parameters
 
 
 class TestBolagetSwitches:
