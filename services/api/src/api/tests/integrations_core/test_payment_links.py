@@ -1,4 +1,4 @@
-"""Port of src/lib/extensions/__tests__/payment-links.test.ts (14 cases; the it.each row is 4 cases here).
+"""Port of src/lib/extensions/__tests__/payment-links.test.ts (15 cases; the it.each row is 5 cases here).
 
 The TS mocked the Supabase client's company_settings read and invoices update; here they run against the migrated
 database (a company_settings row models the opt-in, no row models a missing settings row, an invoices row receives
@@ -6,10 +6,12 @@ the persisted link). The read and persist failures are forced by an `execute` th
 the TS mocked a throwing client or `{ error }`.
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.integrations.payment_links import apply_payment_link_to_invoice, maybe_create_payment_link_for_invoice
 from api.integrations.registry import extension_registry
 from api.integrations.types import Extension
@@ -134,6 +136,7 @@ class TestMaybeCreatePaymentLinkForInvoice:
       pytest.param({"payment_link_auto": False}, id="the per-invoice toggle is off"),
       pytest.param({"document_type": "proforma"}, id="the document is a proforma"),
       pytest.param({"credited_invoice_id": "orig-1"}, id="the document is a credit note"),
+      pytest.param({"total": -500}, id="the document is a credit note imported without a link"),
     ],
   )
   async def test_skips_the_provider_when(self, overrides: dict[str, Any], session: AsyncSession, user: User, company: UUID, log: Log) -> None:
@@ -280,3 +283,24 @@ class TestApplyPaymentLinkToInvoice:
     assert passed[:3] == (session, str(company), "user-1")
     assert passed[3]["invoice_number"] == "F-2026-0042"
     assert invoice["invoice_number"] is None
+
+
+# bookkeeping's is_credit_note_document carries the TS body while its stub stands (integrations_core.delta.05):
+# `!!invoice.credited_invoice_id || Number(invoice.total ?? 0) < 0`.
+@pytest.mark.parametrize(
+  ("invoice", "expected"),
+  [
+    ({"total": None}, False),
+    ({}, False),
+    ({"total": 0}, False),
+    ({"total": "-1"}, True),
+    ({"total": ""}, False),
+    ({"total": "abc"}, False),
+    ({"total": Decimal("-0.01")}, True),
+    ({"total": 100.5}, False),
+    ({"credited_invoice_id": "orig-1", "total": 500}, True),
+    ({"credited_invoice_id": "", "total": 500}, False),
+  ],
+)
+async def test_is_credit_note_document_reads_total_as_js_number(invoice: dict[str, Any], expected: bool) -> None:
+  assert is_credit_note_document(invoice) is expected

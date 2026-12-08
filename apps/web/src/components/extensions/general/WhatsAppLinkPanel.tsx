@@ -18,8 +18,11 @@ import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
 } from "@fortknox/ui/components/destructive-confirm-dialog";
+import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { ExternalLink, Loader2 } from "lucide-react";
+// Head imports this glyph from Accounted's icon set (@/components/icons, web_shell); until it lands it comes from
+// lucide under the head name (DECISIONS 2026-12-02).
+import { ExternalLink as ArrowTopRightOnSquareIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { WhatsAppMark } from "@/components/extensions/general/WhatsAppMark";
@@ -30,6 +33,9 @@ import {
   SettingsSelect,
 } from "@/components/settings/SettingsRows";
 import { AttnLine } from "@/components/ui/attn-line";
+import { LateReveal } from "@/components/ui/late-reveal";
+import { LoadError } from "@/components/ui/load-error";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useFormat } from "@/lib/hooks/use-format";
@@ -76,6 +82,8 @@ interface MintedCode {
 export function WhatsAppLinkPanel() {
   const t = useTranslations("settings_whatsapp");
   const { toast } = useToast();
+  // Linking, unmuting and the default company are refused for a read-only member; revoking is not.
+  const { canWrite, lockedTitle } = useViewerLock();
   const { companies } = useCompany();
   const { locale, formatDateLong } = useFormat();
   const { dialogProps: confirmDialogProps, confirm } = useDestructiveConfirm();
@@ -202,25 +210,17 @@ export function WhatsAppLinkPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-1 py-6 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        {t("loading")}
-      </div>
+      // The settings rows' shape while the status loads.
+      <LateReveal aria-label={t("loading")} className="space-y-3 py-3">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-8 w-full rounded-lg" />
+      </LateReveal>
     );
   }
 
   if (loadFailed) {
     return (
-      <div className="px-1 py-6 text-sm text-muted-foreground">
-        {t("load_failed")}{" "}
-        <button
-          type="button"
-          className="underline"
-          onClick={() => void fetchStatus()}
-        >
-          {t("retry")}
-        </button>
-      </div>
+      <LoadError title={t("load_failed")} onRetry={() => void fetchStatus()} />
     );
   }
 
@@ -249,8 +249,8 @@ export function WhatsAppLinkPanel() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                disabled={isSaving}
+                disabled={!canWrite || isSaving}
+                title={lockedTitle}
                 onClick={() => void unmute()}
               >
                 {t("unmute_button")}
@@ -290,7 +290,7 @@ export function WhatsAppLinkPanel() {
             <SettingsSelect
               aria-label={t("default_company_label")}
               value={status.defaultCompanyId ?? ""}
-              disabled={isSaving}
+              disabled={!canWrite || isSaving}
               onChange={(event) => void saveDefaultCompany(event.target.value)}
             >
               <option value="">{t("default_company_none")}</option>
@@ -306,7 +306,6 @@ export function WhatsAppLinkPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={isSaving}
               onClick={() => void revoke()}
             >
@@ -334,11 +333,11 @@ export function WhatsAppLinkPanel() {
                 {minted.code}
               </span>
               {minted.waLink ? (
-                <Button asChild type="button" size="sm">
+                <Button asChild type="button">
                   <a href={minted.waLink} target="_blank" rel="noreferrer">
                     <WhatsAppMark size={16} className="mr-1.5" />
                     {t("open_whatsapp")}
-                    <ExternalLink
+                    <ArrowTopRightOnSquareIcon
                       className="ml-1.5 h-3.5 w-3.5"
                       aria-hidden="true"
                     />
@@ -363,6 +362,8 @@ export function WhatsAppLinkPanel() {
           <Button
             type="button"
             loading={isMinting}
+            disabled={!canWrite}
+            title={lockedTitle}
             onClick={() => void startLinking()}
           >
             {t("connect_button")}
@@ -372,5 +373,3 @@ export function WhatsAppLinkPanel() {
     </SettingsGroup>
   );
 }
-
-export default WhatsAppLinkPanel;

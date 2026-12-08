@@ -26,7 +26,11 @@ import sv from "@/messages/sv.json";
 // the workspace loader and the migration theater. Accounted had no tests of these components.
 
 const signOut = vi.fn();
-vi.mock("@/lib/auth/sign-out", () => ({ signOut: () => signOut() }));
+const reloadTo = vi.fn();
+vi.mock("@/lib/auth/sign-out", () => ({
+  signOut: () => signOut(),
+  reloadTo: (destination: string) => reloadTo(destination),
+}));
 
 const canvas = { spawn: vi.fn(), feed: vi.fn(), pulse: vi.fn() };
 vi.mock("@/components/import/TheaterCanvas", () => ({
@@ -118,15 +122,14 @@ const lockState = () => (
 );
 
 describe("ExtensionSandboxLockState", () => {
-  it("signs the session out, then goes to /register", async () => {
+  it("signs the session out, then loads /register as a full page", async () => {
     signOut.mockResolvedValue({ error: null });
-    const router = await renderInRouter(lockState);
+    await renderInRouter(lockState);
 
     fireEvent.click(await screen.findByText("Skapa konto"));
 
-    expect(await screen.findByText("Registrera dig")).toBeTruthy();
+    await waitFor(() => expect(reloadTo).toHaveBeenCalledWith("/register"));
     expect(signOut).toHaveBeenCalledTimes(1);
-    expect(router.state.location.pathname).toBe("/register");
   });
 
   it("stays put with an error toast and a usable button when the sign-out fails", async () => {
@@ -142,6 +145,7 @@ describe("ExtensionSandboxLockState", () => {
       await screen.findByText(sv.extensions.sandbox_locked_signout_error_title),
     ).toBeTruthy();
     expect(router.state.location.pathname).toBe("/e/general/invoice-inbox");
+    expect(reloadTo).not.toHaveBeenCalled();
     await waitFor(() => expect(button.disabled).toBe(false));
   });
 
@@ -185,14 +189,23 @@ const definition: ExtensionDefinition = {
 };
 
 describe("ExtensionWorkspaceLoader", () => {
+  it("pads the shell with Accounted's canvas (PADDED_CANVAS_CLASS, a value stub of MainContainer)", async () => {
+    const { PADDED_CANVAS_CLASS } = await import(
+      "@/components/dashboard/MainContainer"
+    );
+    expect(PADDED_CANVAS_CLASS).toBe("px-4 pb-8 pt-4 md:px-6");
+  });
+
   it("renders the background-service state inside the shell for an extension without a workspace", () => {
     render(
-      <ExtensionWorkspaceLoader
-        sector="general"
-        slug="mcp-server"
-        definition={definition}
-        userId="u1"
-      />,
+      <IntlProvider locale="sv" messages={sv} onError={() => {}}>
+        <ExtensionWorkspaceLoader
+          sector="general"
+          slug="mcp-server"
+          definition={definition}
+          userId="u1"
+        />
+      </IntlProvider>,
     );
 
     expect(screen.getByText("MCP-server")).toBeTruthy();

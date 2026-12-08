@@ -40,6 +40,8 @@
  * presenting the misleading scalar and show what is actually true: a subtotal
  * per currency, plus a note that the booking follows the bank amount.
  */
+import { roundOre } from "@/lib/money";
+
 /**
  * The fields of Accounted's InvoiceExtractionResult (src/types) this module reads. Fortknox's web app has no
  * port of src/types yet (the API's is api.common.shared_types), so the item names only what it reads; a full
@@ -59,10 +61,6 @@ export interface UnderlagCurrencyTotal {
   /** ISO 4217 code, uppercased. */
   currency: string;
   total: number;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /**
@@ -112,7 +110,7 @@ export function summarizeUnderlagTotals(
     const currency = normalizeUnderlagCurrency(
       item.extracted_data?.invoice?.currency,
     );
-    byCurrency.set(currency, round2((byCurrency.get(currency) ?? 0) + total));
+    byCurrency.set(currency, roundOre((byCurrency.get(currency) ?? 0) + total));
   }
   return Array.from(byCurrency.entries())
     .map(([currency, total]) => ({ currency, total }))

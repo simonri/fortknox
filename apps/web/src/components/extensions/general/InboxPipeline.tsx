@@ -35,7 +35,7 @@ export function InboxPipeline({
   const t = useTranslations("inbox_workspace");
   return (
     <div
-      className="flex min-w-0 flex-1 overflow-hidden rounded-lg border border-border"
+      className="flex min-w-0 flex-1 overflow-hidden"
       role="tablist"
       aria-label={t("pipe_aria")}
     >
@@ -50,7 +50,7 @@ export function InboxPipeline({
             title={t(`pipe_${s}_help`)}
             onClick={() => onSelect(s)}
             className={cn(
-              "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 border-r border-border px-2 text-[12.5px] transition-colors duration-150 last:border-r-0",
+              "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 border-r-hairline px-2 text-xs transition-colors duration-150 last:border-r-0",
               on
                 ? "bg-secondary text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]"
                 : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
@@ -58,7 +58,7 @@ export function InboxPipeline({
           >
             <span className="truncate">{t(`pipe_${s}`)}</span>
             {AUTO.has(s) && (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("pipe_auto")}
               </span>
             )}

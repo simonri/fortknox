@@ -37,7 +37,10 @@ const leaves = stringLeaves(catalog);
 
 describe("messages/en.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(catalog)).toHaveLength(199);
+    // 199 at the previous pin; integrations_core.delta.03 adds bank_held_payment, voucherWarnings and voucher_lines,
+    // delta.04 removes tic_workspace with TicWorkspace, and web.06 adds migrated_deduction, feed_connector and
+    // inbox_arrivals.
+    expect(Object.keys(catalog)).toHaveLength(204);
     expect(leaves.length).toBeGreaterThan(10000);
     expect(Object.keys(catalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
@@ -100,7 +103,7 @@ const svLeaves = stringLeaves(svCatalog);
 
 describe("messages/sv.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(svCatalog)).toHaveLength(199);
+    expect(Object.keys(svCatalog)).toHaveLength(204);
     expect(svLeaves.length).toBeGreaterThan(10000);
     expect(Object.keys(svCatalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),

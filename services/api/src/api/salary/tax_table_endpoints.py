@@ -19,10 +19,10 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.common.error_messages import get_error_message
+from api.common.js_number import js_parse_float
 from api.common.observability.redact import iso_string
 from api.common.route_context import RouteContext, with_route_context
 from api.documents.js_number import js_parse_int
-from api.integrations.validation import js_parse_float
 from api.parties.collation import sv_key
 from api.salary import tax_tables
 from api.salary.payment_endpoints import js_json

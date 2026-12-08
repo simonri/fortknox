@@ -39,6 +39,12 @@ async def outbox_event(session: AsyncSession, tenant: Tenant, days_ago: int, pay
   ).scalar_one()
 
 
+async def force_rescanning_plan(session: AsyncSession) -> None:
+  """The plan that reruns an IN (... LIMIT) subquery per row, which CI's planner picked on its own."""
+  for setting in ("enable_hashjoin", "enable_hashagg", "enable_mergejoin", "enable_material", "enable_sort"):
+    await session.execute(text(f"SET LOCAL {setting} = off"))
+
+
 async def log_row(session: AsyncSession, sequence: int) -> Any:
   return (await session.execute(text("SELECT data, personal_details_removed_at FROM event_log WHERE sequence = :s"), {"s": sequence})).one()
 
@@ -72,6 +78,7 @@ class TestRemoveEventPersonalDetails:
 
   @pytest.mark.asyncio
   async def test_takes_at_most_p_limit_rows_of_each_table_oldest_first(self, session: AsyncSession, tenant: Tenant) -> None:
+    await force_rescanning_plan(session)
     now = datetime.now(UTC)
     oldest = await log_event(session, tenant, "invoice.sent", now - timedelta(days=50), PERSONAL)
     newer = await log_event(session, tenant, "invoice.sent", now - timedelta(days=40), PERSONAL)

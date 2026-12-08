@@ -36,6 +36,11 @@ class PackageOffRefusal:
   details: PackageOffDetails
 
 
+def start_package_for_key(key: str) -> str | None:
+  """The package a door key starts work in, or None when the door is not a start."""
+  raise PortStub("src/lib/modules/package-doors.ts:startPackageForKey")
+
+
 def package_off_refusal(package_id: str, reason: PackageOffReason) -> PackageOffRefusal:
   raise PortStub("src/lib/modules/package-gate.ts:packageOffRefusal")
 

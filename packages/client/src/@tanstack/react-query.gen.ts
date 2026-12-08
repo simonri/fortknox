@@ -210,7 +210,6 @@ import {
   getDossier,
   getEmployee,
   getExtensionData,
-  getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
   getInvoice,
@@ -297,7 +296,6 @@ import {
   listEvents,
   listExpenseClaims,
   listFiscalPeriods,
-  listInvoiceCalendarRows,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -497,7 +495,6 @@ import {
   updateDimensionRule,
   updateDimensionValue,
   updateEmployee,
-  updateExtensionSettings,
   updateFiscalPeriod,
   updateInvoice,
   updateJournalEntry,
@@ -851,8 +848,6 @@ import type {
   GetEmployeeError,
   GetExtensionDataData,
   GetExtensionDataError,
-  GetExtensionSettingsData,
-  GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
   GetInvoiceData,
@@ -982,7 +977,6 @@ import type {
   ListEventsData,
   ListExpenseClaimsData,
   ListFiscalPeriodsData,
-  ListInvoiceCalendarRowsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -1282,8 +1276,6 @@ import type {
   UpdateDimensionValueError,
   UpdateEmployeeData,
   UpdateEmployeeError,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
   UpdateInvoiceData,
@@ -4600,70 +4592,15 @@ export const setExtensionDataMutation = (
   return mutationOptions;
 };
 
-export const getExtensionSettingsQueryKey = (
-  options: Options<GetExtensionSettingsData>,
-) => createQueryKey("getExtensionSettings", options);
-
-/**
- * Get Extension Settings
- */
-export const getExtensionSettingsOptions = (
-  options: Options<GetExtensionSettingsData>,
-) =>
-  queryOptions<
-    unknown,
-    GetExtensionSettingsError,
-    unknown,
-    ReturnType<typeof getExtensionSettingsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getExtensionSettings({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getExtensionSettingsQueryKey(options),
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettingsMutation = (
-  options?: Partial<Options<UpdateExtensionSettingsData>>,
-): UseMutationOptions<
-  unknown,
-  UpdateExtensionSettingsError,
-  Options<UpdateExtensionSettingsData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    UpdateExtensionSettingsError,
-    Options<UpdateExtensionSettingsData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await updateExtensionSettings({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
 export const extensionCatalogQueryKey = (
   options?: Options<ExtensionCatalogData>,
 ) => createQueryKey("extensionCatalog", options);
 
 /**
- * The sector and extension registry the /extensions pages render
+ * The extension registry the /extensions pages render
  *
  * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
- * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
  * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
  * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
  * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.
@@ -12514,37 +12451,6 @@ export const listInvoiceListRowsOptions = (
       return data;
     },
     queryKey: listInvoiceListRowsQueryKey(options),
-  });
-
-export const listInvoiceCalendarRowsQueryKey = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) => createQueryKey("listInvoiceCalendarRows", options);
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRowsOptions = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listInvoiceCalendarRowsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listInvoiceCalendarRows({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listInvoiceCalendarRowsQueryKey(options),
   });
 
 export const getInvoiceRegisterCoverageQueryKey = (

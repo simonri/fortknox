@@ -7,6 +7,7 @@ console.log; here the lines go through the structured logger with the same text.
 
 from typing import Any
 
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.logger import create_logger
 from api.events.types import DocumentUploaded, JournalEntryCommitted
 from api.integrations.types import Extension, ExtensionContext, ExtensionEventHandler
@@ -16,7 +17,7 @@ _log = create_logger("example-logger")
 
 async def _on_journal_entry_committed(payload: JournalEntryCommitted, _ctx: ExtensionContext | None) -> None:
   entry: dict[str, Any] = payload.entry
-  _log.info(f"[example-logger] Journal entry committed: {entry.get('voucher_series')}{entry.get('voucher_number')}: {entry.get('description')}")
+  _log.info(f"[example-logger] Journal entry committed: {format_voucher(entry)}: {entry.get('description')}")
 
 
 async def _on_document_uploaded(payload: DocumentUploaded, _ctx: ExtensionContext | None) -> None:

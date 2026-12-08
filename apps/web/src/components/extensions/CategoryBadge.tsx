@@ -18,7 +18,7 @@ export default function CategoryBadge({
 }) {
   const t = useTranslations("extensions");
   return (
-    <Badge variant="outline" className="text-[11px] font-medium">
+    <Badge variant="outline" className="text-xs font-medium">
       {t(CATEGORY_LABEL_KEY[category])}
     </Badge>
   );
