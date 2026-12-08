@@ -10,7 +10,7 @@ the cases replace it with the count an empty inbox gives, as the TS's empty mock
 """
 
 import re
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -21,6 +21,7 @@ import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
 from api.common.port_stub import PortStub
+from api.companies.modules import obligations
 from api.companies.modules.obligations import (
   OBLIGATION_CODES,
   OBLIGATION_LABELS,
@@ -45,6 +46,22 @@ class Reads:
 
   def tables(self) -> list[str]:
     return [t for sql, _ in self.calls for t in re.findall(r"\bFROM\s+([a-z_]+)", sql)]
+
+
+@pytest.fixture(autouse=True)
+def failed_open(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+  """Every probe fails open, so an open answer could be a crash: each case asserts which probes failed (none, unless
+  it fails one on purpose)."""
+  failed: list[str] = []
+  real = obligations._failed_open
+
+  def record(code: Any, company_id: str, message: str | None) -> bool:
+    failed.append(code)
+    return real(code, company_id, message)
+
+  monkeypatch.setattr(obligations, "_failed_open", record)
+  yield failed
+  assert failed == [], f"probes failed open: {failed}"
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -384,7 +401,9 @@ class TestProbePackageObligations:
     await books.invoice("partially_paid", remaining=400)
     assert await probe(session, s, "customer-invoices") == ["unpaid_customer_invoices"]
 
-  async def test_counts_an_obligation_whose_read_fails_as_open(self, session: AsyncSession, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_counts_an_obligation_whose_read_fails_as_open(
+    self, session: AsyncSession, s: Seeded, monkeypatch: pytest.MonkeyPatch, failed_open: list[str]
+  ) -> None:
     real_execute = session.execute
 
     async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
@@ -394,6 +413,8 @@ class TestProbePackageObligations:
 
     monkeypatch.setattr(session, "execute", execute)
     assert await probe(session, s, "expenses") == ["unpaid_expense_claims"]
+    assert failed_open == ["unpaid_expense_claims"]
+    failed_open.clear()
 
 
 @pytest.mark.asyncio
