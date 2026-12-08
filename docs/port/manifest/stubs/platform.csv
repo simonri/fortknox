@@ -270,3 +270,7 @@ api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07
 api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only)
 api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only)
 api.currency.currency_utils.is_ledger_currency,ledger,platform.delta.07,src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency
+api.agent.risk_tiers.PendingOperationType,agent,platform.delta.08,src/lib/pending-operations/risk-tiers.ts:PendingOperationType (typed stub: the RISK_TIERS keys; src/types/index.ts re-exports it through api.common.shared_types; pinned by PendingOperation.operation_type in tests/parity/platform/test_parity_shared_types.py)
+api.reports.class_8_groups.Class8GroupKey,reports,platform.delta.08,src/lib/reports/class-8-groups.ts:Class8GroupKey (typed stub for ResultatrapportSubgroup.key; pinned by tests/parity/platform/test_parity_shared_types.py)
+api.documents.intake_sources.IntakeSourceId,documents,platform.delta.08,src/lib/intake/sources.ts:IntakeSourceId (typed stub for InboxChannelContext.intake_source; pinned by tests/parity/platform/test_parity_shared_types.py)
+api.salary.vacation_liability_method.VacationLiabilityMethod,salary,platform.delta.08,src/lib/salary/vacation-liability-method.ts:VacationLiabilityMethod (typed stub for CompanySettings.salary_vacation_liability_method; pinned by tests/parity/platform/test_parity_shared_types.py)

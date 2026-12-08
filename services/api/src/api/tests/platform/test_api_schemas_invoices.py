@@ -33,7 +33,6 @@ from api.common.api_schemas.invoices import (
 )
 from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.tests.platform.api_schemas_helpers import VALID_UUID, data, find, invoice, invoice_item, issues, ok, paths
-from api.tests.port_manifest import behind_pin
 
 DEDUCTION_STUB = "api.invoices.service.deduction_line_issues"
 COUNTRY_STUB = "api.vat.service.normalize_country_code"
@@ -63,7 +62,6 @@ class TestEnumSchemas:
     for val in ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]:
       assert ok(VatTreatmentSchema, val)
 
-  @behind_pin("files", "src/types/index.ts", "CURRENCIES gains CAD at the pin")
   def test_currency_schema_accepts_supported_currencies(self) -> None:
     for c in ["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF", "CAD"]:
       assert ok(CurrencySchema, c)

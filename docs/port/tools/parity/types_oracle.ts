@@ -8,10 +8,13 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import type * as typescript from "typescript";
 import {
+  CARD_ISSUERS,
   COMPANY_MIGRATION_RESET_COUNT_KEYS,
   CURRENCIES,
   FOREIGN_CURRENCIES,
   INVOICE_QR_MODES,
+  SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS,
+  TRANSACTION_FALLBACK_DESCRIPTION,
   TRANSACTION_METHODS,
   VAT_RUTA_LABELS,
 } from "@/types";
@@ -22,13 +25,18 @@ const ts: typeof typescript = createRequire(
   resolve(process.cwd(), "package.json"),
 )("typescript");
 
-/** The file's runtime exports. run.mjs sorts object keys, so VAT_RUTA_LABELS goes as entries to keep its order. */
+/** The file's runtime exports (nine at the f55bc8614 pin). run.mjs sorts object keys, so VAT_RUTA_LABELS goes as entries to keep its order. */
 export function runtimeValues(): unknown {
   return {
+    CARD_ISSUERS: [...CARD_ISSUERS],
     COMPANY_MIGRATION_RESET_COUNT_KEYS: [...COMPANY_MIGRATION_RESET_COUNT_KEYS],
     CURRENCIES: [...CURRENCIES],
     FOREIGN_CURRENCIES: [...FOREIGN_CURRENCIES],
     INVOICE_QR_MODES: [...INVOICE_QR_MODES],
+    SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS: [
+      ...SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS,
+    ],
+    TRANSACTION_FALLBACK_DESCRIPTION,
     TRANSACTION_METHODS: [...TRANSACTION_METHODS],
     VAT_RUTA_LABELS: Object.entries(VAT_RUTA_LABELS),
   };

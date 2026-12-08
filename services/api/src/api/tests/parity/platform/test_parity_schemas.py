@@ -43,12 +43,9 @@ def _options(values: tuple[str, ...]) -> str:
   return "|".join(f'"{value}"' for value in values)
 
 
-_CURRENCIES_PIN = ("SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF", "CAD")
 _ENTITY_TYPES_PIN = ("enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening")
 _VAT_OVERRIDES_PIN = ("standard", "export", "reverse_charge", "reverse_charge_domestic", "outside_scope")
 _OWNER_LAG: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
-  # CURRENCIES (types/index.ts, platform.delta.08)
-  ("src/types/index.ts", "message", _options(_CURRENCIES_PIN), _options(_CURRENCIES_PIN[:-1]), ("CAD",)),
   # ENTITY_TYPES (tenancy.delta.07)
   ("src/lib/company/entity-type.ts", "message", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
   # INVOICE_VAT_TREATMENT_OVERRIDES (invoicing.delta.15)

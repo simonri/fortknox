@@ -283,7 +283,6 @@ class TestCurrencies:
   """currencies.test.ts: the currency set lives in the shared types and in the public.currencies seed; this pins them
   to each other (Accounted read the seed out of supabase/migrations; here it is the migrated table)."""
 
-  @behind_pin("files", "src/lib/currency/__tests__/currencies.test.ts", "the currencies seed has CAD at the pin")
   async def test_matches_the_public_currencies_seed(self, session: AsyncSession) -> None:
     seeded = set((await session.execute(text("SELECT code FROM currencies"))).scalars())
     assert set(CURRENCIES) == seeded
@@ -295,6 +294,7 @@ class TestCurrencies:
     assert "CHF" in get_args(CurrencySchema.__value__.__value__)
     assert safe_parse(CurrencySchema, "CHF").success is True
 
+  @behind_pin("files", "src/lib/currency/riksbanken.ts", "CAD, a currency at the pin, gets its rate source with riksbanken.ts")
   async def test_every_foreign_currency_has_a_fallback_rate_and_a_symbol(self, fetch: FakeFetch, sleeps: list[float]) -> None:
     fetch.default = response(503, "")
     rates = await fetch_multiple_rates(list(FOREIGN_CURRENCIES))
