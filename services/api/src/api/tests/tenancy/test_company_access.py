@@ -23,9 +23,7 @@ class TestReadLiveMembership:
     await session.execute(text("INSERT INTO company_settings (company_id, company_name) VALUES (:c, 'Acme Display AB')"), {"c": company})
     assert await read_live_membership(session, user.id, company) == LiveMembership(role="admin", company_name="Acme Display AB")
 
-  async def test_falls_back_to_the_company_name_when_the_settings_name_is_blank_and_to_none_without_either(
-    self, session: AsyncSession, user: User
-  ) -> None:
+  async def test_falls_back_to_the_company_name_when_the_settings_name_is_blank_and_to_none_without_either(self, session: AsyncSession, user: User) -> None:
     company = await make_company(session, user, name="Acme AB")
     await session.execute(text("INSERT INTO company_settings (company_id, company_name) VALUES (:c, '   ')"), {"c": company})
     assert await read_live_membership(session, user.id, company) == LiveMembership(role="owner", company_name="Acme AB")

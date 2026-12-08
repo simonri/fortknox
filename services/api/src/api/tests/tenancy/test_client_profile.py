@@ -127,9 +127,7 @@ class TestClientProfileLib:
       current="retail", preselected="retail"
     )
     old = await client_company(session, user)
-    assert await client_profile.read_client_profile_choice(session, old, user.id) == client_profile.ClientProfileChoice(
-      current=None, preselected="standard"
-    )
+    assert await client_profile.read_client_profile_choice(session, old, user.id) == client_profile.ClientProfileChoice(current=None, preselected="standard")
 
   async def test_offers_nothing_outside_a_byra_no_team_a_personal_team_or_a_user_outside_the_team(self, session: AsyncSession, user: User) -> None:
     assert await client_profile.read_client_profile_choice(session, await make_company(session, user), user.id) is None

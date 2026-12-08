@@ -5,8 +5,8 @@ import {
   ACCOUNT_DELETION_HASH,
   ACCOUNT_DELETION_HREF,
   ACCOUNT_DELETION_PATH,
-  NO_COMPANY_DASHBOARD_PATHS,
   isNoCompanyDashboardPath,
+  NO_COMPANY_DASHBOARD_PATHS,
 } from "./no-company-routes";
 
 // Accounted's src/lib/company/__tests__/no-company-routes.test.ts.
@@ -20,13 +20,21 @@ describe("isNoCompanyDashboardPath", () => {
   });
 
   it("keeps every company page closed", () => {
-    for (const pathname of ["/", "/settings", "/settings/company", "/invoices", "/settings/securityx"]) {
+    for (const pathname of [
+      "/",
+      "/settings",
+      "/settings/company",
+      "/invoices",
+      "/settings/securityx",
+    ]) {
       expect(isNoCompanyDashboardPath(pathname)).toBe(false);
     }
   });
 
   it("links to the deletion page itself", () => {
-    expect(ACCOUNT_DELETION_HREF).toBe(`${ACCOUNT_DELETION_PATH}#${ACCOUNT_DELETION_HASH}`);
+    expect(ACCOUNT_DELETION_HREF).toBe(
+      `${ACCOUNT_DELETION_PATH}#${ACCOUNT_DELETION_HASH}`,
+    );
     expect(NO_COMPANY_DASHBOARD_PATHS).toContain(ACCOUNT_DELETION_PATH);
   });
 });
@@ -41,8 +49,12 @@ describe("ACCOUNT_DELETION_PATH", () => {
   function importedSections(file: string): string[] {
     const source = fs.readFileSync(file, "utf8");
     return [
-      ...source.matchAll(/from "@\/components\/settings\/sections\/([A-Za-z]+)"/g),
-    ].map((match) => path.join(SRC, "components/settings/sections", `${match[1]}.tsx`));
+      ...source.matchAll(
+        /from "@\/components\/settings\/sections\/([A-Za-z]+)"/g,
+      ),
+    ].map((match) =>
+      path.join(SRC, "components/settings/sections", `${match[1]}.tsx`),
+    );
   }
 
   it("is the settings page that renders AccountDangerZone", () => {

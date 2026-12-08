@@ -10,8 +10,14 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.companies.org_number import company_identity_from, company_org_number, company_redovisare, effective_org_number, read_company_org_number
-from api.companies.org_number import StoredIdentity
+from api.companies.org_number import (
+  StoredIdentity,
+  company_identity_from,
+  company_org_number,
+  company_redovisare,
+  effective_org_number,
+  read_company_org_number,
+)
 from api.models.user import User
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import event, text

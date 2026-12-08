@@ -23,7 +23,10 @@ export interface CompanyCopy {
 export type CreatedPrecision = "date" | "minute";
 
 /** Formats a created timestamp at a precision (formatCreatedMoment in the UI). */
-export type CreatedFormatter = (iso: string, precision: CreatedPrecision) => string;
+export type CreatedFormatter = (
+  iso: string,
+  precision: CreatedPrecision,
+) => string;
 
 function createdMs(iso: string | null): number | null {
   if (!iso) return null;
@@ -36,7 +39,11 @@ function createdMs(iso: string | null): number | null {
  * runs of whitespace do not make two names different to the eye.
  */
 export function companyNameKey(name: string): string {
-  return name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("sv");
+  return name
+    .normalize("NFC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("sv");
 }
 
 /**
@@ -44,7 +51,9 @@ export function companyNameKey(name: string): string {
  * without a readable created time last, ties by id. The order never depends
  * on what the database happened to return.
  */
-export function orderCompanyCopies<T extends CompanyCopy>(rows: readonly T[]): T[] {
+export function orderCompanyCopies<T extends CompanyCopy>(
+  rows: readonly T[],
+): T[] {
   return [...rows].sort((a, b) => {
     const ta = createdMs(a.createdAt);
     const tb = createdMs(b.createdAt);
@@ -68,12 +77,16 @@ export function createdLabels(
   formatAt: CreatedFormatter,
 ): Map<string, string> {
   const dated = rows.filter(
-    (row): row is CompanyCopy & { createdAt: string } => createdMs(row.createdAt) !== null,
+    (row): row is CompanyCopy & { createdAt: string } =>
+      createdMs(row.createdAt) !== null,
   );
   const days = dated.map((row) => formatAt(row.createdAt, "date"));
   const daysDiffer = new Set(days).size === days.length;
   return new Map(
-    dated.map((row, i) => [row.id, daysDiffer ? days[i] : formatAt(row.createdAt, "minute")]),
+    dated.map((row, i) => [
+      row.id,
+      daysDiffer ? days[i] : formatAt(row.createdAt, "minute"),
+    ]),
   );
 }
 
@@ -96,7 +109,8 @@ export function sameNameCreatedLabels(
   const labels = new Map<string, string>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
-    for (const [id, label] of createdLabels(group, formatAt)) labels.set(id, label);
+    for (const [id, label] of createdLabels(group, formatAt))
+      labels.set(id, label);
   }
   return labels;
 }
@@ -132,6 +146,6 @@ const ROLE_LABEL_KEY: Record<CompanyRole, `members_role_${CompanyRole}`> = {
 export function companyRoleLabelKey(
   role: string | null | undefined,
 ): `members_role_${CompanyRole}` | null {
-  if (!role || !Object.prototype.hasOwnProperty.call(ROLE_LABEL_KEY, role)) return null;
+  if (!role || !Object.hasOwn(ROLE_LABEL_KEY, role)) return null;
   return ROLE_LABEL_KEY[role as CompanyRole];
 }

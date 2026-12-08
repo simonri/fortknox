@@ -90,7 +90,9 @@ HAND_WRITERS: dict[str, str] = {
   "companies/settings_writer.py": "the writer",
   "companies/settings_service.py": "the settings save: gates itself, admin_verified from require_admin on the session door",
   "companies/create_company.py": "the row is born with the company, before there is a role to ask (and goes with it when creation fails)",
-  "companies/registered_office.py": "fills a missing säte from the register for the owner-or-admin route, guarded on the empty value it read; answers not_saved when no row changed",
+  "companies/registered_office.py": (
+    "fills a missing säte from the register for the owner-or-admin route, guarded on the empty value it read; answers not_saved when no row changed"
+  ),
   "companies/entity_type_change.py": "the correct_company_entity_type RPC: writes the form on both copies behind its owner-only gate, books empty",
   "invoices/numbering.py": "the invoice, quote and delivery-note number RPCs: advance their counters under the row lock",
   "sales_orders/numbering.py": "the sales-order number RPC: advances its counter under the row lock",

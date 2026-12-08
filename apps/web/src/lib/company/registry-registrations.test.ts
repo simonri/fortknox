@@ -22,14 +22,19 @@ describe("registryRegistrationsOf", () => {
   it("falls back to the profile's own fetchedAt when the column is empty", () => {
     expect(
       registryRegistrationsOf(
-        { registration: { fTax: true, vat: true }, fetchedAt: "2026-10-01T08:00:00Z" },
+        {
+          registration: { fTax: true, vat: true },
+          fetchedAt: "2026-10-01T08:00:00Z",
+        },
         null,
       )?.readAt,
     ).toBe("2026-10-01T08:00:00Z");
   });
 
   it("reads anything but a boolean as not said", () => {
-    expect(registryRegistrationsOf({ registration: { fTax: "yes", vat: null } })).toEqual({
+    expect(
+      registryRegistrationsOf({ registration: { fTax: "yes", vat: null } }),
+    ).toEqual({
       fTax: null,
       vat: null,
       readAt: null,
