@@ -15,7 +15,9 @@ import type { EnrichmentCompanyRole } from "@/lib/company-lookup/engagements";
  * The ADD_COMPANY_HREF cases read the sources the way Accounted's did, at their Fortknox paths. The company switcher,
  * the user menu, the command palette's add-company entry and the dashboard layout that computes addCompanyHref are
  * web_shell's (CompanySwitcher and UserMenu have no web port yet): their assertions run once
- * components/dashboard/CompanySwitcher.tsx lands, and CompanySettingsContent's always. Accounted's middleware check
+ * components/dashboard/CompanySwitcher.tsx lands, and CompanySettingsContent's always. The layout check is weaker than
+ * Accounted's (three CompanyProviders each given addCompanyHref: companyAddHref): Fortknox's _app layout has no such
+ * providers yet, so it asserts only that the layout supplies addCompanyHref. Accounted's middleware check
  * becomes the route tree's: /select-company is a top-level route outside the company-gated _app layout.
  */
 
