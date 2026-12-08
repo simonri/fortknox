@@ -7405,12 +7405,12 @@ src/lib/domains/production-white-label-backend.ts,lib,api,171,tenancy,tenancy.ap
 src/lib/domains/trusted-app-origin.ts,lib,api,235,tenancy,tenancy.api.04,done,services/api/src/api/companies/trusted_origin.py (ported early by tenancy.api.01); canonical origin = FORTKNOX_FRONTEND_BASE_URL; Vercel deployment-own hosts dropped (no Vercel)
 src/lib/email/__tests__/__snapshots__/auth-templates.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/auth_templates.json (the vitest snapshots, evaluated and copied verbatim)"
 src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/snapshots/brand_mail.json (the vitest snapshots at the pin, copied verbatim)"
-src/lib/email/__tests__/attest-batch-templates.test.ts,test,api,81,platform,platform.api.09,todo,
-src/lib/email/__tests__/attest-decision-templates.test.ts,test,api,59,platform,platform.api.09,todo,
-src/lib/email/__tests__/attest-request-templates.test.ts,test,api,43,platform,platform.api.09,todo,
+src/lib/email/__tests__/attest-batch-templates.test.ts,test,api,81,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+src/lib/email/__tests__/attest-decision-templates.test.ts,test,api,59,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+src/lib/email/__tests__/attest-request-templates.test.ts,test,api,43,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
 src/lib/email/__tests__/auth-templates.test.ts,test,api,114,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8 (it.each as one parametrized case)
-src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,api,54,platform,platform.api.09,todo,
-src/lib/email/__tests__/bank-switch-templates.test.ts,test,api,122,platform,platform.api.09,todo,
+src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,api,54,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 4/4
+src/lib/email/__tests__/bank-switch-templates.test.ts,test,api,122,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 10/10
 src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,api,205,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 9/9 (3 needs_stub)
 src/lib/email/__tests__/brand-sender.test.ts,test,api,113,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9 (the resolveBrandForCompany/getBranding mocks are fakes over the tenancy stubs)
 src/lib/email/__tests__/consent-notification-templates.test.ts,test,api,90,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
@@ -7418,9 +7418,9 @@ src/lib/email/__tests__/domain-name.test.ts,test,api,92,platform,platform.api.03
 src/lib/email/__tests__/invite-templates.test.ts,test,api,44,platform,platform.delta.04,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invite_templates.py; cases 2/2
 src/lib/email/__tests__/invoice-sender.test.ts,test,api,115,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9 (real company_sending_domains rows; hasCapability fake)
 src/lib/email/__tests__/invoice-templates.test.ts,test,api,1090,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 92/92 (needs_stub on purchasing's generateOcrReference cases; behind_pin on owners' deltas)
-src/lib/email/__tests__/payment-failed-templates.test.ts,test,api,54,platform,platform.api.09,todo,
-src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,api,64,platform,platform.api.09,todo,
-src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,api,28,platform,platform.api.09,todo,
+src/lib/email/__tests__/payment-failed-templates.test.ts,test,api,54,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 3/3
+src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,api,64,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub: formatSigningLinkExpiry itself; the rest run with a stand-in printing the TS's recorded expiry)
+src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,api,28,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
 src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 5/5 (the previous pin's template cases moved with the template to the invoicing bridge, test_mail_reminder_templates_bridge.py)"
 src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,todo,
 src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,todo,
@@ -7430,14 +7430,14 @@ src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platfor
 src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,todo,
 src/lib/email/__tests__/standard-webhook.test.ts,test,api,128,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
 src/lib/email/__tests__/user-text.test.ts,test,api,63,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
-src/lib/email/attest-batch-templates.ts,lib,api,112,platform,platform.api.09,todo,
-src/lib/email/attest-decision-templates.ts,lib,api,128,platform,platform.api.09,todo,
-src/lib/email/attest-mail-layout.ts,lib,api,67,platform,platform.api.09,todo,
-src/lib/email/attest-notice-templates.ts,lib,api,93,platform,platform.api.09,todo,
-src/lib/email/attest-request-templates.ts,lib,api,106,platform,platform.api.09,todo,
+src/lib/email/attest-batch-templates.ts,lib,api,112,platform,platform.api.09,done,services/api/src/api/mailer/attest_batch_templates.py; parity test_parity_mail_templates_api09.py
+src/lib/email/attest-decision-templates.ts,lib,api,128,platform,platform.api.09,done,services/api/src/api/mailer/attest_decision_templates.py; parity test_parity_mail_templates_api09.py
+src/lib/email/attest-mail-layout.ts,lib,api,67,platform,platform.api.09,done,services/api/src/api/mailer/attest_mail_layout.py; bytes pinned by tests/parity/platform/test_parity_mail_templates_api09.py
+src/lib/email/attest-notice-templates.ts,lib,api,93,platform,platform.api.09,done,services/api/src/api/mailer/attest_notice_templates.py; parity test_parity_mail_templates_api09.py
+src/lib/email/attest-request-templates.ts,lib,api,106,platform,platform.api.09,done,services/api/src/api/mailer/attest_request_templates.py; parity test_parity_mail_templates_api09.py
 src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/auth_templates.py; the upstream change is comment-only (doc comment wording), which the port does not carry"
-src/lib/email/bank-connect-invite-templates.ts,lib,api,101,platform,platform.api.09,todo,
-src/lib/email/bank-switch-templates.ts,lib,api,245,platform,platform.api.09,todo,
+src/lib/email/bank-connect-invite-templates.ts,lib,api,101,platform,platform.api.09,done,services/api/src/api/mailer/bank_connect_invite_templates.py; parity test_parity_mail_templates_api09.py
+src/lib/email/bank-switch-templates.ts,lib,api,245,platform,platform.api.09,done,services/api/src/api/mailer/bank_switch_templates.py; parity test_parity_mail_templates_api09.py
 src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/brand_sender.py; the upstream change is comment-only, which the port does not carry"
 src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,done,services/api/src/api/mailer/community_templates.py
 src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,done,services/api/src/api/mailer/consent_notification_templates.py
@@ -7446,9 +7446,9 @@ src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,"services/
 src/lib/email/invite-templates.ts,lib,api,169,platform,platform.api.03,done,platform.delta.04 at f55bc8614: services/api/src/api/mailer/invite_templates.py (INVITE_VALIDITY from api.auth.invite_ttl.INVITE_TTL_HOURS)
 src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/invoice_sender.py (company_sending_domains via SQLAlchemy); hasCapability is a tenancy stub
 src/lib/email/invoice-templates.ts,lib,api,730,platform,platform.api.03,done,"platform.delta.04 at f55bc8614: services/api/src/api/mailer/invoice_templates.py (resend copy, seller säte, Autogiro rows; owner values pinned by test_parity_owner_values_and_early_ports.py)"
-src/lib/email/payment-failed-templates.ts,lib,api,123,platform,platform.api.09,todo,
-src/lib/email/payment-signing-request-templates.ts,lib,api,115,platform,platform.api.09,todo,
-src/lib/email/peppol-plan-required-templates.ts,lib,api,59,platform,platform.api.09,todo,
+src/lib/email/payment-failed-templates.ts,lib,api,123,platform,platform.api.09,done,services/api/src/api/mailer/payment_failed_templates.py; parity test_parity_mail_templates_api09.py
+src/lib/email/payment-signing-request-templates.ts,lib,api,115,platform,platform.api.09,done,services/api/src/api/mailer/payment_signing_request_templates.py (formatSigningLinkExpiry is banking's stub api.transactions.payments.signing_link_expiry); parity test_parity_mail_templates_api09.py
+src/lib/email/peppol-plan-required-templates.ts,lib,api,59,platform,platform.api.09,done,services/api/src/api/mailer/peppol_plan_required_templates.py; parity test_parity_mail_templates_api09.py
 src/lib/email/reminder-templates.ts,lib,api,59,platform,platform.api.03,done,"delta b0b481b9d..f55bc8614: +7/-553; services/api/src/api/mailer/reminder_templates.py at f55bc8614 (REMINDER_FEE_CURRENCY, ReminderAmounts, calculate_reminder_amounts: amounts summed as doubles then api.money.js_round2, as the TS); the previous pin's templates stay as a bridge for invoicing's reminder processor until invoicing.delta.17 (FOLLOWUPS)"
 src/lib/email/resend-client.ts,lib,api,13,platform,platform.api.09,todo,
 src/lib/email/send-attest-batch.ts,lib,api,143,platform,platform.api.09,todo,

@@ -2619,3 +2619,29 @@ files,src/lib/composition/reversal-hooks.ts,done,"services/api/src/api/common/co
 files,src/lib/composition/__tests__/reversal-hooks.test.ts,done,services/api/src/api/tests/platform/test_composition_reversal_hooks.py; cases 29/29 (2 needs_stub: VOUCHER_OWNER_SOURCES and selectCorrectionReversalHooks)
 tests,src/lib/composition/__tests__/reversal-hooks.test.ts,done,services/api/src/api/tests/platform/test_composition_reversal_hooks.py; cases 29/29 (2 needs_stub)
 files,src/lib/composition/event-consumers.ts,done,"realized by services/api/src/api/events/registry.py (PLAN 4.5: the one place every in-process consumer is subscribed; dispatch order pinned by tests/events/test_consumer_index.py); unlearn-on-reversal, accrual-origin-reversal, tax-account-row-follows-correction, attest-notify and suggestion-detectors wait in tests/events/test_subscriptions.py PENDING_CONSUMERS with their owner chunks (RULINGS 14); no TS test"
+files,src/lib/email/attest-mail-layout.ts,done,services/api/src/api/mailer/attest_mail_layout.py; bytes pinned by tests/parity/platform/test_parity_mail_templates_api09.py
+files,src/lib/email/attest-batch-templates.ts,done,services/api/src/api/mailer/attest_batch_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/attest-notice-templates.ts,done,services/api/src/api/mailer/attest_notice_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/attest-decision-templates.ts,done,services/api/src/api/mailer/attest_decision_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/attest-request-templates.ts,done,services/api/src/api/mailer/attest_request_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/bank-connect-invite-templates.ts,done,services/api/src/api/mailer/bank_connect_invite_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/bank-switch-templates.ts,done,services/api/src/api/mailer/bank_switch_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/payment-failed-templates.ts,done,services/api/src/api/mailer/payment_failed_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/payment-signing-request-templates.ts,done,services/api/src/api/mailer/payment_signing_request_templates.py (formatSigningLinkExpiry is banking's stub api.transactions.payments.signing_link_expiry); parity test_parity_mail_templates_api09.py
+files,src/lib/email/peppol-plan-required-templates.ts,done,services/api/src/api/mailer/peppol_plan_required_templates.py; parity test_parity_mail_templates_api09.py
+files,src/lib/email/__tests__/attest-batch-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+tests,src/lib/email/__tests__/attest-batch-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+files,src/lib/email/__tests__/attest-decision-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+tests,src/lib/email/__tests__/attest-decision-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+files,src/lib/email/__tests__/attest-request-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+tests,src/lib/email/__tests__/attest-request-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+files,src/lib/email/__tests__/bank-connect-invite-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 4/4
+tests,src/lib/email/__tests__/bank-connect-invite-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 4/4
+files,src/lib/email/__tests__/bank-switch-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 10/10
+tests,src/lib/email/__tests__/bank-switch-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 10/10
+files,src/lib/email/__tests__/payment-failed-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 3/3
+tests,src/lib/email/__tests__/payment-failed-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 3/3
+files,src/lib/email/__tests__/payment-signing-request-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub: formatSigningLinkExpiry itself; the rest run with a stand-in printing the TS's recorded expiry)
+tests,src/lib/email/__tests__/payment-signing-request-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub)
+files,src/lib/email/__tests__/peppol-plan-required-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
+tests,src/lib/email/__tests__/peppol-plan-required-templates.test.ts,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2

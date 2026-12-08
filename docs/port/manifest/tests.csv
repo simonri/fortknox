@@ -3035,12 +3035,12 @@ src/lib/documents/reading/__tests__/resolve.test.ts,test,documents,24,421,todo,
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,tenancy,14,196,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,tenancy,12,187,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"
-src/lib/email/__tests__/attest-batch-templates.test.ts,test,platform,3,81,todo,
-src/lib/email/__tests__/attest-decision-templates.test.ts,test,platform,3,59,todo,
-src/lib/email/__tests__/attest-request-templates.test.ts,test,platform,3,43,todo,
+src/lib/email/__tests__/attest-batch-templates.test.ts,test,platform,3,81,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+src/lib/email/__tests__/attest-decision-templates.test.ts,test,platform,3,59,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
+src/lib/email/__tests__/attest-request-templates.test.ts,test,platform,3,43,done,services/api/src/api/tests/platform/test_mail_attest_templates.py; cases 3/3
 src/lib/email/__tests__/auth-templates.test.ts,test,platform,8,114,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8
-src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,platform,4,54,todo,
-src/lib/email/__tests__/bank-switch-templates.test.ts,test,platform,10,122,todo,
+src/lib/email/__tests__/bank-connect-invite-templates.test.ts,test,platform,4,54,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 4/4
+src/lib/email/__tests__/bank-switch-templates.test.ts,test,platform,10,122,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 10/10
 src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,platform,9,205,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 9/9 (3 needs_stub)
 src/lib/email/__tests__/brand-sender.test.ts,test,platform,9,113,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9
 src/lib/email/__tests__/consent-notification-templates.test.ts,test,platform,7,90,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
@@ -3048,9 +3048,9 @@ src/lib/email/__tests__/domain-name.test.ts,test,platform,10,92,done,services/ap
 src/lib/email/__tests__/invite-templates.test.ts,test,platform,2,44,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invite_templates.py; cases 2/2
 src/lib/email/__tests__/invoice-sender.test.ts,test,platform,9,115,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9
 src/lib/email/__tests__/invoice-templates.test.ts,test,platform,92,1090,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 92/92
-src/lib/email/__tests__/payment-failed-templates.test.ts,test,platform,3,54,todo,
-src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,platform,6,64,todo,
-src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,platform,2,28,todo,
+src/lib/email/__tests__/payment-failed-templates.test.ts,test,platform,3,54,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 3/3
+src/lib/email/__tests__/payment-signing-request-templates.test.ts,test,platform,6,64,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 6/6 (1 needs_stub)
+src/lib/email/__tests__/peppol-plan-required-templates.test.ts,test,platform,2,28,done,services/api/src/api/tests/platform/test_mail_bank_and_payment_templates.py; cases 2/2
 src/lib/email/__tests__/reminder-templates.test.ts,test,platform,5,53,done,platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 5/5
 src/lib/email/__tests__/send-attest-batch.test.ts,test,platform,6,93,todo,
 src/lib/email/__tests__/send-signing-completed.test.ts,test,platform,4,66,todo,
