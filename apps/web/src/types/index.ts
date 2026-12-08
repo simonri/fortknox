@@ -549,6 +549,17 @@ export interface CompanySettings {
   swish: string | null;
   iban: string | null;
   bic: string | null;
+  // Swedbank's own ids for pain.001 files (MIG 2.0): the SignerID goes in
+  // InitgPty, the Corporate Pay agreement id in Dbtr/Id. Read only when the
+  // company's bank resolves to Swedbank (lib/payments/swedbank.ts).
+  swedbank_signer_id?: string | null;
+  swedbank_corporate_pay_id?: string | null;
+  // Nordea's Signer ID for pain.001 files: InitgPty with SchmeNm CUST. Read
+  // only when the company's bank resolves to Nordea (lib/payments/nordea.ts).
+  nordea_signer_id?: string | null;
+  // Nordea's CCM agreement id for pain.001 files: Dbtr with SchmeNm BANK.
+  // Read only when the company's bank resolves to Nordea.
+  nordea_agreement_id?: string | null;
   // Foreign non-IBAN routing, only ever populated on the render-time copy
   // produced by companyWithInvoicePaymentAccount (never a DB column).
   bank_code?: string | null;
@@ -727,6 +738,14 @@ export interface CompanySettings {
   proforma_enabled: boolean;
   recurring_invoices_enabled: boolean;
   self_billing_enabled: boolean;
+  // Self-billing on the purchase side (migration 20261022130000, crm#1367):
+  // the series our självfakturor are numbered in (prefix + at least three
+  // digits, assigned by the insert trigger) and the acceptance clause the
+  // document prints (null = the built-in text). Optional: narrow selects and
+  // rows read before the migration do not carry them.
+  self_billing_prefix?: string;
+  next_self_billing_number?: number;
+  self_billing_acceptance_text?: string | null;
   // Per-company counter behind generate_sales_order_number (OR-<n>).
   next_sales_order_number?: number;
 

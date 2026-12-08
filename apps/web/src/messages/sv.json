@@ -2999,6 +2999,22 @@
     "reminder_days_level_3": "Slutlig påminnelse (dagar)",
     "sending_disabled_notice": "Automatiska påminnelser är för närvarande inaktiverade i Fortknox och inga påminnelsemejl skickas. Ditt schema sparas och börjar gälla när utskicken aktiveras."
   },
+  "settings_swedbank_file_ids": {
+    "heading": "Betalfiler till Swedbank",
+    "help": "Bara för betalfiler som du laddar upp i Swedbanks internetbank: med Betala via banken behövs inget filavtal. Filerna följer Swedbanks ISO 2.0 och kräver två id som Swedbank tilldelar: SignerID och avtals-id för Corporate Pay. Utan dem nekar Swedbank filen. Avtalsnumret för ISO 1.0 (06 + organisationsnummer + B001) fungerar inte här. Har du inga ISO 2.0-id, fråga Swedbank.",
+    "signer_id_label": "SignerID",
+    "signer_id_help": "Format 123456789ORI0001, från Swedbanks ISO 2.0-avtal. Skrivs in som avsändare i betalfilen.",
+    "corporate_pay_id_label": "Avtals-id (Corporate Pay)",
+    "corporate_pay_id_help": "Format 123456789CPO0001, från Swedbanks ISO 2.0-avtal. Anger avtalet som betalningarna görs under."
+  },
+  "settings_nordea_signer_id": {
+    "heading": "Betalfiler till Nordea",
+    "help": "Nordea känner igen en betalfil på två id:n som Nordea tilldelar, inte på organisationsnumret: ditt Signer ID och avtals-ID för ert CCM-avtal. Utan båda nekar Nordea filen. Du får dem av Nordea, och Nordea visar Signer ID när en fil avvisas för fel Signer ID.",
+    "signer_id_label": "Signer ID",
+    "signer_id_help": "Bokstäver och siffror, till exempel NB10000123456. Tilldelas av Nordea och skrivs in som avsändare i betalfilen.",
+    "agreement_id_label": "Avtals-ID",
+    "agreement_id_help": "Id:t för ert CCM-avtal med Nordea. I Nordea Business börjar det med NB, till exempel NB123456. Skrivs in som betalare i betalfilen."
+  },
   "settings_payment_links": {
     "heading": "Betalningslänk",
     "enable_label": "Betalningslänk på fakturor",
@@ -3049,6 +3065,17 @@
     "access_enabled_send_only": "Aktiverat för att skicka e-fakturor. Slå på mottagning nedan om ni också vill ta emot.",
     "access_enabled": "Aktiverat för att skicka e-fakturor.",
     "receive_not_enabled": "Mottagning aktiveras av oss på begäran (begränsat antal platser)."
+  },
+  "settings_self_billing": {
+    "heading": "Självfakturor (inköp)",
+    "heading_help": "Fakturor ni utfärdar i en leverantörs namn enligt ett självfaktureringsavtal. De numreras i en egen serie och dokumentet görs av Fortknox.",
+    "prefix_label": "Prefix",
+    "prefix_help": "Står före numret, till exempel SF- ger SF-001. Bokstäver, siffror och bindestreck, högst 12 tecken, inte en siffra sist.",
+    "next_number_label": "Nästa nummer",
+    "next_number_help": "Numret nästa självfaktura får. Ett nummer som redan använts ges aldrig igen.",
+    "acceptance_label": "Godkännandeklausul",
+    "acceptance_help": "Texten om hur säljaren godkänner fakturan, som står på varje självfaktura. Tomt ger standardtexten.",
+    "acceptance_placeholder": "Standardtext: fakturan är upprättad av köparen enligt avtalet och godkänd om ingen invändning lämnats inom den tid avtalet anger."
   },
   "settings_invoice_types": {
     "heading": "Fakturatyper",
@@ -13335,5 +13362,15 @@
       "label": "Företagsinställningar",
       "description": "Ändra företagsuppgifter, paket och inställningar som gäller hela företaget."
     }
+  },
+  "usage_limit": {
+    "title": "{included, plural, =0 {{service} kostar {price} st} other {{service}: de # som ingår är använda}}",
+    "body": "{included, plural, =0 {Varje kostar {price} exkl. moms.} other {Varje ytterligare kostar {price} exkl. moms.}} Skicka en förfrågan så öppnar vi för fler. Det läggs sedan på abonnemangets faktura i efterskott.",
+    "message_label": "Meddelande (valfritt)",
+    "message_placeholder": "Hur många behöver ni ungefär?",
+    "send": "Begär fler",
+    "cancel": "Avbryt",
+    "sent": "Förfrågan om {service} är skickad. Vi hör av oss.",
+    "failed": "Förfrågan kunde inte skickas"
   }
 }

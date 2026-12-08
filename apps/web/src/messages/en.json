@@ -2999,6 +2999,22 @@
     "reminder_days_level_3": "Final reminder (days)",
     "sending_disabled_notice": "Automatic reminder sending is currently disabled in Fortknox and no reminder emails go out. Your schedule is saved and takes effect when sending is enabled."
   },
+  "settings_swedbank_file_ids": {
+    "heading": "Payment files to Swedbank",
+    "help": "Only for payment files you upload in Swedbank's internet bank: Pay through the bank needs no file agreement. The files follow Swedbank ISO 2.0 and need two ids Swedbank assigns: the SignerID and the Corporate Pay agreement id. Without them Swedbank refuses the file. The ISO 1.0 agreement number (06 + organisation number + B001) does not work here. If you have no ISO 2.0 ids, ask Swedbank.",
+    "signer_id_label": "SignerID",
+    "signer_id_help": "Format 123456789ORI0001, from Swedbank's ISO 2.0 agreement. Written into the payment file as the sender.",
+    "corporate_pay_id_label": "Agreement id (Corporate Pay)",
+    "corporate_pay_id_help": "Format 123456789CPO0001, from Swedbank's ISO 2.0 agreement. Names the agreement the payments are made under."
+  },
+  "settings_nordea_signer_id": {
+    "heading": "Payment files to Nordea",
+    "help": "Nordea recognises a payment file by two ids it assigns, not by the organisation number: your Signer ID and the agreement ID of your CCM agreement. Without both Nordea refuses the file. Nordea gives them to you, and Nordea shows the Signer ID when it refuses a file for the wrong Signer ID.",
+    "signer_id_label": "Signer ID",
+    "signer_id_help": "Letters and digits, for example NB10000123456. Assigned by Nordea and written into the payment file as the sender.",
+    "agreement_id_label": "Agreement ID",
+    "agreement_id_help": "The id of your CCM agreement with Nordea. At Nordea Business it starts with NB, for example NB123456. Written into the payment file as the payer."
+  },
   "settings_payment_links": {
     "heading": "Payment link",
     "enable_label": "Payment link on invoices",
@@ -3049,6 +3065,17 @@
     "access_enabled_send_only": "Enabled for sending e-invoices. Switch on receiving below if you also want to receive.",
     "access_enabled": "Enabled for sending e-invoices.",
     "receive_not_enabled": "Receiving is enabled by us on request (limited number of slots)."
+  },
+  "settings_self_billing": {
+    "heading": "Self-billing invoices (purchases)",
+    "heading_help": "Invoices you issue in a supplier's name under a self-billing agreement. They are numbered in their own series and Fortknox makes the document.",
+    "prefix_label": "Prefix",
+    "prefix_help": "Printed before the number, for example SF- gives SF-001. Letters, digits and hyphens, at most 12 characters, not ending in a digit.",
+    "next_number_label": "Next number",
+    "next_number_help": "The number the next self-billing invoice gets. A number already used is never given again.",
+    "acceptance_label": "Acceptance clause",
+    "acceptance_help": "The text on how the seller accepts the invoice, printed on every self-billing invoice. Empty gives the default text.",
+    "acceptance_placeholder": "Default text: the invoice is drawn up by the buyer under the agreement and accepted unless an objection is made within the time the agreement sets."
   },
   "settings_invoice_types": {
     "heading": "Invoice types",
@@ -13335,5 +13362,15 @@
       "label": "Company settings",
       "description": "Change company details, packages and settings that apply to the whole company."
     }
+  },
+  "usage_limit": {
+    "title": "{included, plural, =0 {{service} costs {price} each} other {{service}: the # included are used up}}",
+    "body": "{included, plural, =0 {Each one costs {price} excl. VAT.} other {Each one more costs {price} excl. VAT.}} Send a request and we open it for more. It is then added to the subscription's invoice in arrears.",
+    "message_label": "Message (optional)",
+    "message_placeholder": "Roughly how many do you need?",
+    "send": "Ask for more",
+    "cancel": "Cancel",
+    "sent": "The request for {service} is sent. We will be in touch.",
+    "failed": "The request could not be sent"
   }
 }

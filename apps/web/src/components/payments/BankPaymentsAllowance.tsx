@@ -30,6 +30,20 @@ export function usePaymentPacks(_enabled: boolean): {
   return { view: null, reload: () => {} };
 }
 
+/**
+ * Begär fler betalningar (UsagePanel's bank payments row, tenancy.web.08): renders nothing until banking ports the
+ * dialog and its request (requestMoreBankPayments), so the row's Begär fler opens nothing.
+ */
+export function RequestMorePaymentsDialog(_: {
+  included?: number | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  markPortStub(
+    "src/components/payments/BankPaymentsAllowance.tsx:RequestMorePaymentsDialog",
+  );
+  return null;
+}
+
 export function BuyPaymentPacksDialog(_: {
   view: PaymentPacksView;
   onOpenChange: (open: boolean) => void;
