@@ -1,4 +1,5 @@
-"""The companies module's crons (PLAN 4.5): the system booking-template sync and the permission shadow log sweep.
+"""The companies module's crons (PLAN 4.5): the system booking-template sync and the permission shadow log sweep; and
+the permission shadow's write after the response.
 
 The system booking-template sync (replaces GET /api/settings/booking-templates/sync/cron).
 
@@ -20,8 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import service as bookkeeping
 from api.common.cron_context import CronContext, with_cron_context
+from api.common.logger import create_logger
+from api.companies.member_permissions import shadow_writer
 from api.models.platform import PermissionShadowLog
 from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
+
+shadow_log = create_logger("permissions/shadow")
 
 
 class PackCatalogueInvalid(Exception):
@@ -114,3 +119,16 @@ async def cleanup_permission_shadow_log(ctx: CronContext) -> ShadowLogCleanupSum
 )
 async def permissions_shadow_log_cleanup() -> None:
   await cleanup_permission_shadow_log()
+
+
+# -- The permission shadow's write after the response (api.companies.member_permissions.shadow) ------------------------
+
+
+@actor(actor_name=shadow_writer.SHADOW_INSERT_ACTOR, priority=TaskPriority.LOW, max_retries=0)
+async def permissions_shadow_insert(row: shadow_writer.ShadowRow) -> None:
+  """One disagreement's row, written once the request that observed it has answered (the TS's after()). A failure only
+  warns, as the TS's guarded write did: the shadow never fails anything."""
+  try:
+    await shadow_writer.insert_shadow_row(row)
+  except Exception as err:
+    shadow_log.warn("permission shadow write failed", {"error": str(err)})

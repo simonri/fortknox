@@ -244,6 +244,9 @@ class Settings(BaseSettings):
   # "outbox" moves the webhook fan-out from the emitting request to the outbox dispatcher (only with the mode shadow).
   EVENT_OUTBOX_MODE: str = ""
   EVENT_DELIVERY_WEBHOOKS: str = ""
+  # The permission shadow (api.companies.member_permissions.shadow), read at call time as Accounted read
+  # PERMISSIONS_SHADOW: "off" (any case, trimmed) switches it off; anything else, unset included, leaves it on.
+  PERMISSIONS_SHADOW: str = ""
   # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
   # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
   SKATTEVERKET_ENABLED: str = ""
