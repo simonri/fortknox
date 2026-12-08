@@ -353,3 +353,4 @@ api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing
 api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment
 api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment
 api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)"
+api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link

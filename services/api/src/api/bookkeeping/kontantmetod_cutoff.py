@@ -1025,3 +1025,16 @@ async def post_kontantmetod_cutoff(
       raise KontantmetodCutoffPartialError("Leverantörsskuldernas bokslutsavgränsning kunde inte slutföras", completed_ids, err) from err
 
   return result
+
+
+async def record_kontantmetod_cutoff_link(
+  session: AsyncSession,
+  company_id: UUID | str,
+  fiscal_period_id: UUID | str,
+  journal_entry_id: UUID | str,
+  invoice_id: UUID | str | None = None,
+  supplier_invoice_id: UUID | str | None = None,
+) -> dict[str, Any]:
+  """The record_kontantmetod_cutoff_link RPC (python_service): mark a posted year_end verifikat as one invoice's carry
+  and link the invoice to it. Returns the RPC's jsonb ({ok, code?, marker_id?, kind?, journal_entry_id?, details?})."""
+  raise PortStub("function:record_kontantmetod_cutoff_link")

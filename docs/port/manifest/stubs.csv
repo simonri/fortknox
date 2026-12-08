@@ -1146,6 +1146,7 @@ api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing
 api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment,todo,
 api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment,todo,
 api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)",todo,
+api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link,todo,
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py),todo,

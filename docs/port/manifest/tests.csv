@@ -4969,7 +4969,7 @@ scripts/lib/__tests__/lagrum.test.ts,test,tooling,13,125,replaced,
 scripts/lib/__tests__/register-init-loader.test.ts,test,tooling,9,145,replaced,
 scripts/local/__tests__/lib.test.ts,test,tooling,17,185,replaced,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,14,273,replaced,
-tests/pg/__tests__/parallel.test.ts,test,platform,9,90,todo,
+tests/pg/__tests__/parallel.test.ts,test,platform,9,90,replaced,"cases 0/9: tests of tests/pg/parallel.ts, whose subject is replaced by services/api/src/api/tests/fixtures/database.py: workerCount is xdist -n, withDatabase/databaseOf are _url, claimSlot is unneeded (xdist worker_id is fixed per process), runInBaseDatabase is unneeded (no pg_cron in the pgvector image, every worker database is a full copy)"
 tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,todo,
 tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,todo,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"

@@ -12,7 +12,7 @@ from typing import Any, get_type_hints
 
 import pytest
 from api.common.shared_types import RawTransaction
-from api.tests.fixtures import camt053, engine_input, mail_html
+from api.tests.fixtures import bank_row_shapes, camt053, engine_input, kontantmetod_carry, mail_html
 from api.tests.fixtures.damaged_xlsx import damaged_xlsx
 from api.tests.fixtures.full_raw_transaction import full_raw_transaction
 from api.tests.fixtures.report_books import report_books
@@ -201,3 +201,26 @@ class TestEngineInput:
   def test_none_is_recorded_as_null_not_as_absent(self) -> None:
     assert engine_input.record_engine_call([object(), None]) == [2, "<supabase>", None]
     assert engine_input.record_engine_call([object(), engine_input.UNDEFINED]) == [1, "<supabase>"]
+
+
+def _ts_lines(lines: Any) -> list[dict[str, Any]]:
+  return [{"accountNumber": line.account_number, "debitAmount": line.debit_amount, "creditAmount": line.credit_amount} for line in lines]
+
+
+class TestPgFixtureConstants:
+  """tests/pg/bank-row-shapes.ts and tests/pg/kontantmetod-carry-fixtures.ts: the shapes' answers and the lines."""
+
+  def test_constants_match_ts(self, parity_fixture) -> None:
+    expected = parity_fixture("platform/pg_fixture_constants.expected.json.gz").cases[0].result
+    actual = {
+      "shapes": {
+        shape: {"booked": e.booked, "open": e.open, **({"gate": e.gate} if e.gate is not None else {})} for shape, e in bank_row_shapes.SHAPES.items()
+      },
+      "amount": bank_row_shapes.AMOUNT,
+      "date": bank_row_shapes.DATE.isoformat(),
+      "bankLines": [_ts_lines(bank_row_shapes.bank_lines(1250)), _ts_lines(bank_row_shapes.bank_lines(Decimal("-12.5"), "1931"))],
+      "periodEnd": kontantmetod_carry.PERIOD_END.isoformat(),
+      "customerCarryLines": _ts_lines(kontantmetod_carry.CUSTOMER_CARRY_LINES),
+      "supplierCarryLines": _ts_lines(kontantmetod_carry.SUPPLIER_CARRY_LINES),
+    }
+    assert parity_diff(actual, expected) == []

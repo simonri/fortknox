@@ -13,6 +13,7 @@
 | representative_companies.expected.json.gz         | platform_test_fixtures_oracle.ts#representativeCompanies | representative_companies  |
 | full_raw_transaction.expected.json.gz             | platform_test_fixtures_oracle.ts#fullRawTransactionShape | full_raw_transaction      |
 | engine_input_<export>.expected.json.gz            | tests/engine-input.ts                                 | engine_input                 |
+| pg_fixture_constants.expected.json.gz             | platform_test_fixtures_oracle.ts#pgFixtureConstants   | bank_row_shapes, kontantmetod_carry |
 """
 
 import sys
@@ -104,6 +105,7 @@ def main() -> None:
       t,
     )
     record("tests/engine-input.ts", "roleForKind", [[k] for k in KINDS], PLATFORM / "engine_input_role_for_kind.expected.json.gz", t)
+    record(ORACLE, "pgFixtureConstants", [[]], PLATFORM / "pg_fixture_constants.expected.json.gz", t)
 
 
 if __name__ == "__main__":
