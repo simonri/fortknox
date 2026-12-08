@@ -39,5 +39,11 @@ function DataSharingSettingsPage() {
   });
 
   if (companyId !== null && isPending) return <SettingsLoadingSkeleton />;
-  return <DataSharingSettingsContent initialChoices={data ?? null} />;
+  // A retried read remounts the content with the choices it brought.
+  return (
+    <DataSharingSettingsContent
+      key={data ? "read" : "failed"}
+      initialChoices={data ?? null}
+    />
+  );
 }
