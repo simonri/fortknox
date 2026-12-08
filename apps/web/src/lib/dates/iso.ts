@@ -10,7 +10,7 @@
 
 /** Add `days` to a `YYYY-MM-DD` string in pure UTC and return `YYYY-MM-DD`. */
 export function addDaysIso(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
+  const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
@@ -18,8 +18,8 @@ export function addDaysIso(iso: string, days: number): string {
 /** Whole days from `from` to `to` (both `YYYY-MM-DD`); negative when `to` is earlier. */
 export function daysBetweenIso(from: string, to: string): number {
   const ms =
-    new Date(to + "T00:00:00Z").getTime() -
-    new Date(from + "T00:00:00Z").getTime();
+    new Date(`${to}T00:00:00Z`).getTime() -
+    new Date(`${from}T00:00:00Z`).getTime();
   return Math.round(ms / 86_400_000);
 }
 
@@ -47,4 +47,17 @@ export function todayIsoStockholm(now: Date = new Date()): string {
     month: "2-digit",
     day: "2-digit",
   }).format(now);
+}
+
+/**
+ * This year and month (1-12) on the Swedish calendar. Accounted's head stockholmYearMonth, verbatim, added ahead of
+ * platform's delta (stub row web:apps/web/src/lib/dates/iso.ts stockholmYearMonth): SupportLink dates its messages
+ * with it (web_shell.delta.02).
+ */
+export function stockholmYearMonth(now: Date = new Date()): {
+  year: number;
+  month: number;
+} {
+  const today = todayIsoStockholm(now);
+  return { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) };
 }

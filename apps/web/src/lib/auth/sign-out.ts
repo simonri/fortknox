@@ -37,3 +37,11 @@ export async function signOut(): Promise<{ error: Error | null }> {
   }
   return { error: null };
 }
+
+/**
+ * Stub of src/lib/auth/session-client.ts reloadTo: a full page load of `destination`, so nothing from the session
+ * that ended stays in memory (ExtensionSandboxLockState after the sign-out). The auth module replaces it.
+ */
+export function reloadTo(_destination: string): void {
+  throw new PortStub("src/lib/auth/session-client.ts:reloadTo");
+}

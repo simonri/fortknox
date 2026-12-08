@@ -1,10 +1,10 @@
 @import "../../../packages/ui/src/styles/globals.css";
 @source "../../../packages/ui/src";
 
-/* The font variables Accounted's root layout set through next/font (Geist, Geist Mono, Hedvig Letters Serif); the
+/* The font variables Accounted's root layout set through next/font (Inter, Geist Mono, Hedvig Letters Serif); the
    root route loads the three families from Google Fonts. */
 :root {
-  --font-geist-sans: "Geist";
+  --font-inter: "Inter";
   --font-geist-mono: "Geist Mono";
   --font-hedvig-serif: "Hedvig Letters Serif";
 }

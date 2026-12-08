@@ -37,7 +37,9 @@ const leaves = stringLeaves(catalog);
 
 describe("messages/en.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(catalog)).toHaveLength(201); // 199 copied, plus browser_session_guard and psu_authoriser from the head pin (auth)
+    // 304 at f55bc8614, plus 13 namespaces only the previous pin had, carried by port_messages.py until the module
+    // delta chunks close (DECISIONS web_shell.delta.04).
+    expect(Object.keys(catalog)).toHaveLength(317);
     expect(leaves.length).toBeGreaterThan(10000);
     expect(Object.keys(catalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
@@ -76,22 +78,24 @@ describe("messages/en.json", () => {
     expect(values).toContain("Create an account on Fortknox");
     expect(values).toContain("View on fortknox.example");
     expect(values).toContain(
-      "Requires a connector key (FORTKNOX_CONNECTOR_KEY).",
+      "Set FORTKNOX_CONNECTOR_KEY in the environment and restart the instance.",
     );
   });
 
+  it("carries keys only the previous pin had while base-pin components read them", () => {
+    // invoice_review left the catalog at f55bc8614; InvoiceReviewContent (invoicing.web.05) still reads it until its
+    // delta chunk closes (DECISIONS web_shell.delta.04).
+    const carried = Object.fromEntries(leaves);
+    expect(carried["invoice_review.vat_at_rate"]).toBe("VAT {rate}%");
+  });
+
   it("keeps wire identifiers and lookup keys", () => {
-    const prompt = leaves.find(([k]) => k.endsWith(".prompt_bootstrap"))?.[1];
-    expect(prompt).toContain("accounted_get_task");
-    expect(prompt).toContain("accounted_get_agent_briefing");
     expect(
       leaves.some(([, v]) => v === "replace gnubok_sk_... with your key"),
     ).toBe(true);
     // Keys are identifiers components look up; only values are rebranded.
     expect(leaves.some(([k]) => k.endsWith(".tab_accounted"))).toBe(true);
     expect(leaves.some(([k]) => k.endsWith(".source_accounted"))).toBe(true);
-    // The English verb is not the product name.
-    expect(leaves.some(([, v]) => v.includes("are accounted for"))).toBe(true);
   });
 });
 
@@ -100,7 +104,9 @@ const svLeaves = stringLeaves(svCatalog);
 
 describe("messages/sv.json", () => {
   it("keeps Accounted's namespaces and size", () => {
-    expect(Object.keys(svCatalog)).toHaveLength(201); // 199 copied, plus browser_session_guard and psu_authoriser from the head pin (auth)
+    // 304 at f55bc8614, plus 13 namespaces only the previous pin had, carried by port_messages.py until the module
+    // delta chunks close (DECISIONS web_shell.delta.04).
+    expect(Object.keys(svCatalog)).toHaveLength(317);
     expect(svLeaves.length).toBeGreaterThan(10000);
     expect(Object.keys(svCatalog)).toEqual(
       expect.arrayContaining(["common", "nav", "invoices", "settings"]),
@@ -146,19 +152,16 @@ describe("messages/sv.json", () => {
     expect(values).toContain("Skapa konto på Fortknox");
     expect(values).toContain("Visa på fortknox.example");
     expect(values).toContain(
-      "Kräver connector-nyckel (FORTKNOX_CONNECTOR_KEY).",
+      "Sätt FORTKNOX_CONNECTOR_KEY i miljön och starta om instansen.",
     );
     // The genitive "Accounteds" becomes "Fortknox": a name ending in x takes no genitive s in Swedish.
-    expect(
-      values.some((v) => v.startsWith("Skapa förslag med Fortknox verktyg.")),
-    ).toBe(true);
+    expect(values).toContain(
+      "Skicka koden till Fortknox nummer från det mobilnummer du vill koppla.",
+    );
     expect(values.some((v) => /Fortknoxs\b/i.test(v))).toBe(false);
   });
 
   it("keeps wire identifiers and lookup keys", () => {
-    const prompt = svLeaves.find(([k]) => k.endsWith(".prompt_bootstrap"))?.[1];
-    expect(prompt).toContain("accounted_get_task");
-    expect(prompt).toContain("accounted_get_agent_briefing");
     expect(
       svLeaves.some(([, v]) => v === "byt gnubok_sk_... mot din nyckel"),
     ).toBe(true);

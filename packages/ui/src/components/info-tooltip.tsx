@@ -1,12 +1,15 @@
 "use client";
 
 import {
+  InformationCircleIcon,
+  QuestionMarkCircleIcon,
+} from "@fortknox/ui/icons";
+import {
   POPOVER_SURFACE_CLASS,
   RADIX_POPOVER_MOTION_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
 import { cn } from "@fortknox/ui/lib/utils";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
-import { HelpCircle, Info } from "lucide-react";
 import * as React from "react";
 
 const TooltipProvider = TooltipPrimitive.Provider;
@@ -30,7 +33,7 @@ const TooltipContent = React.forwardRef<
       sideOffset={sideOffset}
       data-ph-unmask=""
       className={cn(
-        "z-50 overflow-hidden px-3 py-2 text-sm",
+        "z-50 overflow-hidden px-2.5 py-1.5 text-[12px] leading-4",
         POPOVER_SURFACE_CLASS,
         RADIX_POPOVER_MOTION_CLASS,
         className,
@@ -73,18 +76,47 @@ function InfoTooltip({
   variant = "info",
   maxWidth = "280px",
 }: InfoTooltipProps) {
-  const Icon = variant === "help" ? HelpCircle : Info;
+  const Icon =
+    variant === "help" ? QuestionMarkCircleIcon : InformationCircleIcon;
+  // A touch screen has no hover, and Radix opens a tooltip only on hover and
+  // focus (its own click handler closes it), so a tap showed nothing. A tap,
+  // any press that is not a mouse, toggles it instead: it opens when it was
+  // closed at the press and closes when it was open. The state is read at
+  // the press because Radix closes an open tooltip on pointer down, and a
+  // tapped span takes focus (which opens it) between the press and the click.
+  // The click's default is prevented, which keeps Radix's close and a
+  // surrounding <label>'s jump into its field out of it: on a phone the tap
+  // is for the explanation, and the field is one tap away. A mouse never
+  // takes this path, so hover, focus and click behave as before.
+  const [open, setOpen] = React.useState(false);
+  const tap = React.useRef<{ wasOpen: boolean } | null>(null);
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger
+        asChild
+        onPointerDown={(event) => {
+          tap.current =
+            event.pointerType === "mouse" ? null : { wasOpen: open };
+        }}
+        onPointerCancel={() => {
+          tap.current = null;
+        }}
+        onClick={(event) => {
+          const press = tap.current;
+          tap.current = null;
+          if (!press) return;
+          event.preventDefault();
+          setOpen(!press.wasOpen);
+        }}
+      >
         {children ? (
           // tabIndex is what makes this branch reachable at all. Radix opens a
           // tooltip on focus as well as hover, but TooltipTrigger with asChild
           // only forwards props: it never adds tabIndex, and a bare <span>
           // cannot take focus, so the focus handler never fired and everything
           // behind a labelled tooltip was mouse-only. WCAG 2.1 asks for
-          // keyboard access to content shown on hover, and .claude/rules/design
+          // keyboard access to content shown on hover, and the design system
           // asks for it too.
           //
           // Not a <button>: six of the nine call sites sit inside a
@@ -104,7 +136,7 @@ function InfoTooltip({
             {children}
             <Icon
               className={cn(
-                "h-3.5 w-3.5 text-muted-foreground/70 hover:text-muted-foreground transition-colors flex-shrink-0",
+                "h-3.5 w-3.5 text-muted-foreground hover:text-muted-foreground transition-colors flex-shrink-0",
                 iconClassName,
               )}
             />
@@ -113,7 +145,7 @@ function InfoTooltip({
           <button
             type="button"
             className={cn(
-              "inline-flex items-center justify-center rounded-full p-0.5 text-muted-foreground/70 hover:text-muted-foreground hover:bg-secondary/60 transition-colors cursor-help",
+              "inline-flex items-center justify-center rounded-full p-0.5 text-muted-foreground hover:text-muted-foreground hover:bg-secondary/60 transition-colors cursor-help",
               className,
             )}
           >
@@ -128,39 +160,9 @@ function InfoTooltip({
         className="max-w-[var(--tooltip-max-width)]"
         style={{ "--tooltip-max-width": maxWidth } as React.CSSProperties}
       >
-        <div className="text-sm leading-relaxed">{content}</div>
+        <div className="text-[12px] leading-[18px]">{content}</div>
       </TooltipContent>
     </Tooltip>
-  );
-}
-
-interface InfoTextProps {
-  term: string;
-  explanation: string;
-  className?: string;
-  termClassName?: string;
-}
-
-/**
- * InfoText - Kombination av primär text med fackterm i parentes
- *
- * Användning:
- * <InfoText term="Enkla avdrag" explanation="schablonavdrag" />
- * Visar: "Enkla avdrag (schablonavdrag)"
- */
-function InfoText({
-  term,
-  explanation,
-  className,
-  termClassName,
-}: InfoTextProps) {
-  return (
-    <span className={className}>
-      {term}
-      <span className={cn("text-muted-foreground ml-1", termClassName)}>
-        ({explanation})
-      </span>
-    </span>
   );
 }
 
@@ -196,7 +198,6 @@ function HelpLink({
 
 export {
   HelpLink,
-  InfoText,
   InfoTooltip,
   Tooltip,
   TooltipContent,

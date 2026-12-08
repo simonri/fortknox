@@ -6,6 +6,8 @@
   stays comfortably above the dispatcher's 120 s cycle budget, so the budget can hand back unattempted claims before
   the run is killed. Overlapping runs are safe: claims are SKIP LOCKED and every attempt re-checks ownership.
 - `webhooks.dispatch_kick`: one emit-triggered cycle of KICK_BATCH_SIZE deliveries (api.webhooks.dispatch_kick).
+- `webhooks.digital_mailbox_document`: files one document a Billo or Kivra callback announced, after the response
+  (api.webhooks.mailbox_endpoints; the TS's after()). Never retried: the digital-mailbox sweep files what is left.
 """
 
 from datetime import UTC
@@ -13,7 +15,7 @@ from typing import Any
 
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.logger import create_logger
-from api.webhooks import dispatcher, verification
+from api.webhooks import dispatcher, mailbox_endpoints, verification
 from api.webhooks.dispatch_kick import KICK_ACTOR, KICK_BATCH_SIZE
 from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
 
@@ -68,3 +70,10 @@ async def webhook_dispatch_kick() -> None:
   except Exception as err:
     # The cron retries every one of these rows: a failed kick is latency, never a lost delivery.
     log.warn("emit-triggered webhook dispatch failed; cron will retry", {"error": str(err)})
+
+
+@actor(actor_name=mailbox_endpoints.DOCUMENT_ACTOR, priority=TaskPriority.HIGH, max_retries=0)
+async def digital_mailbox_document(provider: str, lookup: dict[str, str | None], ref: str, fields: dict[str, Any]) -> None:
+  async with AsyncSessionMaker() as session:
+    await mailbox_endpoints.file_received_document(session, provider, lookup, ref, fields)
+    await session.commit()

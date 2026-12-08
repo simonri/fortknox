@@ -1,4 +1,5 @@
-"""Port of src/lib/extensions/__tests__/context-factory.test.ts (13 cases).
+"""Port of src/lib/extensions/__tests__/context-factory.test.ts (12 cases; the pin dropped ctx.storage and the
+cash-account services), plus the dispatcher's isAnonymous answer on the context.
 
 The TS mocked the Supabase client; here the settings accessor reads and writes extension_data in the migrated
 database. A database error is forced by an `execute` that raises, where the TS mocked `{ error }`. The logger is
@@ -7,14 +8,11 @@ replaced by one that records `[module]`-prefixed calls, as the TS replaced creat
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import pytest
 from api.common import logger as logger_module
-from api.common.file_storage import LocalFileStorage
-from api.companies import public_files
 from api.events.bus import EventBus
 from api.events.types import JournalEntryCommitted, event
 from api.integrations import context_factory
@@ -180,57 +178,21 @@ async def test_settings_clear_throws_when_the_database_returns_an_error(
     await ctx.settings.clear("my-key")
 
 
-async def test_storage_get_public_url_returns_url_string(session: AsyncSession, user: User, company: UUID) -> None:
-  ctx = make(session, user, company)
-  url = ctx.storage.get_public_url("documents", "path/to/file.pdf")
-  assert isinstance(url, str)
-  assert url.endswith("/storage/v1/object/public/documents/path/to/file.pdf")
-
-
-class RecordingStorage(LocalFileStorage):
-  """Local file storage that records the content type of each put."""
-
-  def __init__(self, root: Path) -> None:
-    super().__init__(root)
-    self.content_types: dict[str, str] = {}
-
-  async def put(self, key: str, content: bytes, content_type: str) -> None:
-    self.content_types[key] = content_type
-    await super().put(key, content, content_type)
-
-
-@pytest.fixture
-def storage(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> RecordingStorage:
-  recording = RecordingStorage(tmp_path)
-  monkeypatch.setattr(context_factory, "file_storage", lambda: recording)
-  monkeypatch.setattr(public_files, "file_storage", lambda: recording)
-  return recording
-
-
-async def test_storage_upload_refuses_an_existing_path_and_keeps_the_object(
-  storage: RecordingStorage, session: AsyncSession, user: User, company: UUID
-) -> None:
-  # storage-js upload without `upsert`: Supabase Storage answers 409 for an existing path, returned as {path: '', error}.
-  ctx = make(session, user, company)
-
-  first = await ctx.storage.upload("documents", "a/file.txt", b"one")
-  second = await ctx.storage.upload("documents", "a/file.txt", b"two", {"contentType": "image/png"})
-
-  assert first == {"path": "a/file.txt"}
-  assert second == {"path": "", "error": "The resource already exists"}
-  assert await storage.get("documents/a/file.txt") == b"one"
-
-
-async def test_storage_upload_content_type_defaults_as_storage_js(storage: RecordingStorage, session: AsyncSession, user: User, company: UUID) -> None:
-  ctx = make(session, user, company)
-
-  await ctx.storage.upload("documents", "plain.txt", b"x")
-  await ctx.storage.upload("documents", "logo.png", b"x", {"contentType": "image/png"})
-
-  assert storage.content_types == {"documents/plain.txt": "text/plain;charset=UTF-8", "documents/logo.png": "image/png"}
-  assert (await ctx.storage.download("documents", "logo.png")) == {"data": b"x"}
-
-
 async def test_services_ingest_transactions_is_a_function(session: AsyncSession, user: User, company: UUID) -> None:
   ctx = make(session, user, company)
   assert callable(ctx.services.ingest_transactions)
+
+
+async def test_is_anonymous_is_set_only_when_the_dispatcher_answers_it(session: AsyncSession, user: User, company: UUID) -> None:
+  # `...(isAnonymous === undefined ? {} : { isAnonymous })`: absent outside an HTTP request.
+  assert make(session, user, company).is_anonymous is None
+  anonymous = create_extension_context(session, str(user.id), str(company), "test-ext", "req_1", True)
+  assert anonymous.is_anonymous is True
+  assert anonymous.request_id == "req_1"
+
+
+async def test_context_has_no_storage_or_cash_account_services(session: AsyncSession, user: User, company: UUID) -> None:
+  ctx = make(session, user, company)
+  assert not hasattr(ctx, "storage")
+  assert not hasattr(ctx.services, "get_cash_accounts")
+  assert not hasattr(ctx.services, "get_primary_cash_account")

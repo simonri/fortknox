@@ -1,0 +1,8 @@
+User-Agent: *
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /docs
+Allow: /api/v1/openapi.json
+Allow: /.well-known/
+Disallow: /
+

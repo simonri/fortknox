@@ -10,8 +10,8 @@ export function ReferenceDataSeed({
 }: {
   children: ReactNode;
   companyId: string;
-  fiscalPeriods: unknown[];
-  cashAccounts: unknown[];
+  fiscalPeriods?: unknown[];
+  cashAccounts?: unknown[];
   settings?: unknown;
 }) {
   markPortStub(

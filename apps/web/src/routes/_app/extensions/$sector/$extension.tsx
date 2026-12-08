@@ -14,20 +14,21 @@ import {
   type ExtensionCatalog,
   extensionCatalogQuery,
   getExtensionDefinition,
-  getSector,
 } from "@/lib/extensions/catalog";
 import {
   extensionDescriptionKey,
   extensionLongDescriptionKey,
   extensionNameKey,
-  sectorNameKey,
 } from "@/lib/extensions/i18n";
 import { resolveIcon } from "@/lib/extensions/icon-resolver";
-import type { SectorSlug } from "@/lib/extensions/types";
 
 /**
  * Accounted's src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx. The definition, whether it has a
  * workspace (WORKSPACES' keys) and the request's app name come from GET /extensions/catalog.
+ *
+ * Accounted names the parent page in the header (`parent={{ label: t('breadcrumb'), href: '/extensions' }}`) and
+ * sizes the Open button `toolbar`; both arrive with web_shell's PageHeader and Button deltas (FOLLOWUPS), until
+ * then the header has no parent link and the button is `sm` (the same 32px height).
  */
 export const Route = createFileRoute("/_app/extensions/$sector/$extension")({
   component: ExtensionDetailPage,
@@ -45,8 +46,6 @@ function ExtensionDetailPage() {
   const definition = getExtensionDefinition(catalog, sectorSlug, extensionSlug);
   if (!definition) throw notFound();
 
-  const sector = getSector(catalog, sectorSlug as SectorSlug);
-
   // Some long descriptions carry the {appName} ICU parameter (WL-12 appName
   // sweep); passing it unconditionally is harmless for messages without it.
   const appName = catalog.appName;
@@ -62,12 +61,6 @@ function ExtensionDetailPage() {
     ? t(longDescriptionKey, { appName })
     : definition.longDescription;
 
-  const sectorLabel = (() => {
-    if (!sector) return sectorSlug;
-    const key = sectorNameKey(sector.slug);
-    return key ? t(key) : sector.name;
-  })();
-
   const Icon = resolveIcon(definition.icon);
 
   const hasWorkspace = catalogHasWorkspace(catalog, sectorSlug, extensionSlug);
@@ -79,6 +72,23 @@ function ExtensionDetailPage() {
     manual: t("data_pattern_manual"),
     both: t("data_pattern_both"),
   };
+
+  // What the extension reads, in the words the app uses for it, never the
+  // database table names. A table without a word here is left out, and with
+  // none the line is dropped.
+  const coreTableLabels: Record<string, string> = {
+    invoices: t("core_table_invoices"),
+    deadlines: t("core_table_deadlines"),
+    customers: t("core_table_customers"),
+    company_settings: t("core_table_company_settings"),
+    document_attachments: t("core_table_document_attachments"),
+    suppliers: t("core_table_suppliers"),
+    invoice_inbox_items: t("core_table_invoice_inbox_items"),
+    company_members: t("core_table_company_members"),
+  };
+  const readsFrom = (definition.readsCoreTables ?? [])
+    .map((table) => coreTableLabels[table])
+    .filter((label): label is string => !!label);
 
   return (
     <div>
@@ -92,26 +102,6 @@ function ExtensionDetailPage() {
           ) : undefined
         }
       />
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
-        <Link
-          to="/extensions"
-          className="hover:text-foreground transition-colors"
-        >
-          {t("breadcrumb")}
-        </Link>
-        <span>/</span>
-        <Link
-          to="/extensions/$sector"
-          params={{ sector: sectorSlug }}
-          className="hover:text-foreground transition-colors"
-        >
-          {sectorLabel}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">{extensionName}</span>
-      </nav>
 
       {/* Header */}
       <div className="flex items-start gap-4 mb-8">
@@ -131,7 +121,7 @@ function ExtensionDetailPage() {
       {/* Details */}
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm uppercase tracking-wider text-muted-foreground mb-2">
+          <h2 className="text-sm text-muted-foreground mb-2">
             {t("description_heading")}
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
@@ -140,20 +130,17 @@ function ExtensionDetailPage() {
         </div>
 
         <div>
-          <h2 className="text-sm uppercase tracking-wider text-muted-foreground mb-2">
+          <h2 className="text-sm text-muted-foreground mb-2">
             {t("data_source_heading")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {dataPatternLabels[definition.dataPattern]}
           </p>
-          {definition.readsCoreTables &&
-            definition.readsCoreTables.length > 0 && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("reads_from", {
-                  tables: definition.readsCoreTables.join(", "),
-                })}
-              </p>
-            )}
+          {readsFrom.length > 0 && (
+            <p className="text-xs text-muted-foreground mt-1">
+              {t("reads_from", { tables: readsFrom.join(", ") })}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -2490,6 +2490,34 @@ export type ListEventsResponses = {
   200: unknown;
 };
 
+export type BilloWebhookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webhooks/billo";
+};
+
+export type BilloWebhookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type KivraWebhookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webhooks/kivra";
+};
+
+export type KivraWebhookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type QvaliaWebhookData = {
   body?: never;
   path?: never;
@@ -2632,72 +2660,6 @@ export type SetExtensionDataResponses = {
   200: unknown;
 };
 
-export type GetExtensionSettingsData = {
-  body?: never;
-  path: {
-    /**
-     * Sector
-     */
-    sector: string;
-    /**
-     * Slug
-     */
-    slug: string;
-  };
-  query?: never;
-  url: "/extensions/{sector}/{slug}/settings";
-};
-
-export type GetExtensionSettingsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetExtensionSettingsError =
-  GetExtensionSettingsErrors[keyof GetExtensionSettingsErrors];
-
-export type GetExtensionSettingsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type UpdateExtensionSettingsData = {
-  body?: never;
-  path: {
-    /**
-     * Sector
-     */
-    sector: string;
-    /**
-     * Slug
-     */
-    slug: string;
-  };
-  query?: never;
-  url: "/extensions/{sector}/{slug}/settings";
-};
-
-export type UpdateExtensionSettingsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type UpdateExtensionSettingsError =
-  UpdateExtensionSettingsErrors[keyof UpdateExtensionSettingsErrors];
-
-export type UpdateExtensionSettingsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ExtensionCatalogData = {
   body?: never;
   path?: never;
@@ -2760,37 +2722,6 @@ export type DashboardContextError =
   DashboardContextErrors[keyof DashboardContextErrors];
 
 export type DashboardContextResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type WorklistBadgesData = {
-  body?: never;
-  path?: never;
-  query: {
-    /**
-     * Company Id
-     *
-     * The company whose worklist the nav shows (the active company)
-     */
-    company_id: string;
-  };
-  url: "/dashboard/worklist-badges";
-};
-
-export type WorklistBadgesErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type WorklistBadgesError =
-  WorklistBadgesErrors[keyof WorklistBadgesErrors];
-
-export type WorklistBadgesResponses = {
   /**
    * Successful Response
    */
@@ -8884,20 +8815,6 @@ export type ListInvoiceListRowsData = {
 };
 
 export type ListInvoiceListRowsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListInvoiceCalendarRowsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/invoices/calendar-rows";
-};
-
-export type ListInvoiceCalendarRowsResponses = {
   /**
    * Successful Response
    */

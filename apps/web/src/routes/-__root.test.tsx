@@ -11,6 +11,7 @@ import { waitFor } from "@testing-library/react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DashboardPageBoundary } from "@/components/shell/DashboardPageBoundary";
 import { useBranding } from "@/lib/branding/brand-context";
 import { type HostBrand, NO_HOST_BRAND } from "@/lib/branding/host-brand";
 import type { PublicBrand } from "@/lib/branding/public-brand";
@@ -131,12 +132,33 @@ async function mountAt(path: string) {
       throw notFound();
     },
   });
+  // The real shell's page boundary (DashboardPageBoundary) around a page that throws notFound() while rendering.
+  const panel = createRoute({
+    getParentRoute: () => rootRoute,
+    id: "_panel",
+    component: () => (
+      <div>
+        <p>Panelskalet</p>
+        <DashboardPageBoundary>
+          <Outlet />
+        </DashboardPageBoundary>
+      </div>
+    ),
+  });
+  const panelGone = createRoute({
+    getParentRoute: () => panel,
+    path: "/panel-borta",
+    component: () => {
+      throw notFound();
+    },
+  });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       app.addChildren([page]),
       ok,
       branded,
       shell.addChildren([missing, gone]),
+      panel.addChildren([panelGone]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
@@ -338,19 +360,30 @@ function expectDocumentAndProvidersKept() {
   ).not.toBeNull();
 }
 
-// Accounted had no not-found.tsx: Next rendered its built-in 404 (title "404: This page could not be found.", h1
-// 404, h2 "This page could not be found.") inside the root layout.
+// Accounted's app/not-found.tsx: an address no route answers, or a notFound() no closer boundary claims, renders the
+// standalone "Sidan finns inte" page inside the root layout. (dashboard)/not-found.tsx renders a page's notFound()
+// inside the shell (DashboardPageBoundary).
+const paragraphs = () =>
+  Array.from(document.body.querySelectorAll("p")).map((p) => p.textContent);
+
 describe("root layout not-found", () => {
-  it("renders Next's 404 inside the document for an unmatched URL", async () => {
+  it("renders the standalone not-found page inside the document for an unmatched URL", async () => {
     await mountAt("/finns-inte");
 
     await waitFor(() =>
-      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+      expect(document.body.querySelector("h1")?.textContent).toBe(
+        "Sidan finns inte",
+      ),
     );
-    expect(document.body.querySelector("h2")?.textContent).toBe(
+    expect(document.body.textContent).toContain(
+      "Den kan ha tagits bort, eller så pekar länken fel.",
+    );
+    const back = document.body.querySelector("main a");
+    expect(back?.textContent).toBe("Till Att göra");
+    expect(back?.getAttribute("href")).toBe("/");
+    expect(document.body.textContent).not.toContain(
       "This page could not be found.",
     );
-    expect(document.body.textContent).not.toContain("Page not found");
     expectDocumentAndProvidersKept();
   });
 
@@ -358,29 +391,37 @@ describe("root layout not-found", () => {
     await mountAt("/saknas");
 
     await waitFor(() =>
-      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+      expect(document.body.querySelector("h1")?.textContent).toBe(
+        "Sidan finns inte",
+      ),
     );
-    expect(document.body.textContent).toContain(
-      "This page could not be found.",
-    );
-    // The 404 replaces the layout below the root, as Next's root-level not-found did.
+    // The page replaces the layout below the root, as Next's root-level not-found did.
     expect(document.body.textContent).not.toContain("Skalet");
-    expect(document.body.textContent).not.toContain("Sidan");
+    expect(paragraphs()).not.toContain("Sidan");
     expectDocumentAndProvidersKept();
-    expect(
-      Array.from(document.querySelectorAll("title")).map((t) => t.textContent),
-    ).toContain("404: This page could not be found.");
   });
 
   it("keeps the document and the providers when a page throws notFound() while rendering", async () => {
     await mountAt("/borta");
 
     await waitFor(() =>
-      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+      expect(document.body.querySelector("h1")?.textContent).toBe(
+        "Sidan finns inte",
+      ),
     );
-    expect(document.body.querySelector("h2")?.textContent).toBe(
-      "This page could not be found.",
+    expectDocumentAndProvidersKept();
+  });
+
+  it("renders a dashboard page's notFound() inside the panel, the shell kept ((dashboard)/not-found.tsx)", async () => {
+    await mountAt("/panel-borta");
+
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("Sidan finns inte"),
     );
+    expect(paragraphs()).toContain("Panelskalet");
+    expect(document.body.textContent).toContain("Till Att göra");
+    // NotFoundState, not the standalone page: no <main> frame of its own.
+    expect(document.body.querySelector("main")).toBeNull();
     expectDocumentAndProvidersKept();
   });
 

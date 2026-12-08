@@ -1,5 +1,4 @@
-import posthog from "posthog-js";
-import { isAnalyticsEnabled } from "@/lib/analytics/enabled";
+import { captureAnalyticsEvent } from "@/lib/analytics/client";
 
 /**
  * The migration connect funnel. The server already records that a connect
@@ -15,12 +14,7 @@ export type MigrationConnectOutcome =
   | "window_closed";
 
 function capture(event: string, properties: Record<string, string>): void {
-  if (!isAnalyticsEnabled()) return;
-  try {
-    posthog.capture(event, properties);
-  } catch {
-    // Telemetry must never affect the wizard.
-  }
+  captureAnalyticsEvent(event, properties);
 }
 
 /** The provider login, Lundify activation or credential submit was pressed. */

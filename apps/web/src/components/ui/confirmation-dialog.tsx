@@ -5,13 +5,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
-import { ClipboardCheck } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { AttnLine } from "@/components/ui/attn-line";
+import { HelpPopover } from "@/components/ui/help-popover";
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -19,8 +18,14 @@ interface ConfirmationDialogProps {
   onConfirm: () => void;
   isSubmitting: boolean;
   title: string;
-  warningText?: string;
+  /** Help behind a "?" beside the title (convention 7): the why and the
+   *  how, so the body can state one fact. */
+  help?: ReactNode;
+  /** The one attention sentence above the buttons; a node when it carries a link. */
+  warningText?: ReactNode;
   confirmLabel?: string;
+  /** The confirm button's label while submitting, e.g. a progress count. */
+  submittingLabel?: string;
   extraActions?: ReactNode;
   children: ReactNode;
   // When true, initial focus lands on the confirm button so Enter fires the
@@ -38,11 +43,13 @@ export function ConfirmationDialog({
   onConfirm,
   isSubmitting,
   title,
+  help,
   // No default warning: an accounting-immutability sentence used to be baked
   // in here, which put it into dialogs whose authors never asked for one.
   // Callers that commit a voucher directly pass their own warningText.
   warningText,
   confirmLabel = "Bekräfta & skapa",
+  submittingLabel,
   extraActions,
   children,
   autoFocusConfirm,
@@ -52,7 +59,8 @@ export function ConfirmationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-2xl border-t-2 border-primary p-0 gap-0 max-h-[95dvh] sm:max-h-[90dvh] flex flex-col"
+        size="wide"
+        className="flex flex-col gap-0 p-0"
         onOpenAutoFocus={
           autoFocusConfirm
             ? (e) => {
@@ -62,19 +70,19 @@ export function ConfirmationDialog({
             : undefined
         }
       >
-        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-3 sm:pb-4 shrink-0">
+        <DialogHeader className="shrink-0 px-5 pb-3 pt-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 shrink-0">
-              <ClipboardCheck className="h-5 w-5 text-primary" />
-            </div>
             <div>
               {/* data-ph-mask on the title: confirm dialogs describe the
                   object being acted on (convention 10), so the title is user
                   data in session replays. The description is a static
                   sentence and stays readable. */}
-              <DialogTitle data-ph-mask="" className="text-lg sm:text-xl">
-                {title}
-              </DialogTitle>
+              <div className="flex items-center gap-2">
+                <DialogTitle data-ph-mask="">{title}</DialogTitle>
+                {help ? (
+                  <HelpPopover className="shrink-0">{help}</HelpPopover>
+                ) : null}
+              </div>
               <DialogDescription>
                 Granska uppgifterna innan du bekräftar
               </DialogDescription>
@@ -82,17 +90,20 @@ export function ConfirmationDialog({
           </div>
         </DialogHeader>
 
-        <div className="overflow-y-auto flex-1 min-h-0 px-4 sm:px-6 pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {children}
         </div>
 
-        <div className="border-t px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4 shrink-0">
+        <div className="shrink-0 space-y-3 border-t-hairline px-5 py-3">
           {/* Attention is one ochre sentence, not a banner (convention 6). */}
           {warningText && <AttnLine>{warningText}</AttnLine>}
 
-          <DialogFooter>
+          {/* A plain row, not DialogFooter: that one draws a hairline of its
+              own, and this block already has the one above it. On a phone the
+              buttons stack full width at 44px, as in every dialog footer. */}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end max-sm:[&>button]:h-11 max-sm:[&>button]:w-full">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
@@ -105,9 +116,9 @@ export function ConfirmationDialog({
               disabled={confirmDisabled}
               loading={isSubmitting}
             >
-              {isSubmitting ? "Skapar..." : confirmLabel}
+              {isSubmitting ? (submittingLabel ?? "Skapar...") : confirmLabel}
             </Button>
-          </DialogFooter>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

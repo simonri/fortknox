@@ -67,6 +67,42 @@ export function conversationsAvailable(): boolean {
   return false;
 }
 
+/**
+ * Non-throwing: resolves false at once, as Accounted's does with analytics off (no PostHog to wait for), so the dialog
+ * opens on the mail form (web_shell.delta.02).
+ */
+export async function whenConversationsReady(_options?: {
+  timeoutMs?: number;
+  startGraceMs?: number;
+  pollMs?: number;
+}): Promise<boolean> {
+  markPortStub(`${SOURCE}:whenConversationsReady`);
+  return false;
+}
+
+export type StartView =
+  | { view: "compose" }
+  | { view: "list" }
+  | { view: "thread"; ticketId: string };
+
+export function startView(_tickets: TicketSummary[]): StartView {
+  throw new PortStub(`${SOURCE}:startView`);
+}
+
+/**
+ * Verbatim: SupportLink calls it on every render. With conversations unavailable the list is empty, so the stubbed
+ * isResolved is never reached.
+ */
+export function splitByStatus(tickets: TicketSummary[]): {
+  open: TicketSummary[];
+  resolved: TicketSummary[];
+} {
+  return {
+    open: tickets.filter((t) => !isResolved(t.status)),
+    resolved: tickets.filter((t) => isResolved(t.status)),
+  };
+}
+
 export function currentTicketId(): string | null {
   throw new PortStub(`${SOURCE}:currentTicketId`);
 }
@@ -80,6 +116,7 @@ export async function loadThread(_ticketId: string): Promise<Thread | null> {
 }
 
 export async function replyInThread(
+  _ticketId: string,
   _text: string,
 ): Promise<{ ticketId: string } | null> {
   throw new PortStub(`${SOURCE}:replyInThread`);

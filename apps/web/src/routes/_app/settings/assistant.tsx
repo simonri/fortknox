@@ -19,7 +19,7 @@ function AssistantSettingsPage() {
   const { data } = useQuery(dashboardContextQuery());
   const context = data as DashboardContext | undefined;
   const agentsEnabled =
-    context?.shell === "company" ? context.nav.agentsEnabled : false;
+    context?.shell === "company" ? context.navGate.agentsEnabled : false;
   const view = useSearchParams().get("view");
   const toSkills = view === "skills" && agentsEnabled;
   useReplaceRedirect(toSkills ? "/skills" : null);

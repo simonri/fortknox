@@ -55,6 +55,7 @@ import {
   batchMatchInvoices,
   batchNoDocumentRequired,
   batchWorkedHours,
+  billoWebhook,
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
@@ -211,7 +212,6 @@ import {
   getDossier,
   getEmployee,
   getExtensionData,
-  getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
   getInvoice,
@@ -266,6 +266,7 @@ import {
   inviteToTeam,
   invoiceReferences,
   journalEntryChain,
+  kivraWebhook,
   kommuner,
   kuSignal,
   link,
@@ -302,7 +303,6 @@ import {
   listEvents,
   listExpenseClaims,
   listFiscalPeriods,
-  listInvoiceCalendarRows,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -505,7 +505,6 @@ import {
   updateDimensionRule,
   updateDimensionValue,
   updateEmployee,
-  updateExtensionSettings,
   updateFiscalPeriod,
   updateInvoice,
   updateJournalEntry,
@@ -532,7 +531,6 @@ import {
   vacationYearBasis,
   version,
   voucherCandidates,
-  worklistBadges,
   yearEndExecute,
   yearEndPreview,
 } from "../sdk.gen.js";
@@ -612,6 +610,7 @@ import type {
   BatchNoDocumentRequiredData,
   BatchWorkedHoursData,
   BatchWorkedHoursError,
+  BilloWebhookData,
   BokslutChecklistData,
   BokslutChecklistError,
   BokslutChecklistSetData,
@@ -861,8 +860,6 @@ import type {
   GetEmployeeError,
   GetExtensionDataData,
   GetExtensionDataError,
-  GetExtensionSettingsData,
-  GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
   GetInvoiceData,
@@ -951,6 +948,7 @@ import type {
   InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
+  KivraWebhookData,
   KommunerData,
   KuSignalData,
   LinkData,
@@ -996,7 +994,6 @@ import type {
   ListEventsData,
   ListExpenseClaimsData,
   ListFiscalPeriodsData,
-  ListInvoiceCalendarRowsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -1299,8 +1296,6 @@ import type {
   UpdateDimensionValueError,
   UpdateEmployeeData,
   UpdateEmployeeError,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
   UpdateInvoiceData,
@@ -1347,8 +1342,6 @@ import type {
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
-  WorklistBadgesData,
-  WorklistBadgesError,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
@@ -4694,6 +4687,63 @@ export const listEventsOptions = (options?: Options<ListEventsData>) =>
   });
 
 /**
+ * Billo Mailbox API callback
+ *
+ * Only PartnerDocumentReceived is acted on: the document is filed after the response (Billo retries five times over
+ * six hours, so the answer stays quick). The older snake_case body names the document but not its enrolment, so it is
+ * left to the cron sweep, as is any failure here; the arrival keeps a document from being filed twice.
+ */
+export const billoWebhookMutation = (
+  options?: Partial<Options<BilloWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BilloWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BilloWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await billoWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Kivra Partner API event
+ *
+ * X-KIVRA-TIMESTAMP and X-KIVRA-SIGNATURE (v1=<hex HMAC-SHA256 of "<t>:<raw body>">) with KIVRA_WEBHOOK_SECRET, a
+ * five-minute replay window.
+ *
+ * integration.created  the company activated the integration: bind it
+ * integration.deleted  the company switched it off: stop reading
+ * content.created      a new content: file it (after the answer)
+ */
+export const kivraWebhookMutation = (
+  options?: Partial<Options<KivraWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<KivraWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<KivraWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await kivraWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Qvalia delivery-status callback
  *
  * No session auth by design: authenticity comes from the provider.
@@ -4835,70 +4885,15 @@ export const setExtensionDataMutation = (
   return mutationOptions;
 };
 
-export const getExtensionSettingsQueryKey = (
-  options: Options<GetExtensionSettingsData>,
-) => createQueryKey("getExtensionSettings", options);
-
-/**
- * Get Extension Settings
- */
-export const getExtensionSettingsOptions = (
-  options: Options<GetExtensionSettingsData>,
-) =>
-  queryOptions<
-    unknown,
-    GetExtensionSettingsError,
-    unknown,
-    ReturnType<typeof getExtensionSettingsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getExtensionSettings({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getExtensionSettingsQueryKey(options),
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettingsMutation = (
-  options?: Partial<Options<UpdateExtensionSettingsData>>,
-): UseMutationOptions<
-  unknown,
-  UpdateExtensionSettingsError,
-  Options<UpdateExtensionSettingsData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    UpdateExtensionSettingsError,
-    Options<UpdateExtensionSettingsData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await updateExtensionSettings({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
 export const extensionCatalogQueryKey = (
   options?: Options<ExtensionCatalogData>,
 ) => createQueryKey("extensionCatalog", options);
 
 /**
- * The sector and extension registry the /extensions pages render
+ * The extension registry the /extensions pages render
  *
  * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
- * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
  * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
  * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
  * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.
@@ -4955,34 +4950,6 @@ export const dashboardContextOptions = (
       return data;
     },
     queryKey: dashboardContextQueryKey(options),
-  });
-
-export const worklistBadgesQueryKey = (options: Options<WorklistBadgesData>) =>
-  createQueryKey("worklistBadges", options);
-
-/**
- * The nav badge counts for one company
- *
- * Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,
- * and agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.
- */
-export const worklistBadgesOptions = (options: Options<WorklistBadgesData>) =>
-  queryOptions<
-    unknown,
-    WorklistBadgesError,
-    unknown,
-    ReturnType<typeof worklistBadgesQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await worklistBadges({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: worklistBadgesQueryKey(options),
   });
 
 export const manifestQueryKey = (options?: Options<ManifestData>) =>
@@ -12749,37 +12716,6 @@ export const listInvoiceListRowsOptions = (
       return data;
     },
     queryKey: listInvoiceListRowsQueryKey(options),
-  });
-
-export const listInvoiceCalendarRowsQueryKey = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) => createQueryKey("listInvoiceCalendarRows", options);
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRowsOptions = (
-  options?: Options<ListInvoiceCalendarRowsData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listInvoiceCalendarRowsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listInvoiceCalendarRows({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listInvoiceCalendarRowsQueryKey(options),
   });
 
 export const getInvoiceRegisterCoverageQueryKey = (

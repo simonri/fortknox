@@ -1,13 +1,18 @@
-import { PortStub } from "@/lib/port-stub";
+import { type DocType, isDocType } from "@/lib/documents/classify/taxonomy";
 
 /**
  * Stub of Accounted's src/lib/arkiv/questions.ts (arkiv.api.02): the questions Arkiv has about a document, which the
- * invoice inbox (InvoiceInboxWorkspace, integrations_core.web.04) asks in its rail. The shapes are the TS's; Reading,
- * FindingKind and DocType (documents' and arkiv's) stay opaque until their owners port them.
+ * invoice inbox (InvoiceInboxWorkspace, integrations_core.web.04) asks in its rail. The file is pure, so every
+ * function is copied with its TS body over the web copy of documents' taxonomy; Reading is the shape of
+ * lib/documents/extract/fields.ts's and FindingKind (lib/arkiv/lint/checks) stays a string until arkiv ports it.
+ * arkiv replaces this file with the port.
  */
-type Reading = unknown;
+interface Reading {
+  value: string | number | null;
+  page: number | null;
+  quote: string | null;
+}
 type FindingKind = string;
-type DocType = string;
 
 export interface ReviewDocument {
   document_id: string;
@@ -74,16 +79,70 @@ export type ArkivQuestion =
     }
   | { id: string; kind: "finding"; finding: QuestionFinding };
 
+export function proposedType(
+  doc: Pick<ReviewDocument, "doc_type" | "suggested_type">,
+): DocType | null {
+  if (isDocType(doc.suggested_type) && doc.suggested_type !== "other")
+    return doc.suggested_type;
+  if (isDocType(doc.doc_type) && doc.doc_type !== "other") return doc.doc_type;
+  return null;
+}
+
+export function distinctReadings(readings: Reading[]): Reading[] {
+  const seen = new Set<string>();
+  const out: Reading[] = [];
+  for (const r of readings) {
+    if (r.value == null) continue;
+    const key = String(r.value).trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+  }
+  return out;
+}
+
 export function questionsFrom(
-  _review: ReviewData | null,
-  _findings: QuestionFinding[] | null,
+  review: ReviewData | null,
+  findings: QuestionFinding[] | null,
 ): ArkivQuestion[] {
-  throw new PortStub("src/lib/arkiv/questions.ts:questionsFrom");
+  const out: ArkivQuestion[] = [];
+  for (const d of review?.held ?? [])
+    out.push({ id: `held:${d.document_id}`, kind: "held", document: d });
+  for (const d of review?.unclassified ?? [])
+    out.push({
+      id: `type:${d.document_id}`,
+      kind: "type",
+      document: d,
+      proposed: proposedType(d),
+    });
+  for (const d of review?.fields ?? []) {
+    const first =
+      d.questions.find(
+        (q) => q.check || distinctReadings(q.readings).length > 0,
+      ) ?? d.questions[0];
+    if (!first) continue;
+    out.push({
+      id: `field:${d.document_id}:${first.field}`,
+      kind: "field",
+      document: d,
+      field: first.field,
+      check: first.check,
+      readings: distinctReadings(first.readings),
+      remaining: Math.max(0, d.review_fields.length - 1),
+    });
+  }
+  for (const f of findings ?? [])
+    out.push({ id: `finding:${f.finding_id}`, kind: "finding", finding: f });
+  return out;
 }
 
 export function questionForDocument(
-  _questions: ArkivQuestion[],
-  _documentId: string,
+  questions: ArkivQuestion[],
+  documentId: string,
 ): ArkivQuestion | null {
-  throw new PortStub("src/lib/arkiv/questions.ts:questionForDocument");
+  return (
+    questions.find(
+      (q) => q.kind !== "finding" && q.document.document_id === documentId,
+    ) ?? null
+  );
 }
