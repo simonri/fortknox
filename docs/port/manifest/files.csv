@@ -11745,7 +11745,7 @@ tests/pg/company-migration-reset.pg.test.ts,pg_test,api,1676,import_export,impor
 tests/pg/company-name-sync.pg.test.ts,pg_test,api,252,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_name_sync.py; cases 6/8 (the trigger cases and rotate_company_inbox run; the reset replacement is needs_stub on api.migration_providers.service.reset_company_for_migration; dropped 2: the one-time backfill statement, which Fortknox does not ship)"
 tests/pg/company-package-choices.pg.test.ts,pg_test,api,226,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_package_choices.py; cases 7/8 (needs_stub on api.agent.service.set_company_package_choice, package_usage and package_open_obligations, agent's callers; dropped 1: the service-role EXECUTE grant, no client role)"
 tests/pg/company-payment-verifications.pg.test.ts,pg_test,api,130,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_payment_verifications.py; cases 5/5 (unique, CHECKs and the server's upsert/hand-off as SQL; the member read and the other company's hidden row through company_scope; the link_url column grant, anon and the browser-session write refusals are database-role halves not ported: no client role, PLAN 4.1 step 4)"
-tests/pg/company-portals.pg.test.ts,pg_test,api,208,tenancy,tenancy.tests.02,todo,
+tests/pg/company-portals.pg.test.ts,pg_test,api,208,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_portals.py; cases 9/10 (constraints and audit as SQL; reads and the stranger's update/delete through company_scope; the member's writes, a stranger's add and a viewer's writes through the kept aa_enforce_company_writer_role trigger; not ported: the created_by = caller half and the url-only column grant, FOLLOWUPS for documents.api.07)"
 tests/pg/company-profile.pg.test.ts,pg_test,api,139,auth,auth.tests.02,todo,
 tests/pg/company-question-operations.pg.test.ts,pg_test,api,156,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_question_operations.py; cases 5/7 (link, unique pair, FKs and both cascades as SQL; the member read through company_scope; not ported: the member's refused writes and anon's refused read, database-role assertions)"
 tests/pg/company-questions.pg.test.ts,pg_test,api,247,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_questions.py; cases 9/10 (defaults, unique fingerprint, status/option/evidence/fingerprint/close CHECKs and the fact_id SET NULL as SQL; the member reads through company_scope; not ported: the member's refused writes, a database-role assertion)"
@@ -11932,7 +11932,7 @@ tests/pg/ledger-account-days.pg.test.ts,pg_test,api,755,reports,reports.tests.02
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,api,382,reports,reports.tests.01,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,api,869,reports,reports.tests.01,todo,
 tests/pg/legal-acceptances-and-data-choices.pg.test.ts,pg_test,api,246,platform,platform.tests.08,todo,
-tests/pg/legal-form-profiles.pg.test.ts,pg_test,api,53,tenancy,tenancy.tests.02,todo,
+tests/pg/legal-form-profiles.pg.test.ts,pg_test,api,53,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_legal_form_profiles.py; cases 3/3 (the head supported_entity_types/result_closing_account created in the test transaction and held against ENTITY_TYPES and the profiles; the seeded-chart case per form, its bostadsrattsforening run a strict xfail until ledger.delta.02 ports the seed's branch)"
 tests/pg/link-bank-row-voucher-booked-ore.pg.test.ts,pg_test,api,285,bookkeeping,bookkeeping.tests.06,todo,
 tests/pg/link-basis-sql-writers.pg.test.ts,pg_test,api,1102,platform,platform.tests.09,todo,
 tests/pg/link-basis.pg.test.ts,pg_test,api,359,platform,platform.tests.09,todo,
@@ -11973,7 +11973,7 @@ tests/pg/nested-plans.ts,doc,knowledge,62,platform,platform.knowledge.03,todo,
 tests/pg/normalize-iban.pg.test.ts,pg_test,api,54,platform,platform.tests.09,todo,
 tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests.01,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests.02,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
-tests/pg/oauth-client-registrations-per-user.pg.test.ts,pg_test,api,86,tenancy,tenancy.tests.02,todo,
+tests/pg/oauth-client-registrations-per-user.pg.test.ts,pg_test,api,86,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_oauth_client_registrations_per_user.py; cases 3/4 (the partial unique index as SQL; not ported: the user-level RLS read, which mcp.api.01's GET /settings/oauth-clients holds with its user_id filter, FOLLOWUPS)"
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests.01,todo,
 tests/pg/oauth-partner-client-secrets.pg.test.ts,pg_test,api,373,tenancy,tenancy.tests.03,todo,
 tests/pg/oauth-partner-clients.pg.test.ts,pg_test,api,147,mcp,mcp.tests.02,todo,
