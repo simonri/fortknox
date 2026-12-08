@@ -3,10 +3,10 @@ import en from "@/messages/en.json";
 import sv from "@/messages/sv.json";
 import { CAPABILITY } from "./keys";
 import {
-  UPGRADE_REASON_PARAM,
-  UPGRADE_REASONS,
   billingHref,
   parseUpgradeReason,
+  UPGRADE_REASON_PARAM,
+  UPGRADE_REASONS,
 } from "./upgrade-reason";
 
 // Accounted's src/lib/entitlements/__tests__/upgrade-reason.test.ts.
@@ -36,7 +36,12 @@ describe("parseUpgradeReason", () => {
   });
 
   it("does not match names inherited from Object", () => {
-    for (const raw of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+    for (const raw of [
+      "toString",
+      "constructor",
+      "__proto__",
+      "hasOwnProperty",
+    ]) {
       expect(parseUpgradeReason(raw)).toBeNull();
     }
   });
@@ -51,10 +56,14 @@ describe("parseUpgradeReason", () => {
 
 describe("billingHref", () => {
   it("builds an address the billing page reads back as the same reason", () => {
-    for (const reason of Object.keys(UPGRADE_REASONS) as (keyof typeof UPGRADE_REASONS)[]) {
+    for (const reason of Object.keys(
+      UPGRADE_REASONS,
+    ) as (keyof typeof UPGRADE_REASONS)[]) {
       const url = new URL(billingHref(reason), "https://app.example");
       expect(url.pathname).toBe("/settings/billing");
-      expect(parseUpgradeReason(url.searchParams.get(UPGRADE_REASON_PARAM))).toBe(reason);
+      expect(
+        parseUpgradeReason(url.searchParams.get(UPGRADE_REASON_PARAM)),
+      ).toBe(reason);
     }
   });
 });

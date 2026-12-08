@@ -89,18 +89,18 @@ COMMITMENTS_ON: ModulePartCapability = {
 WORST_NO = dict(jurisdiction="NO", entitled=frozenset(), disabled=frozenset(MODULE_KEYS), entity_type=None)
 
 
-def module_of(result: CompanyCapabilities, id: str) -> ModuleCapability:
+def module_of(result: CompanyCapabilities, module_id: str) -> ModuleCapability:
   for m in result["modules"]:
-    if m["id"] == id:
+    if m["id"] == module_id:
       return m
-  raise AssertionError(f"no module {id}")
+  raise AssertionError(f"no module {module_id}")
 
 
-def package_of(result: CompanyCapabilities, id: str) -> PackageCapability:
+def package_of(result: CompanyCapabilities, package_id: str) -> PackageCapability:
   for p in result["packages"]:
-    if p["id"] == id:
+    if p["id"] == package_id:
       return p
-  raise AssertionError(f"no package {id}")
+  raise AssertionError(f"no package {package_id}")
 
 
 def matches(actual: Any, expected: dict[str, Any]) -> None:
@@ -175,8 +175,8 @@ class TestResolveCapabilities:
 
   def test_keeps_the_kernels_active_whatever_the_inputs_say(self) -> None:
     result = resolve_capabilities(inputs(**WORST_NO))
-    for id in ("platform", "ledger"):
-      matches(module_of(result, id), {"status": "active", "reasons": [], "resolution": None})
+    for module_id in ("platform", "ledger"):
+      matches(module_of(result, module_id), {"status": "active", "reasons": [], "resolution": None})
 
   def test_tells_a_self_host_to_add_a_connector_key_instead_of_upgrading_a_plan(self) -> None:
     result = resolve_capabilities(inputs(self_hosted=True, entitled=all_but(CAPABILITY.skatteverket)))
@@ -265,8 +265,7 @@ class TestRolloutPart:
         "status": "off",
         "reasons": ["switched_on_per_company"],
         "resolution": (
-          "Agreements and commitments is switched on company by company and is not on for this company: "
-          f"write to {support} to have it switched on."
+          f"Agreements and commitments is switched on company by company and is not on for this company: write to {support} to have it switched on."
         ),
       }
     ]
@@ -639,8 +638,8 @@ class TestResolveCapabilitiesPackages:
       else:
         matches(p, {"availability": "not_in_country", "reasons": ["unsupported_country"]})
     assert module_of(result, "vat")["availability"] == "not_in_country"
-    for id in ("platform", "ledger", "byra"):
-      assert module_of(result, id)["availability"] == "on", id
+    for module_id in ("platform", "ledger", "byra"):
+      assert module_of(result, module_id)["availability"] == "on", module_id
 
   def test_maps_the_module_gates_onto_availability_legal_form_company_switch_and_a_turned_off_dependency_are_off(self) -> None:
     ef = resolve_capabilities(inputs(entity_type="enskild_firma", pays_salaries=False))
@@ -763,17 +762,15 @@ class TestProfileAsAnInput:
     assert result["profile"] == {"id": "sole-trader", "version": 1, "name": "Sole trader", "name_sv": "Enskild firma", "source": "stored"}
     off = [p["id"] for p in result["packages"] if p["availability"] != "on"]
     assert off == ["supplier-invoices-and-payments", "expenses", "payroll", "assets", "pos-and-webshop"]
-    for id in off:
-      assert package_of(result, id)["reasons"] == ["off_in_profile"]
+    for package_id in off:
+      assert package_of(result, package_id)["reasons"] == ["off_in_profile"]
     assert package_of(result, "bookkeeping")["availability"] == "on"
     # The modules follow their package; the published status keeps what the gates say.
     matches(module_of(result, "payroll"), {"availability": "off", "status": "active"})
     assert sorted(capability_surface(result)["hidden"]) == ["assets", "expenses", "payments", "payroll", "pos", "supplier-invoices", "webshop"]
 
   def test_lets_a_company_choice_win_over_the_profile_both_ways(self) -> None:
-    result = resolve_capabilities(
-      inputs(profile=StoredProfile(id="limited-company-no-employees", version=1), package_choices={"payroll": True, "bank": False})
-    )
+    result = resolve_capabilities(inputs(profile=StoredProfile(id="limited-company-no-employees", version=1), package_choices={"payroll": True, "bank": False}))
     matches(package_of(result, "payroll"), {"availability": "on", "reasons": []})
     matches(package_of(result, "bank"), {"availability": "off", "reasons": ["turned_off_by_company"]})
     matches(package_of(result, "assets"), {"availability": "off", "reasons": ["off_in_profile"]})
@@ -815,13 +812,9 @@ class TestCapabilityInputsFromEntitlementsProfiles:
 
 @pytest.mark.asyncio
 class TestLoadCompanyCapabilitiesStoredProfile:
-  async def test_applies_the_profile_the_company_stored_and_a_package_switched_on_over_it(
-    self, session: AsyncSession, rollout: Rollout, reads: Reads
-  ) -> None:
+  async def test_applies_the_profile_the_company_stored_and_a_package_switched_on_over_it(self, session: AsyncSession, rollout: Rollout, reads: Reads) -> None:
     company_id = await company(session, config=[("package:payroll", True)])
-    await session.execute(
-      text("UPDATE companies SET profile_id = 'limited-company-no-employees', profile_version = 1 WHERE id = :c"), {"c": company_id}
-    )
+    await session.execute(text("UPDATE companies SET profile_id = 'limited-company-no-employees', profile_version = 1 WHERE id = :c"), {"c": company_id})
     reads.statements.clear()
     result = await load_company_capabilities(session, company_id)
     assert result is not None

@@ -13,11 +13,11 @@
 
 import type { CapabilityKey } from "@/lib/entitlements/keys";
 import {
+  type CapabilityInputs,
   capabilityDigest,
   capabilitySurface,
   publishedCapabilities,
   resolveCapabilities,
-  type CapabilityInputs,
 } from "@/lib/modules/capabilities";
 import {
   INFRA_LIB_FOLDERS,
@@ -55,7 +55,9 @@ type JsonInputs = Omit<CapabilityInputs, "entitled" | "disabled"> & {
   disabled: CapabilityKey[];
 };
 
-export function resolveCapabilitiesOracle(input: JsonInputs): Record<string, unknown> {
+export function resolveCapabilitiesOracle(
+  input: JsonInputs,
+): Record<string, unknown> {
   const resolved = resolveCapabilities({
     ...input,
     entitled: new Set(input.entitled),
