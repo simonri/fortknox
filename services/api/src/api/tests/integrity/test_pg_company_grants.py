@@ -44,17 +44,7 @@ from api.agent.service import (
 from api.companies.scoping import company_scope
 from api.models.tenancy import CompanyGrant, CompanyGrantSetting, CompanyGrantUse
 from api.money import round_ore, to_double
-from api.tests.fixtures.pg import (
-  Line,
-  Seeded,
-  as_user,
-  insert_company_member,
-  insert_posted_journal_entry,
-  insert_user,
-  refused,
-  scalar,
-  seed_company,
-)
+from api.tests.fixtures.pg import Line, Seeded, as_user, insert_company_member, insert_posted_journal_entry, insert_user, refused, scalar, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -188,7 +178,8 @@ async def stage_categorize(
   }
   await session.execute(
     text("""
-      INSERT INTO pending_operations (id, company_id, user_id, operation_type, title, params, preview_data, actor_type, actor_id, actor_label, risk_level, status)
+      INSERT INTO pending_operations (id, company_id, user_id, operation_type, title, params, preview_data, actor_type, actor_id, actor_label,
+                                      risk_level, status)
       VALUES (:id, :c, :u, 'categorize_transaction', 'Kategorisera: Spotify', CAST(:p AS jsonb), CAST(:pv AS jsonb), :at, :aid, 'Agent key', 'medium', :s)
     """),
     {
@@ -442,8 +433,12 @@ class TestClaimExactMatchOnly:
     w = await seed_world(session)
     await create_grant(session, w)
     k = w.api_key_id
-    await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w), debit_account="5410", lines=lines_for(119, "5410")), k, "pattern_mismatch")
-    await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w), params={"vat_treatment": "reduced_12"}), k, "pattern_mismatch")
+    await expect_refused(
+      session, await stage_categorize(session, w, await insert_tx(session, w), debit_account="5410", lines=lines_for(119, "5410")), k, "pattern_mismatch"
+    )
+    await expect_refused(
+      session, await stage_categorize(session, w, await insert_tx(session, w), params={"vat_treatment": "reduced_12"}), k, "pattern_mismatch"
+    )
     await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w), params={"category": "expense_office"}), k, "pattern_mismatch")
     two_lines = [{"account_number": "6540", "debit_amount": 119, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 119}]
     await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w), lines=two_lines), k, "pattern_mismatch")
@@ -543,7 +538,9 @@ class TestClaimExactMatchOnly:
     w = await seed_world(session)
     await create_grant(session, w)
     k = w.api_key_id
-    await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w, merchant=None, description="INTERNET BET 4")), k, "unknown_counterparty")
+    await expect_refused(
+      session, await stage_categorize(session, w, await insert_tx(session, w, merchant=None, description="INTERNET BET 4")), k, "unknown_counterparty"
+    )
     await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w, merchant="PAYPAL")), k, "unknown_counterparty")
     booked = await insert_tx(session, w)
     await session.execute(text("UPDATE transactions SET is_business = true WHERE id = :id"), {"id": booked})

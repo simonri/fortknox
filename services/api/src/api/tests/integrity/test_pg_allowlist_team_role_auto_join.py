@@ -232,9 +232,7 @@ class TestTheCockpitCannotSetIt:
     assert stored is None
     assert await team_role(session, team_id, user.id) == "owner"
 
-  async def test_a_byra_owner_session_cannot_give_an_existing_row_a_team_role(
-    self, session: AsyncSession, client: httpx.AsyncClient, user: User
-  ) -> None:
+  async def test_a_byra_owner_session_cannot_give_an_existing_row_a_team_role(self, session: AsyncSession, client: httpx.AsyncClient, user: User) -> None:
     team_id, _ = await insert_byra_team(session, user.id)
     brand_id = await insert_brand(session, team_id)
     address = new_address()

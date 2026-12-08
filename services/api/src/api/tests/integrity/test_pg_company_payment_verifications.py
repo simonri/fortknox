@@ -23,7 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 
-async def seed_record(session: AsyncSession, company_id: UUID, *, status: str = "valid", valid_until: str | None = "2027-10-03", started_by: UUID | None = None) -> None:
+async def seed_record(
+  session: AsyncSession, company_id: UUID, *, status: str = "valid", valid_until: str | None = "2027-10-03", started_by: UUID | None = None
+) -> None:
   await session.execute(
     text("""
       INSERT INTO company_payment_verifications
