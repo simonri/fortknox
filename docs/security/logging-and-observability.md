@@ -43,7 +43,7 @@ adapter; a no-op sink is not an alerting pipeline on its own.
 `src/lib/observability/redact.ts` is the single source of truth for what must
 never leave the process in clear text: a key denylist (passwords, tokens,
 IBAN, personnummer, ...), a personnummer regex applied to every string, and
-substring patterns for emails, Swedish IBANs, and gnubok API keys.
+substring patterns for emails, Swedish IBANs, and API keys (the `gnubok_` prefixes).
 
 Structural guarantees, verified in the code:
 
@@ -55,6 +55,15 @@ Structural guarantees, verified in the code:
   never live `Error` instances, and must not re-fetch original values.
 - `redact()` is idempotent, so double-redaction on records the logger already
   cleaned is safe and is intentionally not "optimised away".
+- In the browser, PostHog's `before_send` (`redactExceptionEvent` in
+  `src/lib/analytics/client.ts`) runs `redact()` over the error payload of
+  every exception event (`$exception_list`, `$exception_steps`,
+  `$exception_message`), whichever path raised it: the SDK's capture of uncaught errors and
+  rejections, the errors held before PostHog starts, and the errors an error
+  boundary caught. An exception that cannot be redacted is dropped, not sent.
+  (In Fortknox, platform.api.09's port of `client.ts` into
+  `apps/web/src/lib/analytics/` must install the same `before_send`; not
+  ported yet.)
 
 Rules for anyone adding an adapter or a new emission path:
 

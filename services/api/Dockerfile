@@ -44,6 +44,9 @@ WORKDIR /app/services/api
 COPY services/api/alembic.ini services/api/db.py ./
 COPY services/api/migrations/ ./migrations/
 COPY services/api/src/ ./src/
+# The booking-template catalogue is read off disk at runtime (api.bookkeeping.packs.default_root finds /app/packs)
+# by the nightly booking-template sync and the MCP booking-packs resource.
+COPY packs/ /app/packs/
 
 USER appuser
 
