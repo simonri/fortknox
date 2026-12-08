@@ -26,8 +26,7 @@ def require_https_url(raw: str, name: str) -> str:
   if protocol == "http:" and _is_loopback(url_hostname(raw)) and _is_test_or_development():
     return raw
   raise ValueError(
-    f"{name} must be https: credentials ride in these requests "
-    "(http is accepted only for localhost or 127.0.0.1 when NODE_ENV is test or development)"
+    f"{name} must be https: credentials ride in these requests (http is accepted only for localhost or 127.0.0.1 when NODE_ENV is test or development)"
   )
 
 

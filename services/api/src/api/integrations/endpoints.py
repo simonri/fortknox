@@ -34,6 +34,7 @@ from api.common.http import private_no_store
 from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
+from api.common.observability.trace_context import run_request_in_trace, trace_id_from_request
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
 from api.companies.active_company import CompanyContextError, get_active_company_id
 from api.companies.branding import get_request_app_name
@@ -41,7 +42,6 @@ from api.companies.capabilities import require_capability
 from api.companies.http import RouteUser
 from api.companies.http import require_auth as require_route_user
 from api.companies.scoping import clear_scope, scope_session
-from api.common.observability.trace_context import run_request_in_trace, trace_id_from_request
 from api.companies.tab_guard import ACTIVE_COMPANY_HEADER
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.integrations import sectors

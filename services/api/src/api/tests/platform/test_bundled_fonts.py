@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 from api.common.pdf.render import render_pdf
-
 from api.tests.platform.test_pdf_render import first_char_font, page_texts
 
 pytestmark = pytest.mark.asyncio
