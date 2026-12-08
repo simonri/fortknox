@@ -204,9 +204,7 @@ function CollectionsSettingsBody({
             </SettingsRow>
           ) : null}
           <div className="flex justify-end pt-6">
-            <Button onClick={() => setActivating(true)}>
-              {t("activate")}
-            </Button>
+            <Button onClick={() => setActivating(true)}>{t("activate")}</Button>
           </div>
         </SettingsGroup>
       )}

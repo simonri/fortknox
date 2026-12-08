@@ -14122,5 +14122,16 @@
   "collections": {
     "sandbox_note": "Test mode: nothing is sent to any customer.",
     "upgrade_note": "Reminders and debt collection through {provider} are part of the paid plan."
+  },
+  "payments_verification": {
+    "state_not_started": "The company is not yet verified with the payment provider. The verification takes about five minutes and is signed with BankID by an authorised person at the company.",
+    "state_form_open": "The form is open; the link is valid until {until}. The status updates here once it is signed.",
+    "state_awaiting_signatory": "The form is with the person who signs; the link is valid until {until}. The status updates here once it is signed.",
+    "state_link_expired": "The form link has expired (24 hours). Create a new link to continue.",
+    "state_valid": "Verified for payments until {date}.",
+    "state_valid_no_date": "Verified for payments.",
+    "state_expiring": "Verified until {date}: renew before then so payments are not stopped.",
+    "state_expired": "The verification expired on {date}. Renew it to pay through the bank.",
+    "state_expired_no_date": "The verification has lapsed. Renew it to pay through the bank."
   }
 }

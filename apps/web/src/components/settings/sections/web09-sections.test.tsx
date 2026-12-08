@@ -17,6 +17,10 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  collectionsErrorMessageFor,
+  providerWords,
+} from "@/components/collections/collections-client";
+import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
@@ -25,11 +29,8 @@ import {
   type AnpassaPackage,
   AnpassaSettingsContent,
 } from "./AnpassaSettingsContent";
-import {
-  collectionsErrorMessageFor,
-  providerWords,
-} from "@/components/collections/collections-client";
 import { AttestSettingsContent } from "./AttestSettingsContent";
+import { BankPaymentsSettingsContent } from "./BankPaymentsSettingsContent";
 import { CollectionsSettingsContent } from "./CollectionsSettingsContent";
 import { DataSharingSettingsContent } from "./DataSharingSettingsContent";
 
@@ -501,8 +502,9 @@ describe("CollectionsSettingsContent", () => {
       }),
     );
     await renderAt(() => <CollectionsSettingsContent />);
-    expect(screen.getByText(t.unavailable_not_offered, { exact: false }))
-      .toBeTruthy();
+    expect(
+      screen.getByText(t.unavailable_not_offered, { exact: false }),
+    ).toBeTruthy();
   });
 
   it("says collections is not switched on while the installation keeps it hidden", async () => {
@@ -673,8 +675,11 @@ describe("AttestSettingsContent", () => {
     await renderAt(() => <AttestSettingsContent />);
     expect(screen.getByText(t.cash_method_note)).toBeTruthy();
     expect(
-      (screen.getByRole("switch", { name: t.enabled_label }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole("switch", {
+          name: t.enabled_label,
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
     expect(screen.queryByText(t.mail_label)).toBeNull();
   });
@@ -711,7 +716,10 @@ describe("AttestSettingsContent", () => {
       active: false,
     };
     respond = (call) => {
-      if (call.path === "/supplier-invoices/attest-policy" && call.method === "GET")
+      if (
+        call.path === "/supplier-invoices/attest-policy" &&
+        call.method === "GET"
+      )
         return json({ data: data() });
       if (call.path === "/supplier-invoices/attest-policy/substitutes")
         return json({ data: data({ substitutes: [substitute] }) });
@@ -763,8 +771,202 @@ describe("AttestSettingsContent", () => {
         : undefined;
     fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
     await settle();
+    expect(screen.getByRole("switch", { name: t.enabled_label })).toBeTruthy();
+  });
+});
+
+describe("BankPaymentsSettingsContent", () => {
+  const t = sv.settings_bank_payments;
+  const pv = sv.payments_verification;
+  const availability = (over: Record<string, unknown> = {}) => ({
+    available: true,
+    reason: null,
+    provider: "provider",
+    signer_known: false,
+    verification: {
+      status: "unknown",
+      valid_until: null,
+      state: "not_started",
+      link_expires_at: null,
+      checked_at: null,
+    },
+    accounts: [
+      {
+        id: "a1",
+        name: "Företagskonto",
+        ledger_account: "1930",
+        iban: "SE4550000000058398257466",
+        bank_name: "SEB",
+        payable: true,
+        reason: null,
+      },
+      {
+        id: "a2",
+        name: "Valutakonto",
+        ledger_account: "1931",
+        iban: null,
+        bank_name: null,
+        payable: false,
+        reason: "not_sek",
+      },
+    ],
+    ...over,
+  });
+  const usage = {
+    period: "2026-12",
+    payments_sent: 3,
+    accounts_used: 1,
+    included_payments: 10,
+    included_accounts: 1,
+    extra_payments: 0,
+    extra_accounts: 0,
+  };
+
+  it("shows the verification, this month's usage and the accounts a payment can leave from", async () => {
+    respond = (call) => {
+      if (call.path === "/payments/availability")
+        return json({ data: availability() });
+      if (call.path === "/payments/usage") return json({ data: usage });
+      return undefined;
+    };
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    expect(screen.getByText(pv.state_not_started)).toBeTruthy();
     expect(
-      screen.getByRole("switch", { name: t.enabled_label }),
+      screen.getByRole("button", { name: t.start_verification }),
     ).toBeTruthy();
+    expect(screen.getAllByText("3 av 10 som ingår").length).toBe(1);
+    expect(screen.getByText(t.account_payable)).toBeTruthy();
+    expect(screen.getByText(t.account_reason_not_sek)).toBeTruthy();
+    expect(screen.getByText("SE4550000000058398257466")).toBeTruthy();
+  });
+
+  it("says bank payments are part of the subscription when that is why they are off", async () => {
+    respond = (call) =>
+      call.path === "/payments/availability"
+        ? json({
+            data: availability({ available: false, reason: "subscription" }),
+          })
+        : undefined;
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    expect(screen.queryByText(t.not_available, { exact: false })).toBeNull();
+    expect(screen.queryByText(t.group_accounts)).toBeNull();
+  });
+
+  it("says they are not switched on, with the way to support, outside the sandbox", async () => {
+    respond = (call) =>
+      call.path === "/payments/availability"
+        ? json({
+            data: availability({ available: false, reason: "not_in_pilot" }),
+          })
+        : undefined;
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    expect(screen.getByText(t.not_available, { exact: false })).toBeTruthy();
+    expect(screen.getByText(t.not_available_support)).toBeTruthy();
+  });
+
+  it("shows the server's sentence for a refusal about the company, with nothing to retry", async () => {
+    respond = (call) =>
+      call.path === "/payments/availability"
+        ? json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message: "Företaget saknar behörighet.",
+                message_en: "No.",
+              },
+            },
+            403,
+          )
+        : undefined;
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    expect(screen.queryByText(t.availability_load_failed)).toBeNull();
+    expect(screen.queryByRole("button", { name: sv.common.retry })).toBeNull();
+  });
+
+  it("offers a retry when the availability read failed, and reads again", async () => {
+    respond = (call) =>
+      call.path === "/payments/availability"
+        ? json({ error: { code: "X", message: "x" } }, 503)
+        : undefined;
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    expect(screen.getByText(t.availability_load_failed)).toBeTruthy();
+    respond = (call) => {
+      if (call.path === "/payments/availability")
+        return json({ data: availability() });
+      if (call.path === "/payments/usage") return json({ data: usage });
+      return undefined;
+    };
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await settle();
+    expect(
+      calls.filter((c) => c.path === "/payments/availability"),
+    ).toHaveLength(2);
+    expect(screen.getByText(t.account_payable)).toBeTruthy();
+  });
+
+  it("starts the verification in a new tab and says so", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    respond = (call) => {
+      if (call.path === "/payments/availability")
+        return json({ data: availability() });
+      if (call.path === "/payments/usage") return json({ data: usage });
+      if (call.path === "/payments/verification" && call.method === "POST")
+        return json({
+          data: {
+            url: "https://provider.example/form",
+            expires_at: "2026-12-09T12:00:00Z",
+            state: "form_open",
+          },
+        });
+      return undefined;
+    };
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    fireEvent.click(screen.getByRole("button", { name: t.start_verification }));
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "POST",
+        path: "/payments/verification",
+        body: { handoff: false },
+      },
+    ]);
+    expect(open).toHaveBeenCalledWith(
+      "https://provider.example/form",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title: t.verification_started_title,
+      description: t.verification_started,
+    });
+  });
+
+  it("keeps the last answer and says why in the row when Uppdatera fails", async () => {
+    respond = (call) => {
+      if (call.path === "/payments/availability")
+        return json({ data: availability() });
+      if (call.path === "/payments/usage") return json({ data: usage });
+      if (call.path === "/payments/verification")
+        return json(
+          {
+            error: {
+              code: "PROVIDER",
+              message: "Leverantören svarar inte.",
+              message_en: "No answer.",
+            },
+          },
+          502,
+        );
+      return undefined;
+    };
+    await renderAt(() => <BankPaymentsSettingsContent />);
+    fireEvent.click(screen.getByRole("button", { name: t.refresh }));
+    await settle();
+    expect(calls.some((c) => c.path === "/payments/verification")).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain(
+      t.refresh_failed.replace(" {reason}", ""),
+    );
+    expect(screen.getByText(pv.state_not_started)).toBeTruthy();
   });
 });

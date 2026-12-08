@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaymentPacksSet } from "@/components/payments/payments-client";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -15,6 +16,8 @@ export interface PaymentPacksView {
   packs: number;
   pack_size: number;
   base_payments: number;
+  /** The cap: base_payments + packs x pack_size. */
+  included_payments: number;
   can_buy: boolean;
   pack_price_ex_vat: number | null;
   scheduled: { packs: number; at: string } | null;
@@ -47,7 +50,7 @@ export function RequestMorePaymentsDialog(_: {
 export function BuyPaymentPacksDialog(_: {
   view: PaymentPacksView;
   onOpenChange: (open: boolean) => void;
-  onChanged: () => void;
+  onChanged?: (result: PaymentPacksSet) => void;
 }) {
   markPortStub(
     "src/components/payments/BankPaymentsAllowance.tsx:BuyPaymentPacksDialog",

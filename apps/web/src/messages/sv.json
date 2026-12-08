@@ -14122,5 +14122,16 @@
   "collections": {
     "sandbox_note": "Testläge: inget skickas till någon kund.",
     "upgrade_note": "Påminnelser och inkasso via {provider} ingår i betalplanen."
+  },
+  "payments_verification": {
+    "state_not_started": "Företaget är inte verifierat hos betalningsleverantören än. Verifieringen tar cirka fem minuter och signeras med BankID av en behörig person på företaget.",
+    "state_form_open": "Formuläret är öppet, länken gäller till {until}. Statusen uppdateras här när det är signerat.",
+    "state_awaiting_signatory": "Formuläret är hos den som ska signera, länken gäller till {until}. Statusen uppdateras här när det är signerat.",
+    "state_link_expired": "Länken till formuläret har gått ut (24 timmar). Skapa en ny länk för att fortsätta.",
+    "state_valid": "Verifierat för betalningar till {date}.",
+    "state_valid_no_date": "Verifierat för betalningar.",
+    "state_expiring": "Verifierat till {date}: förnya innan dess så att betalningarna inte stoppas.",
+    "state_expired": "Verifieringen gick ut {date}. Förnya den för att betala via banken.",
+    "state_expired_no_date": "Verifieringen har gått ut. Förnya den för att betala via banken."
   }
 }
