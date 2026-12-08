@@ -509,6 +509,31 @@
         ]
       }
     },
+    "/settings/anpassa": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The Anpassa page's packages",
+        "description": "The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status\nand whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open\nobligations of a switched-off package. A capability read that fails answers `packages: null` (the page's\n`.catch(() => null)`), which the page renders as its retry state.",
+        "operationId": "get_anpassa",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/settings/data-sharing": {
       "get": {
         "tags": [
@@ -3293,6 +3318,26 @@
         ],
         "summary": "The byr\u00e5 cockpit's Nyckeltal overview",
         "operationId": "byra_kpi",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/tasks": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's Uppgifter for one week",
+        "description": "loadByraTasksPage as the Uppgifter page read it: the signed-in user's byr\u00e5, the week of `?week=` (any day of it,\nthis week by default). A caller outside a byr\u00e5 team answers `redirect: \"/\"`, as the page redirected.",
+        "operationId": "byra_tasks",
         "responses": {
           "200": {
             "description": "Successful Response",

@@ -6,6 +6,7 @@
   GET/PUT    /settings/skattekonto-account                   the skattekonto's ledger account (PH 175)
   POST       /settings/skattekonto-account/transfer-draft    a draft moving the balance left on the previous account
   POST       /packages/{package_id}                          the Anpassa page's switch for one package (agent's ops)
+  GET        /settings/anpassa                               the Anpassa page's packages (tenancy.web.08, its server half)
 
 The owners' services are stubs until they land (stubs/tenancy.csv); the routes keep Accounted's wrappers, statuses
 and envelopes.
@@ -25,6 +26,7 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, RefineCtx, ZBool, ZodModel, zod_refine
+from api.companies.modules.capabilities import CompanyCapabilities, PackageCapability, load_company_capabilities
 from api.companies.registered_office import fill_registered_office_from_registry
 from api.companies.router import router
 from api.skatteverket import service as skatteverket
@@ -78,6 +80,40 @@ class DataSharingPatchSchema(ZodModel):
       ctx.add("At least one choice is required")
     ctx.done()
     return self
+
+
+def _switch_on_blocked(capabilities: CompanyCapabilities, pkg: PackageCapability) -> str | None:
+  if not pkg["switchable"]:
+    return None
+  refusal = agent.switch_on_refusal(capabilities, pkg["id"])
+  return refusal["code"] if refusal else None
+
+
+@router.get("/settings/anpassa", summary="The Anpassa page's packages", response_model=None)
+@with_route_context("settings.anpassa.read")
+async def get_anpassa(ctx: RouteContext) -> Response:
+  """The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status
+  and whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open
+  obligations of a switched-off package. A capability read that fails answers `packages: null` (the page's
+  `.catch(() => null)`), which the page renders as its retry state."""
+  try:
+    capabilities = await load_company_capabilities(ctx.session, ctx.company_id)
+  except Exception:
+    capabilities = None
+  if not capabilities:
+    return JSONResponse({"data": {"profileNameSv": "", "profileName": "", "packages": None}})
+  packages = [
+    {
+      "id": pkg["id"],
+      "switchable": pkg["switchable"],
+      "availability": pkg["availability"],
+      "switchedOff": "turned_off_by_company" in pkg["reasons"] or "off_in_profile" in pkg["reasons"],
+      "openObligations": list(pkg["open_obligations"]),
+      "switchOnBlocked": _switch_on_blocked(capabilities, pkg),
+    }
+    for pkg in capabilities["packages"]
+  ]
+  return JSONResponse({"data": {"profileNameSv": capabilities["profile"]["name_sv"], "profileName": capabilities["profile"]["name"], "packages": packages}})
 
 
 @router.get("/settings/data-sharing", summary="The company's data choices", response_model=None)

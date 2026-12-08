@@ -43,7 +43,7 @@ url,file,module,lines,status,notes
 /byra/automations,src/app/(dashboard)/byra/automations/page.tsx,tenancy,67,done,apps/web/src/routes/_app/byra/automations.tsx at f55bc8614 by tenancy.delta.01: the planned automations as flat table rows; kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)
 /byra/kpi,src/app/(dashboard)/byra/kpi/page.tsx,tenancy,60,done,"apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi at f55bc8614 by tenancy.delta.01: only EmptyByraClients canCreate changed, a kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 /byra,src/app/(dashboard)/byra/page.tsx,tenancy,127,done,"apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview at f55bc8614 by tenancy.delta.01: the empty cockpit, the one-line summary (new byra keys copied from the pin); kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
-/byra/tasks,src/app/(dashboard)/byra/tasks/page.tsx,tenancy,33,todo,
+/byra/tasks,src/app/(dashboard)/byra/tasks/page.tsx,tenancy,33,done,apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks
 /chart-of-accounts,src/app/(dashboard)/chart-of-accounts/page.tsx,ledger,14,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
 /chat/[id],src/app/(dashboard)/chat/[id]/page.tsx,agent,88,todo,
 /chat/intake,src/app/(dashboard)/chat/intake/page.tsx,agent,10,todo,
@@ -104,26 +104,26 @@ url,file,module,lines,status,notes
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,43,delta,delta b0b481b9d..f55bc8614: +25/-10; apps/web/src/routes/_app/sales-orders/new.tsx
 /sales-orders,src/app/(dashboard)/sales-orders/page.tsx,invoicing,275,delta,delta b0b481b9d..f55bc8614: +61/-69; apps/web/src/routes/_app/sales-orders/index.tsx
 /settings/account,src/app/(dashboard)/settings/account/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
-/settings/anpassa,src/app/(dashboard)/settings/anpassa/page.tsx,tenancy,48,todo,
+/settings/anpassa,src/app/(dashboard)/settings/anpassa/page.tsx,tenancy,48,done,apps/web/src/routes/_app/settings/anpassa.tsx over GET /settings/anpassa
 /settings/api,src/app/(dashboard)/settings/api/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 /settings/assistant,src/app/(dashboard)/settings/assistant/page.tsx,tenancy,29,done,delta b0b481b9d..f55bc8614: +24/-5; apps/web/src/routes/_app/settings/assistant.tsx at f55bc8614 by tenancy.delta.01 (forward into the wiki over agent stubs)
-/settings/attest,src/app/(dashboard)/settings/attest/page.tsx,tenancy,6,todo,
+/settings/attest,src/app/(dashboard)/settings/attest/page.tsx,tenancy,6,done,apps/web/src/routes/_app/settings/attest.tsx
 /settings/backup,src/app/(dashboard)/settings/backup/page.tsx,tenancy,24,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) at f55bc8614 by tenancy.delta.01: comment only
-/settings/bank-payments,src/app/(dashboard)/settings/bank-payments/page.tsx,tenancy,6,todo,
+/settings/bank-payments,src/app/(dashboard)/settings/bank-payments/page.tsx,tenancy,6,done,apps/web/src/routes/_app/settings/bank-payments.tsx
 /settings/banking,src/app/(dashboard)/settings/banking/page.tsx,banking,13,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is ported (banking.web.07)
 /settings/billing,src/app/(dashboard)/settings/billing/page.tsx,billing,16,todo,
 /settings/bookkeeping,src/app/(dashboard)/settings/bookkeeping/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 /settings/brand,src/app/(dashboard)/settings/brand/page.tsx,tenancy,7,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
-/settings/collections,src/app/(dashboard)/settings/collections/page.tsx,tenancy,5,todo,
+/settings/collections,src/app/(dashboard)/settings/collections/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/collections.tsx
 /settings/company,src/app/(dashboard)/settings/company/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/company.tsx renders CompanySettingsContent (ported early by tenancy.web.01); renders fully (apps/web/src/components/settings/sections/sections-render.test.tsx); the migration archive dialog is import_export's FullArchiveDialog stub (renders nothing) (RULINGS 14)
 /settings/connections,src/app/(dashboard)/settings/connections/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/connections.tsx renders ConnectionsSettingsContent (ported early by tenancy.web.01); renders; the bank and Skatteverket states are stub reads (banking, skatteverket) the list reads best-effort, so those rows show no state; WhatsAppMark renders nothing (RULINGS 14)"
-/settings/data-sharing,src/app/(dashboard)/settings/data-sharing/page.tsx,tenancy,16,todo,
+/settings/data-sharing,src/app/(dashboard)/settings/data-sharing/page.tsx,tenancy,16,done,apps/web/src/routes/_app/settings/data-sharing.tsx over GET /settings/data-sharing
 /settings/fiscal-years,src/app/(dashboard)/settings/fiscal-years/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/fiscal-years.tsx renders FiscalYearsSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods lands (then bookkeeping's suggest-fiscal-period, validate-period-duration and FiscalPeriodDateFields stubs) (RULINGS 14)"
 /settings/invoicing,src/app/(dashboard)/settings/invoicing/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/invoicing.tsx renders InvoicingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until invoicing's isInvoiceTypeEnabled and printedLegacySekAccount stubs land (RULINGS 14)
 /settings/mail,src/app/(dashboard)/settings/mail/page.tsx,channels,5,todo,
 /settings/members,src/app/(dashboard)/settings/members/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/members.tsx renders MembersSettingsContent (ported early by tenancy.web.01); renders fully (sections-render.test.tsx) (RULINGS 14)
 /settings/peppol,src/app/(dashboard)/settings/peppol/page.tsx,peppol,5,todo,
-/settings/pos,src/app/(dashboard)/settings/pos/page.tsx,tenancy,5,todo,
+/settings/pos,src/app/(dashboard)/settings/pos/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/pos.tsx
 /settings/salary,src/app/(dashboard)/settings/salary/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/salary.tsx renders SalarySettingsContent (ported early by tenancy.web.01); lands on the page boundary until bookkeeping's resolveDefaultSeriesForSource and salary's vacation-year stubs land (RULINGS 14)
 /settings/security,src/app/(dashboard)/settings/security/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/security.tsx; its body is tenancy's stub (stubs/auth.csv)
 /settings/sending,src/app/(dashboard)/settings/sending/page.tsx,channels,5,todo,

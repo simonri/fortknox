@@ -41,6 +41,7 @@ import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app
 import { Route as AppByraIndexRouteImport } from './routes/_app/byra/index'
 import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/automations'
 import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
+import { Route as AppByraTasksRouteImport } from './routes/_app/byra/tasks'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
@@ -64,17 +65,23 @@ import { Route as AppSalesOrdersIndexRouteImport } from './routes/_app/sales-ord
 import { Route as AppSalesOrdersNewRouteImport } from './routes/_app/sales-orders/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
+import { Route as AppSettingsAnpassaRouteImport } from './routes/_app/settings/anpassa'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
 import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings/assistant'
+import { Route as AppSettingsAttestRouteImport } from './routes/_app/settings/attest'
 import { Route as AppSettingsBackupRouteImport } from './routes/_app/settings/backup'
+import { Route as AppSettingsBankPaymentsRouteImport } from './routes/_app/settings/bank-payments'
 import { Route as AppSettingsBankingRouteImport } from './routes/_app/settings/banking'
 import { Route as AppSettingsBookkeepingRouteImport } from './routes/_app/settings/bookkeeping'
 import { Route as AppSettingsBrandRouteImport } from './routes/_app/settings/brand'
+import { Route as AppSettingsCollectionsRouteImport } from './routes/_app/settings/collections'
 import { Route as AppSettingsCompanyRouteImport } from './routes/_app/settings/company'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
+import { Route as AppSettingsDataSharingRouteImport } from './routes/_app/settings/data-sharing'
 import { Route as AppSettingsFiscalYearsRouteImport } from './routes/_app/settings/fiscal-years'
 import { Route as AppSettingsInvoicingRouteImport } from './routes/_app/settings/invoicing'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
+import { Route as AppSettingsPosRouteImport } from './routes/_app/settings/pos'
 import { Route as AppSettingsSalaryRouteImport } from './routes/_app/settings/salary'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
 import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/settings/skatteverket'
@@ -264,6 +271,11 @@ const AppByraKpiRoute = AppByraKpiRouteImport.update({
   path: '/byra/kpi',
   getParentRoute: () => AppRoute,
 } as any)
+const AppByraTasksRoute = AppByraTasksRouteImport.update({
+  id: '/byra/tasks',
+  path: '/byra/tasks',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
   id: '/clients/',
   path: '/clients/',
@@ -379,6 +391,11 @@ const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsAnpassaRoute = AppSettingsAnpassaRouteImport.update({
+  id: '/anpassa',
+  path: '/anpassa',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
   id: '/api',
   path: '/api',
@@ -389,9 +406,19 @@ const AppSettingsAssistantRoute = AppSettingsAssistantRouteImport.update({
   path: '/assistant',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsAttestRoute = AppSettingsAttestRouteImport.update({
+  id: '/attest',
+  path: '/attest',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
   id: '/backup',
   path: '/backup',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBankPaymentsRoute = AppSettingsBankPaymentsRouteImport.update({
+  id: '/bank-payments',
+  path: '/bank-payments',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsBankingRoute = AppSettingsBankingRouteImport.update({
@@ -409,6 +436,11 @@ const AppSettingsBrandRoute = AppSettingsBrandRouteImport.update({
   path: '/brand',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsCollectionsRoute = AppSettingsCollectionsRouteImport.update({
+  id: '/collections',
+  path: '/collections',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsCompanyRoute = AppSettingsCompanyRouteImport.update({
   id: '/company',
   path: '/company',
@@ -417,6 +449,11 @@ const AppSettingsCompanyRoute = AppSettingsCompanyRouteImport.update({
 const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsDataSharingRoute = AppSettingsDataSharingRouteImport.update({
+  id: '/data-sharing',
+  path: '/data-sharing',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsFiscalYearsRoute = AppSettingsFiscalYearsRouteImport.update({
@@ -432,6 +469,11 @@ const AppSettingsInvoicingRoute = AppSettingsInvoicingRouteImport.update({
 const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsPosRoute = AppSettingsPosRouteImport.update({
+  id: '/pos',
+  path: '/pos',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsSalaryRoute = AppSettingsSalaryRouteImport.update({
@@ -612,6 +654,7 @@ export interface FileRoutesByFullPath {
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
+  '/byra/tasks': typeof AppByraTasksRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -622,17 +665,23 @@ export interface FileRoutesByFullPath {
   '/rules/$id': typeof AppRulesIdRoute
   '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/anpassa': typeof AppSettingsAnpassaRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
+  '/settings/attest': typeof AppSettingsAttestRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/bank-payments': typeof AppSettingsBankPaymentsRoute
   '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
+  '/settings/collections': typeof AppSettingsCollectionsRoute
   '/settings/company': typeof AppSettingsCompanyRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/settings/invoicing': typeof AppSettingsInvoicingRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/pos': typeof AppSettingsPosRoute
   '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
@@ -706,6 +755,7 @@ export interface FileRoutesByTo {
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
+  '/byra/tasks': typeof AppByraTasksRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -716,17 +766,23 @@ export interface FileRoutesByTo {
   '/rules/$id': typeof AppRulesIdRoute
   '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/anpassa': typeof AppSettingsAnpassaRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
+  '/settings/attest': typeof AppSettingsAttestRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/bank-payments': typeof AppSettingsBankPaymentsRoute
   '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
+  '/settings/collections': typeof AppSettingsCollectionsRoute
   '/settings/company': typeof AppSettingsCompanyRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/settings/invoicing': typeof AppSettingsInvoicingRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/pos': typeof AppSettingsPosRoute
   '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
@@ -803,6 +859,7 @@ export interface FileRoutesById {
   '/_app/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
+  '/_app/byra/tasks': typeof AppByraTasksRoute
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -813,17 +870,23 @@ export interface FileRoutesById {
   '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/anpassa': typeof AppSettingsAnpassaRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
+  '/_app/settings/attest': typeof AppSettingsAttestRoute
   '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/bank-payments': typeof AppSettingsBankPaymentsRoute
   '/_app/settings/banking': typeof AppSettingsBankingRoute
   '/_app/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/_app/settings/brand': typeof AppSettingsBrandRoute
+  '/_app/settings/collections': typeof AppSettingsCollectionsRoute
   '/_app/settings/company': typeof AppSettingsCompanyRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_app/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/_app/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/_app/settings/invoicing': typeof AppSettingsInvoicingRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/_app/settings/pos': typeof AppSettingsPosRoute
   '/_app/settings/salary': typeof AppSettingsSalaryRoute
   '/_app/settings/security': typeof AppSettingsSecurityRoute
   '/_app/settings/skatteverket': typeof AppSettingsSkatteverketRoute
@@ -900,6 +963,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
+    | '/byra/tasks'
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
@@ -910,17 +974,23 @@ export interface FileRouteTypes {
     | '/rules/$id'
     | '/sales-orders/new'
     | '/settings/account'
+    | '/settings/anpassa'
     | '/settings/api'
     | '/settings/assistant'
+    | '/settings/attest'
     | '/settings/backup'
+    | '/settings/bank-payments'
     | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
+    | '/settings/collections'
     | '/settings/company'
     | '/settings/connections'
+    | '/settings/data-sharing'
     | '/settings/fiscal-years'
     | '/settings/invoicing'
     | '/settings/members'
+    | '/settings/pos'
     | '/settings/salary'
     | '/settings/security'
     | '/settings/skatteverket'
@@ -994,6 +1064,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
+    | '/byra/tasks'
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
@@ -1004,17 +1075,23 @@ export interface FileRouteTypes {
     | '/rules/$id'
     | '/sales-orders/new'
     | '/settings/account'
+    | '/settings/anpassa'
     | '/settings/api'
     | '/settings/assistant'
+    | '/settings/attest'
     | '/settings/backup'
+    | '/settings/bank-payments'
     | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
+    | '/settings/collections'
     | '/settings/company'
     | '/settings/connections'
+    | '/settings/data-sharing'
     | '/settings/fiscal-years'
     | '/settings/invoicing'
     | '/settings/members'
+    | '/settings/pos'
     | '/settings/salary'
     | '/settings/security'
     | '/settings/skatteverket'
@@ -1090,6 +1167,7 @@ export interface FileRouteTypes {
     | '/_app/bookkeeping/periodiseringar'
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
+    | '/_app/byra/tasks'
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
@@ -1100,17 +1178,23 @@ export interface FileRouteTypes {
     | '/_app/rules/$id'
     | '/_app/sales-orders/new'
     | '/_app/settings/account'
+    | '/_app/settings/anpassa'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
+    | '/_app/settings/attest'
     | '/_app/settings/backup'
+    | '/_app/settings/bank-payments'
     | '/_app/settings/banking'
     | '/_app/settings/bookkeeping'
     | '/_app/settings/brand'
+    | '/_app/settings/collections'
     | '/_app/settings/company'
     | '/_app/settings/connections'
+    | '/_app/settings/data-sharing'
     | '/_app/settings/fiscal-years'
     | '/_app/settings/invoicing'
     | '/_app/settings/members'
+    | '/_app/settings/pos'
     | '/_app/settings/salary'
     | '/_app/settings/security'
     | '/_app/settings/skatteverket'
@@ -1403,6 +1487,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppByraKpiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/byra/tasks': {
+      id: '/_app/byra/tasks'
+      path: '/byra/tasks'
+      fullPath: '/byra/tasks'
+      preLoaderRoute: typeof AppByraTasksRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/clients/': {
       id: '/_app/clients/'
       path: '/clients'
@@ -1564,6 +1655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAccountRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/anpassa': {
+      id: '/_app/settings/anpassa'
+      path: '/anpassa'
+      fullPath: '/settings/anpassa'
+      preLoaderRoute: typeof AppSettingsAnpassaRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/api': {
       id: '/_app/settings/api'
       path: '/api'
@@ -1578,11 +1676,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAssistantRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/attest': {
+      id: '/_app/settings/attest'
+      path: '/attest'
+      fullPath: '/settings/attest'
+      preLoaderRoute: typeof AppSettingsAttestRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/backup': {
       id: '/_app/settings/backup'
       path: '/backup'
       fullPath: '/settings/backup'
       preLoaderRoute: typeof AppSettingsBackupRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/bank-payments': {
+      id: '/_app/settings/bank-payments'
+      path: '/bank-payments'
+      fullPath: '/settings/bank-payments'
+      preLoaderRoute: typeof AppSettingsBankPaymentsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/banking': {
@@ -1606,6 +1718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsBrandRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/collections': {
+      id: '/_app/settings/collections'
+      path: '/collections'
+      fullPath: '/settings/collections'
+      preLoaderRoute: typeof AppSettingsCollectionsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/company': {
       id: '/_app/settings/company'
       path: '/company'
@@ -1618,6 +1737,13 @@ declare module '@tanstack/react-router' {
       path: '/connections'
       fullPath: '/settings/connections'
       preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/data-sharing': {
+      id: '/_app/settings/data-sharing'
+      path: '/data-sharing'
+      fullPath: '/settings/data-sharing'
+      preLoaderRoute: typeof AppSettingsDataSharingRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/fiscal-years': {
@@ -1639,6 +1765,13 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/settings/members'
       preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/pos': {
+      id: '/_app/settings/pos'
+      path: '/pos'
+      fullPath: '/settings/pos'
+      preLoaderRoute: typeof AppSettingsPosRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/salary': {
@@ -1842,17 +1975,23 @@ declare module '@tanstack/react-router' {
 
 interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsAnpassaRoute: typeof AppSettingsAnpassaRoute
   AppSettingsApiRoute: typeof AppSettingsApiRoute
   AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
+  AppSettingsAttestRoute: typeof AppSettingsAttestRoute
   AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsBankPaymentsRoute: typeof AppSettingsBankPaymentsRoute
   AppSettingsBankingRoute: typeof AppSettingsBankingRoute
   AppSettingsBookkeepingRoute: typeof AppSettingsBookkeepingRoute
   AppSettingsBrandRoute: typeof AppSettingsBrandRoute
+  AppSettingsCollectionsRoute: typeof AppSettingsCollectionsRoute
   AppSettingsCompanyRoute: typeof AppSettingsCompanyRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsDataSharingRoute: typeof AppSettingsDataSharingRoute
   AppSettingsFiscalYearsRoute: typeof AppSettingsFiscalYearsRoute
   AppSettingsInvoicingRoute: typeof AppSettingsInvoicingRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsPosRoute: typeof AppSettingsPosRoute
   AppSettingsSalaryRoute: typeof AppSettingsSalaryRoute
   AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
   AppSettingsSkatteverketRoute: typeof AppSettingsSkatteverketRoute
@@ -1864,17 +2003,23 @@ interface AppSettingsRouteChildren {
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsAnpassaRoute: AppSettingsAnpassaRoute,
   AppSettingsApiRoute: AppSettingsApiRoute,
   AppSettingsAssistantRoute: AppSettingsAssistantRoute,
+  AppSettingsAttestRoute: AppSettingsAttestRoute,
   AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsBankPaymentsRoute: AppSettingsBankPaymentsRoute,
   AppSettingsBankingRoute: AppSettingsBankingRoute,
   AppSettingsBookkeepingRoute: AppSettingsBookkeepingRoute,
   AppSettingsBrandRoute: AppSettingsBrandRoute,
+  AppSettingsCollectionsRoute: AppSettingsCollectionsRoute,
   AppSettingsCompanyRoute: AppSettingsCompanyRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsDataSharingRoute: AppSettingsDataSharingRoute,
   AppSettingsFiscalYearsRoute: AppSettingsFiscalYearsRoute,
   AppSettingsInvoicingRoute: AppSettingsInvoicingRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsPosRoute: AppSettingsPosRoute,
   AppSettingsSalaryRoute: AppSettingsSalaryRoute,
   AppSettingsSecurityRoute: AppSettingsSecurityRoute,
   AppSettingsSkatteverketRoute: AppSettingsSkatteverketRoute,
@@ -1902,6 +2047,7 @@ interface AppRouteChildren {
   AppBookkeepingPeriodiseringarRoute: typeof AppBookkeepingPeriodiseringarRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
   AppByraKpiRoute: typeof AppByraKpiRoute
+  AppByraTasksRoute: typeof AppByraTasksRoute
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
@@ -1964,6 +2110,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBookkeepingPeriodiseringarRoute: AppBookkeepingPeriodiseringarRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
   AppByraKpiRoute: AppByraKpiRoute,
+  AppByraTasksRoute: AppByraTasksRoute,
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,

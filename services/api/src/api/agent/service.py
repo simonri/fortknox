@@ -228,6 +228,31 @@ SWITCHABLE_PACKAGE_IDS: tuple[str, ...] = (
 )
 
 
+def switch_on_refusal(capabilities: Mapping[str, Any], package_id: str) -> dict[str, str] | None:
+  """src/lib/operations/packages.ts switchOnRefusal (agent.api.22), copied ahead for the Anpassa page
+  (GET /settings/anpassa, tenancy.web.08): why switching a package on is refused, or None: the plan, the country or
+  the legal form does not offer it. Read from the resolved capabilities, the same reasons the menu and tools/list
+  decide with. agent keeps this when it ports packages.ts (stubs/tenancy.csv)."""
+  pkg = next((p for p in capabilities["packages"] if p["id"] == package_id), None)
+  if pkg is None:
+    return {"code": "PACKAGE_NOT_SWITCHABLE", "messageSv": "Paketet finns inte."}
+  if "unsupported_country" in pkg["reasons"]:
+    return {"code": "PACKAGE_NOT_IN_COUNTRY", "messageSv": f"{pkg['name_sv']} finns inte för företag i det här landet."}
+  not_for_form = any(m["package"] == pkg["id"] and "unsupported_legal_form" in m["reasons"] for m in capabilities["modules"])
+  if not_for_form:
+    return {
+      "code": "PACKAGE_NOT_FOR_LEGAL_FORM",
+      "messageSv": (
+        "Lön är inte påslaget för den här bolagsformen. Ange under Inställningar → Bokföring → Löner att företaget betalar ut lön, och slå sedan på Lön."
+        if pkg["id"] == "payroll"
+        else f"{pkg['name_sv']} är inte tillgängligt för företagets bolagsform."
+      ),
+    }
+  if "needs_plan" in pkg["reasons"]:
+    return {"code": "PACKAGE_NOT_IN_PLAN", "messageSv": f"{pkg['name_sv']} ingår inte i företagets abonnemang."}
+  return None
+
+
 @dataclass(frozen=True, slots=True)
 class OperationStub:
   """A lib/operations operation (defineOperation) another module needs before agent ports it: its id, and `run`

@@ -451,6 +451,20 @@ export type UpdateAccountingPoliciesResponses = {
   200: unknown;
 };
 
+export type GetAnpassaData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/anpassa";
+};
+
+export type GetAnpassaResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetDataSharingData = {
   body?: never;
   path?: never;
@@ -2216,6 +2230,20 @@ export type ByraKpiData = {
 };
 
 export type ByraKpiResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ByraTasksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/tasks";
+};
+
+export type ByraTasksResponses = {
   /**
    * Successful Response
    */

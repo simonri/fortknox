@@ -6,6 +6,8 @@ rendering, as routes the TanStack pages call.
                            computed from the environment (bankSwitchCampaign)
   GET /byra/kpi            src/app/(dashboard)/byra/kpi/page.tsx: fetchByraKpiOverview for the URL's period preset
                            and company chips
+  GET /byra/tasks          src/app/(dashboard)/byra/tasks/page.tsx: loadByraTasksPage for the URL's week
+                           (tenancy.web.08), in the page's camelCase shape
   GET /clients/new-client  src/app/companies/new-client/page.tsx: the byrå owner/admin gate and the team the new
                            client company binds to
 
@@ -25,6 +27,8 @@ from api.parties import service as parties
 from api.postgres import DBSession
 from api.teams import byra, kpi
 from api.teams.endpoints import router
+from api.teams.tasks.load import ByraTasksPageData, load_byra_tasks_page
+from api.teams.tasks.week import TaskOccurrence
 from api.transactions import service as banking
 
 
@@ -82,6 +86,62 @@ async def byra_kpi(request: Request, route_session: DBSession, route_user: Route
     # Not a byrå team member: the page redirected to the dashboard.
     return JSONResponse({"data": {"redirect": "/"}})
   return JSONResponse(jsonable_encoder({"data": {"redirect": None, **overview}}))
+
+
+def _task_json(task: TaskOccurrence) -> dict[str, Any]:
+  return {
+    "key": task.key,
+    "ruleId": task.rule_id,
+    "companyId": task.company_id,
+    "companyName": task.company_name,
+    "title": task.title,
+    "note": task.note,
+    "dueDate": task.due_date,
+    "ownerId": task.owner_id,
+    "done": {"byId": task.done.by_id, "at": task.done.at} if task.done else None,
+    "late": task.late,
+  }
+
+
+def byra_tasks_page_json(data: ByraTasksPageData) -> dict[str, Any]:
+  """ByraTasksPageData (lib/byra/tasks/load.ts) as the server component handed it to ByraTasksView: camelCase, the
+  rule rows as load.ts spread them (snake_case columns beside companyName and ownerId)."""
+  week = data.week
+  return {
+    "userId": data.user_id,
+    "team": data.team,
+    "role": data.role,
+    "today": data.today,
+    "week": {
+      "weekStart": week.week_start,
+      "weekEnd": week.week_end,
+      "weekLabel": week.week_label,
+      "isCurrentWeek": week.is_current_week,
+      "late": [_task_json(t) for t in week.late],
+      "days": [{"date": day.date, "tasks": [_task_json(t) for t in day.tasks]} for day in week.days],
+    },
+    "rules": data.rules,
+    "clients": [{"id": c.id, "name": c.name} for c in data.clients],
+    "members": [{"userId": m.user_id, "name": m.name, "companyIds": m.company_ids} for m in data.members],
+    "names": data.names,
+    "available": data.available,
+  }
+
+
+@router.get("/byra/tasks", summary="The byrå cockpit's Uppgifter for one week", response_model=None)
+async def byra_tasks(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+  """loadByraTasksPage as the Uppgifter page read it: the signed-in user's byrå, the week of `?week=` (any day of it,
+  this week by default). A caller outside a byrå team answers `redirect: "/"`, as the page redirected."""
+  user = await require_auth(route_session, route_user)
+  if isinstance(user, Response):
+    return user
+  # typeof params.week === 'string' ? params.week : null; a repeated param was an array there.
+  weeks = request.query_params.getlist("week")
+  week = weeks[0] if len(weeks) == 1 else None
+  data = await load_byra_tasks_page(route_session, user.id, week=week)
+  if data is None:
+    return JSONResponse({"data": {"redirect": "/"}})
+  return JSONResponse(jsonable_encoder({"data": {"redirect": None, **byra_tasks_page_json(data)}}))
 
 
 @router.get("/clients/new-client", summary="Who may create a byrå client company, and on which team", response_model=None)

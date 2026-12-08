@@ -173,6 +173,8 @@ import type {
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  ByraTasksData,
+  ByraTasksResponses,
   CalculateRunData,
   CalculateRunErrors,
   CalculateRunResponses,
@@ -530,6 +532,8 @@ import type {
   GetAgiXmlData,
   GetAgiXmlErrors,
   GetAgiXmlResponses,
+  GetAnpassaData,
+  GetAnpassaResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -1749,6 +1753,23 @@ export const updateAccountingPolicies = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/company/accounting-policies",
+    ...options,
+  });
+
+/**
+ * The Anpassa page's packages
+ *
+ * The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status
+ * and whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open
+ * obligations of a switched-off package. A capability read that fails answers `packages: null` (the page's
+ * `.catch(() => null)`), which the page renders as its retry state.
+ */
+export const getAnpassa = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAnpassaData, ThrowOnError>,
+): RequestResult<GetAnpassaResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetAnpassaResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/anpassa",
     ...options,
   });
 
@@ -3294,6 +3315,20 @@ export const byraKpi = <ThrowOnError extends boolean = false>(
 ): RequestResult<ByraKpiResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<ByraKpiResponses, unknown, ThrowOnError>({
     url: "/byra/kpi",
+    ...options,
+  });
+
+/**
+ * The byrå cockpit's Uppgifter for one week
+ *
+ * loadByraTasksPage as the Uppgifter page read it: the signed-in user's byrå, the week of `?week=` (any day of it,
+ * this week by default). A caller outside a byrå team answers `redirect: "/"`, as the page redirected.
+ */
+export const byraTasks = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraTasksData, ThrowOnError>,
+): RequestResult<ByraTasksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraTasksResponses, unknown, ThrowOnError>({
+    url: "/byra/tasks",
     ...options,
   });
 

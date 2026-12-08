@@ -67,3 +67,20 @@ describe("settings routes", () => {
     expect(routed.has("/settings/company")).toBe(true);
   });
 });
+
+// tenancy.web.08's pages.csv rows (part 1): six settings pages and the byrå cockpit's Uppgifter.
+const WEB_08_PAGES = [
+  "/settings/anpassa",
+  "/settings/attest",
+  "/settings/bank-payments",
+  "/settings/collections",
+  "/settings/data-sharing",
+  "/settings/pos",
+  "/byra/tasks",
+];
+
+describe("tenancy.web.08 routes", () => {
+  it.each(WEB_08_PAGES)("routes the page %s", (path) => {
+    expect(routed.has(path)).toBe(true);
+  });
+});

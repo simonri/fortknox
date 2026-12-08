@@ -831,10 +831,10 @@ routes,src/app/api/settings/collections/terms/route.ts,done,"services/api/src/ap
 files,src/app/api/settings/collections/__tests__/routes.test.ts,done,"services/api/src/api/tests/tenancy/test_collections_settings_routes.py; cases 2/19 (the 401 and member-403 wrapper cases; the other 17 drive invoicing's collections lib end to end through the routes and move with it, stubs/tenancy.csv api.invoices.collections and DECISIONS tenancy.api.05)"
 tests,src/app/api/settings/collections/__tests__/routes.test.ts,done,"services/api/src/api/tests/tenancy/test_collections_settings_routes.py; cases 2/19 (the 401 and member-403 wrapper cases; the other 17 drive invoicing's collections lib end to end through the routes and move with it, stubs/tenancy.csv api.invoices.collections and DECISIONS tenancy.api.05)"
 stubs,api.worker.cron_placeholders.companies_permissions_shadow_log_cleanup,done,replaced by the real actor permissions.shadow_log_cleanup (services/api/src/api/companies/jobs.py); placeholder row removed
-files,src/lib/byra/tasks/schedule.ts,done,"services/api/src/api/teams/tasks/schedule.py (forecast/calendar.ts helpers copied ahead at api.reports.forecast_calendar, a reports stub row)"
-files,src/lib/byra/tasks/week.ts,done,"services/api/src/api/teams/tasks/week.py (localeCompare 'sv' as the sv sort key the loader passes, api.parties.collation.sv_key)"
+files,src/lib/byra/tasks/schedule.ts,done,"services/api/src/api/teams/tasks/schedule.py (forecast/calendar.ts helpers copied ahead at api.reports.forecast_calendar, a reports stub row); also web: apps/web/src/lib/byra/tasks/schedule.ts (tenancy.web.08, TaskRuleDialog)"
+files,src/lib/byra/tasks/week.ts,done,"services/api/src/api/teams/tasks/week.py (localeCompare 'sv' as the sv sort key the loader passes, api.parties.collation.sv_key); also web: apps/web/src/lib/byra/tasks/week.ts (tenancy.web.08, ByraTasksView; isPastDue spelled in it)"
 files,src/lib/byra/tasks/schemas.ts,done,services/api/src/api/teams/tasks/schemas.py (Zod's transform as parsed())
-files,src/lib/byra/tasks/load.ts,done,"services/api/src/api/teams/tasks/load.py (the session door's RLS as explicit predicates; no available:false branch, DECISIONS)"
+files,src/lib/byra/tasks/load.ts,done,"services/api/src/api/teams/tasks/load.py (the session door's RLS as explicit predicates; no available:false branch, DECISIONS); also web: apps/web/src/lib/byra/tasks/load.ts (its types, tenancy.web.08)"
 files,src/lib/byra/tasks/write.ts,done,services/api/src/api/teams/tasks/write.py (policies as predicates under TaskWriteScope.as_user; reschedule_byra_task_rule ported into it)
 files,src/lib/byra/tasks/wire.ts,done,services/api/src/api/teams/tasks/wire.py
 files,src/lib/byra/tasks/route.ts,done,"services/api/src/api/teams/task_endpoints.py (_byra_task_route, task_write_response)"
@@ -981,3 +981,21 @@ stubs,web:apps/web/src/components/settings/DeletedCompaniesExport.tsx,done,porte
 stubs,web:apps/web/src/components/settings/DirectBookingToggle.tsx,done,ported by tenancy.web.08: apps/web/src/components/settings/DirectBookingToggle.tsx
 stubs,web:apps/web/src/components/settings/AutoBookCustomerPaymentsToggle.tsx,done,ported by tenancy.web.08: apps/web/src/components/settings/AutoBookCustomerPaymentsToggle.tsx
 stubs,web:apps/web/src/components/settings/DevelopmentModelForm.tsx,done,ported by tenancy.web.08: apps/web/src/components/settings/DevelopmentModelForm.tsx
+files,src/app/(dashboard)/byra/tasks/page.tsx,done,"apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks (api.teams.page_endpoints, loadByraTasksPage in the page shape); the week is byraTasksQuery's key"
+pages,src/app/(dashboard)/byra/tasks/page.tsx,done,apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks
+files,src/components/byra/ByraTasksView.tsx,done,"apps/web/src/components/byra/ByraTasksView.tsx (router.refresh() invalidates the tasks query; view and person replaced through the router; EmptyByraClients at the pin spelled locally; lucide icons, toolbar sizes as sm/icon-sm)"
+files,src/components/byra/TaskRow.tsx,done,apps/web/src/components/byra/TaskRow.tsx (ROW_CHECKBOX_HIT_AREA_CLASS spelled locally; lucide icons)
+files,src/components/byra/TaskRuleDialog.tsx,done,"apps/web/src/components/byra/TaskRuleDialog.tsx (holdEscapeWhileUnsaved and useEditedSinceOpen spelled locally, size=form as sm:max-w-[560px]); POST/PATCH /byra/tasks/rules"
+files,src/app/(dashboard)/settings/anpassa/page.tsx,done,apps/web/src/routes/_app/settings/anpassa.tsx over GET /settings/anpassa (api.companies.company_policy_endpoints; switchOnRefusal copied ahead into api.agent.service); AnpassaSettingsContent is a tenancy.web.09 stub; redirectInvoicerOffPage waits for auth (FOLLOWUPS)
+pages,src/app/(dashboard)/settings/anpassa/page.tsx,done,apps/web/src/routes/_app/settings/anpassa.tsx over GET /settings/anpassa
+files,src/app/(dashboard)/settings/attest/page.tsx,done,apps/web/src/routes/_app/settings/attest.tsx (AttestSettingsContent is a tenancy.web.09 stub)
+pages,src/app/(dashboard)/settings/attest/page.tsx,done,apps/web/src/routes/_app/settings/attest.tsx
+files,src/app/(dashboard)/settings/bank-payments/page.tsx,done,apps/web/src/routes/_app/settings/bank-payments.tsx (BankPaymentsSettingsContent is a tenancy.web.09 stub)
+pages,src/app/(dashboard)/settings/bank-payments/page.tsx,done,apps/web/src/routes/_app/settings/bank-payments.tsx
+files,src/app/(dashboard)/settings/collections/page.tsx,done,apps/web/src/routes/_app/settings/collections.tsx (CollectionsSettingsContent is a tenancy.web.09 stub)
+pages,src/app/(dashboard)/settings/collections/page.tsx,done,apps/web/src/routes/_app/settings/collections.tsx
+files,src/app/(dashboard)/settings/data-sharing/page.tsx,done,apps/web/src/routes/_app/settings/data-sharing.tsx over GET /settings/data-sharing (null on a failed read); DataSharingSettingsContent is a tenancy.web.09 stub; redirectInvoicerOffPage waits for auth (FOLLOWUPS)
+pages,src/app/(dashboard)/settings/data-sharing/page.tsx,done,apps/web/src/routes/_app/settings/data-sharing.tsx over GET /settings/data-sharing
+files,src/app/(dashboard)/settings/pos/page.tsx,done,apps/web/src/routes/_app/settings/pos.tsx (PosSalesSettingsContent is a tenancy.web.09 stub)
+pages,src/app/(dashboard)/settings/pos/page.tsx,done,apps/web/src/routes/_app/settings/pos.tsx
+files,src/app/companies/layout.tsx,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so the AllMessagesProvider this layout added for /companies/* is already in place"

@@ -86,7 +86,7 @@ src/app/(dashboard)/budget/page.tsx,page,web,10,reports,reports.web.06,todo,
 src/app/(dashboard)/byra/automations/page.tsx,page,web,67,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/automations.tsx at f55bc8614 by tenancy.delta.01: the planned automations as flat table rows; kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)
 src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi at f55bc8614 by tenancy.delta.01: only EmptyByraClients canCreate changed, a kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/byra/page.tsx,page,web,127,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview at f55bc8614 by tenancy.delta.01: the empty cockpit, the one-line summary (new byra keys copied from the pin); kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
-src/app/(dashboard)/byra/tasks/page.tsx,page,web,33,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/byra/tasks/page.tsx,page,web,33,tenancy,tenancy.web.08,done,"apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks (api.teams.page_endpoints, loadByraTasksPage in the page shape); the week is byraTasksQuery's key"
 src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
 src/app/(dashboard)/chat/[id]/page.tsx,page,web,88,agent,agent.web.01,todo,
@@ -194,20 +194,20 @@ src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.we
 src/app/(dashboard)/sales-orders/new/page.tsx,page,web,43,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +25/-10; apps/web/src/routes/_app/sales-orders/new.tsx (SalesOrderForm is a web.07 stub)
 src/app/(dashboard)/sales-orders/page.tsx,page,web,275,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +61/-69; apps/web/src/routes/_app/sales-orders/index.tsx
 src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
-src/app/(dashboard)/settings/anpassa/page.tsx,page,web,48,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/anpassa/page.tsx,page,web,48,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/anpassa.tsx over GET /settings/anpassa (api.companies.company_policy_endpoints; switchOnRefusal copied ahead into api.agent.service); AnpassaSettingsContent is a tenancy.web.09 stub; redirectInvoicerOffPage waits for auth (FOLLOWUPS)
 src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/assistant/page.tsx,page,web,29,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +24/-5; apps/web/src/routes/_app/settings/assistant.tsx at f55bc8614 by tenancy.delta.01: a pure forward into the wiki through agent's wikiCompany/wikiDestination/pictureHrefOfView (web PortStubs, agent.api.16; wikiCompany reads server env, so agent answers it from the API); isAgentsPageEnabled is the dashboard context's nav.agentsEnabled (api.agent.service.is_agents_page_enabled stub)"
-src/app/(dashboard)/settings/attest/page.tsx,page,web,6,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/attest/page.tsx,page,web,6,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/attest.tsx (AttestSettingsContent is a tenancy.web.09 stub)
 src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) at f55bc8614 by tenancy.delta.01: comment only
-src/app/(dashboard)/settings/bank-payments/page.tsx,page,web,6,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/bank-payments/page.tsx,page,web,6,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/bank-payments.tsx (BankPaymentsSettingsContent is a tenancy.web.09 stub)
 src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; the Suspense boundary is dropped (router-state useSearchParams never suspends); test apps/web/src/components/transactions/banking-web01.test.tsx
 src/app/(dashboard)/settings/billing/page.tsx,page,web,16,billing,billing.web.01,todo,
 src/app/(dashboard)/settings/bookkeeping/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 src/app/(dashboard)/settings/brand/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
-src/app/(dashboard)/settings/collections/page.tsx,page,web,5,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/collections/page.tsx,page,web,5,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/collections.tsx (CollectionsSettingsContent is a tenancy.web.09 stub)
 src/app/(dashboard)/settings/company/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/company.tsx renders CompanySettingsContent (ported early by tenancy.web.01); renders fully (apps/web/src/components/settings/sections/sections-render.test.tsx); the migration archive dialog is import_export's FullArchiveDialog stub (renders nothing) (RULINGS 14)
 src/app/(dashboard)/settings/connections/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/connections.tsx renders ConnectionsSettingsContent (ported early by tenancy.web.01); renders; the bank and Skatteverket states are stub reads (banking, skatteverket) the list reads best-effort, so those rows show no state; WhatsAppMark renders nothing (RULINGS 14)"
-src/app/(dashboard)/settings/data-sharing/page.tsx,page,web,16,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/data-sharing/page.tsx,page,web,16,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/data-sharing.tsx over GET /settings/data-sharing (null on a failed read); DataSharingSettingsContent is a tenancy.web.09 stub; redirectInvoicerOffPage waits for auth (FOLLOWUPS)
 src/app/(dashboard)/settings/fiscal-years/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/fiscal-years.tsx renders FiscalYearsSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods lands (then bookkeeping's suggest-fiscal-period, validate-period-duration and FiscalPeriodDateFields stubs) (RULINGS 14)"
 src/app/(dashboard)/settings/invoicing/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/invoicing.tsx renders InvoicingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until invoicing's isInvoiceTypeEnabled and printedLegacySekAccount stubs land (RULINGS 14)
 src/app/(dashboard)/settings/layout.tsx,layout,web,13,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +5/-38; apps/web/src/routes/_app/settings.tsx (layout route) at f55bc8614 by tenancy.delta.01: SettingsTopBarProvider around SettingsShell, the ?tab= map and the page header dropped; section pages still draw their own title until SettingsRows' delta (FOLLOWUPS)"
@@ -215,7 +215,7 @@ src/app/(dashboard)/settings/loading.tsx,layout,web,21,tenancy,tenancy.web.01,do
 src/app/(dashboard)/settings/mail/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/settings/members/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/members.tsx renders MembersSettingsContent (ported early by tenancy.web.01); renders fully (sections-render.test.tsx) (RULINGS 14)
 src/app/(dashboard)/settings/peppol/page.tsx,page,web,5,peppol,peppol.web.01,todo,
-src/app/(dashboard)/settings/pos/page.tsx,page,web,5,tenancy,tenancy.web.08,todo,
+src/app/(dashboard)/settings/pos/page.tsx,page,web,5,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/pos.tsx (PosSalesSettingsContent is a tenancy.web.09 stub)
 src/app/(dashboard)/settings/salary/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/salary.tsx renders SalarySettingsContent (ported early by tenancy.web.01); lands on the page boundary until bookkeeping's resolveDefaultSeriesForSource and salary's vacation-year stubs land (RULINGS 14)
 src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/security.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/sending/page.tsx,page,web,5,channels,channels.web.01,todo,
@@ -2556,7 +2556,7 @@ src/app/attest/layout.tsx,layout,web,12,purchasing,purchasing.web.05,todo,
 src/app/attest/lista/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,todo,
 src/app/betala/[token]/page.tsx,page,web,48,banking,banking.web.08,todo,
 src/app/betala/layout.tsx,layout,web,13,banking,banking.web.08,todo,
-src/app/companies/layout.tsx,layout,web,11,tenancy,tenancy.web.08,todo,
+src/app/companies/layout.tsx,layout,web,11,tenancy,tenancy.web.08,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so the AllMessagesProvider this layout added for /companies/* is already in place"
 src/app/companies/loading.tsx,layout,web,20,tenancy,tenancy.web.01,done,delta b0b481b9d..f55bc8614: +11/-5; apps/web/src/routes/companies/-loading.tsx CompaniesLoading at the pin
 src/app/companies/new/page.tsx,page,web,40,tenancy,tenancy.web.01,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub
 src/app/companies/new-client/page.tsx,page,web,43,tenancy,tenancy.web.01,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub
@@ -2938,9 +2938,9 @@ src/components/budget/BudgetImportDialog.tsx,component,web,208,reports,reports.w
 src/components/budget/BudgetPage.tsx,component,web,413,reports,reports.web.06,todo,
 src/components/budget/budget-api.ts,component,web,54,reports,reports.web.06,todo,
 src/components/byra/ByraKpiView.tsx,component,web,384,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +37/-26; apps/web/src/components/byra/ByraKpiView.tsx (React.lazy chart under LateReveal; formatRowAmount copied into apps/web/src/lib/utils.ts; icons on lucide, FOLLOWUPS kit gaps)"
-src/components/byra/ByraTasksView.tsx,component,web,371,tenancy,tenancy.web.08,todo,
-src/components/byra/TaskRow.tsx,component,web,149,tenancy,tenancy.web.08,todo,
-src/components/byra/TaskRuleDialog.tsx,component,web,344,tenancy,tenancy.web.08,todo,
+src/components/byra/ByraTasksView.tsx,component,web,371,tenancy,tenancy.web.08,done,"apps/web/src/components/byra/ByraTasksView.tsx (router.refresh() invalidates the tasks query; view and person replaced through the router; EmptyByraClients at the pin spelled locally; lucide icons, toolbar sizes as sm/icon-sm)"
+src/components/byra/TaskRow.tsx,component,web,149,tenancy,tenancy.web.08,done,apps/web/src/components/byra/TaskRow.tsx (ROW_CHECKBOX_HIT_AREA_CLASS spelled locally; lucide icons)
+src/components/byra/TaskRuleDialog.tsx,component,web,344,tenancy,tenancy.web.08,done,"apps/web/src/components/byra/TaskRuleDialog.tsx (holdEscapeWhileUnsaved and useEditedSinceOpen spelled locally, size=form as sm:max-w-[560px]); POST/PATCH /byra/tasks/rules"
 src/components/collections/ActivationStepper.tsx,component,web,372,invoicing,invoicing.web.08,todo,
 src/components/collections/BankCheckResult.tsx,component,web,132,invoicing,invoicing.web.08,todo,
 src/components/collections/BulkHandoverDialog.tsx,component,web,212,invoicing,invoicing.web.08,todo,
@@ -6590,11 +6590,11 @@ src/lib/byra/tasks/__tests__/load.test.ts,test,api,207,tenancy,tenancy.api.05,do
 src/lib/byra/tasks/__tests__/schedule.test.ts,test,api,73,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_byra_task_schedule.py; cases 7/7 (+3: schedule_for and the calendar copy)
 src/lib/byra/tasks/__tests__/week.test.ts,test,api,190,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_byra_task_week.py; cases 11/11 (+1: the Swedish sort key)
 src/lib/byra/tasks/format.ts,lib,api,67,tenancy,tenancy.api.05,done,apps/web/src/lib/byra/tasks/format.ts (web only: its callers are the byrå Uppgifter components; Intl formatting stays TypeScript)
-src/lib/byra/tasks/load.ts,lib,api,275,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/load.py (the session door's RLS as explicit predicates; no available:false branch, DECISIONS)"
+src/lib/byra/tasks/load.ts,lib,api,275,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/load.py (the session door's RLS as explicit predicates; no available:false branch, DECISIONS); also web: apps/web/src/lib/byra/tasks/load.ts (its types, tenancy.web.08)"
 src/lib/byra/tasks/route.ts,lib,api,80,tenancy,tenancy.api.05,done,"services/api/src/api/teams/task_endpoints.py (_byra_task_route, task_write_response)"
-src/lib/byra/tasks/schedule.ts,lib,api,70,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/schedule.py (forecast/calendar.ts helpers copied ahead at api.reports.forecast_calendar, a reports stub row)"
+src/lib/byra/tasks/schedule.ts,lib,api,70,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/schedule.py (forecast/calendar.ts helpers copied ahead at api.reports.forecast_calendar, a reports stub row); also web: apps/web/src/lib/byra/tasks/schedule.ts (tenancy.web.08, TaskRuleDialog)"
 src/lib/byra/tasks/schemas.ts,lib,api,82,tenancy,tenancy.api.05,done,services/api/src/api/teams/tasks/schemas.py (Zod's transform as parsed())
-src/lib/byra/tasks/week.ts,lib,api,195,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/week.py (localeCompare 'sv' as the sv sort key the loader passes, api.parties.collation.sv_key)"
+src/lib/byra/tasks/week.ts,lib,api,195,tenancy,tenancy.api.05,done,"services/api/src/api/teams/tasks/week.py (localeCompare 'sv' as the sv sort key the loader passes, api.parties.collation.sv_key); also web: apps/web/src/lib/byra/tasks/week.ts (tenancy.web.08, ByraTasksView; isPastDue spelled in it)"
 src/lib/byra/tasks/wire.ts,lib,api,61,tenancy,tenancy.api.05,done,services/api/src/api/teams/tasks/wire.py
 src/lib/byra/tasks/write.ts,lib,api,361,tenancy,tenancy.api.05,done,services/api/src/api/teams/tasks/write.py (policies as predicates under TaskWriteScope.as_user; reschedule_byra_task_rule ported into it)
 src/lib/calendar/__tests__/ics-generator.test.ts,test,api,136,tax,tax.api.01,todo,

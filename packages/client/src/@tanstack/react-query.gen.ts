@@ -72,6 +72,7 @@ import {
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  byraTasks,
   calculateRun,
   cancelInvoice,
   cancelPaymentBatch,
@@ -211,6 +212,7 @@ import {
   finalizeInvoice,
   getAccountingPolicies,
   getAgiXml,
+  getAnpassa,
   getArticle,
   getAsset,
   getByraBrand,
@@ -657,6 +659,7 @@ import type {
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  ByraTasksData,
   CalculateRunData,
   CalculateRunError,
   CancelInvoiceData,
@@ -875,6 +878,7 @@ import type {
   GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
+  GetAnpassaData,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -1998,6 +2002,36 @@ export const updateAccountingPoliciesMutation = (
   };
   return mutationOptions;
 };
+
+export const getAnpassaQueryKey = (options?: Options<GetAnpassaData>) =>
+  createQueryKey("getAnpassa", options);
+
+/**
+ * The Anpassa page's packages
+ *
+ * The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status
+ * and whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open
+ * obligations of a switched-off package. A capability read that fails answers `packages: null` (the page's
+ * `.catch(() => null)`), which the page renders as its retry state.
+ */
+export const getAnpassaOptions = (options?: Options<GetAnpassaData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAnpassaQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAnpassa({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAnpassaQueryKey(options),
+  });
 
 export const getDataSharingQueryKey = (options?: Options<GetDataSharingData>) =>
   createQueryKey("getDataSharing", options);
@@ -4497,6 +4531,34 @@ export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
       return data;
     },
     queryKey: byraKpiQueryKey(options),
+  });
+
+export const byraTasksQueryKey = (options?: Options<ByraTasksData>) =>
+  createQueryKey("byraTasks", options);
+
+/**
+ * The byrå cockpit's Uppgifter for one week
+ *
+ * loadByraTasksPage as the Uppgifter page read it: the signed-in user's byrå, the week of `?week=` (any day of it,
+ * this week by default). A caller outside a byrå team answers `redirect: "/"`, as the page redirected.
+ */
+export const byraTasksOptions = (options?: Options<ByraTasksData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraTasksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraTasks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraTasksQueryKey(options),
   });
 
 export const newClientContextQueryKey = (
