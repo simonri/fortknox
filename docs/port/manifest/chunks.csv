@@ -362,7 +362,7 @@ platform.knowledge.03,platform,knowledge,0,20,3327,tests/engine-input.ts,tests/p
 platform.knowledge.04,platform,knowledge,0,3,2526,tests/pg/postgrest-over-pg.ts,tests/pg/posting-parity-blocks.fixture.json,done,"3 rows closed over two parts: 2 done (the accruals and blocks posting-parity fixtures), 1 replaced (postgrest-over-pg, the supabase-js fetch shim)"
 platform.knowledge.05,platform,knowledge,0,2,3412,tests/pg/posting-parity-invoice-payments.fixture.json,tests/pg/posting-parity-invoices.fixture.json,done,"2 rows closed over two parts, both done (the invoice-payments and invoices posting-parity fixtures)"
 platform.knowledge.06,platform,knowledge,0,1,2671,tests/pg/posting-parity-ledger.fixture.json,tests/pg/posting-parity-ledger.fixture.json,done,"1 row closed, done (the ledger posting-parity fixture)"
-platform.knowledge.07,platform,knowledge,0,4,3419,tests/pg/posting-parity-opening-balances.fixture.json,tests/pg/posting-parity-sie-import.fixture.json,todo,
+platform.knowledge.07,platform,knowledge,0,4,3419,tests/pg/posting-parity-opening-balances.fixture.json,tests/pg/posting-parity-sie-import.fixture.json,done,"4 rows closed over three parts, all done (the opening-balances, payroll, rot-rut and sie-import posting-parity fixtures)"
 platform.knowledge.08,platform,knowledge,0,2,2608,tests/pg/posting-parity-sql-producers.fixture.json,tests/pg/posting-parity-supplier-invoices.fixture.json,todo,
 platform.knowledge.09,platform,knowledge,0,6,3404,tests/pg/posting-parity-supplier-payments.fixture.json,tests/pg/sql-supabase-client.ts,todo,
 platform.knowledge.10,platform,knowledge,0,20,2742,tests/pg/sql/fortnox-invoice-on-another-card.sql,tests/stdio-bridge.ts,todo,
