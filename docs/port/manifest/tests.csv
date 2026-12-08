@@ -1920,12 +1920,12 @@ src/lib/__tests__/cron-reporting.test.ts,test,platform,18,268,done,services/api/
 src/lib/__tests__/format.test.ts,test,platform,14,98,done,"services/api/src/api/tests/platform/test_format.py; cases 14/14 (formatRowAmount cases behind_pin on src/lib/utils.ts, platform.delta.07)"
 src/lib/__tests__/global-singleton.test.ts,test,platform,9,205,dropped,"cases 0/9: tests globalThis sharing across vi.resetModules copies; Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
 src/lib/__tests__/heavy-libraries-on-demand.test.ts,test,platform,2,58,done,services/api/src/api/tests/platform/test_heavy_libraries_on_demand.py; cases 2/2 (openpyxl/segno/WeasyPrint/tax-table fallback in a fresh interpreter; behind_pin on src/lib/salary/tax-tables.ts; the workbook case needs_stub api.reports.service.report_to_workbook; xlsx-export and workbook-reader not ported yet)
-src/lib/__tests__/initialized.test.ts,test,platform,9,152,todo,
+src/lib/__tests__/initialized.test.ts,test,platform,9,152,done,"services/api/src/api/tests/platform/test_initialized.py; cases 3/9 (one load, a failed load retried, a raising load is a failed load); the registered-loader, no-loader warning, background-start and per-copy cases have no counterpart (DECISIONS 2026-12-08)"
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,platform,59,523,done,"services/api/src/api/tests/platform/test_money.py; cases 59/59 (the 32 new parser/multiplyOre/roundToWholeKronor cases behind_pin on src/lib/money.ts, platform.delta.07; the 5 web call-site source checks are non-strict xfail until the web modules land, wave 7 makes them strict)"
 src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
-src/lib/__tests__/status-display.test.ts,test,platform,9,110,done,"apps/web/src/lib/status-display.test.ts; cases 0/22 here: every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
+src/lib/__tests__/status-display.test.ts,test,platform,9,110,done,"apps/web/src/lib/status-display.test.ts; cases 0/9 here (22 expanded): every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
 src/lib/__tests__/utils.test.ts,test,platform,14,101,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts)
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,delta,"delta b0b481b9d..f55bc8614: +18/-28; services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
@@ -3872,7 +3872,7 @@ src/lib/payments/orders/__tests__/unsigned-payments.test.ts,test,banking,13,117,
 src/lib/payments/orders/__tests__/verification-record.test.ts,test,banking,5,96,todo,
 src/lib/payments/orders/__tests__/verification-state.test.ts,test,banking,9,122,todo,
 src/lib/payments/orders/__tests__/verification-sweep.test.ts,test,banking,4,136,todo,
-src/lib/pdf/__tests__/bundled-fonts.test.ts,test,platform,1,30,todo,
+src/lib/pdf/__tests__/bundled-fonts.test.ts,test,platform,1,30,done,services/api/src/api/tests/platform/test_bundled_fonts.py; cases 1/1 (one per family
 src/lib/pdf/__tests__/number-text.test.ts,test,platform,10,96,done,"delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 10/10; pdfAmount's JS numbers are passed as the Decimal of their shortest repr, as the parity fixtures pass them"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,agent,19,422,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,17,334,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
