@@ -64,16 +64,15 @@ interface VenuesJson {
   org_number: string;
 }
 
-const TENDER_ROWS: ReadonlyArray<{ kind: PosTenderKind; nullable: boolean }> =
-  [
-    { kind: "card", nullable: true },
-    { kind: "swish", nullable: true },
-    { kind: "cash", nullable: true },
-    { kind: "gift_card", nullable: true },
-    { kind: "invoice", nullable: true },
-    { kind: "prepaid", nullable: true },
-    { kind: "other", nullable: true },
-  ];
+const TENDER_ROWS: ReadonlyArray<{ kind: PosTenderKind; nullable: boolean }> = [
+  { kind: "card", nullable: true },
+  { kind: "swish", nullable: true },
+  { kind: "cash", nullable: true },
+  { kind: "gift_card", nullable: true },
+  { kind: "invoice", nullable: true },
+  { kind: "prepaid", nullable: true },
+  { kind: "other", nullable: true },
+];
 
 function yesterday(): string {
   return addDaysIso(todayIsoStockholm(), -1);
@@ -416,7 +415,9 @@ function ConnectionSettings({
             reason: healthText(connection.health_code),
           })
         : connection.synced_through
-          ? t("health_state_ok", { date: formatDate(connection.synced_through) })
+          ? t("health_state_ok", {
+              date: formatDate(connection.synced_through),
+            })
           : t("health_state_waiting", {
               date: formatDate(connection.sync_from),
             });
@@ -493,7 +494,9 @@ function ConnectionSettings({
         accounts={accounts}
         catalog={catalog}
         disabled={!canWrite}
-        onChange={(v) => onChange(v.trim() === "" && nullable ? null : v.trim())}
+        onChange={(v) =>
+          onChange(v.trim() === "" && nullable ? null : v.trim())
+        }
       />
       {nullable && value === null ? (
         <SettingsRowNote>{t("account_none")}</SettingsRowNote>

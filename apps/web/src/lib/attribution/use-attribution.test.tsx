@@ -62,7 +62,9 @@ describe("useAttribution", () => {
     const { result } = renderHook(() => useAttribution(), {
       wrapper: wrapper("c1"),
     });
-    await waitFor(() => expect(result.current.personName("u1")).toBe("Jonas Ek"));
+    await waitFor(() =>
+      expect(result.current.personName("u1")).toBe("Jonas Ek"),
+    );
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(apiFetch).toHaveBeenCalledWith("/company/members");
     expect(result.current.personName("u2")).toBe("anna@example.se");

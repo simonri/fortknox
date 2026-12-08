@@ -339,10 +339,10 @@ describe("PosSalesSettingsContent", () => {
     const patch = writes()[0];
     expect(patch?.method).toBe("PATCH");
     expect(patch?.path).toBe("/pos-sales/connections/pc1/settings");
-    expect(
-      (patch?.body as { settings: { tender_accounts: { card: string } } })
-        .settings.tender_accounts.card,
-    ).toBe("1580");
+    const sent = patch?.body as
+      | { settings: { tender_accounts: { card: string } } }
+      | undefined;
+    expect(sent?.settings.tender_accounts.card).toBe("1580");
     expect(toastMock).toHaveBeenLastCalledWith({
       title: "Kontona är sparade. 2 dagar granskades om.",
     });
