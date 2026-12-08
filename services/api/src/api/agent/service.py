@@ -296,3 +296,125 @@ async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -
   invoice_inbox_items with a document, counted per document). Stub (PLAN 4.10) for tenancy.api.06 (the
   unhandled_documents obligation of api.companies.modules.obligations)."""
   raise PortStub("src/lib/worklist/categories.ts:countInboxDocuments")
+
+
+# Company grants (migrations 20261017100000-100500): the RPCs src/lib/grants/* and the pending-operations commit call
+# (agent.api.12/15/17). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_grants.py). Each answers
+# the RPC's jsonb result as a dict; the RPCs that read auth.uid() read the session's user (app.user_id).
+
+
+async def create_company_grant(
+  session: AsyncSession,
+  company_id: UUID,
+  decided_by: UUID,
+  actor_type: str | None,
+  actor_label: str | None,
+  pending_operation_id: UUID | None,
+  operation_type: str,
+  counterparty_key: str,
+  counterparty_label: str,
+  direction: str,
+  category: str,
+  vat_treatment: str | None,
+  reverse_charge_kind: str | None,
+  account_number: str,
+  line_accounts: Sequence[str],
+  amount_limit_sek: Any,
+  monthly_limit_sek: Any,
+  credential_scope: str,
+  credential_id: UUID | None,
+  evidence: Mapping[str, Any],
+  supplier_id: UUID | None = None,
+  item_lines: Sequence[str] | None = None,
+) -> dict[str, Any]:
+  """The `create_company_grant(...)` RPC: a new grant version for the counterparty (superseding the live one), with
+  its audit rows; `{ok: true, grant_id, version, superseded_grant_id}` or `{ok: false, code[, field]}`."""
+  raise PortStub("function:create_company_grant")
+
+
+async def revoke_company_grant(
+  session: AsyncSession,
+  company_id: UUID,
+  grant_id: UUID,
+  decided_by: UUID,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+  pending_operation_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `revoke_company_grant(...)` RPC: `{ok, unchanged, revoked_reason, postings_count, postings}`."""
+  raise PortStub("function:revoke_company_grant")
+
+
+async def claim_company_grant(session: AsyncSession, pending_operation_id: UUID, api_key_id: UUID) -> dict[str, Any]:
+  """The `claim_company_grant(p_pending_operation_id, p_api_key_id)` RPC: the claim gate. `{matched: true, use_id,
+  company_id, grant_id, grant_version, amount_sek}` or `{matched: false, reason}`."""
+  raise PortStub("function:claim_company_grant")
+
+
+async def complete_company_grant_use(session: AsyncSession, use_id: UUID, journal_entry_id: UUID) -> dict[str, Any]:
+  """The `complete_company_grant_use(p_use_id, p_journal_entry_id)` RPC: `{ok, unchanged, pattern_verified}`."""
+  raise PortStub("function:complete_company_grant_use")
+
+
+async def release_company_grant_use(session: AsyncSession, use_id: UUID, reason: str) -> dict[str, Any]:
+  """The `release_company_grant_use(p_use_id, p_reason)` RPC."""
+  raise PortStub("function:release_company_grant_use")
+
+
+async def list_company_grant_postings(session: AsyncSession, company_id: UUID, only_unreviewed: bool = True, limit: int = 50) -> list[dict[str, Any]]:
+  """The `list_company_grant_postings(p_company_id, p_only_unreviewed, p_limit)` RPC: the caller's company's postings
+  a grant let through (none for a non-member)."""
+  raise PortStub("function:list_company_grant_postings")
+
+
+async def mark_company_grant_uses_reviewed(session: AsyncSession, company_id: UUID, use_ids: Sequence[UUID]) -> dict[str, Any]:
+  """The `mark_company_grant_uses_reviewed(p_company_id, p_use_ids)` RPC: `{ok: true, reviewed}` or `{ok: false,
+  code: 'GRANT_REVIEW_FORBIDDEN'}`."""
+  raise PortStub("function:mark_company_grant_uses_reviewed")
+
+
+async def set_company_grants_paused(session: AsyncSession, company_id: UUID, paused: bool) -> dict[str, Any]:
+  """The `set_company_grants_paused(p_company_id, p_paused)` RPC, the kill switch: `{ok, unchanged, paused}` or
+  `{ok: false, code: 'GRANT_ADMIN_REQUIRED'}`."""
+  raise PortStub("function:set_company_grants_paused")
+
+
+async def company_grant_candidate(session: AsyncSession, company_id: UUID, transaction_id: UUID, min_count: int = 5, window_months: int = 12) -> dict[str, Any]:
+  """The `company_grant_candidate(...)` RPC, the grant-candidate detector's input."""
+  raise PortStub("function:company_grant_candidate")
+
+
+def grant_counterparty_key(merchant_name: str | None, original_description: str | None, description: str | None) -> str:
+  """The SQL `grant_counterparty_key(...)` helper the grant RPCs carry: the counterparty identity of a bank line."""
+  raise PortStub("function:grant_counterparty_key")
+
+
+# Package choices (migration 20261016200400): the RPCs src/lib/operations/packages.ts and src/lib/suggestions/* call
+# (agent.api.22/26/27). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_package_choices.py).
+
+
+async def set_company_package_choice(
+  session: AsyncSession,
+  company_id: UUID,
+  package_id: str,
+  enabled: bool,
+  source: str,
+  decided_by: UUID,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+  pending_operation_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `set_company_package_choice(...)` RPC: writes the company_capability_config row `package:<id>` and its audit
+  row; `{ok, unchanged, enabled, previous_enabled, capability_config_id}` or `{ok: false, code}`."""
+  raise PortStub("function:set_company_package_choice")
+
+
+async def package_usage(session: AsyncSession, company_id: UUID, since: Any) -> list[dict[str, Any]]:
+  """The `package_usage(p_company_id, p_since)` RPC: `{package_id, used_since, open_obligations}` per switchable
+  package."""
+  raise PortStub("function:package_usage")
+
+
+async def package_open_obligations(session: AsyncSession, company_id: UUID, package_id: str) -> list[str]:
+  """The SQL `package_open_obligations(...)` helper package_usage carries: the open work that names the package."""
+  raise PortStub("function:package_open_obligations")
