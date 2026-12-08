@@ -1,6 +1,6 @@
 # Legal Forms: Capability Profiles
 
-> Carried from Accounted's `docs/LEGAL-FORMS.md` (PLAN §5 dev_knowledge). The contract, its rationale, rules and non-goals are unchanged. Paths are rewritten to the Fortknox layout; where a sentence describes Accounted's state at adoption (counts, PR numbers, the audit), it is kept as history. The TypeScript contract below is the shape the tenancy module ports to Python (a frozen dataclass per form, snake_case fields); it is quoted as Accounted wrote it so the field names can be checked against the source.
+> Carried from Accounted's `docs/LEGAL-FORMS.md` (PLAN §5 dev_knowledge). The contract, its rationale, rules and non-goals are unchanged. Paths are rewritten to the Fortknox layout; where a sentence describes Accounted's state (counts, PR numbers), it is kept as history. The TypeScript contract below is the shape the tenancy module ports to Python (a frozen dataclass per form, snake_case fields); it is quoted as Accounted wrote it so the field names can be checked against the source.
 >
 > | Accounted | Fortknox |
 > |---|---|
@@ -13,21 +13,9 @@
 > | `NEXT_PUBLIC_*` creation flag | a public web build-time variable (`FORTKNOX_*`, listed in `apps/web/vite.config.ts` `PUBLIC_ENV`) |
 > | SQL `supported_entity_types()`, `seed_chart_of_accounts`, `correct_company_entity_type` | Python services (`db_objects.csv` disposition `python_service`): workspace, ledger and tenancy modules |
 
-A legal form (`EntityType`: `enskild_firma`, `aktiebolag`, `ideell_forening`, next `ekonomisk_forening` and `bostadsrattsforening`) changes what the ledger must do: which equity account a year closes to, whether an owner exists, which tax return is filed, which report exists. This document is the contract for how that variation is expressed in code so that the fourth and fifth form cost one file each, not another sweep of the codebase.
+A legal form (`EntityType`: `enskild_firma`, `aktiebolag`, `ideell_forening`, `ekonomisk_forening`, `bostadsrattsforening`) changes what the ledger must do: which equity account a year closes to, whether an owner exists, which tax return is filed, which report exists. This document is the contract for how that variation is expressed in code so that the fourth and fifth form cost one file each, not another sweep of the codebase.
 
-Status: proposed 2026-09-17 in Accounted, adopted there by merge. In Fortknox it applies to every change in the tenancy module's legal-form code (`services/api/src/api/companies/`) and to every site that today compares `entity_type` to a string. `.claude/rules/legal-forms.md` loads it for agents.
-
-## The problem in numbers (Accounted main, 2026-09-17)
-
-Accounted's `src/lib/company/entity-type.ts` already held the form-dependent facts behind `byEntityType`, whose `Record<EntityType, T>` arms make the compiler reject a new form until every fact has an answer. That part is right. Everything that bypasses it grows per form:
-
-- 69 literal comparisons (`=== 'aktiebolag'`, `=== 'enskild_firma'`) in 45 non-test files. Each sends a new form down whichever branch it was not written for, and nothing forces an edit. The four ledger-affecting förening defects found in the 2026-09-17 audit all live here (SIE opening balance on a hard-coded 2099, the year-end dispositions step, the dispositions route, the MCP EF preview).
-- `isEf ? … : …` copy ternaries with paired `_ef` / `_ab` i18n keys, in two languages.
-- 93 form-name tags in `src/lib/bookkeeping/booking-templates.ts`, plus `entityOnly` in `src/lib/reports/catalog.ts` and form conditions in `src/lib/tax/deadline-config.ts`. Payroll templates are aktiebolag-only today because nobody widened a tag, not because of law.
-- `seed_chart_of_accounts` re-declared in full in seven migrations.
-- 1,582 distinct BAS account literals in 176 files. That is the jurisdiction weld, not the form weld, but every form change adds a few.
-
-These counts are Accounted's at adoption. The port carries the literal sites over as they are (PLAN §1 decision 1); the ported ratchet's baseline, not these numbers, is the authority for Fortknox.
+It applies to every change in the tenancy module's legal-form code (`services/api/src/api/companies/`) and to every site that today compares `entity_type` to a string. `.claude/rules/legal-forms.md` loads it for agents.
 
 ## The rule
 
@@ -58,6 +46,8 @@ export interface LegalFormProfile {
     simplifiedRegelverk: 'K1' | 'K2'
     /** Which booking-template column the form reads: base (written for EF) or the `_ab` override. */
     templateColumn: 'base' | 'ab'
+    /** Skattekonto ledger accounts, default first: 1630 for every form, 2012 also for EF. */
+    skattekontoAccounts: readonly string[]
   }
   equity: {
     /** Account the year's result closes to, and the carry at next year start. */
@@ -71,7 +61,7 @@ export interface LegalFormProfile {
     memberCapital: boolean
   }
   filings: {
-    /** The return the product prepares for the form; null when none is modelled (ideell: INK3 not built). */
+    /** The return the product prepares for the form; null when none is modelled (ideell: INK3 as an underlag, src/lib/reports/ink3). */
     incomeReturn: 'INK2' | 'NE' | 'INK3' | null
     booksCurrentTax: boolean
     corporateTaxDispositions: boolean
@@ -81,6 +71,10 @@ export interface LegalFormProfile {
     ixbrl: boolean
     /** A revisor is required whatever the size (EFL 8 kap. 1 §). */
     auditorAlwaysRequired: boolean
+    /** The förenklat årsbokslut the product prepares, by its BFN allmänt råd; null when none (ideell förening: BFNAR 2010:1). */
+    forenklatArsbokslut: 'BFNAR 2010:1' | null
+    /** Where the revisorspåteckning comes from, as the PDF cites it (ABL 9 kap. 28 §, 8 kap. 32 § lagen om ekonomiska föreningar); null when no statute requires one. */
+    revisorspateckningLagrum: string | null
   }
   /** Swedish words that differ by law. Everything else in copy stays form-neutral. */
   glossary: { entity: string; owner: string; meeting: string }
@@ -109,9 +103,9 @@ The document does not enforce anything. These do:
 
 - **Exhaustiveness** at `LEGAL_FORMS`: in Accounted a widened union did not compile until the profile existed (in Fortknox, see the port note on the registry above).
 - **Ratchet `literalLegalForm`** (Accounted: `scripts/checks/literal-legal-form.mjs`, run by `scripts/checks/no-new-antipatterns.mjs`, baseline in `antipatterns-baseline.json`; Fortknox: to be ported by the tooling module into `scripts/check.sh`): counts form-code string literals in comparisons, ternaries, defaults and single-string tags in non-test application code (Accounted scanned `src/lib/`, `src/app/`, `src/components/`, `src/extensions/`; the tooling module sets the Fortknox scope when it ports the check into `scripts/check.sh`), excluding tests and the forms package. Baseline is the count at implementation time (69 comparisons in Accounted, tags counted separately). It may only go down. The check fails on an increase.
-- **Ratchet on inline BAS literals in new files**, per-file like `providerHosts`: grandfathers the files that carry them today (176 in Accounted), fails a new file that introduces one outside the chart data.
+- **Ratchet `basAccountLiteral`** (Accounted: `scripts/checks/no-new-antipatterns.mjs`, patterns and territory in `scripts/checks/jurisdiction-welds.mjs`, per-file counts in `antipatterns-baseline.json`; Fortknox: to be ported by the tooling module into `scripts/check.sh`): quoted BAS account numbers and account-prefix checks (`account.startsWith('19')`, `/^19\d{2}$/`) in non-test application code, excluding `SE_PACK_TERRITORY` (the chart data, the `se-*` form profiles but not the registry beside them, year-end and the Swedish filings, kontrolluppgifter included: the future SE jurisdiction pack). Accounted's baseline at shipping (re-baselined on its main 2026-10-15): 1,525 sites in 242 files. A file's count may only go down and a new file may not introduce one; the check fails otherwise.
 - **Real-Postgres test per form** (Accounted: `<form>-entity-type.pg.test.ts`): CHECK accepts the value, the three create services accept it, and the seeded chart contains the profile's equity accounts.
-- **This rule file**: `.claude/rules/legal-forms.md` loads for agents touching the affected paths and points here.
+- **This rule file**: `.claude/rules/legal-forms.md` loads for agents touching the affected paths and points here. (Accounted deleted its `.claude/rules/` at f55bc8614 and dropped this bullet; Fortknox keeps the rule file.)
 
 ## What "supported" means
 
@@ -128,22 +122,13 @@ API packages are under `services/api/src/api/`; web paths are under `apps/web/sr
 | VAT: registration default, deadline schedule, non-registered booking | `vat` (vat), `tax`/`deadlines` deadline config (tax) |
 | SIE import and export: equity accounts, opening-balance difference account, prior-year result | `sie`, `migration_providers` (import_export) |
 | Payroll: allowed, personnel accounts, form-specific rules | `salary` (salary) |
-| Year-end: closing account, carry, wizard steps, documents | `bookkeeping` year-end closing (bookkeeping), `closing` (closing), `components/bookkeeping/year-end` (bookkeeping) |
-| Filings: the right return is reachable, the wrong ones are hidden and refuse | `reports` (reports), `tax` INK2/NE/SRU (tax), `annual_report` (closing) |
-| Deadlines: at least the form's statutory set, no empty-list banner | `deadlines` deadline config (tax) |
+| Year-end: closing account, carry, wizard steps, documents (årsredovisning; for ideell förening the förenklat årsbokslut, BFNAR 2010:1, Accounted #46) | `bookkeeping` year-end closing (bookkeeping), `closing` (closing; Accounted's `src/lib/bokslut/forenklat-arsbokslut`), `components/bookkeeping/year-end` (bookkeeping) |
+| Filings: the right return is reachable, the wrong ones are hidden and refuse (ideell förening: the INK3 underlag, typed into Skatteverket's e-tjänst; no SRU file) | `reports` (reports; Accounted's `src/lib/reports` `ink2`, `ne-bilaga`, `ink3`), `tax` INK2/NE/SRU (tax), `annual_report` (closing) |
+| Deadlines: at least the form's statutory set, no empty-list banner (the income return's deadline follows `filings.incomeReturn`) | `deadlines` deadline config (tax) |
 | Reports and navigation | `reports` catalog (reports), `components/dashboard` (reports) |
 | MCP tools, v1 API enums, agent skills and atoms say the same as the app | `mcp` (mcp), `public_v1` (public_api) |
 | Copy in `sv` and `en`, help page, docs | `messages/{sv,en}.json` (web_shell), the `/help` route (public_api) |
 | Change of form for a company created under the wrong one | the port of `correct_company_entity_type` and the posted-history path in `companies` (tenancy) |
-
-## Migration path
-
-No big-bang refactor. The contract is adopted by the next changes that would otherwise add literals. The slices are Accounted's plan; in Fortknox they apply after the port lands, since the port itself translates the sites as they are.
-
-1. **Slice 1, with the ideell förening pre-flip fixes.** The six fixes from the 2026-09-17 audit are each a literal gate that should become a profile read: the SIE opening-balance account (`equity.closing`), the dispositions step and route (`filings.incomeReturn`, `filings.corporateTaxDispositions`), the "Skapa årsredovisning" button (`filings.arsredovisning`), the MCP EF preview and year-end text (`filings.incomeReturn`, `equity.closing`). The `literalLegalForm` ratchet ships in the same PR with the baseline set there.
-2. **Slice 2, as files are touched.** The remaining literal sites are converted when a PR edits them for any reason. The ratchet guarantees the count never rises; no sweep is scheduled.
-3. **Slice 3, when the next form is scheduled.** The chart-seed table. Two days, worth doing only when it saves a migration.
-4. **The #2652 stack** rebases onto the profile: its seven capability functions map one-to-one to profile fields, and its array tags are rule 2.
 
 ## Non-goals
 
@@ -151,9 +136,3 @@ No big-bang refactor. The contract is adopted by the next changes that would oth
 - Legal forms as extensions (in Fortknox: as integrations behind an `extension_data` flag). A form varies law that the kernel and the triggers must know at commit time; a form whose extension is off would book wrongly rather than fail. Extensions stay for connectors and verticals.
 - A jurisdiction layer, SEK column renames, or changes to the `rutaNN` VAT contract. Those wait for a second country as the forcing function.
 - Abstractions with one implementation. Every profile field must have at least two forms that answer it differently, or it is a constant and does not belong here.
-
-## Open founder decisions (Accounted, 2026-09-17)
-
-1. Adopt this contract (merge), so that Emil, the ekonomisk förening contributor and agents build against the same shape.
-2. Rebase order: the contributor rebases #2652 onto the profile, rather than the profile adapting to #2652.
-3. Timing of the chart-seed table: with `ekonomisk_forening`, or later.

@@ -1,11 +1,11 @@
 <!-- Carried verbatim below the note from Accounted's registry/README.md (dev_knowledge.knowledge.03). -->
 
-> **Carried from Accounted.** The entries, author profiles and templates in this directory are Accounted's community registry, copied unchanged. In Fortknox it is the input of the agent module's community skills flow (`scripts/skills-admin.ts` prepares and verifies `registry/entries/<slug>.mdx`, `registry/authors/<handle>.mdx` and `registry/skills/<slug>/SKILL.md`; the skill discovery reads `registry/entries`), not ported yet. Not in Fortknox: the gnubok.se website that syncs its registry pages from here (Fortknox has no landing site, PLAN §1) and the `npm run validate:registry` check (`scripts/validate-registry.ts`, closed as replaced in the manifest, owned by tooling). The `gnubok*` names and URLs in the entries are the published identifiers they point to (PLAN §1 decision 2); the DCO sign-off and the CONTRIBUTING.md link below are Accounted's contribution process; that file is not in Fortknox.
+> **Carried from Accounted.** The entries, author profiles and templates in this directory are Accounted's community registry, copied unchanged. In Fortknox it is the input of the agent module's community skills flow (`scripts/skills-admin.ts` prepares and verifies `registry/entries/<slug>.mdx`, `registry/authors/<handle>.mdx` and `registry/skills/<slug>/SKILL.md`; the skill discovery reads `registry/entries`), not ported yet. Not in Fortknox: the accounted.se website that syncs its registry pages from here (Fortknox has no landing site, PLAN §1) and the `npm run validate:registry` check (`scripts/validate-registry.ts`, closed as replaced in the manifest, owned by tooling). The `gnubok*` names and URLs in the entries are the published identifiers they point to (PLAN §1 decision 2); the DCO sign-off and the CONTRIBUTING.md link below are Accounted's contribution process; that file is not in Fortknox.
 
 # Community Registry
 
 This directory is the source of truth for the registry shown at
-[gnubok.se/community/registry](https://www.gnubok.se/community/registry):
+[accounted.se/community/registry](https://www.accounted.se/community/registry):
 skills, MCP servers, workflows and apps built on Accounted. The website syncs
 its registry pages from here, so adding an entry is a normal pull request
 against this repo.
@@ -23,7 +23,7 @@ Files starting with `_` are templates and are ignored by validation and sync.
 ## Adding an entry
 
 1. Copy `entries/_template.mdx` to `entries/<your-slug>.mdx`. The filename is
-   the slug and the public URL: `gnubok.se/community/registry/<your-slug>`.
+   the slug and the public URL: `accounted.se/community/registry/<your-slug>`.
 2. If this is your first contribution, copy `authors/_template.mdx` to
    `authors/<your-handle>.mdx`. The `author` field in your entry must match an
    author file, so first-time contributors add both files in the same PR.
@@ -77,7 +77,7 @@ beats three superlatives.
 ## What gets accepted
 
 - It must exist and work against Accounted today (the live app or the
-  [MCP server](https://www.gnubok.se/community/registry/gnubok-mcp)).
+  [MCP server](https://www.accounted.se/community/registry/gnubok-mcp)).
 - It must describe its write behavior truthfully. Anything that writes to the
   ledger goes through staged operations that a human approves; entries that
   work around that will not be listed.
