@@ -8,7 +8,8 @@ Guarantees, for every door that calls in:
   - no database read at all, and no write on the way to the response: the comparison is in memory over what the door
     already knows, and a disagreement's row is written after the response. Where the TS used next/server's after(),
     Fortknox enqueues the `permissions.shadow_insert` actor on the request's (or actor's) JobQueueManager, which runs
-    once the request has answered (the pattern of the webhook dispatch kick); outside one (scripts, tests) the write
+    once the request has answered (the pattern of the webhook dispatch kick), or writes it in process when the request
+    or run raises and its queued jobs are dropped (after() ran on a 500 too); outside one (scripts, tests) the write
     runs as an in-process task, as the TS's queueMicrotask fallback did;
   - one row per door, principal, company, reason and today's outcome per window (DEDUPE_WINDOW_MS, in process), so a
     systematic mismatch cannot write a row per request;
@@ -267,18 +268,13 @@ def _current_manager() -> Any:
     return None
 
 
-def _run_after_response(row: ShadowRow) -> None:
+def _write_in_process(row: ShadowRow) -> None:
   async def guarded() -> None:
     try:
       await shadow_writer.insert_shadow_row(row)
     except Exception as err:
       _warn("permission shadow write failed", err)
 
-  manager = _current_manager()
-  if manager is not None:
-    # Runs once the request (or actor run) has answered: the JobQueueManager flushes after it.
-    manager.enqueue_job(SHADOW_INSERT_ACTOR, dict(row))
-    return
   try:
     task = asyncio.get_running_loop().create_task(guarded())
   except RuntimeError:
@@ -288,6 +284,17 @@ def _run_after_response(row: ShadowRow) -> None:
     return
   _tasks.add(task)
   task.add_done_callback(_tasks.discard)
+
+
+def _run_after_response(row: ShadowRow) -> None:
+  manager = _current_manager()
+  if manager is None:
+    _write_in_process(row)
+    return
+  # Runs once the request (or actor run) has answered: the JobQueueManager flushes after it. A request or run that
+  # raises drops its queued jobs, while the TS's after() still ran on the 500, so the row is then written in process.
+  manager.enqueue_job(SHADOW_INSERT_ACTOR, dict(row))
+  manager.on_discard(lambda: _write_in_process(row))
 
 
 # -- The check ---------------------------------------------------------------------------------------------------------

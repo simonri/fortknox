@@ -6,7 +6,8 @@ JobQueueManager is set, so the shadow takes its scripts-and-tests path). vi.useF
 moved forward; PERMISSIONS_SHADOW is settings.PERMISSIONS_SHADOW.
 
 Beyond the TS: the write after the response goes to the `permissions.shadow_insert` actor when a JobQueueManager is
-set (a request or an actor run), and the writer's row lands in permission_shadow_log as the shadow built it.
+set (a request or an actor run), written in process instead when that request or run raises (after() ran on a 500
+too), and the writer's row lands in permission_shadow_log as the shadow built it.
 """
 
 import asyncio
@@ -33,6 +34,7 @@ from api.companies.member_permissions.shadow import (
 )
 from api.models.platform import PermissionShadowLog
 from api.settings import settings
+from api.worker import JobQueueManager
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -292,6 +294,19 @@ class TestPermissionShadow:
     assert (row["door"], row["method"], row["decide_reason"], row["permission"]) == ("session:x", "PUT", "PERMISSION_MISSING", "settings")
 
 
+class FakeRedis:
+  """The two calls JobQueueManager.flush makes, recorded."""
+
+  def __init__(self) -> None:
+    self.pushed: list[str] = []
+
+  async def hset(self, _key: str, mapping: dict[str, Any]) -> None:
+    pass
+
+  async def rpush(self, _key: str, *message_ids: str) -> None:
+    self.pushed.extend(message_ids)
+
+
 class TestShadowWriteAfterTheResponse:
   async def test_enqueues_the_shadow_insert_actor_on_the_requests_job_queue(self, writer: Writer, job_queue_manager: Any) -> None:
     shadow_permission(person_obs(door_rule=SETTINGS))
@@ -301,6 +316,22 @@ class TestShadowWriteAfterTheResponse:
     assert actor == shadow_writer.SHADOW_INSERT_ACTOR
     assert dramatiq.get_broker().get_actor(actor).fn.__name__ == jobs.permissions_shadow_insert.__name__
     assert args[0]["decide_reason"] == "PERMISSION_MISSING"
+
+  async def test_writes_the_row_in_process_when_the_request_raises(self, writer: Writer) -> None:
+    with pytest.raises(RuntimeError, match="handler failed"):
+      async with JobQueueManager.open(dramatiq.get_broker(), FakeRedis()):  # type: ignore[arg-type]
+        shadow_permission(person_obs(door_rule=SETTINGS))
+        raise RuntimeError("handler failed")
+    await flush()
+    assert [row["decide_reason"] for row in writer.rows] == ["PERMISSION_MISSING"]
+
+  async def test_leaves_the_write_to_the_actor_when_the_request_answers(self, writer: Writer) -> None:
+    redis = FakeRedis()
+    async with JobQueueManager.open(dramatiq.get_broker(), redis):  # type: ignore[arg-type]
+      shadow_permission(person_obs(door_rule=SETTINGS))
+    await flush()
+    assert writer.rows == []
+    assert len(redis.pushed) == 1
 
   async def test_writes_the_row_into_permission_shadow_log(self, session: AsyncSession) -> None:
     row = shadow_writer.ShadowRow(
