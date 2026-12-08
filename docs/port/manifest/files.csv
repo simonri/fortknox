@@ -8692,8 +8692,8 @@ src/lib/modules/__tests__/import-scan.ts,test,api,224,tenancy,tenancy.api.07,tod
 src/lib/modules/__tests__/manifest.test.ts,test,api,226,tenancy,tenancy.api.07,done,"services/api/src/api/tests/tenancy/test_module_manifest.py (the two src/lib folder cases read tests/tenancy/accounted_src_lib_dirs.json, the pinned tree's src/lib directories two levels deep); cases 18/18"
 src/lib/modules/__tests__/obligations.test.ts,test,api,253,tenancy,tenancy.api.07,done,"services/api/src/api/tests/tenancy/test_module_obligations.py (rows in the test database for the Supabase mock, the chain-filter asserts pinned by the rows they keep or drop; countInboxDocuments faked as an empty inbox while it is the agent's PortStub); cases 14/14"
 src/lib/modules/__tests__/package-doors.test.ts,test,api,223,tenancy,tenancy.api.07,todo,
-src/lib/modules/__tests__/package-gate.test.ts,test,api,81,tenancy,tenancy.api.07,todo,
-src/lib/modules/__tests__/packages-off.test.ts,test,api,95,tenancy,tenancy.api.07,todo,
+src/lib/modules/__tests__/package-gate.test.ts,test,api,81,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_package_gate.py (rows in the test database for the Supabase mock); cases 5/5
+src/lib/modules/__tests__/packages-off.test.ts,test,api,95,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_packages_off.py (rows in the test database for the Supabase mock; a failed or throwing read raises from session.execute); cases 7/7
 src/lib/modules/__tests__/packages.test.ts,test,api,98,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/phase2-exit-check.test.ts,test,api,77,tenancy,tenancy.api.06,replaced,"case 1 is the TS boundary ratchet (replaced by the FOLLOWUPS tooling module boundary ratchet, DECISIONS tenancy.api.06); cases 2 and 3 (reversal hook registry covers every mirror, no posting-port bypass) move to the chunks porting their subjects (FOLLOWUPS tenancy.api.06); cases 0/3"
 src/lib/modules/__tests__/profiles.test.ts,test,api,121,tenancy,tenancy.api.07,todo,
@@ -8703,8 +8703,8 @@ src/lib/modules/capabilities.ts,lib,api,769,tenancy,tenancy.api.06,done,"service
 src/lib/modules/manifest.ts,lib,api,824,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/manifest.py (lib_folders keep Accounted's src/lib folder names as the ownership record), ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07"
 src/lib/modules/obligations.ts,lib,api,402,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/obligations.py (countInboxDocuments through the agent stub, stubs/tenancy.csv), ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07; tenancy.api.07 fix: the unmatched-payout bank read binds its date as a date, it failed open on every booked unmatched run"
 src/lib/modules/package-doors.ts,lib,api,831,tenancy,tenancy.api.07,todo,
-src/lib/modules/package-gate.ts,lib,api,130,tenancy,tenancy.api.07,todo,
-src/lib/modules/packages-off.ts,lib,api,80,tenancy,tenancy.api.07,todo,
+src/lib/modules/package-gate.ts,lib,api,130,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/package_gate.py (PackageOffRefusal as a frozen dataclass with snake_case fields; the route context, extension dispatcher, MCP and commit callers wire it with their owners, FOLLOWUPS tenancy.api.07)"
+src/lib/modules/packages-off.ts,lib,api,80,tenancy,tenancy.api.07,done,services/api/src/api/companies/modules/packages_off.py (read_packages_off returns a frozenset; the bank ingest caller is banking.api.18's)
 src/lib/modules/packages.ts,lib,api,141,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/packages.py, ported early by tenancy.api.06 (capabilities.ts); also web: apps/web/src/lib/modules/packages.ts (copied by tenancy.delta.03 for the members profile pick, ModuleId as string); its test stays with tenancy.api.07"
 src/lib/modules/profiles.ts,lib,api,243,tenancy,tenancy.api.07,done,"services/api/src/api/companies/profiles.py whole (package states and resolvers ported early by tenancy.api.06 for capabilities.ts; ids, versions and names by tenancy.delta.01; deriveSignupProfile by tenancy.delta.07); also web: apps/web/src/lib/modules/profiles.ts (tenancy.delta.03); its test stays with tenancy.api.07"
 src/lib/modules/resolve.ts,lib,api,134,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/resolve.py, ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07"
@@ -9335,7 +9335,7 @@ src/lib/permissions/__tests__/mandate.test.ts,test,api,100,tenancy,tenancy.api.0
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,api,265,tenancy,tenancy.api.08,todo,
 src/lib/permissions/__tests__/presets.test.ts,test,api,130,tenancy,tenancy.api.08,todo,
 src/lib/permissions/__tests__/shadow.test.ts,test,api,259,tenancy,tenancy.api.08,todo,
-src/lib/permissions/catalog.ts,lib,api,84,tenancy,tenancy.api.07,todo,
+src/lib/permissions/catalog.ts,lib,api,84,tenancy,tenancy.api.07,done,services/api/src/api/companies/member_permissions/catalog.py (a package of its own: api.companies.permissions holds the RLS helper predicates); test services/api/src/api/tests/tenancy/test_permission_catalog.py
 src/lib/permissions/decide.ts,lib,api,137,tenancy,tenancy.api.07,todo,
 src/lib/permissions/doors.ts,lib,api,946,tenancy,tenancy.api.08,todo,
 src/lib/permissions/mandate.ts,lib,api,75,tenancy,tenancy.api.08,todo,

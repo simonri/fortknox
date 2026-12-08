@@ -3653,8 +3653,8 @@ src/lib/modules/__tests__/import-scan.ts,test,tenancy,0,224,todo,
 src/lib/modules/__tests__/manifest.test.ts,test,tenancy,18,226,done,"services/api/src/api/tests/tenancy/test_module_manifest.py (the two src/lib folder cases read tests/tenancy/accounted_src_lib_dirs.json, the pinned tree's src/lib directories two levels deep); cases 18/18"
 src/lib/modules/__tests__/obligations.test.ts,test,tenancy,14,253,done,"services/api/src/api/tests/tenancy/test_module_obligations.py (rows in the test database for the Supabase mock, the chain-filter asserts pinned by the rows they keep or drop; countInboxDocuments faked as an empty inbox while it is the agent's PortStub); cases 14/14"
 src/lib/modules/__tests__/package-doors.test.ts,test,tenancy,12,223,todo,
-src/lib/modules/__tests__/package-gate.test.ts,test,tenancy,5,81,todo,
-src/lib/modules/__tests__/packages-off.test.ts,test,tenancy,7,95,todo,
+src/lib/modules/__tests__/package-gate.test.ts,test,tenancy,5,81,done,services/api/src/api/tests/tenancy/test_package_gate.py (rows in the test database for the Supabase mock); cases 5/5
+src/lib/modules/__tests__/packages-off.test.ts,test,tenancy,7,95,done,services/api/src/api/tests/tenancy/test_packages_off.py (rows in the test database for the Supabase mock; a failed or throwing read raises from session.execute); cases 7/7
 src/lib/modules/__tests__/packages.test.ts,test,tenancy,8,98,todo,
 src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,replaced,"case 1 is the TS boundary ratchet (replaced by the FOLLOWUPS tooling module boundary ratchet, DECISIONS tenancy.api.06); cases 2 and 3 (reversal hook registry covers every mirror, no posting-port bypass) move to the chunks porting their subjects (FOLLOWUPS tenancy.api.06); cases 0/3"
 src/lib/modules/__tests__/profiles.test.ts,test,tenancy,11,121,todo,
