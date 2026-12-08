@@ -20,7 +20,9 @@ are described as Accounted has them; their owners' chunks bring them over.
 
 The boundary ratchet (`__tests__/boundary.test.ts`, `boundary-baseline.json`, `import-scan.ts`) and the phase exit
 checks scan Accounted's TS `src/lib` import graph. Fortknox does not port them: its import boundary is the
-`scripts/check.sh` import guard open in docs/port/FOLLOWUPS.md (tooling), and the phase 2 invariants (the reversal
+module boundary ratchet open in docs/port/FOLLOWUPS.md (tooling): a `scripts/check.sh` guard or pytest ratchet over
+Python imports between `api.*` packages, checked against this manifest's `depends_on` and `lib_folders` and pinning
+the composition seams. The phase 2 invariants (the reversal
 hook registry, no posting-port bypass) arrive as tests with the bookkeeping and platform chunks that port them
 (docs/port/DECISIONS.md, tenancy.api.06).
 -->
