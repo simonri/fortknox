@@ -18,7 +18,9 @@ from api.companies.accounting_method import (
   require_accounting_method,
 )
 from api.tests.port_manifest import behind_pin
-from sqlalchemy.exc import NoResultFound
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, NoResultFound
+from sqlalchemy.ext.asyncio import AsyncSession
 
 STRUCTURED_ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "the code joins the registry with platform's delta")
 
@@ -83,3 +85,16 @@ class TestRegistry:
     entry = get_error_entry(ACCOUNTING_METHOD_UNREADABLE)
     assert entry is not None
     assert structured.message_sv == entry.message_sv
+
+
+@pytest.mark.asyncio
+class TestDriverErrors:
+  async def test_a_failed_read_carries_the_servers_sentence_not_the_drivers_wrapping(self, session: AsyncSession) -> None:
+    with pytest.raises(DBAPIError) as failed:
+      async with session.begin_nested():
+        await session.execute(text("SELECT accounting_method FROM company_settings WHERE company_id = 'not-a-uuid'"))
+    with pytest.raises(AccountingMethodUnavailableError) as raised:
+      require_accounting_method(SettingsRead(data=None, error=failed.value))
+    assert raised.value.reason == "read_failed"
+    assert "[SQL:" not in str(raised.value)
+    assert 'invalid input syntax for type uuid: "not-a-uuid"' in str(raised.value)

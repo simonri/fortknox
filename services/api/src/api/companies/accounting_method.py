@@ -22,6 +22,8 @@ from typing import Any, Literal, get_args
 
 from sqlalchemy.exc import NoResultFound
 
+from api.common.js_error import database_error_fields
+
 type AccountingMethod = Literal["accrual", "cash"]
 
 ACCOUNTING_METHODS: tuple[AccountingMethod, ...] = get_args(AccountingMethod.__value__)
@@ -90,7 +92,8 @@ def require_accounting_method(read: SettingsRead) -> AccountingMethod:
   if read.error:
     if isinstance(read.error, NoResultFound) or _field(read.error, "code") == "PGRST116":
       raise AccountingMethodUnavailableError("missing")
-    message = _field(read.error, "message")
+    fields = database_error_fields(read.error) if isinstance(read.error, BaseException) else None
+    message = fields["message"] if fields is not None else _field(read.error, "message")
     if message is None and isinstance(read.error, BaseException):
       message = str(read.error)
     raise AccountingMethodUnavailableError("read_failed", message if isinstance(message, str) else None)
