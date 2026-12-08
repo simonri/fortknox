@@ -29,6 +29,7 @@ import {
   collectionsErrorMessageFor,
   providerWords,
 } from "@/components/collections/collections-client";
+import { AttestSettingsContent } from "./AttestSettingsContent";
 import { CollectionsSettingsContent } from "./CollectionsSettingsContent";
 import { DataSharingSettingsContent } from "./DataSharingSettingsContent";
 
@@ -50,6 +51,22 @@ vi.mock("@/lib/navigation/app-router", () => ({
     refresh: refreshMock,
   }),
 }));
+
+// The kit's SettingsSelect is a Radix select, which jsdom cannot open; the sections' selects are driven as the
+// native select whose props it takes.
+vi.mock("@/components/settings/SettingsRows", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/components/settings/SettingsRows")>();
+  return {
+    ...original,
+    SettingsSelect: ({
+      wrapperClassName: _wrapper,
+      ...props
+    }: React.SelectHTMLAttributes<HTMLSelectElement> & {
+      wrapperClassName?: string;
+    }) => <select {...props} />,
+  };
+});
 
 const COMPANY: CompanyContextValue = {
   company: { id: "c1", name: "Acme AB", entity_type: "aktiebolag" },
@@ -556,5 +573,198 @@ describe("CollectionsSettingsContent", () => {
     expect(
       collectionsErrorMessageFor("SOMETHING_UNKNOWN", "Inkasso AB").length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("AttestSettingsContent", () => {
+  const t = sv.settings_attest;
+  const fill = (text: string, values: Record<string, string>) =>
+    text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
+  const data = (over: Record<string, unknown> = {}) => ({
+    policy: {
+      enabled: true,
+      threshold_amount: 5000,
+      mode: "any",
+      attesters: ["u1"],
+      preparer_may_attest: false,
+      two_step_from_sek: null,
+    },
+    candidates: [
+      { user_id: "u1", name: "Anna", email: "anna@acme.se", role: "owner" },
+      { user_id: "u2", name: "Bo", email: "bo@acme.se", role: "member" },
+    ],
+    limits: { u1: null },
+    projects: [],
+    substitutes: [],
+    user_id: "u1",
+    can_edit: true,
+    mail_enabled: false,
+    accounting_method: "accrual",
+    ...over,
+  });
+
+  it("reads the policy and saves the edited draft with PUT", async () => {
+    respond = (call) => {
+      if (call.path === "/supplier-invoices/attest-policy")
+        return json({ data: data() });
+      return undefined;
+    };
+    await renderAt(() => <AttestSettingsContent />);
+    const threshold = screen.getByLabelText(t.threshold_label, {
+      exact: false,
+    }) as HTMLInputElement;
+    expect(threshold.value).toBe("5000");
+    fireEvent.change(threshold, { target: { value: "1 250,50" } });
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: fill(t.attester_toggle, { name: "Bo" }),
+      }),
+    );
+    fireEvent.change(
+      screen.getByLabelText(fill(t.limit_label, { name: "Bo" })),
+      { target: { value: "20000" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.save }));
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "PUT",
+        path: "/supplier-invoices/attest-policy",
+        body: {
+          enabled: true,
+          threshold_amount: 1250.5,
+          mode: "any",
+          attesters: ["u1", "u2"],
+          preparer_may_attest: false,
+          two_step_from_sek: null,
+          limits: [
+            { user_id: "u1", max_amount_sek: null },
+            { user_id: "u2", max_amount_sek: 20000 },
+          ],
+          pre_attesters: [],
+          project_attesters: [],
+        },
+      },
+    ]);
+  });
+
+  it("refuses to save a threshold that is not an amount", async () => {
+    respond = (call) =>
+      call.path === "/supplier-invoices/attest-policy"
+        ? json({ data: data() })
+        : undefined;
+    await renderAt(() => <AttestSettingsContent />);
+    fireEvent.change(
+      screen.getByLabelText(t.threshold_label, { exact: false }),
+      { target: { value: "-5" } },
+    );
+    expect(screen.getAllByText(t.threshold_invalid).length).toBeGreaterThan(0);
+    expect(
+      (screen.getByRole("button", { name: t.save }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("says kontantmetoden has no attest step and locks the policy", async () => {
+    respond = (call) =>
+      call.path === "/supplier-invoices/attest-policy"
+        ? json({ data: data({ accounting_method: "cash" }) })
+        : undefined;
+    await renderAt(() => <AttestSettingsContent />);
+    expect(screen.getByText(t.cash_method_note)).toBeTruthy();
+    expect(
+      (screen.getByRole("switch", { name: t.enabled_label }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(screen.queryByText(t.mail_label)).toBeNull();
+  });
+
+  it("saves the attest mail switch on its own", async () => {
+    respond = (call) => {
+      if (call.path === "/supplier-invoices/attest-policy")
+        return json({ data: data() });
+      if (call.path === "/supplier-invoices/attest-policy/mail")
+        return json({ data: { enabled: true } });
+      return undefined;
+    };
+    await renderAt(() => <AttestSettingsContent />);
+    const mail = screen.getByRole("switch", { name: t.mail_label });
+    fireEvent.click(mail);
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "PUT",
+        path: "/supplier-invoices/attest-policy/mail",
+        body: { enabled: true },
+      },
+    ]);
+    expect(mail.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("adds a substitute with POST and takes the section as it now reads", async () => {
+    const substitute = {
+      id: "s1",
+      user_id: "u1",
+      substitute_user_id: "u2",
+      starts_on: "2026-12-20",
+      ends_on: "2027-01-06",
+      active: false,
+    };
+    respond = (call) => {
+      if (call.path === "/supplier-invoices/attest-policy" && call.method === "GET")
+        return json({ data: data() });
+      if (call.path === "/supplier-invoices/attest-policy/substitutes")
+        return json({ data: data({ substitutes: [substitute] }) });
+      return undefined;
+    };
+    await renderAt(() => <AttestSettingsContent />);
+    fireEvent.change(screen.getByLabelText(t.substitute_for_label), {
+      target: { value: "u1" },
+    });
+    fireEvent.change(screen.getByLabelText(t.substitute_label), {
+      target: { value: "u2" },
+    });
+    fireEvent.change(screen.getByLabelText(t.substitute_from_label), {
+      target: { value: "2026-12-20" },
+    });
+    fireEvent.change(screen.getByLabelText(t.substitute_to_label), {
+      target: { value: "2027-01-06" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.substitute_add }));
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "POST",
+        path: "/supplier-invoices/attest-policy/substitutes",
+        body: {
+          user_id: "u1",
+          substitute_user_id: "u2",
+          starts_on: "2026-12-20",
+          ends_on: "2027-01-06",
+        },
+      },
+    ]);
+    expect(
+      screen.getByText(
+        fill(t.substitute_row, { substitute: "Bo", user: "Anna" }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("offers a retry when the policy could not be read", async () => {
+    respond = (call) =>
+      call.path === "/supplier-invoices/attest-policy"
+        ? json({ error: { code: "X", message: "x" } }, 500)
+        : undefined;
+    await renderAt(() => <AttestSettingsContent />);
+    respond = (call) =>
+      call.path === "/supplier-invoices/attest-policy"
+        ? json({ data: data() })
+        : undefined;
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await settle();
+    expect(
+      screen.getByRole("switch", { name: t.enabled_label }),
+    ).toBeTruthy();
   });
 });
