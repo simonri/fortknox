@@ -11582,7 +11582,7 @@ tests/pg/agent-reason.pg.test.ts,pg_test,api,126,agent,agent.tests.02,todo,
 tests/pg/agent-telemetry-rollup.pg.test.ts,pg_test,api,239,agent,agent.tests.02,todo,
 tests/pg/agi-kvittenser.pg.test.ts,pg_test,api,220,skatteverket,skatteverket.tests.02,todo,
 tests/pg/ai-usage-events.pg.test.ts,pg_test,api,45,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; 'shows a company member nothing' asserted anon/authenticated grants only, dropped under PLAN 4.1 step 4)"
-tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,api,267,tenancy,tenancy.tests.02,todo,
+tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,api,267,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_allowlist_team_role_auto_join.py; cases 12/12 (the 7 account-side cases are needs_stub on channels' api.notifications.service.join_byra_teams_on_confirmed_email, Accounted's auth.users triggers; the allowlist trigger and CHECK run; the cockpit's RLS refusals are the /clients/signup-access routes, which never write team_role)"
 tests/pg/annual-report-auditor-pateckning.pg.test.ts,pg_test,api,210,closing,closing.tests.02,todo,
 tests/pg/annual-report-versions.pg.test.ts,pg_test,api,781,closing,closing.tests.01,todo,
 tests/pg/anon-definer-functions.pg.test.ts,pg_test,api,284,platform,platform.tests.04,todo,
@@ -11689,7 +11689,7 @@ tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,api,200,banking
 tests/pg/bulk-book-transactions.pg.test.ts,pg_test,api,527,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_bulk_book_transactions.py
 tests/pg/business-events.pg.test.ts,pg_test,api,266,platform,platform.tests.05,todo,
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,api,255,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
-tests/pg/byra-client-number.pg.test.ts,pg_test,api,162,tenancy,tenancy.tests.02,todo,
+tests/pg/byra-client-number.pg.test.ts,pg_test,api,162,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_byra_client_number.py; cases 7/7 (column, CHECK and the follows-team trigger as SQL; the companies_update policy case runs through PUT /clients/{company_id}/client-number as a byrå admin and a plain member)"
 tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,api,479,invoicing,invoicing.tests.03,todo,
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,api,221,agent,agent.tests.02,todo,
 tests/pg/capability-collections-seed.pg.test.ts,pg_test,api,281,platform,platform.tests.05,todo,
@@ -11735,7 +11735,7 @@ tests/pg/community-withdraw.sql,doc,knowledge,114,platform,platform.knowledge.01
 tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,api,107,ledger,ledger.tests.02,todo,
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-agent-knowledge.sql,doc,knowledge,88,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py (the scenario of tests/pg/company-agent-knowledge.pg.test.ts)
-tests/pg/company-announcement-mails.pg.test.ts,pg_test,api,15,tenancy,tenancy.tests.02,todo,
+tests/pg/company-announcement-mails.pg.test.ts,pg_test,api,15,tenancy,tenancy.tests.02,done,services/api/src/api/tests/integrity/test_pg_company_announcement_mails.py; cases 1/1
 tests/pg/company-formations.pg.test.ts,pg_test,api,69,corporate,corporate.tests.01,todo,
 tests/pg/company-grants-supplier-invoices.pg.test.ts,pg_test,api,870,purchasing,purchasing.tests.03,todo,
 tests/pg/company-grants.pg.test.ts,pg_test,api,706,tenancy,tenancy.tests.02,todo,
