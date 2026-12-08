@@ -16,6 +16,7 @@ from uuid import UUID
 import pytest
 from api.events import repository, retention
 from api.tests.events.conftest import Tenant
+from api.tests.events.test_retention import force_rescanning_plan
 from api.tests.fixtures.pg import refused
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -215,6 +216,7 @@ class TestRemoveEventPersonalDetailsOnEventLog:
     oldest = await insert_event(session, tenant, "customer.created", INVOICE_EVENT, 90)
     middle = await insert_event(session, tenant, "customer.created", INVOICE_EVENT, 60)
     newest = await insert_event(session, tenant, "customer.created", INVOICE_EVENT, 45)
+    await force_rescanning_plan(session)
 
     assert await remove_batch(session, 2) == 2
     assert (await event_row(session, oldest))["removed"] is True
