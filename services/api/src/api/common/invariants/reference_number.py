@@ -9,6 +9,11 @@ from api.common.js_regex import js_re
 _NON_DIGIT = js_re(r"\D")
 _WHITESPACE = js_re(r"\s+")
 _REGEX_SPECIAL = re.compile(r"[.*+?^${}()|\[\]\\/-]")
+# The JS-semantics pieces of the per-reference pattern, translated once: js_re caches every source it compiles, and
+# the reference differs per call, so the whole pattern goes through re's own bounded cache instead.
+_JS_SPACES = js_re(r"\s*").pattern
+_NOT_AFTER_DIGIT = js_re(r"(?<!\d)").pattern
+_NOT_BEFORE_DIGIT = js_re(r"(?!\d)").pattern
 
 
 def normalize_ocr_reference(value: str | None) -> str:
@@ -33,5 +38,5 @@ def description_mentions_reference(description: str | None, reference: str | int
   # The cheap no first: a matcher asks this for every invoice of a pool.
   if needle not in _WHITESPACE.sub("", description).lower():
     return False
-  spaced = r"\s*".join(_REGEX_SPECIAL.sub(lambda m: "\\" + m.group(), ch) for ch in needle)
-  return js_re(rf"(?<!\d){spaced}(?!\d)", "i").search(description) is not None
+  spaced = _JS_SPACES.join(_REGEX_SPECIAL.sub(lambda m: "\\" + m.group(), ch) for ch in needle)
+  return re.compile(f"{_NOT_AFTER_DIGIT}{spaced}{_NOT_BEFORE_DIGIT}", re.IGNORECASE).search(description) is not None
