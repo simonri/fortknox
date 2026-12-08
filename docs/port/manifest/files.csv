@@ -12032,8 +12032,8 @@ tests/pg/permission-shadow-log.pg.test.ts,pg_test,api,163,platform,platform.test
 tests/pg/person-party-org-number.pg.test.ts,pg_test,api,96,parties,parties.tests.02,todo,
 tests/pg/phase1-exit-check.pg.test.ts,pg_test,api,644,platform,platform.tests.10,todo,
 tests/pg/pos-sales.pg.test.ts,pg_test,api,291,platform,platform.tests.10,todo,
-tests/pg/postgrest-over-pg.ts,doc,knowledge,890,platform,platform.knowledge.04,todo,
-tests/pg/posting-parity-accruals.fixture.json,doc,knowledge,788,platform,platform.knowledge.04,todo,
+tests/pg/postgrest-over-pg.ts,doc,knowledge,890,platform,platform.knowledge.04,replaced,"a fetch for supabase-js that answered PostgREST and GoTrue admin requests as SQL over the pg-real pool, so routes and services ran through the real query builder; Fortknox services and routes take the test's AsyncSession (api.tests.fixtures.pg) and have no PostgREST hop to emulate, as tests/pg/sie-client.ts was replaced"
+tests/pg/posting-parity-accruals.fixture.json,doc,knowledge,788,platform,platform.knowledge.04,done,"services/api/src/api/tests/fixtures/posting-parity-accruals.fixture.json (content verbatim, biome-formatted; the expected dumps and register of tests/pg/posting-parity-accruals.pg.test.ts, bookkeeping.tests.06); 0 original test cases, checked by services/api/src/api/tests/platform/test_posting_parity_accruals_fixture.py (every entry balances, accounts and amounts are strings)"
 tests/pg/posting-parity-accruals.pg.test.ts,pg_test,api,869,bookkeeping,bookkeeping.tests.06,todo,
 tests/pg/posting-parity-blocks.fixture.json,doc,knowledge,848,platform,platform.knowledge.04,todo,
 tests/pg/posting-parity-blocks.pg.test.ts,pg_test,api,902,platform,platform.tests.10,todo,
