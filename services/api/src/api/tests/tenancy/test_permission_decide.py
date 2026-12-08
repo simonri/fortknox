@@ -1,4 +1,4 @@
-"""Port of src/lib/permissions/__tests__/decide.test.ts at the f55bc8614 pin (38 cases, 38 ported).
+"""Port of src/lib/permissions/__tests__/decide.test.ts at the f55bc8614 pin (6 cases, 6 ported, as 38 parametrized rows).
 
 decide() as a table: principal x permission x level x effect x risk x action. Every rule of the model has a row.
 """

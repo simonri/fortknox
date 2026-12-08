@@ -3973,7 +3973,7 @@ src/lib/pending-operations/__tests__/view-select.test.ts,test,agent,5,93,todo,
 src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,agent,56,1965,todo,
 src/lib/pending-operations/__tests__/withdraw.test.ts,test,agent,12,188,todo,
 src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,agent,12,104,todo,
-src/lib/permissions/__tests__/decide.test.ts,test,tenancy,6,126,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 38/38 (6 describe/it blocks with their it.each rows)
+src/lib/permissions/__tests__/decide.test.ts,test,tenancy,6,126,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
 src/lib/permissions/__tests__/doors.test.ts,test,tenancy,20,281,todo,
 src/lib/permissions/__tests__/mandate.test.ts,test,tenancy,2,100,todo,
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,tenancy,3,265,todo,

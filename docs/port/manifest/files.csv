@@ -9329,7 +9329,7 @@ src/lib/pending-operations/transaction-claims.ts,lib,api,311,agent,agent.api.25,
 src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,todo,
 src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,todo,
 src/lib/pending-operations/withdraw.ts,lib,api,115,agent,agent.api.25,todo,
-src/lib/permissions/__tests__/decide.test.ts,test,api,126,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 38/38 (6 describe/it blocks with their it.each rows)
+src/lib/permissions/__tests__/decide.test.ts,test,api,126,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
 src/lib/permissions/__tests__/doors.test.ts,test,api,281,tenancy,tenancy.api.08,todo,
 src/lib/permissions/__tests__/mandate.test.ts,test,api,100,tenancy,tenancy.api.08,todo,
 src/lib/permissions/__tests__/preset-equivalence.test.ts,test,api,265,tenancy,tenancy.api.08,todo,
