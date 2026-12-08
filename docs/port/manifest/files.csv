@@ -8684,12 +8684,12 @@ src/lib/mileage/mileage-service.ts,lib,api,579,purchasing,purchasing.api.04,delt
 src/lib/mileage/route-memory.ts,lib,api,166,purchasing,purchasing.api.04,done,"web only (its one reader is the mileage page's trip form): apps/web/src/lib/mileage/route-memory.ts, verbatim"
 src/lib/modules/README.md,lib,api,703,tenancy,tenancy.api.06,done,"services/api/src/api/companies/modules/README.md (Accounted's text with the product name changed, behind a preface mapping the TS files to the Python modules and naming what is not ported)"
 src/lib/modules/__tests__/boundary-baseline.json,test,api,117,tenancy,tenancy.api.06,replaced,"the counts of Accounted's TS src/lib import edges, read only by boundary.test.ts and phase2-exit-check.test.ts (replaced with them by the FOLLOWUPS tooling module boundary ratchet, DECISIONS tenancy.api.06)"
-src/lib/modules/__tests__/boundary.test.ts,test,api,138,tenancy,tenancy.api.06,replaced,the TS src/lib import-graph ratchet is not ported; its rules (kernel->block, undeclared block->block, platform->ledger kernel, pinned composition seams) move to the FOLLOWUPS tooling module boundary ratchet over Python imports and api.companies.modules.manifest; cases 0/2 (DECISIONS tenancy.api.06)
+src/lib/modules/__tests__/boundary.test.ts,test,api,138,tenancy,tenancy.api.06,replaced,"the TS src/lib import-graph ratchet is not ported; its rules (kernel->block, undeclared block->block, platform->ledger kernel, pinned composition seams) move to the FOLLOWUPS tooling module boundary ratchet over Python imports and api.companies.modules.manifest; cases 0/2 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/capabilities.test.ts,test,api,806,tenancy,tenancy.api.06,done,services/api/src/api/tests/tenancy/test_module_capabilities.py (pure cases plus the loader against real Postgres; the commitments rollout faked over the platform stub); cases 58/58
 src/lib/modules/__tests__/coverage.test.ts,test,api,102,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/import-scan.test.ts,test,api,95,tenancy,tenancy.api.06,replaced,"tests import-scan.ts, the TS import parser of the boundary ratchet (replaced with it; FOLLOWUPS tooling module boundary ratchet); cases 0/6 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/import-scan.ts,test,api,224,tenancy,tenancy.api.07,todo,
-src/lib/modules/__tests__/manifest.test.ts,test,api,226,tenancy,tenancy.api.07,todo,
+src/lib/modules/__tests__/manifest.test.ts,test,api,226,tenancy,tenancy.api.07,done,"services/api/src/api/tests/tenancy/test_module_manifest.py (the two src/lib folder cases read tests/tenancy/accounted_src_lib_dirs.json, the pinned tree's src/lib directories two levels deep); cases 18/18"
 src/lib/modules/__tests__/obligations.test.ts,test,api,253,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/package-doors.test.ts,test,api,223,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/package-gate.test.ts,test,api,81,tenancy,tenancy.api.07,todo,

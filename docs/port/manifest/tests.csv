@@ -3645,18 +3645,18 @@ src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/a
 src/lib/mileage/__tests__/mileage-service.engine-input.test.ts,test,purchasing,4,271,todo,
 src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,24,576,delta,delta b0b481b9d..f55bc8614: +127/-0; services/api/src/api/tests/purchasing/test_mileage_service.py; cases 19/19
 src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,done,apps/web/src/lib/mileage/route-memory.test.ts (vitest); cases 23/23
-src/lib/modules/__tests__/boundary.test.ts,test,tenancy,2,138,replaced,the TS src/lib import-graph ratchet has no Fortknox counterpart: Fortknox's module boundary is the scripts/check.sh import guard (FOLLOWUPS tooling); cases 0/2 (DECISIONS tenancy.api.06)
+src/lib/modules/__tests__/boundary.test.ts,test,tenancy,2,138,replaced,"the TS src/lib import-graph ratchet is not ported; its rules (kernel->block, undeclared block->block, platform->ledger kernel, pinned composition seams) move to the FOLLOWUPS tooling module boundary ratchet over Python imports and api.companies.modules.manifest; cases 0/2 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/capabilities.test.ts,test,tenancy,58,806,done,services/api/src/api/tests/tenancy/test_module_capabilities.py (pure cases plus the loader against real Postgres; the commitments rollout faked over the platform stub); cases 58/58
 src/lib/modules/__tests__/coverage.test.ts,test,tenancy,9,102,todo,
-src/lib/modules/__tests__/import-scan.test.ts,test,tenancy,6,95,replaced,"tests import-scan.ts, the TS import parser of the boundary ratchet (replaced with it; FOLLOWUPS tooling import guard); cases 0/6 (DECISIONS tenancy.api.06)"
+src/lib/modules/__tests__/import-scan.test.ts,test,tenancy,6,95,replaced,"tests import-scan.ts, the TS import parser of the boundary ratchet (replaced with it; FOLLOWUPS tooling module boundary ratchet); cases 0/6 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/import-scan.ts,test,tenancy,0,224,todo,
-src/lib/modules/__tests__/manifest.test.ts,test,tenancy,18,226,todo,
+src/lib/modules/__tests__/manifest.test.ts,test,tenancy,18,226,done,"services/api/src/api/tests/tenancy/test_module_manifest.py (the two src/lib folder cases read tests/tenancy/accounted_src_lib_dirs.json, the pinned tree's src/lib directories two levels deep); cases 18/18"
 src/lib/modules/__tests__/obligations.test.ts,test,tenancy,14,253,todo,
 src/lib/modules/__tests__/package-doors.test.ts,test,tenancy,12,223,todo,
 src/lib/modules/__tests__/package-gate.test.ts,test,tenancy,5,81,todo,
 src/lib/modules/__tests__/packages-off.test.ts,test,tenancy,7,95,todo,
 src/lib/modules/__tests__/packages.test.ts,test,tenancy,8,98,todo,
-src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,replaced,"case 1 is the TS boundary ratchet (replaced, DECISIONS tenancy.api.06); cases 2 and 3 (reversal hook registry covers every mirror, no posting-port bypass) move to the chunks porting their subjects (FOLLOWUPS tenancy.api.06); cases 0/3"
+src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,replaced,"case 1 is the TS boundary ratchet (replaced by the FOLLOWUPS tooling module boundary ratchet, DECISIONS tenancy.api.06); cases 2 and 3 (reversal hook registry covers every mirror, no posting-port bypass) move to the chunks porting their subjects (FOLLOWUPS tenancy.api.06); cases 0/3"
 src/lib/modules/__tests__/profiles.test.ts,test,tenancy,11,121,todo,
 src/lib/modules/__tests__/resolve.test.ts,test,tenancy,13,109,todo,
 src/lib/modules/__tests__/signup-profile.test.ts,test,tenancy,3,43,done,services/api/src/api/tests/tenancy/test_signup_profile.py; cases 3/3; ported early by tenancy.delta.07
