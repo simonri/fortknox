@@ -38,7 +38,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal, Protocol, TypeGuard
 
-from api.api_keys.scope_catalog import API_KEY_SCOPES
 from api.companies.member_permissions.catalog import Permission
 
 type DoorEffect = Literal["ledger", "record", "housekeeping", "read"]
@@ -228,7 +227,9 @@ SCOPE_DOORS: Mapping[str, DoorSpec | None] = MappingProxyType(
 
 
 def is_api_key_scope(value: str | None) -> bool:
-  return isinstance(value, str) and value in API_KEY_SCOPES
+  """A scope of the pinned catalogue. SCOPE_DOORS is keyed by exactly those (the TS read API_KEY_SCOPES, the same set at
+  the pin), so this stays right while api.api_keys.scope_catalog lags it."""
+  return isinstance(value, str) and value in SCOPE_DOORS
 
 
 def scope_door_spec(scope: str, read: bool) -> DoorSpec | None:
