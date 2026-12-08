@@ -2349,6 +2349,34 @@ export type ListEventsResponses = {
   200: unknown;
 };
 
+export type BilloWebhookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webhooks/billo";
+};
+
+export type BilloWebhookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type KivraWebhookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webhooks/kivra";
+};
+
+export type KivraWebhookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type QvaliaWebhookData = {
   body?: never;
   path?: never;

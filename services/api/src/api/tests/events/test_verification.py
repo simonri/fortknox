@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.actor_context import CommitActor
 from api.tests.events.conftest import Tenant, insert_webhook
 from api.webhooks.pinned_fetch import PinnedFetchInit, PinnedOk, PinnedRedirectBlocked, PinnedTimeout, PinnedTransportError, PinnedUnsafeUrl
 from api.webhooks.signing import SignatureVerified, verify_signature_header
@@ -45,6 +46,7 @@ NOW = datetime(2026, 10, 1, 10, 0, tzinfo=UTC)
 SECRET = "whsec_test_secret"
 WEBHOOK_ID = "22222222-2222-4222-8222-222222222222"
 URL = "https://receiver.example.com/hook"
+CI_KEY = CommitActor(type="api_key", label="CI key")
 
 
 def ok(status: int, body: str, truncated: bool = False) -> PinnedOk:
@@ -234,7 +236,7 @@ class TestAttemptWebhookVerification:
       return await receiver(url, init)
 
     outcome = await attempt_webhook_verification(
-      session, webhook, ApiKeyActor(user_id=tenant.user_id, api_key_id=None), now=NOW, pinned_fetch_impl=change_url_then_answer
+      session, webhook, ApiKeyActor(user_id=tenant.user_id, api_key_id=None, credential=CI_KEY), now=NOW, pinned_fetch_impl=change_url_then_answer
     )
     assert outcome == OutcomeSuperseded()
     assert (await webhook_row(session, webhook.id)).verified_at is None
@@ -342,7 +344,14 @@ class TestRunDueVerifications:
 class TestVerifyWebhookNow:
   async def call(self, session: AsyncSession, tenant: Tenant, webhook_id: UUID, receiver: Any) -> ManualVerificationResult:
     return await verify_webhook_now(
-      session, company_id=tenant.company_id, webhook_id=webhook_id, user_id=tenant.user_id, api_key_id=None, now=NOW, pinned_fetch_impl=receiver
+      session,
+      company_id=tenant.company_id,
+      webhook_id=webhook_id,
+      user_id=tenant.user_id,
+      api_key_id=None,
+      credential=CI_KEY,
+      now=NOW,
+      pinned_fetch_impl=receiver,
     )
 
   @pytest.mark.asyncio
@@ -426,11 +435,36 @@ class TestVerifyWebhookNow:
     webhook = await make_webhook(session, tenant)
     api_key_id = uuid4()
     result = await verify_webhook_now(
-      session, company_id=tenant.company_id, webhook_id=webhook.id, user_id=tenant.user_id, api_key_id=api_key_id, now=NOW, pinned_fetch_impl=Receiver()
+      session,
+      company_id=tenant.company_id,
+      webhook_id=webhook.id,
+      user_id=tenant.user_id,
+      api_key_id=api_key_id,
+      credential=CI_KEY,
+      now=NOW,
+      pinned_fetch_impl=Receiver(),
     )
     assert result.kind == "verified"
     [audit] = await audit_rows(session, webhook.id)
-    assert (audit.user_id, audit.actor_id, audit.actor_type) == (tenant.user_id, api_key_id, "api_key")
+    assert (audit.user_id, audit.actor_id, audit.actor_type, audit.actor_label) == (tenant.user_id, api_key_id, "api_key", "CI key")
+
+  @pytest.mark.asyncio
+  async def test_names_an_oauth_connector_or_a_service_account_as_what_it_is(self, session: AsyncSession, tenant: Tenant) -> None:
+    # 'service_account' is head's CommitActor type; Fortknox's CommitActorType gains it with bookkeeping.delta.18.
+    for credential in (CommitActor(type="mcp_oauth", label="Claude (Anthropic)"), CommitActor(type="service_account", label="Lönekörning")):  # type: ignore[arg-type]
+      webhook = await make_webhook(session, tenant)
+      await verify_webhook_now(
+        session,
+        company_id=tenant.company_id,
+        webhook_id=webhook.id,
+        user_id=tenant.user_id,
+        api_key_id=uuid4(),
+        credential=credential,
+        now=NOW,
+        pinned_fetch_impl=Receiver(),
+      )
+      [audit] = await audit_rows(session, webhook.id)
+      assert (audit.actor_type, audit.actor_label) == (credential.type, credential.label)
 
   @pytest.mark.asyncio
   async def test_returns_the_failure_reason_on_a_wrong_answer(self, session: AsyncSession, tenant: Tenant) -> None:
