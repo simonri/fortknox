@@ -1,6 +1,6 @@
 "use client";
 
-import { GripVertical } from "lucide-react";
+import { Bars2Icon } from "@fortknox/ui/icons";
 import { Reorder, useDragControls, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 
@@ -14,10 +14,14 @@ interface SortableRowProps<T> {
   /** Disable dragging (e.g. a single-row list). */
   disabled?: boolean;
   className?: string;
+  /** Called once when a drag ends, so a list can save the order it settled on. */
+  onDragEnd?: () => void;
+  /** Moves the row one place with the arrow keys on the focused handle: -1 up, 1 down. */
+  onMove?: (step: -1 | 1) => void;
 }
 
 /**
- * A drag-to-reorder row built on framer-motion's Reorder, with the grip handle
+ * A drag-to-reorder row built on Motion's Reorder, with the grip handle
  * on the LEFT edge. The handle owns the drag (dragListener=false +
  * dragControls) so text inputs inside the row stay selectable. The handle is
  * vertically centered against the row so it reads correctly for both compact
@@ -34,6 +38,8 @@ export function SortableRow<T>({
   handleLabel,
   disabled = false,
   className,
+  onDragEnd,
+  onMove,
 }: SortableRowProps<T>) {
   const controls = useDragControls();
   const reduceMotion = useReducedMotion();
@@ -45,6 +51,7 @@ export function SortableRow<T>({
       dragListener={false}
       dragControls={controls}
       transition={reduceMotion ? { duration: 0 } : undefined}
+      onDragEnd={onDragEnd}
       className={className}
     >
       <div className="flex items-stretch gap-2">
@@ -57,9 +64,17 @@ export function SortableRow<T>({
             e.preventDefault();
             controls.start(e);
           }}
+          onKeyDown={(e) => {
+            if (disabled || !onMove) return;
+            const step =
+              e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            onMove(step);
+          }}
           className="flex shrink-0 touch-none cursor-grab items-center px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:cursor-grabbing disabled:cursor-default disabled:opacity-30"
         >
-          <GripVertical className="h-4 w-4" />
+          <Bars2Icon className="h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1">{children}</div>
       </div>

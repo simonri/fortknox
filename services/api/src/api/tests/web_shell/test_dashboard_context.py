@@ -4,10 +4,17 @@ Accounted had no test for the layout. These pin its three shells (no company, a 
 dashboard), the byrå team and legacy team fields, the switcher list with company_settings names, the home-domain
 partition on a branded host, and the invite-only brand-domain bounce. The values whose owners are not ported yet
 (nav flags, extension nav items, the arkiv and agents rollouts) answer Accounted's failure defaults until they land.
+
+At the f55bc8614 pin (web_shell.delta.01) the layout resolves the menu's gates once (navGate: the capability surface,
+the settings toggles, the nav flags and the rollouts of lib/navigation/nav-rollouts.ts) for the sidebar and the command
+palette, reads the acceptance state (the analytics choice), and hands the CompanyProvider the chat, support-assistant,
+booking-screen and send-order switches and the "Lägg till företag" link.
 """
 
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from datetime import date
+from types import SimpleNamespace
+from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -18,9 +25,13 @@ from api.companies.branding import clear_brand_cache
 from api.companies.branding_config import get_branding
 from api.integrations import catalog
 from api.integrations import service as integrations_service
+from api.integrations.registry import extension_registry
+from api.integrations.types import Extension
 from api.models.user import User
+from api.tests.fixtures.base import TEST_USER_INFO
 from api.tests.tenancy.conftest import make_company, new_team
 from api.web_shell import dashboard
+from api.web_shell import nav_rollouts as nav_rollouts_module
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -88,10 +99,17 @@ class TestDashboardContext:
       "isSandbox": False,
       "capabilities": [],
       "assistantAvailable": body["assistantAvailable"],
+      # ASSISTANT_CHAT_ENABLED is on unless switched off (the switch's owner, platform.api.10, is not ported yet).
+      "assistantChatEnabled": True,
       "trialEndsAt": None,
       "entitlementState": "none",
       "trialExpiredAt": None,
+      # No BankID key in app_metadata: nothing to pick, straight into the journey.
+      "addCompanyHref": "/onboarding",
     }
+    # The shells without a company gate the menu as an enskild firma's, with nothing else on.
+    assert body["navGate"] == {"entityType": "enskild_firma", "surface": {"hidden": [], "notForLegalForm": []}}
+    assert body["acceptance"] == {"pending": [], "analyticsConsent": None}
 
   async def test_byra_member_without_company_gets_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     personal = await new_team(session, user, kind="personal", name="Mitt team")
@@ -129,13 +147,17 @@ class TestDashboardContext:
     assert ctx["foreignCompanies"] == []
     assert ctx["lockedCompanyIds"] == []
     assert ctx["isSandbox"] is False
-    nav = body["nav"]
-    assert nav["companyName"] == "Acme Konsult AB"
-    assert nav["entityType"] == "aktiebolag"
-    assert nav["paysSalaries"] is True
-    assert nav["quotesEnabled"] is True
-    assert nav["userName"] == "Anna Andersson"
-    assert nav["userEmail"] == user.email
+    assert ctx["assistantChatEnabled"] is True
+    assert ctx["assistantChatUntil"] is None
+    assert ctx["addCompanyHref"] == "/onboarding"
+    assert (ctx["supportAssistant"], ctx["bookingScreen"], ctx["sendOrderSetup"]) == (False, False, False)
+    # The sidebar's props: the company name, form and toggles moved into navGate.
+    assert body["nav"] == {"isSandbox": False, "userName": "Anna Andersson", "userEmail": user.email}
+    gate = body["navGate"]
+    assert gate["entityType"] == "aktiebolag"
+    assert gate["quotesEnabled"] is True
+    assert gate["surface"] == {"hidden": [], "notForLegalForm": []}
+    assert body["showDiscordInvite"] is False
     assert body["activeCompanyHomed"] is True
     assert body["settings"]["company_id"] == str(company_id)
     assert body["seed"] == {"fiscalPeriods": [], "cashAccounts": []}
@@ -149,8 +171,7 @@ class TestDashboardContext:
     await set_settings(session, company_id, company_name=None)
     body = (await client.get(URL)).json()
     assert body["companyContext"]["company"]["name"] == "Bolaget AB"
-    # The sidebar's own fallback is "Min verksamhet", not the companies row.
-    assert body["nav"]["companyName"] == "Min verksamhet"
+    assert body["analytics"]["company"]["name"] == "Bolaget AB"
 
   async def test_seed_lists_and_agent_identity(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user)
@@ -241,13 +262,28 @@ class TestDashboardContext:
   async def test_stubbed_owners_answer_their_failure_defaults(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await make_company(session, user)
     body = (await client.get(URL)).json()
-    nav = body["nav"]
-    assert {k: nav[k] for k in ("hasWebshop", "hasMileage", "hasExpenseClaims", "arkivEnabled", "agentsEnabled")} == {
+    gate = body["navGate"]
+    assert {k: gate[k] for k in ("hasWebshop", "hasMileage", "hasExpenseClaims", "hasPosSales")} == {
       "hasWebshop": False,
       "hasMileage": False,
       "hasExpenseClaims": False,
+      "hasPosSales": False,
+    }
+    # The rollouts (lib/navigation/nav-rollouts.ts) answer off, the chat row on, until their owners land.
+    assert {k: v for k, v in gate.items() if k.endswith("Enabled") and k not in ("dimensionsEnabled", "salesOrdersEnabled", "quotesEnabled")} == {
       "arkivEnabled": False,
+      "arkivBrainEnabled": False,
       "agentsEnabled": False,
+      "inkorgV2Enabled": False,
+      "bookingScreenEnabled": False,
+      "autogiroEnabled": False,
+      "signingEnabled": False,
+      "bolagetEnabled": False,
+      "bolagetMoneyEnabled": False,
+      "commitmentsEnabled": False,
+      "companyQuestionsEnabled": False,
+      "agentPictureEnabled": False,
+      "assistantChatEnabled": True,
     }
 
   async def test_extension_nav_items_come_from_the_enabled_registry(
@@ -270,10 +306,10 @@ class TestDashboardContext:
   async def test_mileage_setting_shows_korjournal(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user)
     await set_settings(session, company_id, mileage_enabled=True, dimensions_enabled=True, quotes_enabled=False)
-    nav = (await client.get(URL)).json()["nav"]
-    assert nav["hasMileage"] is True
-    assert nav["dimensionsEnabled"] is True
-    assert nav["quotesEnabled"] is False
+    gate = (await client.get(URL)).json()["navGate"]
+    assert gate["hasMileage"] is True
+    assert gate["dimensionsEnabled"] is True
+    assert gate["quotesEnabled"] is False
 
   async def test_the_spa_names_its_host(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     byra = await new_team(session, user, kind="byra", role="owner")
@@ -343,7 +379,7 @@ class TestDashboardContext:
     assert body["settingsError"] is False
 
   async def test_failed_settings_read_is_flagged(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
-    company_id = await make_company(session, user)
+    company_id = await make_company(session, user, name="Acme AB")
     await set_settings(session, company_id, company_name="Acme Konsult AB")
 
     async def broken(_session: AsyncSession, _company_id: object) -> object:
@@ -354,12 +390,206 @@ class TestDashboardContext:
     assert body["shell"] == "company"
     assert body["settings"] is None
     assert body["settingsError"] is True
-    # The layout's other settings readers fall back as for a missing row.
-    assert body["nav"]["companyName"] == "Min verksamhet"
+    # The layout's other settings readers fall back as for a missing row: the companies row's form, the toggles' defaults.
+    assert body["companyContext"]["company"]["entity_type"] == "aktiebolag"
+    assert body["navGate"]["quotesEnabled"] is True
 
   @pytest.mark.needs_stub("api.reports.service.get_dashboard_nav_flags")
   async def test_nav_flags_come_from_reports(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user)
     await session.execute(text("INSERT INTO webshop_orders (company_id, user_id) VALUES (:c, :u)"), {"c": company_id, "u": user.id})
-    nav = (await client.get(URL)).json()["nav"]
-    assert nav["hasWebshop"] is True
+    gate = (await client.get(URL)).json()["navGate"]
+    assert gate["hasWebshop"] is True
+
+  async def test_failed_seed_read_is_not_seeded(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    await make_company(session, user)
+
+    async def broken(_session: AsyncSession, _company_id: object) -> None:
+      return None
+
+    monkeypatch.setattr(dashboard, "_seed_cash_accounts", broken)
+    body = (await client.get(URL)).json()
+    # A failed read is null (not fetched), never an empty list standing as the answer.
+    assert body["seed"] == {"fiscalPeriods": [], "cashAccounts": None}
+
+  async def test_analytics_choice_is_the_stored_column(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user)
+    await session.execute(
+      text("""
+        INSERT INTO user_preferences (user_id, analytics_consent) VALUES (:u, false)
+        ON CONFLICT (user_id) DO UPDATE SET analytics_consent = false
+      """),
+      {"u": user.id},
+    )
+    body = (await client.get(URL)).json()
+    # Switched off stays off: AnalyticsIdentify gets analyticsConsent false and never starts PostHog.
+    assert body["acceptance"] == {"pending": [], "analyticsConsent": False}
+
+  async def test_rollouts_follow_their_owners(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    company_id = await make_company(session, user)
+    await session.execute(text("UPDATE companies SET bolaget_registers_enabled = true WHERE id = :c"), {"c": company_id})
+    monkeypatch.setattr(nav_rollouts_module.arkiv_service, "is_arkiv_section_enabled", lambda cid: cid == str(company_id))
+    monkeypatch.setattr(nav_rollouts_module.env_switches, "assistant_chat_row_shown", lambda _today: False)
+    gate = (await client.get(URL)).json()["navGate"]
+    assert gate["arkivEnabled"] is True
+    assert gate["assistantChatEnabled"] is False
+    # A company set up from a formation opens the register rows outside the Bolaget rollout.
+    assert gate["bolagetEnabled"] is True
+    assert gate["bolagetMoneyEnabled"] is False
+
+  async def test_invoicer_is_never_offered_the_assistant(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    # An installation with an AI backend, and the support assistant switched on for the company.
+    monkeypatch.setattr(dashboard, "get_ai_status", lambda: SimpleNamespace(assistant_available=True, configured=True))
+    monkeypatch.setattr(dashboard.agent_rollouts, "is_support_assistant_enabled", lambda _cid: True)
+    ctx = (await client.get(URL)).json()["companyContext"]
+    assert (ctx["assistantAvailable"], ctx["supportAssistant"]) == (True, True)
+    # The same company for the invoicing-only role: the assistant reads the whole company, so neither is offered.
+    monkeypatch.setattr(dashboard, "is_invoicer_role", lambda role: role == "owner")
+    ctx = (await client.get(URL)).json()["companyContext"]
+    assert (ctx["assistantAvailable"], ctx["supportAssistant"]) == (False, False)
+
+  async def test_capability_surface_composition(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    await make_company(session, user)
+    calls: list[str] = []
+
+    async def stored(_session: AsyncSession, _company_id: object) -> dict[str, object]:
+      return {"id": "standard", "version": 1}
+
+    def inputs(company: dict[str, object], _entitlements: dict[str, object]) -> dict[str, object]:
+      return {"profileId": company["profileId"]}
+
+    def resolve(nav_inputs: dict[str, object]) -> dict[str, object]:
+      calls.append("resolve" + ("+obligations" if "openObligations" in nav_inputs else ""))
+      return dict(nav_inputs)
+
+    async def obligations(_session: AsyncSession, _company_id: object, ids: list[str]) -> dict[str, list[str]]:
+      return {ids[0]: ["open_salary_runs"]}
+
+    monkeypatch.setattr(dashboard.module_capabilities, "read_stored_profile", stored)
+    monkeypatch.setattr(dashboard.module_capabilities, "capability_inputs_from_entitlements", inputs)
+    monkeypatch.setattr(dashboard.module_capabilities, "resolve_capabilities", resolve)
+    monkeypatch.setattr(dashboard.module_capabilities, "switched_off_package_ids", lambda _caps: ["payroll"])
+    monkeypatch.setattr(dashboard.module_capabilities, "load_open_obligations", obligations)
+    monkeypatch.setattr(dashboard.module_capabilities, "capability_surface", lambda caps: {"hidden": [str(caps["profileId"])], "notForLegalForm": []})
+    gate = (await client.get(URL)).json()["navGate"]
+    # A switched-off package with open obligations is resolved again with them, so it winds down in the menu.
+    assert calls == ["resolve", "resolve+obligations"]
+    assert gate["surface"] == {"hidden": ["standard"], "notForLegalForm": []}
+
+
+type EngagementsService = Callable[[AsyncSession, object, list[Any]], Awaitable[list[Any]]]
+
+
+@pytest.fixture
+def bankid_user(app: FastAPI) -> Callable[[dict[str, object]], None]:
+  """Sign the `client` fixture's user in with this app_metadata (the verified token's snapshot)."""
+
+  def sign_in(app_metadata: dict[str, object]) -> None:
+    app.dependency_overrides[request_user] = lambda: TEST_USER_INFO.model_copy(update={"app_metadata": app_metadata})
+
+  return sign_in
+
+
+@pytest.fixture
+def tic_service(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[EngagementsService | None], list[list[Any]]]]:
+  """Enable the tic extension and register it with `service` as its addable-engagements service (None: registered
+  without one). Returns the member org numbers each call received."""
+  monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic")
+  calls: list[list[Any]] = []
+
+  def register(service: EngagementsService | None) -> list[list[Any]]:
+    async def recording(session: AsyncSession, user_id: object, member_org_numbers: list[Any]) -> list[Any]:
+      calls.append(member_org_numbers)
+      assert service is not None
+      return await service(session, user_id, member_org_numbers)
+
+    services = {dashboard.ADDABLE_BANKID_ENGAGEMENTS_SERVICE: recording} if service is not None else None
+    extension_registry.register(Extension(id="tic", name="TIC", version="1.0.0", services=services))
+    return calls
+
+  yield register
+  extension_registry.unregister("tic")
+
+
+def addable(*roles: dict[str, object]) -> EngagementsService:
+  async def service(_session: AsyncSession, _user_id: object, _member_org_numbers: list[Any]) -> list[Any]:
+    return list(roles)
+
+  return service
+
+
+ENGAGEMENT = {"companyRegistrationNumber": "5569876543", "companyName": "Annat AB"}
+
+
+@pytest.mark.asyncio
+class TestAddCompanyHref:
+  """The layout's companyAddHref (components/settings/company-deletion.ts addCompanyHref): the BankID picker door when
+  an engagement can be added, the journey directly when none can, the picker door when the read failed."""
+
+  async def test_account_without_bankid_keys_goes_to_the_journey(self, client: httpx.AsyncClient, bankid_user: Any, tic_service: Any) -> None:
+    calls = tic_service(addable(ENGAGEMENT))
+    bankid_user({"has_password": True})
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/onboarding"
+    # mayHaveBankIdEngagements is false: the engagements are not even read.
+    assert calls == []
+
+  async def test_unlinked_account_keeps_the_key_and_is_read(self, client: httpx.AsyncClient, bankid_user: Any, tic_service: Any) -> None:
+    calls = tic_service(addable(ENGAGEMENT))
+    # Unlinking sets the flag to false but keeps the key: key presence, not the value.
+    bankid_user({"bankid_linked": False})
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/select-company?choose=1"
+    assert calls == [[]]
+
+  async def test_tic_disabled_goes_to_the_journey(self, client: httpx.AsyncClient, bankid_user: Any, tic_service: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = tic_service(addable(ENGAGEMENT))
+    monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "")
+    bankid_user({"bankid_linked": True})
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/onboarding"
+    assert calls == []
+
+  async def test_tic_enabled_but_not_registered_goes_to_the_journey(self, client: httpx.AsyncClient, bankid_user: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic")
+    bankid_user({"bankid_linked": True})
+    assert extension_registry.get("tic") is None
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/onboarding"
+
+  async def test_tic_registered_without_the_service_goes_to_the_journey(self, client: httpx.AsyncClient, bankid_user: Any, tic_service: Any) -> None:
+    tic_service(None)
+    bankid_user({"bankid_pending": True})
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/onboarding"
+
+  async def test_an_addable_engagement_opens_the_picker(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, bankid_user: Any, tic_service: Any
+  ) -> None:
+    company_id = await make_company(session, user)
+    await session.execute(text("UPDATE companies SET org_number = '5561234567' WHERE id = :c"), {"c": company_id})
+    calls = tic_service(addable(ENGAGEMENT))
+    bankid_user({"bankid_linked": True})
+    body = (await client.get(URL)).json()
+    assert body["shell"] == "company"
+    assert body["companyContext"]["addCompanyHref"] == "/select-company?choose=1"
+    # The org numbers of the user's own non-archived companies, which the service leaves out.
+    assert calls == [["5561234567"]]
+
+  async def test_no_addable_engagement_goes_to_the_journey(self, client: httpx.AsyncClient, bankid_user: Any, tic_service: Any) -> None:
+    tic_service(addable())
+    bankid_user({"bankid_linked": True})
+    assert (await client.get(URL)).json()["companyContext"]["addCompanyHref"] == "/onboarding"
+
+  async def test_a_failed_read_keeps_the_picker_door(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, bankid_user: Any, tic_service: Any
+  ) -> None:
+    async def failing(session: AsyncSession, _user_id: object, _member_org_numbers: list[Any]) -> list[Any]:
+      await session.execute(text("SELECT company_roles FROM no_such_table"))
+      return [ENGAGEMENT]
+
+    await make_company(session, user)
+    tic_service(failing)
+    bankid_user({"bankid_linked": True})
+    body = (await client.get(URL)).json()
+    # The failed read rolls back to its savepoint: the rest of the context still reads.
+    assert body["shell"] == "company"
+    assert body["companyContext"]["addCompanyHref"] == "/select-company?choose=1"

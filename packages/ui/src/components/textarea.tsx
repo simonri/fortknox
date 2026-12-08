@@ -1,3 +1,4 @@
+import { FIELD_CLASS } from "@fortknox/ui/lib/field-classes";
 import { cn } from "@fortknox/ui/lib/utils";
 import * as React from "react";
 
@@ -8,7 +9,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         className={cn(
-          "flex min-h-[100px] w-full rounded-lg border border-input bg-card px-4 py-3 text-sm transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 resize-none",
+          FIELD_CLASS,
+          "flex min-h-[100px] resize-none px-2.5 py-2 leading-5",
           className,
         )}
         ref={ref}

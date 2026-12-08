@@ -7,6 +7,7 @@
 
 import type { LegalFormProfile, PlannedLegalForm } from "@/lib/company/forms";
 import { LEGAL_FORMS, PLANNED_LEGAL_FORMS } from "@/lib/company/forms";
+import { markPortStub } from "@/lib/port-stub";
 import type { EntityType } from "@/types";
 
 /**
@@ -279,6 +280,16 @@ export function requiresAuditorRegardlessOfSize(
   entityType: EntityType,
 ): boolean {
   return legalFormProfile(entityType).filings.auditorAlwaysRequired;
+}
+
+/**
+ * The company keeps an aktiebok (ABL 5 kap.): aktiebolag only. Stub (PLAN 4.10, needed by web_shell.delta.01's
+ * lib/navigation/nav-gates.ts): the web profiles carry no equity.shareRegister until tenancy brings this file to
+ * the f55bc8614 pin, so no form keeps one (the Bolaget register rows stay hidden, as their rollout does).
+ */
+export function keepsShareRegister(_entityType: EntityType): boolean {
+  markPortStub("src/lib/company/entity-type.ts:keepsShareRegister");
+  return false;
 }
 
 /** Bound equity is member capital (2083/2084) rather than aktiekapital (2081). */

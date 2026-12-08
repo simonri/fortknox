@@ -2,7 +2,9 @@
 import { createRouter } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
+import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import sv from "@/messages/sv.json";
 import { Route as BankingSettingsRoute } from "@/routes/_app/settings/banking";
 import { routeTree } from "@/routeTree.gen";
 import { TransactionsLoading } from "./TransactionsLoading";
@@ -41,7 +43,12 @@ describe("/settings/banking", () => {
 
 describe("TransactionsLoading", () => {
   it("renders the status bar, the three toolbar controls and a header plus six table rows", () => {
-    const { container } = render(<TransactionsLoading />);
+    // The kit's top bar reads the common catalog (web_shell.delta.02).
+    const { container } = render(
+      <IntlProvider locale="sv" messages={sv}>
+        <TransactionsLoading />
+      </IntlProvider>,
+    );
     const header = container.querySelector(".page-header");
     expect(header).not.toBeNull();
     // Title and the pill split-button placeholder.

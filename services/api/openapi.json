@@ -3823,50 +3823,6 @@
         }
       }
     },
-    "/dashboard/worklist-badges": {
-      "get": {
-        "tags": [
-          "web_shell"
-        ],
-        "summary": "The nav badge counts for one company",
-        "description": "Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,\nand agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.",
-        "operationId": "worklist_badges",
-        "parameters": [
-          {
-            "name": "company_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "The company whose worklist the nav shows (the active company)",
-              "title": "Company Id"
-            },
-            "description": "The company whose worklist the nav shows (the active company)"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/manifest.webmanifest": {
       "get": {
         "tags": [

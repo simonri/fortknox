@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolvePreset } from "./ReportDateRange";
+import { resolvePreset } from "@/lib/reports/report-range-preset";
 
 // resolvePreset of Accounted's src/components/common/ReportDateRange.tsx (no Accounted test covers it).
 describe("resolvePreset", () => {
