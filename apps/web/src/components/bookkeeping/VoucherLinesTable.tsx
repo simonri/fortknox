@@ -1,22 +1,15 @@
 "use client";
 
 import { VTD_CLASS, VTH_CLASS } from "@fortknox/ui/components/dry-table";
+// Web copy of Accounted's src/components/bookkeeping/VoucherLinesTable.tsx (bookkeeping, bookkeeping.web.09) at the pin, TS body unchanged; the owner's port replaces it.
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { AccountNumber } from "@/components/ui/account-number";
+import { TOTAL_TD_CLASS } from "@/components/ui/dry-table-classes";
 import { getAccountDescription } from "@/lib/bookkeeping/account-descriptions";
 import type { VoucherLineView } from "@/lib/bookkeeping/voucher-line-view";
 import { roundOre } from "@/lib/money";
 import { cn, formatAmount, formatCurrency } from "@/lib/utils";
-
-/**
- * Port of Accounted's src/components/bookkeeping/VoucherLinesTable.tsx (bookkeeping.web.09's row), ported ahead
- * whole by tenancy.delta.05 for TemplateForm's preview. The kit's dry-table has no TOTAL_TD_CLASS yet, so the Summa
- * cell's class is spelled out on the current palette (as delta.04 spelled out FIELD_CLASS).
- * Row: docs/port/manifest/stubs/tenancy.csv.
- */
-const TOTAL_TD_CLASS =
-  "h-9 py-2 pr-4 border-t border-foreground/20 font-medium text-foreground tabular-nums";
 
 /**
  * A row of the table: the shared posting-line view, which voucherLineView

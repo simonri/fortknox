@@ -17,8 +17,8 @@ from typing import Any, Literal
 
 from api.bookkeeping.proposal_lines import _to_fixed_2
 from api.bookkeeping.vat_entries import is_reverse_charge_vat_account
+from api.common.js_number import js_parse_float
 from api.common.zod import js_trim
-from api.integrations.validation import js_parse_float
 from api.money import from_double, js_math_round, round_ore_double, to_double
 
 LIBRARY_TEMPLATE_PREFIX = "library:"

@@ -4,6 +4,7 @@ import { format as formatDateFns } from "date-fns/format";
 import { isValid } from "date-fns/isValid";
 import { parseISO } from "date-fns/parseISO";
 import { extendTailwindMerge } from "tailwind-merge";
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-ledger";
 
 // The app defines custom pixel-precise text sizes (text-9..text-13, text-15 —
 // see globals.css) via Tailwind's `@utility`. twMerge doesn't know about them,
@@ -60,32 +61,6 @@ export function formatCurrency(
 }
 
 /**
- * An amount in a list or table row (Stil v3 polish P7: no "kr" in rows; it
- * stays on headlines, totals and dialogs). A SEK amount shows as the bare
- * number, with formatCurrency's digits; any other currency keeps its code, so a EUR
- * invoice in a krona list is never read as kronor. A NULL currency is the
- * legacy SEK default, as in `formatCurrency`.
- *
- * formatRowAmount of Accounted's src/lib/utils.ts at the pin (platform, platform.api.06), copied for ByraKpiView
- * (tenancy.delta.03) with the head's öre rule (two digits or none: currencyFractionDigits) and isLedgerCurrency
- * (src/lib/bookkeeping/currency-utils.ts) inlined.
- */
-export function formatRowAmount(
-  amount: number,
-  currency?: string | null,
-): string {
-  if (currency && currency !== "SEK") return formatCurrency(amount, currency);
-  // The same digits as formatCurrency (decimals only when there are öre),
-  // without the unit: dropping "kr" must not change how a number reads.
-  // trailingZeroDisplay (ES2023) is not in this TypeScript lib's NumberFormatOptions yet.
-  return new Intl.NumberFormat("sv-SE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    trailingZeroDisplay: "stripIfInteger",
-  } as Intl.NumberFormatOptions).format(amount);
-}
-
-/**
  * formatAmount of Accounted's src/lib/utils.ts (platform), copied for JournalEntryReviewContent (bookkeeping.web.05).
  */
 export function formatAmount(amount: number): string {
@@ -93,6 +68,40 @@ export function formatAmount(amount: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+/**
+ * currencyFractionDigits of Accounted's src/lib/utils.ts at the pin (platform), copied with formatRowAmount: two
+ * decimals when there are öre, none on a whole krona.
+ */
+function rowAmountFractionDigits(): Intl.NumberFormatOptions {
+  return {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    trailingZeroDisplay: "stripIfInteger",
+  } as Intl.NumberFormatOptions;
+}
+
+/**
+ * formatRowAmount of Accounted's src/lib/utils.ts (platform), copied for MigratedDeductionCard
+ * (integrations_core.web.06).
+ *
+ * An amount in a list or table row (Stil v3 polish P7: no "kr" in rows; it
+ * stays on headlines, totals and dialogs). A SEK amount shows as the bare
+ * number, with formatCurrency's digits; any other currency keeps its code, so a EUR
+ * invoice in a krona list is never read as kronor. A NULL currency is the
+ * legacy SEK default, as in `formatCurrency`.
+ */
+export function formatRowAmount(
+  amount: number,
+  currency?: string | null,
+): string {
+  if (!isLedgerCurrency(currency)) return formatCurrency(amount, currency);
+  // The same digits as formatCurrency (decimals only when there are öre),
+  // without the unit: dropping "kr" must not change how a number reads.
+  return new Intl.NumberFormat("sv-SE", rowAmountFractionDigits()).format(
+    amount,
+  );
 }
 
 /**
@@ -173,4 +182,9 @@ export function isValidExchangeRate(
   rate: number | null | undefined,
 ): rate is number {
   return rate != null && rate > 0 && rate < 100000;
+}
+
+/** Resolve after `ms` milliseconds (setTimeout as a promise). */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

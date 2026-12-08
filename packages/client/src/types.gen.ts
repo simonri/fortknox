@@ -3052,72 +3052,6 @@ export type SetExtensionDataResponses = {
   200: unknown;
 };
 
-export type GetExtensionSettingsData = {
-  body?: never;
-  path: {
-    /**
-     * Sector
-     */
-    sector: string;
-    /**
-     * Slug
-     */
-    slug: string;
-  };
-  query?: never;
-  url: "/extensions/{sector}/{slug}/settings";
-};
-
-export type GetExtensionSettingsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetExtensionSettingsError =
-  GetExtensionSettingsErrors[keyof GetExtensionSettingsErrors];
-
-export type GetExtensionSettingsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type UpdateExtensionSettingsData = {
-  body?: never;
-  path: {
-    /**
-     * Sector
-     */
-    sector: string;
-    /**
-     * Slug
-     */
-    slug: string;
-  };
-  query?: never;
-  url: "/extensions/{sector}/{slug}/settings";
-};
-
-export type UpdateExtensionSettingsErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type UpdateExtensionSettingsError =
-  UpdateExtensionSettingsErrors[keyof UpdateExtensionSettingsErrors];
-
-export type UpdateExtensionSettingsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ExtensionCatalogData = {
   body?: never;
   path?: never;
@@ -9304,20 +9238,6 @@ export type ListInvoiceListRowsData = {
 };
 
 export type ListInvoiceListRowsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ListInvoiceCalendarRowsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/invoices/calendar-rows";
-};
-
-export type ListInvoiceCalendarRowsResponses = {
   /**
    * Successful Response
    */

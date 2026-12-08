@@ -4,7 +4,9 @@ import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { GoogleMark } from "@fortknox/ui/components/provider-marks";
 import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+// Head imports MagnifyingGlassIcon from Accounted's icon set (@/components/icons, web_shell); until it lands the
+// same glyph comes from lucide under the head name.
+import { Search as MagnifyingGlassIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { useFormat } from "@/lib/hooks/use-format";
 import { cn } from "@/lib/utils";
@@ -43,7 +45,7 @@ export function InboxMailDoor({
   const connections = view.connections;
 
   return (
-    <div className="border-b border-border">
+    <div className="border-b-hairline">
       <div className="flex items-center gap-3 px-4 py-2">
         <GoogleMark className="h-3.5 w-3.5 shrink-0" />
         <span className="flex-1 truncate">Gmail</span>
@@ -57,7 +59,6 @@ export function InboxMailDoor({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 className="shrink-0"
                 onClick={hunt.stop}
               >
@@ -69,19 +70,18 @@ export function InboxMailDoor({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               className="shrink-0"
               loading={hunt.hunting}
               disabled={active.length === 0 || !hasAi}
               onClick={() => void hunt.hunt()}
             >
-              {!hunt.hunting && <Search className="mr-1.5 h-3.5 w-3.5" />}
+              {!hunt.hunting && <MagnifyingGlassIcon className="h-3.5 w-3.5" />}
               {hunt.hunting ? tMail("hunt_running") : t("hunt_button")}
             </Button>
           </>
         )}
       </div>
-      <div className="space-y-1.5 px-4 pb-2.5 pl-11 text-[11px] text-muted-foreground">
+      <div className="space-y-1.5 px-4 pb-2.5 pl-11 text-xs text-muted-foreground">
         {connections.length > 0 ? (
           <ul className="space-y-0.5">
             {connections.map((connection) => (
@@ -120,7 +120,7 @@ export function InboxMailDoor({
         ) : null}
         <Link
           to={MAIL_SETTINGS_HREF as string}
-          className={cn(QUIET_LINK_CLASS, "block text-[11px]")}
+          className={cn(QUIET_LINK_CLASS, "block text-xs")}
         >
           {connections.length > 0
             ? t("source_gmail_manage")

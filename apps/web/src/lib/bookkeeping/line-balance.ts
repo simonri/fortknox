@@ -1,9 +1,9 @@
 import { roundOre, sumOre } from "@/lib/money";
 
 /**
- * The browser part of Accounted's src/lib/bookkeeping/line-balance.ts (bookkeeping.api.15's row): the balance rule
- * the settings opening-balance review reads, copied as a web lib by tenancy.delta.04 (EXECUTOR's web-copy rule).
- * storedLineValues, which the engine writes through, stays with bookkeeping's server port.
+ * Web copy of the browser half of Accounted's src/lib/bookkeeping/line-balance.ts (bookkeeping.api.15) at the pin:
+ * storedLineAmount and lineBalance with their TS bodies. storedLineValues (the engine's insert columns) is the
+ * Python engine's, so it is not copied. bookkeeping's port replaces this file.
  */
 
 export type LineAmount = number | string | null | undefined;

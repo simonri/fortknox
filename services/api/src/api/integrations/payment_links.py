@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.common.js_error import UNDEFINED, Undefined, database_error_fields
 from api.integrations.registry import extension_registry
 
@@ -85,7 +86,7 @@ async def maybe_create_payment_link_for_invoice(
     return None
   if invoice.get("document_type") and invoice.get("document_type") != "invoice":
     return None
-  if invoice.get("credited_invoice_id"):
+  if is_credit_note_document(invoice):
     return None
 
   provider = next(

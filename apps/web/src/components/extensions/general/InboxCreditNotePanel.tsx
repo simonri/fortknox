@@ -14,9 +14,12 @@ import {
 } from "@fortknox/ui/components/select";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { readBankHeldPaymentSentences } from "@/components/payments/BankHeldPaymentNotes";
 import { AttnLine } from "@/components/ui/attn-line";
+import { LateReveal } from "@/components/ui/late-reveal";
+import { LoadError } from "@/components/ui/load-error";
 import { notifySessionExpired } from "@/lib/auth/session-timeout-shared";
 import { readsAsCredit } from "@/lib/documents/inbox-kind";
 import {
@@ -53,12 +56,23 @@ export function InboxCreditNotePanel({
   onFieldsUpdated: (data: Record<string, unknown>) => void;
 }) {
   const t = useTranslations("inbox_workspace");
+  const locale = useLocale();
+  const tBankHeld = useTranslations("bank_held_payment");
   const { toast } = useToast();
   const { dialogProps, confirm } = useDestructiveConfirm();
   const [target, setTarget] = useState<CreditTargetResolution | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Bumped by "Försök igen" to read the credit target again.
+  const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  // The item the panel shows now: the panel stays mounted when the rail
+  // selects another item, and a credit's bank read must not open the confirm
+  // for the earlier item over the next one.
+  const shownItemIdRef = useRef(itemId);
+  useEffect(() => {
+    shownItemIdRef.current = itemId;
+  }, [itemId]);
   const readingKey =
     JSON.stringify(extracted?.totals ?? null) +
     JSON.stringify(extracted?.invoice ?? null);
@@ -85,7 +99,7 @@ export function InboxCreditNotePanel({
     return () => {
       cancelled = true;
     };
-  }, [itemId, readingKey]);
+  }, [itemId, readingKey, attempt]);
 
   const creditDate =
     typeof (extracted?.invoice as { invoiceDate?: unknown } | undefined)
@@ -98,15 +112,36 @@ export function InboxCreditNotePanel({
     async (invoice: CreditTargetCandidate) => {
       const number =
         invoice.supplier_invoice_number ?? String(invoice.arrival_number ?? "");
+      // A payment the bank holds for the invoice (Betala via banken), said
+      // before the confirm: a signed one still goes out, so the credit is
+      // refused until it is cancelled; an unsigned one is cancelled at the bank.
+      // The read waits up to 2 s: the button shows it working, and a switch
+      // to another item meanwhile drops this credit.
+      let bankPaymentNotes: string[] = [];
+      setBusy(true);
+      try {
+        bankPaymentNotes = await readBankHeldPaymentSentences(
+          [invoice.supplier_invoice_id],
+          "other",
+          locale,
+          tBankHeld("check_failed"),
+        );
+      } finally {
+        setBusy(false);
+      }
+      if (shownItemIdRef.current !== itemId) return;
       await confirm(
         {
           title: t("credit_note_confirm_title", { number }),
-          description: t("credit_note_confirm_description", {
-            number,
-            date: creditDate
-              ? formatDate(creditDate)
-              : t("credit_note_date_today"),
-          }),
+          description: [
+            t("credit_note_confirm_description", {
+              number,
+              date: creditDate
+                ? formatDate(creditDate)
+                : t("credit_note_date_today"),
+            }),
+            ...bankPaymentNotes,
+          ].join("\n\n"),
           confirmLabel: t("credit_note_confirm_label"),
           variant: "warning",
         },
@@ -144,7 +179,7 @@ export function InboxCreditNotePanel({
         },
       );
     },
-    [confirm, creditDate, itemId, onCredited, t, toast],
+    [confirm, creditDate, itemId, locale, onCredited, t, tBankHeld, toast],
   );
 
   const notACreditNote = async () => {
@@ -187,9 +222,18 @@ export function InboxCreditNotePanel({
 
   let body: React.ReactNode;
   if (loadFailed) {
-    body = <AttnLine>{t("credit_note_load_failed")}</AttnLine>;
+    body = (
+      <LoadError
+        title={t("credit_note_load_failed")}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   } else if (!target) {
-    body = <Skeleton className="h-16 w-full" />;
+    body = (
+      <LateReveal>
+        <Skeleton className="h-16 w-full" />
+      </LateReveal>
+    );
   } else if (target.status === "matched" && target.invoice) {
     const invoice = target.invoice;
     body = (
@@ -202,7 +246,6 @@ export function InboxCreditNotePanel({
           })}
         </p>
         <Button
-          size="sm"
           className="w-full"
           loading={busy}
           onClick={() => credit(invoice)}
@@ -271,7 +314,6 @@ export function InboxCreditNotePanel({
           </SelectContent>
         </Select>
         <Button
-          size="sm"
           className="w-full"
           loading={busy}
           disabled={!chosen}
