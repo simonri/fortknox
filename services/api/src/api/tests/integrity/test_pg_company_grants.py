@@ -51,6 +51,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 GRANT_RPCS = pytest.mark.needs_stub("api.agent.service.create_company_grant")
+CLAIM = pytest.mark.needs_stub("api.agent.service.claim_company_grant")
+REVOKE = pytest.mark.needs_stub("api.agent.service.revoke_company_grant")
 
 SPOTIFY_LINES: list[dict[str, Any]] = [
   {"account_number": "6540", "debit_amount": Decimal("95.2"), "credit_amount": 0, "description": ""},
@@ -383,6 +385,8 @@ class TestCreateAndRevoke:
     assert sorted(a.action for a in audit) == ["INSERT", "INSERT", "UPDATE"]
     assert all(a.actor_type == "user" and a.actor_label == "anna@example.se" for a in audit)
 
+  @CLAIM
+  @REVOKE
   @pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
   async def test_revokes_once_answers_the_postings_the_grant_let_through_and_a_second_revoke_changes_nothing(self, session: AsyncSession) -> None:
     w = await seed_world(session)
@@ -406,6 +410,7 @@ class TestCreateAndRevoke:
 
 
 @GRANT_RPCS
+@CLAIM
 class TestClaimExactMatchOnly:
   async def test_matches_an_exact_staging_records_a_claimed_use_and_leaves_the_operation_for_the_commit(self, session: AsyncSession) -> None:
     w = await seed_world(session)
@@ -455,6 +460,7 @@ class TestClaimExactMatchOnly:
     await create_grant(session, w, limit=500)
     await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w)), w.api_key_id, "above_unattended_limit")
 
+  @REVOKE
   async def test_a_revoked_grant_stops_applying(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     grant = await create_grant(session, w)
@@ -591,6 +597,7 @@ class TestClaimExactMatchOnly:
 
 
 @GRANT_RPCS
+@CLAIM
 @pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
 class TestAfterTheCommit:
   @pytest.mark.needs_stub("api.agent.service.list_company_grant_postings")
