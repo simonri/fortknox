@@ -5372,7 +5372,7 @@ tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-client-registrations-per-user.pg.test.ts,pg_test,tenancy,4,86,done,"services/api/src/api/tests/integrity/test_pg_oauth_client_registrations_per_user.py; cases 3/4 (the partial unique index as SQL; not ported: the user-level RLS read, which mcp.api.01's GET /settings/oauth-clients holds with its user_id filter, FOLLOWUPS)"
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
-tests/pg/oauth-partner-client-secrets.pg.test.ts,pg_test,tenancy,11,373,todo,
+tests/pg/oauth-partner-client-secrets.pg.test.ts,pg_test,tenancy,11,373,done,"services/api/src/api/tests/integrity/test_pg_oauth_partner_client_secrets.py; cases 9/11 (6 run, 3 needs_stub on mcp's rotate_mcp_refresh_token(_for_client), 2 dropped: role grants and RLS)"
 tests/pg/oauth-partner-clients.pg.test.ts,pg_test,mcp,7,147,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,16,599,delta,"delta b0b481b9d..f55bc8614: +369/-9; cases 8/9; services/api/src/api/tests/parties/test_observed_parties.py; dropped 1: the invoker-security/grants case (no roles or grants, PLAN 4.1 step 4)"
@@ -5484,7 +5484,7 @@ tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,t
 tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,todo,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
 tests/pg/reskontra-population-rpc.pg.test.ts,pg_test,platform,12,606,todo,
-tests/pg/resolve-active-company-role.pg.test.ts,pg_test,tenancy,11,218,todo,
+tests/pg/resolve-active-company-role.pg.test.ts,pg_test,tenancy,11,218,done,"services/api/src/api/tests/integrity/test_pg_resolve_active_company_role.py; cases 11/12 (dropped 1: grants and SECURITY DEFINER, no client database role)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,tenancy,9,174,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)
 tests/pg/resource-psus.pg.test.ts,pg_test,platform,4,96,todo,
 tests/pg/restated-functions.pg.test.ts,pg_test,platform,1,72,todo,

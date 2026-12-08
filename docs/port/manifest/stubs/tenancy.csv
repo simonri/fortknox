@@ -319,3 +319,5 @@ api.agent.service.grant_counterparty_key,agent,tenancy.tests.02,"function:grant_
 api.agent.service.set_company_package_choice,agent,tenancy.tests.02,"function:set_company_package_choice (RPC, db_objects python_service; src/lib/operations/packages.ts and src/lib/pending-operations/commit.ts, agent.api.12/22)"
 api.agent.service.package_usage,agent,tenancy.tests.02,"function:package_usage (RPC, db_objects python_service; src/lib/suggestions/sweep.ts and detectors/hide-unused.ts, agent.api.26/27)"
 api.agent.service.package_open_obligations,agent,tenancy.tests.02,"function:package_open_obligations (SQL helper replaced by the Python port of package_usage)"
+api.mcp.service.rotate_mcp_refresh_token,mcp,tenancy.tests.03,"function:rotate_mcp_refresh_token (python_service; the public client's refresh rotation, read by the needs_stub cases of tests/integrity/test_pg_oauth_partner_client_secrets.py)"
+api.mcp.service.rotate_mcp_refresh_token_for_client,mcp,tenancy.tests.03,"function:rotate_mcp_refresh_token_for_client (python_service; the confidential client's refresh rotation, read by the needs_stub cases of tests/integrity/test_pg_oauth_partner_client_secrets.py)"
