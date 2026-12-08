@@ -2712,3 +2712,12 @@ env,CUSTOMER_LOSS_ENABLED,done,"FORTKNOX_CUSTOMER_LOSS_ENABLED (api.settings, re
 env,ASSISTANT_CHAT_ENABLED,done,"FORTKNOX_ASSISTANT_CHAT_ENABLED (api.settings, read by api.common.switches)"
 env,ASSISTANT_CHAT_COMPANY_IDS,done,"FORTKNOX_ASSISTANT_CHAT_COMPANY_IDS (api.settings, read by api.common.switches)"
 env,ASSISTANT_CHAT_UNTIL,done,"FORTKNOX_ASSISTANT_CHAT_UNTIL (api.settings, read by api.common.switches)"
+files,src/lib/errors/to-error.ts,done,"services/api/src/api/common/to_error.py; error_response (api.common.errors) logs to_error(err) and hands the exception to the sink at error level, as get-structured-error.ts at the pin"
+files,src/lib/errors/__tests__/to-error.test.ts,done,services/api/src/api/tests/platform/test_to_error.py; cases 9/9
+tests,src/lib/errors/__tests__/to-error.test.ts,done,services/api/src/api/tests/platform/test_to_error.py; cases 9/9
+files,src/lib/errors/brand.ts,dropped,"Symbol.for error brands make instanceof work across Turbopack module copies; isinstance needs none: Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
+files,src/lib/errors/__tests__/brand.test.ts,dropped,"cases 0/9: tests the brand mechanism and scans src for unbranded classes; Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
+tests,src/lib/errors/__tests__/brand.test.ts,dropped,"cases 0/9: tests the brand mechanism and scans src for unbranded classes; Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
+files,src/lib/global-singleton.ts,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
+files,src/lib/__tests__/global-singleton.test.ts,dropped,"cases 0/9: tests globalThis sharing across vi.resetModules copies; Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
+tests,src/lib/__tests__/global-singleton.test.ts,dropped,"cases 0/9: tests globalThis sharing across vi.resetModules copies; Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"

@@ -35,6 +35,7 @@ from api.common.js_regex import js_re
 from api.common.match_si_tx_already_booked import bank_row_already_booked_messages
 from api.common.refusal import field_validation_error, zod_error_field_issues
 from api.common.structured_errors import conflict_code, get_error_entry, si_create_invalid_input_messages
+from api.common.to_error import to_error
 from api.common.user_facing import user_facing_code
 from api.common.zod import ZodValidationError, issues_of
 from api.logging import Logger
@@ -474,6 +475,9 @@ def _log_at_level(log: Logger, status: int, message: str, error: Any, **fields: 
     fields["reason"] = error if isinstance(error, str) else js_str(error)
   if status < 500:
     log.warning(message, **fields)
+  elif isinstance(error, BaseException):
+    # The exception itself reaches the observability sink (capture_exception), as the TS logger's error argument did.
+    log.error(message, exc_info=error, **fields)
   else:
     log.error(message, **fields)
 
@@ -551,9 +555,9 @@ def error_response(
   )
   pg_code = classified.details.get("pgCode") if classified.details else None
   if code == "INTERNAL_ERROR":
-    _log_at_level(log, 500, "unhandled error", error if is_error(error) else js_str(error), requestId=request_id, pgCode=pg_code or None)
+    _log_at_level(log, 500, "unhandled error", to_error(error), requestId=request_id, pgCode=pg_code or None)
   else:
-    _log_at_level(log, entry.http_status, code, error if is_error(error) else js_str(error), requestId=request_id, pgCode=pg_code or None)
+    _log_at_level(log, entry.http_status, code, to_error(error), requestId=request_id, pgCode=pg_code or None)
   # A typed bookkeeping error's details are canonical and stand alone; any other failure's details take the route's
   # extra context alongside.
   if own is not None and own.details is not None:
