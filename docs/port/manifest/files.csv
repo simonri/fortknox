@@ -10321,12 +10321,12 @@ src/lib/service-accounts/__tests__/service.test.ts,test,api,111,auth,auth.api.05
 src/lib/service-accounts/service.ts,lib,api,546,auth,auth.api.05,todo,
 src/lib/service-accounts/v1.ts,lib,api,186,auth,auth.api.05,todo,
 src/lib/settings/__tests__/filed-vat-question.test.ts,test,api,36,tenancy,tenancy.api.08,done,apps/web/src/lib/settings/filed-vat-question.test.ts; cases 3/3 (ported early by tenancy.delta.03)
-src/lib/settings/__tests__/first-sentence.test.ts,test,api,95,tenancy,tenancy.api.08,todo,
+src/lib/settings/__tests__/first-sentence.test.ts,test,api,95,tenancy,tenancy.api.08,done,apps/web/src/lib/settings/first-sentence.test.ts; cases 10/10 (the shipped-strings case expects Accounted's four keys narrowed to the help keys Fortknox ships until tenancy.web.07's Kopplingar delta brings the pin's strings)
 src/lib/settings/__tests__/mcp-connections.test.ts,test,api,54,tenancy,tenancy.api.04,done,"delta b0b481b9d..f55bc8614: +7/-0; apps/web/src/lib/settings/mcp-connections.test.ts (vitest); cases 7/7, ported early by tenancy.delta.04"
 src/lib/settings/__tests__/save-error.test.ts,test,api,38,tenancy,tenancy.api.08,done,apps/web/src/lib/settings/save-error.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/settings-save-doors.test.ts,test,api,35,tenancy,tenancy.delta.08,done,"apps/web/src/lib/settings/settings-save-doors.test.ts (vitest): the door is apiFetch PUT /settings; the VAT chooser is expected once reports ports VatDeclarationView.tsx, and files in an open delta chunk are left out until it closes; cases 1/1"
 src/lib/settings/filed-vat-question.ts,lib,api,27,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/filed-vat-question.ts, ported early by tenancy.delta.03 (only use-save-settings.ts reads it; ReopenedVatPeriod inlined)"
-src/lib/settings/first-sentence.ts,lib,api,55,tenancy,tenancy.api.08,todo,
+src/lib/settings/first-sentence.ts,lib,api,55,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/first-sentence.ts (web copy: only Kopplingar and the invoice-action page read it, as save-error.ts)"
 src/lib/settings/mcp-connections.ts,lib,api,91,tenancy,tenancy.api.04,done,"delta b0b481b9d..f55bc8614: +43/-4; apps/web/src/lib/settings/mcp-connections.ts at the pin (copilot, squidler, celemine, partner and app kinds, sharedNames, SHARED_NAME_TEXT_BUDGET), ported early by tenancy.delta.04 for McpConnectionsPanel; partnerSlugOf is the web copy apps/web/src/lib/auth/oauth-partner-clients.ts"
 src/lib/settings/save-error.ts,lib,api,21,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/save-error.ts, ported early by tenancy.delta.03 (only use-save-settings.ts reads it)"
 src/lib/signing/__tests__/bankid-provider.test.ts,test,api,89,corporate,corporate.api.07,todo,

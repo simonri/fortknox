@@ -4478,7 +4478,7 @@ src/lib/security/__tests__/csp.test.ts,test,platform,14,223,delta,delta b0b481b9
 src/lib/security/__tests__/next-config-headers.test.ts,test,platform,5,98,delta,delta b0b481b9d..f55bc8614: +45/-5; services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3
 src/lib/service-accounts/__tests__/service.test.ts,test,auth,7,111,todo,
 src/lib/settings/__tests__/filed-vat-question.test.ts,test,tenancy,3,36,done,apps/web/src/lib/settings/filed-vat-question.test.ts; cases 3/3 (ported early by tenancy.delta.03)
-src/lib/settings/__tests__/first-sentence.test.ts,test,tenancy,10,95,todo,
+src/lib/settings/__tests__/first-sentence.test.ts,test,tenancy,10,95,done,apps/web/src/lib/settings/first-sentence.test.ts; cases 10/10 (the shipped-strings case narrowed to the shipped help keys until tenancy.web.07's Kopplingar delta)
 src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,54,done,"delta b0b481b9d..f55bc8614: +7/-0; apps/web/src/lib/settings/mcp-connections.test.ts (vitest); cases 7/7, ported early by tenancy.delta.04"
 src/lib/settings/__tests__/save-error.test.ts,test,tenancy,3,38,done,apps/web/src/lib/settings/save-error.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/settings-save-doors.test.ts,test,tenancy,1,35,done,apps/web/src/lib/settings/settings-save-doors.test.ts; cases 1/1
