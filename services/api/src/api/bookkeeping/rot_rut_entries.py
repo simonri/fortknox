@@ -20,15 +20,42 @@ double's shortest digits; the engine is called through its module (`engine.find_
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
 from api.common.js_json import js_number
+from api.common.shared_types import CreateJournalEntryLineInput, DeductionType
 from api.invoices import service as invoicing
 from api.money import ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX, from_double, round_ore_double, to_double
+
+
+class RotRutPayoutLegRecognition(TypedDict):
+  amount: Decimal
+  lines: list[CreateJournalEntryLineInput]
+
+
+class RotRutPayoutLeg(TypedDict):
+  """One begäran a payout voucher settles: the TS's RotRutPayoutLeg, with its camelCase keys.
+
+  Typed stub, ported early by platform.delta.08 for src/types/skatteverket.ts (SkattekontoBookingSuggestion's
+  rot_rut_payout.leg); bookkeeping.delta.22 brings the payout builder that reads it to the pin. `amount` is what
+  Skatteverket paid for this begäran (kr); `oreRounding` the öre the invoices carry on 1513 beyond the paid kronor,
+  under a krona per invoice (credited to 1513 on top of amount and debited to 3740; omit or 0 for none);
+  `invoiceCount` bounds oreRounding (< 1 kr each, default 1); `recognition` is kontantmetoden's second step, the part
+  of `amount` paid on invoices whose deduction share was never put on 1513, booked as that share's försäljning and
+  utgående moms (`lines`, credits adding up to `amount`) instead of a 1513 credit.
+  """
+
+  requestId: str
+  requestName: str
+  deductionType: DeductionType
+  amount: Decimal
+  oreRounding: NotRequired[Decimal]
+  invoiceCount: NotRequired[int]
+  recognition: NotRequired[RotRutPayoutLegRecognition]
 
 
 def _labels(deduction_type: Any) -> Mapping[str, str]:

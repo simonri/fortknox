@@ -2,6 +2,8 @@
  * Fortknox: the browser's verbatim copy of Accounted's src/types/skatteverket.ts (platform.api.08 ported the server
  * side as services/api/src/api/common/skatteverket_types.py), copied by reconciliation.web.01 for the two types
  * AccountOverview reads (SkattekontoBatchRowResult, SkattekontoTransactionWithSuggestion).
+ * Accounted imports RotRutPayoutLeg from lib/bookkeeping/rot-rut-entries.ts, which the web side does not have, so
+ * its shape is spelled out inline below.
  *
  * Skatteverket data shapes used by core UI (the /transactions page lives
  * in core, but renders skattekonto rows alongside bank tx). The DB table
@@ -13,36 +15,48 @@
  * If skatteverket is disabled, the API returns 503 and the UI just sees
  * an empty list: the types remain valid descriptors of the schema.
  */
+import type { CreateJournalEntryLineInput, DeductionType } from '@/types'
+
+/** lib/bookkeeping/rot-rut-entries.ts RotRutPayoutLeg, spelled out for the web side. */
+interface RotRutPayoutLeg {
+  requestId: string
+  requestName: string
+  deductionType: DeductionType
+  amount: number
+  oreRounding?: number
+  invoiceCount?: number
+  recognition?: { amount: number; lines: CreateJournalEntryLineInput[] }
+}
 
 /** Row shape for the `skattekonto_transactions` table (DB → app). */
 export interface StoredSkattekontoTransaction {
-  id: string;
-  company_id: string;
-  transaktionsidentitet: number | null;
-  dedup_key: string;
-  transaktionsdatum: string;
-  forfallodatum: string | null;
-  ranteberakningsdatum: string | null;
-  transaktionstext: string;
-  belopp_skatteverket: number;
-  belopp_kronofogden: number | null;
-  status: "booked" | "upcoming";
-  journal_entry_id: string | null;
+  id: string
+  company_id: string
+  transaktionsidentitet: number | null
+  dedup_key: string
+  transaktionsdatum: string
+  forfallodatum: string | null
+  ranteberakningsdatum: string | null
+  transaktionstext: string
+  belopp_skatteverket: number
+  belopp_kronofogden: number | null
+  status: 'booked' | 'upcoming'
+  journal_entry_id: string | null
   /** User's explicit "hide from the work list, never going to book it".
    *  Mirrors transactions.is_ignored; an ignored row never has a
    *  journal_entry_id (DB CHECK, migration 20260819200000). */
-  is_ignored: boolean;
-  source: "api" | "file_import";
-  file_import_id: string | null;
-  imported_at: string;
-  updated_at: string;
+  is_ignored: boolean
+  source: 'api' | 'file_import'
+  file_import_id: string | null
+  imported_at: string
+  updated_at: string
   /**
    * Best exact-twin verifikat proposed by the sync (migration 20260823120000).
    * A proposal, never a link: journal_entry_id is the only link. Optional on
    * the type because rows fetched with a narrower select omit it.
    */
-  suggested_journal_entry_id?: string | null;
-  suggested_at?: string | null;
+  suggested_journal_entry_id?: string | null
+  suggested_at?: string | null
 }
 
 /**
@@ -52,12 +66,12 @@ export interface StoredSkattekontoTransaction {
  * of forcing the user to open the full Matcha-dialog.
  */
 export interface SkattekontoMatchSuggestion {
-  journal_entry_id: string;
-  voucher_number: number | null;
-  voucher_series: string | null;
-  entry_date: string;
-  description: string;
-  status: "draft" | "posted" | "reversed";
+  journal_entry_id: string
+  voucher_number: number | null
+  voucher_series: string | null
+  entry_date: string
+  description: string
+  status: 'draft' | 'posted' | 'reversed'
 }
 
 /**
@@ -68,9 +82,23 @@ export interface SkattekontoMatchSuggestion {
  * may be null for custom accounts; `label` is the matched rule's label.
  */
 export interface SkattekontoBookingSuggestion {
-  account: string;
-  account_name?: string | null;
-  label?: string | null;
+  account: string
+  account_name?: string | null
+  label?: string | null
+  /**
+   * A VAT refund that clears 1650 within 1 kr: the refund minus the
+   * receivable, booked as a third line on 3740 (positive = credit 3740). The
+   * counter account then takes the receivable. Absent otherwise.
+   */
+  ore_rounding?: number
+  /**
+   * Kontantmetodens two steps (#93): the set-off is the payout of this
+   * begäran, received on the skattekonto. Booking it posts the payout's own
+   * lines (buildRotRutPayoutLines: Skatteverket's share as försäljning and
+   * utgående moms, 1513 for any part already on it) and marks the begäran
+   * paid. Absent otherwise.
+   */
+  rot_rut_payout?: { request_id: string; request_name: string; leg: RotRutPayoutLeg }
 }
 
 /**
@@ -80,10 +108,9 @@ export interface SkattekontoBookingSuggestion {
  * `booking_suggestion` is likewise only computed for unbooked genomförda
  * rows: undefined means "not computed", null means "no rule matched".
  */
-export interface SkattekontoTransactionWithSuggestion
-  extends StoredSkattekontoTransaction {
-  match_suggestion?: SkattekontoMatchSuggestion | null;
-  booking_suggestion?: SkattekontoBookingSuggestion | null;
+export interface SkattekontoTransactionWithSuggestion extends StoredSkattekontoTransaction {
+  match_suggestion?: SkattekontoMatchSuggestion | null
+  booking_suggestion?: SkattekontoBookingSuggestion | null
   /**
    * Why booking_suggestion is null despite a rule matching the text.
    * 'requires_employer': the matched rule is employer-gated and this is an
@@ -91,7 +118,7 @@ export interface SkattekontoTransactionWithSuggestion
    * likely the owner's private A-skatt, not the firm's payroll liability.
    * The UI shows a distinct hint instead of the generic "no rule matched".
    */
-  booking_gate?: "requires_employer" | null;
+  booking_gate?: 'requires_employer' | null
 }
 
 /**
@@ -102,53 +129,94 @@ export interface SkattekontoTransactionWithSuggestion
  * LEDGER_TWIN_EXISTS and names these instead.
  */
 export interface SkattekontoLedgerTwin {
-  journal_entry_id: string;
-  voucher_series: string | null;
-  voucher_number: number | null;
-  entry_date: string;
-  description: string;
-  status: "draft" | "posted" | "reversed";
+  journal_entry_id: string
+  voucher_series: string | null
+  voucher_number: number | null
+  entry_date: string
+  description: string
+  status: 'draft' | 'posted' | 'reversed'
   /**
    * Present when the verifikat carries the event together with these other
-   * open same-day rows (a combined candidate): linking links all of them.
+   * open rows, of the same day or the days around it (a combined candidate):
+   * linking links all of them.
    */
   combined_with?: Array<{
-    id: string;
-    transaktionsdatum: string;
-    transaktionstext: string;
-    belopp_skatteverket: number;
-  }>;
+    id: string
+    transaktionsdatum: string
+    transaktionstext: string
+    belopp_skatteverket: number
+  }>
+}
+
+/**
+ * Unbooked Skatteverket rows that the ledger already holds through verifikat
+ * on 1630 no row is linked to: typically one summarised year-end or month-end
+ * verifikat (crm#1043). The reconciliation proves it with arithmetic, never a
+ * guess (findLedgerCoverPoint): up to `through_date` those verifikat
+ * sum exactly to the open rows ('events_equal'), or 1630 already equals
+ * Skatteverket although the rows are unbooked ('ledger_agrees', the rest of
+ * the verifikat being events from before the fetched history). Booking such
+ * a row would record it a second time, so the booking refuses with
+ * LEDGER_COVER_EXISTS and names these instead; the rows are linked to the
+ * verifikat (with a remainder when the sums differ).
+ *
+ * 'planned_link' is the same refusal for a row the ledger plan assigns to one
+ * verifikat (PH 171), whatever its date: that verifikat holds exactly this
+ * row and the other rows in `event_ids`, and the reconciliation proposes the
+ * link. `through_date` is then the latest date of the link.
+ */
+export interface SkattekontoLedgerCoverInfo {
+  /** The skattekonto account the covering verifikat are on: 1630, or 2012 for an enskild firma that runs it there. */
+  account_number: string
+  through_date: string
+  kind: 'events_equal' | 'ledger_agrees' | 'planned_link'
+  /** Open rows up to through_date, this one included ('planned_link': the rows of the link). */
+  event_count: number
+  event_total: number
+  /** 'planned_link' only: every row of the link, this one included. */
+  event_ids?: string[]
+  /** The covering verifikat, largest open amount first (at most 5). */
+  entries: Array<SkattekontoLedgerTwin & { open_amount: number }>
+  entry_count: number
 }
 
 /**
  * Per-row outcome from POST /skattekonto/transaktioner/bokfor-batch.
  * `journal_entry_id` is present on success AND on COMMIT_FAILED (the draft
  * was created and stays linked; only the commit step failed).
- * `ledger_twins` is present on LEDGER_TWIN_EXISTS.
+ * `ledger_twins` is present on LEDGER_TWIN_EXISTS, `ledger_cover` on
+ * LEDGER_COVER_EXISTS, `ledger_direct` on LEDGER_DIRECT_EXISTS: the bank
+ * verifikat without any skattekonto line that already book the event
+ * (PH 171). They cannot be linked; the row is left unbooked or booked anyway
+ * with a reason.
  */
 export interface SkattekontoBatchRowResult {
-  id: string;
-  ok: boolean;
-  journal_entry_id?: string;
-  voucher_number?: number | null;
-  voucher_series?: string | null;
+  id: string
+  ok: boolean
+  journal_entry_id?: string
+  voucher_number?: number | null
+  voucher_series?: string | null
   error_code?:
-    | "NO_COUNTER_ACCOUNT"
-    | "NO_FISCAL_PERIOD"
-    | "PERIOD_LOCKED"
-    | "ALREADY_BOOKED"
-    | "NOT_SETTLED"
-    | "ROW_IGNORED"
-    | "TRANSACTION_NOT_FOUND"
-    | "LEDGER_TWIN_EXISTS"
-    | "COMMIT_FAILED"
-    | "UNKNOWN";
-  error_message?: string;
-  ledger_twins?: SkattekontoLedgerTwin[];
+    | 'NO_COUNTER_ACCOUNT'
+    | 'NO_FISCAL_PERIOD'
+    | 'PERIOD_LOCKED'
+    | 'ALREADY_BOOKED'
+    | 'NOT_SETTLED'
+    | 'ROW_IGNORED'
+    | 'TRANSACTION_NOT_FOUND'
+    | 'LEDGER_TWIN_EXISTS'
+    | 'LEDGER_COVER_EXISTS'
+    | 'LEDGER_DIRECT_EXISTS'
+    | 'COMMIT_FAILED'
+    | 'UNKNOWN'
+  error_message?: string
+  ledger_twins?: SkattekontoLedgerTwin[]
+  ledger_cover?: SkattekontoLedgerCoverInfo
+  ledger_direct?: SkattekontoLedgerTwin[]
 }
 
 /** Response envelope body for the bokfor-batch endpoint. */
 export interface SkattekontoBatchResult {
-  results: SkattekontoBatchRowResult[];
-  summary: { total: number; succeeded: number; failed: number };
+  results: SkattekontoBatchRowResult[]
+  summary: { total: number; succeeded: number; failed: number }
 }

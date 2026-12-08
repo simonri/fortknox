@@ -531,6 +531,65 @@ class TestAccountErasure:
     await session.execute(text("SELECT erase_user_personal_data(:u)"), params)
     assert await scalar(session, "SELECT status FROM bank_connections WHERE id = :id", id=bank_id) == "revoked"
 
+  async def test_erases_the_psu_ids_kept_for_the_persons_connections_and_signings_and_keeps_everyone_elses(self, session: AsyncSession) -> None:
+    # bank_connection_psus and payment_batch_psus have no key to users: their rows go with their connection or signing
+    # (ON DELETE CASCADE), and erasure deletes those of the connections the person owns and of the signings they
+    # submitted or signed (the connections are revoked anyway).
+    user_id = await insert_user(session)
+    other_id = await insert_user(session)
+    company_id = await insert_company(session, other_id, name="PSU Erasure AB")
+    await insert_company_member(session, company_id, other_id, "owner")
+    await insert_company_member(session, company_id, user_id, "member")
+
+    async def connection(owner: UUID) -> UUID:
+      connection_id = await scalar(
+        session,
+        "INSERT INTO bank_connections (user_id, company_id, provider, status, session_id) VALUES (:u, :c, 'seb-se', 'active', :s) RETURNING id",
+        u=owner,
+        c=company_id,
+        s=str(uuid4()),
+      )
+      await session.execute(
+        text("INSERT INTO bank_connection_psus (connection_id, company_id, psu_id_enc, source) VALUES (:id, :c, '\\xc0ffee'::bytea, 'typed')"),
+        {"id": connection_id, "c": company_id},
+      )
+      return connection_id
+
+    async def signing(submitted_by: UUID, signed_by: UUID | None) -> UUID:
+      batch_id = await scalar(
+        session,
+        """INSERT INTO payment_order_batches (company_id, user_id, signer_user_id, provider, signing_target, order_count, total_amount, currency)
+           VALUES (:c, :u, :s, 'open_payments', 'payment', 1, 1000, 'SEK') RETURNING id""",
+        c=company_id,
+        u=submitted_by,
+        s=signed_by,
+      )
+      await session.execute(
+        text("INSERT INTO payment_batch_psus (batch_id, company_id, psu_id_enc) VALUES (:id, :c, '\\xc0ffee'::bytea)"),
+        {"id": batch_id, "c": company_id},
+      )
+      return batch_id
+
+    own = await connection(user_id)
+    others = await connection(other_id)
+    submitted = await signing(user_id, None)
+    signed = await signing(other_id, user_id)
+    unrelated = await signing(other_id, other_id)
+
+    await session.execute(text("SELECT erase_user_personal_data(:u)"), {"u": user_id})
+
+    async def left(table: str, key: str, row_id: UUID) -> int:
+      return await scalar(session, f"SELECT count(*)::int FROM {table} WHERE {key} = :id", id=row_id)
+
+    assert await left("bank_connection_psus", "connection_id", own) == 0
+    assert await left("bank_connection_psus", "connection_id", others) == 1
+    assert await left("payment_batch_psus", "batch_id", submitted) == 0
+    assert await left("payment_batch_psus", "batch_id", signed) == 0
+    assert await left("payment_batch_psus", "batch_id", unrelated) == 1
+    # The connection and the signings themselves stay: the company's records.
+    assert await left("bank_connections", "id", own) == 1
+    assert await left("payment_order_batches", "id", submitted) == 1
+
   async def test_revokes_a_bank_consent_in_a_migration_reset_source_company_and_keeps_the_archive_otherwise_immutable(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
     source_company_id = await insert_company(session, user_id, name="Reset Source AB")
