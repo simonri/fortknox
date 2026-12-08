@@ -25,6 +25,11 @@ import {
   type AnpassaPackage,
   AnpassaSettingsContent,
 } from "./AnpassaSettingsContent";
+import {
+  collectionsErrorMessageFor,
+  providerWords,
+} from "@/components/collections/collections-client";
+import { CollectionsSettingsContent } from "./CollectionsSettingsContent";
 import { DataSharingSettingsContent } from "./DataSharingSettingsContent";
 
 /**
@@ -427,5 +432,129 @@ describe("AnpassaSettingsContent", () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: ["settings", "anpassa"],
     });
+  });
+});
+
+describe("CollectionsSettingsContent", () => {
+  const t = sv.settings_collections;
+  const settings = (over: Record<string, unknown> = {}) => ({
+    availability: {
+      obligations: false,
+      sandbox: false,
+      start: "activate",
+      connection: null,
+      displayName: "Inkasso AB",
+    },
+    connection: null,
+    provider: {
+      profile: { termsVersion: "v1", feeSummarySv: "100 kr per ärende" },
+      features: { stepApprovalAction: true },
+    },
+    activation: {},
+    canManage: true,
+    ...over,
+  });
+  const answer = (data: unknown) => (call: Call) =>
+    call.path === "/settings/collections" ? json({ data }) : undefined;
+
+  it("offers the activation to an owner when the provider is offered, with its fees", async () => {
+    respond = answer(settings());
+    await renderAt(() => <CollectionsSettingsContent />);
+    expect(screen.getByRole("heading", { name: t.title })).toBeTruthy();
+    expect(screen.getByText(t.status_not_started)).toBeTruthy();
+    expect(screen.getByText("100 kr per ärende")).toBeTruthy();
+    expect(screen.getByRole("button", { name: t.activate })).toBeTruthy();
+    expect(calls.map((c) => c.path)).toContain("/settings/collections");
+  });
+
+  it("says only an owner or admin activates, to a member", async () => {
+    respond = answer(settings({ canManage: false }));
+    await renderAt(() => <CollectionsSettingsContent />);
+    expect(screen.getByText(t.admin_only)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.activate })).toBeNull();
+  });
+
+  it("says collections is not offered when the provider lacks the approval step", async () => {
+    respond = answer(
+      settings({
+        provider: {
+          profile: { termsVersion: "v1" },
+          features: { stepApprovalAction: false },
+        },
+      }),
+    );
+    await renderAt(() => <CollectionsSettingsContent />);
+    expect(screen.getByText(t.unavailable_not_offered, { exact: false }))
+      .toBeTruthy();
+  });
+
+  it("says collections is not switched on while the installation keeps it hidden", async () => {
+    respond = answer(
+      settings({
+        availability: {
+          obligations: false,
+          start: "hidden",
+          connection: null,
+          displayName: null,
+        },
+      }),
+    );
+    await renderAt(() => <CollectionsSettingsContent />);
+    expect(screen.getByText(t.unavailable, { exact: false })).toBeTruthy();
+  });
+
+  it("shows a degraded connection's cause, lower-cased after the provider's name", async () => {
+    respond = answer(
+      settings({
+        connection: {
+          id: "k1",
+          displayName: "Inkasso AB",
+          state: "active",
+          subStatus: null,
+          health: "degraded",
+          healthCause: "COLLECTIONS_DISABLED",
+          healthAction: null,
+          submittedAt: "2026-11-01",
+          onboarded: true,
+        },
+      }),
+    );
+    await renderAt(() => <CollectionsSettingsContent />);
+    expect(
+      screen.getByText(
+        "Kopplingen till Inkasso AB har problem: inkasso är inte tillgängligt just nu.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("offers a retry when the settings could not be read, and reads again", async () => {
+    respond = (call) =>
+      call.path === "/settings/collections"
+        ? json({ error: { code: "X", message: "x" } }, 500)
+        : undefined;
+    await renderAt(() => <CollectionsSettingsContent />);
+    respond = answer(settings());
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    await settle();
+    expect(
+      calls.filter((c) => c.path === "/settings/collections"),
+    ).toHaveLength(2);
+    expect(screen.getByRole("button", { name: t.activate })).toBeTruthy();
+  });
+
+  it("names the provider with its Swedish possessive and the neutral word as fallback", () => {
+    expect(providerWords("Inkasso AB", "sv")).toEqual({
+      provider: "Inkasso AB",
+      providerOwner: "Inkasso ABs",
+    });
+    expect(providerWords("Kredix", "sv").providerOwner).toBe("Kredix");
+    expect(providerWords(null, "en")).toEqual({
+      provider: "the collection agency",
+      providerOwner: "the collection agency's",
+    });
+    expect(collectionsErrorMessageFor(null, "Inkasso AB")).toBe("");
+    expect(
+      collectionsErrorMessageFor("SOMETHING_UNKNOWN", "Inkasso AB").length,
+    ).toBeGreaterThan(0);
   });
 });
