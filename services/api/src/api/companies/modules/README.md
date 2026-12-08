@@ -12,11 +12,15 @@ Accounted's, with the product name (and the system actor's label) changed; the T
 | `resolve.ts` | `api.companies.modules.resolve` |
 | `capabilities.ts` | `api.companies.modules.capabilities` (camelCase names become snake_case: `resolve_capabilities`, `capability_surface`, ...) |
 | `obligations.ts` | `api.companies.modules.obligations` |
+| `package-doors.ts` | `api.companies.modules.package_doors` (door keys spelled as Accounted's, with `/api`) |
+| `package-gate.ts` | `api.companies.modules.package_gate` |
+| `packages-off.ts` | `api.companies.modules.packages_off` |
 | `readCapabilityAxes`, `getCompanyEntitlements` | `api.companies.capabilities` |
 
 The resolutions name Fortknox's own values: `FORTKNOX_CONNECTOR_KEY`, `FORTKNOX_BOLAGET_COMPANY_IDS` and the deployment's
-support address. The parts not yet ported (package doors and gate, packages-off, suggestions, grants, the posting port)
-are described as Accounted has them; their owners' chunks bring them over.
+support address. The parts not yet ported (suggestions, grants, the posting port, and the callers that ask the package gate: the
+route context, the extension dispatcher, the v1 wrapper, MCP and pending-operation commit, the bank ingest) are
+described as Accounted has them; their owners' chunks bring them over.
 
 The boundary ratchet (`__tests__/boundary.test.ts`, `boundary-baseline.json`, `import-scan.ts`) and the phase exit
 checks scan Accounted's TS `src/lib` import graph. Fortknox does not port them: its import boundary is the
