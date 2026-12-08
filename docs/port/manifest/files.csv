@@ -8690,7 +8690,7 @@ src/lib/modules/__tests__/coverage.test.ts,test,api,102,tenancy,tenancy.api.07,t
 src/lib/modules/__tests__/import-scan.test.ts,test,api,95,tenancy,tenancy.api.06,replaced,"tests import-scan.ts, the TS import parser of the boundary ratchet (replaced with it; FOLLOWUPS tooling module boundary ratchet); cases 0/6 (DECISIONS tenancy.api.06)"
 src/lib/modules/__tests__/import-scan.ts,test,api,224,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/manifest.test.ts,test,api,226,tenancy,tenancy.api.07,done,"services/api/src/api/tests/tenancy/test_module_manifest.py (the two src/lib folder cases read tests/tenancy/accounted_src_lib_dirs.json, the pinned tree's src/lib directories two levels deep); cases 18/18"
-src/lib/modules/__tests__/obligations.test.ts,test,api,253,tenancy,tenancy.api.07,todo,
+src/lib/modules/__tests__/obligations.test.ts,test,api,253,tenancy,tenancy.api.07,done,"services/api/src/api/tests/tenancy/test_module_obligations.py (rows in the test database for the Supabase mock, the chain-filter asserts pinned by the rows they keep or drop; countInboxDocuments faked as an empty inbox while it is the agent's PortStub); cases 14/14"
 src/lib/modules/__tests__/package-doors.test.ts,test,api,223,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/package-gate.test.ts,test,api,81,tenancy,tenancy.api.07,todo,
 src/lib/modules/__tests__/packages-off.test.ts,test,api,95,tenancy,tenancy.api.07,todo,
@@ -8701,7 +8701,7 @@ src/lib/modules/__tests__/resolve.test.ts,test,api,109,tenancy,tenancy.api.07,to
 src/lib/modules/__tests__/signup-profile.test.ts,test,api,43,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_signup_profile.py; cases 3/3; ported early by tenancy.delta.07
 src/lib/modules/capabilities.ts,lib,api,769,tenancy,tenancy.api.06,done,"services/api/src/api/companies/modules/capabilities.py (resolve_capabilities, capability_digest, published_capabilities, capability_surface, capability_inputs_from_entitlements, capability_surface_without_company, load_company_capabilities, with_open_obligations); parity tests/parity/tenancy/test_parity_modules.py; BOLAGET_COMPANY_IDS read through the platform stub api.common.commitments_switch (stubs/tenancy.csv)"
 src/lib/modules/manifest.ts,lib,api,824,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/manifest.py (lib_folders keep Accounted's src/lib folder names as the ownership record), ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07"
-src/lib/modules/obligations.ts,lib,api,402,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/obligations.py (countInboxDocuments through the agent stub, stubs/tenancy.csv), ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07"
+src/lib/modules/obligations.ts,lib,api,402,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/obligations.py (countInboxDocuments through the agent stub, stubs/tenancy.csv), ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07; tenancy.api.07 fix: the unmatched-payout bank read binds its date as a date, it failed open on every booked unmatched run"
 src/lib/modules/package-doors.ts,lib,api,831,tenancy,tenancy.api.07,todo,
 src/lib/modules/package-gate.ts,lib,api,130,tenancy,tenancy.api.07,todo,
 src/lib/modules/packages-off.ts,lib,api,80,tenancy,tenancy.api.07,todo,

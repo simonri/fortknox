@@ -257,7 +257,7 @@ async def _unmatched_salary_payments(ctx: _ProbeContext) -> bool:
   if not unmatched:
     return False
   earliest = sorted(r.payment_date for r in unmatched)[0]
-  return await _exists("unmatched_salary_payments", ctx, "transactions", "date >= CAST(:earliest AS date)", {"earliest": earliest})
+  return await _exists("unmatched_salary_payments", ctx, "transactions", "date >= CAST(:earliest AS date)", {"earliest": date.fromisoformat(earliest)})
 
 
 async def _active_assets(ctx: _ProbeContext) -> bool:

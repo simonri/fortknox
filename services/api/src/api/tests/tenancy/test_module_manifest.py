@@ -5,7 +5,7 @@ dependency graph is a DAG. A new folder, a typo'd claim or a cycle fails here, b
 
 `lib_folders` name Accounted's src/lib folders (the ownership record), so the two cases that read the TS tree read
 accounted_src_lib_dirs.json instead: every directory one and two levels under the pinned tree's src/lib, without
-__tests__. Regenerate it at a re-pin from the pinned tree's src/lib:
+__tests__. Regenerate it at a re-pin from the pinned tree's src/lib (then `biome check --write` it):
 
   python3 -c "import json,os; d=sorted(p for p in (os.path.relpath(os.path.join(r,x),'.') for r,ds,_ in os.walk('.')
   for x in ds) if p.count('/')<2 and '__tests__' not in p); print(json.dumps({'pin':'<pin>','src_lib_dirs':d},indent=1))"
