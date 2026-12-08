@@ -189,6 +189,12 @@ class Settings(BaseSettings):
   POSTHOG_PROJECT_TOKEN: str = ""
   POSTHOG_HOST: str = "https://eu.i.posthog.com"
   POSTHOG_SECRET_API_KEY: str = ""
+  # Erasing a deleted account's person at PostHog (api.common.analytics.delete_person): a personal API key with
+  # person:write and the project id; both unset skips the erasure with a warning. The app host is the REST API's, not
+  # the ingestion host (empty: the EU cloud).
+  POSTHOG_PERSONAL_API_KEY: str = ""
+  POSTHOG_PROJECT_ID: str = ""
+  POSTHOG_APP_HOST: str = ""
 
   # Worker
   WORKER_MAX_RETRIES: int = 20
