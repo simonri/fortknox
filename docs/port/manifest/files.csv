@@ -7484,36 +7484,36 @@ src/lib/entitlements/multi-user.ts,lib,api,146,tenancy,tenancy.api.04,delta,"del
 src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,done,"services/api/src/api/companies/own_credentials.py over FORTKNOX_ENABLE_BANKING_*, FORTKNOX_SKATTEVERKET_*_CLIENT_ID and FORTKNOX_QVALIA_* settings fields"
 src/lib/entitlements/team-agreement.ts,lib,api,66,tenancy,tenancy.api.04,done,"services/api/src/api/companies/team_agreement.py get_team_agreement (plain SQL, no service client needed without RLS); tests tests/tenancy/test_team_agreement.py"
 src/lib/entitlements/upgrade-reason.ts,lib,api,36,tenancy,tenancy.api.06,todo,
-src/lib/env/__tests__/agent-picture-switch.test.ts,test,api,27,platform,platform.api.10,todo,
-src/lib/env/__tests__/assistant-chat-switch.test.ts,test,api,123,platform,platform.api.10,todo,
-src/lib/env/__tests__/bolaget-switch.test.ts,test,api,41,platform,platform.api.10,todo,
-src/lib/env/__tests__/booking-precedent-switch.test.ts,test,api,27,platform,platform.api.10,todo,
-src/lib/env/__tests__/booking-screen-switch.test.ts,test,api,42,platform,platform.api.10,todo,
-src/lib/env/__tests__/cash-partial-payments-switch.test.ts,test,api,20,platform,platform.api.10,todo,
-src/lib/env/__tests__/commitments-switch.test.ts,test,api,25,platform,platform.api.10,todo,
-src/lib/env/__tests__/company-questions-switch.test.ts,test,api,27,platform,platform.api.10,todo,
-src/lib/env/__tests__/loss-carryforward-switch.test.ts,test,api,34,platform,platform.api.10,todo,
+src/lib/env/__tests__/agent-picture-switch.test.ts,test,api,27,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/assistant-chat-switch.test.ts,test,api,123,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 15/15
+src/lib/env/__tests__/bolaget-switch.test.ts,test,api,41,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 4/4
+src/lib/env/__tests__/booking-precedent-switch.test.ts,test,api,27,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/booking-screen-switch.test.ts,test,api,42,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 7/7
+src/lib/env/__tests__/cash-partial-payments-switch.test.ts,test,api,20,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 2/2
+src/lib/env/__tests__/commitments-switch.test.ts,test,api,25,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/company-questions-switch.test.ts,test,api,27,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/loss-carryforward-switch.test.ts,test,api,34,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
 src/lib/env/__tests__/public-flags.test.ts,test,api,53,platform,platform.api.03,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
-src/lib/env/__tests__/signing-seal.test.ts,test,api,30,platform,platform.api.10,todo,
-src/lib/env/__tests__/stock-count-switch.test.ts,test,api,19,platform,platform.api.10,todo,
-src/lib/env/agent-picture-switch.ts,lib,api,37,platform,platform.api.10,todo,
-src/lib/env/assistant-chat-switch.ts,lib,api,108,platform,platform.api.10,todo,
-src/lib/env/bolaget-switch.ts,lib,api,65,platform,platform.api.10,todo,
-src/lib/env/booking-precedent-switch.ts,lib,api,30,platform,platform.api.10,todo,
-src/lib/env/booking-screen-switch.ts,lib,api,31,platform,platform.api.10,todo,
-src/lib/env/cash-partial-payments-switch.ts,lib,api,20,platform,platform.api.10,todo,
-src/lib/env/commitments-switch.ts,lib,api,35,platform,platform.api.10,todo,
-src/lib/env/company-questions-switch.ts,lib,api,29,platform,platform.api.10,todo,
-src/lib/env/contract-revenue-switch.ts,lib,api,11,platform,platform.api.10,todo,
-src/lib/env/counterparty-setoff-switch.ts,lib,api,20,platform,platform.api.10,todo,
-src/lib/env/customer-loss-switch.ts,lib,api,20,platform,platform.api.10,todo,
-src/lib/env/finance-lease-switch.ts,lib,api,11,platform,platform.api.10,todo,
-src/lib/env/fx-monthly-revaluation-switch.ts,lib,api,12,platform,platform.api.10,todo,
-src/lib/env/loss-carryforward-switch.ts,lib,api,50,platform,platform.api.10,todo,
+src/lib/env/__tests__/signing-seal.test.ts,test,api,30,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 4/4
+src/lib/env/__tests__/stock-count-switch.test.ts,test,api,19,platform,platform.api.10,done,services/api/src/api/tests/platform/test_env_switches.py; cases 2/2
+src/lib/env/agent-picture-switch.ts,lib,api,37,platform,platform.api.10,done,services/api/src/api/common/switches/agent_picture_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/assistant-chat-switch.ts,lib,api,108,platform,platform.api.10,done,services/api/src/api/common/switches/assistant_chat_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/bolaget-switch.ts,lib,api,65,platform,platform.api.10,done,services/api/src/api/common/switches/bolaget_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/booking-precedent-switch.ts,lib,api,30,platform,platform.api.10,done,services/api/src/api/common/switches/booking_precedent_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/booking-screen-switch.ts,lib,api,31,platform,platform.api.10,done,services/api/src/api/common/switches/booking_screen_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/cash-partial-payments-switch.ts,lib,api,20,platform,platform.api.10,done,services/api/src/api/common/switches/cash_partial_payments_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/commitments-switch.ts,lib,api,35,platform,platform.api.10,done,services/api/src/api/common/switches/commitments_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/company-questions-switch.ts,lib,api,29,platform,platform.api.10,done,services/api/src/api/common/switches/company_questions_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/contract-revenue-switch.ts,lib,api,11,platform,platform.api.10,done,services/api/src/api/common/switches/contract_revenue_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/counterparty-setoff-switch.ts,lib,api,20,platform,platform.api.10,done,services/api/src/api/common/switches/counterparty_setoff_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/customer-loss-switch.ts,lib,api,20,platform,platform.api.10,done,services/api/src/api/common/switches/customer_loss_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/finance-lease-switch.ts,lib,api,11,platform,platform.api.10,done,services/api/src/api/common/switches/finance_lease_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/fx-monthly-revaluation-switch.ts,lib,api,12,platform,platform.api.10,done,services/api/src/api/common/switches/fx_monthly_revaluation_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/loss-carryforward-switch.ts,lib,api,50,platform,platform.api.10,done,services/api/src/api/common/switches/loss_carryforward_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
 src/lib/env/public-flags.ts,lib,api,65,platform,platform.api.03,done,"services/api/src/api/common/public_flags.py flag_enabled, is_self_hosted (settings.is_self_hosted() uses flag_enabled on FORTKNOX_SELF_HOSTED); web side apps/web/src/lib/analytics/enabled.ts (platform.api.01)"
-src/lib/env/signing-seal.ts,lib,api,54,platform,platform.api.10,todo,
-src/lib/env/signing-switch.ts,lib,api,49,platform,platform.api.10,todo,
-src/lib/env/stock-count-switch.ts,lib,api,32,platform,platform.api.10,todo,
+src/lib/env/signing-seal.ts,lib,api,54,platform,platform.api.10,done,"services/api/src/api/common/switches/signing_seal.py (url_href added to api.common.whatwg_url for new URL().href, pinned in services/api/src/api/tests/platform/test_env_switches.py)"
+src/lib/env/signing-switch.ts,lib,api,49,platform,platform.api.10,done,services/api/src/api/common/switches/signing_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
+src/lib/env/stock-count-switch.ts,lib,api,32,platform,platform.api.10,done,services/api/src/api/common/switches/stock_count_switch.py (settings FORTKNOX_*; the env mapping as in the TS)
 src/lib/errors/__tests__/bank-row-already-booked-at-posting.test.ts,test,api,38,platform,platform.delta.04,done,platform.delta.04 at f55bc8614 (new upstream test): services/api/src/api/tests/platform/test_errors_bank_row_already_booked.py; cases 3/3 (behind_pin on the errors subjects at the pin)
 src/lib/errors/__tests__/brand.test.ts,test,api,193,platform,platform.api.10,todo,
 src/lib/errors/__tests__/classify-error.test.ts,test,api,106,platform,platform.delta.04,done,"platform.delta.04 at f55bc8614 (new upstream test): services/api/src/api/tests/platform/test_errors_classify_error.py; cases 6/6 (every case runs: classify_error came with get-structured-error.ts and refusal.ts at the pin, platform.delta.05)"

@@ -3069,18 +3069,18 @@ src/lib/entitlements/__tests__/grant-coverage.test.ts,test,tenancy,6,47,todo,
 src/lib/entitlements/__tests__/has-capability.test.ts,test,tenancy,73,1344,delta,delta b0b481b9d..f55bc8614: +318/-8; services/api/src/api/tests/tenancy/test_capabilities.py; cases 57/59 (the two PGRST202 direct-read fallback cases dropped as Supabase plumbing; RPC-parameter cases spy on company_capability_grant_rows; self-host copy names Fortknox/FORTKNOX_CONNECTOR_KEY)
 src/lib/entitlements/__tests__/multi-user.test.ts,test,tenancy,27,279,done,services/api/src/api/tests/tenancy/test_multi_user.py; cases 26/27 (the PGRST202 deploy-race case dropped: no RPC to be missing)
 src/lib/entitlements/__tests__/upgrade-reason.test.ts,test,tenancy,8,66,todo,
-src/lib/env/__tests__/agent-picture-switch.test.ts,test,platform,3,27,todo,
-src/lib/env/__tests__/assistant-chat-switch.test.ts,test,platform,15,123,todo,
-src/lib/env/__tests__/bolaget-switch.test.ts,test,platform,4,41,todo,
-src/lib/env/__tests__/booking-precedent-switch.test.ts,test,platform,3,27,todo,
-src/lib/env/__tests__/booking-screen-switch.test.ts,test,platform,7,42,todo,
-src/lib/env/__tests__/cash-partial-payments-switch.test.ts,test,platform,2,20,todo,
-src/lib/env/__tests__/commitments-switch.test.ts,test,platform,3,25,todo,
-src/lib/env/__tests__/company-questions-switch.test.ts,test,platform,3,27,todo,
-src/lib/env/__tests__/loss-carryforward-switch.test.ts,test,platform,3,34,todo,
+src/lib/env/__tests__/agent-picture-switch.test.ts,test,platform,3,27,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/assistant-chat-switch.test.ts,test,platform,15,123,done,services/api/src/api/tests/platform/test_env_switches.py; cases 15/15
+src/lib/env/__tests__/bolaget-switch.test.ts,test,platform,4,41,done,services/api/src/api/tests/platform/test_env_switches.py; cases 4/4
+src/lib/env/__tests__/booking-precedent-switch.test.ts,test,platform,3,27,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/booking-screen-switch.test.ts,test,platform,7,42,done,services/api/src/api/tests/platform/test_env_switches.py; cases 7/7
+src/lib/env/__tests__/cash-partial-payments-switch.test.ts,test,platform,2,20,done,services/api/src/api/tests/platform/test_env_switches.py; cases 2/2
+src/lib/env/__tests__/commitments-switch.test.ts,test,platform,3,25,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/company-questions-switch.test.ts,test,platform,3,27,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
+src/lib/env/__tests__/loss-carryforward-switch.test.ts,test,platform,3,34,done,services/api/src/api/tests/platform/test_env_switches.py; cases 3/3
 src/lib/env/__tests__/public-flags.test.ts,test,platform,6,53,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
-src/lib/env/__tests__/signing-seal.test.ts,test,platform,4,30,todo,
-src/lib/env/__tests__/stock-count-switch.test.ts,test,platform,2,19,todo,
+src/lib/env/__tests__/signing-seal.test.ts,test,platform,4,30,done,services/api/src/api/tests/platform/test_env_switches.py; cases 4/4
+src/lib/env/__tests__/stock-count-switch.test.ts,test,platform,2,19,done,services/api/src/api/tests/platform/test_env_switches.py; cases 2/2
 src/lib/errors/__tests__/bank-row-already-booked-at-posting.test.ts,test,platform,3,38,done,platform.delta.04 at f55bc8614 (new upstream test): services/api/src/api/tests/platform/test_errors_bank_row_already_booked.py; cases 3/3 (behind_pin on the errors subjects at the pin)
 src/lib/errors/__tests__/brand.test.ts,test,platform,9,193,todo,
 src/lib/errors/__tests__/classify-error.test.ts,test,platform,6,106,done,"platform.delta.04 at f55bc8614 (new upstream test): services/api/src/api/tests/platform/test_errors_classify_error.py; cases 6/6 (every case runs: classify_error came with get-structured-error.ts and refusal.ts at the pin, platform.delta.05)"

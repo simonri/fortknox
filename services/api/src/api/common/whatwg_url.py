@@ -208,6 +208,35 @@ def url_search(value: str) -> str | None:
   return None if parts is None else parts[1]
 
 
+_FRAGMENT_SET = set(' "<>`')
+_USERINFO_SET = _PATH_SET | set("/:;=@[\\]|")
+
+
+def url_href(value: str) -> str | None:
+  """`new URL(value).href` for an http(s)/ws(s)/ftp URL, None where `new URL` throws: the origin with the credentials
+  (percent-encoded, an empty password left out), the path, the query and the fragment as `new URL` serializes them."""
+  parts = _special_path_and_query(value)
+  origin = url_origin(value)
+  if parts is None or origin is None:
+    return None
+  s = value.strip("".join(chr(c) for c in range(0x21))).replace("\t", "").replace("\n", "").replace("\r", "")
+  scheme_end = s.index(":")
+  rest = s[scheme_end + 1 :].lstrip("/\\")
+  end = next((k for k, ch in enumerate(rest) if ch in "/?#\\"), len(rest))
+  authority = rest[:end]
+  at = authority.rfind("@")
+  userinfo = ""
+  if at >= 0:
+    username, _, password = authority[:at].partition(":")
+    username, password = _percent_encode(username, _USERINFO_SET), _percent_encode(password, _USERINFO_SET)
+    if username or password:
+      userinfo = username + (":" + password if password else "") + "@"
+  hash_at = s.find("#", scheme_end)
+  fragment = "" if hash_at < 0 else "#" + _percent_encode(s[hash_at + 1 :], _FRAGMENT_SET)
+  scheme = origin[: origin.index(":")]
+  return f"{scheme}://{userinfo}{origin[len(scheme) + 3 :]}{parts[0]}{parts[1]}{fragment}"
+
+
 def _parse(raw: str) -> str:
   s = raw.strip("".join(chr(c) for c in range(0x21)))
   s = s.replace("\t", "").replace("\n", "").replace("\r", "")
