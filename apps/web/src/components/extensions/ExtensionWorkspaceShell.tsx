@@ -2,8 +2,11 @@
 
 import { PageHeader } from "@fortknox/ui/components/page-header";
 import type * as React from "react";
+import { PADDED_CANVAS_CLASS } from "@/components/dashboard/MainContainer";
 import type { ExtensionDefinition } from "@/lib/extensions/types";
+import { cn } from "@/lib/utils";
 
+/** An extension's own page: /e/* is full-bleed (MainContainer), so the shell brings the padded canvas the top bar is tuned to. */
 export default function ExtensionWorkspaceShell({
   definition,
   children,
@@ -12,7 +15,7 @@ export default function ExtensionWorkspaceShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="max-w-5xl mx-auto px-5 py-8 md:px-8 md:py-10 space-y-8">
+    <div className={cn(PADDED_CANVAS_CLASS, "space-y-8")}>
       <PageHeader title={definition.name} />
       {children}
     </div>

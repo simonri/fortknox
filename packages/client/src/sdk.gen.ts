@@ -533,9 +533,6 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
-  GetExtensionSettingsData,
-  GetExtensionSettingsErrors,
-  GetExtensionSettingsResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInviteInfoData,
@@ -750,8 +747,6 @@ import type {
   ListExpenseClaimsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
-  ListInvoiceCalendarRowsData,
-  ListInvoiceCalendarRowsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -1249,9 +1244,6 @@ import type {
   UpdateEmployeeData,
   UpdateEmployeeErrors,
   UpdateEmployeeResponses,
-  UpdateExtensionSettingsData,
-  UpdateExtensionSettingsErrors,
-  UpdateExtensionSettingsResponses,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
@@ -3283,50 +3275,10 @@ export const setExtensionData = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Extension Settings
- */
-export const getExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<GetExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  GetExtensionSettingsResponses,
-  GetExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetExtensionSettingsResponses,
-    GetExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
-    ...options,
-  });
-
-/**
- * Update Extension Settings
- */
-export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateExtensionSettingsData, ThrowOnError>,
-): RequestResult<
-  UpdateExtensionSettingsResponses,
-  UpdateExtensionSettingsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).patch<
-    UpdateExtensionSettingsResponses,
-    UpdateExtensionSettingsErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/extensions/{sector}/{slug}/settings",
-    ...options,
-  });
-
-/**
- * The sector and extension registry the /extensions pages render
+ * The extension registry the /extensions pages render
  *
  * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
- * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * which read the registry at render: lib/extensions/sectors.ts's getAllExtensions(), the keys of
  * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
  * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
  * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.
@@ -8724,25 +8676,6 @@ export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/list-rows",
-    ...options,
-  });
-
-/**
- * Every invoice of the company for the payment calendar
- *
- * CalendarWorkspace's `invoices.select('*, customer:customers(name)').order('due_date')` (invoicing gate):
- * `{data: [invoice + {customer: {name} | null}]}`, by due date ascending, unpaged.
- */
-export const listInvoiceCalendarRows = <ThrowOnError extends boolean = false>(
-  options?: Options<ListInvoiceCalendarRowsData, ThrowOnError>,
-): RequestResult<ListInvoiceCalendarRowsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListInvoiceCalendarRowsResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/calendar-rows",
     ...options,
   });
 

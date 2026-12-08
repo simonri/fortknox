@@ -44,12 +44,3 @@ export interface ExtensionDefinition {
   /** Notice shown when enabling: e.g. external subscription requirement */
   subscriptionNotice?: string;
 }
-
-/** Sector definition with its extensions */
-export interface Sector {
-  slug: SectorSlug;
-  name: string;
-  icon: string;
-  description: string;
-  extensions: ExtensionDefinition[];
-}

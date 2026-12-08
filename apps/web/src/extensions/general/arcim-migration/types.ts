@@ -19,15 +19,33 @@ export interface SkipReasons {
   inactive?: number;
   failed?: number;
   noMatch?: number;
-  /** Invoices both issued and settled before the fiscal years the SIE import covers. */
+  /**
+   * Invoices outside the fiscal years the SIE import covers: issued and
+   * settled before them, or issued after them (crm#1660). Never fetched in
+   * detail, never inserted: their ledger is not here.
+   */
   outsideFiscalYears?: number;
   /** Supplier invoices the provider returned with no amount and no line items. */
   zeroTotal?: number;
+  /**
+   * Skipped records whose reason the result does not carry. The provider
+   * migration job reports state 'skipped' per resource without grouping it by
+   * the chunk's receipt reason (provider_migration_counts), so the wizard can
+   * count them but not say which reason each had (agent feedback seq 939430).
+   */
+  reasonUnknown?: number;
 }
 
 /** Asset-step skip reasons: `unsupported` counts source assets the mapping cannot represent. */
 export interface AssetSkipReasons extends SkipReasons {
   unsupported?: number;
+  /**
+   * Assets imported on their category default accounts because the source
+   * type could not be resolved, or resolved ambiguously. Not a skip: the
+   * asset is in the register, but on accounts the source did not confirm, so
+   * the register may not tie to the ledger until someone looks.
+   */
+  typeUnresolved?: number;
 }
 
 /** A migration step that failed against the provider API; `message` is the user-facing Swedish text. */
@@ -60,6 +78,11 @@ export interface InvoiceStepResult {
   creditNotesLinked?: number;
   hydration?: HydrationReport;
   errorSample?: string;
+  /**
+   * The run listed Fortnox's paid supplier invoices too, on the member's
+   * request, so the "unpaid only" note does not apply (crm#1114).
+   */
+  paidIncluded?: boolean;
 }
 
 export interface MigrationResults {

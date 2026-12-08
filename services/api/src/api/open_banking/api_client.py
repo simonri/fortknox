@@ -22,8 +22,8 @@ import structlog
 
 from api.common import fetch as fetch_module
 from api.common.js_json import js_number
+from api.common.js_number import js_parse_float
 from api.common.zod import js_trim
-from api.integrations.validation import js_parse_float
 from api.mcp import service as connect
 from api.open_banking.history_window import DAY_MS, date_from_days_before, history_window_days, iso_day, parse_utc_day
 from api.open_banking.transaction_label import derive_transaction_label

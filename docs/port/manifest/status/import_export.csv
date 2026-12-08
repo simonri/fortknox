@@ -1,6 +1,6 @@
 table,key,status,notes
 tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
-files,src/lib/providers/migration-contract.ts,todo,also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02)
+files,src/lib/providers/migration-contract.ts,todo,"also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02; at the pin by integrations_core.delta.02, ProviderRefusalReason spelled inline)"
 files,src/lib/auth/__tests__/callback-origin.test.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
 tests,src/lib/auth/__tests__/callback-origin.test.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
 files,src/lib/auth/callback-origin.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/callback-origin.ts (b0b481b9d..f55bc8614, similarity 100%)"
@@ -81,3 +81,8 @@ tests,src/lib/import/__tests__/sie-import.account-names.test.ts,dropped,deleted 
 db_objects,function:check_sie_import_invariants,dropped,dropped upstream at f55bc8614
 db_objects,function:replace_sie_import,dropped,dropped upstream at f55bc8614
 db_objects,function:undo_sie_import,dropped,dropped upstream at f55bc8614
+files,src/lib/providers/catalog.ts,todo,also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
+files,src/lib/providers/types.ts,todo,also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)
+files,src/lib/providers/preview-counts.ts,todo,also web: apps/web/src/lib/providers/preview-counts.ts (integrations_core.delta.02)
+files,src/lib/providers/year-selection.ts,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
+files,src/lib/providers/underlag-import.ts,todo,also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)

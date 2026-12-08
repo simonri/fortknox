@@ -25,10 +25,12 @@ class InvalidParameterValue(ValueError):
 # ── remove_event_personal_details ────────────────────────────────────────────────────────────────────────────────
 
 # The trigger writes data (event_log_append_only): the UPDATE sets personal_details_removed_at and nothing else.
+# ARRAY(...) runs the selection once: as an IN subquery a nested loop plan reran it per row, and each rerun skipped
+# the rows already updated and took more, past p_limit.
 _REMOVE_FROM_EVENT_LOG = text("""
 UPDATE event_log e
    SET personal_details_removed_at = now()
- WHERE e.sequence IN (
+ WHERE e.sequence = ANY (ARRAY(
    SELECT x.sequence
      FROM event_log x
     WHERE x.personal_details_removed_at IS NULL
@@ -38,14 +40,14 @@ UPDATE event_log e
     ORDER BY x.created_at
     LIMIT :p_limit
       FOR UPDATE SKIP LOCKED
- )
+ ))
 """)
 
 _REMOVE_FROM_EVENT_OUTBOX = text("""
 UPDATE event_outbox o
    SET payload = event_data_without_personal_details(o.payload),
        personal_details_removed_at = now()
- WHERE o.id IN (
+ WHERE o.id = ANY (ARRAY(
    SELECT x.id
      FROM event_outbox x
     WHERE x.personal_details_removed_at IS NULL
@@ -58,7 +60,7 @@ UPDATE event_outbox o
     ORDER BY x.created_at
     LIMIT :p_limit
       FOR UPDATE SKIP LOCKED
- )
+ ))
 """)
 
 
