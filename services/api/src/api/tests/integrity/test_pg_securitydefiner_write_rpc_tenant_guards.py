@@ -11,6 +11,8 @@ migration paths) through. Accounted's `callAsUser` (claims + SET LOCAL ROLE auth
 - dropped: the reserve_voucher_range / release_voucher_range cases (two tenant-guard cases and the four
   'voucher-range RPCs: period-lock + sequence-integrity guards' cases). Both RPCs are dropped (db_objects disposition
   drop): old SIE import RPCs with no TS or SQL caller left; voucher numbering goes through the ported SIE writer.
+  Accounted dropped them too in 20261012100300 and removed those cases at f55bc8614, so the two cases here are all
+  its test still holds.
 """
 
 from typing import Any

@@ -15,7 +15,6 @@ handful of rows, where the planner correctly prefers a seq scan whatever indexes
 from dataclasses import dataclass
 
 import pytest
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,14 +98,13 @@ class TestTargetedFkIndexes:
     for spec in EXPECTED:
       assert f"{spec.index}:{found[spec.index].predicate or 'none'}" == f"{spec.index}:{spec.predicate or 'none'}"
 
-  @behind_pin("files", "tests/pg/targeted-fk-indexes.pg.test.ts", "idx_invoices_journal_entry_id became idx_invoices_journal_entry_id_unique at the pin")
   async def test_leaves_already_covered_foreign_keys_with_a_single_leading_index(self, session: AsyncSession) -> None:
-    # These three plan as Index Cond probes because their existing partial index leads on the fk column and its
-    # predicate is implied by `col = $1`. A second index would be a pure duplicate, the mistake migration
-    # 20260710101000 already had to undo on journal_entry_lines.
+    # These three plan as Index Cond probes in production because their existing partial index leads on the fk
+    # column and its predicate is implied by `col = $1`. A second index would be a pure duplicate, the mistake
+    # migration 20260710101000 already had to undo on journal_entry_lines.
     covered = (
       ("transactions", "document_id", "idx_transactions_document_id"),
-      ("invoices", "journal_entry_id", "idx_invoices_journal_entry_id"),
+      ("invoices", "journal_entry_id", "idx_invoices_journal_entry_id_unique"),
       ("invoice_payments", "journal_entry_id", "idx_invoice_payments_je_inv_unique"),
     )
     for table, column, expected_index in covered:

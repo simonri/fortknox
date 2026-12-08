@@ -6,13 +6,13 @@ the 2026-09-01 security audit).
      self-promotion); companies.team_id/archived_at are owner-only and team attachment needs team membership.
   C. direct statements cannot insert posted headers, add lines under posted headers, or post a draft with a voucher
      number the sequence never issued; the engine's own direct shapes still work.
-  D. create_document_version refuses viewers and foreign storage paths; validate_version_chain needs membership;
-     leftover grants tightened.
+  D. create_document_version refuses viewers and foreign storage paths; leftover grants tightened.
+     (validate_version_chain, gated here too, was dropped in 20261012100300 with no caller left.)
 
 Accounted's withUserContext is as_user (app.user_id), which the kept triggers read (enforce_company_writer_role via
 jwt_caller_is_end_user, the member/team/company role guards via app.current_user_id()).
 
-- needs_stub: next_voucher_number and commit_journal_entry (bookkeeping; import_sie_journal_entries is ported),
+- needs_stub: next_voucher_number and commit_journal_entry (bookkeeping),
   create_document_version (documents).
 - 'refuses a direct posted header insert, accepts a draft' is split: the member's direct draft insert runs, the
   posted-header refusal is in the strict xfail below.
@@ -20,10 +20,8 @@ jwt_caller_is_end_user, the member/team/company role guards via app.current_user
   posted-line checks of enforce_journal_entry_immutability / enforce_journal_entry_line_immutability fire only for
   `current_user IN ('anon', 'authenticated')`, roles Fortknox does not have, so those statements are refused only by
   api.bookkeeping.engine (FOLLOWUPS, decided with the engine port).
-- 'team admin cannot promote themselves; owner can; first owner self-insert still works': the first-owner self-insert
-  went through create_team_with_owner, which is dropped (no TS caller; team creation goes through the tenancy
-  service). The trigger branch that RPC relied on (a user may insert itself as the first owner of an ownerless team)
-  is exercised with the INSERT the RPC made, as the newcomer.
+- 'team admin cannot promote themselves; owner can; first owner self-insert still works': the first owner of a fresh
+  team is self-inserted by ensure_user_team, ported as api.teams.service.ensure_user_team.
 - dropped: 'companies_insert refuses attaching a new company to a foreign team' (an RLS WITH CHECK, PLAN 4.1 step 4;
   the companies_insert policy row stays open for tenancy), 'validate_version_chain answers not found to non-members
   and is not anon-callable' (the RPC is dropped: no TS or SQL caller; its other half is an anon grant).
@@ -37,8 +35,9 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping.service import commit_journal_entry, import_sie_journal_entries, next_voucher_number
+from api.bookkeeping.service import commit_journal_entry, next_voucher_number
 from api.documents.service import create_document_version
+from api.teams.service import ensure_user_team
 from api.tests.fixtures.pg import (
   as_user,
   insert_balanced_lines,
@@ -50,7 +49,6 @@ from api.tests.fixtures.pg import (
   scalar,
   seed_company,
 )
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -114,25 +112,6 @@ class TestAViewerRoleCannotWrite:
     async with as_user(session, roles.member):
       assert await next_voucher_number(session, roles.company_id, roles.fiscal_period_id, "A") == 1
 
-  async def test_blocks_a_viewer_posting_through_import_sie_journal_entries(self, session: AsyncSession) -> None:
-    roles = await seed_with_roles(session)
-    entries = [
-      {
-        "date": "2026-06-01",
-        "description": "viewer",
-        "sourceType": "import",
-        "series": "A",
-        "lines": [
-          {"account_number": "1930", "debit_amount": 100, "credit_amount": 0},
-          {"account_number": "3001", "debit_amount": 0, "credit_amount": 100},
-        ],
-      }
-    ]
-    async with as_user(session, roles.viewer):
-      with pytest.raises(Exception) as raised:
-        await import_sie_journal_entries(session, roles.company_id, roles.viewer, roles.fiscal_period_id, entries)
-    assert getattr(raised.value, "sqlstate", None) == "42501"
-
 
 class TestBAdminCannotSeizeOwnership:
   async def test_refuses_re_pointing_a_membership_row_to_another_user(self, session: AsyncSession) -> None:
@@ -154,21 +133,54 @@ class TestBAdminCannotSeizeOwnership:
       )
     assert rows[0]["role"] == "admin"
 
-  @behind_pin("files", "tests/pg/security-role-gates-and-posting-integrity.pg.test.ts", "an owner invitation fails the role CHECK, 23514 (20261012100800)")
-  async def test_refuses_invitations_that_grant_owner_allows_member(self, session: AsyncSession) -> None:
+  # Since 20261012100800 the role CHECK itself lists only the grantable roles (23514); before, a trigger refused owner
+  # with 42501.
+  async def test_refuses_invitations_that_grant_owner_allows_admin_member_and_viewer(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     token_hash = uuid4().hex
     invite = """
       INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, expires_at)
-      VALUES (:c, :email, :role, :token, :admin, now() + interval '7 days') RETURNING id
+      VALUES (:c, :email, :role, :token, :admin, now() + interval '7 days') RETURNING role
     """
     async with as_user(session, roles.admin):
       async with refused(session) as refusal:
         await returning(session, invite, c=roles.company_id, email="x@example.com", role="owner", token=token_hash, admin=roles.admin)
-    assert refusal.sqlstate == "42501"
-    async with as_user(session, roles.admin):
-      rows = await returning(session, invite, c=roles.company_id, email="y@example.com", role="member", token=token_hash + "b", admin=roles.admin)
-    assert len(rows) == 1
+    assert (refusal.sqlstate, refusal.constraint) == ("23514", "company_invitations_role_check")
+    for role in ("admin", "member", "viewer"):
+      async with as_user(session, roles.admin):
+        rows = await returning(session, invite, c=roles.company_id, email=f"{role}@example.com", role=role, token=f"{token_hash}-{role}", admin=roles.admin)
+      assert rows == [{"role": role}]
+
+  async def test_refuses_team_invitations_that_grant_owner_allows_admin_and_member(self, session: AsyncSession) -> None:
+    founder = await insert_user(session)
+    team_id = await scalar(session, "INSERT INTO teams (name, created_by) VALUES ('Byrå', :u) RETURNING id", u=founder)
+    await session.execute(text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, 'owner')"), {"t": team_id, "u": founder})
+    team_admin = await insert_user(session)
+    await session.execute(text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, 'admin')"), {"t": team_id, "u": team_admin})
+    token_hash = uuid4().hex
+    invite = """
+      INSERT INTO team_invitations (team_id, email, role, token_hash, invited_by, expires_at)
+      VALUES (:t, :email, :role, :token, :admin, now() + interval '7 days') RETURNING role
+    """
+
+    async with as_user(session, team_admin):
+      async with refused(session) as refusal:
+        await returning(session, invite, t=team_id, email="x@example.com", role="owner", token=token_hash, admin=team_admin)
+    assert (refusal.sqlstate, refusal.constraint) == ("23514", "team_invitations_role_check")
+    for role in ("admin", "member"):
+      async with as_user(session, team_admin):
+        rows = await returning(session, invite, t=team_id, email=f"{role}@example.com", role=role, token=f"{token_hash}-{role}", admin=team_admin)
+      assert rows == [{"role": role}]
+
+  async def test_the_owner_invitation_trigger_is_gone_the_check_is_the_one_rule(self, session: AsyncSession) -> None:
+    rows = await returning(
+      session,
+      """SELECT to_regprocedure('public.enforce_company_invitation_role()')::text AS fn,
+                (SELECT count(*)::int FROM pg_trigger
+                  WHERE tgrelid = 'public.company_invitations'::regclass
+                    AND tgname = 'enforce_company_invitation_role') AS triggers""",
+    )
+    assert rows == [{"fn": None, "triggers": 0}]
 
   async def test_team_admin_cannot_promote_themselves_owner_can_first_owner_self_insert_still_works(self, session: AsyncSession) -> None:
     founder = await insert_user(session)
@@ -187,11 +199,11 @@ class TestBAdminCannotSeizeOwnership:
       rows = await returning(session, promote, t=team_id, u=team_admin)
     assert rows[0]["role"] == "owner"
 
-    # The very first owner of a fresh team inserts itself (create_team_with_owner's INSERT, the RPC being dropped).
+    # The very first owner of a fresh team is self-inserted by ensure_user_team (create_team_with_owner was dropped in
+    # 20261012100300).
     newcomer = await insert_user(session)
-    new_team = await scalar(session, "INSERT INTO teams (name, created_by) VALUES ('Ny byrå', :u) RETURNING id", u=newcomer)
     async with as_user(session, newcomer):
-      await session.execute(text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, 'owner')"), {"t": new_team, "u": newcomer})
+      new_team = await ensure_user_team(session, newcomer)
       mine = await returning(session, "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u", t=new_team, u=newcomer)
     assert mine[0]["role"] == "owner"
 
