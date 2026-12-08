@@ -2828,7 +2828,7 @@ src/lib/composition/__tests__/missing-underlag-errands.test.ts,test,platform,4,5
 src/lib/composition/__tests__/open-invoices.test.ts,test,platform,4,56,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 4/4 (3 needs_stub)
 src/lib/composition/__tests__/payment-attest-gate.test.ts,test,platform,6,114,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 6/6 (1 needs_stub)
 src/lib/composition/__tests__/reconciliation-signoffs.test.ts,test,platform,4,78,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
-src/lib/composition/__tests__/reversal-hooks.test.ts,test,platform,29,428,todo,
+src/lib/composition/__tests__/reversal-hooks.test.ts,test,platform,29,428,done,services/api/src/api/tests/platform/test_composition_reversal_hooks.py; cases 30/30 (2 needs_stub)
 src/lib/composition/__tests__/unbooked-bank-lines.test.ts,test,platform,4,59,done,services/api/src/api/tests/platform/test_composition_ledger_reads.py; cases 4/4
 src/lib/composition/__tests__/voucher-block-warnings.test.ts,test,platform,7,128,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 7/7 (1 needs_stub)
 src/lib/connect/__tests__/return-bounce.test.ts,test,mcp,4,35,todo,

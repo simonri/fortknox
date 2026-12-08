@@ -321,3 +321,23 @@ api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_INGEST_MATCHER,invoicing,pla
 api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_SET_INGEST_MATCHER,invoicing,platform.api.09,src/lib/invoices/rot-rut-ingest-matchers.ts:rotRutPayoutSetIngestMatcher (metadata at f55bc8614; prepare and match raise PortStub)
 api.invoices.collections_ingest_matcher.COLLECTIONS_SWEEP_INGEST_MATCHER,invoicing,platform.api.09,src/lib/collections/ingest-matcher.ts:collectionsSweepIngestMatcher (metadata at f55bc8614; match and finish raise PortStub)
 api.webshop_orders.pos_payout_proposals.POS_PAYOUT_PROPOSER,webshops,platform.api.09,src/lib/pos-sales/payout-proposals.ts:posPayoutProposer (id and module at f55bc8614; propose raises PortStub)
+api.bookkeeping.reversal_hooks.ReversalHook,bookkeeping,platform.api.09,"src/lib/bookkeeping/reversal-hooks.ts:ReversalHook, ReversalHookContext, ReversalHookAfterContext (typed stub of the contract, one context dataclass with storno optional)"
+api.bookkeeping.reversal_hooks.REVERSAL_MIRROR_REQUIRED,bookkeeping,platform.api.09,src/lib/bookkeeping/reversal-hooks.ts:REVERSAL_MIRROR_REQUIRED (typed value stub at f55bc8614)
+api.bookkeeping.reversal_hooks.select_correction_reversal_hooks,bookkeeping,platform.api.09,src/lib/bookkeeping/reversal-hooks.ts:selectCorrectionReversalHooks
+api.bookkeeping.voucher_owner.VOUCHER_OWNER_SOURCES,bookkeeping,platform.api.09,src/lib/core/bookkeeping/voucher-owner.ts:VOUCHER_OWNER_SOURCES (no Python module yet; the reversal-hooks classification case waits on it)
+api.invoices.migrated_deduction_reversal.assert_migrated_deduction_reversible,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:assertMigratedDeductionReversible
+api.invoices.migrated_deduction_reversal.sync_migrated_deduction_after_reversal,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:syncMigratedDeductionAfterReversal
+api.invoices.collections_settlement_reversal.release_settlement_after_reversal,invoicing,platform.api.09,src/lib/collections/settlement-reversal.ts:releaseSettlementAfterReversal
+api.invoices.customer_loss_reversal.assert_customer_loss_reversible,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:assertCustomerLossReversible
+api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:syncCustomerLossAfterReversal
+api.invoices.counterparty_setoff_reversal.assert_counterparty_setoff_reversible,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:assertCounterpartySetoffReversible
+api.invoices.counterparty_setoff_reversal.sync_counterparty_setoff_after_reversal,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:syncCounterpartySetoffAfterReversal
+api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible,invoicing,platform.api.09,src/lib/invoices/invoice-verifikat-reversal.ts:assertInvoiceVerifikatReversible
+api.closing.asset_component_reversal.assert_component_replacement_reversible,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:assertComponentReplacementReversible
+api.closing.asset_component_reversal.assert_value_adjustment_reversible,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:assertValueAdjustmentReversible
+api.closing.asset_component_reversal.release_components_after_reversal,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:releaseComponentsAfterReversal
+api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:assertSupplierInvoiceRegistrationReversible
+api.supplier_invoices.registration_reversal.release_supplier_invoice_registration_after_reversal,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:releaseSupplierInvoiceRegistrationAfterReversal
+api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertSalaryRunVerifikatReversible
+api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible
+api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible
