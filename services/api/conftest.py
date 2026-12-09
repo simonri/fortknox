@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import IO
 
+import pytest
+
 SLOT_ENV = "FORTKNOX_TEST_SLOT"
 REDIS_DATABASES_PER_SLOT = 16
 MAX_SLOTS = 8
@@ -72,3 +74,34 @@ if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:
 
 def pytest_xdist_auto_num_workers(config: object) -> int:
   return AUTO_WORKERS
+
+
+SHARD_ENV = "FORTKNOX_TEST_SHARD"
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+  """FORTKNOX_TEST_SHARD=k/n keeps the k-th of n shares of the test files (CI runs the shares as parallel jobs).
+
+  Whole files go to one shard, so module fixtures are built once. Files are handed out largest first to the
+  shard with the fewest tests so far, which keeps the shards near equal; the split depends only on what was
+  collected, so every xdist worker and every CI job computes the same one."""
+  spec = os.environ.get(SHARD_ENV)
+  if not spec:
+    return
+  index, count = (int(part) for part in spec.split("/"))
+  if not 1 <= index <= count:
+    raise pytest.UsageError(f"{SHARD_ENV}={spec}: want k/n with 1 <= k <= n")
+  sizes: dict[str, int] = {}
+  for item in items:
+    sizes[item.nodeid.split("::")[0]] = sizes.get(item.nodeid.split("::")[0], 0) + 1
+  loads = [0] * count
+  owner: dict[str, int] = {}
+  for path in sorted(sizes, key=lambda p: (-sizes[p], p)):
+    shard = loads.index(min(loads))
+    owner[path] = shard
+    loads[shard] += sizes[path]
+  keep = [item for item in items if owner[item.nodeid.split("::")[0]] == index - 1]
+  dropped = [item for item in items if owner[item.nodeid.split("::")[0]] != index - 1]
+  if dropped:
+    config.hook.pytest_deselected(items=dropped)
+    items[:] = keep
