@@ -362,3 +362,5 @@ api.reports.behandlingshistorik.audited_tables,reports,platform.tests.04,src/lib
 api.reports.behandlingshistorik.global_actions,reports,platform.tests.04,src/lib/reports/behandlingshistorik.ts:GLOBAL_ACTIONS (the port may make it the constant and update the test)
 api.reports.budget_sums.get_budget_line_sums,reports,platform.tests.04,supabase/migrations/20261031121400_budget_line_sums.sql:get_budget_line_sums (python_service; called by src/lib/budgets/sums.ts)
 api.transactions.booking_precedent.booking_precedents,banking,platform.tests.04,supabase/migrations/20261123193100_booking_precedents.sql:booking_precedents (python_service; called by src/lib/transactions/booking-precedent.ts)
+api.reconciliation.voucher_bank_link.link_other_account_rows,reconciliation,platform.tests.04,src/lib/reconciliation/voucher-bank-link.ts:linkOtherAccountRows (called by the categorize and bulk-book doors)
+api.transactions.categorize_core.categorize_transaction,banking,platform.tests.04,src/lib/transactions/categorize-core.ts:categorizeTransaction (the head pin's door function; banking.delta.17)

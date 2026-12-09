@@ -38,6 +38,7 @@ from api.cash_accounts.service import guard_counter_legs
 from api.common.errors import get_structured_error
 from api.common.format import intl_decimal
 from api.common.js_error import error_message, js_str
+from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import js_trim
 from api.companies.entity_type import resolve_company_entity_type
@@ -630,3 +631,19 @@ async def bulk_book_matched_inbox_items(session: AsyncSession, user_id: UUID | s
     booked.append({"item_id": item_id, "transaction_id": matched_tx_id, "journal_entry_id": booked_je_id})
 
   return {"booked": booked, "skipped": skipped}
+
+
+async def categorize_transaction(
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  tx_id: str,
+  input_: Mapping[str, Any],
+  *,
+  on_booked: str,
+  dry_run: bool = False,
+  invoice_match_intercept: bool = True,
+) -> dict[str, Any]:
+  """categorizeTransaction: `{ok: True, dryRun: False, booked: {journal_entry_id, ...}}`, a dry-run preview, or a
+  refusal `{ok: False, code, details?}`. Stub (PLAN 4.10), needed by platform.tests.04; banking.delta.17 ports it."""
+  raise PortStub("src/lib/transactions/categorize-core.ts:categorizeTransaction")
