@@ -19,7 +19,7 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
  * The fields of lib/collections/availability.ts CollectionsAvailability the settings read; the rest of the shape
- * (enabled, pilot, capability, ladderEnabled, deliveryEnabled, provider, markUrl) comes with invoicing's port.
+ * (enabled, pilot, capability, ladderEnabled, deliveryEnabled, provider) comes with invoicing's port; markUrl and the connection view were added by tenancy.delta.06 for the Kopplingar row.
  */
 export interface CollectionsAvailability {
   obligations: boolean;
@@ -27,9 +27,11 @@ export interface CollectionsAvailability {
   sandbox?: boolean;
   /** Where the start entry points stand (flags.ts collectionsStartState). */
   start: "hidden" | "upgrade" | "activate" | "ready";
-  connection: object | null;
+  connection: CollectionConnectionView | null;
   /** The provider's name to show, or null (the UI then says "inkassobolaget"). */
   displayName?: string | null;
+  /** The provider's square mark from Connect; null in a sandbox and without a connector. */
+  markUrl?: string | null;
 }
 
 /** lib/collections/connection.ts CollectionConnectionView: the fields the settings section reads. */
