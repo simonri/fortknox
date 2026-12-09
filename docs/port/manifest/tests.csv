@@ -5079,10 +5079,10 @@ tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,todo,
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,purchasing,12,477,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,187,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6
-tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,platform,6,137,todo,
+tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,platform,6,137,done,"services/api/src/api/tests/integrity/test_pg_bostadsrattsforening_foundation.py; cases 6/6 (3 behind_pin: tenancy.delta.07, ledger.delta.02)"
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,platform,12,336,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,platform,11,237,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
-tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,todo,
+tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,"services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5, all needs_stub (reports.api.10); anon grant case dropped (PLAN 4.1 step 4)"
 tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,todo,
 tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,todo,
