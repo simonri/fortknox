@@ -11667,7 +11667,7 @@ tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tes
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,api,113,closing,closing.tests.01,todo,
 tests/pg/bolaget-registers.pg.test.ts,pg_test,api,533,corporate,corporate.tests.01,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,api,170,platform,platform.tests.04,todo,
-tests/pg/booking-precedents.pg.test.ts,pg_test,api,409,platform,platform.tests.04,todo,
+tests/pg/booking-precedents.pg.test.ts,pg_test,api,409,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13: the index-definition case as written; 11 needs_stub (api.transactions.booking_precedent.booking_precedents, the python_service RPC, ported by banking.api.18 with booking-precedent.ts; the world fixture and expectations checked against a throwaway copy of the SQL function: 11/12 pass, the session case failing only for want of the company scope it asserts); the planner case reads the port's statements through auto_explain; RLS for a session is company_scope; dropped under PLAN 4.1 step 4: the EXECUTE grants case"
 tests/pg/booking-review-rules.pg.test.ts,pg_test,api,729,platform,platform.tests.04,todo,
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,api,477,purchasing,purchasing.tests.03,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,api,187,bookkeeping,bookkeeping.tests.01,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
