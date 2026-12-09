@@ -355,3 +355,4 @@ api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib
 api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)"
 api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link
 api.bookkeeping.voucher_display_amount.voucher_display_amount,bookkeeping,platform.knowledge.09,src/lib/bookkeeping/voucher-display-amount.ts:voucherDisplayAmount (shownAmounts of tests/pg/shown-amount-order.ts)
+api.invoices.autogiro_service.save_autogiro_settings,invoicing,platform.tests.04,src/lib/invoices/autogiro/service.ts:saveAutogiroSettings (carries the autogiro_settings INSERT/UPDATE policies)

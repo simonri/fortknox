@@ -5027,8 +5027,8 @@ tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,667,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
 tests/pg/audit-actor-from-request.pg.test.ts,pg_test,platform,12,277,todo,
 tests/pg/audit-actor-from-session.pg.test.ts,pg_test,auth,3,141,todo,
-tests/pg/audit-trace-and-rule-versions.pg.test.ts,pg_test,platform,12,228,todo,
-tests/pg/autogiro.pg.test.ts,pg_test,platform,8,230,todo,
+tests/pg/audit-trace-and-rule-versions.pg.test.ts,pg_test,platform,12,228,done,services/api/src/api/tests/integrity/test_pg_audit_trace_and_rule_versions.py; cases 12/12
+tests/pg/autogiro.pg.test.ts,pg_test,platform,8,230,done,"services/api/src/api/tests/integrity/test_pg_autogiro.py; cases 7/8 (grants case dropped, PLAN 4.1 step 4)"
 tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,pg_test,tax,5,195,todo,
 tests/pg/bank-account-identity.pg.test.ts,pg_test,banking,5,136,todo,
 tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,41,772,delta,"delta b0b481b9d..f55bc8614: +309/-1; cases 25/25 (services/api/src/api/tests/banking/test_pg_bank_account_selection.py, 44 rows; the uncounted 'refuses %s' each is ported too; the anon row of 'denies %s writes' is not: no anonymous caller, DECISIONS banking.tests.01; the coordination cases on a scratch database)"
