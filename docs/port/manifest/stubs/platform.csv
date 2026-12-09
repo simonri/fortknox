@@ -356,3 +356,7 @@ api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pe
 api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link
 api.bookkeeping.voucher_display_amount.voucher_display_amount,bookkeeping,platform.knowledge.09,src/lib/bookkeeping/voucher-display-amount.ts:voucherDisplayAmount (shownAmounts of tests/pg/shown-amount-order.ts)
 api.invoices.autogiro_service.save_autogiro_settings,invoicing,platform.tests.04,src/lib/invoices/autogiro/service.ts:saveAutogiroSettings (carries the autogiro_settings INSERT/UPDATE policies)
+api.reports.behandlingshistorik.behandlingshistorik_sources,reports,platform.tests.04,supabase/migrations/20261023094050_*.sql:behandlingshistorik_sources (python_service; called by src/lib/reports/behandlingshistorik.ts)
+api.reports.behandlingshistorik.behandlingshistorik_decisions,reports,platform.tests.04,supabase/migrations/20261023094050_*.sql:behandlingshistorik_decisions (python_service; called by src/lib/reports/behandlingshistorik.ts)
+api.reports.behandlingshistorik.audited_tables,reports,platform.tests.04,src/lib/reports/behandlingshistorik.ts:AUDITED_TABLES (the port may make it the constant and update the test)
+api.reports.behandlingshistorik.global_actions,reports,platform.tests.04,src/lib/reports/behandlingshistorik.ts:GLOBAL_ACTIONS (the port may make it the constant and update the test)
