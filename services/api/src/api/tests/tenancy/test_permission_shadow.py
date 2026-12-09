@@ -32,10 +32,12 @@ from api.companies.member_permissions.shadow import (
   shadow_permission,
   today_from_tool_failure,
 )
+from api.common.db.postgres import create_async_engine as create_engine
 from api.models.platform import PermissionShadowLog
 from api.settings import settings
-from api.worker import JobQueueManager
-from sqlalchemy import select
+from api.tests.fixtures.database import get_database_url
+from api.worker import JobQueueManager, SQLAlchemyMiddleware
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -359,3 +361,49 @@ class TestShadowWriteAfterTheResponse:
       "PROPOSE_STAGES",
       False,
     )
+
+
+class TestShadowWriterOutsideTheWorker:
+  """The in-process write (the on_discard fallback and the no-manager path) runs in the API process, where the Dramatiq
+  SQLAlchemy middleware never boots: insert_shadow_row must open a session of its own there and commit the row."""
+
+  async def test_insert_shadow_row_commits_the_row_without_the_worker_middleware(self, worker_id: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(RuntimeError, match="SQLAlchemy not initialized"):
+      SQLAlchemyMiddleware.get_async_session()
+    engine = create_engine(
+      dsn=get_database_url(worker_id),
+      application_name=f"test_{worker_id}_shadow",
+      pool_size=settings.DATABASE_POOL_SIZE,
+      pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS,
+    )
+    # The module's own engine, pointed at this run's database (the app's DSN names the base database).
+    monkeypatch.setattr(shadow_writer, "_own_sessionmaker", None)
+    monkeypatch.setattr(shadow_writer, "create_async_engine", lambda _process: engine)
+    company = "55555555-5555-4555-8555-555555555555"
+    row = shadow_writer.ShadowRow(
+      company_id=company,
+      user_id=USER,
+      agent_identity_id=None,
+      api_key_id=None,
+      principal_kind="person",
+      door="PUT /settings",
+      method="PUT",
+      today_outcome="deny",
+      today_code="FORBIDDEN",
+      decide_outcome="allow",
+      decide_reason="ROLE_ALLOWS",
+      permission="settings.write",
+      expected=False,
+      expected_reason=None,
+    )
+    try:
+      await shadow_writer.insert_shadow_row(row)
+      async with engine.connect() as conn:
+        stored = (
+          await conn.execute(select(PermissionShadowLog.door, PermissionShadowLog.today_code).where(PermissionShadowLog.company_id == UUID(company)))
+        ).all()
+      assert [tuple(r) for r in stored] == [("PUT /settings", "FORBIDDEN")]
+    finally:
+      async with engine.begin() as conn:
+        await conn.execute(delete(PermissionShadowLog).where(PermissionShadowLog.company_id == UUID(company)))
+      await engine.dispose()

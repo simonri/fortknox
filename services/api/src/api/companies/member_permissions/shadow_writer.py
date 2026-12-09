@@ -6,12 +6,15 @@ The shadow tests replace insert_shadow_row (as Accounted's unit test setup repla
 reaches a database through it.
 """
 
+from contextlib import AbstractAsyncContextManager
 from typing import Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.db.postgres import AsyncSessionMaker, create_async_sessionmaker
 from api.models.platform import PermissionShadowLog, PermissionShadowLogDecideOutcome, PermissionShadowLogPrincipalKind, PermissionShadowLogTodayOutcome
+from api.postgres import create_async_engine
 
 SHADOW_INSERT_ACTOR = "permissions.shadow_insert"
 """Writes one row after the response (the TS's after()); api.companies.jobs."""
@@ -62,11 +65,28 @@ async def write_shadow_row(session: AsyncSession, row: ShadowRow) -> None:
   await session.flush()
 
 
-async def insert_shadow_row(row: ShadowRow) -> None:
-  from api.worker import AsyncSessionMaker
+_own_sessionmaker: AsyncSessionMaker | None = None
 
+
+def _open_session() -> AbstractAsyncContextManager[AsyncSession]:
+  """A session of the write's own: the worker's when the Dramatiq middleware has booted it (the actor run), else one
+  from an engine this module creates once (the API process, where the on_discard fallback and the no-manager branch of
+  shadow._run_after_response write in process; the worker's middleware never boots there)."""
+  from api.worker import SQLAlchemyMiddleware
+
+  global _own_sessionmaker
   try:
-    async with AsyncSessionMaker() as session:
+    return SQLAlchemyMiddleware.get_async_session()
+  except RuntimeError:
+    pass
+  if _own_sessionmaker is None:
+    _own_sessionmaker = create_async_sessionmaker(create_async_engine("app"))
+  return _own_sessionmaker()
+
+
+async def insert_shadow_row(row: ShadowRow) -> None:
+  try:
+    async with _open_session() as session:
       await write_shadow_row(session, row)
       await session.commit()
   except Exception as error:
