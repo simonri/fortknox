@@ -1,6 +1,6 @@
 """The test helpers platform.knowledge.01 ports (tests/helpers.ts factories, tests/fixtures/receipt-images.ts,
-tests/pg/sie-writer-fixture.ts) and platform.knowledge.10 ports (tests/sru-validators.ts). Accounted has no tests of its own for them; these pin the contracts other modules'
-tests rely on.
+tests/pg/sie-writer-fixture.ts) and platform.knowledge.10 ports (tests/sru-validators.ts). Accounted has no tests of
+its own for them; these pin the contracts other modules' tests rely on.
 """
 
 import hashlib
@@ -111,7 +111,7 @@ def _ink2_block(form: str) -> str:
 INK2_SRU = _ink2_block("INK2") + _ink2_block("INK2R") + _ink2_block("INK2S") + "#FIL_SLUT\n"
 NE_SRU = (
   "#BLANKETT NE-2025P4\n#IDENTITET 198001011234 20260101 120000\n#NAMN Test Testsson\n"
-  "#UPPGIFT 7011 20250101\n#UPPGIFT 7012 20251231\n#BLANKETTSLUT\n#FIL_SLUT\n"
+  + "#UPPGIFT 7011 20250101\n#UPPGIFT 7012 20251231\n#BLANKETTSLUT\n#FIL_SLUT\n"
 )
 
 
@@ -137,7 +137,10 @@ class TestSruValidators:
 
   def test_ink2_takes_the_type_up_to_a_carriage_return_and_calls_an_empty_one_unknown(self):
     content = INK2_SRU.replace("#IDENTITET 5566778899 20260101 120000\n#NAMN Testbolaget AB\n", "", 1)
-    assert validate_ink2_blanketter_sru(content.replace("\n", "\r\n")).errors == ["Blankett INK2-2025P4 missing #IDENTITET", "Blankett INK2-2025P4 missing #NAMN"]
+    assert validate_ink2_blanketter_sru(content.replace("\n", "\r\n")).errors == [
+      "Blankett INK2-2025P4 missing #IDENTITET",
+      "Blankett INK2-2025P4 missing #NAMN",
+    ]
     empty_type = "#BLANKETT \n#BLANKETTSLUT\n"
     assert validate_ink2_blanketter_sru(empty_type).errors[-2:] == ["Blankett unknown missing #IDENTITET", "Blankett unknown missing #NAMN"]
 
