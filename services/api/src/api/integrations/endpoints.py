@@ -35,13 +35,23 @@ from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
-from api.companies.active_company import CompanyContextError, get_active_company_id
+from api.companies.active_company import ActiveCompanyFacts, CompanyContextError, get_active_company_id
 from api.companies.branding import get_request_app_name
 from api.companies.capabilities import require_capability
 from api.companies.http import RouteUser
 from api.companies.http import require_auth as require_route_user
 from api.companies.scoping import clear_scope, scope_session
-from api.companies.tab_guard import ACTIVE_COMPANY_HEADER
+from api.companies.member_permissions.shadow import TodayOutcome, session_shadow
+from api.companies.modules.package_doors import start_package_for_key
+from api.companies.modules.package_gate import package_start_refusal
+from api.companies.tab_guard import (
+  ACTIVE_COMPANY_CHANGED_MESSAGE_EN,
+  ACTIVE_COMPANY_CHANGED_MESSAGE_SV,
+  ACTIVE_COMPANY_CHANGED_STATUS,
+  ACTIVE_COMPANY_HEADER,
+  TAB_COMPANY_HEADER,
+  should_refuse_for_tab_company,
+)
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.integrations import sectors
 from api.integrations.catalog import workspace_keys
@@ -253,12 +263,12 @@ async def dispatch_extension_route(
   skips the company context), applies the declared role gates and the paywall, and calls the handler with an
   ExtensionContext as the signed-in user.
 
-  Accounted's dispatcher also runs the request in its trace scope (X-Trace-Id), refuses a write from a tab that shows
-  another company (ACTIVE_COMPANY_CHANGED), refuses the invoicing-only role, records the permission shadow and refuses
-  a package start while the package is off. Those are the owners' (platform trace-context, tenancy tab-guard,
-  permissions shadow and package doors, auth invoicer-role) and with_route_context has none of them yet either; they
-  are stubs (api.common.observability.trace_context, api.companies.tab_guard, api.companies.permission_shadow,
-  api.companies.package_gate, api.auth.invoicer_role) that the owners wire into both session doors (FOLLOWUPS)."""
+  Like Accounted's dispatcher it refuses a write from a tab that shows another company (ACTIVE_COMPANY_CHANGED),
+  records the permission shadow beside the role gates and refuses a package start while the package is off (tenancy's
+  tab-guard, permissions shadow and package doors, wired by the tenancy module gate). Accounted's dispatcher also runs
+  the request in its trace scope (X-Trace-Id) and refuses the invoicing-only role; those are the owners' stubs
+  (api.common.observability.trace_context, api.auth.invoicer_role) that they wire into both session doors
+  (FOLLOWUPS)."""
   request_id = generate_request_id()
   start = time.perf_counter()
   segments = [s for s in path.split("/") if s]
@@ -334,8 +344,9 @@ async def dispatch_extension_route(
   # retryable), and no other company is tried in its place. Any other failure is not an answer about the company and
   # propagates.
   error_log = structlog.get_logger("extension-dispatcher").bind(requestId=request_id, extensionId=extension_id, userId=str(user.id))
+  resolved = ActiveCompanyFacts()
   try:
-    company_id = await get_active_company_id(route_session, user.id)
+    company_id = await get_active_company_id(route_session, user.id, resolved)
   except CompanyContextError as e:
     if e.code != "resolution_failed":
       raise
@@ -351,16 +362,50 @@ async def dispatch_extension_route(
   def answer(response: Response) -> Response:
     return with_active_company_header(decorate_response(response, request_id), company_id)
 
+  # A write from a tab that shows another company than the session has active now is refused before anything runs, as
+  # with_route_context refuses it. The status and messages are the pin's registry entry, which error_registry.py gains
+  # when platform regenerates it (FOLLOWUPS).
+  if should_refuse_for_tab_company(
+    method=method,
+    pathname=request.url.path,
+    tab_company_header=request.headers.get(TAB_COMPANY_HEADER),
+    active_company_id=str(company_id),
+  ):
+    log.warn("extension call refused: the tab shows another company than the active one", {"userId": str(user.id)})
+    return answer(
+      error_response_from_code(
+        "ACTIVE_COMPANY_CHANGED",
+        gate_log,
+        status=ACTIVE_COMPANY_CHANGED_STATUS,
+        request_id=request_id,
+        message_sv=ACTIVE_COMPANY_CHANGED_MESSAGE_SV,
+        message_en=ACTIVE_COMPANY_CHANGED_MESSAGE_EN,
+      )
+    )
+
+  # The permission shadow (api.companies.member_permissions.shadow): decide() beside the role gates below, told what
+  # they did. It reads nothing and changes nothing. The door catalog keys requests by Accounted's /api paths.
+  record_shadow = session_shadow(
+    door=f"ext:{extension_id}{route.path}",
+    method=method,
+    pathname=f"/api{request.url.path}",
+    company_id=str(company_id),
+    user_id=str(user.id),
+    role=resolved.role,
+  )
+
   # Role gates the route declares, checked as with_route_context checks them, so a handler never repeats them:
   # require_admin asks the database's own owner/admin predicate, require_write refuses viewers. A write method refuses
   # viewers by default: only a route that declares viewer_may lets one through.
   if route.require_admin:
     if not await auth_service.is_company_admin(route_session, company_id):
+      record_shadow(TodayOutcome("deny", code="ADMIN_REQUIRED", by="gate"))
       return answer(auth_service.company_admin_required_response(gate_log, request_id))
   elif route.require_write or (route.method != "GET" and not route.viewer_may):
     write_check = await auth_service.require_write_permission(route_session, user.id, company_id=company_id)
     if not write_check.ok:
       log.warn("extension call blocked: write permission denied", {"userId": str(user.id)})
+      record_shadow(TodayOutcome("deny", code="WRITE_REQUIRED", by="gate"))
       return answer(write_check.response or error_response_from_code("FORBIDDEN", gate_log, request_id=request_id))
 
   # Paywall: an integration whose workspace is a paid service (EXTENSION_REQUIRED_CAPABILITY) is gated on EVERY
@@ -372,6 +417,26 @@ async def dispatch_extension_route(
     if blocked is not None:
       log.info("extension call blocked: capability required", {"capability": required_capability})
       return answer(blocked)
+
+  # A route that starts new work in a package (a new webshop, till, bank or mail connection; package_doors) refuses
+  # while the company has that package switched off or winding down, as with_route_context does. The door keys keep
+  # Accounted's /api paths (DECISIONS tenancy.api.07).
+  start_package = start_package_for_key(f"{method} /api/extensions/ext/{extension_id}{route.path}")
+  if start_package:
+    refusal = await package_start_refusal(route_session, company_id, start_package)
+    if refusal is not None:
+      log.info("extension call blocked: package off", {"packageId": refusal.package_id})
+      return answer(
+        error_response_from_code(
+          refusal.code,
+          gate_log,
+          status=refusal.status,
+          request_id=request_id,
+          message_sv=refusal.message_sv,
+          message_en=refusal.message_en,
+          details=refusal.details,
+        )
+      )
 
   # Build context and dispatch. The second session door besides with_route_context: commits an integration makes
   # (inbox booking, supplier invoices) record the signed-in user as their actor, as there, and so do the audit rows of
@@ -386,6 +451,8 @@ async def dispatch_extension_route(
     response = await run_with_actor(CommitActor(type="user"), lambda: route.handler(handler_request, ctx))
   finally:
     clear_scope(route_session)
+  # A 403 from the handler is a check of its own after the gates passed.
+  record_shadow(TodayOutcome("deny", code="HANDLER_FORBIDDEN", by="handler") if response.status_code == 403 else TodayOutcome("allow"))
   log.info(
     "extension call completed",
     {"durationMs": _ms(start), "status": response.status_code, "userId": str(user.id), "companyId": str(company_id)},

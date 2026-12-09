@@ -28,14 +28,13 @@ import {
   WalletIcon,
 } from "@/components/icons";
 import { ADD_COMPANY_HREF } from "@/components/settings/company-deletion";
-import { useCompany } from "@/contexts/CompanyContext";
-import { toBookDoor } from "@/lib/bookkeeping/to-book";
-import { getBranding } from "@/lib/branding/service";
 import {
-  type ShellCompanyContextValue,
   useAssistantChatEnabled,
   useBookingScreenEnabled,
-} from "@/lib/dashboard/company-switches";
+  useCompany,
+} from "@/contexts/CompanyContext";
+import { toBookDoor } from "@/lib/bookkeeping/to-book";
+import { getBranding } from "@/lib/branding/service";
 import { requiredCapabilityForExtension } from "@/lib/entitlements/keys";
 import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
 import {
@@ -396,7 +395,7 @@ export default function CommandPalette({
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const { company, capabilities, isSandbox, addCompanyHref, byraTeam, role } =
-    useCompany() as ShellCompanyContextValue;
+    useCompany();
   const bookingScreen = useBookingScreenEnabled();
   const { identity } = useAgentSheet();
   const assistantChatEnabled = useAssistantChatEnabled();

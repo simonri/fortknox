@@ -13,6 +13,12 @@ ACTIVE_COMPANY_HEADER = "x-active-company-id"
 # The route every company switch persists through: Fortknox's path, Accounted's /api/company/switch without /api.
 COMPANY_SWITCH_PATH = "/company/switch"
 
+# The ACTIVE_COMPANY_CHANGED entry of Accounted's structured-errors.ts at the pin. error_registry.py was generated
+# before the code existed; the refusing doors pass these until platform regenerates it (FOLLOWUPS).
+ACTIVE_COMPANY_CHANGED_STATUS = 409
+ACTIVE_COMPANY_CHANGED_MESSAGE_SV = "Aktivt företag har bytts i en annan flik."
+ACTIVE_COMPANY_CHANGED_MESSAGE_EN = "The active company was switched in another tab."
+
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 

@@ -108,7 +108,7 @@ class TestDashboardContext:
       "addCompanyHref": "/onboarding",
     }
     # The shells without a company gate the menu as an enskild firma's, with nothing else on.
-    assert body["navGate"] == {"entityType": "enskild_firma", "surface": {"hidden": [], "notForLegalForm": []}}
+    assert body["navGate"] == {"entityType": "enskild_firma", "surface": {"hidden": [], "notForLegalForm": ["payroll"]}}
     assert body["acceptance"] == {"pending": [], "analyticsConsent": None}
 
   async def test_byra_member_without_company_gets_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
@@ -478,6 +478,15 @@ class TestDashboardContext:
     # A switched-off package with open obligations is resolved again with them, so it winds down in the menu.
     assert calls == ["resolve", "resolve+obligations"]
     assert gate["surface"] == {"hidden": ["standard"], "notForLegalForm": []}
+
+  async def test_capability_surface_hides_a_package_the_company_switched_off(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await make_company(session, user)
+    await session.execute(
+      text("INSERT INTO company_capability_config (company_id, capability_key, enabled) VALUES (:c, 'package:payroll', false)"), {"c": company_id}
+    )
+    gate = (await client.get(URL)).json()["navGate"]
+    # Nothing open in payroll, so the package is off rather than winding down and its module leaves the menu.
+    assert "payroll" in gate["surface"]["hidden"]
 
 
 type EngagementsService = Callable[[AsyncSession, object, list[Any]], Awaitable[list[Any]]]

@@ -21,11 +21,11 @@ collection.case_opened,events,done,services/api/src/api/events/types.py payload 
 collection.case_updated,events,done,services/api/src/api/events/types.py payload model (events.delta.02); emitted by src/lib/collections/case.ts (invoicing.api.17)
 company.accounting_framework_changed,tenancy,done,"services/api/src/api/events/types.py CompanyAccountingFrameworkChanged, emitted by services/api/src/api/companies/accounting_framework_change.py (tenancy.delta.01)"
 company.deleted,tenancy,done,"emitted by POST /company/{id}/delete (api.companies.endpoints.delete_company) through api.events.bus.emit (events' stub); test_company_routes.py asserts the payload {companyId, userId, archivedAt}"
-company_question.answered,tenancy,todo,
-company_question.closed,tenancy,todo,
-company_question.filed,tenancy,todo,
-company_question.prepared,tenancy,todo,
-company_question.reopened,tenancy,todo,
+company_question.answered,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
+company_question.closed,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
+company_question.filed,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
+company_question.prepared,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
+company_question.reopened,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
 credit_note.created,invoicing,done,services/api/src/api/events/types.py CreditNoteCreated; emitted through api.events.bus by invoices/issue_credit_note.py
 customer.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
 dimension_value.archived,ledger,todo,

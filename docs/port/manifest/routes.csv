@@ -305,7 +305,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/company/members,GET,src/app/api/company/members/route.ts,tenancy,,route_context,,98,done,"services/api/src/api/companies/members_endpoints.py (GET /company/members) at f55bc8614 by tenancy.delta.01: full_name, profileChoice"
 /api/company,GET,src/app/api/company/route.ts,tenancy,,custom,,54,done,services/api/src/api/companies/endpoints.py (GET /company) at f55bc8614 by tenancy.delta.01: comment only
 /api/company/search,GET,src/app/api/company/search/route.ts,tenancy,,custom,,67,done,"services/api/src/api/companies/endpoints.py (GET /company/search) at f55bc8614 by tenancy.delta.01: own-firm filter (company_lookup stubs own_personal_number_hash, offerable_search_hits)"
-/api/company/switch,POST,src/app/api/company/switch/route.ts,tenancy,,route_context,,67,todo,
+/api/company/switch,POST,src/app/api/company/switch/route.ts,tenancy,,route_context,,67,done,services/api/src/api/companies/page_endpoints.py POST /company/switch; ported early by tenancy.delta.07 (switch-client.ts)
 /api/connector/status,GET,src/app/api/connector/status/route.ts,mcp,,route_context,,61,todo,
 /api/connector/sync/cron,GET,src/app/api/connector/sync/cron/route.ts,mcp,,custom,,37,todo,
 /api/connector/sync,POST,src/app/api/connector/sync/route.ts,mcp,,route_context,,55,todo,

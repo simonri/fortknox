@@ -87,7 +87,7 @@ ONBOARDING_HREF = "/onboarding"
 BANKID_ENGAGEMENTS_EXTENSION_ID = "tic"
 ADDABLE_BANKID_ENGAGEMENTS_SERVICE = "addableBankIdEngagements"
 
-# capabilitySurface of no resolved capabilities: nothing hidden. What the menu's gates read until tenancy ports the
+# capabilitySurface of no resolved capabilities: nothing hidden. The fallback of _until_ported around tenancy's
 # capability resolution (api.companies.module_capabilities).
 EMPTY_SURFACE: dict[str, list[str]] = {"hidden": [], "notForLegalForm": []}
 
