@@ -12330,8 +12330,8 @@ tests/sim/invoice-header.sim.test.ts,test,api,76,closing,closing.tests.02,todo,
 tests/sim/moms.sim.test.ts,test,api,41,closing,closing.tests.02,todo,
 tests/sim/network.ts,doc,knowledge,54,closing,closing.knowledge.01,todo,
 tests/sim/setup.ts,doc,knowledge,10,closing,closing.knowledge.01,todo,
-tests/sru-validators.ts,doc,knowledge,56,platform,platform.knowledge.10,todo,
-tests/stdio-bridge.ts,doc,knowledge,113,platform,platform.knowledge.10,todo,
+tests/sru-validators.ts,doc,knowledge,56,platform,platform.knowledge.10,done,"services/api/src/api/tests/fixtures/sru_validators.py (validate_ink2_blanketter_sru, validate_ne_blanketter_sru, SruValidation; the JS m-flag line start, which also follows a bare CR, U+2028 or U+2029, kept); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py TestSruValidators"
+tests/stdio-bridge.ts,doc,knowledge,113,platform,platform.knowledge.10,done,"apps/web/src/test/stdio-bridge.ts (startStdioBridge, StdioBridge, ForwardedRequest; the NodeJS.ProcessEnv cast for Next's required NODE_ENV dropped); 0 original test cases, checked by apps/web/src/test/stdio-bridge.test.ts against a stand-in bridge; the gnubok-mcp/accounted-mcp user-agent tests (mcp.package.01) use it"
 tests/stubs/server-only.ts,doc,knowledge,14,platform,platform.knowledge.02,dropped,vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python
 tests/tool-pg/audit-actor-header.tool.test.ts,tool_test,api,150,tooling,tooling.tests,replaced,
 tests/tool-pg/audit-trace-header.tool.test.ts,tool_test,api,119,tooling,tooling.tests,replaced,
