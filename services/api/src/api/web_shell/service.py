@@ -11,6 +11,10 @@ from api.companies.branding_config import get_branding
 # Every size the PWA icon set ships (public/icons/icon-<size>.png).
 PWA_ICON_SIZES = (72, 96, 128, 144, 152, 192, 384, 512)
 
+# src/lib/navigation/favorites.ts NAV_FAVORITES_CAP: the most menu rows a person may pin (ui_state.nav_favorites,
+# validated by POST /user/ui-state). A value stub (RULINGS 1) until web_shell ports favorites.ts.
+NAV_FAVORITES_CAP = 12
+
 
 async def build_manifest(host: str | None, *, session: AsyncSession | None = None) -> dict[str, Any]:
   """The web app manifest for a request to `host`.

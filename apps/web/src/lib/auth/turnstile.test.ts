@@ -79,7 +79,8 @@ describe("Turnstile integration contract", () => {
 
     // The password itself goes to Auth0 Universal Login (PLAN 4.4), which runs its own bot detection, so the login
     // page has no password form to protect: Accounted's captchaTokenOptions(passwordCaptchaToken) and
-    // action="accounted_login" markers have no counterpart (DECISIONS 2026-11-16 auth.web.01).
+    // action="accounted_login" markers have no counterpart (DECISIONS 2026-11-16 auth.web.01), nor do the
+    // f55bc8614 ones of its server-side password sign-in (session-client.ts -> POST /api/auth/login).
     expect(login).toMatch(/auth\.login\(\{\s*loginHint/);
     expect(login).toMatch(
       /\/auth\/password-reset[\s\S]*?captchaTokenOptions\(resetCaptchaToken\)/,
@@ -94,11 +95,15 @@ describe("Turnstile integration contract", () => {
     expect(register).toContain('action="accounted_signup"');
   });
 
-  // The sandbox page is not ported yet (FOLLOWUPS: its port un-skips this half of Accounted's case).
+  // The sandbox page is not ported yet (FOLLOWUPS: its port un-skips this half of Accounted's case). At f55bc8614
+  // the anonymous sign-in moved server-side (page -> POST /api/auth/anonymous -> signInAnonymously), so the port
+  // carries the token through the API route as well.
   it.skip("protects the sandbox signup flow", () => {
     const sandbox = readWebFile("src/routes/sandbox.tsx");
     expect(sandbox).toMatch(/captchaTokenOptions\(captchaToken\)/);
     expect(sandbox).toContain('action="accounted_sandbox"');
+    const anonymousRoute = readRepoFile("services/api/src/api/auth/signup.py");
+    expect(anonymousRoute).toMatch(/\/auth\/anonymous[\s\S]*?verify_turnstile/);
   });
 
   it("keeps the public key, CSP, and Docker runtime contract in sync", () => {

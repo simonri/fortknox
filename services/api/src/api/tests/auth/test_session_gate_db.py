@@ -151,16 +151,25 @@ class TestAccountedApiPath:
 
   def test_spells_fortknox_own_v1_routes_as_internal_web_session_paths(self) -> None:
     # /v1/auth/me (GET, and PATCH which writes the timezone) and /v1/mcp-connector are the web token's routes, not
-    # Accounted's API-key surface: the session timeout and the MFA gate apply to them.
+    # Accounted's API-key surface: the session timeout and the MFA gate apply to them, except that GET /api/auth/me is
+    # one of f55bc8614's AAL1 session routes (api-mfa-gate.ts), which pass the MFA gate. Accounted's route was a
+    # GET-only read, so the PATCH that writes the timezone stays gated.
     assert accounted_api_path("/v1/auth/me") == "/api/auth/me"
     assert accounted_api_path("/v1/mcp-connector") == "/api/mcp-connector"
     assert accounted_api_path("/v1/health") == "/api/v1/health"
     assert accounted_api_path("/v1/openapi.json") == "/api/v1/openapi.json"
     assert accounted_api_path("/v1/webhook-deliveries/x") == "/api/v1/webhook-deliveries/x"
     assert api_request_skips_session_timeout(accounted_api_path("/v1/auth/me"), True) is False
-    assert api_path_skips_mfa_gate(accounted_api_path("/v1/auth/me"), True) is False
-    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True) is False
+    assert api_path_skips_mfa_gate(accounted_api_path("/v1/auth/me"), True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True, "GET") is True
+    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True, "PATCH") is False
+    assert api_path_skips_mfa_gate_internal("/v1/mcp-connector", True) is False
     assert api_path_skips_mfa_gate_internal("/v1/companies/c1/invoices", True) is True
+    assert accounted_api_path("/v1/api-key") == "/api/v1/api-key"
+    assert accounted_api_path("/v1/byra/tasks") == "/api/v1/byra/tasks"
+    assert api_path_skips_mfa_gate_internal("/v1/api-key", True) is True
+    assert api_path_skips_mfa_gate_internal("/v1/byra/tasks", True) is True
 
   def test_the_public_v1_segments_are_exactly_accounteds_public_api(self) -> None:
     # A segment the last re-pin added joins the set in auth's delta chunk.
@@ -192,6 +201,53 @@ class TestAdapters:
 
     monkeypatch.setattr(session_gate, "gate_user", no_user)
     assert (await client.get("/health")).status_code in (200, 503)
+
+  @pytest.mark.parametrize(("method", "path"), [("GET", "/version"), ("GET", "/health"), ("POST", "/log")])
+  async def test_the_public_probes_and_the_log_sink_get_no_account_lookups_and_no_cookie_writes(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch, method: str, path: str
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+    from api.users.service import user_service
+
+    lookups: list[str] = []
+
+    async def is_anonymized_sub(*_args: Any) -> bool:
+      lookups.append("is_anonymized_sub")
+      return False
+
+    async def get_or_create_by_sub(*_args: Any, **_kwargs: Any) -> Any:
+      lookups.append("get_or_create_by_sub")
+      return user
+
+    # Both branches that would otherwise look the account up are live: the session timeout applies to every
+    # session, and an aal1 session of an enrolled user is one the MFA gate could refuse.
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_FORCE_ALL", "true")
+    monkeypatch.setattr(settings, "ENV", Environment.testing)
+    monkeypatch.setattr(user_service, "is_anonymized_sub", is_anonymized_sub)
+    monkeypatch.setattr(user_service, "get_or_create_by_sub", get_or_create_by_sub)
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(
+      sub=user.auth0_sub, email=user.email, session_id="session-probe", aal="aal1", has_verified_factor=True
+    )
+    try:
+      res = await client.request(
+        method,
+        path,
+        headers={"Authorization": "Bearer web-token", "Cookie": "gnubok-auth-method=bankid"},
+        json={"level": "info", "message": "probe"} if method == "POST" else None,
+      )
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.status_code not in (401, 403), res.text
+    assert lookups == []
+    assert [v for k, v in res.headers.multi_items() if k == "set-cookie"] == []
+    # The gate still ran: outside production its timing travels as a header, as Accounted's outer updateSession set it.
+    assert "x-proxy-timing" in res.headers
 
   async def test_an_expired_web_session_gets_the_gates_401_through_a_real_route(
     self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
@@ -385,6 +441,21 @@ class TestAdapters:
     assert data["status"] == 307
     assert data["location"] == "https://app.fortknox.example/login?next=%2Fsettings%2Ftax%3Ftab%3D1"
 
+  async def test_the_page_gate_names_a_session_that_has_ended(self, client: httpx.AsyncClient, app: Any) -> None:
+    """The gate request's own bearer is the session the navigation brings: refused by the token check (no user), it
+    is a session that has ended, and /login says so."""
+    from api.common.route_context import request_user
+
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: None
+    try:
+      res = await client.post(
+        "/auth/session-gate", json={"url": "https://app.fortknox.example/settings/tax?tab=1"}, headers={"Authorization": "Bearer expired-token"}
+      )
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.json()["data"]["location"] == "https://app.fortknox.example/login?next=%2Fsettings%2Ftax%3Ftab%3D1&reason=ended"
+
   async def test_the_page_gate_refuses_a_url_that_is_not_absolute_http(self, client: httpx.AsyncClient) -> None:
     for body in ({"url": "/settings/tax"}, {"url": "javascript:alert(1)"}, {"nope": 1}):
       assert (await client.post("/auth/session-gate", json=body)).status_code == 400
@@ -422,10 +493,14 @@ class TestAdapters:
     app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=True)
     try:
       me = await client.get("/v1/auth/me", headers={"Authorization": "Bearer web-token"})
+      me_write = await client.patch("/v1/auth/me", json={"timezone": "Europe/Stockholm"}, headers={"Authorization": "Bearer web-token"})
       connector = await client.get("/v1/mcp-connector", headers={"Authorization": "Bearer web-token"})
     finally:
       app.dependency_overrides[request_user] = previous
-    assert (me.status_code, me.json()) == (403, {"error": "MFA-verifiering krävs."})
+    # GET /api/auth/me is an AAL1 session route at f55bc8614 (api-mfa-gate.ts); the timezone write and the connector
+    # stay gated.
+    assert me.status_code == 200
+    assert (me_write.status_code, me_write.json()) == (403, {"error": "MFA-verifiering krävs."})
     assert (connector.status_code, connector.json()) == (403, {"error": "MFA-verifiering krävs."})
 
   async def test_an_erased_account_gets_the_routes_401_not_the_gates_403(
@@ -495,7 +570,8 @@ class TestAuthTiming:
     app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=False)
     try:
       with capture_logs() as logs:
-        await client.get("/user/preferences")
+        # The gate only logs an /api call that brings a web session (the web app's bearer).
+        await client.get("/user/preferences", headers={"Authorization": "Bearer web-token"})
     finally:
       app.dependency_overrides[request_user] = previous
     assert self.completed(logs)["authMs"] >= 20

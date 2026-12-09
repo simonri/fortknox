@@ -155,9 +155,11 @@ class TestCheckedSharedSessionInsertion:
     await source_accounts(session, f, [ACCOUNT, {**ACCOUNT, "uid": "eur", "currency": "EUR"}])
     assert (await attach(session, f))["account_count"] == 1
 
-  @pytest.mark.parametrize("where", ["source", "target", "third"])
+  # f55bc8614 drops "target": its own unbound cash account no longer claims (20261125120100; documents.delta.03 ports
+  # the rest of the test file's delta).
+  @pytest.mark.parametrize("where", ["source", "third"])
   async def test_refuses_an_iban_currently_claimed_by_enabled_cash(self, session: AsyncSession, f: Fixture, where: str) -> None:
-    await claim_cash(session, {"source": f.owner.company_id, "target": f.target_id, "third": f.third_id}[where])
+    await claim_cash(session, {"source": f.owner.company_id, "third": f.third_id}[where])
     await refused_with(attach(session, f), "P0002")
 
   async def test_offers_only_remaining_unclaimed_accounts_not_the_stale_full_source_array(self, session: AsyncSession, f: Fixture) -> None:

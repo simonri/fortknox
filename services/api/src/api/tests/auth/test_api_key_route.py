@@ -60,18 +60,29 @@ class TestLimit:
   async def test_returns_401_when_not_authenticated(self, client: httpx.AsyncClient, key: str, anon: None) -> None:
     assert (await patch(client, key, {"unattended_commit_limit": 5000})).status_code == 401
 
-  async def test_sets_a_ceiling_scoped_to_the_active_company_and_unrevoked_keys(
-    self, client: httpx.AsyncClient, key: str, session: AsyncSession, routes: Routes, user: User
+  async def test_sets_a_ceiling_scoped_to_the_keys_company_and_unrevoked_keys(
+    self, client: httpx.AsyncClient, session: AsyncSession, routes: Routes, other_user: User
   ) -> None:
-    other_company_key = await insert_key(session, user.id, company_id=OTHER)
-    res = await patch(client, key, {"unattended_commit_limit": 5000})
+    # A colleague's key in the open company, which the owner may set the limit on.
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": ACTIVE, "u": other_user.id})
+    colleagues = await insert_key(session, other_user.id)
+    res = await patch(client, colleagues, {"unattended_commit_limit": 5000})
     assert res.status_code == 200
-    assert res.json()["data"]["unattended_commit_limit"] == 5000
-    assert await limit_of(session, key) == Decimal("5000.00")
-    assert (await patch(client, other_company_key, {"unattended_commit_limit": 5000})).status_code == 404
-    await session.execute(text("UPDATE api_keys SET revoked_at = now() WHERE id = :k"), {"k": key})
-    assert (await patch(client, key, {"unattended_commit_limit": 7000})).status_code == 404
+    assert res.json()["data"] == {"id": colleagues, "unattended_commit_limit": 5000}
+    assert await limit_of(session, colleagues) == Decimal("5000.00")
+    await session.execute(text("UPDATE api_keys SET revoked_at = now() WHERE id = :k"), {"k": colleagues})
+    assert (await patch(client, colleagues, {"unattended_commit_limit": 7000})).status_code == 404
     assert routes.replaces == [] and routes.picker_calls == []
+
+  async def test_returns_404_for_a_colleagues_key_homed_in_another_company_before_any_write(
+    self, client: httpx.AsyncClient, session: AsyncSession, other_user: User, routes: Routes
+  ) -> None:
+    # Visible to an owner of that company, but not addressable from here: neither the open company's key nor the
+    # caller's own.
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": OTHER, "u": other_user.id})
+    elsewhere = await insert_key(session, other_user.id, company_id=OTHER)
+    assert (await patch(client, elsewhere, {"unattended_commit_limit": 5000})).status_code == 404
+    assert await limit_of(session, elsewhere) is None
 
   async def test_accepts_null_to_clear_the_ceiling(self, client: httpx.AsyncClient, key: str, session: AsyncSession) -> None:
     await session.execute(text("UPDATE api_keys SET unattended_commit_limit = 100 WHERE id = :k"), {"k": key})
@@ -88,9 +99,13 @@ class TestLimit:
   async def test_returns_404_when_the_key_belongs_to_another_company_or_is_revoked(self, client: httpx.AsyncClient, routes: Routes) -> None:
     assert (await patch(client, "0b6c7d8e-1111-4222-8333-444455556666", {"unattended_commit_limit": 5000})).status_code == 404
 
-  async def test_returns_500_when_the_update_fails(self, client: httpx.AsyncClient, routes: Routes) -> None:
-    # A key id the database cannot read as a uuid: the UPDATE errors, as the TS's mocked failure did.
-    assert (await patch(client, "key-1", {"unattended_commit_limit": 5000})).status_code == 500
+  async def test_returns_500_when_the_update_fails(self, client: httpx.AsyncClient, key: str, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    fail_on(session, monkeypatch, "UPDATE api_keys")
+    assert (await patch(client, key, {"unattended_commit_limit": 5000})).status_code == 500
+
+  async def test_answers_its_404_for_a_path_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, routes: Routes) -> None:
+    res = await patch(client, "key-1", {"unattended_commit_limit": 5000})
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")
 
 
 class TestCompanyIds:
@@ -112,11 +127,15 @@ class TestCompanyIds:
     assert (res.json()["error"]["code"], res.json()["error"]["details"]["company_ids"]) == ("FORBIDDEN", [FOREIGN])
     assert routes.replaces == []
 
-  async def test_returns_404_when_the_key_is_not_this_companys_live_key(
-    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  async def test_returns_404_when_the_key_is_not_a_live_key_the_caller_may_address(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User
   ) -> None:
-    other_company_key = await insert_key(session, user.id, company_id=OTHER)
-    assert (await patch(client, other_company_key, {"company_ids": [ACTIVE]})).status_code == 404
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": OTHER, "u": other_user.id})
+    colleagues_elsewhere = await insert_key(session, other_user.id, company_id=OTHER)
+    revoked = await insert_key(session, user.id)
+    await session.execute(text("UPDATE api_keys SET revoked_at = now() WHERE id = :k"), {"k": revoked})
+    assert (await patch(client, colleagues_elsewhere, {"company_ids": [ACTIVE]})).status_code == 404
+    assert (await patch(client, revoked, {"company_ids": [ACTIVE]})).status_code == 404
     assert routes.replaces == [] and routes.picker_calls == []
 
   async def test_returns_400_when_the_subset_drops_the_company_the_key_is_listed_under(self, client: httpx.AsyncClient, key: str, routes: Routes) -> None:
@@ -264,12 +283,105 @@ class TestOnlyTheOwnerChangesCompanies:
     assert len(routes.replaces) == 1
 
 
-class TestRevoke:
-  """DELETE has no Accounted test; its contract: soft delete of the active company's live key."""
+class TestOwnKeyHomedElsewhere:
+  """The byrå cockpit lists a person's own connections across clients, so the key the user edits may be homed in a
+  company other than the open one."""
 
-  async def test_revokes_only_the_active_companys_key(self, client: httpx.AsyncClient, key: str, session: AsyncSession, user: User) -> None:
-    other_company_key = await insert_key(session, user.id, company_id=OTHER)
-    assert (await client.delete(f"/settings/api-keys/{key}")).json() == {"success": True}
-    assert (await client.delete(f"/settings/api-keys/{other_company_key}")).json() == {"success": True}
-    revoked = dict((await session.execute(text("SELECT id, revoked_at IS NOT NULL FROM api_keys"))).all())
-    assert revoked == {UUID(key): True, UUID(other_company_key): False}
+  @pytest_asyncio.fixture
+  async def elsewhere(self, session: AsyncSession, user: User, routes: Routes) -> str:
+    routes.memberships = list(MEMBERSHIPS)
+    return await insert_key(session, user.id, company_id=OTHER)
+
+  async def test_edits_it_anchored_on_its_own_company_not_the_active_one(self, client: httpx.AsyncClient, elsewhere: str, routes: Routes, user: User) -> None:
+    assert (await patch(client, elsewhere, {"company_ids": [OTHER, THIRD]})).status_code == 200
+    assert replaced(routes) == {"api_key_id": elsewhere, "company_ids": [OTHER, THIRD], "read_only_company_ids": []}
+    assert routes.picker_calls == [(user.id, UUID(OTHER))]
+
+  async def test_keeps_its_own_company_in_the_set_whichever_company_is_open(self, client: httpx.AsyncClient, elsewhere: str, routes: Routes) -> None:
+    res = await patch(client, elsewhere, {"company_ids": [ACTIVE]})
+    assert res.status_code == 400
+    assert (res.json()["error"]["details"]["reason"], res.json()["error"]["details"]["company_id"]) == ("key_company_required", OTHER)
+    assert routes.replaces == []
+
+  async def test_returns_404_for_a_key_homed_in_a_company_the_caller_has_left(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, routes: Routes
+  ) -> None:
+    routes.memberships = [m for m in MEMBERSHIPS if m.company_id != THIRD]
+    left = await insert_key(session, user.id, company_id=THIRD)
+    assert (await patch(client, left, {"company_ids": None})).status_code == 404
+    assert routes.replaces == []
+
+  async def test_sets_the_limit_on_it_filtered_on_its_own_company(self, client: httpx.AsyncClient, elsewhere: str, session: AsyncSession) -> None:
+    res = await patch(client, elsewhere, {"unattended_commit_limit": 750})
+    assert res.status_code == 200
+    assert await limit_of(session, elsewhere) == Decimal("750.00")
+
+
+def fail_on(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prefix: str) -> None:
+  """The statement starting with `prefix` fails, as the TS's mocked error did."""
+  real = session.execute
+
+  async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+    if str(statement).strip().startswith(prefix):
+      raise RuntimeError("boom")
+    return await real(statement, *args, **kwargs)
+
+  monkeypatch.setattr(session, "execute", execute)
+
+
+class TestRevoke:
+  async def revoked(self, session: AsyncSession) -> dict[UUID, bool]:
+    return dict((await session.execute(text("SELECT id, revoked_at IS NOT NULL FROM api_keys"))).all())
+
+  async def test_returns_401_when_not_authenticated(self, client: httpx.AsyncClient, key: str, anon: None) -> None:
+    assert (await client.delete(f"/settings/api-keys/{key}")).status_code == 401
+
+  async def test_revokes_the_open_companys_key_filtered_on_that_company_and_live_keys(
+    self, client: httpx.AsyncClient, session: AsyncSession, other_user: User, routes: Routes
+  ) -> None:
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": ACTIVE, "u": other_user.id})
+    colleagues = await insert_key(session, other_user.id)
+    assert (await client.delete(f"/settings/api-keys/{colleagues}")).json() == {"success": True}
+    assert await self.revoked(session) == {UUID(colleagues): True}
+
+  async def test_revokes_the_callers_own_key_homed_in_another_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, routes: Routes
+  ) -> None:
+    elsewhere = await insert_key(session, user.id, company_id=OTHER)
+    assert (await client.delete(f"/settings/api-keys/{elsewhere}")).json() == {"success": True}
+    assert await self.revoked(session) == {UUID(elsewhere): True}
+
+  async def test_leaves_a_colleagues_key_homed_in_another_company_untouched(
+    self, client: httpx.AsyncClient, session: AsyncSession, other_user: User, routes: Routes
+  ) -> None:
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": OTHER, "u": other_user.id})
+    elsewhere = await insert_key(session, other_user.id, company_id=OTHER)
+    # The answer a revoke of a missing or already revoked key always gave.
+    assert (await client.delete(f"/settings/api-keys/{elsewhere}")).json() == {"success": True}
+    assert await self.revoked(session) == {UUID(elsewhere): False}
+
+  async def test_returns_500_when_the_key_cannot_be_read(
+    self, client: httpx.AsyncClient, key: str, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    fail_on(session, monkeypatch, "SELECT id, user_id, company_id FROM api_keys")
+    assert (await client.delete(f"/settings/api-keys/{key}")).status_code == 500
+    assert await self.revoked(session) == {UUID(key): False}
+
+  async def test_answers_403_not_success_when_the_key_companys_policy_changes_no_row(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, routes: Routes
+  ) -> None:
+    # The caller's own key homed in a company where they are not owner or admin.
+    own_in_third = await insert_key(session, user.id, company_id=THIRD)
+    res = await client.delete(f"/settings/api-keys/{own_in_third}")
+    assert res.status_code == 403
+    assert "success" not in res.json()
+    assert res.json()["error"]["details"] == {"reason": "key_company_admin_required", "company_id": THIRD}
+    assert await self.revoked(session) == {UUID(own_in_third): False}
+
+  async def test_returns_500_when_the_revoke_fails(self, client: httpx.AsyncClient, key: str, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    fail_on(session, monkeypatch, "UPDATE api_keys")
+    assert (await client.delete(f"/settings/api-keys/{key}")).status_code == 500
+
+  async def test_answers_its_404_for_a_path_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, routes: Routes) -> None:
+    res = await client.delete("/settings/api-keys/new")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")

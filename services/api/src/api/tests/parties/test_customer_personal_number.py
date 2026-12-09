@@ -489,7 +489,7 @@ class TestViewerGate:
     await as_viewer(session, company, user)
     res = await client.post("/customers", json={"name": "Test customer", "customer_type": "company"})
     assert res.status_code == 403
-    assert "läsbehörighet" in res.json()["error"]
+    assert "läsbehörighet" in res.json()["error"]["message"]
 
   async def test_calls_require_write_permission_with_the_authenticated_user_id(
     self, client: httpx.AsyncClient, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

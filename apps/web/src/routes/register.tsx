@@ -23,7 +23,7 @@ import {
 } from "@/components/auth/TurnstileChallenge";
 import { BrandWordmark } from "@/components/branding/BrandWordmark";
 import { apiUrl } from "@/lib/api-base-url";
-import { AUTH_SETTINGS, TERMS_URL } from "@/lib/auth/auth-settings";
+import { AUTH_SETTINGS } from "@/lib/auth/auth-settings";
 import { isBankIdEnabled } from "@/lib/auth/bankid-flags";
 import {
   type AuthErrorKind,
@@ -34,11 +34,14 @@ import {
   INVITE_PROBLEM_MESSAGE_KEYS,
   readInviteCookie,
 } from "@/lib/auth/consume-invite-cookie";
+import { handOffLoginEmail } from "@/lib/auth/login-email-handoff";
 import {
+  buildLoginHref,
   type LoginMethod,
   persistLoginMethodHint,
 } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
+import type { SessionAuthMethod } from "@/lib/auth/session-timeout-shared";
 import { leaveAuthPageSignedIn } from "@/lib/auth/signed-in-redirect";
 import {
   captchaTokenOptions,
@@ -92,8 +95,7 @@ function RegisterClient() {
   // ever be forwarded here.
   const searchParams = useSearchParams();
   const nextPath = safeReturnTo(searchParams.get("next"), "/");
-  const loginHref =
-    nextPath === "/" ? "/login" : `/login?next=${encodeURIComponent(nextPath)}`;
+  const loginHref = buildLoginHref({ next: nextPath });
   const inviteToken = searchParams.get("invite");
 
   // When password login is not available, self-service registration is not
@@ -134,9 +136,13 @@ function RegisterClient() {
   // Signup failures render inline next to the form (see AuthFormError), never
   // as a toast. Field-level problems attach to their field; everything else
   // goes to the form-level alert above the form.
+  // `signIn` is the way out when an account already exists: the method that
+  // will work, and for an address that has the account, that address (filled
+  // in on /login).
   const [formError, setFormError] = useState<{
     kind: AuthErrorKind | "bankid" | "oauth";
     message: string;
+    signIn?: { method: SessionAuthMethod; email?: string };
   } | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
@@ -155,6 +161,15 @@ function RegisterClient() {
   const tAuth = useTranslations("auth");
   const tInvite = useTranslations("invite");
   const errorLocale = useLocale() as ErrorLocale;
+  // Head passes `fallback: t("register_failed_default")`; until
+  // getErrorMessage takes that option (platform.delta.05), the page's own
+  // sentence replaces the generic one, last in the same chain.
+  const signupFailureMessage = (json: unknown) => {
+    const message = getErrorMessage(json, { locale: errorLocale });
+    return message === getErrorMessage(null, { locale: errorLocale })
+      ? t("register_failed_default")
+      : message;
+  };
 
   // Which method owns the panel (mirrors the login page): BankID is the
   // Swedish default for a fresh signup; the email form is one chip away.
@@ -282,23 +297,28 @@ function RegisterClient() {
           return;
         }
         if (json.error === "already_linked") {
-          // email_exists kind: the alert renders a sign-in link, which is the
-          // recovery path for both "BankID taken" and "email taken".
+          // The alert renders a sign-in link: this BankID has an account, so
+          // the link opens /login on BankID.
           setFormError({
             kind: "email_exists",
             message: t("bankid_already_linked_description"),
+            signIn: { method: "bankid" },
           });
         } else if (json.error === "account_exists") {
           // Inline with a sign-in link instead of yanking the user to /login
-          // mid-read: they keep the context and choose when to leave.
+          // mid-read: they keep the context and choose when to leave. The
+          // address has a password account and this BankID has none, so the
+          // link opens the e-mail form with the address filled in (issue
+          // #209): BankID on /login would only answer "no account".
           setFormError({
             kind: "email_exists",
             message: t("account_exists_description"),
+            signIn: { method: "password", email: emailValue },
           });
         } else {
           setFormError({
             kind: "unknown",
-            message: json.message || json.error || t("register_failed_default"),
+            message: signupFailureMessage(json),
           });
         }
         return;
@@ -415,7 +435,7 @@ function RegisterClient() {
       if (!res.ok) {
         const error = {
           code: json?.error?.code,
-          message: json?.error?.message ?? t("register_failed_default"),
+          message: signupFailureMessage(json),
           status: res.status,
         };
         if (error.code === "signup_not_allowed") {
@@ -461,6 +481,9 @@ function RegisterClient() {
             message:
               messageByKind[kind] ??
               getErrorMessage(error, { context: "auth", locale: errorLocale }),
+            ...(kind === "email_exists"
+              ? { signIn: { method: "password" as const, email: emailValue } }
+              : {}),
           });
         }
         return;
@@ -594,14 +617,18 @@ function RegisterClient() {
 
           <div className="space-y-2">
             {/*
-              Plain /login, no `email` parameter: the login page reads only
-              `error`, `flow` and `next`, so the address was travelling in the
-              URL (browser history, Referer, every proxy access log) and
-              arriving nowhere. The address is already on screen above, so
-              nothing is lost by dropping it.
+              The e-mail form on /login, with the address filled in. The
+              address never goes in the URL (browser history, Referer, every
+              proxy access log): it travels in this tab's sessionStorage
+              (lib/auth/login-email-handoff.ts).
             */}
             <Button className="w-full" asChild>
-              <Link href={loginHref}>{t("sign_in")}</Link>
+              <Link
+                href={buildLoginHref({ method: "password", next: nextPath })}
+                onClick={() => handOffLoginEmail(duplicateEmail)}
+              >
+                {t("sign_in")}
+              </Link>
             </Button>
             <Button
               variant="ghost"
@@ -705,9 +732,16 @@ function RegisterClient() {
               <AuthFormError
                 message={formError.message}
                 action={
-                  formError.kind === "email_exists" ? (
+                  formError.signIn ? (
                     <Link
-                      href={loginHref}
+                      href={buildLoginHref({
+                        method: formError.signIn.method,
+                        next: nextPath,
+                      })}
+                      onClick={() => {
+                        if (formError.signIn?.email)
+                          handOffLoginEmail(formError.signIn.email);
+                      }}
                       className="font-medium underline underline-offset-2"
                     >
                       {t("sign_in")}
@@ -1013,7 +1047,9 @@ function RegisterClient() {
                       height={18}
                       className="dark:invert"
                     />
-                    BankID
+                    {chipCount === 2
+                      ? "BankID"
+                      : tAuth("continue_with_provider", { provider: "BankID" })}
                   </Button>
                 )}
                 {showEmailChip && (
@@ -1047,10 +1083,11 @@ function RegisterClient() {
 
         <p className="mt-3 text-center text-xs text-muted-foreground/80 leading-relaxed">
           {t("terms_prefix")}{" "}
-          {/* Same targets as the login page: platform terms on the marketing
-              site, in-app /privacy (host-relative for branded domains). */}
+          {/* The in-app legal pages (host-relative for branded domains).
+              Creating the account accepts the terms and the DPA: both signup
+              routes record it in legal_acceptances (method 'signup'). */}
           <a
-            href={TERMS_URL}
+            href="/terms"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-foreground transition-colors"
@@ -1058,6 +1095,15 @@ function RegisterClient() {
             {t("terms_link")}
           </a>{" "}
           {t("terms_and")}{" "}
+          <a
+            href="/dpa"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-foreground transition-colors"
+          >
+            {t("dpa_link")}
+          </a>
+          . {t("privacy_prefix")}{" "}
           <a
             href="/privacy"
             target="_blank"

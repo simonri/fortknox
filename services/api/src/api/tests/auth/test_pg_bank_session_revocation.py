@@ -32,14 +32,17 @@ pytestmark = pytest.mark.asyncio
 PROVIDER = "enablebanking"
 
 ATTACH = text("""
-  INSERT INTO bank_connections (company_id, user_id, provider, session_id, status)
-  VALUES (:c, :u, :bank, :s, :status)
+  INSERT INTO bank_connections (company_id, user_id, provider, session_id, status, aggregator, bic)
+  VALUES (:c, :u, :bank, :s, :status, :agg, CASE WHEN :agg = 'open_payments' THEN 'SWEDSESS' END)
   RETURNING id
 """)
 
 
-async def connection(session: AsyncSession, owner: Seeded, session_id: str, status: str = "active", bank_provider: str = "seb-se") -> UUID:
-  return (await session.execute(ATTACH, {"c": owner.company_id, "u": owner.user_id, "bank": bank_provider, "s": session_id, "status": status})).scalar_one()
+async def connection(
+  session: AsyncSession, owner: Seeded, session_id: str, status: str = "active", bank_provider: str = "seb-se", aggregator: str = "enable_banking"
+) -> UUID:
+  params = {"c": owner.company_id, "u": owner.user_id, "bank": bank_provider, "s": session_id, "status": status, "agg": aggregator}
+  return (await session.execute(ATTACH, params)).scalar_one()
 
 
 async def claim(session: AsyncSession, session_id: str) -> Any:
@@ -90,6 +93,19 @@ class TestProviderSessionRevocationClaims:
     with pytest.raises(BankSessionRevocationError, match="^BANK_SESSION_PROVIDER_INVALID$") as raised:
       await claim_bank_session_revocation(session, "seb-se", session_id)
     assert raised.value.sqlstate == "22023"
+
+  async def test_claims_an_open_payments_session_in_its_own_namespace(self, session: AsyncSession, owner: Seeded, session_id: str) -> None:
+    """20261012120000: one namespace per aggregator. An Enable Banking holder of the same id does not hold an Open
+    Payments session, and the other way round."""
+    await connection(session, owner, session_id, "active")
+    claimed = await claim_bank_session_revocation(session, "openpayments", session_id)
+    assert claimed["claimed"] is True
+    assert await finish_bank_session_revocation(session, "openpayments", session_id, claimed["token"], True) is True
+    assert await claim(session, session_id) == {"claimed": False, "reason": "shared"}
+
+  async def test_retains_an_open_payments_session_with_an_open_payments_holder(self, session: AsyncSession, owner: Seeded, session_id: str) -> None:
+    await connection(session, owner, session_id, "active", aggregator="open_payments")
+    assert await claim_bank_session_revocation(session, "openpayments", session_id) == {"claimed": False, "reason": "shared"}
 
   async def test_lets_the_service_claim_an_unused_consent_finish_it_and_refuse_a_duplicate(self, session: AsyncSession, session_id: str) -> None:
     claimed = await claim(session, session_id)

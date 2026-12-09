@@ -1,5 +1,5 @@
-"""Accounted's src/lib/auth/__tests__/scope-catalog.test.ts and scopes.test.ts against api.api_keys.scope_catalog and
-api.api_keys.scopes.
+"""Accounted's src/lib/auth/__tests__/scope-catalog.test.ts against api.api_keys.scope_catalog (scopes.test.ts was
+deleted upstream at f55bc8614, and its cases with it).
 
 The two cases that read the next-intl catalogues (src/messages/{sv,en}.json) read Fortknox's copies at
 apps/web/src/messages (PLAN 4.7: copied verbatim) and are skipped until a web chunk adds them.
@@ -14,7 +14,6 @@ import pytest
 from api.api_keys import scope_catalog
 from api.api_keys import service as api_keys
 from api.api_keys.scope_catalog import ALL_SCOPES, API_KEY_SCOPES, SCOPE_GROUPS, TOOL_COUNT_BY_SCOPE, TOOL_SCOPE_MAP, scope_kind
-from api.api_keys.scopes import resolve_required_scope
 
 MESSAGES = Path(__file__).resolve().parents[6] / "apps" / "web" / "src" / "messages"
 needs_messages = pytest.mark.skipif(not (MESSAGES / "sv.json").exists(), reason="apps/web/src/messages lands with the web chunks (PLAN 4.7)")
@@ -121,35 +120,3 @@ class TestApiKeysReExports:
     assert api_keys.TOOL_SCOPE_MAP is scope_catalog.TOOL_SCOPE_MAP
     assert api_keys.TOOL_COUNT_BY_SCOPE is scope_catalog.TOOL_COUNT_BY_SCOPE
     assert api_keys.ALL_SCOPES is scope_catalog.ALL_SCOPES
-
-
-# ── scopes.test.ts ───────────────────────────────────────────────────────────────────────────────────────────
-
-C = "8fd5b1f4-1111-2222-3333-444455556666"
-R = "0b6c7d8e-1111-2222-3333-444455556666"
-
-
-class TestResolveRequiredScope:
-  def test_returns_public_for_the_health_endpoint(self) -> None:
-    assert resolve_required_scope("GET", "/api/v1/health") == "public"
-
-  def test_returns_public_for_openapi_json(self) -> None:
-    assert resolve_required_scope("GET", "/api/v1/openapi.json") == "public"
-
-  def test_resolves_companies_read_for_get_companies(self) -> None:
-    assert resolve_required_scope("GET", "/api/v1/companies") == "companies:read"
-
-  def test_resolves_param_patterns_to_a_single_scope(self) -> None:
-    assert resolve_required_scope("GET", f"/api/v1/companies/{C}/customers/{R}") == "customers:read"
-
-  def test_resolves_the_inbox_items_stamp_verb(self) -> None:
-    assert resolve_required_scope("POST", f"/api/v1/companies/{C}/inbox-items/{R}/stamp") == "documents:write"
-
-  def test_returns_none_for_unknown_paths(self) -> None:
-    assert resolve_required_scope("GET", "/api/v1/non-existent") is None
-
-  def test_does_not_match_the_wrong_http_method(self) -> None:
-    assert resolve_required_scope("DELETE", "/api/v1/companies") is None
-
-  def test_does_not_let_param_greedily_consume_slashes(self) -> None:
-    assert resolve_required_scope("GET", "/api/v1/companies/abc/extra") is None

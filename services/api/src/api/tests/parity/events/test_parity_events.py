@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import Any, get_args, get_origin
 from uuid import UUID
 
+from api.api_keys.service import ApiKeyRateLimit, ApiKeyServiceAccount
 from api.common.whatwg_url import url_pathname, url_search
 
 
@@ -51,7 +52,14 @@ def test_qvalia_api_error_stub_carries_what_the_ts_error_carries(parity_fixture)
     assert ported == case.result, case.args
 
 
-_KINDS: dict[str, tuple[type, ...]] = {"string": (str, UUID), "number": (Decimal, int), "array": (list,)}
+_KINDS: dict[str, tuple[type, ...]] = {
+  "string": (str, UUID),
+  "number": (Decimal, int),
+  "array": (list,),
+  # The named interfaces of validateApiKey's members (f55bc8614), each a dataclass of the auth port.
+  "ApiKeyServiceAccount": (ApiKeyServiceAccount,),
+  "ApiKeyRateLimit": (ApiKeyRateLimit,),
+}
 
 
 def _admits_none(annotation: Any) -> bool:
@@ -101,7 +109,7 @@ def test_api_key_error_has_the_ts_refusal_shape(parity_fixture) -> None:
   from api.api_keys.service import ApiKeyError
 
   expected = parity_fixture("events/api_key_refused.expected.json.gz").cases[0].result
-  assert sorted(expected) == ["error", "status"]
+  assert sorted(expected) == ["code", "error", "rateLimit", "status"]
   _assert_dataclass_has_the_ts_shape(ApiKeyError, expected)
   # `status` is a number the route compares with 429: an int here, never a float or Decimal.
   assert typing.get_type_hints(ApiKeyError)["status"] is int

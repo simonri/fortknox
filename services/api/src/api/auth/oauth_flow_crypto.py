@@ -5,6 +5,8 @@ AES-256-GCM under a purpose-scoped derivation of the server secret, with the row
 authenticated data so a ciphertext cannot be moved between rows or columns. Plaintext or unreadable values never
 decrypt. Accounted derived the key as SHA-256("oauth-flows:v1:" + SUPABASE_SERVICE_ROLE_KEY); Fortknox has no
 service-role key, so the secret is FORTKNOX_CREDENTIALS_ENCRYPTION_KEY (as for oauth_codes, DECISIONS 2026-11-15).
+At f55bc8614 the sealing moved into src/lib/crypto/aes-gcm.ts (platform.api.09) with the same iv | tag | ciphertext
+layout and AAD, which this module writes inline.
 """
 
 import base64

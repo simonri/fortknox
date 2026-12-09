@@ -64,7 +64,9 @@ class TestRequireWritePermission:
     result = await require_write_permission(session, user_id)
     assert result.ok is False and result.response is not None
     assert result.response.status_code == 403
-    assert "läsbehörighet" in body(result.response)["error"]  # type: ignore[operator]
+    error = body(result.response)["error"]
+    assert (error["code"], error["details"]) == ("FORBIDDEN", {"code": "ROLE_READ_ONLY"})  # type: ignore[index]
+    assert "läsbehörighet" in error["message"]  # type: ignore[index]
 
   async def test_returns_403_when_user_has_no_membership(self, session: AsyncSession, active: Active) -> None:
     user_id, active.company_id = await member(session, None)
@@ -128,6 +130,18 @@ class TestGetCompanyRole:
     assert result.ok is False and result.response is not None
     assert result.response.status_code == 403
     assert "aktivt företag" in body(result.response)["error"]  # type: ignore[operator]
+
+  async def test_uses_a_known_company_and_role_without_any_query(self, session: AsyncSession, active: Active) -> None:
+    company_id = uuid4()
+    result = await get_company_role(session, uuid4(), company_id=company_id, role="viewer")
+    assert (result.ok, result.role, result.company_id) == (True, "viewer", company_id)
+    assert active.calls == 0
+
+  async def test_reads_the_role_itself_when_the_known_role_is_none(self, session: AsyncSession, active: Active) -> None:
+    # Not known is not "none": the membership select runs.
+    user_id, company_id = await member(session, "member")
+    result = await get_company_role(session, user_id, company_id=company_id, role=None)
+    assert (result.ok, result.role, result.company_id) == (True, "member", company_id)
 
 
 class TestIsCompanyAdmin:

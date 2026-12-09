@@ -1,14 +1,14 @@
 url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
-/auth/callback,GET POST,src/app/(auth)/auth/callback/route.ts,auth,,custom,,622,delta,delta b0b481b9d..f55bc8614: +135/-38; services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
+/auth/callback,GET POST,src/app/(auth)/auth/callback/route.ts,auth,,custom,,622,done,"delta b0b481b9d..f55bc8614: +135/-38; services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback, holds emailed tokens and continues on the /auth/confirm click)"
 /.well-known/oauth-authorization-server,GET,src/app/.well-known/oauth-authorization-server/route.ts,mcp,,custom,,54,todo,
 /.well-known/oauth-protected-resource/[...path],GET,src/app/.well-known/oauth-protected-resource/[...path]/route.ts,mcp,,custom,,27,todo,
 /.well-known/oauth-protected-resource,GET,src/app/.well-known/oauth-protected-resource/route.ts,mcp,,custom,,12,todo,
 /.well-known/skills/index.json,GET,src/app/.well-known/skills/index.json/route.ts,public_api,,custom,,40,todo,
-/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,151,delta,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/users/account.py POST /account/delete
-/api/account/deleted-companies/[id]/archive,GET,src/app/api/account/deleted-companies/[id]/archive/route.ts,auth,,route_context,,90,todo,
-/api/account/deleted-companies,GET,src/app/api/account/deleted-companies/route.ts,auth,,custom,,33,todo,
+/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,151,done,delta b0b481b9d..f55bc8614: +8/-5; services/api/src/api/users/account.py POST /account/delete
+/api/account/deleted-companies/[id]/archive,GET,src/app/api/account/deleted-companies/[id]/archive/route.ts,auth,,route_context,,90,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies/{company_id}/archive (StreamingResponse; tenancy and reports stubs)
+/api/account/deleted-companies,GET,src/app/api/account/deleted-companies/route.ts,auth,,custom,,33,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies (tenancy stub)
 /api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,done,services/api/src/api/users/account_email.py POST /account/email
-/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,306,delta,delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py POST /account/password
+/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,306,done,delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py POST /account/password
 /api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,,234,todo,
 /api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,,62,todo,
 /api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,95,todo,
@@ -59,25 +59,25 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/attest/lista/[token]/decisions,POST,src/app/api/attest/lista/[token]/decisions/route.ts,purchasing,,custom,,50,todo,
 /api/attest/lista/[token]/document/[invoiceId],GET,src/app/api/attest/lista/[token]/document/[invoiceId]/route.ts,purchasing,,custom,,18,todo,
 /api/attest/lista/[token],GET,src/app/api/attest/lista/[token]/route.ts,purchasing,,custom,,12,todo,
-/api/auth/anonymous,POST,src/app/api/auth/anonymous/route.ts,auth,,custom,,49,todo,
-/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,delta,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
+/api/auth/anonymous,POST,src/app/api/auth/anonymous/route.ts,auth,,custom,,49,replaced,replaced by onboarding's sandbox session: Auth0 has no anonymous sign-in and the API cannot mint a session (DECISIONS and FOLLOWUPS 2026-12-06 auth.api.04)
+/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,,276,done,delta b0b481b9d..f55bc8614: +5/-9; services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
-/api/auth/login,POST,src/app/api/auth/login/route.ts,auth,,custom,,68,todo,
-/api/auth/logout,POST,src/app/api/auth/logout/route.ts,auth,,custom,,119,todo,
-/api/auth/me,GET,src/app/api/auth/me/route.ts,auth,,custom,,50,todo,
-/api/auth/mfa/enroll,POST,src/app/api/auth/mfa/enroll/route.ts,auth,,custom,,61,todo,
-/api/auth/mfa,GET,src/app/api/auth/mfa/route.ts,auth,,custom,,32,todo,
-/api/auth/mfa/unenroll,POST,src/app/api/auth/mfa/unenroll/route.ts,auth,,custom,,43,todo,
-/api/auth/mfa/verify,POST,src/app/api/auth/mfa/verify/route.ts,auth,,custom,,64,todo,
-/api/auth/mfa/webauthn/challenge,POST,src/app/api/auth/mfa/webauthn/challenge/route.ts,auth,,custom,,66,todo,
-/api/auth/mfa/webauthn/enroll,POST,src/app/api/auth/mfa/webauthn/enroll/route.ts,auth,,custom,,90,todo,
-/api/auth/mfa/webauthn/verify,POST,src/app/api/auth/mfa/webauthn/verify/route.ts,auth,,custom,,89,todo,
-/api/auth/oauth,POST,src/app/api/auth/oauth/route.ts,auth,,custom,,74,todo,
-/api/auth/otp,POST,src/app/api/auth/otp/route.ts,auth,,custom,,75,todo,
+/api/auth/login,POST,src/app/api/auth/login/route.ts,auth,,custom,,68,replaced,replaced by Auth0 Universal Login (PLAN 4.4; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/logout,POST,src/app/api/auth/logout/route.ts,auth,,custom,,119,done,"services/api/src/api/auth/logout.py POST /auth/logout (ported early by auth.delta.01: scope local revokes the request's Auth0 session, global every session of the user through IdentityProvider.list_sessions/revoke_session, refresh tokens with them; the session-cookie deletion and the cross-site guard have no counterpart, DECISIONS 2026-12-02)"
+/api/auth/me,GET,src/app/api/auth/me/route.ts,auth,,custom,,50,done,"services/api/src/api/auth/session_routes.py GET /auth/me (root, Accounted's {data} shape; beside Bessel's /v1/auth/me)"
+/api/auth/mfa/enroll,POST,src/app/api/auth/mfa/enroll/route.ts,auth,,custom,,61,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/mfa,GET,src/app/api/auth/mfa/route.ts,auth,,custom,,32,done,services/api/src/api/auth/session_routes.py GET /auth/mfa (the identity provider's factor list)
+/api/auth/mfa/unenroll,POST,src/app/api/auth/mfa/unenroll/route.ts,auth,,custom,,43,done,services/api/src/api/auth/session_routes.py POST /auth/mfa/unenroll (Auth0 method ids; the route applies GoTrue's AAL2 rule)
+/api/auth/mfa/verify,POST,src/app/api/auth/mfa/verify/route.ts,auth,,custom,,64,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/mfa/webauthn/challenge,POST,src/app/api/auth/mfa/webauthn/challenge/route.ts,auth,,custom,,66,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/mfa/webauthn/enroll,POST,src/app/api/auth/mfa/webauthn/enroll/route.ts,auth,,custom,,90,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/mfa/webauthn/verify,POST,src/app/api/auth/mfa/webauthn/verify/route.ts,auth,,custom,,89,replaced,replaced by Auth0 MFA in Universal Login (TOTP and security keys are Auth0 factors; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/oauth,POST,src/app/api/auth/oauth/route.ts,auth,,custom,,74,replaced,replaced by Universal Login's social connections (auth.web.01: external providers are Auth0 connections; DECISIONS 2026-12-06 auth.api.04)
+/api/auth/otp,POST,src/app/api/auth/otp/route.ts,auth,,custom,,75,replaced,replaced: recovery links finish on Auth0's ticket page (auth.web.01); the BankID magic-link exchange is PLAN 4.4's Auth0 path on the PLAN 9 checklist (DECISIONS 2026-12-06 auth.api.04)
 /api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,done,services/api/src/api/auth/signup.py POST /auth/password-reset
-/api/auth/session-token,GET,src/app/api/auth/session-token/route.ts,auth,,route_context,,59,todo,
-/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,delta,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
-/api/auth/sso,POST,src/app/api/auth/sso/route.ts,auth,,custom,,88,todo,
+/api/auth/session-token,GET,src/app/api/auth/session-token/route.ts,auth,,route_context,,59,replaced,replaced: the SPA holds its own Auth0 access token (DECISIONS 2026-12-06 auth.api.04)
+/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,done,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
+/api/auth/sso,POST,src/app/api/auth/sso/route.ts,auth,,custom,,88,replaced,replaced by Universal Login's enterprise (SAML) connections (auth.web.01; DECISIONS 2026-12-06 auth.api.04)
 /api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,todo,
 /api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,todo,
 /api/bank/open-payments/banks,GET,src/app/api/bank/open-payments/banks/route.ts,banking,,route_context,,25,todo,
@@ -766,8 +766,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,153,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,,1224,todo,
-/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,334,delta,delta b0b481b9d..f55bc8614: +90/-35; services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}
-/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,491,delta,delta b0b481b9d..f55bc8614: +148/-19; services/api/src/api/api_keys/endpoints.py GET POST /settings/api-keys
+/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,334,done,"delta b0b481b9d..f55bc8614: +90/-35; services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id} at f55bc8614 (findManageableKey, writes anchored on the key's company with the api_keys_update predicate in SQL, 403 key_company_admin_required, uuidParams NOT_FOUND inlined; DECISIONS 2026-12-05)"
+/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,491,done,"delta b0b481b9d..f55bc8614: +148/-19; services/api/src/api/api_keys/endpoints.py GET/POST /settings/api-keys at f55bc8614 (scope=mine, the caller's own keys homed elsewhere that reach the active company, client_label, owner_name, service_account; the api_keys_select predicate in SQL)"
 /api/settings/booking-templates/[id]/hide,DELETE POST,src/app/api/settings/booking-templates/[id]/hide/route.ts,tenancy,,route_context,,82,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/companies/settings_endpoints.py (POST/DELETE /settings/booking-templates/{id}/hide)
 /api/settings/booking-templates/[id],PUT,src/app/api/settings/booking-templates/[id]/route.ts,tenancy,,route_context,,105,delta,delta b0b481b9d..f55bc8614: +13/-2; services/api/src/api/companies/settings_endpoints.py (PUT /settings/booking-templates/{id})
 /api/settings/booking-templates/[id]/touch,POST,src/app/api/settings/booking-templates/[id]/touch/route.ts,tenancy,,route_context,,38,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/{id}/touch)
@@ -893,11 +893,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/previous-system,GET POST,src/app/api/transactions/previous-system/route.ts,banking,,route_context,,73,todo,
 /api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,,183,delta,delta b0b481b9d..f55bc8614: +51/-40; GET/POST /transactions
 /api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +28/-5; POST /transactions/suggest-categories
-/api/user/analytics-consent,GET PUT,src/app/api/user/analytics-consent/route.ts,auth,,custom,,57,todo,
-/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,45,delta,delta b0b481b9d..f55bc8614: +7/-6; services/api/src/api/users/endpoints.py POST /user/locale
-/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,116,delta,delta b0b481b9d..f55bc8614: +9/-1; services/api/src/api/users/endpoints.py GET PATCH /user/preferences
+/api/user/analytics-consent,GET PUT,src/app/api/user/analytics-consent/route.ts,auth,,custom,,57,done,services/api/src/api/users/endpoints.py GET and PUT /user/analytics-consent (workspace stub store_analytics_consent)
+/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,45,done,"delta b0b481b9d..f55bc8614: +7/-6; services/api/src/api/users/endpoints.py POST /user/locale (the HttpOnly helper's attributes, secure from x-forwarded-proto; script-readable since the SPA reads it, DECISIONS 2026-12-05)"
+/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,116,done,"delta b0b481b9d..f55bc8614: +9/-1; services/api/src/api/users/endpoints.py GET/PATCH /user/preferences (support_fab_hidden, start_page through api.companies.start_page.stored_start_pages)"
 /api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,done,services/api/src/api/users/endpoints.py POST /user/profile
-/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,162,delta,delta b0b481b9d..f55bc8614: +50/-0; services/api/src/api/users/endpoints.py POST /user/ui-state
+/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,162,done,"delta b0b481b9d..f55bc8614: +50/-0; services/api/src/api/users/endpoints.py POST /user/ui-state + users/schemas.py UiStateBody (setup_skipped, first_thing_closed, hem_questions_passed, discord_invite_dismissed_at, support_fab_hidden, nav_favorites, journal_density, start_page; owner values as RULINGS 1 stubs)"
 /api/v1/api-key,GET,src/app/api/v1/api-key/route.ts,public_api,yes,custom,,166,todo,
 /api/v1/byra/tasks,GET,src/app/api/v1/byra/tasks/route.ts,public_api,yes,custom,,166,todo,
 /api/v1/companies/[companyId]/accounting-policies,PATCH,src/app/api/v1/companies/[companyId]/accounting-policies/route.ts,public_api,yes,custom,,10,todo,

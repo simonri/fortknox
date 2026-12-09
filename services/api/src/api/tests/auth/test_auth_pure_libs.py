@@ -4,6 +4,8 @@ safe-return-to and classify-auth-error (same scenarios, same expected values).""
 import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from api.auth.bankid import (
@@ -17,6 +19,7 @@ from api.auth.bankid import (
 )
 from api.auth.classify_auth_error import classify_auth_error
 from api.auth.invite_tokens import generate_invite_token, get_invite_expiry, hash_invite_token
+from api.auth.invite_ttl import INVITE_TTL_HOURS, INVITE_TTL_SECONDS
 from api.auth.mfa import is_mfa_exemption_active, is_mfa_required, should_enforce_mfa
 from api.auth.mfa_gate import api_path_skips_mfa_gate, api_path_skips_mfa_gate_internal
 from api.auth.passwords import user_has_password
@@ -138,6 +141,31 @@ class TestApiPathSkipsMfaGate:
   def test_does_not_let_a_lookalike_prefix_bypass_the_account_company_allowlist(self) -> None:
     assert api_path_skips_mfa_gate("/api/accounts", False) is False
     assert api_path_skips_mfa_gate("/api/account", False) is False
+
+  def test_lets_the_aal1_session_routes_through(self) -> None:
+    for path in (
+      "/api/auth/login",
+      "/api/auth/logout",
+      "/api/auth/otp",
+      "/api/auth/sso",
+      "/api/auth/oauth",
+      "/api/auth/anonymous",
+      "/api/auth/me",
+      "/api/auth/mfa",
+      "/api/auth/mfa/verify",
+      "/api/auth/mfa/enroll",
+      "/api/auth/mfa/unenroll",
+    ):
+      assert api_path_skips_mfa_gate(path, False) is True, path
+    assert api_path_skips_mfa_gate_internal("/auth/logout", False) is True
+
+  def test_keeps_the_session_token_route_behind_the_gate_like_any_data_route(self) -> None:
+    assert api_path_skips_mfa_gate("/api/auth/session-token", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/heartbeat", False) is False
+    # Lookalikes of the exact routes do not match.
+    assert api_path_skips_mfa_gate("/api/auth/login-history", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/me/extra", False) is False
+    assert api_path_skips_mfa_gate("/api/auth/mfa-bypass", False) is False
 
 
 # ── bankid.test.ts ───────────────────────────────────────────────────────────────────────────────────────────
@@ -289,9 +317,32 @@ class TestHashInviteToken:
 
 
 class TestGetInviteExpiry:
-  def test_returns_a_date_exactly_7_days_in_the_future(self) -> None:
+  def test_returns_a_date_exactly_24_hours_in_the_future(self) -> None:
     expiry = get_invite_expiry(datetime(2026, 4, 14, 12, tzinfo=UTC))
-    assert expiry == datetime(2026, 4, 21, 12, tzinfo=UTC)
+    assert expiry == datetime(2026, 4, 15, 12, tzinfo=UTC)
+
+  def test_takes_the_lifetime_from_invite_ttl_hours(self) -> None:
+    now = datetime(2026, 4, 14, 12, tzinfo=UTC)
+    assert get_invite_expiry(now) - now == timedelta(hours=INVITE_TTL_HOURS)
+
+  def test_is_the_same_length_across_a_daylight_saving_change(self) -> None:
+    # Counted in elapsed time, not calendar days: the night the clocks go back (Europe/Stockholm, 2026-10-25).
+    stockholm = ZoneInfo("Europe/Stockholm")
+    assert get_invite_expiry(datetime(2026, 10, 24, 12, tzinfo=UTC)) == datetime(2026, 10, 25, 12, tzinfo=UTC)
+    local = datetime(2026, 10, 24, 14, tzinfo=stockholm)
+    assert get_invite_expiry(local).astimezone(UTC) - local.astimezone(UTC) == timedelta(hours=24)
+
+
+class TestTheInvitationLifetime:
+  def test_is_24_hours(self) -> None:
+    # CASA 1.1.2: an activation code expires after a short period; lengthening this is a compliance decision.
+    assert (INVITE_TTL_HOURS, INVITE_TTL_SECONDS) == (24, 24 * 60 * 60)
+
+  def test_is_the_lifetime_the_self_hosting_guide_states(self) -> None:
+    # A document cannot import the constant, so the one that states the lifetime to self-hosters (Accounted's
+    # docs/SELF-HOSTING.md, ported as docs/DEPLOYMENT.md) is read back here and fails when the two drift.
+    guide = (Path(__file__).resolve().parents[6] / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")
+    assert f"valid for {INVITE_TTL_HOURS} hours" in guide
 
 
 # ── safe-return-to.test.ts ───────────────────────────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ reporting (api.auth.cron, re-exported), and the CSP half of the edge proxy (src/
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -35,6 +36,7 @@ from api.logging import Logger
 from api.settings import Environment, settings
 
 _log = structlog.get_logger("auth/invite-provisioning")
+_write_log = structlog.get_logger("auth/require-write")
 
 __all__ = [
   "CRON_REPORT_FAILURE_THRESHOLD",
@@ -91,6 +93,28 @@ async def _active_company(session: AsyncSession, user_id: UUID) -> UUID | None:
   return await companies_service.get_active_company_id(session, user_id)
 
 
+# Why a write was refused to a caller who may only read: the role, or what the connection was given.
+type ReadOnlyReason = Literal["ROLE_READ_ONLY", "CONNECTION_READ_ONLY"]
+
+READ_ONLY_MESSAGES: dict[str, tuple[str, str]] = {
+  "ROLE_READ_ONLY": ("Du har endast läsbehörighet i detta företag.", "You only have read access in this company."),
+  "CONNECTION_READ_ONLY": ("Den här anslutningen har endast läsbehörighet i detta företag.", "This connection only has read access in this company."),
+}
+
+
+def read_only_refusal(reason: ReadOnlyReason) -> dict[str, Any]:
+  """The refusal of a write to a read-only caller: one code and one shape at every door (session routes, v1 and MCP),
+  so a client branches on `error.details.code`. The envelope's code stays FORBIDDEN; each door puts this in its own
+  envelope and may add its own facts to the details."""
+  message_sv, message_en = READ_ONLY_MESSAGES[reason]
+  return {"message_sv": message_sv, "message_en": message_en, "details": {"code": reason}}
+
+
+def read_only_response(log: Logger | None = None, request_id: str | None = None) -> JSONResponse:
+  """The session doors' answer to a read-only caller: read_only_refusal in the dashboard's envelope."""
+  return error_response_from_code("FORBIDDEN", log or _write_log, request_id=request_id, **read_only_refusal("ROLE_READ_ONLY"))
+
+
 async def require_write_permission(session: AsyncSession, user_id: UUID, *, company_id: UUID | None = None, role: str | None = None) -> WritePermissionResult:
   """403 for a viewer (or no membership) in the active company; owner, admin and member pass. `company_id` and
   `role` are facts the caller already established for this request (a dedupe, not a trust boundary)."""
@@ -100,7 +124,7 @@ async def require_write_permission(session: AsyncSession, user_id: UUID, *, comp
 
   resolved = role if role is not None else await _select_role(session, company, user_id)
   if not resolved or resolved == "viewer":
-    return WritePermissionResult(ok=False, response=JSONResponse({"error": "Du har endast läsbehörighet i detta företag."}, status_code=403))
+    return WritePermissionResult(ok=False, response=read_only_response())
   return WritePermissionResult(ok=True)
 
 
@@ -123,12 +147,13 @@ def company_admin_required_response(log: Logger, request_id: str) -> JSONRespons
   )
 
 
-async def get_company_role(session: AsyncSession, user_id: UUID, *, company_id: UUID | None = None) -> CompanyRoleResult:
-  """The caller's role in the active company without blocking viewers."""
+async def get_company_role(session: AsyncSession, user_id: UUID, *, company_id: UUID | None = None, role: str | None = None) -> CompanyRoleResult:
+  """The caller's role in the active company without blocking viewers. A known `role` (with its `company_id`, from
+  the same request) skips the membership select; None means not known, and the select runs."""
   company = company_id if company_id is not None else await _active_company(session, user_id)
   if company is None:
     return CompanyRoleResult(ok=False, response=JSONResponse({"error": "Inget aktivt företag."}, status_code=403))
-  role = await _select_role(session, company, user_id)
+  role = role if role is not None else await _select_role(session, company, user_id)
   if not role:
     return CompanyRoleResult(ok=False, response=JSONResponse({"error": "Du har ingen roll i detta företag."}, status_code=403))
   return CompanyRoleResult(ok=True, role=role, company_id=company)

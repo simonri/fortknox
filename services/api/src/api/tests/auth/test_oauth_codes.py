@@ -25,6 +25,31 @@ class TestRoundTrip:
     assert decrypted is not None
     assert (decrypted["userId"], decrypted["codeChallenge"], decrypted["redirectUri"]) == ("user-123", "challenge-abc", "https://claude.ai/api/callback")
 
+  def test_carries_the_partner_client_the_code_was_issued_to(self) -> None:
+    """partnerClientId (f55bc8614): set by /authorize when the redirect URI resolved to a partner client."""
+    payload = {"userId": "user-1", "codeChallenge": "ch", "redirectUri": "https://partner.example/cb", "partnerClientId": "fortnox-partner"}
+    decrypted = decrypt_auth_code(create_auth_code(payload))
+    assert decrypted is not None and decrypted["partnerClientId"] == "fortnox-partner"
+    plain = decrypt_auth_code(create_auth_code({"userId": "user-1", "codeChallenge": "ch", "redirectUri": "http://localhost"}))
+    assert plain is not None and "partnerClientId" not in plain
+
+  def test_opens_a_code_sealed_in_the_shared_aes_gcm_layout(self) -> None:
+    """lib/crypto/aes-gcm.ts sealAesGcm: iv (12) | tag (16) | ciphertext under SHA-256 of the secret, no AAD."""
+    import base64
+    import hashlib
+    import json
+    import os
+
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    iv = os.urandom(12)
+    sealed = AESGCM(hashlib.sha256(b"test-secret-for-oauth-tests").digest()).encrypt(
+      iv, json.dumps({"userId": "u", "codeChallenge": "c", "redirectUri": "r", "exp": T0 + 1}).encode(), None
+    )
+    code = base64.urlsafe_b64encode(iv + sealed[-16:] + sealed[:-16]).rstrip(b"=").decode()
+    decrypted = decrypt_auth_code(code, now=T0)
+    assert decrypted is not None and decrypted["userId"] == "u"
+
   def test_sets_exp_5_minutes_in_future(self) -> None:
     decrypted = decrypt_auth_code(create_auth_code({"userId": "user-1", "codeChallenge": "ch", "redirectUri": "http://localhost"}, now=T0), now=T0)
     assert decrypted is not None and decrypted["exp"] == T0 + 5 * 60 * 1000

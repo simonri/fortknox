@@ -11,9 +11,9 @@
  * copy the browser holds, so a network blip or a 500 must never destroy it. `/onboarding` and `/select-company`
  * re-run acceptance server-side from the surviving cookie, so a retained token is retried on the next page load.
  *
- * Retention does not widen the token's authority: its lifetime is bounded server-side by
- * `company_invitations.expires_at` (7 days) and the single-use status transition, and acceptance is re-authorized on
- * every attempt.
+ * Retention does not widen the token's authority: its lifetime is bounded server-side by the invitation's
+ * `expires_at` (INVITE_TTL_HOURS, api.auth.invite_ttl) and the single-use status transition, and acceptance is
+ * re-authorized on every attempt.
  *
  * Fortknox: Accounted posted to its own origin's /api/team/accept with the session cookie. The API lives on its own
  * origin here and authenticates with the Auth0 bearer token, so the POST goes through the generated API client

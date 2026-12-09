@@ -74,3 +74,9 @@ async def is_sandbox_company(session: AsyncSession, company_id: UUID) -> bool:
   """src/lib/sandbox/guard.ts isSandboxCompany: company_settings.is_sandbox is true for the company (a missing row or
   a failed read is false)."""
   raise PortStub("src/lib/sandbox/guard.ts:isSandboxCompany")
+
+
+# src/lib/onboarding/checklist.ts SKIPPABLE_SETUP_STEPS: the Kom igång steps a person may skip (ui_state.setup_skipped,
+# validated by POST /user/ui-state). A value stub (RULINGS 1) until onboarding ports checklist.ts.
+type SkippableSetupStep = Literal["skatteverket", "receipts", "claude"]
+SKIPPABLE_SETUP_STEPS: tuple[SkippableSetupStep, ...] = ("skatteverket", "receipts", "claude")

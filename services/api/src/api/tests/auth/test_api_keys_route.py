@@ -13,6 +13,7 @@ from api.api_keys import service
 from api.common.route_context import request_user
 from api.models.user import User
 from api.tests.auth.api_key_routes import ACTIVE, FOREIGN, MEMBERSHIPS, OTHER, THIRD, Routes, allow, allowlist, insert_key
+from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -338,8 +339,9 @@ class TestGet:
   ) -> None:
     k1 = await insert_key(session, user.id, name="MCP-klient (OAuth)", client="chatgpt", created_at="2026-06-05T10:00:00Z")
     k2 = await insert_key(session, user.id, name="Bokslutsskript", created_at="2026-06-04T10:00:00Z")
-    # Another company's key never shows.
-    await insert_key(session, user.id, company_id=OTHER, name="other company")
+    # Another company's key that does not reach this one never shows.
+    other_company = await insert_key(session, user.id, company_id=OTHER, name="other company")
+    await allow(session, other_company, OTHER)
     res = await client.get(URL)
     assert res.status_code == 200
     assert [(r["id"], r["source"], r["client"]) for r in res.json()["data"]] == [(k1, "signin", "chatgpt"), (k2, "manual", None)]
@@ -350,6 +352,218 @@ class TestGet:
 
     monkeypatch.setattr(service, "list_company_keys", fail)
     assert (await client.get(URL)).status_code == 500
+
+
+async def colleague(session: AsyncSession, company_id: str, *, full_name: str | None = None, email: str | None = None, role: str = "member") -> UUID:
+  """Another member of `company_id`, with the profile name and e-mail a key row is named by."""
+  user_id = await insert_user(session)
+  await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, :r)"), {"c": company_id, "u": user_id, "r": role})
+  await session.execute(
+    text("""
+      INSERT INTO profiles (id, email, full_name) VALUES (:u, COALESCE(:e, :fallback), :n)
+      ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, email = EXCLUDED.email
+    """),
+    {"n": full_name, "e": email, "fallback": f"{user_id}@test.invalid", "u": user_id},
+  )
+  return user_id
+
+
+async def service_account(session: AsyncSession, company_id: str, sponsor: UUID, name: str) -> UUID:
+  return (
+    await session.execute(
+      text("INSERT INTO service_accounts (company_id, name, sponsor_user_id, created_by) VALUES (:c, :n, :u, :u) RETURNING id"),
+      {"c": company_id, "n": name, "u": sponsor},
+    )
+  ).scalar_one()
+
+
+async def service_account_key(session: AsyncSession, sponsor: UUID, company_id: str, account: UUID, *, created_at: str) -> str:
+  key, key_hash, prefix = service.generate_api_key()
+  return str(
+    (
+      await session.execute(
+        text("""
+          INSERT INTO api_keys (user_id, company_id, key_hash, key_prefix, name, service_account_id, created_at)
+          VALUES (:u, :c, :h, :p, 'Nyckel 1', :sa, CAST(CAST(:at AS text) AS timestamptz)) RETURNING id
+        """),
+        {"u": sponsor, "c": company_id, "h": key_hash, "p": prefix, "sa": account, "at": created_at},
+      )
+    ).scalar_one()
+  )
+
+
+class TestGetNames:
+  """The names a row carries (f55bc8614): its service account, a colleague's key's owner, a partner sign-in's partner."""
+
+  async def test_names_a_service_account_keys_account_and_none_for_a_persons_key(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    account = await service_account(session, ACTIVE, user.id, "Nattlig synk")
+    sa_key = await service_account_key(session, user.id, ACTIVE, account, created_at="2026-10-16T10:00:00Z")
+    person = await insert_key(session, user.id, name="Min nyckel", created_at="2026-10-15T10:00:00Z")
+    rows = (await client.get(URL)).json()["data"]
+    assert [(r["id"], r["service_account"]) for r in rows] == [(sa_key, {"id": str(account), "name": "Nattlig synk"}), (person, None)]
+    # The raw columns are folded into service_account, not returned beside it.
+    assert all("service_account_id" not in r and "company_id" not in r for r in rows)
+
+  async def test_names_a_colleagues_key_by_full_name_else_email_and_never_the_callers_own(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    anna = await colleague(session, ACTIVE, full_name="Anna Andersson")
+    bo = await colleague(session, ACTIVE, full_name="  ", email="bo@example.se")
+    sponsor = await colleague(session, ACTIVE, full_name="Sponsor Svensson", role="admin")
+    own = await insert_key(session, user.id, name="MCP-klient (OAuth)", client="local", created_at="2026-10-21T11:36:59Z")
+    annas = await insert_key(session, anna, name="MCP-klient (OAuth)", client="claude", created_at="2026-10-19T15:00:24Z")
+    bos = await insert_key(session, bo, name="MCP-klient (OAuth)", client="chatgpt", created_at="2026-10-18T09:00:00Z")
+    account = await service_account(session, ACTIVE, sponsor, "Nattlig synk")
+    sa_key = await service_account_key(session, sponsor, ACTIVE, account, created_at="2026-10-17T09:00:00Z")
+    rows = (await client.get(URL)).json()["data"]
+    assert [(r["id"], r["is_own"], r["owner_name"]) for r in rows] == [
+      (own, True, None),
+      (annas, False, "Anna Andersson"),
+      (bos, False, "bo@example.se"),
+      (sa_key, False, None),
+    ]
+
+  async def test_names_a_partners_key_by_the_partner_and_no_other_key(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    await session.execute(text("INSERT INTO oauth_partner_clients (slug, name, host, path, match) VALUES ('acme', 'Acme', 'acme.example.com', '/cb', 'exact')"))
+    acme = await insert_key(session, user.id, name="MCP-klient (OAuth)", client="partner:acme", created_at="2026-11-19T12:00:00Z")
+    gone = await insert_key(session, user.id, name="MCP-klient (OAuth)", client="partner:unknown", created_at="2026-11-18T12:00:00Z")
+    claude = await insert_key(session, user.id, name="MCP-klient (OAuth)", client="claude", created_at="2026-11-17T12:00:00Z")
+    rows = (await client.get(URL)).json()["data"]
+    assert [(r["id"], r["client"], r["client_label"]) for r in rows] == [
+      (acme, "partner:acme", "Acme"),
+      (gone, "partner:unknown", None),
+      (claude, "claude", None),
+    ]
+
+  async def test_reads_no_profiles_when_every_key_is_the_callers_own(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await insert_key(session, user.id, name="Min nyckel")
+    real = session.execute
+
+    async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      assert "FROM profiles" not in str(statement) and "FROM service_accounts" not in str(statement)
+      return await real(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+    assert (await client.get(URL)).status_code == 200
+
+  async def test_still_lists_the_keys_unnamed_when_the_owner_names_cannot_be_read(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    anna = await colleague(session, ACTIVE, full_name="Anna Andersson")
+    annas = await insert_key(session, anna, name="MCP-klient (OAuth)", client="claude")
+    real = session.execute
+
+    async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if "FROM profiles" in str(statement):
+        raise RuntimeError("boom")
+      return await real(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+    res = await client.get(URL)
+    assert res.status_code == 200
+    assert [(r["id"], r["is_own"], r["owner_name"]) for r in res.json()["data"]] == [(annas, False, None)]
+
+
+class TestGetOwnKeysHomedElsewhere:
+  """A sign-in made while one company was open reaches every company it was given, so the open company's list shows
+  it too, not only the company where it was made."""
+
+  async def test_lists_an_own_key_that_reaches_the_active_company_newest_first_and_leaves_out_the_ones_that_do_not(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    routes.memberships = list(MEMBERSHIPS)
+    anna = await colleague(session, ACTIVE, full_name="Anna Andersson")
+    here = await insert_key(session, anna, name="MCP-klient (OAuth)", created_at="2026-11-10T10:00:00Z")
+    open_ = await insert_key(session, user.id, company_id=OTHER, name="MCP-klient (OAuth)", created_at="2026-11-19T13:37:00Z")
+    picked = await insert_key(session, user.id, company_id=THIRD, name="MCP-klient (OAuth)", created_at="2026-11-05T10:00:00Z")
+    await allow(session, picked, THIRD)
+    await allow(session, picked, ACTIVE, "read")
+    not_here = await insert_key(session, user.id, company_id=OTHER, name="MCP-klient (OAuth)", created_at="2026-11-04T10:00:00Z")
+    await allow(session, not_here, OTHER)
+    # A company the caller has left (not in the picker), and a service account's key: neither follows the caller.
+    left_company = await insert_company(session, user.id)
+    await insert_company_member(session, left_company, user.id, "owner")
+    await insert_key(session, user.id, company_id=str(left_company), created_at="2026-11-03T10:00:00Z")
+    account = await service_account(session, OTHER, user.id, "Synk")
+    await service_account_key(session, user.id, OTHER, account, created_at="2026-11-02T10:00:00Z")
+
+    res = await client.get(URL)
+    assert res.status_code == 200
+    rows = res.json()["data"]
+    assert [r["id"] for r in rows] == [open_, here, picked]
+    assert {k: rows[0][k] for k in ("is_own", "company_ids", "source")} == {"is_own": True, "company_ids": None, "source": "signin"}
+    # The allowlist in its rows' order (created_at, then company id: both rows were written at once here).
+    assert (rows[2]["company_ids"], rows[2]["read_only_company_ids"]) == ([ACTIVE, THIRD], [ACTIVE])
+    assert all("company_id" not in r and "user_id" not in r for r in rows)
+
+  async def test_keeps_the_list_as_it_was_when_no_own_key_is_homed_elsewhere(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    a = await insert_key(session, user.id, created_at="2026-11-09T10:00:00Z")
+    b = await insert_key(session, user.id, created_at="2026-11-01T10:00:00Z")
+    # No duplicate of the caller's key homed here.
+    assert [r["id"] for r in (await client.get(URL)).json()["data"]] == [a, b]
+
+  async def test_returns_500_when_the_own_keys_cannot_be_read(self, client: httpx.AsyncClient, routes: Routes, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fail(*args: Any, **kwargs: Any) -> None:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(service, "list_own_keys", fail)
+    assert (await client.get(URL)).status_code == 500
+
+
+class TestGetMine:
+  """GET ?scope=mine (the byrå cockpit): a person's own connections, wherever each one is homed."""
+
+  async def test_returns_401_when_not_authenticated(self, client: httpx.AsyncClient, routes: Routes, anon: None) -> None:
+    assert (await client.get(f"{URL}?scope=mine")).status_code == 401
+
+  async def test_returns_400_for_an_unknown_scope(self, client: httpx.AsyncClient, routes: Routes, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def never(*args: Any, **kwargs: Any) -> None:
+      raise AssertionError("read")
+
+    monkeypatch.setattr(service, "list_own_keys", never)
+    monkeypatch.setattr(service, "list_company_keys", never)
+    assert (await client.get(f"{URL}?scope=everyone")).status_code == 400
+
+  async def test_lists_the_callers_own_keys_in_every_company_they_belong_to_not_the_active_companys(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    routes.memberships = list(MEMBERSHIPS)
+    in_active = await insert_key(session, user.id, name="MCP-klient (OAuth)", created_at="2026-10-16T10:00:03Z")
+    in_other = await insert_key(session, user.id, company_id=OTHER, name="MCP-klient (OAuth)", created_at="2026-10-16T10:00:02Z")
+    await allow(session, in_other, OTHER)
+    left_company = await insert_company(session, user.id)
+    await insert_company_member(session, left_company, user.id, "owner")
+    await insert_key(session, user.id, company_id=str(left_company), created_at="2026-10-16T10:00:01Z")
+    # A colleague's key in the active company is not the caller's connection.
+    anna = await colleague(session, ACTIVE, full_name="Anna Andersson")
+    await insert_key(session, anna)
+
+    res = await client.get(f"{URL}?scope=mine")
+    assert res.status_code == 200
+    body = res.json()
+    assert [r["id"] for r in body["data"]] == [in_active, in_other]
+    assert all(r["is_own"] is True for r in body["data"])
+    assert (body["data"][1]["company_ids"], body["data"][1]["source"]) == ([OTHER], "signin")
+    assert all("company_id" not in r and "user_id" not in r for r in body["data"])
+    assert [c["company_id"] for c in body["meta"]["companies"]] == [ACTIVE, OTHER, THIRD]
+
+  async def test_names_service_accounts_within_the_companies_the_listed_keys_are_homed_in(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
+  ) -> None:
+    routes.memberships = list(MEMBERSHIPS)
+    account = await service_account(session, OTHER, user.id, "Nattlig synk")
+    sa_key = await service_account_key(session, user.id, OTHER, account, created_at="2026-10-16T10:00:01Z")
+    await insert_key(session, user.id, created_at="2026-10-16T10:00:00Z")
+    rows = (await client.get(f"{URL}?scope=mine")).json()["data"]
+    assert (rows[0]["id"], rows[0]["service_account"]) == (sa_key, {"id": str(account), "name": "Nattlig synk"})
 
 
 class TestMfaStepUp:

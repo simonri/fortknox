@@ -1,5 +1,4 @@
-// Fortknox: Accounted's src/lib/navigation/__tests__/settings-sections.test.ts. The invoicing-only role is auth's
-// invoicer-role (auth.api.04), a stub that knows no invoicer until auth lands: that case is it.fails (needs_stub).
+// Fortknox: Accounted's src/lib/navigation/__tests__/settings-sections.test.ts.
 import { describe, expect, it } from "vitest";
 import {
   SETTINGS_GROUP_ORDER,
@@ -144,7 +143,7 @@ describe("visibleSettingsSections", () => {
 });
 
 describe("the invoicing-only role", () => {
-  it.fails("is listed its own account and no section that would send it back to Fakturor (needs_stub auth.api.04)", () => {
+  it("is listed its own account and no section that would send it back to Fakturor", () => {
     expect(
       ids({
         hasCompany: true,
