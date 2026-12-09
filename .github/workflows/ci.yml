@@ -60,6 +60,33 @@ jobs:
     defaults:
       run:
         working-directory: services/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: At most one Alembic head
+        run: test "$(uv run alembic heads | grep -c .)" -le 1 || { uv run alembic heads; echo "::error::More than one Alembic head."; exit 1; }
+
+  # The suite runs as 3 shards (FORTKNOX_TEST_SHARD, services/api/conftest.py) in two builds: with Accounted's
+  # integrations and, per PLAN §4.8, with every integration disabled (an empty FORTKNOX_INTEGRATIONS_ENABLED is
+  # the core-only build). Six parallel jobs instead of two full passes in a row: ~10 min instead of ~35.
+  api-tests:
+    name: API tests (${{ matrix.build }} ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        build: [integrations, core-only]
+        shard: [1, 2, 3]
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    defaults:
+      run:
+        working-directory: services/api
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -92,21 +119,20 @@ jobs:
       FORTKNOX_REDIS_HOST: localhost
       FORTKNOX_REDIS_PORT: 6379
       FORTKNOX_AUTH_MODE: dev
+      FORTKNOX_ENV: testing
+      FORTKNOX_TEST_SHARD: ${{ matrix.shard }}/3
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: true
       - run: uv sync
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - name: At most one Alembic head
-        run: test "$(uv run alembic heads | grep -c .)" -le 1 || { uv run alembic heads; echo "::error::More than one Alembic head."; exit 1; }
-      - run: uv run task test
-      # PLAN §4.8: core must work with every integration disabled (Accounted's core-build ran with
-      # {"extensions":[]}). An empty FORTKNOX_INTEGRATIONS_ENABLED is the core-only build.
+      - name: Tests
+        if: matrix.build == 'integrations'
+        run: uv run python -m pytest . -n auto --maxprocesses=15 -q
       - name: Tests with every integration disabled
-        run: FORTKNOX_INTEGRATIONS_ENABLED= FORTKNOX_ENV=testing uv run python -m pytest . -n auto --maxprocesses=15 -q
+        if: matrix.build == 'core-only'
+        run: FORTKNOX_INTEGRATIONS_ENABLED= uv run python -m pytest . -n auto --maxprocesses=15 -q
 
   web:
     name: Web
