@@ -322,7 +322,7 @@ class TestArLedgerInvoices:
     # Payment amounts as of the date, in id order.
     by_id = {str(row["id"]): row for row in rows}
     assert by_id[r.id(4)]["payment_amounts"] == [100]
-    assert by_id[r.id(5)]["payment_amounts"] == [33.333, 33.333, 33.333]
+    assert by_id[r.id(5)]["payment_amounts"] == [Decimal("33.333")] * 3
 
     # In the report B (met first) comes before A at the same 1 000.
     async with as_user(session, s.user_id, s.company_id):

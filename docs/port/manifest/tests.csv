@@ -5444,7 +5444,7 @@ tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,todo,
 tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
 tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
-tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 4/7; dropped 3: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
+tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 5/7; dropped 2: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
 tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,todo,
