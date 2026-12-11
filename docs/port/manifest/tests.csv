@@ -2954,7 +2954,7 @@ src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,44,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 44/44 (amountAgreesForMatch cases xfail until documents.delta.02 closes)
 src/lib/documents/__tests__/deletion.test.ts,test,documents,17,186,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_deletion.py; cases 17/17 (signing-request and inbox_items_left_empty cases xfail until documents.delta.02 closes)
-src/lib/documents/__tests__/direct-upload.test.ts,test,documents,11,237,delta,delta b0b481b9d..f55bc8614: +128/-24; apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+src/lib/documents/__tests__/direct-upload.test.ts,test,documents,11,237,done,delta b0b481b9d..f55bc8614: +128/-24; apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 11/11
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,todo,
 src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,todo,
@@ -2965,7 +2965,7 @@ src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,to
 src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
 src/lib/documents/__tests__/inbox-item-claim.test.ts,test,documents,18,186,todo,
 src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,todo,
-src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
+src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 19/19
 src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,todo,
 src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,todo,
 src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,todo,

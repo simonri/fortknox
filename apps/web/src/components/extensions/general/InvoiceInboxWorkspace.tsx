@@ -133,11 +133,11 @@ import {
   itemStage,
   removalCanBePutBack,
 } from "@/lib/documents/inbox-item-state";
-import { resolveInboxKind } from "@/lib/documents/inbox-kind";
 import {
   inboxKindLabelKey,
   isOwnIssuedInvoice,
-} from "@/lib/documents/inbox-kind-label";
+  resolveInboxKind,
+} from "@/lib/documents/inbox-kind";
 import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/inbox-upload-accept";
 import { documentPreviewKind } from "@/lib/documents/preview-kind";
 import { shrinkImageForUpload } from "@/lib/documents/shrink-image";
