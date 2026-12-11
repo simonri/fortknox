@@ -389,7 +389,7 @@ class TestPatchFields:
       nonlocal raced
       out = await real_fetch(s, sql, params)
       # A racing autosave lands between the read and the conditional write.
-      if not raced and sql.lstrip().startswith("SELECT id, extracted_data, created_supplier_invoice_id, updated_at"):
+      if not raced and sql.lstrip().startswith("SELECT id, document_id, extracted_data, created_supplier_invoice_id, updated_at"):
         raced = True
         async with replica(s):
           await s.execute(
