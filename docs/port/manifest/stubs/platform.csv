@@ -401,3 +401,12 @@ api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/l
 api.supplier_invoices.service.rename_company_inbox,purchasing,platform.tests.07,function:rename_company_inbox (RPC of migration 20261021001100; db_objects python_service)
 api.assets.service.split_asset_at_k3_transition,assets,platform.tests.08,function:split_asset_at_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)
 api.bookkeeping.service.commit_k3_transition,bookkeeping,platform.tests.08,function:commit_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)
+api.agent.service.count_inbox_documents,agent,platform.tests.08,src/lib/worklist/categories.ts:countInboxDocuments
+api.agent.service.find_underlag_candidates,agent,platform.tests.08,src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates
+api.agent.service.follow_invoice_with_receipt,agent,platform.tests.08,src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt (POST /api/inkorg/items/[id]/companion)
+api.documents.service.item_stage,documents,platform.tests.08,src/lib/documents/inbox-item-state.ts:itemStage
+route:POST /api/v1/companies/[companyId]/inbox-items/[id]/convert,public_api,platform.tests.08,src/app/api/v1/companies/[companyId]/inbox-items/[id]/convert/route.ts
+api.mcp.service.execute_gnubok_tool,mcp,platform.tests.08,src/extensions/general/mcp-server/server.ts:tools (gnubok_create_supplier_invoice_from_inbox; gnubok_list_inbox_items; gnubok_list_unmatched_documents)
+api.agent.service.commit_pending_operation,agent,platform.tests.08,src/lib/pending-operations/commit.ts:commitPendingOperation
+api.vat.service.treatment_deducts_input_vat,vat,platform.tests.08,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat (the inbox conversion's line checks)
+api.public_v1.service.decode_default_cursor,public_api,platform.tests.08,src/lib/api/v1/pagination.ts:decodeDefaultCursor (listInboxItemsPage)

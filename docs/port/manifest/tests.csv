@@ -5270,9 +5270,9 @@ tests/pg/idempotency-claims.pg.test.ts,pg_test,platform,16,327,done,services/api
 tests/pg/imported-invoice-deliveries.pg.test.ts,pg_test,invoicing,6,243,todo,
 tests/pg/inbox-address-rename.pg.test.ts,pg_test,platform,8,204,done,"services/api/src/api/tests/integrity/test_pg_inbox_address_rename.py; cases 7/8: the four rename_company_inbox cases needs_stub against api.supplier_invoices.service.rename_company_inbox (purchasing ports it with inbox-provisioning.ts), the migration reset case needs_stub on api.migration_providers.service.reset_company_for_migration, the rotation case behind_pin until function:rotate_company_inbox (purchasing.delta.11) with its previous row inserted directly; the EXECUTE-grant case dropped (PLAN 4.1 step 4); +1 case runs the kept company_inboxes_previous_follow_active trigger now"
 tests/pg/inbox-approval-verifikat.pg.test.ts,pg_test,bookkeeping,7,414,todo,
-tests/pg/inbox-convert-doors.pg.test.ts,pg_test,platform,7,372,todo,
+tests/pg/inbox-convert-doors.pg.test.ts,pg_test,platform,7,372,done,"services/api/src/api/tests/integrity/test_pg_inbox_convert_doors.py; cases 7/7, all needs_stub (vat, public_api, mcp, agent)"
 tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
-tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,todo,
+tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,done,"services/api/src/api/tests/integrity/test_pg_inbox_item_open_doors.py; cases 11/11, 10 needs_stub (public_api, documents, agent, mcp)"
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
 tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
 tests/pg/ink3-underlag-inputs.pg.test.ts,pg_test,documents,10,194,todo,

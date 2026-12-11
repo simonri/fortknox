@@ -371,3 +371,11 @@ def classify_extraction_error(err: object, deadline_reached: bool = False) -> st
   from api.common.port_stub import PortStub
 
   raise PortStub("src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError")
+
+
+def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booked"]:
+  """src/lib/documents/inbox-item-state.ts itemStage: the Inkorg stage of a listed item (an InkorgItem of GET /items),
+  from the one definition of "still open". Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/documents/inbox-item-state.ts:itemStage")

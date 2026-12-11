@@ -219,3 +219,26 @@ async def stage_grant_revocation(session: AsyncSession, *, company_id: UUID | st
   """src/lib/grants/actions.ts stageGrantRevocation: stage a revoke_grant pending operation (`{ok, operationId}`).
   Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
   raise PortStub("src/lib/grants/actions.ts:stageGrantRevocation")
+
+
+async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
+  """src/lib/worklist/categories.ts countInboxDocuments: the Hem count of open inbox documents (one definition,
+  lib/documents/inbox-item-state.ts). Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
+  raise PortStub("src/lib/worklist/categories.ts:countInboxDocuments")
+
+
+async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str, transaction: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """src/lib/agent-context/underlag-candidates.ts findUnderlagCandidates: the open inbox items whose document can
+  still go on a verifikat for the bank row (`{id, date, description, merchant_name, amount, currency}`), each with
+  its inbox_item_id. Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
+  raise PortStub("src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates")
+
+
+async def follow_invoice_with_receipt(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, invoice_item_id: str, receipt_item_id: str
+) -> dict[str, Any]:
+  """src/lib/operations/inbox-companion.ts followInvoiceWithReceipt, behind POST /api/inkorg/items/{id}/companion:
+  the receipt follows its booked invoice onto the same verifikat. Answers the operation outcome (`{ok: true, data:
+  {status: completed | waiting | already_done, ...}}` or a refusal). Stub (PLAN 4.10), needed by platform.tests.08
+  (inbox item open doors)."""
+  raise PortStub("src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt")
