@@ -401,3 +401,5 @@ files,src/lib/documents/__tests__/reading-correction.test.ts,done,ported early b
 tests,src/lib/documents/__tests__/model-reading.test.ts,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
 tests,src/lib/documents/__tests__/reading-correction.test.ts,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6 (real rows and a real period lock in place of the queued mock; the read and write failures are a repository.fetch answering an error)"
 stubs,api.documents.service.mirror_corrected_reading_to_document,done,ported early by documents.delta.01: services/api/src/api/documents/reading_correction.py with model_reading.py
+files,src/lib/documents/jobs/hold.ts,done,ported early by documents.delta.02: services/api/src/api/documents/job_hold.py (queue_holds_document; tests in test_job_hold.py)
+files,src/lib/documents/due-date-labels.ts,done,ported early by documents.delta.02: services/api/src/api/documents/due_date_labels.py
