@@ -11756,7 +11756,7 @@ tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,don
 tests/pg/company-suggestions.pg.test.ts,pg_test,api,232,tenancy,tenancy.tests.02,todo,
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,done,ported early by invoicing.api.04: services/api/src/api/tests/invoicing/test_complete_invoice_rows.py TestCompleteInvoiceRowsRpc + test_serializes_two_writers_on_one_invoice; cases 10/10 (no-JWT and grants sub-cases adapted: DECISIONS)
 tests/pg/contract-revenue.pg.test.ts,pg_test,api,686,platform,platform.tests.06,todo,
-tests/pg/corporate-meetings.pg.test.ts,pg_test,api,310,platform,platform.tests.06,todo,
+tests/pg/corporate-meetings.pg.test.ts,pg_test,api,310,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_corporate_meetings.py; cases 15/15, all run against the kept corporate_meetings_guard, corporate_decisions_guard, the CHECKs, corporate_meetings_board_number and pending_operations_operation_type_check; RLS reads as ORM selects under company_scope, the viewer's write refused 42501 by enforce_company_writer_role; the held meeting the DELETE policy hid from its member (rowCount 0) is refused by the guard (CORPORATE_MEETING_LOCKED) and stays"
 tests/pg/correct-company-entity-type.pg.test.ts,pg_test,api,221,tenancy,tenancy.tests.02,todo,
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,api,408,banking,banking.tests.06,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
@@ -11768,7 +11768,7 @@ tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,api,91,invoicing,invoici
 tests/pg/credit-note-link-refund-voucher.pg.test.ts,pg_test,api,197,invoicing,invoicing.tests.03,todo,
 tests/pg/credit-note-refund-booked-ore.pg.test.ts,pg_test,api,196,invoicing,invoicing.tests.03,todo,
 tests/pg/credited-underlag-registers-again.pg.test.ts,pg_test,api,332,documents,documents.tests.02,todo,
-tests/pg/cron-runs.pg.test.ts,pg_test,api,214,platform,platform.tests.06,todo,
+tests/pg/cron-runs.pg.test.ts,pg_test,api,214,platform,platform.tests.06,done,"services/api/src/api/tests/integrity/test_pg_cron_runs.py; cases 7/9: shape, own id, close, pg_cron copy and claim against the kept cron_runs table; cron_latest_runs and failed_pg_cron_runs through their ports in api.events.cron.repository (events.api.03), the latter over a stand-in cron schema in the test's transaction (the test database has no pg_cron); dropped under PLAN 4.1 step 4: the RLS/grants case and the signed-in member case (no roles; no route reads the ledger)"
 tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,api,642,parties,parties.tests.02,todo,
 tests/pg/customer-invoice-marking.pg.test.ts,pg_test,api,76,parties,parties.tests.02,todo,
 tests/pg/customer-invoice-reference.pg.test.ts,pg_test,api,76,parties,parties.tests.02,todo,

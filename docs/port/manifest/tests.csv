@@ -5157,7 +5157,7 @@ tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/a
 tests/pg/company-suggestions.pg.test.ts,pg_test,tenancy,11,232,todo,
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
 tests/pg/contract-revenue.pg.test.ts,pg_test,platform,19,686,todo,
-tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,todo,
+tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,done,services/api/src/api/tests/integrity/test_pg_corporate_meetings.py; cases 15/15
 tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,todo,
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,banking,4,408,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
@@ -5169,7 +5169,7 @@ tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,done,case
 tests/pg/credit-note-link-refund-voucher.pg.test.ts,pg_test,invoicing,2,197,todo,
 tests/pg/credit-note-refund-booked-ore.pg.test.ts,pg_test,invoicing,2,196,todo,
 tests/pg/credited-underlag-registers-again.pg.test.ts,pg_test,documents,3,332,todo,
-tests/pg/cron-runs.pg.test.ts,pg_test,platform,9,214,todo,
+tests/pg/cron-runs.pg.test.ts,pg_test,platform,9,214,done,"services/api/src/api/tests/integrity/test_pg_cron_runs.py; cases 7/9, 2 dropped (grants, signed-in member)"
 tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,parties,15,642,todo,
 tests/pg/customer-invoice-marking.pg.test.ts,pg_test,parties,3,76,todo,
 tests/pg/customer-invoice-reference.pg.test.ts,pg_test,parties,3,76,todo,
