@@ -5246,7 +5246,7 @@ tests/pg/fiscal-period-close-lock-owner.pg.test.ts,pg_test,bookkeeping,7,277,tod
 tests/pg/fiscal-period-frameworks.pg.test.ts,pg_test,bookkeeping,15,494,todo,
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,193,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_tax_adjustments.py; cases 8/8 (read isolation via company_scope; the viewer and non-active-company INSERT policy cases go through PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner: 403 for a viewer, PERIOD_NOT_FOUND for another membership's period, save_tax_adjustments never reached)"
 tests/pg/fiscal-year-law.pg.test.ts,pg_test,platform,10,150,done,"services/api/src/api/tests/integrity/test_pg_fiscal_year_law.py; cases 10/10, 1 behind_pin (validate-period-duration.ts delta)"
-tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,todo,
+tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,done,services/api/src/api/tests/integrity/test_pg_fiscal_year_reopen.py; cases 13/13 (1 run in part: the anon EXECUTE grant half dropped)
 tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,reconciliation,1,145,todo,
 tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,todo,
 tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,invoicing,1,26,todo,
