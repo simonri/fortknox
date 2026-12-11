@@ -93,8 +93,9 @@ async def list_accruals(request: Request, ctx: RouteContext) -> Response:
 @router.post("/bookkeeping/accruals/post-due", summary="Post the due accrual installments now", response_model=None)
 @with_route_context("accruals.post_due", require_write=True)
 async def post_due(ctx: RouteContext) -> Response:
-  """Manual "Bokför förfallna periodiseringar" for the active company: the daily cron's service and CAS idempotency,
-  so nobody waits for the nightly run."""
+  """Manual "Bokför förfallna periodiseringar" for the active company: complements the daily cron (same service, so a
+  click during the cron's run posts nothing twice), so nobody waits for the nightly run after creating a schedule with
+  elapsed months or after fixing a blocked installment."""
   result = await accruals_service.post_due_installments(ctx.session, ctx.company_id, user_id=ctx.user.id)
   return JSONResponse({"data": accruals_service.post_due_result_json(result)})
 

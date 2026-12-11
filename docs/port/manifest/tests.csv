@@ -138,11 +138,11 @@ src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,d
 src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 3/3
 src/app/api/bookkeeping/accruals/[id]/__tests__/cancel-route.test.ts,test,bookkeeping,6,85,todo,
 src/app/api/bookkeeping/accruals/[id]/__tests__/route.test.ts,test,bookkeeping,6,140,todo,
-src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 6/6
+src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 6/6; bookkeeping.delta.02: the fallback reason already reads the head message (platform error_messages)
 src/app/api/bookkeeping/accruals/__tests__/available-route.test.ts,test,bookkeeping,4,71,todo,
 src/app/api/bookkeeping/accruals/__tests__/create-route.test.ts,test,bookkeeping,6,109,todo,
-src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 2/2
-src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts,test,bookkeeping,2,64,todo,
+src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 2/2; bookkeeping.delta.02: a comment dash only
+src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts,test,bookkeeping,2,64,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py TestPostDue; cases 2/2
 src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,9,224,delta,delta b0b481b9d..f55bc8614: +78/-9; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 5/5; against the bookkeeping.accruals_post_due actor (the CRON_SECRET case is the schedule pin: no HTTP door)
 src/app/api/bookkeeping/auto-lock/cron/__tests__/route.test.ts,test,bookkeeping,10,239,todo,
 src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,bookkeeping,14,160,todo,

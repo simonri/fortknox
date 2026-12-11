@@ -2,6 +2,7 @@
 
 - src/app/api/bookkeeping/accruals/__tests__/list.test.ts (2)
 - src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts (6)
+- src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts (2)
 - src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts (5), against the bookkeeping.accruals_post_due
   actor
 
@@ -149,7 +150,7 @@ class TestDissolve:
     assert res.json()["error"]["details"]["reason"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
 
-# ── POST /bookkeeping/accruals/post-due (no TS test file) ────────────────────────────────────────────────────
+# ── POST /bookkeeping/accruals/post-due (post-due/__tests__/route.test.ts) ──────────────────────────────────
 
 
 class TestPostDue:
