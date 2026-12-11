@@ -6,7 +6,7 @@ import { PERIODISERING_TEMPLATES } from "./templates";
  * spells (RULINGS ruling 1). The closing module replaces the stub file with its port and keeps the value.
  */
 describe("owner-value stub: accruals templates", () => {
-  it("PERIODISERING_TEMPLATES lists the six one-click patterns with their BAS defaults, in order", () => {
+  it("PERIODISERING_TEMPLATES lists the eight one-click patterns with their BAS defaults, in order", () => {
     expect(PERIODISERING_TEMPLATES).toEqual([
       {
         kind: "prepaid_rent",
@@ -33,6 +33,20 @@ describe("owner-value stub: accruals templates", () => {
         expense_account: "5800",
       },
       {
+        kind: "other_prepaid_expense",
+        name: "Övrig förutbetald kostnad",
+        hint: "Annan kostnad betald i förskott för nästa räkenskapsår; ange kostnadskontot.",
+        side: "prepaid",
+        prepaid_account: "1790",
+      },
+      {
+        kind: "accrued_expense",
+        name: "Upplupen kostnad",
+        hint: "Kostnad som hör till året men faktureras först nästa år; ange kostnadskontot.",
+        side: "accrued",
+        accrued_account: "2990",
+      },
+      {
         kind: "deferred_revenue",
         name: "Förutbetald intäkt",
         hint: "Kund har betalat för en tjänst eller prenumeration som avser nästa räkenskapsår.",
@@ -45,7 +59,7 @@ describe("owner-value stub: accruals templates", () => {
         name: "Upplupen ränta",
         hint: "Räntekostnad som löpt under perioden men ännu inte fakturerats av banken.",
         side: "accrued_interest",
-        accrued_account: "2940",
+        accrued_account: "2960",
         expense_account: "8410",
       },
       {
