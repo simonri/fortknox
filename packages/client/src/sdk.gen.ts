@@ -4354,8 +4354,8 @@ export const basLookup = <ThrowOnError extends boolean = false>(
  *
  * Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
  *
- * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
- * and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+ * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,
+ * and no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
  * guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
  * skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
  * are immutable under BFL and their lines must keep resolving to an account.
@@ -4546,7 +4546,7 @@ export const deleteDimensionValue = <ThrowOnError extends boolean = false>(
  * Update a dimension value
  *
  * name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line
- * tagged with it.
+ * tagged with it. Rules and events: registry.update_dimension_value.
  */
 export const updateDimensionValue = <ThrowOnError extends boolean = false>(
   options: Options<UpdateDimensionValueData, ThrowOnError>,

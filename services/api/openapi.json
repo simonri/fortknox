@@ -5196,7 +5196,7 @@
           "accounts"
         ],
         "summary": "Preview or delete unused accounts",
-        "description": "Bulk cleanup of unused accounts (\"Rensa oanv\u00e4nda konton\") for charts bloated by an import.\n\n`{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)\nand the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every\nguard: the client list is a selection from the preview, not an authority, so anything failing the re-check is\nskipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat\nare immutable under BFL and their lines must keep resolving to an account.",
+        "description": "Bulk cleanup of unused accounts (\"Rensa oanv\u00e4nda konton\") for charts bloated by an import.\n\n`{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,\nand no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every\nguard: the client list is a selection from the preview, not an authority, so anything failing the re-check is\nskipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat\nare immutable under BFL and their lines must keep resolving to an account.",
         "operationId": "prune_accounts",
         "responses": {
           "200": {
@@ -5455,7 +5455,7 @@
           "dimensions"
         ],
         "summary": "Update a dimension value",
-        "description": "name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line\ntagged with it.",
+        "description": "name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line\ntagged with it. Rules and events: registry.update_dimension_value.",
         "operationId": "update_dimension_value",
         "security": [
           {
