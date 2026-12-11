@@ -4,8 +4,10 @@ import {
   type CallbackAnswer,
   callbackDestination,
   cookieAssignments,
+  type FinishCallbackDeps,
   finishCallback,
 } from "./auth-callback";
+import { holdConfirmLinkToken, takeConfirmLinkToken } from "./confirm-link";
 import { assuranceLevel, decodeSessionClaims } from "./session-claims";
 
 const answer = (
@@ -194,6 +196,7 @@ describe("finishCallback", () => {
       ok: true,
       json: { redirect: "/", set_cookies: [], delete_cookies: [] },
     },
+    extra: Partial<FinishCallbackDeps> = {},
   ) {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
       ok: response.ok,
@@ -209,8 +212,25 @@ describe("finishCallback", () => {
       writeCookie,
       readInviteCookie: () => "inv",
       host: "app.fortknox.example",
+      ...extra,
     });
     return { done, fetchMock, navigate, writeCookie };
+  }
+
+  /** The confirm click on /auth/confirm, with `held` as the token the callback held (null: gone). */
+  function click(
+    query: string,
+    held: string | null,
+    getAccessToken: (() => Promise<string | undefined>) | null = null,
+  ) {
+    const takeHeldToken = vi.fn(() => held);
+    return {
+      ...run(query, getAccessToken, undefined, {
+        confirmClick: true,
+        takeHeldToken,
+      }),
+      takeHeldToken,
+    };
   }
 
   it("sends the signed-in session's bearer with the callback query", async () => {
@@ -234,18 +254,23 @@ describe("finishCallback", () => {
   });
 
   it("sends no bearer without a session (an email-change link from a signed-out mailbox)", async () => {
-    const { done, fetchMock } = run("token_hash=t&type=email_change", null);
+    const { done, fetchMock } = click("type=email_change", "t");
     await done;
     const [, init] = fetchMock.mock.calls[0];
     expect(new Headers(init.headers).has("Authorization")).toBe(false);
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      token_hash: "t",
+      type: "email_change",
+      confirm_click: true,
+    });
   });
 
-  it("forwards an Auth0 ticket without calling the API", async () => {
+  it("forwards an Auth0 ticket on the click without calling the API", async () => {
     vi.stubEnv("FORTKNOX_AUTH0_DOMAIN", "tenant.auth0.com");
     try {
-      const { done, fetchMock, navigate } = run(
-        "token_hash=tk&type=recovery&next=/reset-password",
-        null,
+      const { done, fetchMock, navigate } = click(
+        "type=recovery&next=/reset-password",
+        "tk",
       );
       await done;
       expect(fetchMock).not.toHaveBeenCalled();
@@ -394,6 +419,125 @@ describe("finishCallback", () => {
       host: "app.fortknox.example",
     });
     expect(refreshSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("finishCallback: an emailed token link waits for the click", () => {
+  // The shape the Send Email hook builds: redirect_to's query, then the token.
+  const RECOVERY_LINK = "next=%2Freset-password&token_hash=abc&type=recovery";
+
+  function open(query: string, hold: (token: string) => void) {
+    const fetchMock = vi.fn();
+    const navigate = vi.fn();
+    const done = finishCallback(new URLSearchParams(query), {
+      getAccessToken: null,
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate,
+      holdToken: hold,
+      readInviteCookie: () => null,
+      host: "app.fortknox.example",
+    });
+    return { done, fetchMock, navigate };
+  }
+
+  it("holds the token and sends the browser to /auth/confirm without spending it", async () => {
+    const hold = vi.fn();
+    const { done, fetchMock, navigate } = open(RECOVERY_LINK, hold);
+    await done;
+    expect(hold).toHaveBeenCalledWith("abc");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(
+      "/auth/confirm?next=%2Freset-password&type=recovery",
+    );
+  });
+
+  it("leaves the link working through the opens a mail system makes before the click", async () => {
+    // A scanner's open on delivery and another just before the user's own click: each only holds the token again.
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    } as unknown as Storage;
+    const hold = (token: string) =>
+      holdConfirmLinkToken(token, Date.now(), storage);
+    for (let i = 0; i < 2; i++) {
+      const { done, fetchMock } = open(RECOVERY_LINK, hold);
+      await done;
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        redirect: "/auth/email-change?status=done",
+        set_cookies: [],
+        delete_cookies: [],
+      }),
+    }));
+    await finishCallback(new URLSearchParams("type=email_change"), {
+      getAccessToken: null,
+      confirmClick: true,
+      takeHeldToken: () => takeConfirmLinkToken(Date.now(), storage),
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate: vi.fn(),
+      readInviteCookie: () => null,
+      host: "app.fortknox.example",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(init.body as string).token_hash).toBe("abc");
+    // The click took the held token: a second click finds none.
+    expect(takeConfirmLinkToken(Date.now(), storage)).toBeNull();
+  });
+
+  it("treats a click without a held token as a dead link and never forwards a ticket", async () => {
+    vi.stubEnv("FORTKNOX_AUTH0_DOMAIN", "tenant.auth0.com");
+    try {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          redirect: "/login?error=auth_error&flow=recovery",
+          set_cookies: [],
+          delete_cookies: [],
+        }),
+      }));
+      const navigate = vi.fn();
+      // A token_hash in the query of the click is not a held token.
+      await finishCallback(
+        new URLSearchParams(
+          "next=%2Freset-password&type=recovery&token_hash=abc",
+        ),
+        {
+          getAccessToken: null,
+          confirmClick: true,
+          takeHeldToken: () => null,
+          fetch: fetchMock as unknown as typeof fetch,
+          navigate,
+          readInviteCookie: () => null,
+          host: "app.fortknox.example",
+        },
+      );
+      const [, init] = fetchMock.mock.calls[0] as unknown as [
+        string,
+        RequestInit,
+      ];
+      expect(JSON.parse(init.body as string)).toMatchObject({
+        token_hash: null,
+        confirm_click: true,
+        type: "recovery",
+      });
+      expect(navigate).toHaveBeenCalledWith(
+        "/login?error=auth_error&flow=recovery",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -99,8 +99,9 @@ def _with_params(base: str, search: str, hash_: str, params: list[tuple[str, str
 
 
 def build_action_url(origin: str, redirect_url: ParsedUrl | None, token_hash: str, action_type: str) -> str:
-  """The verify URL on the originating host (token_hash pattern): redirect_to's own query is kept when it already
-  points at /auth/callback, else its path becomes `next`."""
+  """The verify URL on the originating host (token_hash pattern): /auth/callback holds the token_hash until the user
+  clicks on /auth/confirm (apps/web lib/auth/confirm-link.ts), then spends it and honours `next`. redirect_to's own
+  query is kept when it already points at /auth/callback, else its path becomes `next`."""
   verify_type = action_type if action_type in VERIFY_TYPES else "email"
   if redirect_url is not None and redirect_url.pathname == "/auth/callback":
     base, search, hash_ = f"{redirect_url.origin}{redirect_url.pathname}", redirect_url.search, redirect_url.hash

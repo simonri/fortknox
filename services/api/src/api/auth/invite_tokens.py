@@ -6,8 +6,9 @@ import hashlib
 import os
 from datetime import UTC, datetime, timedelta
 
+from api.auth.invite_ttl import INVITE_TTL_HOURS
+
 INVITE_PREFIX = "gnubok_inv_"
-INVITE_TTL_DAYS = 7
 
 
 def _base64url(data: bytes) -> str:
@@ -25,5 +26,7 @@ def generate_invite_token() -> tuple[str, str]:
 
 
 def get_invite_expiry(now: datetime | None = None) -> datetime:
-  """Seven days from now."""
-  return (now or datetime.now(UTC)) + timedelta(days=INVITE_TTL_DAYS)
+  """The expiry of a new or re-sent invite: INVITE_TTL_HOURS of elapsed time from now (api.auth.invite_ttl), so a
+  daylight saving change never stretches it. Every route that issues an invitation link stamps `expires_at` through
+  this function, so the lifetime has one source."""
+  return (now or datetime.now(UTC)).astimezone(UTC) + timedelta(hours=INVITE_TTL_HOURS)

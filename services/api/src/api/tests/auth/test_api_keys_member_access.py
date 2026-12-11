@@ -58,15 +58,24 @@ class TestSelect:
 
 
 class TestUpdateAndDelete:
-  async def test_a_members_revoke_changes_nothing_and_still_answers_success(
+  async def test_a_members_revoke_of_their_own_key_changes_nothing_and_answers_403(
     self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User
   ) -> None:
+    # f55bc8614: the update policy refuses by changing no row, and the route no longer says the live key is gone.
     own = await insert_key(session, user.id)
     await _as_member(session, user)
     res = await client.delete(f"{URL}/{own}")
-    assert res.status_code == 200
-    assert res.json() == {"success": True}
+    assert res.status_code == 403
+    assert res.json()["error"]["details"] == {"reason": "key_company_admin_required", "company_id": ACTIVE}
     assert (await _row(session, own)).revoked_at is None
+
+  async def test_a_members_revoke_of_a_colleagues_key_reads_as_a_missing_key(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User
+  ) -> None:
+    colleague = await _colleague_key(session, other_user)
+    await _as_member(session, user)
+    assert (await client.delete(f"{URL}/{colleague}")).json() == {"success": True}
+    assert (await _row(session, colleague)).revoked_at is None
 
   async def test_an_owner_revokes_a_colleagues_key(self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, other_user: User) -> None:
     colleague = await _colleague_key(session, other_user)

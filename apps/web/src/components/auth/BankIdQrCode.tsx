@@ -1,4 +1,3 @@
-import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bankIdQrData } from "@/lib/auth/bankid-qr";
 
@@ -36,6 +35,8 @@ export function BankIdQrCode({
     try {
       const qrData = await bankIdQrData(token, secret, time);
 
+      // Loaded on the first frame, not with every page that can show BankID.
+      const { default: QRCode } = await import("qrcode");
       const svg = await QRCode.toString(qrData, {
         type: "svg",
         margin: 1,

@@ -6,18 +6,15 @@ writes. The lifetime the server stamps lives in the API (api.auth.invite_tokens)
 reads INVITE_TTL_HOURS from apps/web/src/lib/auth/invite-ttl.ts (the page's cookie is INVITE_TTL_SECONDS, which the web
 half of the file, apps/web/src/routes/invite/-invite-cookie.test.ts, checks) and compares it with get_invite_expiry().
 
-At the pin the lifetime is 24 hours on both sides. The invite page is at the pin (tenancy.delta.03) but
-get_invite_expiry still stamps 7 days until auth.delta.02 brings src/lib/auth/invite-tokens.ts (and the invitation
-mails) to the pin, so the drift case is a strict xfail until then: the cookie is shorter than the invitation, never
-longer, meanwhile.
+At the pin the lifetime is 24 hours on both sides: api.auth.invite_ttl on the API, lib/auth/invite-ttl.ts on the web.
 """
 
 import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
 from api.auth.invite_tokens import get_invite_expiry
+from api.auth.invite_ttl import INVITE_TTL_SECONDS
 
 WEB = Path(__file__).resolve().parents[6] / "apps" / "web" / "src"
 INVITE_TTL = WEB / "lib" / "auth" / "invite-ttl.ts"
@@ -48,6 +45,5 @@ def test_the_invite_cookie_never_outlives_the_invitation() -> None:
   assert _shared_ttl_seconds() <= _server_ttl_seconds()
 
 
-@pytest.mark.xfail(strict=True, reason="auth.delta.02 brings get_invite_expiry to INVITE_TTL_HOURS (24 hours)")
 def test_the_invite_cookie_lives_exactly_as_long_as_the_invitation_it_carries() -> None:
-  assert _server_ttl_seconds() == _shared_ttl_seconds()
+  assert _server_ttl_seconds() == INVITE_TTL_SECONDS == _shared_ttl_seconds()

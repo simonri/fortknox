@@ -52,9 +52,9 @@ class TestUserPreferences:
   async def test_a_user_never_reads_another_users_preferences(self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User) -> None:
     await seed_prefs(session, other_user.id, {"create_mode": {"bookkeeping": "mall"}})
     res = await client.get("/user/preferences")
-    assert res.json()["data"] == {"hide_assistant_fab": False, "auto_logout": False}
+    assert res.json()["data"] == {"hide_assistant_fab": False, "auto_logout": False, "support_fab_hidden": False, "start_page": {}}
     res = await client.get("/user/preferences", headers=AS_OTHER)
-    assert res.json()["data"] == {"hide_assistant_fab": True, "auto_logout": True}
+    assert res.json()["data"] == {"hide_assistant_fab": True, "auto_logout": True, "support_fab_hidden": False, "start_page": {}}
 
   async def test_writes_create_and_update_only_the_callers_row(self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User) -> None:
     await seed_prefs(session, other_user.id, {"create_mode": {"bookkeeping": "mall"}})

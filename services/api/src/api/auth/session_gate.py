@@ -25,7 +25,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from api.auth.brand_signup_gate import is_email_on_brand_allowlist
 from api.auth.mfa import mfa_step_up_applies
 from api.auth.mfa_gate import accounted_internal_path, api_path_skips_mfa_gate
-from api.auth.proxy import BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
+from api.auth.proxy import SESSIONLESS_API_PATHS, BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.proxy_timing import create_proxy_timings, now_ms, timed
 from api.auth.require_auth import OptionalUserInfo, UnmarkedUserInfo, has_verified_factor
 from api.auth.schemas import UserInfo
@@ -311,6 +311,7 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
     url=f"{request.url.scheme}://{request.url.netloc}{accounted_api_path(path)}{query}",
     headers=dict(request.headers),
     cookies=dict(request.cookies),
+    method=request.method,
   )
   # The user row is only needed when the session-timeout state is read (it is keyed by our user id); a path where
   # only the MFA gate applies is decided from the verified token, once the account is known not to be erased (an
@@ -319,14 +320,20 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   config = get_session_timeout_config()
   has_authorization = proxy_request.header("authorization") is not None
   user: GateUser | None
-  if info is None:
+  if proxy_request.pathname in SESSIONLESS_API_PATHS:
+    # The public probes and the log sink never read the session: no account lookups, and update_session returns
+    # before any cookie write; its outer timing header and completion log still apply, as Accounted's did.
+    user = None
+  elif info is None:
     # No signed-in caller: the /api branch passes (the route's own auth answers); it only clears a leftover
     # auth-method hint cookie.
     user = None
   elif config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, has_authorization):
     user = await timed(timing, "authMs", lambda: gate_user(session, info))
   else:
-    mfa_gate_could_refuse = not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization) and mfa_step_up_applies(info) and info.aal != "aal2"
+    mfa_gate_could_refuse = (
+      not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization, proxy_request.method) and mfa_step_up_applies(info) and info.aal != "aal2"
+    )
     erased = mfa_gate_could_refuse and await timed(timing, "authMs", lambda: _is_erased(session, info.sub))
     user = None if erased else GateUser(id=info.sub, email=info.email, info=info)
   # No user (an erased account) passes the /api branch; the route's own auth answers 401.
@@ -356,7 +363,12 @@ async def post_session_gate(request: Request, session: DBSession, info: Optional
   started = now_ms()
   timing = create_proxy_timings()
   user = await timed(timing, "authMs", lambda: gate_user(session, info))
-  verdict = await update_session(ProxyRequest(url=body.url, cookies=body.cookies), user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
+  # The gate request's own bearer is the session the page navigation brings (api.auth.proxy.brought_session): one the
+  # token check refused, or an erased account's, is a session that has ended.
+  authorization = request.headers.get("authorization")
+  headers = {"authorization": authorization} if authorization is not None else {}
+  proxy_request = ProxyRequest(url=body.url, headers=headers, cookies=body.cookies)
+  verdict = await update_session(proxy_request, user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
   return JSONResponse(
     {
       "data": {

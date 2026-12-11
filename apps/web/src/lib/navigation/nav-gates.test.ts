@@ -314,7 +314,7 @@ describe("the Frågor row", () => {
     ).toBe(true);
   });
 
-  it.fails("is not offered to the invoicing-only role (needs_stub auth.api.04)", () => {
+  it("is not offered to the invoicing-only role", () => {
     expect(
       passesNavGates(
         questions,

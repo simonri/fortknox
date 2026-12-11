@@ -21,13 +21,14 @@ import calendar
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 from sqlalchemy import Row, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import today_iso_stockholm
+from api.events.pg_timestamptz import postgres_json_timestamptz
 
 # How long after the deletion the archive can be downloaded, in calendar months.
 DELETED_COMPANY_EXPORT_MONTHS = 18
@@ -36,14 +37,15 @@ DELETED_COMPANY_EXPORT_MONTHS = 18
 EXPORT_ROLES = ("owner", "admin")
 
 
-@dataclass(frozen=True, slots=True)
-class DeletedCompanyExport:
+class DeletedCompanyExport(TypedDict):
+  """The TS interface, its JSON keys: GET /account/deleted-companies answers these as they are."""
+
   id: str
   name: str
-  # When the company was deleted (companies.archived_at).
-  archived_at: datetime
+  # When the company was deleted (companies.archived_at), ISO timestamp as PostgREST carried it.
+  archivedAt: str
   # The last Swedish calendar day the archive can be downloaded, YYYY-MM-DD.
-  export_until: str
+  exportUntil: str
 
 
 def _add_months_iso(iso: str, months: int) -> str:
@@ -127,12 +129,12 @@ async def list_deleted_company_exports(session: AsyncSession, user_id: object, n
     DeletedCompanyExport(
       id=str(r.id),
       name=names.get(str(r.id)) or r.name or "",
-      archived_at=r.archived_at,
-      export_until=export_window_ends_on(r.archived_at),
+      archivedAt=postgres_json_timestamptz(r.archived_at),
+      exportUntil=export_window_ends_on(r.archived_at),
     )
     for r in open_
   ]
-  return sorted(exports, key=lambda e: e.archived_at, reverse=True)
+  return sorted(exports, key=lambda e: e["archivedAt"], reverse=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,7 +179,7 @@ async def authorize_deleted_company_export(
     company=DeletedCompanyExport(
       id=company_key,
       name=names.get(company_key) or row.name or "",
-      archived_at=row.archived_at,
-      export_until=export_until,
+      archivedAt=postgres_json_timestamptz(row.archived_at),
+      exportUntil=export_until,
     ),
   )

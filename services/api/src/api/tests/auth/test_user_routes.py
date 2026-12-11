@@ -8,7 +8,7 @@ of api.auth.session_timeout (DECISIONS 2026-11-15).
 """
 
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 import pytest
@@ -16,8 +16,11 @@ import pytest_asyncio
 from api.auth.identity import InMemoryIdentityProvider
 from api.auth.session_timeout import session_timeout_store
 from api.common.route_context import request_user
+from api.companies.start_page import START_PAGE_IDS, START_PAGES, StartPageId, stored_start_pages
 from api.models.user import User
+from api.onboarding.service import SKIPPABLE_SETUP_STEPS, SkippableSetupStep
 from api.users import endpoints
+from api.web_shell.service import NAV_FAVORITES_CAP
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,11 +78,32 @@ class TestGetPreferences:
     await seed(session, user, hide_assistant_fab=True, auto_logout=True)
     res = await client.get("/user/preferences")
     assert res.status_code == 200
-    assert res.json()["data"] == {"hide_assistant_fab": True, "auto_logout": True}
+    assert res.json()["data"] == {"hide_assistant_fab": True, "auto_logout": True, "support_fab_hidden": False, "start_page": {}}
 
   async def test_defaults_to_false_when_no_preferences_row_exists(self, client: httpx.AsyncClient) -> None:
     res = await client.get("/user/preferences")
-    assert res.json()["data"] == {"hide_assistant_fab": False, "auto_logout": False}
+    assert res.json()["data"] == {"hide_assistant_fab": False, "auto_logout": False, "support_fab_hidden": False, "start_page": {}}
+
+  async def test_reads_the_support_button_choice_out_of_the_ui_state_apart_from_the_assistant_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"support_fab_hidden": True})
+    await session.execute(text("UPDATE user_preferences SET hide_assistant_fab = true WHERE user_id = :u"), {"u": user.id})
+    data = (await client.get("/user/preferences")).json()["data"]
+    assert data == {"hide_assistant_fab": True, "auto_logout": False, "support_fab_hidden": True, "start_page": {}}
+    await session.execute(text("UPDATE user_preferences SET ui_state = '{}'::jsonb WHERE user_id = :u"), {"u": user.id})
+    assert (await client.get("/user/preferences")).json()["data"]["support_fab_hidden"] is False
+
+  async def test_reads_the_start_page_per_company_out_of_the_ui_state_dropping_what_it_does_not_know(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(
+      session,
+      user,
+      ui_state={"start_page": {"11111111-1111-4111-8111-111111111111": "bookkeeping", "22222222-2222-4222-8222-222222222222": "payroll"}},
+    )
+    data = (await client.get("/user/preferences")).json()["data"]
+    assert data["start_page"] == {"11111111-1111-4111-8111-111111111111": "bookkeeping"}
 
 
 class TestPatchPreferences:
@@ -237,6 +261,154 @@ class TestUiState:
     assert (await post(client, {"tx_columns": {"order": ["date"]}})).status_code == 400
 
 
+C1 = "11111111-1111-4111-8111-111111111111"
+C2 = "22222222-2222-4222-8222-222222222222"
+
+
+async def ui_state_after(client: httpx.AsyncClient, body: Any) -> dict[str, Any]:
+  res = await post(client, body)
+  assert res.status_code == 200, res.text
+  return res.json()["data"]["ui_state"]
+
+
+class TestUiStateAtTheF55bc8614Pin:
+  """The keys ui-state gained at f55bc8614: Kom igång, Hem, the Discord card, the support button, Favoriter, the
+  verifikat density and the Startsida."""
+
+  async def test_merges_setup_skipped_per_company_and_replaces_that_company_list_whole(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"setup_skipped": {C1: ["claude"], C2: ["receipts"]}})
+    state = await ui_state_after(client, {"setup_skipped": {C2: ["receipts", "skatteverket"]}})
+    assert state["setup_skipped"] == {C1: ["claude"], C2: ["receipts", "skatteverket"]}
+
+  async def test_returns_400_when_setup_skipped_names_a_step_that_cannot_be_skipped(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"setup_skipped": {C1: ["bank"]}})).status_code == 400
+
+  async def test_returns_400_when_a_setup_skipped_key_is_not_a_company_uuid(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"setup_skipped": {"not-a-uuid": ["receipts"]}})).status_code == 400
+
+  @pytest.mark.parametrize("key", ["first_thing_closed", "hem_questions_passed"])
+  async def test_merges_the_per_company_timestamps(self, client: httpx.AsyncClient, session: AsyncSession, user: User, key: str) -> None:
+    await seed(session, user, ui_state={key: {C1: "2026-11-20T10:00:00.000Z"}})
+    state = await ui_state_after(client, {key: {C2: "2026-11-25T09:00:00.000Z"}})
+    assert state[key] == {C1: "2026-11-20T10:00:00.000Z", C2: "2026-11-25T09:00:00.000Z"}
+
+  @pytest.mark.parametrize("key", ["first_thing_closed", "hem_questions_passed"])
+  async def test_returns_400_when_a_per_company_timestamp_key_is_not_a_company_uuid(self, client: httpx.AsyncClient, key: str) -> None:
+    assert (await post(client, {key: {"not-a-uuid": "2026-11-25T09:00:00.000Z"}})).status_code == 400
+
+  @pytest.mark.parametrize("key", ["first_thing_closed", "hem_questions_passed"])
+  async def test_returns_400_when_a_per_company_value_is_not_a_timestamp(self, client: httpx.AsyncClient, key: str) -> None:
+    assert (await post(client, {key: {C1: "yes"}})).status_code == 400
+
+  async def test_merges_start_page_per_company_so_choosing_for_one_company_keeps_the_others(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"start_page": {C1: "bookkeeping"}})
+    state = await ui_state_after(client, {"start_page": {C2: "supplier_invoices"}})
+    assert state["start_page"] == {C1: "bookkeeping", C2: "supplier_invoices"}
+
+  async def test_returns_400_for_a_start_page_that_is_not_one_of_the_choices(self, client: httpx.AsyncClient) -> None:
+    for page in ["payroll", "/settings", "https://evil.example/"]:
+      assert (await post(client, {"start_page": {C1: page}})).status_code == 400
+
+  async def test_returns_400_when_a_start_page_key_is_not_a_company_uuid(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"start_page": {"not-a-uuid": "bookkeeping"}})).status_code == 400
+
+  async def test_stores_the_discord_invite_dismissal_beside_the_existing_keys(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await seed(session, user, ui_state={"tx_columns": {"hidden": ["date"]}})
+    state = await ui_state_after(client, {"discord_invite_dismissed_at": "2026-11-10T12:00:00.000Z"})
+    assert state == {"tx_columns": {"hidden": ["date"]}, "discord_invite_dismissed_at": "2026-11-10T12:00:00.000Z"}
+
+  async def test_stores_the_hidden_support_button_beside_the_existing_keys_and_shows_it_again(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"tx_columns": {"hidden": ["date"]}})
+    assert await ui_state_after(client, {"support_fab_hidden": True}) == {"tx_columns": {"hidden": ["date"]}, "support_fab_hidden": True}
+    assert await ui_state_after(client, {"support_fab_hidden": False}) == {"tx_columns": {"hidden": ["date"]}, "support_fab_hidden": False}
+
+  async def test_stores_the_verifikat_list_row_density_beside_the_existing_keys_and_switches_it_back(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"tx_columns": {"hidden": ["date"]}})
+    assert await ui_state_after(client, {"journal_density": "compact"}) == {"tx_columns": {"hidden": ["date"]}, "journal_density": "compact"}
+    assert await ui_state_after(client, {"journal_density": "comfortable"}) == {"tx_columns": {"hidden": ["date"]}, "journal_density": "comfortable"}
+
+  async def test_returns_400_on_an_unknown_journal_density_value(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"journal_density": "tiny"})).status_code == 400
+
+  async def test_returns_400_when_support_fab_hidden_is_not_a_boolean(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"support_fab_hidden": "yes"})).status_code == 400
+
+  async def test_returns_400_when_discord_invite_dismissed_at_is_not_an_iso_timestamp(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"discord_invite_dismissed_at": "yes"})).status_code == 400
+
+  async def test_stores_the_favourite_menu_rows_whole_in_the_order_sent_beside_the_existing_keys(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    await seed(session, user, ui_state={"tx_columns": {"hidden": ["date"]}, "nav_favorites": ["/invoices", "/dimensions"]})
+    favourites = ["/accounts", "/reports/vat-declaration", "/wiki?view=map"]
+    # Replaced, never merged: the rows left out of the new list are gone.
+    assert await ui_state_after(client, {"nav_favorites": favourites}) == {"tx_columns": {"hidden": ["date"]}, "nav_favorites": favourites}
+
+  async def test_stores_an_empty_favourites_list_when_the_last_one_is_removed(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await seed(session, user, ui_state={"nav_favorites": ["/accounts"]})
+    assert await ui_state_after(client, {"nav_favorites": []}) == {"nav_favorites": []}
+
+  async def test_leaves_the_stored_favourites_alone_when_another_key_is_written(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await seed(session, user, ui_state={"nav_favorites": ["/accounts"]})
+    assert await ui_state_after(client, {"support_fab_hidden": True}) == {"nav_favorites": ["/accounts"], "support_fab_hidden": True}
+
+  async def test_stores_as_many_favourites_as_the_cap_allows(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"nav_favorites": [f"/page-{i}" for i in range(12)]})).status_code == 200
+
+  async def test_returns_400_when_nav_favorites_is_not_a_list(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"nav_favorites": "/accounts"})).status_code == 400
+    assert (await post(client, {"nav_favorites": {"hrefs": ["/accounts"]}})).status_code == 400
+
+  async def test_returns_400_when_nav_favorites_holds_more_than_the_cap(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"nav_favorites": [f"/page-{i}" for i in range(13)]})).status_code == 400
+
+  async def test_returns_400_when_a_nav_favorites_entry_is_not_a_route_path(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"nav_favorites": ["/accounts", "invoices"]})).status_code == 400
+    assert (await post(client, {"nav_favorites": ["https://example.com/accounts"]})).status_code == 400
+    assert (await post(client, {"nav_favorites": [42]})).status_code == 400
+
+  async def test_returns_400_when_a_nav_favorites_entry_is_longer_than_a_route_path_gets(self, client: httpx.AsyncClient) -> None:
+    assert (await post(client, {"nav_favorites": ["/" + "a" * 200]})).status_code == 400
+
+
+class TestOwnerValueStubs:
+  """Pins the owner-module values auth.delta.02 copied before their owners land (RULINGS 1)."""
+
+  async def test_skippable_setup_steps(self) -> None:
+    # src/lib/onboarding/checklist.ts
+    assert SKIPPABLE_SETUP_STEPS == ("skatteverket", "receipts", "claude")
+    assert get_args(SkippableSetupStep.__value__) == SKIPPABLE_SETUP_STEPS
+
+  async def test_nav_favorites_cap(self) -> None:
+    # src/lib/navigation/favorites.ts
+    assert NAV_FAVORITES_CAP == 12
+
+  async def test_start_pages(self) -> None:
+    # src/lib/company/start-page.ts
+    assert [(p.id, p.path, p.label_key) for p in START_PAGES] == [
+      ("todo", "/", "v2_todo"),
+      ("bookkeeping", "/bookkeeping", "bookkeeping"),
+      ("to_book", "/att-bokfora", "v3_to_book"),
+      ("supplier_invoices", "/supplier-invoices", "supplier_invoices"),
+      ("invoices", "/invoices", "invoices"),
+      ("reports", "/reports/resultatrapport", "reports"),
+    ]
+    assert get_args(StartPageId.__value__) == START_PAGE_IDS
+
+  async def test_stored_start_pages_drops_what_it_does_not_know(self) -> None:
+    assert stored_start_pages({C1: "bookkeeping", C2: "payroll", "x": ["todo"]}) == {C1: "bookkeeping"}
+    for value in (None, [], "todo", 3):
+      assert stored_start_pages(value) == {}
+
+
 # ── locale and profile (no Accounted tests; their contract) ──────────────────────────────────────────────────
 
 
@@ -246,9 +418,14 @@ class TestLocaleAndProfile:
     assert res.status_code == 200
     assert res.json() == {"data": {"locale": "en"}}
     assert "gnubok-locale=en" in res.headers["set-cookie"]
+    assert "max-age=31536000" in res.headers["set-cookie"].lower()
     locale = (await session.execute(text("SELECT locale FROM user_preferences WHERE user_id = :u"), {"u": user.id})).scalar_one()
     assert locale == "en"
     assert (await client.post("/user/locale", json={"locale": "de"})).json() == {"error": "Invalid locale"}
+
+  async def test_marks_the_locale_cookie_secure_behind_an_https_edge(self, client: httpx.AsyncClient) -> None:
+    res = await client.post("/user/locale", json={"locale": "sv"}, headers={"x-forwarded-proto": "https"})
+    assert "secure" in res.headers["set-cookie"].lower()
 
   async def test_saves_the_trimmed_full_name_and_mirrors_it_to_the_identity_provider(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, idp: InMemoryIdentityProvider

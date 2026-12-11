@@ -3113,6 +3113,12 @@ REGISTRY: dict[str, E] = {
     "AGI data is incomplete: verify the company has org number, contact name, phone, and email.",
   ),
   "COMPANY_NOT_FOUND": E(404, "Företaget kunde inte hittas.", "Company not found."),
+  # Owner value of auth.api.04 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
+  "DELETED_COMPANY_EXPORT_CLOSED": E(
+    410,
+    "Tiden för att ladda ner arkivet för det raderade företaget har gått ut. Kontakta supporten om du behöver uppgifter ur bokföringen.",
+    "The window for downloading this deleted company's archive has closed (18 months after the deletion). The records are sealed; contact support for accounting records still under the BFL retention period.",
+  ),
   "NO_COMPANY_YET": E(
     409,
     "Kontot har inget företag ännu. Skapa företaget i appen och försök igen.",
@@ -3717,6 +3723,16 @@ REGISTRY: dict[str, E] = {
     "Kontot har redan en sanning utanför bokföringen (bank, Skatteverket, reskontra eller beräkning). Ange inget saldo manuellt; signera med en notering om något avviker.",
     "The account already has an outside truth (bank, Skatteverket, ledger or calculation). Do not state a balance; sign with a note if something differs.",
     thrown_message_sv=True,
+  ),
+  # Owner value of auth.delta.01 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
+  "PASSWORD_CHANGED_REVOCATION_UNCONFIRMED": E(
+    500,
+    "Lösenordet är sparat, men vi kunde inte bekräfta att dina andra enheter loggades ut. Logga ut från alla enheter och logga in igen med det nya lösenordet.",
+    "The password was saved, but your other devices could not be confirmed signed out. Sign out of all devices and sign in again with the new password.",
+    remediation={
+      "description": "Do not send the same password again: it is already set (details.passwordChanged is true) and an unchanged password is refused. Sign the user out of all devices, then sign in with the new password."
+    },
+    retryable=False,
   ),
   "ECONNREFUSED": E(
     503,

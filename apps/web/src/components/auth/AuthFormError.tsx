@@ -19,7 +19,7 @@ export function AuthFormError({
   action?: ReactNode;
 }) {
   return (
-    <p
+    <div
       role="alert"
       className="animate-fade-in flex items-start gap-2 text-[13px] leading-5 text-destructive"
     >
@@ -28,6 +28,6 @@ export function AuthFormError({
         {message}
         {action && <> {action}</>}
       </span>
-    </p>
+    </div>
   );
 }

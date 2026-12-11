@@ -95,15 +95,15 @@ class TestListDeletedCompanyExports:
     await deleted(session, await insert_user(session), "Other AB", at("2026-12-01T10:00:00+00:00"))
 
     assert await list_deleted_company_exports(session, user.id, NOW) == [
-      DeletedCompanyExport(id=str(new), name="New Display AB", archived_at=at("2026-12-01T10:00:00+00:00"), export_until="2028-06-01"),
-      DeletedCompanyExport(id=str(old), name="Old AB", archived_at=at("2026-03-01T10:00:00+00:00"), export_until="2027-09-01"),
+      DeletedCompanyExport(id=str(new), name="New Display AB", archivedAt="2026-12-01T10:00:00+00:00", exportUntil="2028-06-01"),
+      DeletedCompanyExport(id=str(old), name="Old AB", archivedAt="2026-03-01T10:00:00+00:00", exportUntil="2027-09-01"),
     ]
 
   async def test_leaves_out_the_retained_source_of_a_migration_reset(self, session: AsyncSession, user: User) -> None:
     kept = await deleted(session, user, "Deleted AB", at("2026-12-01T10:00:00+00:00"))
     source = await deleted(session, user, "Reset AB", at("2026-12-02T10:00:00+00:00"))
     await reset_source(session, user, source)
-    assert [c.id for c in await list_deleted_company_exports(session, user.id, NOW)] == [str(kept)]
+    assert [c["id"] for c in await list_deleted_company_exports(session, user.id, NOW)] == [str(kept)]
 
   async def test_answers_an_empty_list_without_reading_names_when_nothing_is_deleted(self, session: AsyncSession, user: User) -> None:
     await make_company(session, user)
@@ -131,7 +131,7 @@ class TestAuthorizeDeletedCompanyExport:
   async def test_allows_an_owner_of_a_deleted_company_inside_the_window(self, session: AsyncSession, user: User) -> None:
     company = await deleted(session, user, "Acme AB", ARCHIVED)
     assert await authorize_deleted_company_export(session, user.id, company, NOW) == DeletedCompanyExportAccess(
-      ok=True, company=DeletedCompanyExport(id=str(company), name="Acme AB", archived_at=ARCHIVED, export_until="2028-05-02")
+      ok=True, company=DeletedCompanyExport(id=str(company), name="Acme AB", archivedAt="2026-11-02T10:00:00+00:00", exportUntil="2028-05-02")
     )
 
   async def test_answers_not_found_for_a_person_with_no_membership(self, session: AsyncSession, user: User) -> None:

@@ -10,10 +10,13 @@ the steps outside the database: the mailbox grants read before the erasure are r
 (blocked and scrubbed when the delete fails), which takes the address, metadata, identities, factors and sessions
 Accounted's erasure wiped from auth.users.
 
-Password: the single write path for a password. A first-time set (has_password not true: BankID-only users) goes
-through the identity provider directly; a change is refused, as GoTrue's AAL2 guard refused it, when the session is
-below AAL2 and the user has a verified factor. Either way has_password is flipped afterwards (Auth0 app_metadata,
-read-merge-write, and users.has_password).
+Password: the single write path for a password. A first-time set (no known password per user_has_password: BankID
+users) goes through the identity provider directly; a change is refused, as GoTrue's AAL2 guard refused it, when the
+session is below AAL2 and the user has a verified factor. Either way has_password is flipped afterwards (Auth0
+app_metadata, read-merge-write, and users.has_password). The answer is ok only when every OTHER session of the user is
+confirmed ended (CASA 2.2.2): the provider's sessions other than the request's are revoked, three attempts 150 ms and
+500 ms apart, and an unconfirmed revocation is 500 PASSWORD_CHANGED_REVOCATION_UNCONFIRMED with
+details.passwordChanged (the password is never rolled back).
 """
 
 from datetime import UTC, datetime
@@ -27,12 +30,17 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.email_change_request import AAL2_REQUIRED
-from api.auth.identity import IdentityError, identity_provider
+from api.auth.identity import IdentityError, IdentityProvider, identity_provider
+from api.auth.password_change_result import PASSWORD_CHANGED_REVOCATION_UNCONFIRMED, PasswordChangedDetails
+from api.auth.passwords import user_has_password
 from api.auth.require_auth import OptionalUserInfo, factors_include_verified, require_auth
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import session_timeout_store
 from api.common.account_erasure import AccountErasureError, anonymize_user_account
+from api.common.analytics.delete_person import delete_posthog_person
 from api.common.error_messages import get_error_message
+from api.common.errors import error_response_from_code
+from api.common.utils import sleep
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import RefineCtx, ZodModel, ZString, email, min_len, zod_refine
 from api.events import bus
@@ -42,6 +50,10 @@ from api.postgres import DBSession
 
 delete_log = structlog.get_logger("api/account/delete")
 password_log = structlog.get_logger("api/account/password")
+
+# Pauses before the second and the third attempt to end the other sessions.
+REVOCATION_RETRY_DELAYS_MS = (150, 500)
+REVOCATION_ATTEMPTS = len(REVOCATION_RETRY_DELAYS_MS) + 1
 
 
 class DeleteAccountBody(ZodModel):
@@ -135,6 +147,13 @@ async def delete_account(request: Request, session: DBSession, info: OptionalUse
     except Exception as e:
       delete_log.error("mailbox grants not revoked after erasure", userId=str(user.id), err=repr(e))
 
+  # The person's analytics at PostHog (profile, events, session recordings). Best effort and never blocking, as
+  # deletePostHogPerson never threw.
+  try:
+    await delete_posthog_person(str(user.id))
+  except Exception as e:
+    delete_log.error("analytics person not deleted after erasure", userId=str(user.id), err=repr(e))
+
   await erase_identity(user_info.sub, user.id)
 
   # Best effort, Accounted's supabase.auth.signOut(): the user's session-timeout state goes with the account.
@@ -207,7 +226,9 @@ async def set_password(request: Request, session: DBSession, info: OptionalUserI
   except ValidationFailed as failed:
     return failed.response
 
-  is_first_time_set = user_info.app_metadata.get("has_password") is not True
+  # One definition of "a known password" (api.auth.passwords): an email signup carries no flag and still knows its
+  # password, so its change keeps the AAL2 guard.
+  is_first_time_set = not user_has_password(user_info)
   provider = identity_provider()
 
   update_error: BaseException | None = None
@@ -239,5 +260,79 @@ async def set_password(request: Request, session: DBSession, info: OptionalUserI
   except Exception as e:
     password_log.error("failed to flip has_password flag after successful password set", userId=str(user.id), err=repr(e))
 
-  password_log.info("password set", userId=str(user.id), isFirstTimeSet=is_first_time_set, flagWriteOk=flag_write_ok)
-  return JSONResponse({"data": {"ok": True}})
+  # After the flag write, as Accounted minted its new session after it. Accounted's admin write (first-time set)
+  # ended every session and restoreSession minted a new one; Auth0's Management API writes both paths and the API
+  # cannot mint a browser session, so the answer is whether the request's session is still live at the provider.
+  session_kept = await _session_live(provider, user_info, user.id)
+
+  # The provider's revocation needs no session to ask with: the other sessions are ended either way, every session
+  # when the request's own is gone (DECISIONS auth.delta.01).
+  other_sessions_ended = await end_other_sessions(provider, user_info.sub, user_info.session_id if session_kept else None, user.id)
+
+  password_log.info(
+    "password set",
+    userId=str(user.id),
+    isFirstTimeSet=is_first_time_set,
+    flagWriteOk=flag_write_ok,
+    otherSessionsEnded=other_sessions_ended,
+    sessionKept=session_kept,
+  )
+
+  if not other_sessions_ended:
+    # The password stands. Never ok: the caller must not tell the user that the old password's sessions are gone
+    # when nothing confirmed it.
+    details: PasswordChangedDetails = {"passwordChanged": True, "otherSessionsEnded": False, "sessionKept": session_kept}
+    return error_response_from_code(
+      PASSWORD_CHANGED_REVOCATION_UNCONFIRMED,
+      password_log.bind(userId=str(user.id), isFirstTimeSet=is_first_time_set),
+      details=details,
+      reason=f"the password was written, but the identity provider did not confirm the end of the other sessions in {REVOCATION_ATTEMPTS} attempts",
+    )
+
+  return JSONResponse({"data": {"ok": True, "otherSessionsEnded": other_sessions_ended, "sessionKept": session_kept}})
+
+
+async def _session_live(provider: IdentityProvider, user_info: UserInfo, user_id: UUID) -> bool:
+  """Whether the session that made the request is still one of the user's live sessions at the provider. A token
+  without a session id names no session to keep."""
+  if not user_info.session_id:
+    return False
+  try:
+    return user_info.session_id in await provider.list_sessions(user_info.sub)
+  except Exception as e:
+    password_log.error("no session after the password write: reading the sessions failed", userId=str(user_id), err=repr(e))
+    return False
+
+
+async def end_other_sessions(provider: IdentityProvider, sub: str, keep_session_id: str | None, user_id: UUID) -> bool:
+  """Revoke every session of the user except `keep_session_id` (all of them when None). Returns whether the provider
+  confirmed it. An unconfirmed attempt is tried again after a short pause, three attempts in all: a blip at the
+  provider right after the write should not cost the user an error they can do nothing about. The caller logs the
+  final outcome at error level."""
+  for attempt in range(1, REVOCATION_ATTEMPTS + 1):
+    if attempt > 1:
+      await sleep(REVOCATION_RETRY_DELAYS_MS[attempt - 2])
+    failure = await revoke_other_sessions(provider, sub, keep_session_id)
+    if failure is None:
+      return True
+    password_log.warning(
+      "ending other sessions after a password change was not confirmed",
+      userId=str(user_id),
+      attempt=attempt,
+      attempts=REVOCATION_ATTEMPTS,
+      **failure,
+    )
+  return False
+
+
+async def revoke_other_sessions(provider: IdentityProvider, sub: str, keep_session_id: str | None) -> dict[str, Any] | None:
+  """One round of revocation: None when the provider accepted every revocation, else why not."""
+  try:
+    for session_id in await provider.list_sessions(sub):
+      if session_id != keep_session_id:
+        await provider.revoke_session(session_id)
+  except IdentityError as e:
+    return {"why": "refused", "code": e.code, "status": e.status}
+  except Exception as e:
+    return {"why": "threw", "err": repr(e)}
+  return None

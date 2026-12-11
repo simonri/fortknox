@@ -536,10 +536,9 @@ async def generate_full_archive(
   raise PortStub("src/lib/reports/full-archive-export.ts:generateFullArchive")
 
 
-async def stream_full_archive(
-  session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True
-) -> AsyncIterator[bytes]:
-  """generate_full_archive streamed as it is written (src/lib/reports/full-archive-export.ts:streamFullArchive): built
-  under a SIE period-read lease, its zip handed out chunk by chunk, bounded by time rather than memory."""
+def stream_full_archive(company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True) -> AsyncIterator[bytes]:
+  """The same zip streamed as it is written (src/lib/reports/full-archive-export.ts:streamFullArchive), for the
+  downloads that can run for minutes (GET /account/deleted-companies/{id}/archive, auth.api.04). It reads through a
+  session of its own (Accounted's service client): the stream outlives the request's session, which commits and
+  closes before the response body is sent."""
   raise PortStub("src/lib/reports/full-archive-export.ts:streamFullArchive")
-  yield b""  # makes this an async generator, as the TS is

@@ -7,6 +7,7 @@ uuid, which Postgres refuses as the mocked client's error did.
 """
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -60,6 +61,40 @@ async def invitation(session: AsyncSession, token: str, *, email: str, expires_i
     """),
     {"c": company, "e": email, "h": hash_invite_token(token), "u": inviter, "s": status, "x": datetime.now(UTC) + expires_in},
   )
+
+
+async def team_invitation(
+  session: AsyncSession, token: str, *, email: str, expires_in: timedelta = timedelta(minutes=1), status: str = "pending", kind: str = "byra"
+) -> None:
+  owner = await insert_user(session)
+  team_id = (
+    await session.execute(text("INSERT INTO teams (name, created_by, kind) VALUES ('Byrå', :u, :k) RETURNING id"), {"u": owner, "k": kind})
+  ).scalar_one()
+  await session.execute(
+    text("""
+      INSERT INTO team_invitations (team_id, email, token_hash, invited_by, status, expires_at)
+      VALUES (:t, :e, :h, :u, :s, :x)
+    """),
+    {"t": team_id, "e": email, "h": hash_invite_token(token), "u": owner, "s": status, "x": datetime.now(UTC) + expires_in},
+  )
+
+
+def fail_reads(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, failing: str, *, watch: str | None = None) -> list[str]:
+  """Statements naming `failing` raise, as the TS's mocked { error } did; returns the watched reads that ran."""
+  real = session.execute
+  seen: list[str] = []
+
+  async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+    sql = str(statement)
+    for marker in (failing, watch):
+      if marker and marker in sql:
+        seen.append(marker)
+    if failing in sql:
+      raise RuntimeError("boom")
+    return await real(statement, *args, **kwargs)
+
+  monkeypatch.setattr(session, "execute", execute)
+  return seen
 
 
 class TestEvaluateBrandSignupGate:
@@ -121,6 +156,45 @@ class TestEvaluateBrandSignupGate:
     await invitation(session, "gnubok_inv_abc", email="invitee@example.com", expires_in=timedelta(minutes=-1))
     result = await evaluate_brand_signup_gate(session, host=HOST, email="invitee@example.com", invite_token="gnubok_inv_abc")
     assert result.allowed is False
+
+  # A byrå owner invites staff under Inställningar > Teamet; those rows live in team_invitations, not
+  # company_invitations. A new colleague opening that link on the byrå's invite-only domain must be able to sign up.
+  async def test_allows_a_pending_byra_team_invite_for_the_same_email(self, session: AsyncSession, tenancy: Tenancy) -> None:
+    tenancy.brands[HOST] = await real_brand(session)
+    await team_invitation(session, "gnubok_inv_team", email="colleague@example.com")
+    result = await evaluate_brand_signup_gate(session, host=HOST, email="Colleague@Example.com", invite_token="gnubok_inv_team")
+    assert (result.allowed, result.via) == (True, "invite")
+
+  @pytest.mark.parametrize(
+    ("label", "override"),
+    [
+      ("a different email", {"email": "someone-else@example.com"}),
+      ("an expired invite", {"expires_in": timedelta(minutes=-1)}),
+      ("an accepted invite", {"status": "accepted"}),
+      ("a team that is not a byrå", {"kind": "personal"}),
+    ],
+  )
+  async def test_blocks_a_team_invite_with(self, session: AsyncSession, tenancy: Tenancy, label: str, override: dict[str, Any]) -> None:
+    tenancy.brands[HOST] = await real_brand(session)
+    await team_invitation(session, "gnubok_inv_team", **{"email": "colleague@example.com", **override})
+    result = await evaluate_brand_signup_gate(session, host=HOST, email="colleague@example.com", invite_token="gnubok_inv_team")
+    assert result.allowed is False, label
+
+  async def test_fails_closed_when_the_team_invite_lookup_errors(self, session: AsyncSession, tenancy: Tenancy, monkeypatch: pytest.MonkeyPatch) -> None:
+    tenancy.brands[HOST] = await real_brand(session)
+    await team_invitation(session, "gnubok_inv_team", email="colleague@example.com")
+    seen = fail_reads(session, monkeypatch, "FROM team_invitations")
+    result = await evaluate_brand_signup_gate(session, host=HOST, email="colleague@example.com", invite_token="gnubok_inv_team")
+    assert result.allowed is False and seen == ["FROM team_invitations"]
+
+  async def test_does_not_fall_through_to_team_invites_when_the_company_invite_lookup_errors(
+    self, session: AsyncSession, tenancy: Tenancy, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    tenancy.brands[HOST] = await real_brand(session)
+    await team_invitation(session, "gnubok_inv_team", email="colleague@example.com")
+    seen = fail_reads(session, monkeypatch, "FROM company_invitations", watch="FROM team_invitations")
+    result = await evaluate_brand_signup_gate(session, host=HOST, email="colleague@example.com", invite_token="gnubok_inv_team")
+    assert result.allowed is False and seen == ["FROM company_invitations"]
 
 
 class TestIsEmailOnBrandAllowlist:

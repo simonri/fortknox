@@ -1,22 +1,18 @@
 /**
- * How POST /api/account/password answers, for the route and its three
- * callers (Säkerhet, /reset-password, /account/set-password).
+ * How POST /account/password answers, for its three callers (Säkerhet, /reset-password, /account/set-password)
+ * (port of src/lib/auth/password-change-result.ts, ported early by auth.delta.01; the API's twin is
+ * services/api api.auth.password_change_result).
  *
- * A 2xx means the password is saved AND every other session of the user is
- * confirmed ended (CASA 2.2.2). The one failure that leaves the password
- * saved is PASSWORD_CHANGED_REVOCATION_UNCONFIRMED: the write went through
- * and the auth server did not confirm the logout of the other sessions. Its
- * envelope carries `details.passwordChanged: true`, so a caller never asks
- * for the same password again (the auth server refuses an unchanged one) and
- * sends the user to "Logga ut från alla enheter" instead.
+ * A 2xx means the password is saved AND every other session of the user is confirmed ended (CASA 2.2.2). The one
+ * failure that leaves the password saved is PASSWORD_CHANGED_REVOCATION_UNCONFIRMED: the write went through and the
+ * auth server did not confirm the logout of the other sessions. Its envelope carries `details.passwordChanged: true`,
+ * so a caller never asks for the same password again (the auth server refuses an unchanged one) and sends the user to
+ * "Logga ut från alla enheter" instead.
  *
  * No imports: the browser pages read this too.
- *
- * Port of Accounted's src/lib/auth/password-change-result.ts (auth.api.05's row), ported ahead whole as a web lib by
- * tenancy.delta.04 for SecuritySettings.
  */
 
-/** Registered in lib/errors/structured-errors.ts, which holds its sentences. */
+/** Registered in the structured-error registry, which holds its sentences. */
 export const PASSWORD_CHANGED_REVOCATION_UNCONFIRMED =
   "PASSWORD_CHANGED_REVOCATION_UNCONFIRMED";
 
@@ -31,8 +27,8 @@ export interface PasswordChangedDetails {
 }
 
 /**
- * Whether a failed POST /api/account/password says the password was saved
- * all the same: the form must not be offered again for the same password.
+ * Whether a failed POST /account/password says the password was saved all the same: the form must not be offered
+ * again for the same password.
  */
 export function passwordSavedDespiteFailure(body: unknown): boolean {
   if (!body || typeof body !== "object") return false;

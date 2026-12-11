@@ -2,7 +2,8 @@
 auth.api.01 from auth.api.02).
 
 A brand domain belongs to the partner's people: when a brand has signup_mode = 'invite_only', creating an account on
-that domain requires a brand_signup_allowlist entry for the email or a valid pending company invite for it. Enforced
+that domain requires a brand_signup_allowlist entry for the email or a valid pending company or byrå-team invite for
+it. Enforced
 server-side where an account would be created (POST /auth/signup; BankID signup; for Google sign-ins the dashboard
 bounce below). Fail-CLOSED on the allowlist and invite lookups: on a transient query error a gated brand refuses.
 
@@ -13,7 +14,7 @@ cookieless service client). Brand resolution by host is tenancy's (api.companies
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import unquote
 
 import structlog
@@ -64,22 +65,45 @@ async def is_email_on_brand_allowlist(session: AsyncSession, brand_id: str, emai
   return row is not None
 
 
+def _is_live_invite_for(row: Any, email: str) -> bool:
+  return row.status == "pending" and row.expires_at > datetime.now(UTC) and row.email.lower() == email.strip().lower()
+
+
 async def _is_valid_invite_for_email(session: AsyncSession, invite_token: str, email: str) -> bool:
-  """Whether `invite_token` is a live company invite for `email`: pending, unexpired, same address."""
+  """Whether `invite_token` is a live invite for `email`: pending, unexpired, same address. Either kind counts, a
+  company invite or a byrå-team invite (the two tables /team/accept redeems from), with the byrå-only kind gate on
+  team invites. Fail-closed: a query error on either table reads as invalid, and a company-invite error never falls
+  through to the team invites."""
+  token_hash = hash_invite_token(invite_token)
   try:
     async with session.begin_nested():
-      row = (
-        await session.execute(
-          text("SELECT email, status, expires_at FROM company_invitations WHERE token_hash = :h"),
-          {"h": hash_invite_token(invite_token)},
-        )
+      company_invite = (
+        await session.execute(text("SELECT email, status, expires_at FROM company_invitations WHERE token_hash = :h"), {"h": token_hash})
       ).one_or_none()
   except Exception as e:
     log.error("invite lookup failed; treating as invalid", message=str(e))  # noqa: TRY400 - the TS log.error, no traceback
     return False
-  if row is None:
+  if company_invite is not None:
+    return _is_live_invite_for(company_invite, email)
+
+  try:
+    async with session.begin_nested():
+      team_invite = (
+        await session.execute(
+          text("""
+            SELECT ti.email, ti.status, ti.expires_at, t.kind
+              FROM team_invitations ti LEFT JOIN teams t ON t.id = ti.team_id
+             WHERE ti.token_hash = :h
+          """),
+          {"h": token_hash},
+        )
+      ).one_or_none()
+  except Exception as e:
+    log.error("team invite lookup failed; treating as invalid", message=str(e))  # noqa: TRY400 - the TS log.error, no traceback
     return False
-  return row.status == "pending" and row.expires_at > datetime.now(UTC) and row.email.lower() == email.strip().lower()
+  if team_invite is None or team_invite.kind != "byra":
+    return False
+  return _is_live_invite_for(team_invite, email)
 
 
 async def evaluate_brand_signup_gate(session: AsyncSession, *, host: str | None, email: str, invite_token: str | None = None) -> BrandSignupGateResult:
