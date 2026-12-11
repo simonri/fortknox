@@ -26,14 +26,13 @@ rpc-input record wraps the Python ports where the doors call them.
 
 What runs now: the bulk-book, match-batch, voucher-link and payout doors are ported at the previous pin (their deltas
 bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split halves: their
-verifikat and outcomes equal the fixture's, and no business event is written. Left out of the half's comparison but
+verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written. Left out of the half's comparison but
 still run: the bulk link to a posted verifikat (the previous pin refuses rows dated apart from it,
 BULK_BOOK_DATE_MISMATCH), the three match-batch flows (match_transaction_batch calls match_batch_allocate without the
-user and the service door refuses, FOLLOWUPS) and the voucher links' outcomes (no voucherRemaining before the pin). The
-rpc records are compared by the whole cases: at the previous pin bulk_book sends no commit method ('bulk_accept' at the
-pin). The IB correction flow waits for import_export's opening balance services (import_export.api.08) and its
-replacement function; shadow and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting
-through the port.
+user and the service door refuses, FOLLOWUPS), the voucher links' outcomes (no voucherRemaining before the pin) and the
+bulk calls' bodies (no commit method before the pin, 'bulk_accept' at it). The IB correction flow waits for
+import_export's opening balance services (import_export.api.08) and its replacement function; shadow and strict wait
+for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
 
 Amounts are compared by value: the dump trims their scale (trim_scale) and the fixture's are trimmed alike
 (booked_by_value), as numeric keeps whatever scale each writer gave it.
@@ -828,6 +827,12 @@ AHEAD_OF_THE_PORT = {
 }
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
+# Flows whose verifikat equal the fixture's but whose call body does not: bulk_book sends no commit method ('bulk_accept'
+# at the pin).
+BODIES_AHEAD_OF_THE_PORT = {
+  "bulk book: a samlingsverifikat of two bank fees, own lines",
+  "bulk book: three bank fees through a company template, one line per row",
+}
 OUTCOMES_AHEAD_OF_THE_PORT = {
   "voucher link: a EUR customer invoice settled by a SEK voucher (kursdifferens verifikat)",
   "voucher link: a SEK customer invoice (no verifikat of its own)",
@@ -1127,6 +1132,13 @@ class TestPostingParitySqlProducers:
       return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps) if d["flow"] not in AHEAD_OF_THE_PORT]
 
     assert half(booked(run.dumps)) == half(expected)
+
+    # The calls to the six functions, where the doors at the previous pin send the pin's body.
+    def bodies(dumps: list[dict[str, Any]]) -> dict[str, Any]:
+      return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps if d["flow"] not in AHEAD_OF_THE_PORT | BODIES_AHEAD_OF_THE_PORT}
+
+    assert bodies(run.dumps) == bodies(fixture()["dumps"][: len(PORTED_FLOWS)])
+    assert all(d["rpc"] for d in run.dumps if d["flow"] not in AHEAD_OF_THE_PORT)
 
   async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, rpc_calls: Calls, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
