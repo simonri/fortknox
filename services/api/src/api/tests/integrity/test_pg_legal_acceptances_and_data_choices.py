@@ -26,7 +26,7 @@ import pytest
 from api.companies.data_choices import set_company_data_choice
 from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.models.platform import LegalAcceptance, LegalAcceptanceMethod
-from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, insert_user, refused, seed_company
+from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -188,11 +188,8 @@ class TestUserPreferencesAnalyticsConsent:
 
 @needs_data_choice
 class TestSetCompanyDataChoice:
-  @pytest.fixture
-  async def owner(self, session: AsyncSession) -> Seeded:
-    return await seed_company(session)
-
-  async def test_switches_ai_off_for_an_owner_with_who_decided_and_an_audit_row(self, session: AsyncSession, owner: Seeded) -> None:
+  async def test_switches_ai_off_for_an_owner_with_who_decided_and_an_audit_row(self, session: AsyncSession) -> None:
+    owner = await seed_company(session)
     result = await set_choice(session, owner.company_id, "ai", False, owner.user_id)
     assert {k: result.get(k) for k in ("ok", "unchanged", "key", "enabled", "previous_enabled")} == {
       "ok": True,
@@ -211,7 +208,8 @@ class TestSetCompanyDataChoice:
     new_state = audit[0]["new_state"]
     assert {k: new_state.get(k) for k in ("capability_key", "enabled", "source")} == {"capability_key": "ai", "enabled": False, "source": "company"}
 
-  async def test_writes_nothing_when_the_choice_equals_the_default_or_the_stored_state(self, session: AsyncSession, owner: Seeded) -> None:
+  async def test_writes_nothing_when_the_choice_equals_the_default_or_the_stored_state(self, session: AsyncSession) -> None:
+    owner = await seed_company(session)
     for key, enabled in (("ai", True), ("data:pooling", True), ("data:contribution", False)):
       result = await set_choice(session, owner.company_id, key, enabled, owner.user_id)
       assert (result.get("ok"), result.get("unchanged")) == (True, True)
@@ -223,7 +221,8 @@ class TestSetCompanyDataChoice:
     assert (result.get("ok"), result.get("unchanged")) == (True, True)
     assert len(await audit_rows(session, owner.company_id)) == 1
 
-  async def test_turns_contribution_on_and_back_off_recording_the_update(self, session: AsyncSession, owner: Seeded) -> None:
+  async def test_turns_contribution_on_and_back_off_recording_the_update(self, session: AsyncSession) -> None:
+    owner = await seed_company(session)
     on = await set_choice(session, owner.company_id, "data:contribution", True, owner.user_id)
     assert (on.get("ok"), on.get("previous_enabled")) == (True, False)
     off = await set_choice(session, owner.company_id, "data:contribution", False, owner.user_id)
@@ -232,14 +231,16 @@ class TestSetCompanyDataChoice:
     assert row is not None and row["enabled"] is False
     assert [r["action"] for r in await audit_rows(session, owner.company_id)] == ["INSERT", "UPDATE"]
 
-  async def test_refuses_a_member_who_is_not_an_owner_or_admin_and_an_unknown_key(self, session: AsyncSession, owner: Seeded) -> None:
+  async def test_refuses_a_member_who_is_not_an_owner_or_admin_and_an_unknown_key(self, session: AsyncSession) -> None:
+    owner = await seed_company(session)
     member_id = await insert_user(session)
     await insert_company_member(session, owner.company_id, member_id, "member")
     assert await set_choice(session, owner.company_id, "ai", False, member_id) == {"ok": False, "code": "DATA_CHOICE_ADMIN_REQUIRED"}
     assert await set_choice(session, owner.company_id, "package:payroll", False, owner.user_id) == {"ok": False, "code": "DATA_CHOICE_UNKNOWN"}
     assert await config_row(session, owner.company_id, "ai") is None
 
-  async def test_lets_an_admin_decide(self, session: AsyncSession, owner: Seeded) -> None:
+  async def test_lets_an_admin_decide(self, session: AsyncSession) -> None:
+    owner = await seed_company(session)
     admin_id = await insert_user(session)
     await insert_company_member(session, owner.company_id, admin_id, "admin")
     result = await set_choice(session, owner.company_id, "data:pooling", False, admin_id)

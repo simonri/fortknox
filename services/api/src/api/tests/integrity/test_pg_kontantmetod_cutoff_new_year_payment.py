@@ -26,7 +26,8 @@ self-hosted installations that posted it; the last class pins that its posted fi
   through get_vat_ruta_source_lines), reports' rutor_from_totals and build_filed_amounts, and the carries through
   bookkeeping's build_kontantmetod_carry_lines, kontantmetod_carry_description and the carry link
   record_kontantmetod_cutoff_link; the cash correction through build_paid_before_posting_correction_lines, the
-  reverse-charge carry through chart_vat_treatments_of. The ported builders (build_invoice_cash_lines,
+  reverse-charge carry through chart_vat_treatments_of, and the b0b481b9d build_supplier_invoice_cash_lines through
+  vat's treatment_deducts_input_vat. The ported builders (build_invoice_cash_lines,
   build_credit_note_lines, build_supplier_invoice_cash_lines, build_supplier_invoice_payment_lines, build_cutoff_lines)
   are called as they are. The nightly update_overdue_supplier_invoices() is the supplier_invoices.update_overdue job's
   Python port. correctEntry's writes run in a savepoint of the test's session instead of a committed transaction.
