@@ -35,7 +35,8 @@ from api.tests.fixtures.kontantmetod_carry import (
 )
 from api.tests.fixtures.pg import Line, as_user, insert_posted_journal_entry, refused, scalar
 from sqlalchemy import bindparam, text
-from sqlalchemy.dialects.postgresql import ARRAY, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link")]

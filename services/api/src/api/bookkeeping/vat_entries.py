@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number
+from api.common.port_stub import PortStub
 from api.money import js_math_round
 from api.vat import service as vat
 
@@ -327,3 +328,11 @@ def extract_vat_amount(total_amount: float, vat_rate: float) -> float:
   if vat_rate == 0:
     return 0
   return js_math_round((total_amount - total_amount / (1 + vat_rate)) * 100) / 100
+
+
+def chart_vat_treatments_of(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+  """src/lib/bookkeeping/vat-entries.ts chartVatTreatmentsOf: the company's momskoder by account number (a
+  ChartVatTreatments), from chart rows {account_number, default_vat_treatment, default_vat_rate} (a numeric rate may
+  arrive as a string). Stub (PLAN 4.10) for platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment); the
+  bookkeeping delta of vat-entries.ts ports it."""
+  raise PortStub("src/lib/bookkeeping/vat-entries.ts:chartVatTreatmentsOf")

@@ -411,3 +411,16 @@ api.agent.service.commit_pending_operation,agent,platform.tests.08,src/lib/pendi
 api.vat.service.treatment_deducts_input_vat,vat,platform.tests.08,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat (the inbox conversion's line checks)
 api.public_v1.service.decode_default_cursor,public_api,platform.tests.08,src/lib/api/v1/pagination.ts:decodeDefaultCursor (listInboxItemsPage)
 api.companies.data_choices.set_company_data_choice,tenancy,platform.tests.08,"function:set_company_data_choice (RPC, db_objects python_service; tests/pg/legal-acceptances-and-data-choices; called by src/lib/legal/data-choices-store.ts:setCompanyDataChoice)"
+api.vat.service.get_vat_declaration_totals,vat,platform.tests.08,"function:get_vat_declaration_totals (RPC, db_objects python_service; tests/pg/kontantmetod-cutoff-new-year-payment)"
+api.vat.service.get_vat_ruta_source_lines,vat,platform.tests.08,"function:get_vat_ruta_source_lines (RPC, db_objects python_service; tests/pg/kontantmetod-cutoff-new-year-payment)"
+api.reports.service.rutor_from_totals,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:rutorFromTotals
+api.reports.service.build_filed_amounts,reports,platform.tests.08,src/lib/reports/vat-manual-filing.ts:buildFiledAmounts
+api.reports.service.VAT_ACCOUNTS,reports,platform.tests.08,"src/lib/reports/vat-declaration.ts:VAT_ACCOUNTS (owner value, RULINGS 1; with VAT_OUTPUT_ACCOUNTS, VAT_INPUT_ACCOUNTS and VAT_SETTLEMENT_NET_ACCOUNTS, pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py)"
+api.reports.service.VAT_OUTPUT_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_OUTPUT_ACCOUNTS (owner value; RULINGS 1)
+api.reports.service.VAT_INPUT_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_INPUT_ACCOUNTS (owner value; RULINGS 1)
+api.reports.service.VAT_SETTLEMENT_NET_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_SETTLEMENT_NET_ACCOUNTS (owner value; RULINGS 1)
+api.bookkeeping.kontantmetod_cutoff.KONTANTMETOD_CARRY_SUPPLIER_STATUSES,bookkeeping,platform.tests.08,"src/lib/core/bookkeeping/kontantmetod-cutoff.ts:KONTANTMETOD_CARRY_SUPPLIER_STATUSES (owner value, RULINGS 1; pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py)"
+api.bookkeeping.kontantmetod_cutoff.build_kontantmetod_carry_lines,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildKontantmetodCarryLines
+api.bookkeeping.kontantmetod_cutoff.kontantmetod_carry_description,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:kontantmetodCarryDescription
+api.bookkeeping.kontantmetod_cutoff.build_paid_before_posting_correction_lines,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildPaidBeforePostingCorrectionLines
+api.bookkeeping.vat_entries.chart_vat_treatments_of,bookkeeping,platform.tests.08,src/lib/bookkeeping/vat-entries.ts:chartVatTreatmentsOf

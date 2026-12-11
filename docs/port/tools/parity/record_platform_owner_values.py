@@ -9,15 +9,20 @@ lifetime, invoicing's Autogiro text and payer number, and invoicing's säte help
 | platform/mail_owner_values.expected.json.gz       | platform_owner_values_oracle.ts#ownerValues                 | api.auth.invite_ttl, api.invoices.payment_rows              |
 | platform/autogiro_payer_number.expected.json.gz   | src/lib/invoices/payment-rows.ts#invoiceAutogiroPayerNumber | api.invoices.payment_rows.invoice_autogiro_payer_number     |
 | platform/seller_registered_office.expected.json.gz | src/lib/invoices/seller-registered-office.ts#sellerRegisteredOffice | api.invoices.seller_registered_office            |
+| platform/kontantmetod_vat_owner_values.expected.json.gz | platform_kontantmetod_owner_values_oracle.ts#kontantmetodVatOwnerValues | api.reports.service, api.bookkeeping.kontantmetod_cutoff |
+
+The last are the owner values platform.tests.08 copied for the kontantmetod new-year payment suite.
 """
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from record_platform_mail import PLATFORM, record  # noqa: E402
+from record_platform_mail import PLATFORM, RUN, record  # noqa: E402
 
 TEXTS: list[object] = [None, "", " ", "556677", "  556677 ", " 556677 ", "﻿1﻿", "​", "　x　", "\t\n12\r", 556677, True]
 BOOKED_CODES = [
@@ -72,6 +77,22 @@ def main() -> None:
   with TemporaryDirectory() as tmp:
     t = Path(tmp)
     record("parity:platform_owner_values_oracle.ts", "ownerValues", [[]], PLATFORM / "mail_owner_values.expected.json.gz", t)
+    kontantmetod_cases = t / "kontantmetod_vat_owner_values.cases.json"
+    kontantmetod_cases.write_text(json.dumps({"cases": [{"args": []}]}))
+    subprocess.run(
+      [
+        "node",
+        str(RUN),
+        "parity:platform_kontantmetod_owner_values_oracle.ts",
+        "kontantmetodVatOwnerValues",
+        str(kontantmetod_cases),
+        "--out",
+        str(PLATFORM / "kontantmetod_vat_owner_values.expected.json.gz"),
+        "--conditions",
+        "react-server",
+      ],
+      check=True,
+    )
     record(
       "src/lib/invoices/payment-rows.ts",
       "invoiceAutogiroPayerNumber",

@@ -1027,6 +1027,40 @@ async def post_kontantmetod_cutoff(
   return result
 
 
+# The per-invoice carry of the f55bc8614 pin (#3440), needed by platform.tests.08's kontantmetod-cutoff-new-year-payment
+# before the bookkeeping delta ports it (PLAN 4.10, RULINGS 1).
+
+# src/lib/core/bookkeeping/kontantmetod-cutoff.ts KONTANTMETOD_CARRY_SUPPLIER_STATUSES (owner value stub, copied
+# verbatim; pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py against
+# kontantmetod_vat_owner_values.expected.json.gz): every supplier_invoices status in which the invoice can still be
+# owed on period end; only 'reversed' is left out.
+KONTANTMETOD_CARRY_SUPPLIER_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "disputed", "partially_paid", "paid", "credited")
+
+
+def build_kontantmetod_carry_lines(doc: dict[str, Any], entity_type: str) -> dict[str, Any]:
+  """buildKontantmetodCarryLines: the lines of one invoice's carry verifikat, pure ({mode: 'full' | 'proportional',
+  lines}). `doc` is the TS KontantmetodCarryDoc ({side: 'customer', invoice, reference, creditNote, outstandingOwn,
+  customerShareOwn, deductionShare?} or {side: 'supplier', invoice, items, supplierType, chart?, reference, creditNote,
+  outstandingOwn, totalOwn}). An invoice entirely open on period end carries its own registration verifikat
+  (faktureringsmetoden's shape, ROT/RUT's 1513 leg included); a partly settled one the same lines scaled to the open
+  part."""
+  raise PortStub("src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildKontantmetodCarryLines")
+
+
+def kontantmetod_carry_description(side: Literal["customer", "supplier"], reference: str, credit_note: bool, deduction_share: bool = False) -> str:
+  """kontantmetodCarryDescription: the carry verifikat's description, e.g. 'Kundfaktura <ref>: obetald vid bokslut
+  (kontantmetoden)'."""
+  raise PortStub("src/lib/core/bookkeeping/kontantmetod-cutoff.ts:kontantmetodCarryDescription")
+
+
+def build_paid_before_posting_correction_lines(args: dict[str, Any]) -> list[dict[str, Any]]:
+  """buildPaidBeforePostingCorrectionLines: the rättelse lines of a cash verifikat E booked before the cut-off, from
+  {side, reference, cashLines, carryLines, paymentAmount}: E's bank leg stays, its revenue or cost and moms become one
+  line clearing 1510 / 2440 at the carried amount (customer: Dr 19xx / Cr 1510; supplier: Dr 2440 / Cr 19xx), a foreign
+  invoice's difference on 3960 / 7960. Raises KontantmetodCorrectionError when E is not that shape."""
+  raise PortStub("src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildPaidBeforePostingCorrectionLines")
+
+
 async def record_kontantmetod_cutoff_link(
   session: AsyncSession,
   company_id: UUID | str,
