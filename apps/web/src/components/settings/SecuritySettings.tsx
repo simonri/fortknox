@@ -21,10 +21,10 @@ import { userHasPassword } from "@/lib/auth/has-password";
 import { isMfaRequired } from "@/lib/auth/mfa";
 import {
   fetchOwnSecurityStatus,
-  isInsufficientAal,
   unenrollOwnMfaFactor,
 } from "@/lib/auth/mfa-factors";
 import { passwordSavedDespiteFailure } from "@/lib/auth/password-change-result";
+import { isInsufficientAal } from "@/lib/auth/session-client";
 import {
   type ErrorLocale,
   getErrorMessage as getUserErrorMessage,
@@ -172,7 +172,8 @@ export function SecuritySettings() {
       if (error) {
         // mfa.unenroll requires AAL2: for BankID-linked users at AAL1 (the
         // shouldEnforceMfa skip path), this is the only way to step up.
-        if (isInsufficientAal(error)) {
+        // unenrollOwnMfaFactor answers GoTrue's message shape, not a status.
+        if (isInsufficientAal({ message: error.message ?? "", status: 0 })) {
           router.push(
             `/mfa/verify?returnTo=${encodeURIComponent("/settings/account")}`,
           );

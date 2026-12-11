@@ -29,7 +29,7 @@ import { useAuth } from "@/providers/auth";
  * user, this one included, after a confirm that says so.
  */
 export function SecuritySettingsContent() {
-  const { logout } = useAuth();
+  const { getAccessToken, logout } = useAuth();
   const { settings } = useSettings();
   const tCommon = useTranslations("common");
   const tNav = useTranslations("settings_nav");
@@ -48,7 +48,7 @@ export function SecuritySettingsContent() {
     // Every session of the user at the auth server, this one included; /login
     // says so when the auth server did not confirm the other devices. The
     // same exit a password change that could not confirm them sends to.
-    await signOutEverywhereAndLeave();
+    await signOutEverywhereAndLeave(getAccessToken, logout);
   }
 
   return (

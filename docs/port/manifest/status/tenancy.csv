@@ -1171,3 +1171,18 @@ stubs,api.companies.deleted_company_export.list_deleted_company_exports,done,por
 stubs,api.companies.deleted_company_export.authorize_deleted_company_export,done,ported: services/api/src/api/companies/deleted_company_export.py
 stubs,api.companies.deleted_company_export.DeletedCompanyExport,done,"ported: services/api/src/api/companies/deleted_company_export.py (TypedDict with the TS's JSON keys, archivedAt as PostgREST carried it)"
 stubs,api.companies.deleted_company_export.DeletedCompanyExportAccess,done,ported: services/api/src/api/companies/deleted_company_export.py
+stubs,"api.auth.service.INVITE_TOKEN_HEADER,INVITE_GONE_REASONS",done,closed at the tenancy gate: auth landed with them in api.auth.service
+stubs,api.auth.invoicer_role.is_invoicer_role,done,closed at the tenancy gate: auth landed with services/api/src/api/auth/invoicer_role.py (taken whole at the merge)
+stubs,"api.auth.invoicer_role.INVOICER_HOME,INVOICER_PAGES,is_invoicer_page_path",done,closed at the tenancy gate: auth's services/api/src/api/auth/invoicer_role.py
+stubs,api.auth.invoicer_role.is_bookkeeping_writer_role,done,closed at the tenancy gate: auth's services/api/src/api/auth/invoicer_role.py
+stubs,api.auth.invoicer_role.INVOICER_ROUTES,done,closed at the tenancy gate: auth's services/api/src/api/auth/invoicer_role.py; its needs_stub marker in test_permission_preset_equivalence.py removed (the case still waits on agent's SESSION_ROUTE_PARITY)
+stubs,api.api_keys.scope_catalog.ALL_SCOPES,done,closed at the tenancy gate: auth's scope catalog is at the pin; test_permission_presets.py's invoicer-scopes case runs again
+stubs,"web:apps/web/src/lib/auth/invoicer-role.ts isInvoicerRole,isInvoicerPagePath",done,closed at the tenancy gate: auth's apps/web/src/lib/auth/invoicer-role.ts
+stubs,"web:apps/web/src/lib/auth/invite-gone.ts INVITE_GONE_REASONS,inviteGoneReason",done,closed at the tenancy gate: auth's apps/web/src/lib/auth/invite-gone.ts
+stubs,"web:apps/web/src/lib/auth/invite-ttl.ts INVITE_TTL_HOURS,INVITE_TTL_SECONDS",done,closed at the tenancy gate: apps/web/src/lib/auth/invite-ttl.ts at the pin; api.auth.invite_ttl serves the same 24 hours
+stubs,web:apps/web/src/lib/auth/password-change-result.ts,done,closed at the tenancy gate: auth's apps/web/src/lib/auth/password-change-result.ts
+stubs,web:apps/web/src/lib/auth/mfa-factors.ts isInsufficientAal,done,closed at the tenancy gate: SecuritySettings imports auth's isInsufficientAal from apps/web/src/lib/auth/session-client.ts
+stubs,web:apps/web/src/lib/auth/oauth-partner-clients.ts partnerSlugOf,done,closed at the tenancy gate: auth's apps/web/src/lib/auth/oauth-partner-clients.ts
+stubs,web:apps/web/src/lib/auth/session-client.ts WebAuthn MFA,replaced,"closed at the tenancy gate: auth's session-client has the reads and unenrolFactor; enrollWebauthn/verifyWebauthn are replaced by Auth0 enrolment (auth.api.04), so SecurityKeySettings starts Universal Login with fortknox_mfa=enroll_webauthn"
+stubs,web:apps/web/src/lib/auth/webauthn-browser.ts,done,closed at the tenancy gate: auth's apps/web/src/lib/auth/webauthn-browser.ts
+stubs,web:apps/web/src/lib/auth/webauthn-mfa.ts isWebauthnMfaEnabled,done,closed at the tenancy gate: auth's apps/web/src/lib/auth/webauthn-mfa.ts (FORTKNOX_WEBAUTHN_MFA_ENABLED)

@@ -17,8 +17,8 @@ gates and the presets meet.
 
 Where the TS read each Next.js route file's source for its withRouteContext options, this reads the Fortknox endpoint
 that serves the route (Accounted's path minus `/api`, `:param` as `{param}`) and the `@with_route_context(...)`
-decorator in its source. All three cases walk the dashboard route parity table (agent) and the invoicer route list
-(auth.api.04), so they wait for those owners (needs_stub, stubs/tenancy.csv); the walk is imported inside the bodies.
+decorator in its source. All three cases walk the dashboard route parity table (agent), so they wait for that owner (needs_stub,
+stubs/tenancy.csv); the walk is imported inside the bodies.
 """
 
 import inspect
@@ -33,7 +33,6 @@ from api.companies.member_permissions.preset_exceptions import PRESET_EXCEPTIONS
 from api.companies.member_permissions.presets import preset_has
 
 SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
-INVOICER_ROUTES = "src/lib/auth/invoicer-role.ts:INVOICER_ROUTES"
 
 ROLES: list[CompanyRole] = ["owner", "admin", "member", "viewer", "invoicer"]
 EXT_PREFIX = "/api/extensions/ext/"
@@ -189,7 +188,7 @@ class GateReader:
 
 def invoicer_allowlisted(key: str) -> bool:
   """Is the route on the invoicer allowlist? Its keys write every path parameter as [id]."""
-  from api.auth.invoicer_role import INVOICER_ROUTES  # type: ignore[attr-defined]
+  from api.auth.invoicer_role import INVOICER_ROUTES
 
   return re.sub(r":[A-Za-z_]+", "[id]", key) in INVOICER_ROUTES
 
@@ -246,7 +245,6 @@ class TestPresetEquivalenceWithTheRouteGatesOfToday:
     assert stale == []
 
   @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
-  @pytest.mark.needs_stub(INVOICER_ROUTES)
   def test_agrees_with_every_gate_for_every_role_but_for_the_listed_exceptions(self) -> None:
     reader = GateReader()
     expected: dict[str, set[str]] = {}

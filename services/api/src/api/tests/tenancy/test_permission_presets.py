@@ -27,7 +27,6 @@ from api.companies.member_permissions.presets import ROLE_PRESETS, effective_per
 
 ROLES: list[CompanyRole] = ["owner", "admin", "member", "viewer", "invoicer"]
 MESSAGES = Path(__file__).resolve().parents[6] / "apps/web/src/messages"
-PINNED_SCOPE_CATALOG = "src/lib/auth/scope-catalog.ts:API_KEY_SCOPES at the f55bc8614 pin (auth.delta.03)"
 
 _WRITER_ROLES = frozenset({"owner", "admin", "member"})
 
@@ -140,7 +139,6 @@ class TestTheApiRoleCeilingThroughTheScopeDoors:
         door = SCOPE_DOORS[scope]
         assert door is not None and door.effect == "read", scope
 
-  @pytest.mark.needs_stub(PINNED_SCOPE_CATALOG)
   def test_gives_the_invoicer_exactly_its_scopes(self) -> None:
     covered = sorted(s for s in ALL_SCOPES if covered_by("invoicer", s))
     assert covered == sorted(INVOICER_API_SCOPES)
