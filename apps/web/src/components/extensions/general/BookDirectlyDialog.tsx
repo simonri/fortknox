@@ -69,8 +69,10 @@ import {
   withExplicitAccountEdit,
 } from "@/lib/bookkeeping/book-direct-prefill";
 import { formatCounterpartyName } from "@/lib/bookkeeping/counterparty-template-format";
-import { sekOfForeign } from "@/lib/bookkeeping/currency-ledger";
-import { resolveSekAmount } from "@/lib/bookkeeping/currency-utils";
+import {
+  resolveSekAmount,
+  sekOfForeign,
+} from "@/lib/bookkeeping/currency-utils";
 import { lineBalance } from "@/lib/bookkeeping/line-balance";
 import { deriveTemplateLinesFromBooking } from "@/lib/bookkeeping/template-library";
 import type { VoucherWarning } from "@/lib/bookkeeping/voucher-plausibility";

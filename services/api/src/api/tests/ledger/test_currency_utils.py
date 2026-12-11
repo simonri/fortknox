@@ -3,7 +3,16 @@ early by ledger.api.08). The full input grid is tests/parity/ledger/test_parity_
 
 from decimal import Decimal
 
-from api.currency.currency_utils import build_currency_metadata, resolve_sek_amount, resolve_sek_amount_or_null
+import math
+
+from api.currency.currency_utils import (
+  build_currency_metadata,
+  is_kronor_currency,
+  is_ledger_currency,
+  resolve_sek_amount,
+  resolve_sek_amount_or_null,
+  sek_of_foreign,
+)
 
 D = Decimal
 
@@ -136,3 +145,54 @@ class TestBuildCurrencyMetadata:
 
   def test_omits_exchange_rate_when_0(self) -> None:
     assert build_currency_metadata("EUR", 100, 0) == {"currency": "EUR", "amount_in_currency": 100}
+
+
+class TestSekOfForeign:
+  def test_converts_an_amount_and_handles_zero(self) -> None:
+    assert sek_of_foreign(100, D("11.42")) == 1142
+    assert sek_of_foreign(0, D("11.42")) == 0
+
+  def test_rounds_the_product_to_whole_ore(self) -> None:
+    # The *_sek twins are stored in unscaled numeric columns: a raw product stores (and books) a fraction of an öre.
+    assert sek_of_foreign(D("1000.1"), D("11.2345")) == D("11235.62")
+    assert sek_of_foreign(D("0.1"), 3) == D("0.3")
+
+  def test_rounds_an_exact_half_ore_away_from_zero_on_the_decimals_and_not_the_binary(self) -> None:
+    assert sek_of_foreign(D("1.005"), 1) == D("1.01")
+    assert sek_of_foreign(D("10.075"), 1) == D("10.08")
+    assert sek_of_foreign(30, D("10.9455")) == D("328.37")
+    assert sek_of_foreign(D("33.33"), D("11.5")) == D("383.3")
+
+  def test_keeps_the_sign_outside_the_magnitude(self) -> None:
+    assert sek_of_foreign(-56650, D("11.1465")) == D("-631449.23")
+    assert sek_of_foreign(D("-1.005"), 1) == D("-1.01")
+
+  def test_a_negative_under_half_an_ore_is_a_plain_0_never_minus_0(self) -> None:
+    result = sek_of_foreign(D("-0.001"), 1)
+    assert result == 0
+    assert not result.is_signed()
+
+  def test_stays_nan_on_a_value_it_cannot_read(self) -> None:
+    assert sek_of_foreign(math.nan, D("11.3")).is_nan()
+    assert sek_of_foreign(10, math.inf).is_nan()
+
+
+class TestIsKronorCurrency:
+  def test_kronor_is_sek_in_any_case_or_no_code_at_all(self) -> None:
+    assert is_kronor_currency("SEK")
+    assert is_kronor_currency("sek")
+    assert is_kronor_currency(None)
+    assert is_kronor_currency("")
+    assert not is_kronor_currency("EUR")
+
+  def test_agrees_with_the_first_step_of_the_conversion_ladder(self) -> None:
+    for code in ("SEK", None, "EUR", "USD"):
+      assert is_kronor_currency(code) == (resolve_sek_amount_or_null(10, None, code, None) == 10)
+
+
+class TestIsLedgerCurrency:
+  def test_kronor_or_no_currency_is_the_ledger_currency_anything_else_is_foreign(self) -> None:
+    assert is_ledger_currency("SEK")
+    assert is_ledger_currency(None)
+    assert not is_ledger_currency("EUR")
+    assert not is_ledger_currency("USD")

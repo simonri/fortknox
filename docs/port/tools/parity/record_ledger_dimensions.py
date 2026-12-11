@@ -21,6 +21,9 @@
 | resolve_sek_amount_or_null.expected.json.gz      | src/lib/bookkeeping/currency-utils.ts#resolveSekAmountOrNull        | api.currency.currency_utils.resolve_sek_amount_or_null |
 | resolve_sek_amount.expected.json.gz              | src/lib/bookkeeping/currency-utils.ts#resolveSekAmount              | api.currency.currency_utils.resolve_sek_amount     |
 | build_currency_metadata.expected.json.gz         | src/lib/bookkeeping/currency-utils.ts#buildCurrencyMetadata         | api.currency.currency_utils.build_currency_metadata |
+| sek_of_foreign.expected.json.gz                  | src/lib/bookkeeping/currency-utils.ts#sekOfForeign                  | api.currency.currency_utils.sek_of_foreign         |
+| is_kronor_currency.expected.json.gz              | src/lib/bookkeeping/currency-utils.ts#isKronorCurrency              | api.currency.currency_utils.is_kronor_currency     |
+| is_ledger_currency.expected.json.gz              | src/lib/bookkeeping/currency-utils.ts#isLedgerCurrency              | api.currency.currency_utils.is_ledger_currency     |
 | supplier_invoice_sek_amounts.expected.json.gz    | src/lib/currency/supplier-invoice-rate.ts#supplierInvoiceSekAmounts | api.currency.supplier_invoice_rate.supplier_invoice_sek_amounts |
 
 Inputs are seeded random: bags over a key pool with leading zeros, zero, non-numeric, huge and array-index-boundary
@@ -228,6 +231,14 @@ def record_currency_utils(rng: random.Random, t: Path) -> None:
   run(CURRENCY_UTILS, "resolveSekAmount", cases, LEDGER / "resolve_sek_amount.expected.json.gz", t)
   meta = [[rng.choice(currencies), rng.choice([None, UNDEFINED, 0, amount(rng)]), rng.choice(rates)] for _ in range(1000)]
   run(CURRENCY_UTILS, "buildCurrencyMetadata", meta, LEDGER / "build_currency_metadata.expected.json.gz", t)
+  # f55bc8614's helpers, on their own seed so the cases above stay as recorded.
+  heads = random.Random(813)
+  products = [[amount(heads), heads.choice([11.5, 10.4567, 0.0721, 1, 13.3333, 10.9455, 11.1465, 3])] for _ in range(3000)]
+  products += [[30, 10.9455], [33.33, 11.5], [-56650, 11.1465], [-1.005, 1], [1.005, 1], [10.075, 1], [-0.001, 1], [0, 11.42]]
+  run(CURRENCY_UTILS, "sekOfForeign", products, LEDGER / "sek_of_foreign.expected.json.gz", t)
+  codes = [[c] for c in currencies + ["Sek", "eur", " SEK"]]
+  run(CURRENCY_UTILS, "isKronorCurrency", codes, LEDGER / "is_kronor_currency.expected.json.gz", t)
+  run(CURRENCY_UTILS, "isLedgerCurrency", codes, LEDGER / "is_ledger_currency.expected.json.gz", t)
 
   sek_cases = []
   for _ in range(3000):

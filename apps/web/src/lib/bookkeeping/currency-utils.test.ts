@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  isKronorCurrency,
   isLedgerCurrency,
+  resolveSekAmountOrNull,
   sekOfForeign,
-} from "@/lib/bookkeeping/currency-ledger";
+} from "@/lib/bookkeeping/currency-utils";
 
 /**
- * Pins the stub to Accounted's src/lib/bookkeeping/__tests__/currency-utils.test.ts at the pin (RULINGS ruling 1):
+ * The web copy against Accounted's src/lib/bookkeeping/__tests__/currency-utils.test.ts at the pin:
  * every sekOfForeign and isLedgerCurrency case.
  */
 describe("sekOfForeign", () => {
@@ -48,5 +50,24 @@ describe("isLedgerCurrency", () => {
     expect(isLedgerCurrency(undefined)).toBe(true);
     expect(isLedgerCurrency("EUR")).toBe(false);
     expect(isLedgerCurrency("USD")).toBe(false);
+  });
+});
+
+describe("isKronorCurrency", () => {
+  it("kronor is SEK in any case, or no code at all", () => {
+    expect(isKronorCurrency("SEK")).toBe(true);
+    expect(isKronorCurrency("sek")).toBe(true);
+    expect(isKronorCurrency(null)).toBe(true);
+    expect(isKronorCurrency(undefined)).toBe(true);
+    expect(isKronorCurrency("")).toBe(true);
+    expect(isKronorCurrency("EUR")).toBe(false);
+  });
+
+  it("agrees with the first step of the conversion ladder", () => {
+    for (const code of ["SEK", null, "EUR", "USD"]) {
+      expect(isKronorCurrency(code)).toBe(
+        resolveSekAmountOrNull(10, null, code, null) === 10,
+      );
+    }
   });
 });
