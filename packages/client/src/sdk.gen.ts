@@ -2992,9 +2992,12 @@ export const integrity = <ThrowOnError extends boolean = false>(
 /**
  * Link a document to a journal entry
  *
- * Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with
- * the verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction
- * when it has no pin yet. Both are best effort after the legally relevant link.
+ * Link a document to a journal entry. The rules are api.documents.link_document, shared with v1 and the MCP tools:
+ * ownership, the line belonging to the verifikat, a set link never moving, the period lock, and the stamp of every
+ * inbox item that carries the document (with or without `inbox_item_id`, which no longer decides the stamp). With
+ * `copy` a document another verifikat holds gets a byte-identical copy on this one instead of the 409; the response's
+ * copy_of_document_id names the original. With `transaction_id` the linked row is pinned to the transaction when it
+ * has no pin yet. The stamp and the pin are best effort after the legally relevant link.
  */
 export const link = <ThrowOnError extends boolean = false>(
   options: Options<LinkData, ThrowOnError>,

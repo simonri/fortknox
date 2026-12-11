@@ -368,7 +368,7 @@ class TestClassifyUnclassifiedDocuments:
     for doc in await self._untyped(session, seeded, 2):
       await insert_classification(session, seeded, doc, is_current=False)
     counts = await classify_unclassified_documents(session, seeded.company_id, 10)
-    assert counts.to_dict() == {"processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0}
+    assert counts.to_dict() == {"processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0, "deferred": 0}
     assert ai.calls == []
 
   async def test_takes_only_the_documents_never_asked_up_to_the_limit(self, session: AsyncSession, seeded: Seeded, ai: FakeAi) -> None:
@@ -385,3 +385,28 @@ class TestClassifyUnclassifiedDocuments:
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     await self._untyped(session, seeded, 1, journal_entry_id=entry)
     assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 0
+
+  async def test_starts_no_document_at_or_after_the_deadline_and_counts_the_ones_it_left_for_the_next_run(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await self._untyped(session, seeded, 4)
+    clock = {"now": 1_000.0}
+
+    class Clock:
+      @staticmethod
+      def time() -> float:
+        return clock["now"] / 1000
+
+    async def slow(*_: Any, **__: Any) -> classify_module.ClassifyOutcome:
+      # Every document takes 40 s.
+      clock["now"] += 40_000
+      return classify_module.ClassifyOutcome(status="skipped", reason="no pages")
+
+    monkeypatch.setattr(classify_module, "time", Clock)
+    monkeypatch.setattr(classify_module, "classify_document", slow)
+    # Deadline at 100 s: documents start at 0, 40 and 80 s; the fourth would start at 120 s.
+    counts = await classify_unclassified_documents(session, seeded.company_id, 10, deadline_at=101_000)
+    assert counts.to_dict() == {"processed": 3, "classified": 0, "held": 0, "skipped": 3, "errors": 0, "deferred": 1}
+    clock["now"] = 1_000.0
+    # Without a deadline every document is taken, as before.
+    assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 4

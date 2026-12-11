@@ -313,9 +313,9 @@ src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,20,373,do
 src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,test,documents,7,174,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 7/7 (documentTitle faked while arkiv's stub)
 src/app/api/documents/[id]/text/__tests__/route.test.ts,test,documents,4,61,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 4/4
 src/app/api/documents/[id]/versions/__tests__/route.test.ts,test,documents,8,183,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 8/8 (plus the port's version-chain list case)
-src/app/api/documents/__tests__/route.test.ts,test,documents,17,296,delta,delta b0b481b9d..f55bc8614: +127/-1; services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+src/app/api/documents/__tests__/route.test.ts,test,documents,17,296,delta,delta b0b481b9d..f55bc8614: +127/-1; services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/15; blocked on part 2's POST /documents delta (6 new cases)
 src/app/api/documents/classify/cron/__tests__/route.test.ts,test,documents,5,96,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 4/5; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/documents/counts/__tests__/route.test.ts,test,documents,15,257,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+src/app/api/documents/counts/__tests__/route.test.ts,test,documents,15,257,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/15; blocked on part 2's GET /documents/counts delta (no_doc_required)
 src/app/api/documents/inbox-available/__tests__/route.test.ts,test,documents,4,127,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
 src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,4,69,delta,delta b0b481b9d..f55bc8614: +30/-6; services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
 src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,6,92,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
@@ -2969,7 +2969,7 @@ src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,delta,delta
 src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,todo,
 src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,todo,
 src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,todo,
-src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 12/13; dropped 1 (reversed holder variant)
+src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted and draft, not reversed)"
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
 src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,todo,
 src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,todo,
@@ -2993,7 +2993,7 @@ src/lib/documents/bank-match/__tests__/facts.test.ts,test,documents,14,137,todo,
 src/lib/documents/bank-match/__tests__/fit.test.ts,test,documents,20,244,todo,
 src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,todo,
 src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,todo,
-src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,delta,delta b0b481b9d..f55bc8614: +76/-6; services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,delta,delta b0b481b9d..f55bc8614: +76/-6; services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain
 src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,delta,delta b0b481b9d..f55bc8614: +81/-5; services/api/src/api/tests/documents/test_classify.py; cases 16/16
 src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_set_type.py; cases 7/7
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
