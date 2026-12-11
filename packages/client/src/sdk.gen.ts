@@ -1138,8 +1138,6 @@ import type {
   SalaryPushResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
-  SearchDocumentsData,
-  SearchDocumentsResponses,
   SelectCompanyData,
   SelectCompanyResponses,
   SendInvoiceData,
@@ -2771,22 +2769,6 @@ export const inboxAvailable = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/documents/inbox-available",
-    ...options,
-  });
-
-/**
- * Search document text
- */
-export const searchDocuments = <ThrowOnError extends boolean = false>(
-  options?: Options<SearchDocumentsData, ThrowOnError>,
-): RequestResult<SearchDocumentsResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    SearchDocumentsResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/documents/search",
     ...options,
   });
 

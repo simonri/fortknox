@@ -5700,7 +5700,7 @@ src/app/api/connect/skv/oauth/authorize-url/__tests__/route.test.ts,test,skattev
 src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,test,skatteverket,11,155,dropped,deleted upstream at f55bc8614
 src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,dropped,"deleted upstream (f55bc8614), no successor: TestRetireLink removed (documents.delta.01)"
 src/app/api/documents/[id]/links/__tests__/route.test.ts,test,documents,5,77,dropped,"deleted upstream (f55bc8614), no successor: TestLinks removed (documents.delta.01)"
-src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,dropped,deleted upstream (b0b481b9d..f55bc8614; documents.delta.01): TestSearch removed from services/api/src/api/tests/documents/test_document_collection_routes.py
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,dropped,deleted upstream with the settings route; TestSettingsRoute removed; cases 0/0
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,dropped,deleted upstream at f55bc8614
 src/app/api/import/sie/mappings/__tests__/route.test.ts,test,import_export,20,477,dropped,deleted upstream at f55bc8614

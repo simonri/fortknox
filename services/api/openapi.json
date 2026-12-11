@@ -2163,30 +2163,6 @@
         ]
       }
     },
-    "/documents/search": {
-      "get": {
-        "tags": [
-          "documents"
-        ],
-        "summary": "Search document text",
-        "operationId": "search_documents",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/documents/{id}": {
       "get": {
         "tags": [

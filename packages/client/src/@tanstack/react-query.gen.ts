@@ -460,7 +460,6 @@ import {
   runRecurringScheduleNow,
   salaryPush,
   searchCompanies,
-  searchDocuments,
   selectCompany,
   sendInvoice,
   sendPaymentConfirmation,
@@ -1241,7 +1240,6 @@ import type {
   RunRecurringScheduleNowError,
   SalaryPushData,
   SearchCompaniesData,
-  SearchDocumentsData,
   SelectCompanyData,
   SendInvoiceData,
   SendInvoiceError,
@@ -3630,34 +3628,6 @@ export const inboxAvailableOptions = (options?: Options<InboxAvailableData>) =>
       return data;
     },
     queryKey: inboxAvailableQueryKey(options),
-  });
-
-export const searchDocumentsQueryKey = (
-  options?: Options<SearchDocumentsData>,
-) => createQueryKey("searchDocuments", options);
-
-/**
- * Search document text
- */
-export const searchDocumentsOptions = (
-  options?: Options<SearchDocumentsData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof searchDocumentsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await searchDocuments({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: searchDocumentsQueryKey(options),
   });
 
 /**

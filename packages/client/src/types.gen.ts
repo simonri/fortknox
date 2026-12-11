@@ -1482,20 +1482,6 @@ export type InboxAvailableResponses = {
   200: unknown;
 };
 
-export type SearchDocumentsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/documents/search";
-};
-
-export type SearchDocumentsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type DeleteDocumentData = {
   body?: never;
   path: {

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from api.common.zod import OMIT, ZCoerceInt, ZNumber, ZodModel, ZString, gte, lte, max_len, min_len, refine, trim
+from api.common.zod import OMIT, ZNumber, ZodModel, ZString, max_len, min_len, refine, trim
 from api.documents.classify.taxonomy import DocType
 
 
@@ -31,10 +31,3 @@ class ExtractionFieldsBody(ZodModel):
 
 class PipelineQuery(ZodModel):
   advance: Literal["1", "0"] = OMIT
-
-
-class SearchQuery(ZodModel):
-  """GET /documents/search: q trimmed, 2-200 chars; limit coerced to an int 1-50, default 20."""
-
-  q: Annotated[ZString, trim(), min_len(2), max_len(200)]
-  limit: Annotated[ZCoerceInt, gte(1), lte(50)] = 20

@@ -7,13 +7,12 @@ Accounted's RLS read policies are the company scope here (PLAN 4.1 step 4, 4.2):
 `company_scope`, a stranger sees nothing. The write denials ("members cannot write", "service role only") were RLS
 with no write policy; Fortknox has no member write path to either table (api.documents.classify and
 api.documents.read.store write them), so those halves are not ported. "Answers nothing for another company, even with
-the company id in hand": the port has no caller-supplied company, GET /documents/search searches the active company
-only, and that is what is asserted.
+the company id in hand": the port has no caller-supplied company (its callers pass the active company; GET
+/documents/search went upstream at f55bc8614), so a search for another company is what is asserted.
 """
 
 from uuid import UUID, uuid4
 
-import httpx
 import pytest
 from api.companies.scoping import company_scope
 from api.documents.repository import search_document_pages
@@ -120,12 +119,10 @@ class TestDocumentPagesAndSearch:
     assert (hits[0]["document_id"], hits[0]["page_no"], hits[0]["file_name"]) == (document_id, 2, "hyresavtal.pdf")
     assert "<b>" in hits[0]["headline"]
 
-  async def test_answers_nothing_for_another_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
-    """The signed-in user of the `client` fixture searches; the pages belong to a company they are not a member of."""
+  async def test_answers_nothing_for_another_company(self, tenant: Seeded, session: AsyncSession) -> None:
+    """The `tenant` company searches; the pages belong to a company it is not."""
     await self._seed(session)
-    res = await client.get("/documents/search?q=hyran")
-    assert res.status_code == 200
-    assert res.json()["data"] == []
+    assert await search_document_pages(session, tenant.company_id, "hyran", 10) == []
 
 
 class TestDocumentLinks:

@@ -6,7 +6,6 @@
   GET    /documents                              list the company's documents
   GET    /documents/counts                       underlag counts per verifikat
   GET    /documents/inbox-available              inbox documents that can be attached as underlag
-  GET    /documents/search                       full-text search over the page text
   GET    /documents/{id}                         metadata and a signed download URL
   DELETE /documents/{id}                         remove an unlinked document
   POST   /documents/{id}/admission               admit or discard a held document
@@ -63,7 +62,7 @@ from api.documents.extraction_status import derive_extraction_status
 from api.documents.js_number import js_parse_int
 from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, link_document_to_voucher
 from api.documents.read import image
-from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, PipelineQuery, SearchQuery
+from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, PipelineQuery
 from api.documents.upload_types import declared_document_type
 from api.events import bus
 from api.events.types import DocumentAccessed, DocumentRef, event
@@ -359,24 +358,6 @@ async def inbox_available(request: Request, ctx: RouteContext) -> Response:
       }
     )
   return _json({"data": data})
-
-
-@router.get("/documents/search", summary="Search document text", response_model=None)
-@with_route_context("document.search")
-async def search_documents(request: Request, ctx: RouteContext) -> Response:
-  try:
-    query = validate_query(request.query_params, SearchQuery, log=ctx.log, operation="document.search")
-  except ValidationFailed as failed:
-    return failed.response
-  try:
-    async with ctx.session.begin_nested():
-      hits = await repository.search_document_pages(ctx.session, ctx.company_id, query.q, int(query.limit))
-  except Exception as err:
-    if database_error_fields(err) is None:
-      raise
-    ctx.log.error("document search failed", reason=str(err))  # noqa: TRY400 (logged as the TS logged it, without a traceback)
-    return _error(_message(err), 500)
-  return _json({"data": hits})
 
 
 # ── /documents/{id} ──────────────────────────────────────────────────────────────────────────────────────────────

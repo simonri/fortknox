@@ -1,5 +1,5 @@
 """Ports of the tests of POST /documents/{id}/link (20), /documents/{id}/versions (4), GET /documents/counts (14),
-/documents/inbox-available (4) and /documents/search (4).
+/documents/inbox-available (4); /documents/search was deleted upstream.
 
 The routes run against the migrated database. bookkeeping's createNewVersion and
 getInvoiceReferencesForJournalEntries are stubs until bookkeeping lands; the cases replace them as the TS mocked the
@@ -18,7 +18,7 @@ from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.documents_bucket import StoredBlob
 from api.common.structured_errors import get_error_entry
 from api.documents import endpoints, link_document, repository
-from api.tests.documents.conftest import anonymous, insert_doc, insert_page, make_viewer, row, seed
+from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, row, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_transaction
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -651,44 +651,3 @@ class TestInboxAvailable:
   async def test_returns_an_error_envelope_when_the_inbox_query_fails(self, client: httpx.AsyncClient, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     FailingFetch(monkeypatch, "FROM invoice_inbox_items")
     assert (await client.get("/documents/inbox-available")).status_code >= 500
-
-
-# ── search ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-class TestSearch:
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI, tenant: Seeded) -> None:
-    assert (await anonymous(app, "GET", "/documents/search?q=hyra")).status_code == 401
-
-  async def test_returns_400_for_a_missing_or_too_short_query(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
-    assert (await client.get("/documents/search")).status_code == 400
-    assert (await client.get("/documents/search?q=h")).status_code == 400
-
-  async def test_returns_ranked_hits_from_the_search_rpc_for_the_active_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
-    doc = await insert_doc(session, tenant, file_name="hyresavtal.pdf")
-    await insert_page(session, tenant, doc, 1, "Hyresavtal för lokal")
-    await insert_page(session, tenant, doc, 2, "Hyran uppgår till 19 300 kr per månad")
-    other = await seed(session, name="Annat AB")
-    await insert_page(session, other, await insert_doc(session, other), 1, "Hyran uppgår till 19 300 kr")
-    res = await client.get("/documents/search?q=19%20300&limit=5")
-    hits = res.json()["data"]
-    assert res.status_code == 200
-    assert len(hits) == 1
-    assert (hits[0]["document_id"], hits[0]["page_no"], hits[0]["file_name"]) == (str(doc), 2, "hyresavtal.pdf")
-    assert "<b>" in hits[0]["headline"]
-
-  async def test_returns_500_with_a_user_facing_message_when_the_rpc_fails(
-    self, client: httpx.AsyncClient, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    from sqlalchemy.exc import DBAPIError
-
-    class Pg(Exception):
-      sqlstate = "XX000"
-
-    async def boom(*_: Any) -> list[dict[str, Any]]:
-      raise DBAPIError("SELECT", {}, Pg("boom"))
-
-    monkeypatch.setattr(repository, "search_document_pages", boom)
-    res = await client.get("/documents/search?q=hyra")
-    assert res.status_code == 500
-    assert isinstance(res.json()["error"], str)
