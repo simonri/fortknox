@@ -20,8 +20,8 @@ import sv from "@/messages/sv.json";
 // facts, the written rules) are agent's door readRulesPicture. Where a case pins what the page does with the door's
 // answer, the door is mocked to answer as the server reads did for the TS rows. Where it pins the reads themselves,
 // the case runs against the real door, a stub until agent.api.15 (with agent.api.02's readWrittenRules) lands: those
-// are it.fails (needs_stub) and must pass, with the mark removed, once the door is ported, which moves their row
-// fixtures into the door's own test.
+// are it.fails (needs_stub). The door's owner removes the mark when it lands, wiring each case's row fixtures in as
+// the door's apiFetch answers (or into the door's own test), and keeps the scenarios and expected values.
 
 const COMPANY = "aaaaaaaa-0000-4000-8000-000000000001";
 const state = vi.hoisted(() => ({
