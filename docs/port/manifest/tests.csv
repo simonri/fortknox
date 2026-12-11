@@ -5098,7 +5098,7 @@ tests/pg/byra-client-company-creation.pg.test.ts,pg_test,tenancy,10,255,done,"se
 tests/pg/byra-client-number.pg.test.ts,pg_test,tenancy,7,162,todo,
 tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,invoicing,22,479,todo,
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,agent,6,221,todo,
-tests/pg/capability-collections-seed.pg.test.ts,pg_test,platform,5,281,todo,
+tests/pg/capability-collections-seed.pg.test.ts,pg_test,platform,5,281,done,services/api/src/api/tests/integrity/test_pg_capability_collections_seed.py; cases 4/5 (4 its; 1 behind_pin: tenancy keys.ts delta)
 tests/pg/capability-signing-seed.pg.test.ts,pg_test,corporate,4,180,todo,
 tests/pg/capital-events.pg.test.ts,pg_test,platform,12,241,done,services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12
 tests/pg/card-account-kind.pg.test.ts,pg_test,platform,16,301,todo,
