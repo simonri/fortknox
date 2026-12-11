@@ -5075,7 +5075,7 @@ tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
 tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,"services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13, 11 needs_stub (banking.api.18); grants case dropped (PLAN 4.1 step 4)"
-tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,todo,
+tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22, 3 run today, the rest needs_stub (bookkeeping.api.13); grant/direct-write halves dropped (PLAN 4.1 step 4)"
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,purchasing,12,477,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,187,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6

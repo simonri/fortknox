@@ -364,3 +364,8 @@ api.reports.budget_sums.get_budget_line_sums,reports,platform.tests.04,supabase/
 api.transactions.booking_precedent.booking_precedents,banking,platform.tests.04,supabase/migrations/20261123193100_booking_precedents.sql:booking_precedents (python_service; called by src/lib/transactions/booking-precedent.ts)
 api.reconciliation.voucher_bank_link.link_other_account_rows,reconciliation,platform.tests.04,src/lib/reconciliation/voucher-bank-link.ts:linkOtherAccountRows (called by the categorize and bulk-book doors)
 api.transactions.categorize_core.categorize_transaction,banking,platform.tests.04,src/lib/transactions/categorize-core.ts:categorizeTransaction (the head pin's door function; banking.delta.17)
+api.bookkeeping.booking_review.save_booking_review_rule,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:save_booking_review_rule (python_service; called by src/lib/booking-review/rules.ts)
+api.bookkeeping.booking_review.archive_booking_review_rule,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:archive_booking_review_rule (python_service; called by src/lib/booking-review/rules.ts)
+api.bookkeeping.booking_review.commit_reviewed_journal_entry,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:commit_reviewed_journal_entry (python_service; called by src/lib/bookkeeping/booking-review-commit.ts)
+api.bookkeeping.booking_review.vat_classes_from_lines,bookkeeping,platform.tests.04,src/lib/booking-review/match.ts:vatClassesFromLines (and the SQL helper booking_review_vat_classes)
+api.bookkeeping.booking_review.grant_counterparty_key,bookkeeping,platform.tests.04,src/lib/booking-review/match.ts:grantCounterpartyKey (and the SQL helper grant_counterparty_key)
