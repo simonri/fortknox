@@ -50,8 +50,6 @@ _OWNER_LAG: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
   ("src/lib/company/entity-type.ts", "message", _options(_ENTITY_TYPES_PIN), _options(_ENTITY_TYPES_PIN[:-1]), ("bostadsrattsforening",)),
   # INVOICE_VAT_TREATMENT_OVERRIDES (invoicing.delta.15)
   ("src/lib/invoices/invoice-vat-override.ts", "message", _options(_VAT_OVERRIDES_PIN), _options(_VAT_OVERRIDES_PIN[:3]), _VAT_OVERRIDES_PIN[3:]),
-  # DIMENSION_RULE_POLICY's enforced types in the API voucher doors' source_type message (ledger.delta.01)
-  ("src/lib/bookkeeping/dimension-rule-policy.ts", "message", "webshop_order, pos_daily_sales, ", "webshop_order, ", ("pos_daily_sales",)),
   # SalaryCalculationPolicySchema's new defaulted key (salary's delta of calculation-policy.ts)
   ("src/lib/salary/calculation-policy.ts", "data", ',"vacation_day_value":"daily_divisor"', "", ("vacation_day_value",)),
 )
@@ -300,7 +298,6 @@ def _owner_constants() -> dict[str, Any]:
 # Owner values whose owner port is still at b0b481b9d (_OWNER_LAG): each is required to match once its delta closes.
 _OWNER_CONSTANT_LAG = {
   "ENTITY_TYPES": "src/lib/company/entity-type.ts",
-  "DIMENSION_RULE_POLICY": "src/lib/bookkeeping/dimension-rule-policy.ts",
   "INVOICE_VAT_TREATMENT_OVERRIDES": "src/lib/invoices/invoice-vat-override.ts",
 }
 

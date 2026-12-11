@@ -20,9 +20,9 @@ from api.common.api_schemas.enums import CurrencySchema
 from api.common.shared_types import CURRENCIES, FOREIGN_CURRENCIES
 from api.common.zod import safe_parse
 from api.currency import riksbanken
-from api.currency.riksbanken import fetch_exchange_rate, fetch_latest_rate, fetch_multiple_rates, fetch_rate_range, format_currency_amount, read_cached_rate
+from api.currency.riksbanken import fetch_exchange_rate, fetch_latest_rate, fetch_multiple_rates, fetch_rate_range, read_cached_rate
+from api.currency.riksbanken_currencies import RIKSBANKEN_CURRENCIES
 from api.tests.ledger.conftest import refuse
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -294,10 +294,13 @@ class TestCurrencies:
     assert "CHF" in get_args(CurrencySchema.__value__.__value__)
     assert safe_parse(CurrencySchema, "CHF").success is True
 
-  @behind_pin("files", "src/lib/currency/riksbanken.ts", "CAD, a currency at the pin, gets its rate source with riksbanken.ts")
-  async def test_every_foreign_currency_has_a_fallback_rate_and_a_symbol(self, fetch: FakeFetch, sleeps: list[float]) -> None:
-    fetch.default = response(503, "")
-    rates = await fetch_multiple_rates(list(FOREIGN_CURRENCIES))
+  async def test_includes_cad_riksbanken_series_sekcadpmi(self) -> None:
+    assert "CAD" in CURRENCIES
+    assert "CAD" in FOREIGN_CURRENCIES
+    assert safe_parse(CurrencySchema, "CAD").success is True
+
+  async def test_every_bookable_foreign_currency_has_a_riksbanken_rate_series(self) -> None:
+    # The rate set (RIKSBANKEN_CURRENCIES) is wider than the bookable set: a bank row can be in PLN although no
+    # invoice can. The other direction must hold, or a currency offered in a dropdown could never reach SEK.
     for currency in FOREIGN_CURRENCIES:
-      assert rates[currency]["rate"] > 0, currency
-      assert len(format_currency_amount(1, currency)) > 4, currency
+      assert currency in RIKSBANKEN_CURRENCIES, currency

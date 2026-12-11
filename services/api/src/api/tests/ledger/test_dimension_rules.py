@@ -26,7 +26,6 @@ from api.dimensions.rules import (
   is_dimension_validation_exempt_source,
 )
 from api.tests.ledger.conftest import insert_dimension, insert_dimension_value
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -152,6 +151,7 @@ ENFORCED = [
   "supplier_invoice_privately_paid",
   "salary_payment",
   "webshop_order",
+  "pos_daily_sales",
   "expense_claim",
   "reminder_fee",
 ]
@@ -166,12 +166,17 @@ EXEMPT = [
   "credit_note",
   "supplier_credit_note",
   "system",
+  "tax_account",
   "accrual",
   "vat_settlement",
   "rot_rut_payout",
   "rot_rut_reclaim",
+  "customer_loss",
+  "counterparty_setoff",
+  "rot_rut_reclassification",
   "expense_payout",
   "stripe_payout",
+  "collection_settlement",
 ]
 SOURCE_TYPES: list[str] = list(get_args(JournalEntrySourceTypeSchema.__value__))
 
@@ -179,7 +184,6 @@ SOURCE_TYPES: list[str] = list(get_args(JournalEntrySourceTypeSchema.__value__))
 class TestDimensionRulePolicyPerSourceType:
   """A closed classification: every journal source_type sits in exactly one bucket."""
 
-  @behind_pin("files", "src/lib/bookkeeping/dimension-rule-policy.ts", "the pin's new journal source types (lib/api/schemas.ts)")
   def test_classifies_every_source_type_of_the_enum_into_exactly_one_bucket(self) -> None:
     assert sorted(ENFORCED + EXEMPT) == sorted(SOURCE_TYPES)
     assert [t for t in ENFORCED if t in EXEMPT] == []
@@ -199,17 +203,19 @@ class TestDimensionRulePolicyPerSourceType:
     assert is_dimension_rule_exempt_source("accrual") is True
     assert is_dimension_validation_exempt_source("accrual") is True
 
-  @behind_pin("files", "src/lib/bookkeeping/__tests__/dimension-rules.test.ts", "'import' leaves the v1 voucher doors at the pin")
   def test_lets_a_caller_claim_no_exemption_through_a_generic_voucher_door_beyond_the_documented_label(self) -> None:
+    # The caller-authorable labels of the generic create doors (v1 POST and batch-create, the dashboard route). A
+    # caller never picks a validation-exempt label. The API door has no rule-exempt label at all ('import' needs the
+    # SIE import's batch identity, which the database demands); the dashboard's one is 'vat_settlement' for the
+    # reviewed momsredovisning.
     for door_types in (API_VOUCHER_SOURCE_TYPES, DASHBOARD_VOUCHER_SOURCE_TYPES):
       for source_type in door_types:
         assert source_type in SOURCE_TYPES, source_type
         assert is_dimension_validation_exempt_source(source_type) is False, source_type
-    assert [t for t in API_VOUCHER_SOURCE_TYPES if is_dimension_rule_exempt_source(t)] == ["import"]
+    assert [t for t in API_VOUCHER_SOURCE_TYPES if is_dimension_rule_exempt_source(t)] == []
     assert [t for t in DASHBOARD_VOUCHER_SOURCE_TYPES if is_dimension_rule_exempt_source(t)] == ["vat_settlement"]
 
-  @behind_pin("files", "src/lib/bookkeeping/__tests__/dimension-rules.test.ts", "'import' leaves the v1 voucher doors at the pin")
-  def test_opens_the_v1_voucher_doors_to_exactly_the_enforced_source_types_plus_import(self) -> None:
+  def test_opens_the_v1_voucher_doors_to_exactly_the_enforced_source_types(self) -> None:
     def body(source_type: str) -> dict[str, Any]:
       return {
         "fiscal_period_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -223,8 +229,8 @@ class TestDimensionRulePolicyPerSourceType:
       }
 
     accepted = [t for t in SOURCE_TYPES if safe_parse(CreateApiJournalEntrySchema, body(t)).success]
-    assert sorted(accepted) == sorted([*ENFORCED, "import"])
-    assert sorted(API_VOUCHER_SOURCE_TYPES) == sorted([*ENFORCED, "import"])
+    assert sorted(accepted) == sorted(ENFORCED)
+    assert sorted(API_VOUCHER_SOURCE_TYPES) == sorted(ENFORCED)
 
   def test_keeps_the_registry_validation_exemption_a_narrow_subset_of_the_rule_exemption(self) -> None:
     assert list(DIMENSION_VALIDATION_EXEMPT_SOURCE_TYPES) == ["accrual"]

@@ -1,9 +1,10 @@
 """Dimension services: the entry points other modules import (PLAN 4.10).
 
 Re-exported here: DIMENSION_RULE_TYPES and rule_value_problem (api.dimensions.rule_value, ledger.api.01), and from
-ledger.api.08 DIMENSION_RULE_POLICY (api.dimensions.rule_policy), DimensionsBagSchema (api.dimensions.resolver) and
-the typed dimension errors (api.dimensions.errors). The request schemas (lib/api/schemas.ts) import this module while
-they load, so at the top it imports only ledger modules that import no api package which imports this module.
+ledger.api.08 DIMENSION_RULE_POLICY (api.dimensions.rule_policy), DimensionsBagSchema with its DimensionKeySchema and
+DimensionCodeSchema (api.dimensions.resolver) and the typed dimension errors (api.dimensions.errors). The request
+schemas (lib/api/schemas.ts) import this module while they load, so at the top it imports only ledger modules that
+import no api package which imports this module.
 
 The bookkeeping engine (bookkeeping.api.01) reaches the line-dimension helpers as `dimensions.X` through this module:
 normalize_line_dimensions, coerce_dimensions_bag and validate_entry_dimensions (api.dimensions.resolver),
@@ -18,6 +19,8 @@ from uuid import UUID
 from api.dimensions.carry import carries_object_balances, fetch_accumulating_dimensions, split_balance_lines
 from api.dimensions.errors import DimensionValidationError, MandatoryDimensionMissingError, format_dimension_validation_issues
 from api.dimensions.resolver import (
+  DimensionCodeSchema,
+  DimensionKeySchema,
   DimensionsBagSchema,
   coerce_dimensions_bag,
   dimensions_bag_key,
@@ -41,6 +44,8 @@ if TYPE_CHECKING:
 __all__ = [
   "DIMENSION_RULE_POLICY",
   "DIMENSION_RULE_TYPES",
+  "DimensionCodeSchema",
+  "DimensionKeySchema",
   "DimensionRulePolicy",
   "DimensionRuleType",
   "DimensionValidationError",
