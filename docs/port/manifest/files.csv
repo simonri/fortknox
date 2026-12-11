@@ -11826,9 +11826,9 @@ tests/pg/employee-vacation-balances.pg.test.ts,pg_test,api,180,salary,salary.tes
 tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,api,158,salary,salary.tests.02,todo,
 tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,api,126,salary,salary.tests.02,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,api,382,salary,salary.tests.01,delta,delta b0b481b9d..f55bc8614: +5/-2; services/api/src/api/tests/integrity/test_pg_employees_jamkning_check.py; cases 20/20
-tests/pg/entries-with-account-lines.pg.test.ts,pg_test,api,206,platform,platform.tests.07,todo,
+tests/pg/entries-with-account-lines.pg.test.ts,pg_test,api,206,platform,platform.tests.07,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4 against api.common.gl_lines.get_entries_with_account_lines (ported here); dropped under PLAN 4.1 step 4: 'is not executable by anon' (EXECUTE grants, no roles in Fortknox)"
 tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,api,389,bookkeeping,bookkeeping.tests.04,todo,
-tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,api,90,platform,platform.tests.07,todo,
+tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,api,90,platform,platform.tests.07,done,"services/api/src/api/tests/integrity/test_pg_event_log_first_use_invoice_sent.py; cases 1/1 against api.invoices.issue_and_book.issue_and_book_invoice; the lib/init load counting has no counterpart (handlers wired at import, DECISIONS 2026-12-02)"
 tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,api,97,bookkeeping,bookkeeping.tests.04,todo,
 tests/pg/event-outbox-async.pg.test.ts,pg_test,api,315,events,events.tests.01,done,"services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12 (dropped: claim signature and service role only, async_counts service role only: no SQL function, no client roles)"
 tests/pg/event-outbox.pg.test.ts,pg_test,api,433,events,events.tests.01,done,"services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16 (dropped: the three event outbox access cases, RLS and client roles, PLAN 4.1 step 4)"

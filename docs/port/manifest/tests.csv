@@ -5227,9 +5227,9 @@ tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,delta,delta 
 tests/pg/employees-extra-tax-check.pg.test.ts,pg_test,salary,8,158,todo,
 tests/pg/employees-fora-markup-check.pg.test.ts,pg_test,salary,5,126,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,382,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 20/20 (test_pg_employees_jamkning_check.py; the concurrent-PATCH race on a scratch database)
-tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,todo,
+tests/pg/entries-with-account-lines.pg.test.ts,pg_test,platform,4,206,done,"services/api/src/api/tests/integrity/test_pg_entries_with_account_lines.py; cases 3/4, 1 dropped (anon EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/entry-date-in-fiscal-period.pg.test.ts,pg_test,bookkeeping,12,389,todo,
-tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,platform,1,90,todo,
+tests/pg/event-log-first-use-invoice-sent.pg.test.ts,pg_test,platform,1,90,done,services/api/src/api/tests/integrity/test_pg_event_log_first_use_invoice_sent.py; cases 1/1
 tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,bookkeeping,1,97,todo,
 tests/pg/event-outbox-async.pg.test.ts,pg_test,events,12,315,done,services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12
 tests/pg/event-outbox.pg.test.ts,pg_test,events,16,433,done,services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16
