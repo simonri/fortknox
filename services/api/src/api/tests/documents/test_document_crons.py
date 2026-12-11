@@ -273,8 +273,8 @@ class ReadBackfill:
     self.docs: list[dict[str, Any]] = []
     self.counts = {"processed": 3, "read": 2, "skipped": 1, "errors": 0}
 
-  async def __call__(self, session: Any, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any, commit: Any = None) -> dict[str, Any]:
-    self.calls.append((limit, {"budget_ms": budget_ms, "budget_pages_per_day": budget_pages_per_day}))
+  async def __call__(self, session: Any, limit: int, *, deadline_at: float, budget_pages_per_day: int, on_read: Any, commit: Any = None) -> dict[str, Any]:
+    self.calls.append((limit, {"deadline_at": deadline_at, "budget_pages_per_day": budget_pages_per_day, "model_stop": current_ai_deadline()}))
     for doc in self.docs:
       await on_read(doc)
     return self.counts
@@ -318,7 +318,14 @@ class TestReadCron:
   ) -> None:
     out = await jobs.run_read(session, ctx)
     assert out == {"ok": True, "processed": 3, "read": 2, "skipped": 1, "errors": 0}
-    assert backfill.calls == [(40, {"budget_ms": 180_000, "budget_pages_per_day": 0})]
+    assert backfill.calls[0][0] == 40
+    assert backfill.calls[0][1]["budget_pages_per_day"] == 0
+
+  async def test_counts_its_time_from_when_the_run_started_no_document_after_180_s_no_model_call_after_280_s(
+    self, session: AsyncSession, ctx: CronContext, backfill: ReadBackfill
+  ) -> None:
+    await jobs.run_read(session, replace(ctx, started_at=1_000_000))
+    assert (backfill.calls[0][1]["deadline_at"], backfill.calls[0][1]["model_stop"]) == (1_180_000, 1_280_000)
 
   async def test_passes_the_daily_page_budget_for_voucher_tied_history_from_the_environment(
     self, session: AsyncSession, ctx: CronContext, backfill: ReadBackfill, monkeypatch: pytest.MonkeyPatch
@@ -452,7 +459,7 @@ class _Clock:
 
 
 class TestJobsCron:
-  async def test_tops_up_extraction_jobs_runs_one_claimed_batch_within_the_time_budget_and_reports_it(
+  async def test_tops_up_extraction_jobs_runs_the_due_jobs_within_the_time_budget_and_reports_it(
     self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     calls: dict[str, Any] = {}
@@ -461,18 +468,67 @@ class TestJobsCron:
       calls["missing"] = limit
       return 2
 
-    async def run(_session: Any, *, limit: int, worker: str, budget_ms: int, commit: Any = None) -> dict[str, int]:
-      calls["run"] = {"limit": limit, "budget_ms": budget_ms, "worker": worker, "commits": commit is not None}
-      return {"claimed": 3, "done": 2, "failed": 1, "returned": 0}
+    async def run(_session: Any, **kwargs: Any) -> dict[str, int]:
+      calls["run"] = {**kwargs, "model_stop": current_ai_deadline()}
+      return {"claimed": 3, "done": 2, "failed": 1}
 
     monkeypatch.setattr(documents_service, "enqueue_missing_extractions", missing)
     monkeypatch.setattr(documents_service, "run_document_jobs", run)
-    out = await jobs.run_jobs(session, ctx)
-    assert out == {"ok": True, "backfilled": 2, "claimed": 3, "done": 2, "failed": 1, "returned": 0}
+    out = await jobs.run_jobs(session, replace(ctx, started_at=1_000_000))
+    assert out == {"ok": True, "backfilled": 2, "claimed": 3, "done": 2, "failed": 1}
     assert calls["missing"] == 20
-    assert (calls["run"]["limit"], calls["run"]["budget_ms"]) == (8, 180_000)
+    # Counted from when the run started: no job is claimed after 180 s, no model call is open after 280 s.
+    assert (calls["run"]["deadline_at"], calls["run"]["model_stop"]) == (1_180_000, 1_280_000)
+    # The time is the only stop: a cap of 8 a run held every company's documents behind one import (crm#2166).
+    assert "limit" not in calls["run"]
     assert calls["run"]["worker"].startswith("cron:")
-    assert calls["run"]["commits"] is True
+    assert calls["run"]["commit"] is not None
+
+  async def test_the_deadline_becomes_the_previous_pins_time_budget_until_documents_delta_02(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.documents import job_queue
+    from api.documents.read import store
+
+    seen: dict[str, Any] = {}
+
+    async def run(_session: Any, **kwargs: Any) -> dict[str, int]:
+      seen["jobs"] = kwargs["budget_ms"]
+      return {"claimed": 0, "done": 0, "failed": 0, "returned": 0}
+
+    async def read(_session: Any, _limit: int, **kwargs: Any) -> dict[str, int]:
+      seen["read"] = kwargs["budget_ms"]
+      return {"processed": 0}
+
+    monkeypatch.setattr(job_queue, "run_document_jobs", run)
+    monkeypatch.setattr(store, "read_unread_documents", read)
+    monkeypatch.setattr(time, "time", lambda: 1_000.0)
+    await documents_service.run_document_jobs(None, worker="cron:local", deadline_at=1_180_000)  # type: ignore[arg-type]
+    await documents_service.read_unread_documents(None, 40, deadline_at=999_000, budget_pages_per_day=0, on_read=None)  # type: ignore[arg-type]
+    assert seen == {"jobs": 180_000, "read": 0}
+
+  async def test_runs_the_queue_when_the_extraction_top_up_fails(self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch) -> None:
+    # One failing RPC used to stop every claim.
+    async def missing(_session: Any, limit: int) -> int:
+      raise RuntimeError("extraction backfill failed: boom")
+
+    runs: list[int] = []
+
+    async def run(_session: Any, **_: Any) -> dict[str, int]:
+      runs.append(1)
+      return {"claimed": 2, "done": 2, "failed": 0}
+
+    monkeypatch.setattr(documents_service, "enqueue_missing_extractions", missing)
+    monkeypatch.setattr(documents_service, "run_document_jobs", run)
+    # The jobs ran and are reported; the run still fails, since it did not do all of its work.
+    with pytest.raises(jobs.DocumentJobsIncomplete) as raised:
+      await jobs.run_jobs(session, ctx)
+    assert runs == [1]
+    assert {k: raised.value.body[k] for k in ("ok", "backfilled", "claimed", "done", "failed")} == {
+      "ok": False,
+      "backfilled": None,
+      "claimed": 2,
+      "done": 2,
+      "failed": 0,
+    }
 
   async def test_raises_when_the_queue_cannot_be_claimed(self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch) -> None:
     async def missing(_session: Any, limit: int) -> int:

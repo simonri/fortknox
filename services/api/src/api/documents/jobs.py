@@ -23,10 +23,10 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.ai.call_limit import with_ai_deadline
-from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
 from api.common.cron_context import CronContext, CronItemContext, with_cron_context
 from api.common.db import DBContext, db_context
+from api.common.error_messages import get_error_message
 from api.common.js_json import js_to_number
 from api.documents import repository, service
 from api.documents.classify.classify import classify_unclassified_documents
@@ -205,7 +205,12 @@ async def run_reanchor(session: AsyncSession, ctx: CronContext) -> dict[str, Any
 # ── documents.read ───────────────────────────────────────────────────────────────────────────────────────────────
 
 READ_BATCH = 40
+# No document is started past this point, counted from when the run started; the rest stays unread for the next run.
 READ_TIME_BUDGET_MS = 180_000
+# No model call is still open past this point (api.ai.call_limit). The budget above only stood between documents, and a
+# page read by the model had no time limit at all, so one long scan started late ran into the run's end. A document
+# cut here is not stamped: it stays unread, and leads the next run with the whole run ahead of it.
+READ_MODEL_STOP_MS = 280_000
 
 
 def backfill_pages_per_day() -> int:
@@ -223,7 +228,7 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
 
   async def on_read(doc: dict[str, Any], _outcome: dict[str, Any] | None = None) -> None:
     company_id = doc.get("company_id")
-    if not company_id or doc.get("doc_type") or not arkiv.is_arkiv_enabled(company_id):
+    if not company_id or doc.get("doc_type"):
       return
     # Booked documents are typed when someone opens them, not in the background.
     if service.is_booked(doc):
@@ -236,8 +241,11 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
       ctx.log.warning("classify not queued after backfill read", doc=str(doc["id"]), reason=str(err))
 
   # Each document's read is committed as it is counted (the store's `commit`), as each PostgREST write was.
-  counts = await service.read_unread_documents(
-    session, READ_BATCH, budget_ms=READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read, commit=session.commit
+  counts = await with_ai_deadline(
+    ctx.started_at + READ_MODEL_STOP_MS,
+    lambda: service.read_unread_documents(
+      session, READ_BATCH, deadline_at=ctx.started_at + READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read, commit=session.commit
+    ),
   )
   ctx.log.info("document read backfill", **counts)
   return {"ok": True, **counts}
@@ -305,25 +313,54 @@ async def run_classify(session: AsyncSession, ctx: CronContext) -> dict[str, Any
 
 # ── documents.jobs ───────────────────────────────────────────────────────────────────────────────────────────────
 
-JOBS_BATCH = 8
 JOBS_BACKFILL_LIMIT = 20
+# No job is claimed past this point, counted from when the run started; the rest stays queued for the next tick. It is
+# the only stop while jobs are due: a cap of 8 jobs a run held a migration import's read jobs over every company's
+# documents for about 35 hours (Accounted production, 2026-11-22).
 JOBS_TIME_BUDGET_MS = 180_000
+# No model call is still open past this point (api.ai.call_limit), so the last job is settled, failed with the
+# provider's backoff if its call was cut, inside the run instead of being killed mid-step.
+JOBS_MODEL_STOP_MS = 280_000
+
+
+class DocumentJobsIncomplete(RuntimeError):
+  """The jobs ran, but the run did not do all of its work (the extraction top-up failed): Accounted's 500 with
+  `{ ok: false, backfilled, ...summary, error }`, which the run carries in `body`."""
+
+  def __init__(self, body: dict[str, Any]) -> None:
+    super().__init__(body["error"])
+    self.body = body
 
 
 async def run_jobs(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
-  """Queue extract jobs for admitted documents that never had one, then claim due document jobs and run them. Ticks
-  may overlap; the claim skips locked rows, so no job runs twice. The worker id names the release (Accounted's
-  VERCEL_DEPLOYMENT_ID)."""
+  """Queue extract jobs for admitted documents that never had one, then claim due document jobs one at a time and
+  run them until none is due or the time budget is spent. Ticks may overlap; the claim skips locked rows, so no job
+  runs twice. The worker id names the release (Accounted's VERCEL_DEPLOYMENT_ID)."""
+  # The top-up is a convenience for one kind of job; the claims are what every upload waits on. In one try with them,
+  # a failing top-up stopped every claim, and queued jobs hold their documents out of the backfills, so nothing read
+  # or typed anything while it failed. It is reported and the queue runs.
+  backfilled: int | None = None
+  top_up_error: Exception | None = None
   try:
     backfilled = await service.enqueue_missing_extractions(session, JOBS_BACKFILL_LIMIT)
+  except Exception as err:
+    top_up_error = err
+    ctx.log.error("extraction top-up failed, running the queue without it", reason=str(err))  # noqa: TRY400 (logged as the TS logged it)
+  try:
     # The claim and each settle are committed as they happen (the queue's `commit`), as each PostgREST call was.
-    summary = await service.run_document_jobs(
-      session, limit=JOBS_BATCH, worker=f"cron:{settings.RELEASE or 'local'}", budget_ms=JOBS_TIME_BUDGET_MS, commit=session.commit
+    summary = await with_ai_deadline(
+      ctx.started_at + JOBS_MODEL_STOP_MS,
+      lambda: service.run_document_jobs(
+        session, worker=f"cron:{settings.RELEASE or 'local'}", deadline_at=ctx.started_at + JOBS_TIME_BUDGET_MS, commit=session.commit
+      ),
     )
   except Exception as err:
     ctx.log.error("document jobs failed", reason=str(err))  # noqa: TRY400 (logged as the TS logged it)
     raise
   ctx.log.info("document jobs", backfilled=backfilled, **summary)
+  # The jobs ran, but the run did not do all of its work: a success would say it had.
+  if top_up_error is not None:
+    raise DocumentJobsIncomplete({"ok": False, "backfilled": backfilled, **summary, "error": str(get_error_message(top_up_error))})
   return {"ok": True, "backfilled": backfilled, **summary}
 
 
