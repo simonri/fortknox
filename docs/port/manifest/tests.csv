@@ -5100,7 +5100,7 @@ tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,invoicing,22,479,todo,
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,agent,6,221,todo,
 tests/pg/capability-collections-seed.pg.test.ts,pg_test,platform,5,281,todo,
 tests/pg/capability-signing-seed.pg.test.ts,pg_test,corporate,4,180,todo,
-tests/pg/capital-events.pg.test.ts,pg_test,platform,12,241,todo,
+tests/pg/capital-events.pg.test.ts,pg_test,platform,12,241,done,services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12
 tests/pg/card-account-kind.pg.test.ts,pg_test,platform,16,301,todo,
 tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,banking,23,638,todo,
 tests/pg/cash-account-promotion.pg.test.ts,pg_test,banking,19,317,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_cash_account_promotion.py, 27 rows; the anon and missing-subject movability probes and the anonymous half of 'denies anonymous and unrelated-company callers' are not ported, the hidden-anchor case runs without its RLS policy; DECISIONS banking.tests.01)"

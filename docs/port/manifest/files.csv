@@ -11694,7 +11694,7 @@ tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,api,479,invoicing,invoicing.tes
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,api,221,agent,agent.tests.02,todo,
 tests/pg/capability-collections-seed.pg.test.ts,pg_test,api,281,platform,platform.tests.05,todo,
 tests/pg/capability-signing-seed.pg.test.ts,pg_test,api,180,corporate,corporate.tests.01,todo,
-tests/pg/capital-events.pg.test.ts,pg_test,api,241,platform,platform.tests.05,todo,
+tests/pg/capital-events.pg.test.ts,pg_test,api,241,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12, all run against the kept guards (dividends_guard, shareholder_contributions/capital_changes guards, CHECKs, uniques); the RLS reads are the CompanyScoped hook (company_scope), the outsider and viewer writes meet enforce_company_writer_role (42501); the beforeAll companies are a per-test fixture, so the KU31 case inserts the 2026 ku31_filings row the TS's earlier case left behind"
 tests/pg/card-account-kind.pg.test.ts,pg_test,api,301,platform,platform.tests.05,todo,
 tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,api,638,banking,banking.tests.05,todo,
 tests/pg/cash-account-promotion.pg.test.ts,pg_test,api,317,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_cash_account_promotion.py
