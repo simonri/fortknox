@@ -5234,18 +5234,18 @@ tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,bookkeeping,1,97,tod
 tests/pg/event-outbox-async.pg.test.ts,pg_test,events,12,315,done,services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12
 tests/pg/event-outbox.pg.test.ts,pg_test,events,16,433,done,services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16
 tests/pg/event-personal-details.pg.test.ts,pg_test,events,8,318,done,services/api/src/api/tests/events/test_pg_event_personal_details.py; cases 7/8
-tests/pg/exchange-rate-cache-stale-rows.pg.test.ts,pg_test,platform,2,123,todo,
+tests/pg/exchange-rate-cache-stale-rows.pg.test.ts,pg_test,platform,2,123,done,"services/api/src/api/tests/integrity/test_pg_exchange_rate_cache_stale_rows.py; cases 2/2, 2 behind_pin (riksbanken.ts delta)"
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,done,"services/api/src/api/tests/purchasing/test_pg_expense_claims.py; cases 9/9 (RLS reads on company_scope; the RLS write cases through the /expense-claims routes (viewer 403, company from the session; PLAN 4.1 step 4))"
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,done,services/api/src/api/tests/purchasing/test_pg_expense_payout_batch_rpc.py; cases 9/9 (against api.expenses.payout_batch_rpc; the retry and the concurrent pair on a scratch database with committing sessions)
 tests/pg/extension-data-compare-and-set.pg.test.ts,pg_test,integrations_core,2,82,done,services/api/src/api/tests/integrations_core/test_pg_extension_data_compare_and_set.py; cases 2/2
 tests/pg/extension-data-upsert.pg.test.ts,pg_test,integrations_core,4,141,done,services/api/src/api/tests/integrations_core/test_pg_extension_data_upsert.py; cases 2/4: 2 test schema-guard.ts defaultConstraintName (replaced by platform.knowledge.02)
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
-tests/pg/external-call-budget.pg.test.ts,pg_test,platform,8,172,todo,
-tests/pg/finance-leases.pg.test.ts,pg_test,platform,6,125,todo,
+tests/pg/external-call-budget.pg.test.ts,pg_test,platform,8,172,done,"services/api/src/api/tests/integrity/test_pg_external_call_budget.py; cases 8/8 (grant halves of one case dropped, PLAN 4.1 step 4)"
+tests/pg/finance-leases.pg.test.ts,pg_test,platform,6,125,done,"services/api/src/api/tests/integrity/test_pg_finance_leases.py; cases 6/6, 1 strict xfail (booked-lease delete condition, FOLLOWUPS)"
 tests/pg/fiscal-period-close-lock-owner.pg.test.ts,pg_test,bookkeeping,7,277,todo,
 tests/pg/fiscal-period-frameworks.pg.test.ts,pg_test,bookkeeping,15,494,todo,
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,193,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_tax_adjustments.py; cases 8/8 (read isolation via company_scope; the viewer and non-active-company INSERT policy cases go through PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner: 403 for a viewer, PERIOD_NOT_FOUND for another membership's period, save_tax_adjustments never reached)"
-tests/pg/fiscal-year-law.pg.test.ts,pg_test,platform,10,150,todo,
+tests/pg/fiscal-year-law.pg.test.ts,pg_test,platform,10,150,done,"services/api/src/api/tests/integrity/test_pg_fiscal_year_law.py; cases 10/10, 1 behind_pin (validate-period-duration.ts delta)"
 tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,todo,
 tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,reconciliation,1,145,todo,
 tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,todo,
