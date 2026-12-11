@@ -5349,7 +5349,7 @@ tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
 tests/pg/manual-accrual-schedules.pg.test.ts,pg_test,bookkeeping,5,89,todo,
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,18,426,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
-tests/pg/mark-paid-lines-booked-ore.pg.test.ts,pg_test,platform,7,277,todo,
+tests/pg/mark-paid-lines-booked-ore.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_mark_paid_lines_booked_ore.py; cases 7/7 against the ported settle_invoice_payment under run_with_actor(user): 2 run (the part payment and the 1510-at-total invoice, as before); 5 behind_pin on files src/lib/invoices/settle-invoice-payment.ts (invoicing.delta.17 brings the INVOICE_PAID_ORE_LEFT plan; today they settle at the reskontra figure or refuse MATCH_AMOUNT_EXCEEDS_REMAINING, the bug the suite pins); paymentSource 'manual' left out of the calls until the delta adds the parameter (no case reads it)"
 tests/pg/match-batch-allocate-booked-ore.pg.test.ts,pg_test,reconciliation,9,291,todo,
 tests/pg/match-batch-allocate-cash-lines.pg.test.ts,pg_test,reconciliation,3,242,todo,
 tests/pg/match-batch-allocate-debt-lines.pg.test.ts,pg_test,reconciliation,8,331,todo,
