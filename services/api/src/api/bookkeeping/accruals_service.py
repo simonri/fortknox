@@ -29,7 +29,7 @@ from api.bookkeeping.accruals_compute import compute_installments, day_after, de
 from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, AccrualScheduleNotActiveError, AccrualScheduleNotFoundError
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm, today_iso_utc
 from api.common.db import DBContext, set_session_context
 from api.dimensions import service as dimensions
 from api.money import round_ore, sum_ore
@@ -277,11 +277,13 @@ async def post_due_installments(
   today: str | None = None,
   deadline: float | None = None,
 ) -> PostDueResult:
-  """postDueInstallments: post every pending installment whose calendar month has begun, one verifikat each, CAS
-  claimed pending→posted so a concurrent runner never double-books; one failure never blocks the rest. Cron runs fall
-  back to each schedule's creator as the acting user. `deadline` (epoch ms, the cron's time budget; ported early by
-  bookkeeping.delta.02) stops it starting further months: those stay pending, counted in `deferred`."""
-  today = today or today_iso_utc()
+  """postDueInstallments: post every pending installment that has fallen due on the Stockholm day (installment_due_date:
+  a deferral's month waits for its release day; ported early by bookkeeping.delta.02, so the list's due_count and what
+  posts agree), one verifikat each, CAS claimed pending→posted so a concurrent runner never double-books; one failure
+  never blocks the rest. Cron runs fall back to each schedule's creator as the acting user. `deadline` (epoch ms, the
+  cron's time budget; ported early by bookkeeping.delta.02) stops it starting further months: those stay pending,
+  counted in `deferred`."""
+  today = today or today_iso_stockholm()
   result = PostDueResult()
 
   try:
@@ -308,7 +310,8 @@ async def post_due_installments(
     raise RuntimeError(f"Failed to load due accrual installments: {pg_error_message(e)}") from e
 
   due = [pg_row(r) for r in rows]
-  due = [i for i in due if (i.get("schedule") or {}).get("status") == "active"]
+  # The query takes every month that has begun; a month whose release day is still ahead waits for it.
+  due = [i for i in due if (i.get("schedule") or {}).get("status") == "active" and installment_due_date(i["schedule"], str(i["period_month"])) <= today]
   if not due:
     return result
 

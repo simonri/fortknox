@@ -161,6 +161,19 @@ class TestPostDueInstallments:
     assert await scalar(session, "SELECT last_error FROM accrual_schedule_installments WHERE schedule_id = :s", s=broken) == result.errors[0]["message"]
     assert await installment_states(session, healthy) == [("2026-01", "posted")]
 
+  async def test_a_deferral_month_waits_for_its_release_day(self, session: AsyncSession) -> None:
+    # installmentDueDate at f55bc8614: the month has begun but its release day is ahead, so it stays pending, as the
+    # list's due_count says.
+    s = await seeded(session)
+    schedule = await insert_schedule(session, s, [("2026-02-01", 100)])
+    await session.execute(text("UPDATE accrual_schedules SET release_day = 25 WHERE id = :id"), {"id": schedule})
+    result = await accruals_service.post_due_installments(session, s.company_id, today="2026-02-24")
+    assert result.posted == 0
+    assert await installment_states(session, schedule) == [("2026-02", "pending")]
+    result = await accruals_service.post_due_installments(session, s.company_id, today="2026-02-25")
+    assert result.posted == 1
+    assert await installment_states(session, schedule) == [("2026-02", "posted")]
+
   async def test_skips_schedules_that_are_not_active(self, session: AsyncSession) -> None:
     s = await seeded(session)
     await insert_schedule(session, s, [("2026-01-01", 100)], status="cancelled")
