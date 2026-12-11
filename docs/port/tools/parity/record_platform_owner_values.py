@@ -11,9 +11,11 @@ lifetime, invoicing's Autogiro text and payer number, and invoicing's säte help
 | platform/seller_registered_office.expected.json.gz | src/lib/invoices/seller-registered-office.ts#sellerRegisteredOffice | api.invoices.seller_registered_office            |
 | platform/kontantmetod_vat_owner_values.expected.json.gz | platform_kontantmetod_owner_values_oracle.ts#kontantmetodVatOwnerValues | api.reports.service, api.bookkeeping.kontantmetod_cutoff |
 | platform/link_basis_values.expected.json.gz       | platform_link_basis_oracle.ts#linkBasisValues               | api.common.link_basis, the six link tables' CHECKs          |
+| platform/tests09_values.expected.json.gz          | platform_tests09_oracle.ts#tests09Values                    | api.bookkeeping.ore_rounding, api.bookkeeping.fx_settlement, api.common.invariants.org_number, the kept org_number_key / normalize_org_number |
 
 The kontantmetod values are the owner values platform.tests.08 copied for the kontantmetod new-year payment suite; the
-link-basis values pin platform.tests.09's port of the SQL resolve_link_basis.
+link-basis values pin platform.tests.09's port of the SQL resolve_link_basis; the tests09 values are the TS side of
+the SQL-versus-TS tables of tests/pg/ore-settlement-residual-parity and tests/pg/org-number-key.
 """
 
 import json
@@ -96,6 +98,7 @@ def main() -> None:
       check=True,
     )
     record("parity:platform_link_basis_oracle.ts", "linkBasisValues", [[]], PLATFORM / "link_basis_values.expected.json.gz", t)
+    record("parity:platform_tests09_oracle.ts", "tests09Values", [[]], PLATFORM / "tests09_values.expected.json.gz", t)
     record(
       "src/lib/invoices/payment-rows.ts",
       "invoiceAutogiroPayerNumber",

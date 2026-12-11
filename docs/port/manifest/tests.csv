@@ -5367,7 +5367,7 @@ tests/pg/mileage-trips.pg.test.ts,pg_test,purchasing,11,173,todo,
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,done,"services/api/src/api/tests/integrity/test_pg_multi_user_paywall.py; cases 16/16 (2 run: trial seeding of multi_user by the kept seed_trial_capability_grants trigger, the byrå team grant written by the kept trg_seed_byra_team_multi_user trigger (first half of the byrå auto-grant case); 15 needs_stub, the byrå case's second half among them: api.companies.service.company_multi_user_ok/company_multi_user_state/resolve_active_company_gated)"
 tests/pg/named-bank-row-gate.pg.test.ts,pg_test,banking,9,269,todo,
 tests/pg/ne-declaration-inputs.pg.test.ts,pg_test,platform,9,170,todo,
-tests/pg/normalize-iban.pg.test.ts,pg_test,platform,3,54,todo,
+tests/pg/normalize-iban.pg.test.ts,pg_test,platform,3,54,done,"services/api/src/api/tests/integrity/test_pg_normalize_iban.py; cases 3/3, all run: the kept normalize_iban, no other public function spells the expression by hand (pg_proc scan), and the twin plan through the python_service plan_cash_account_twins (api.cash_accounts.service)"
 tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py at the pin (the change is a comment: the audit reference left the docstring, which never carried it); cases 3/3 (3 run)"
 tests/pg/oauth-client-registrations-per-user.pg.test.ts,pg_test,tenancy,4,86,todo,
@@ -5379,7 +5379,7 @@ tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,16,599,delta,"delta b0b
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,15,587,todo,
 tests/pg/one-click-review-controls.pg.test.ts,pg_test,platform,9,187,todo,
 tests/pg/opening-balance-correct-api-relink.pg.test.ts,pg_test,import_export,3,295,todo,
-tests/pg/ore-settlement-residual-parity.pg.test.ts,pg_test,platform,4,73,todo,
+tests/pg/ore-settlement-residual-parity.pg.test.ts,pg_test,platform,4,73,done,"services/api/src/api/tests/integrity/test_pg_ore_settlement_residual_parity.py; cases 4/4: ore_settlement_residual and fx_deviation_too_large have no SQL function (python_service, replaced), so the one Python definition is pinned to the TS answers over the same tables (parity platform/tests09_values, platform_tests09_oracle.ts); 2 run (api.bookkeeping.ore_rounding.ore_settlement_residual over the 15 pairs and the band edge); 2 needs_stub on api.bookkeeping.fx_settlement.fx_deviation_too_large (bookkeeping.api.14), FX_SAME_DOCUMENT_LIMIT pinned now"
 tests/pg/org-number-key.pg.test.ts,pg_test,platform,9,187,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/owner-tax.pg.test.ts,pg_test,tax,10,188,todo,
@@ -5391,7 +5391,7 @@ tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,done,cases 4/4; servi
 tests/pg/party-promotion.pg.test.ts,pg_test,parties,6,124,delta,delta b0b481b9d..f55bc8614: +12/-0; cases 5/5; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestPromoteParties
 tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,111,delta,delta b0b481b9d..f55bc8614: +3/-2; cases 6/6; services/api/src/api/tests/parties/test_party_substrate_pg.py TestLinkPartyOnRoleWrite
 tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 12/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
-tests/pg/payment-batch-psu-ip.pg.test.ts,pg_test,platform,5,100,todo,
+tests/pg/payment-batch-psu-ip.pg.test.ts,pg_test,platform,5,100,done,"services/api/src/api/tests/integrity/test_pg_payment_batch_psu_ip.py; cases 3/5 run (nullable inet, host addresses, payment_batch_psus_ip_is_host and the inet parser); 2 dropped under PLAN 4.1 step 4: 'stays service role only' (anon/authenticated/service_role grants) and 'RLS is unchanged' (no client database roles, no RLS)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-failed-notification.pg.test.ts,pg_test,channels,4,79,todo,
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,68,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 2/2 (services/api/src/api/tests/banking/test_pg_payment_match_log_actions.py)
