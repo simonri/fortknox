@@ -11852,7 +11852,7 @@ tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,api,152,closing,closing.
 tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,api,26,invoicing,invoicing.tests.03,todo,
 tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,api,26,parties,parties.tests.02,todo,
 tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,api,588,parties,parties.tests.02,todo,
-tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,api,68,platform,platform.tests.07,todo,
+tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,api,68,platform,platform.tests.07,done,"services/api/src/api/tests/integrity/test_pg_fortnox_terms_backfill_progress.py; cases 2/3: outcome CHECK and company cascade against the kept table; 'RLS on with no policies and no grant to members' dropped (PLAN 4.1 step 4, no roles or RLS; only the cron touches the table)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,api,203,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
 tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,api,15,ledger,ledger.tests.02,todo,
 tests/pg/fx-settlement-doors.pg.test.ts,pg_test,api,368,ledger,ledger.tests.02,todo,
@@ -11865,8 +11865,8 @@ tests/pg/global-setup.ts,doc,knowledge,127,platform,platform.knowledge.03,replac
 tests/pg/grants-exit-check.pg.test.ts,pg_test,api,347,platform,platform.tests.07,todo,
 tests/pg/grants-supplier-invoices-exit-check.pg.test.ts,pg_test,api,482,purchasing,purchasing.tests.03,todo,
 tests/pg/gron-teknik-deduction-type.pg.test.ts,pg_test,api,173,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_gron_teknik_deduction_type.py; cases 5/5 (5 run: the two CHECKs, the one-CHECK-per-table ratchet, enforce_single_active_rot_rut_request)"
-tests/pg/ideell-forening-entity-type.pg.test.ts,pg_test,api,139,platform,platform.tests.07,todo,
-tests/pg/ideell-forening-medlemsavgifter.pg.test.ts,pg_test,api,114,platform,platform.tests.07,todo,
+tests/pg/ideell-forening-entity-type.pg.test.ts,pg_test,api,139,platform,platform.tests.07,done,"services/api/src/api/tests/integrity/test_pg_ideell_forening_entity_type.py; cases 7/7 against ENTITY_TYPES, create_company_for_user and seed_chart_of_accounts (Python); the supported_entity_types list case behind_pin until src/lib/company/entity-type.ts (tenancy delta) adds bostadsrattsforening"
+tests/pg/ideell-forening-medlemsavgifter.pg.test.ts,pg_test,api,114,platform,platform.tests.07,done,services/api/src/api/tests/integrity/test_pg_ideell_forening_medlemsavgifter.py; cases 4/4; the backfill INSERT of 20261015180200 replayed verbatim in the rolled-back transaction; the two cases needing a seeded ideell 3901 behind_pin until function:seed_chart_of_accounts (ledger.delta.02) closes
 tests/pg/idempotency-claims.pg.test.ts,pg_test,api,327,platform,platform.tests.07,todo,
 tests/pg/imported-invoice-deliveries.pg.test.ts,pg_test,api,243,invoicing,invoicing.tests.03,todo,
 tests/pg/inbox-address-rename.pg.test.ts,pg_test,api,204,platform,platform.tests.07,todo,
