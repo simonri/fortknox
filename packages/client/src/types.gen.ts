@@ -4577,6 +4577,35 @@ export type PeriodStatusResponses = {
   200: unknown;
 };
 
+export type DeleteFiscalPeriodData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}";
+};
+
+export type DeleteFiscalPeriodErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteFiscalPeriodError =
+  DeleteFiscalPeriodErrors[keyof DeleteFiscalPeriodErrors];
+
+export type DeleteFiscalPeriodResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type UpdateFiscalPeriodData = {
   body?: never;
   path: {

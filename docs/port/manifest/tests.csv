@@ -152,7 +152,7 @@ src/app/api/bookkeeping/currency-revaluation/monthly/__tests__/route.test.ts,tes
 src/app/api/bookkeeping/finance-leases/[id]/__tests__/route.test.ts,test,bookkeeping,4,77,todo,
 src/app/api/bookkeeping/finance-leases/__tests__/route.test.ts,test,bookkeeping,6,138,todo,
 src/app/api/bookkeeping/finance-leases/book/__tests__/route.test.ts,test,bookkeeping,6,86,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,bookkeeping,4,110,todo,
+src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,bookkeeping,4,110,done,"services/api/src/api/tests/bookkeeping/test_fiscal_period_delete_route.py; cases 4/4 (against the Python port of delete_empty_fiscal_period, real rows; plus 3 rule cases)"
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,30,708,delta,delta b0b481b9d..f55bc8614: +445/-34; services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 12/12
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-input.test.ts,test,bookkeeping,4,254,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,297,delta,delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 9/9

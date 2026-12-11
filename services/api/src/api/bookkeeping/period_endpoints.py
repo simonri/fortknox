@@ -145,6 +145,22 @@ async def update_fiscal_period(request: Request, ctx: RouteContext, period_id: s
   return JSONResponse({"data": outcome.data})
 
 
+@router.delete(f"{_PERIOD_PREFIX}/{{period_id}}", summary="Remove an empty first räkenskapsår", response_model=None)
+@with_route_context("period.delete", require_write=True)
+async def delete_fiscal_period(ctx: RouteContext, period_id: str) -> Response:
+  """Remove the company's first räkenskapsår while it holds nothing (crm#1450), e.g. an empty year an older
+  onboarding seeded before the company existed. Every rule lives in delete_empty_fiscal_period (shared with
+  fiscal-periods.delete and gnubok_delete_fiscal_period); a refusal names each blocker in Swedish. Ported early by
+  bookkeeping.delta.02 (the route is bookkeeping.delta.03's row)."""
+  op_log = ctx.log.bind(periodId=period_id)
+  outcome = await fiscal_year_service.delete_empty_fiscal_period(_operation_context(ctx, op_log), period_id)
+  if not outcome.ok:
+    return _session_door(outcome, op_log, ctx.request_id)
+  if outcome.dry_run:
+    return JSONResponse({"data": outcome.preview})
+  return JSONResponse({"data": outcome.data})
+
+
 # ── POST lock / unlock / close-external / reopen-external ────────────────────────────────────────────────────
 
 

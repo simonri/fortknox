@@ -19,6 +19,7 @@ A dry run reads and writes nothing: it is the MCP staging preview.
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -582,3 +583,221 @@ async def reopen_externally_closed_fiscal_period(ctx: OperationContext, fiscal_p
     if failure.code == "UNKNOWN_ERROR":
       ctx.log.error("failed to reopen externally closed period", error=repr(err))
     return failure
+
+
+# ── Remove an empty first year (crm#1450) ────────────────────────────────────────────────────────────────────────
+# deleteEmptyFiscalPeriod with the delete_empty_fiscal_period RPC and its _preview (python_service), ported early by
+# bookkeeping.delta.02 for DELETE /bookkeeping/fiscal-periods/{id}.
+
+# Rows that point at a year but are checked by their own rule (journal_entries, voucher_sequences, sie_imports), the
+# chain (fiscal_periods.previous_period_id, cleared on delete), and fiscal_period_frameworks: seeded with every year and
+# removed with it (ON DELETE CASCADE), the year's framework, not something it holds.
+_FK_CHECKED_ELSEWHERE = ("journal_entries", "voucher_sequences", "sie_imports", "fiscal_periods", "fiscal_period_frameworks")
+_ANNUAL_FILING_TYPES = (
+  "moms_yearly",
+  "inkomstdeklaration_ab",
+  "inkomstdeklaration_ef",
+  "inkomstdeklaration_ekonomisk_forening",
+  "inkomstdeklaration_ideell_forening",
+  "arsredovisning",
+  "arsredovisning_ekonomisk_forening",
+)
+
+
+def _blocker(code: str, message_sv: str, **extra: Any) -> dict[str, Any]:
+  return {"code": code, "message_sv": message_sv, **extra}
+
+
+async def _exists(session: AsyncSession, sql: str, params: dict[str, Any]) -> bool:
+  return bool((await session.execute(text(f"SELECT EXISTS ({sql})"), params)).scalar_one())
+
+
+async def delete_empty_fiscal_period_preview(session: AsyncSession, company_id: UUID | str, period_id: str, actor: UUID | str | None) -> dict[str, Any]:
+  """delete_empty_fiscal_period_preview: whether delete_empty_fiscal_period would remove this räkenskapsår. ok with
+  the period, or FISCAL_PERIOD_DELETE_BLOCKED with Swedish blockers, PERIOD_NOT_FOUND or FORBIDDEN."""
+  params: dict[str, Any] = {"c": str(company_id), "id": period_id}
+  role = None
+  if actor is not None:
+    role = (
+      await session.execute(
+        text("SELECT role FROM company_members WHERE company_id = CAST(:c AS uuid) AND user_id = CAST(:u AS uuid)"), {**params, "u": str(actor)}
+      )
+    ).scalar_one_or_none()
+  if actor is None or role is None or role == "viewer":
+    return {"ok": False, "code": "FORBIDDEN"}
+
+  row = (
+    (
+      await session.execute(
+        text("SELECT fp.*, to_jsonb(fp) AS row_json FROM fiscal_periods fp WHERE fp.id = CAST(:id AS uuid) AND fp.company_id = CAST(:c AS uuid)"),
+        params,
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if row is None:
+    return {"ok": False, "code": "PERIOD_NOT_FOUND"}
+
+  blockers: list[dict[str, Any]] = []
+  # 1. Only the first year, and never the only one.
+  others = "SELECT 1 FROM fiscal_periods o WHERE o.company_id = CAST(:c AS uuid) AND o.id <> CAST(:id AS uuid)"
+  if await _exists(session, others + " AND o.period_start < :start", {**params, "start": row["period_start"]}):
+    blockers.append(_blocker("not_first_year", "Bara företagets första räkenskapsår kan tas bort."))
+  if not await _exists(session, others, params):
+    blockers.append(_blocker("only_year", "Företaget måste ha minst ett räkenskapsår."))
+
+  # 2. The year's own state.
+  if row["is_closed"] or row["closed_externally"] or row["closing_entry_id"] is not None:
+    blockers.append(_blocker("period_closed", "Räkenskapsåret är stängt."))
+  if row["locked_at"] is not None:
+    blockers.append(_blocker("period_locked", "Räkenskapsåret är låst. Lås upp det först."))
+  if row["import_hold"] is not None:
+    blockers.append(_blocker("sie_import_hold", "En SIE-import pågår i räkenskapsåret. Slutför eller ångra importen först."))
+  if row["opening_balance_review_import_id"] is not None:
+    blockers.append(_blocker("opening_balance_review", "Ingående balanser från en SIE-import väntar på granskning."))
+  lock_through = (
+    await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = CAST(:c AS uuid)"), params)
+  ).scalar_one_or_none()
+  if lock_through is not None and lock_through >= row["period_start"]:
+    day = lock_through.isoformat()
+    blockers.append(_blocker("company_lock_date", f"Bokföringen är låst t.o.m. {day} och låset täcker räkenskapsåret.", locked_through=day))
+
+  # 3. Nothing booked, drafted or numbered.
+  count = (await session.execute(text("SELECT count(*) FROM journal_entries WHERE fiscal_period_id = CAST(:id AS uuid)"), params)).scalar_one()
+  if count > 0:
+    message = (
+      "Räkenskapsåret har en verifikation eller ett utkast. Bara ett tomt räkenskapsår kan tas bort."
+      if count == 1
+      else f"Räkenskapsåret har {count} verifikationer eller utkast. Bara ett tomt räkenskapsår kan tas bort."
+    )
+    blockers.append(_blocker("has_entries", message, count=count))
+  if await _exists(session, "SELECT 1 FROM voucher_sequences WHERE fiscal_period_id = CAST(:id AS uuid) AND last_number > 0", params):
+    blockers.append(_blocker("voucher_numbers_issued", "Verifikationsnummer har redan delats ut i räkenskapsåret."))
+  if await _exists(session, "SELECT 1 FROM sie_imports WHERE fiscal_period_id = CAST(:id AS uuid)", params):
+    blockers.append(_blocker("sie_import", "En SIE-import hör till räkenskapsåret i importhistoriken."))
+
+  # 4. Every other row that points at the year, read from the catalog.
+  foreign_keys = (
+    await session.execute(
+      text("""
+        SELECT c.conrelid::regclass::text AS tbl, quote_ident(a.attname) AS col
+          FROM pg_constraint c
+          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+         WHERE c.contype = 'f'
+           AND c.confrelid = 'public.fiscal_periods'::regclass
+           AND c.conrelid::regclass::text <> ALL(:skip)
+      """),
+      {"skip": list(_FK_CHECKED_ELSEWHERE)},
+    )
+  ).all()
+  linked = [tbl for tbl, col in foreign_keys if await _exists(session, f"SELECT 1 FROM {tbl} WHERE {col} = CAST(:id AS uuid)", params)]
+  if linked:
+    blockers.append(_blocker("linked_records", f"Räkenskapsåret har kopplade uppgifter ({', '.join(linked)}).", tables=linked))
+
+  # 5. A filed annual return for the year's label (getFiscalYearLabel).
+  end = row["period_end"]
+  label = str(end.year) if end.month == 12 else f"{end.year - 1}/{end.year}"
+  filed = (
+    await session.execute(
+      text("""
+        SELECT string_agg(DISTINCT tax_deadline_type, ', ') FROM deadlines
+         WHERE company_id = CAST(:c AS uuid) AND tax_period = :label
+           AND status IN ('submitted', 'confirmed') AND tax_deadline_type = ANY(:types)
+      """),
+      {**params, "label": label, "types": list(_ANNUAL_FILING_TYPES)},
+    )
+  ).scalar_one()
+  if filed is not None:
+    blockers.append(_blocker("annual_filing", "En deklaration eller årsredovisning för räkenskapsåret är redan inlämnad.", tax_period=label))
+
+  if blockers:
+    return {
+      "ok": False,
+      "code": "FISCAL_PERIOD_DELETE_BLOCKED",
+      "blockers": blockers,
+      "period": {
+        "id": str(row["id"]),
+        "name": row["name"],
+        "period_start": row["period_start"].isoformat(),
+        "period_end": row["period_end"].isoformat(),
+      },
+    }
+  return {"ok": True, "period": row["row_json"]}
+
+
+async def delete_empty_fiscal_period_rpc(session: AsyncSession, company_id: UUID | str, period_id: str, actor: UUID | str | None) -> dict[str, Any]:
+  """delete_empty_fiscal_period: the preview's gate and every rule, then again under the row lock (FOR UPDATE conflicts
+  with the FOR KEY SHARE lock a journal_entries insert takes on its period, so no verifikat lands in between), then
+  the chain cleared, the row deleted and an audit_log row written."""
+  check = await delete_empty_fiscal_period_preview(session, company_id, period_id, actor)
+  if not check["ok"]:
+    return check
+  params = {"c": str(company_id), "id": period_id}
+  await session.execute(text("SELECT 1 FROM fiscal_periods WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) FOR UPDATE"), params)
+  check = await delete_empty_fiscal_period_preview(session, company_id, period_id, actor)
+  if not check["ok"]:
+    return check
+  period = check["period"]
+
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("UPDATE fiscal_periods SET previous_period_id = NULL WHERE company_id = CAST(:c AS uuid) AND previous_period_id = CAST(:id AS uuid)"),
+        params,
+      )
+      await session.execute(text("DELETE FROM fiscal_periods WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"), params)
+  except DBAPIError as e:
+    if getattr(getattr(e, "orig", None), "sqlstate", None) != "23503":
+      raise
+    # A row pointing at the year arrived after the reads above.
+    return {"ok": False, "code": "FISCAL_PERIOD_DELETE_BLOCKED", "blockers": [_blocker("linked_records", "Räkenskapsåret har kopplade uppgifter.")]}
+
+  await session.execute(
+    text("""
+      INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, description)
+      VALUES (CAST(:u AS uuid), CAST(:c AS uuid), 'DELETE', 'fiscal_periods', CAST(:id AS uuid), CAST(:u AS uuid), CAST(:old AS jsonb), :d)
+    """),
+    {
+      **params,
+      "u": str(actor),
+      "old": json.dumps(period),
+      "d": f'Removed empty first fiscal period "{period["name"]}" ({period["period_start"]} to {period["period_end"]})',
+    },
+  )
+  return {"ok": True, "period": period}
+
+
+async def delete_empty_fiscal_period(ctx: OperationContext, fiscal_period_id: str, *, dry_run: bool = False) -> OperationOutcome:
+  """deleteEmptyFiscalPeriod: remove the company's first räkenskapsår while it holds nothing. The dry run (the MCP
+  staging preview) reads the preview; the writer runs the same check again under the row lock before it deletes."""
+  try:
+    async with ctx.session.begin_nested():
+      rpc = delete_empty_fiscal_period_preview if dry_run else delete_empty_fiscal_period_rpc
+      result = await rpc(ctx.session, ctx.company_id, fiscal_period_id, ctx.user_id)
+  except DBAPIError as e:
+    ctx.log.error("fiscal period delete failed", error=pg_error_message(e))
+    return _failure("UNKNOWN_ERROR", error=e)
+  if not result["ok"]:
+    if result["code"] in ("PERIOD_NOT_FOUND", "FORBIDDEN"):
+      return _failure(result["code"])
+    blockers = result.get("blockers") or []
+    return _failure(
+      "FISCAL_PERIOD_DELETE_BLOCKED",
+      {"blockers": blockers},
+      " ".join(["Räkenskapsåret kan inte tas bort.", *(b["message_sv"] for b in blockers)]),
+    )
+  period = result["period"]
+  if dry_run:
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "fiscal_period_id": period["id"],
+        "name": period["name"],
+        "period_start": period["period_start"],
+        "period_end": period["period_end"],
+        "will": "remove this empty first fiscal year; the next year becomes the first",
+      },
+    )
+  return OperationOutcome(ok=True, data=period)

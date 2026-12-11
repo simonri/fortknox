@@ -395,6 +395,9 @@ import type {
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
+  DeleteFiscalPeriodData,
+  DeleteFiscalPeriodErrors,
+  DeleteFiscalPeriodResponses,
   DeleteInvoiceData,
   DeleteInvoiceErrors,
   DeleteInvoiceFontData,
@@ -5412,6 +5415,31 @@ export const periodStatus = <ThrowOnError extends boolean = false>(
       ...options,
     },
   );
+
+/**
+ * Remove an empty first räkenskapsår
+ *
+ * Remove the company's first räkenskapsår while it holds nothing (crm#1450), e.g. an empty year an older
+ * onboarding seeded before the company existed. Every rule lives in delete_empty_fiscal_period (shared with
+ * fiscal-periods.delete and gnubok_delete_fiscal_period); a refusal names each blocker in Swedish. Ported early by
+ * bookkeeping.delta.02 (the route is bookkeeping.delta.03's row).
+ */
+export const deleteFiscalPeriod = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteFiscalPeriodData, ThrowOnError>,
+): RequestResult<
+  DeleteFiscalPeriodResponses,
+  DeleteFiscalPeriodErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteFiscalPeriodResponses,
+    DeleteFiscalPeriodErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/fiscal-periods/{period_id}",
+    ...options,
+  });
 
 /**
  * Rename or re-date an open räkenskapsår

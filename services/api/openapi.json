@@ -7124,6 +7124,50 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Remove an empty first r\u00e4kenskaps\u00e5r",
+        "description": "Remove the company's first r\u00e4kenskaps\u00e5r while it holds nothing (crm#1450), e.g. an empty year an older\nonboarding seeded before the company existed. Every rule lives in delete_empty_fiscal_period (shared with\nfiscal-periods.delete and gnubok_delete_fiscal_period); a refusal names each blocker in Swedish. Ported early by\nbookkeeping.delta.02 (the route is bookkeeping.delta.03's row).",
+        "operationId": "delete_fiscal_period",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/bookkeeping/fiscal-periods/{period_id}/lock": {

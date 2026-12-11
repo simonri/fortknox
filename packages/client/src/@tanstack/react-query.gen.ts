@@ -162,6 +162,7 @@ import {
   deleteEmployee,
   deleteExpenseClaim,
   deleteExtensionData,
+  deleteFiscalPeriod,
   deleteInvoice,
   deleteInvoiceFont,
   deleteJournalEntry,
@@ -796,6 +797,8 @@ import type {
   DeleteExpenseClaimError,
   DeleteExtensionDataData,
   DeleteExtensionDataError,
+  DeleteFiscalPeriodData,
+  DeleteFiscalPeriodError,
   DeleteInvoiceData,
   DeleteInvoiceError,
   DeleteInvoiceFontData,
@@ -7770,6 +7773,38 @@ export const periodStatusOptions = (options?: Options<PeriodStatusData>) =>
     },
     queryKey: periodStatusQueryKey(options),
   });
+
+/**
+ * Remove an empty first räkenskapsår
+ *
+ * Remove the company's first räkenskapsår while it holds nothing (crm#1450), e.g. an empty year an older
+ * onboarding seeded before the company existed. Every rule lives in delete_empty_fiscal_period (shared with
+ * fiscal-periods.delete and gnubok_delete_fiscal_period); a refusal names each blocker in Swedish. Ported early by
+ * bookkeeping.delta.02 (the route is bookkeeping.delta.03's row).
+ */
+export const deleteFiscalPeriodMutation = (
+  options?: Partial<Options<DeleteFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteFiscalPeriodError,
+  Options<DeleteFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteFiscalPeriodError,
+    Options<DeleteFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Rename or re-date an open räkenskapsår
