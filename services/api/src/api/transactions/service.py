@@ -167,3 +167,22 @@ async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id
   from api.common.port_stub import PortStub
 
   raise PortStub("src/lib/bank-feed/service.ts:disconnectBankFeedConnection")
+
+
+async def finalize_open_payments_consent(
+  session: Any,
+  company_id: str,
+  user_id: str,
+  connection_id: str,
+  consent_id: str,
+  consent_expires: str | None,
+  accounts: list[dict[str, Any]],
+) -> dict[str, Any]:
+  """The finalize_open_payments_consent RPC (20261012120000, db_objects module platform, python_service), called only
+  by src/lib/bank-feed/service.ts (banking.api.12) once Open Payments has granted a consent: stores the accounts on the
+  connection, supersedes older rows of the same bank and answers the receipt `{already_finalized?, accounts?,
+  superseded?: [{id, session_id}]}`. Stub (PLAN 4.10) placed in its caller's module (platform.tests.05's rule); the
+  platform module gate tracks its db_objects row on it."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("supabase/migrations/20261012120000_open_payments_bank_feed.sql:finalize_open_payments_consent")
