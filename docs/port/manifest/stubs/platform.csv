@@ -389,3 +389,12 @@ api.bookkeeping.contract_revenue.commit_contract_revenue,bookkeeping,platform.te
 api.bookkeeping.contract_revenue.contract_revenue_register_balances,bookkeeping,platform.tests.06,supabase/migrations/20261108174501_contract_revenue_bookings.sql:contract_revenue_register_balances (python_service; called by src/lib/bokslut/pagaende-arbeten/posting.ts)
 api.closing.development_model.set_development_expenditure_model,closing,platform.tests.06,supabase/migrations/20261031200701_development_expenditure_model.sql:set_development_expenditure_model (python_service; called by src/lib/bokslut/assets/development-model.ts)
 api.closing.development_model.set_asset_own_development,closing,platform.tests.06,supabase/migrations/20261031200701_development_expenditure_model.sql:set_asset_own_development (python_service; called by src/lib/bokslut/assets/asset-service.ts)
+api.agent.service.commit_pending_operation,agent,platform.tests.07,src/lib/pending-operations/commit.ts:commitPendingOperation
+api.agent.service.list_open_suggestions,agent,platform.tests.07,src/lib/suggestions/list.ts:listOpenSuggestions
+api.agent.service.run_event_detectors,agent,platform.tests.07,src/lib/suggestions/handler.ts:runEventDetectors
+api.agent.service.load_grant_review,agent,platform.tests.07,src/lib/grants/review.ts:loadGrantReview
+api.agent.service.stage_grant_revocation,agent,platform.tests.07,src/lib/grants/actions.ts:stageGrantRevocation
+api.mcp.service.execute_gnubok_tool,mcp,platform.tests.07,src/extensions/general/mcp-server/server.ts:tools (gnubok_categorize_transaction execute)
+api.mcp.service.apply_grant_door,mcp,platform.tests.07,src/extensions/general/mcp-server/grant-door.ts:applyGrantDoor
+api.companies.service.create_company_grant,tenancy,platform.tests.07,function:create_company_grant
+api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik

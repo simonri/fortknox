@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -141,3 +142,30 @@ def decide_org_number_change(input_: Any) -> Any:
   """src/lib/company/org-number-rule.ts decideOrgNumberChange: whether a settings write may change the stored
   organisationsnummer ({kind: 'refused', code} once a valid number is locked). Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/company/org-number-rule.ts:decideOrgNumberChange")
+
+
+async def create_company_grant(
+  session: AsyncSession,
+  company_id: UUID | str,
+  decided_by: UUID | str,
+  actor_type: str,
+  actor_label: str,
+  pending_operation_id: UUID | str | None,
+  operation_type: str,
+  counterparty_key: str,
+  counterparty_label: str,
+  direction: str,
+  category: str | None,
+  vat_treatment: str | None,
+  reverse_charge_kind: str | None,
+  account_number: str | None,
+  line_accounts: list[str],
+  amount_limit_sek: Decimal,
+  monthly_limit_sek: Decimal | None = None,
+  credential_scope: str = "any",
+  credential_id: UUID | str | None = None,
+  evidence: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+  """function:create_company_grant (python_service): record a company grant (`{ok, grant_id, version, ...}`). Stub
+  (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("function:create_company_grant")

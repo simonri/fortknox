@@ -186,3 +186,36 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
   PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
   inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+
+
+async def commit_pending_operation(
+  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
+) -> dict[str, Any]:
+  """src/lib/pending-operations/commit.ts commitPendingOperation: the executor every approval door ends in. Answers
+  `{status: 'committed', data}` or `{status: 'failed', code, operation_status}`. Stub (PLAN 4.10), needed by
+  platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/pending-operations/commit.ts:commitPendingOperation")
+
+
+async def list_open_suggestions(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """src/lib/suggestions/list.ts listOpenSuggestions: the company's open suggestions (detector, operation_type,
+  title, reason, pending_operation_id). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/suggestions/list.ts:listOpenSuggestions")
+
+
+async def run_event_detectors(session: AsyncSession, event: Mapping[str, Any]) -> None:
+  """src/lib/suggestions/handler.ts runEventDetectors: run the suggestion detectors subscribed to a bus event
+  (`{type, payload}`). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/suggestions/handler.ts:runEventDetectors")
+
+
+async def load_grant_review(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
+  """src/lib/grants/review.ts loadGrantReview: the "Bokfört enligt regel" review (paused, has_active_grants,
+  postings). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/grants/review.ts:loadGrantReview")
+
+
+async def stage_grant_revocation(session: AsyncSession, *, company_id: UUID | str, user_id: UUID | str, user_label: str, grant_id: str) -> dict[str, Any]:
+  """src/lib/grants/actions.ts stageGrantRevocation: stage a revoke_grant pending operation (`{ok, operationId}`).
+  Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/grants/actions.ts:stageGrantRevocation")

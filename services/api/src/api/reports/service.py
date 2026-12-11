@@ -322,3 +322,10 @@ async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dic
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
   consumer of transaction.synced)."""
   raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")
+
+
+async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID | str, *, period_id: UUID | str) -> dict[str, Any] | None:
+  """src/lib/reports/behandlingshistorik.ts generateBehandlingshistorik: the behandlingshistorik report of a fiscal
+  period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
+  check)."""
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")
