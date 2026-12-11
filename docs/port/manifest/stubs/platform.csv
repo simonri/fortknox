@@ -425,3 +425,6 @@ api.bookkeeping.kontantmetod_cutoff.kontantmetod_carry_description,bookkeeping,p
 api.bookkeeping.kontantmetod_cutoff.build_paid_before_posting_correction_lines,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildPaidBeforePostingCorrectionLines
 api.bookkeeping.vat_entries.chart_vat_treatments_of,bookkeeping,platform.tests.08,src/lib/bookkeeping/vat-entries.ts:chartVatTreatmentsOf
 api.bookkeeping.fx_settlement.fx_deviation_too_large,bookkeeping,platform.tests.09,src/lib/bookkeeping/fx-settlement.ts:fxDeviationTooLarge (FX_SAME_DOCUMENT_LIMIT beside it as a typed owner value)
+api.closing.ne_declaration_inputs.save_ne_declaration_inputs,closing,platform.tests.09,"src/lib/bokslut/enskild-firma/declaration-inputs.ts:saveNeDeclarationInputs (carries the insert/update policies' updated_by = auth.uid(): a user_id other than the acting user is refused)"
+api.migration_providers.service.resolve_provider_migration_party,import_export,platform.tests.09,function:resolve_provider_migration_party (helper of commit_provider_migration_records; tests/pg/org-number-key)
+api.customers.merge.customer_merge_preview,parties,platform.tests.09,function:customer_merge_preview (RPC; src/lib/customers/merge-customers.ts; tests/pg/org-number-key)

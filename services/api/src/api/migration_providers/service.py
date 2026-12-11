@@ -91,6 +91,14 @@ async def create_provider_migration_job(
   raise PortStub("function:create_provider_migration_job")
 
 
+async def resolve_provider_migration_party(session: Any, job_id: Any, resource: str, source_id: str, row: dict[str, Any]) -> Any:
+  """The `resolve_provider_migration_party(p_job_id, p_resource, p_source_id, p_row)` helper of
+  commit_provider_migration_records (db_objects: import_export, python_service): the id of the customer or supplier card
+  the source record lands on, adopting a card of the same party_org_key. Stub (PLAN 4.10), needed by platform.tests.09
+  (tests/pg/org-number-key)."""
+  raise PortStub("function:resolve_provider_migration_party")
+
+
 async def claim_provider_migration_job(session: Any, worker_id: Any, job_id: Any = None) -> dict[str, Any]:
   """The `claim_provider_migration_job(p_worker_id, p_job_id)` RPC (db_objects: import_export, python_service): the
   claimed migration_jobs row with its new attempt. Stub (PLAN 4.10), needed by parties.tests.01."""
