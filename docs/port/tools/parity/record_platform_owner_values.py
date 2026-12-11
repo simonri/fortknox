@@ -10,8 +10,10 @@ lifetime, invoicing's Autogiro text and payer number, and invoicing's säte help
 | platform/autogiro_payer_number.expected.json.gz   | src/lib/invoices/payment-rows.ts#invoiceAutogiroPayerNumber | api.invoices.payment_rows.invoice_autogiro_payer_number     |
 | platform/seller_registered_office.expected.json.gz | src/lib/invoices/seller-registered-office.ts#sellerRegisteredOffice | api.invoices.seller_registered_office            |
 | platform/kontantmetod_vat_owner_values.expected.json.gz | platform_kontantmetod_owner_values_oracle.ts#kontantmetodVatOwnerValues | api.reports.service, api.bookkeeping.kontantmetod_cutoff |
+| platform/link_basis_values.expected.json.gz       | platform_link_basis_oracle.ts#linkBasisValues               | api.common.link_basis, the six link tables' CHECKs          |
 
-The last are the owner values platform.tests.08 copied for the kontantmetod new-year payment suite.
+The kontantmetod values are the owner values platform.tests.08 copied for the kontantmetod new-year payment suite; the
+link-basis values pin platform.tests.09's port of the SQL resolve_link_basis.
 """
 
 import json
@@ -93,6 +95,7 @@ def main() -> None:
       ],
       check=True,
     )
+    record("parity:platform_link_basis_oracle.ts", "linkBasisValues", [[]], PLATFORM / "link_basis_values.expected.json.gz", t)
     record(
       "src/lib/invoices/payment-rows.ts",
       "invoiceAutogiroPayerNumber",

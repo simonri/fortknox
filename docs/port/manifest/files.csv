@@ -11935,7 +11935,7 @@ tests/pg/legal-acceptances-and-data-choices.pg.test.ts,pg_test,api,246,platform,
 tests/pg/legal-form-profiles.pg.test.ts,pg_test,api,53,tenancy,tenancy.tests.02,todo,
 tests/pg/link-bank-row-voucher-booked-ore.pg.test.ts,pg_test,api,285,bookkeeping,bookkeeping.tests.06,todo,
 tests/pg/link-basis-sql-writers.pg.test.ts,pg_test,api,1102,platform,platform.tests.09,todo,
-tests/pg/link-basis.pg.test.ts,pg_test,api,359,platform,platform.tests.09,todo,
+tests/pg/link-basis.pg.test.ts,pg_test,api,359,platform,platform.tests.09,done,"services/api/src/api/tests/integrity/test_pg_link_basis.py; cases 14/14, all run: columns and validated CHECKs (vocabulary pinned to LINK_BASES by the parity fixture platform/link_basis_values and to the models' *LinkBasis enums), the kept transactions_link_basis triggers (member case under as_user), and the python_service resolve_link_basis ported as api.common.link_basis against the recorded resolveLinkBasis grid; the grants/SECURITY INVOKER/STABLE/search_path half of the last case dropped (no SQL function, PLAN 4.1 step 4)"
 tests/pg/link-invoice-voucher-booked-ore.pg.test.ts,pg_test,api,298,invoicing,invoicing.tests.04,todo,
 tests/pg/link-invoice-voucher-carried.pg.test.ts,pg_test,api,230,invoicing,invoicing.tests.04,todo,
 tests/pg/link-invoice-voucher-owner-paid.pg.test.ts,pg_test,api,305,invoicing,invoicing.tests.04,todo,

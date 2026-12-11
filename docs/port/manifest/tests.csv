@@ -5333,7 +5333,7 @@ tests/pg/legal-acceptances-and-data-choices.pg.test.ts,pg_test,platform,14,246,d
 tests/pg/legal-form-profiles.pg.test.ts,pg_test,tenancy,3,53,todo,
 tests/pg/link-bank-row-voucher-booked-ore.pg.test.ts,pg_test,bookkeeping,9,285,todo,
 tests/pg/link-basis-sql-writers.pg.test.ts,pg_test,platform,27,1102,todo,
-tests/pg/link-basis.pg.test.ts,pg_test,platform,14,359,todo,
+tests/pg/link-basis.pg.test.ts,pg_test,platform,14,359,done,"services/api/src/api/tests/integrity/test_pg_link_basis.py; cases 14/14, all run: columns and validated CHECKs (vocabulary pinned to LINK_BASES by the parity fixture platform/link_basis_values and to the models' *LinkBasis enums), the kept transactions_link_basis triggers (member case under as_user), and the python_service resolve_link_basis ported as api.common.link_basis against the recorded resolveLinkBasis grid; the grants/SECURITY INVOKER/STABLE/search_path half of the last case dropped (no SQL function, PLAN 4.1 step 4)"
 tests/pg/link-invoice-voucher-booked-ore.pg.test.ts,pg_test,invoicing,9,298,todo,
 tests/pg/link-invoice-voucher-carried.pg.test.ts,pg_test,invoicing,6,230,todo,
 tests/pg/link-invoice-voucher-owner-paid.pg.test.ts,pg_test,invoicing,11,305,todo,
