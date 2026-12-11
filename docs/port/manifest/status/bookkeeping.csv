@@ -957,3 +957,6 @@ stubs,api.bookkeeping.service.seller_vat_as_cost_note,done,merge of master into 
 stubs,api.bookkeeping.service.create_supplier_invoice_registration_entry,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
 stubs,api.bookkeeping.service.create_schedules_for_supplier_invoice,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
 stubs,api.bookkeeping.service.verifikat_without_documents,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+files,src/lib/bookkeeping/booking-screen.ts,done,"ported early by bookkeeping.delta.01: apps/web/src/lib/bookkeeping/booking-screen.ts (every importer is a page or component, so it lives in the web app only)"
+files,src/lib/bookkeeping/__tests__/booking-screen.test.ts,done,ported early by bookkeeping.delta.01: apps/web/src/lib/bookkeeping/booking-screen.test.ts; cases 22/22
+tests,src/lib/bookkeeping/__tests__/booking-screen.test.ts,done,ported early by bookkeeping.delta.01: apps/web/src/lib/bookkeeping/booking-screen.test.ts; cases 22/22

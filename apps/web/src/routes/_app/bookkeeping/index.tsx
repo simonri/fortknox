@@ -29,11 +29,7 @@ import type {
 } from "@/components/bookkeeping/NewJournalEntryDialog";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import { StartCard } from "@/components/dashboard/StartCard";
-import {
-  PlusIcon,
-  RectangleGroupIcon,
-  SparklesIcon,
-} from "@/components/icons";
+import { PlusIcon, RectangleGroupIcon, SparklesIcon } from "@/components/icons";
 import { DialogLoadingSkeleton } from "@/components/ui/dialog-loading-skeleton";
 import { SplitButton } from "@/components/ui/split-button";
 import { useViewerLock } from "@/components/ui/viewer-lock";
@@ -135,7 +131,7 @@ function BookkeepingPage() {
   const createModes: readonly CreateMode[] =
     assistantAvailable && assistantChatEnabled
       ? CREATE_MODES
-    : CREATE_MODES.filter((mode) => mode !== "assistent");
+      : CREATE_MODES.filter((mode) => mode !== "assistent");
 
   // React to copy_from in URL: switch tab, fetch source entry, then clean URL.
   // useSearchParams keeps this reactive even when navigation happens within the

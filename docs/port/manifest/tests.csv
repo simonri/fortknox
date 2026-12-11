@@ -2425,7 +2425,7 @@ src/lib/bookkeeping/__tests__/book-direct-prefill.test.ts,test,bookkeeping,40,83
 src/lib/bookkeeping/__tests__/booking-answer.test.ts,test,bookkeeping,7,65,todo,
 src/lib/bookkeeping/__tests__/booking-mode.test.ts,test,bookkeeping,51,451,delta,delta b0b481b9d..f55bc8614: +231/-0; services/api/src/api/tests/bookkeeping/test_booking_mode.py; cases 25/25 (plus parity services/api/src/api/tests/parity/bookkeeping/test_parity_booking_templates.py)
 src/lib/bookkeeping/__tests__/booking-screen-pick.test.ts,test,bookkeeping,4,62,todo,
-src/lib/bookkeeping/__tests__/booking-screen.test.ts,test,bookkeeping,22,165,todo,
+src/lib/bookkeeping/__tests__/booking-screen.test.ts,test,bookkeeping,22,165,done,ported early by bookkeeping.delta.01: apps/web/src/lib/bookkeeping/booking-screen.test.ts; cases 22/22
 src/lib/bookkeeping/__tests__/booking-template-schemas.test.ts,test,bookkeeping,2,17,todo,
 src/lib/bookkeeping/__tests__/booking-templates-measured-gaps.test.ts,test,bookkeeping,20,222,delta,delta b0b481b9d..f55bc8614: +6/-1; services/api/src/api/tests/bookkeeping/test_booking_templates_measured_gaps.py; cases 20/20
 src/lib/bookkeeping/__tests__/booking-templates.test.ts,test,bookkeeping,115,1247,delta,delta b0b481b9d..f55bc8614: +295/-66; services/api/src/api/tests/bookkeeping/test_booking_templates.py; cases 95/95 (plus parity services/api/src/api/tests/parity/bookkeeping/test_parity_booking_templates.py)

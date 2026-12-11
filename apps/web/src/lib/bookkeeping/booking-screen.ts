@@ -9,30 +9,31 @@
  * row (no query). Pure, so the doors that link here and the page that reads
  * the address agree on one shape.
  */
-import { isUuid } from '@/lib/invariants/uuid'
-import { ACCOUNT_NUMBER_RE } from '@/lib/invariants/account-number'
-import { safeReturnTo } from '@/lib/auth/safe-return-to'
 
-export const BOOKING_SCREEN_PATH = '/bokfor'
+import { safeReturnTo } from "@/lib/auth/safe-return-to";
+import { ACCOUNT_NUMBER_RE } from "@/lib/invariants/account-number";
+import { isUuid } from "@/lib/invariants/uuid";
+
+export const BOOKING_SCREEN_PATH = "/bokfor";
 
 export type BookingScreenSubject =
   | {
-      kind: 'transaction'
-      transactionId: string
-      account: string | null
+      kind: "transaction";
+      transactionId: string;
+      account: string | null;
       /** The inbox item found for the row (Att bokföra's Kvitto hittat), held as its underlag until Bokför. */
-      foundItemId?: string | null
+      foundItemId?: string | null;
       /** A proposal the person picked waits for the screen (booking-screen-pick.ts): it opens with it used. */
-      picked?: boolean
+      picked?: boolean;
     }
-  | { kind: 'voucher' }
+  | { kind: "voucher" };
 
-type QueryValue = string | string[] | undefined
+type QueryValue = string | string[] | undefined;
 
 function first(value: QueryValue): string | null {
-  const v = Array.isArray(value) ? value[0] : value
-  const trimmed = v?.trim()
-  return trimmed ? trimmed : null
+  const v = Array.isArray(value) ? value[0] : value;
+  const trimmed = v?.trim();
+  return trimmed ? trimmed : null;
 }
 
 /**
@@ -42,15 +43,24 @@ function first(value: QueryValue): string | null {
  * view (`/`, a Börja step `/?vy=borja&steg=…`): the address is kept, the
  * origin is Hem.
  */
-export const BOOKING_SCREEN_RETURN_PATHS = ['/bookkeeping', '/transactions', '/att-bokfora', '/'] as const
-export type BookingScreenOrigin = (typeof BOOKING_SCREEN_RETURN_PATHS)[number]
+export const BOOKING_SCREEN_RETURN_PATHS = [
+  "/bookkeeping",
+  "/transactions",
+  "/att-bokfora",
+  "/",
+] as const;
+export type BookingScreenOrigin = (typeof BOOKING_SCREEN_RETURN_PATHS)[number];
 
 /** The page a path lands on, of those the screen returns to. */
 function returnPathOf(path: string): BookingScreenOrigin | null {
   // The page is the path before its query or anchor: Hem's group links (/#decide) are Hem.
-  const base = path.split(/[?#]/)[0]
-  if (base === '/') return '/'
-  return BOOKING_SCREEN_RETURN_PATHS.find((p) => p !== '/' && (base === p || base.startsWith(`${p}/`))) ?? null
+  const base = path.split(/[?#]/)[0];
+  if (base === "/") return "/";
+  return (
+    BOOKING_SCREEN_RETURN_PATHS.find(
+      (p) => p !== "/" && (base === p || base.startsWith(`${p}/`)),
+    ) ?? null
+  );
 }
 
 /**
@@ -60,9 +70,9 @@ function returnPathOf(path: string): BookingScreenOrigin | null {
  * else is dropped.
  */
 export function safeReturnPath(raw: string | null | undefined): string | null {
-  const path = safeReturnTo(raw?.trim(), '')
-  if (!path) return null
-  return returnPathOf(path) ? path : null
+  const path = safeReturnTo(raw?.trim(), "");
+  if (!path) return null;
+  return returnPathOf(path) ? path : null;
 }
 
 /**
@@ -71,26 +81,35 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
  * lit. Without one, a bank row came from Bankrader and a verifikation from
  * Verifikat.
  */
-export function bookingScreenOrigin(back: string | null, hasTransaction: boolean): BookingScreenOrigin {
-  return (back ? returnPathOf(back) : null) ?? (hasTransaction ? '/transactions' : '/bookkeeping')
+export function bookingScreenOrigin(
+  back: string | null,
+  hasTransaction: boolean,
+): BookingScreenOrigin {
+  return (
+    (back ? returnPathOf(back) : null) ??
+    (hasTransaction ? "/transactions" : "/bookkeeping")
+  );
 }
 
 /**
  * The screen's address for a subject, with the page to return to after
  * booking when it is one the screen may return to (`tillbaka`).
  */
-export function bookingScreenHref(subject: BookingScreenSubject, back?: string | null): string {
-  const params = new URLSearchParams()
-  if (subject.kind === 'transaction') {
-    params.set('transaktion', subject.transactionId)
-    if (subject.account) params.set('konto', subject.account)
-    if (subject.foundItemId) params.set('underlag', subject.foundItemId)
-    if (subject.picked) params.set('vald', '1')
+export function bookingScreenHref(
+  subject: BookingScreenSubject,
+  back?: string | null,
+): string {
+  const params = new URLSearchParams();
+  if (subject.kind === "transaction") {
+    params.set("transaktion", subject.transactionId);
+    if (subject.account) params.set("konto", subject.account);
+    if (subject.foundItemId) params.set("underlag", subject.foundItemId);
+    if (subject.picked) params.set("vald", "1");
   }
-  const returnTo = safeReturnPath(back)
-  if (returnTo) params.set('tillbaka', returnTo)
-  const qs = params.toString()
-  return qs ? `${BOOKING_SCREEN_PATH}?${qs}` : BOOKING_SCREEN_PATH
+  const returnTo = safeReturnPath(back);
+  if (returnTo) params.set("tillbaka", returnTo);
+  const qs = params.toString();
+  return qs ? `${BOOKING_SCREEN_PATH}?${qs}` : BOOKING_SCREEN_PATH;
 }
 
 /**
@@ -100,10 +119,13 @@ export function bookingScreenHref(subject: BookingScreenSubject, back?: string |
  * booked. The screen returns to Bankrader: Avstämning is not a page it
  * returns to.
  */
-export function bankRowBookHref(transactionId: string, bookingScreen: boolean): string {
+export function bankRowBookHref(
+  transactionId: string,
+  bookingScreen: boolean,
+): string {
   return bookingScreen
-    ? bookingScreenHref({ kind: 'transaction', transactionId, account: null })
-    : `/transactions?highlight=${encodeURIComponent(transactionId)}`
+    ? bookingScreenHref({ kind: "transaction", transactionId, account: null })
+    : `/transactions?highlight=${encodeURIComponent(transactionId)}`;
 }
 
 /**
@@ -113,25 +135,27 @@ export function bankRowBookHref(transactionId: string, bookingScreen: boolean): 
  * underlag) instead of a lookup on garbage.
  */
 export function parseBookingScreenSubject(query: {
-  transaktion?: QueryValue
-  konto?: QueryValue
-  underlag?: QueryValue
-  vald?: QueryValue
+  transaktion?: QueryValue;
+  konto?: QueryValue;
+  underlag?: QueryValue;
+  vald?: QueryValue;
 }): BookingScreenSubject {
-  const transactionId = first(query.transaktion)
-  if (!transactionId || !isUuid(transactionId)) return { kind: 'voucher' }
-  const account = first(query.konto)
-  const found = first(query.underlag)
+  const transactionId = first(query.transaktion);
+  if (!transactionId || !isUuid(transactionId)) return { kind: "voucher" };
+  const account = first(query.konto);
+  const found = first(query.underlag);
   return {
-    kind: 'transaction',
+    kind: "transaction",
     transactionId: transactionId.toLowerCase(),
     account: account && ACCOUNT_NUMBER_RE.test(account) ? account : null,
     ...(found && isUuid(found) ? { foundItemId: found.toLowerCase() } : {}),
-    ...(first(query.vald) === '1' ? { picked: true } : {}),
-  }
+    ...(first(query.vald) === "1" ? { picked: true } : {}),
+  };
 }
 
 /** The page to return to after booking, when the address names a safe one. */
-export function parseBookingScreenBack(query: { tillbaka?: QueryValue }): string | null {
-  return safeReturnPath(first(query.tillbaka))
+export function parseBookingScreenBack(query: {
+  tillbaka?: QueryValue;
+}): string | null {
+  return safeReturnPath(first(query.tillbaka));
 }

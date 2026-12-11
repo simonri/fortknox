@@ -30,7 +30,7 @@ url,file,module,lines,status,notes
 /bolaget,src/app/(dashboard)/bolaget/page.tsx,corporate,18,todo,
 /bolaget/styrelse,src/app/(dashboard)/bolaget/styrelse/page.tsx,corporate,13,todo,
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1399,delta,delta b0b481b9d..f55bc8614: +415/-351; apps/web/src/routes/_app/bookkeeping/$id.tsx
-/bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,416,delta,delta b0b481b9d..f55bc8614: +79/-47; apps/web/src/routes/_app/bookkeeping/index.tsx
+/bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,416,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,556,delta,delta b0b481b9d..f55bc8614: +227/-98; apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
 /bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,2140,delta,delta b0b481b9d..f55bc8614: +1384/-745; apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
 /bookkeeping/year-end/forenklat-arsbokslut,src/app/(dashboard)/bookkeeping/year-end/forenklat-arsbokslut/page.tsx,bookkeeping,22,todo,
