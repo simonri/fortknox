@@ -289,9 +289,6 @@ import type {
   CreateLineData,
   CreateLineErrors,
   CreateLineResponses,
-  CreateLinkData,
-  CreateLinkErrors,
-  CreateLinkResponses,
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
@@ -816,9 +813,6 @@ import type {
   ListInvoiceVoucherCandidatesResponses,
   ListJournalEntriesData,
   ListJournalEntriesResponses,
-  ListLinksData,
-  ListLinksErrors,
-  ListLinksResponses,
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesErrors,
   ListLinkVoucherCandidatesResponses,
@@ -1111,9 +1105,6 @@ import type {
   RetagLogData,
   RetagLogErrors,
   RetagLogResponses,
-  RetireLinkData,
-  RetireLinkErrors,
-  RetireLinkResponses,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
@@ -2858,9 +2849,8 @@ export const admission = <ThrowOnError extends boolean = false>(
 /**
  * Set the document's type
  *
- * A person says what the document is: the current classification, never overridden by the model. A held document
- * is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
- * the old type derived is withdrawn unless the new type is the same kind of agreement.
+ * A person says what the document is: the rules are in api.documents.classify.set_type, which an approved
+ * gnubok_set_document_type runs too.
  */
 export const classification = <ThrowOnError extends boolean = false>(
   options: Options<ClassificationData, ThrowOnError>,
@@ -2894,8 +2884,9 @@ export const detach = <ThrowOnError extends boolean = false>(
  * The document's current record
  *
  * Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
- * schema's field definitions. 404 outside the rollout, for another company's document, and before the first
- * extraction.
+ * schema's field definitions. The decision sheet asks for the reading of every document it opens, and "this document
+ * has none" (the company is outside the rollout, or nothing has read it yet) is an answer to that question, not a
+ * failed request: `{ data: null }`, never a 404.
  */
 export const extraction = <ThrowOnError extends boolean = false>(
   options: Options<ExtractionData, ThrowOnError>,
@@ -2914,7 +2905,8 @@ export const extraction = <ThrowOnError extends boolean = false>(
  * Settle fields of the record
  *
  * A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
- * fields out of review. An agreement is derived again from the settled record.
+ * fields out of review. An agreement is derived again from the settled record. A viewer is refused (require_write):
+ * the record is written past the member's own rights.
  */
 export const extractionFields = <ThrowOnError extends boolean = false>(
   options: Options<ExtractionFieldsData, ThrowOnError>,
@@ -2938,6 +2930,11 @@ export const extractionFields = <ThrowOnError extends boolean = false>(
  *
  * Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
  * also returns the facts a booking needs off it.
+ *
+ * A reading that never stamped: the upload answers before the document is read, so a run that is frozen or killed
+ * mid-reading leaves extracted_at NULL for good, and this route answered "running" for that document on every later
+ * visit. A reading still open ten minutes after the upload is taken as interrupted: stamped failed:abandoned, reported
+ * once, answered "failed". A later reading (the inbox's "read again") overwrites the stamp.
  */
 export const extractionStatus = <ThrowOnError extends boolean = false>(
   options: Options<ExtractionStatusData, ThrowOnError>,
@@ -3009,60 +3006,6 @@ export const link = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * The document's live links
- */
-export const listLinks = <ThrowOnError extends boolean = false>(
-  options: Options<ListLinksData, ThrowOnError>,
-): RequestResult<ListLinksResponses, ListLinksErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListLinksResponses,
-    ListLinksErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/documents/{id}/links",
-    ...options,
-  });
-
-/**
- * Link a document to a party, agreement or asset
- *
- * A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
- * legal link to a verifikat is POST /documents/{id}/link, a different thing.
- */
-export const createLink = <ThrowOnError extends boolean = false>(
-  options: Options<CreateLinkData, ThrowOnError>,
-): RequestResult<CreateLinkResponses, CreateLinkErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CreateLinkResponses,
-    CreateLinkErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/documents/{id}/links",
-    ...options,
-  });
-
-/**
- * Retire a link
- *
- * Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
- * link again.
- */
-export const retireLink = <ThrowOnError extends boolean = false>(
-  options: Options<RetireLinkData, ThrowOnError>,
-): RequestResult<RetireLinkResponses, RetireLinkErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    RetireLinkResponses,
-    RetireLinkErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/documents/{id}/links/{link_id}",
-    ...options,
-  });
-
-/**
  * Where an upload is on its way
  *
  * Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document
@@ -3118,6 +3061,9 @@ export const listVersions = <ThrowOnError extends boolean = false>(
 
 /**
  * Create a new version
+ *
+ * A new version of an existing document (atomic). The multipart body carries `file`, or `upload_id` + `file_name` +
+ * `mime_type` for one sent straight to storage first (staged-upload.ts).
  */
 export const createVersion = <ThrowOnError extends boolean = false>(
   options: Options<CreateVersionData, ThrowOnError>,

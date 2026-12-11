@@ -18,9 +18,6 @@
   GET    /documents/{id}/inline                  the file itself, for an <iframe>/<img>
   GET    /documents/{id}/integrity               the stored bytes against the declared type
   POST   /documents/{id}/link                    anchor the document to a verifikat
-  GET    /documents/{id}/links                   the live links to parties, agreements, assets
-  POST   /documents/{id}/links                   a person links the document
-  DELETE /documents/{id}/links/{link_id}         retire a link
   GET    /documents/{id}/pipeline                where an upload is on its way
   GET    /documents/{id}/text                    the pages as Arkiv read them
   GET    /documents/{id}/versions                the version chain
@@ -65,7 +62,7 @@ from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
 from api.documents.js_number import js_parse_int
 from api.documents.read import image
-from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, LinksBody, PipelineQuery, SearchQuery
+from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, PipelineQuery, SearchQuery
 from api.documents.upload_types import declared_document_type
 from api.events import bus
 from api.events.types import DocumentAccessed, DocumentRef, event
@@ -872,88 +869,6 @@ async def link(request: Request, ctx: RouteContext, id: str) -> Response:
     if _ALREADY_LINKED.search(message):
       return error_response_from_code("DOC_LINK_ALREADY_LINKED", op_log, request_id=ctx.request_id)
     return error_response_from_code("DOC_LINK_FAILED", op_log, request_id=ctx.request_id, details={"reason": _message(err)})
-
-
-_TARGET_SQL = {
-  "party": "SELECT id FROM parties WHERE id = CAST(CAST(:t AS text) AS uuid) AND company_id = :c AND merged_into IS NULL",
-  "agreement": "SELECT id FROM agreements WHERE id = CAST(CAST(:t AS text) AS uuid) AND company_id = :c",
-  "asset": "SELECT id FROM assets WHERE id = CAST(CAST(:t AS text) AS uuid) AND company_id = :c",
-}
-
-
-@router.get("/documents/{id}/links", summary="The document's live links", response_model=None)
-@with_route_context("document.links")
-async def list_links(ctx: RouteContext, id: str) -> Response:
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
-  fetched = await repository.fetch(
-    ctx.session,
-    """
-      SELECT id, target_kind, target_id, basis, method, confidence, created_at FROM document_links
-      WHERE document_id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND retired_at IS NULL
-      ORDER BY created_at ASC
-    """,
-    {"id": id, "c": ctx.company_id},
-  )
-  if fetched.error is not None:
-    return _error(_message(fetched.error), 500)
-  return _json({"data": fetched.rows})
-
-
-@router.post("/documents/{id}/links", summary="Link a document to a party, agreement or asset", response_model=None)
-@with_route_context("document.links.create")
-async def create_link(request: Request, ctx: RouteContext, id: str) -> Response:
-  """A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
-  legal link to a verifikat is POST /documents/{id}/link, a different thing."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
-  try:
-    body = await validate_body(request, LinksBody, log=ctx.log, operation="document.links.create")
-  except ValidationFailed as failed:
-    return failed.response
-  _doc, refused = await _owned_document(ctx, id)
-  if refused is not None:
-    return refused
-  target = await repository.fetch(ctx.session, _TARGET_SQL[body.target_kind], {"t": body.target_id, "c": ctx.company_id})
-  if target.error is not None:
-    return _error(_message(target.error), 500)
-  if target.first is None:
-    return _not_found()
-  try:
-    out = await arkiv.link_by_person(
-      ctx.session, company_id=str(ctx.company_id), document_id=id, user_id=str(ctx.user.id), target_kind=body.target_kind, target_id=body.target_id
-    )
-    if out.conflict:
-      return _error("Länken finns redan.", 409)
-    ctx.log.info("document linked by person", doc=id, target=body.target_kind)
-    return _json({"data": {"id": out.id, "document_id": id, "target_kind": body.target_kind, "target_id": body.target_id}}, 201)
-  except Exception as err:
-    ctx.log.error("document link failed", doc=id, reason=str(err))  # noqa: TRY400 (logged as the TS logged it, without a traceback)
-    return _error("Länken kunde inte sparas. Försök igen.", 500)
-
-
-@router.delete("/documents/{id}/links/{link_id}", summary="Retire a link", response_model=None)
-@with_route_context("document.links.retire")
-async def retire_link(ctx: RouteContext, id: str, link_id: str) -> Response:
-  """Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
-  link again."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
-  fetched = await repository.fetch(
-    ctx.session,
-    """
-      UPDATE document_links SET retired_at = :now, retired_reason = :reason
-      WHERE id = CAST(CAST(:link AS text) AS uuid) AND document_id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND retired_at IS NULL
-      RETURNING id
-    """,
-    {"now": datetime.now(UTC), "reason": f"retired by person {ctx.user.id}", "link": link_id, "id": id, "c": ctx.company_id},
-  )
-  if fetched.error is not None:
-    return _error(_message(fetched.error), 500)
-  if not fetched.rows:
-    return _not_found()
-  ctx.log.info("document link retired", doc=id, link=link_id)
-  return _json({"data": {"id": link_id, "retired": True}})
 
 
 # ── Pipeline, text, versions ─────────────────────────────────────────────────────────────────────────────────────

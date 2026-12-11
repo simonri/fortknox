@@ -120,7 +120,6 @@ import {
   createInvoiceFromOrder,
   createJournalEntry,
   createLine,
-  createLink,
   createLinks,
   createOrder,
   createPaymentBatch,
@@ -327,7 +326,6 @@ import {
   listInvoices,
   listInvoiceVoucherCandidates,
   listJournalEntries,
-  listLinks,
   listLinkVoucherCandidates,
   listMembers,
   listNoDocRequired,
@@ -450,7 +448,6 @@ import {
   respondToReminder,
   retagLine,
   retagLog,
-  retireLink,
   retryWebhookDelivery,
   revealPersonalNumber,
   reverseJournalEntry,
@@ -731,8 +728,6 @@ import type {
   CreateJournalEntryData,
   CreateLineData,
   CreateLineError,
-  CreateLinkData,
-  CreateLinkError,
   CreateLinksData,
   CreateLinksError,
   CreateOrderData,
@@ -1054,8 +1049,6 @@ import type {
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesError,
   ListJournalEntriesData,
-  ListLinksData,
-  ListLinksError,
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesError,
   ListMembersData,
@@ -1227,8 +1220,6 @@ import type {
   RetagLineError,
   RetagLogData,
   RetagLogError,
-  RetireLinkData,
-  RetireLinkError,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryError,
   RevealPersonalNumberData,
@@ -3755,9 +3746,8 @@ export const admissionMutation = (
 /**
  * Set the document's type
  *
- * A person says what the document is: the current classification, never overridden by the model. A held document
- * is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
- * the old type derived is withdrawn unless the new type is the same kind of agreement.
+ * A person says what the document is: the rules are in api.documents.classify.set_type, which an approved
+ * gnubok_set_document_type runs too.
  */
 export const classificationMutation = (
   options?: Partial<Options<ClassificationData>>,
@@ -3816,8 +3806,9 @@ export const extractionQueryKey = (options: Options<ExtractionData>) =>
  * The document's current record
  *
  * Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
- * schema's field definitions. 404 outside the rollout, for another company's document, and before the first
- * extraction.
+ * schema's field definitions. The decision sheet asks for the reading of every document it opens, and "this document
+ * has none" (the company is outside the rollout, or nothing has read it yet) is an answer to that question, not a
+ * failed request: `{ data: null }`, never a 404.
  */
 export const extractionOptions = (options: Options<ExtractionData>) =>
   queryOptions<
@@ -3842,7 +3833,8 @@ export const extractionOptions = (options: Options<ExtractionData>) =>
  * Settle fields of the record
  *
  * A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
- * fields out of review. An agreement is derived again from the settled record.
+ * fields out of review. An agreement is derived again from the settled record. A viewer is refused (require_write):
+ * the record is written past the member's own rights.
  */
 export const extractionFieldsMutation = (
   options?: Partial<Options<ExtractionFieldsData>>,
@@ -3877,6 +3869,11 @@ export const extractionStatusQueryKey = (
  *
  * Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
  * also returns the facts a booking needs off it.
+ *
+ * A reading that never stamped: the upload answers before the document is read, so a run that is frozen or killed
+ * mid-reading leaves extracted_at NULL for good, and this route answered "running" for that document on every later
+ * visit. A reading still open ten minutes after the upload is taken as interrupted: stamped failed:abandoned, reported
+ * once, answered "failed". A later reading (the inbox's "read again") overwrites the stamp.
  */
 export const extractionStatusOptions = (
   options: Options<ExtractionStatusData>,
@@ -3984,83 +3981,6 @@ export const linkMutation = (
   return mutationOptions;
 };
 
-export const listLinksQueryKey = (options: Options<ListLinksData>) =>
-  createQueryKey("listLinks", options);
-
-/**
- * The document's live links
- */
-export const listLinksOptions = (options: Options<ListLinksData>) =>
-  queryOptions<
-    unknown,
-    ListLinksError,
-    unknown,
-    ReturnType<typeof listLinksQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listLinks({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listLinksQueryKey(options),
-  });
-
-/**
- * Link a document to a party, agreement or asset
- *
- * A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
- * legal link to a verifikat is POST /documents/{id}/link, a different thing.
- */
-export const createLinkMutation = (
-  options?: Partial<Options<CreateLinkData>>,
-): UseMutationOptions<unknown, CreateLinkError, Options<CreateLinkData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    CreateLinkError,
-    Options<CreateLinkData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await createLink({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Retire a link
- *
- * Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
- * link again.
- */
-export const retireLinkMutation = (
-  options?: Partial<Options<RetireLinkData>>,
-): UseMutationOptions<unknown, RetireLinkError, Options<RetireLinkData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    RetireLinkError,
-    Options<RetireLinkData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await retireLink({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
 export const pipelineQueryKey = (options: Options<PipelineData>) =>
   createQueryKey("pipeline", options);
 
@@ -4144,6 +4064,9 @@ export const listVersionsOptions = (options: Options<ListVersionsData>) =>
 
 /**
  * Create a new version
+ *
+ * A new version of an existing document (atomic). The multipart body carries `file`, or `upload_id` + `file_name` +
+ * `mime_type` for one sent straight to storage first (staged-upload.ts).
  */
 export const createVersionMutation = (
   options?: Partial<Options<CreateVersionData>>,

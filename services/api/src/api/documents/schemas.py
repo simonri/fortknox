@@ -2,7 +2,6 @@
 
 from typing import Annotated, Literal
 
-from api.common.api_schemas._shared import Uuid
 from api.common.zod import OMIT, ZCoerceInt, ZNumber, ZodModel, ZString, gte, lte, max_len, min_len, refine, trim
 from api.documents.classify.taxonomy import DocType
 
@@ -28,13 +27,6 @@ class ExtractionFieldsBody(ZodModel):
   """POST /documents/{id}/extraction/fields: `{ fields: { name: value } }`, not empty."""
 
   fields: Annotated[dict[FieldName, FieldValue], refine(lambda fields: len(fields) > 0, "fields must not be empty")]
-
-
-class LinksBody(ZodModel):
-  """POST /documents/{id}/links: `{ target_kind, target_id }`."""
-
-  target_kind: Literal["party", "agreement", "asset"]
-  target_id: Uuid
 
 
 class PipelineQuery(ZodModel):
