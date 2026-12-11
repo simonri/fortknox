@@ -4,7 +4,9 @@ undo-year-end-closing` (api.cli.bookkeeping).
 
 Restores a company to the state just before "Verkställ bokslut" so the dispositions/preview step can be re-run,
 WITHOUT violating verifikat immutability: every journal change is a storno posted through the bookkeeping engine
-(BFL 5 kap 5 §). Nothing is edited or deleted.
+(BFL 5 kap 5 §), reached through the posting port as the owner's in-app reopen (lib/core/bookkeeping/
+fiscal-year-reopen.ts) reaches it: while POSTING_EVENTS is shadow or strict each storno records the same ledger.storno
+event, the year reopened as its subject, the owner's request (user_created) as its basis. Nothing is edited or deleted.
 
 What it does, in order:
   1. Preconditions: the period has a closing entry; the årsredovisning has no legal weight yet (no submission, no
@@ -43,9 +45,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.engine import get_swedish_local_date, is_uuid, reverse_entry
+from api.bookkeeping.engine import Entry, is_uuid, reverse_entry
 from api.bookkeeping.rows import pg_error_message
-from api.common.dates import add_days_iso
+from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.db import DBContext, set_session_context
 
 ACTOR_LABEL = "cli:undo-year-end-closing"
@@ -196,6 +198,17 @@ _PERIOD_COLUMNS = """
 """
 
 
+async def _reverse_through_port(session: AsyncSession, company_id: str, user_id: str, entry_id: str) -> Entry:
+  """reverseThroughPort: the storno of one verifikat through the posting port: reverseEntry gets the call it always
+  got, and while POSTING_EVENTS is on the storno's event (reopenStornoBusinessEvent: the period as subject, today in
+  Stockholm, basis user_created) is linked before its number, as the in-app reopen records it.
+
+  The posting port and its POSTING_EVENTS mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is still a
+  stub), so this is the port's `off` path, the TS default: the adapter's reverseEntry with no business event.
+  """
+  return await reverse_entry(session, company_id, user_id, entry_id)
+
+
 def label(e: dict[str, Any]) -> str:
   number = "null" if e["voucher_number"] is None else str(e["voucher_number"])
   return f'{e["voucher_series"] or "A"}{number} {e["entry_date"]} "{e["description"]}" [{e["source_type"]}/{e["status"]}]'
@@ -287,7 +300,7 @@ async def undo_year_end_closing(
       signature_requests=signature_requests,  # type: ignore[arg-type]
       versions=versions,  # type: ignore[arg-type]
       agm_date=narratives[0]["agm_date"] if narratives else None,
-      today=get_swedish_local_date(),
+      today=today_iso_stockholm(),
     )
   )
   if gate.blockers:
@@ -449,7 +462,7 @@ async def undo_year_end_closing(
   result.superseded_version_ids = [v["id"] for v in superseded]
 
   async def storno(entry: dict[str, Any]) -> dict[str, Any]:
-    reversal = await reverse_entry(session, company_id, user_id, entry["id"])
+    reversal = await _reverse_through_port(session, company_id, user_id, entry["id"])
     await checkpoint()
     result.storno_ids.append(str(reversal["id"]))
     return dict(reversal)

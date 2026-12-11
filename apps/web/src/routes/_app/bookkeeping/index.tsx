@@ -9,11 +9,16 @@
  */
 
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute } from "@tanstack/react-router";
-import { LayoutTemplate, Plus, Sparkles } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslations } from "use-intl";
 import { useAgentSheet } from "@/components/agent/AgentSheetProvider";
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
@@ -22,15 +27,28 @@ import type {
   CopyPrefill,
   SkvLinkPrefill,
 } from "@/components/bookkeeping/NewJournalEntryDialog";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import { StartCard } from "@/components/dashboard/StartCard";
+import {
+  PlusIcon,
+  RectangleGroupIcon,
+  SparklesIcon,
+} from "@/components/icons";
 import { DialogLoadingSkeleton } from "@/components/ui/dialog-loading-skeleton";
 import { SplitButton } from "@/components/ui/split-button";
-import { useAssistantAvailable } from "@/contexts/CompanyContext";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import {
+  useAssistantAvailable,
+  useAssistantChatEnabled,
+  useBookingScreenEnabled,
+} from "@/contexts/CompanyContext";
+import { bookingScreenHref } from "@/lib/bookkeeping/booking-screen";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useUiState } from "@/lib/hooks/use-ui-state";
 import { UUID_RE } from "@/lib/invariants/uuid";
+import { formatAmountInput } from "@/lib/money";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import {
@@ -68,23 +86,27 @@ function BookkeepingPage() {
   const { toast } = useToast();
   const router = useAppRouter();
   const searchParams = useSearchParams();
+  const { canWrite, lockedTitle } = useViewerLock();
+  const bookingScreen = useBookingScreenEnabled();
+  // A read-only member gets no create dialog from a deep link either.
   const copyFromId = useMemo<string | null>(() => {
     const raw = searchParams.get("copy_from");
-    return raw && UUID_RE.test(raw) ? raw : null;
-  }, [searchParams]);
-  // Deep link from the dashboard "Verifikat utan underlag" card (and the
-  // push-notification link): open the list with the saknade-underlag filter
-  // already on. Read once on mount: the param stays in the URL (shareable),
-  // and later in-page filter changes must not be fought by the URL.
-  const [initialShowMissingOnly] = useState(
-    () => searchParams.get("missingUnderlag") === "true",
+    return canWrite && raw && UUID_RE.test(raw) ? raw : null;
+  }, [searchParams, canWrite]);
+  // The list's own view (filters, search, page, and the deep links from Hem
+  // and the bokslut preflight) lives in the same query and is the list's to
+  // read and write (lib/bookkeeping/verifikat-list-query.ts). The deep links
+  // below consume only their own key, so that view survives them (crm#1998).
+  const hrefWithout = useCallback((key: string) => {
+    const rest = new URLSearchParams(window.location.search);
+    rest.delete(key);
+    const qs = rest.toString();
+    return qs ? `/bookkeeping?${qs}` : "/bookkeeping";
+  }, []);
+  const replaceWithout = useCallback(
+    (key: string) => router.replace(hrefWithout(key)),
+    [router, hrefWithout],
   );
-  // Deep link from the bokslut preflight ("Förklara luckan"): scope the list
-  // to the räkenskapsår whose voucher gap blocked the bokslut. Read once, as above.
-  const [initialGapPeriodId] = useState<string | null>(() => {
-    const raw = searchParams.get("gaps");
-    return raw && UUID_RE.test(raw) ? raw : null;
-  });
 
   const [refreshKey, setRefreshKey] = useState(0);
   const [showNewEntry, setShowNewEntry] = useState(false);
@@ -97,6 +119,8 @@ function BookkeepingPage() {
   const [nextVoucher, setNextVoucher] = useState<NextVoucher | null>(null);
   const t = useTranslations("bookkeeping");
   const tStart = useTranslations("start_cards");
+  // The top bar says what the menu row says (design.md convention 2).
+  const tNav = useTranslations("nav");
   const { openAgentSheet } = useAgentSheet();
   const { uiState, loaded: uiStateLoaded } = useUiState();
   // The 'assistent' mode opens the tool-loop runtime (verifikation.draft via
@@ -104,10 +128,13 @@ function BookkeepingPage() {
   // cannot run (#2204): drop it from the split button and the pristine cards
   // rather than offer a door into a 503. One list feeds both surfaces, and a
   // persisted last-used 'assistent' falls back to 'tomt' through
-  // resolveInitialMode's validity check.
+  // resolveInitialMode's validity check. The same where the built-in chat is
+  // switched off (ASSISTANT_CHAT_ENABLED): the mode opens its panel.
   const assistantAvailable = useAssistantAvailable();
-  const createModes: readonly CreateMode[] = assistantAvailable
-    ? CREATE_MODES
+  const assistantChatEnabled = useAssistantChatEnabled();
+  const createModes: readonly CreateMode[] =
+    assistantAvailable && assistantChatEnabled
+      ? CREATE_MODES
     : CREATE_MODES.filter((mode) => mode !== "assistent");
 
   // React to copy_from in URL: switch tab, fetch source entry, then clean URL.
@@ -141,8 +168,8 @@ function BookkeepingPage() {
           const credit = Number(l.credit_amount) || 0;
           return {
             account_number: l.account_number,
-            debit_amount: debit > 0 ? debit.toFixed(2) : "",
-            credit_amount: credit > 0 ? credit.toFixed(2) : "",
+            debit_amount: debit > 0 ? formatAmountInput(debit, ".") : "",
+            credit_amount: credit > 0 ? formatAmountInput(credit, ".") : "",
             line_description: l.line_description || "",
           };
         });
@@ -165,9 +192,9 @@ function BookkeepingPage() {
         setIsLoadingCopy(false);
         // Clear copy_from so a refresh doesn't re-trigger and so clicking the
         // same entry's Kopiera button again re-fires this effect.
-        router.replace("/bookkeeping");
+        replaceWithout("copy_from");
       });
-  }, [copyFromId, toast, router]);
+  }, [copyFromId, toast, replaceWithout]);
 
   // React to the skattekonto deep link the same way: consume the staged
   // payload (single-use, sessionStorage; the URL carries only the opaque id),
@@ -175,17 +202,61 @@ function BookkeepingPage() {
   // re-trigger. copy_from wins if both are somehow present. A missing or
   // invalid payload (shared/stale link) degrades to the plain list.
   useEffect(() => {
-    if (copyFromId) return;
+    if (copyFromId || !canWrite) return;
     const rawId = searchParams.get("skv_tx");
     if (!rawId) return;
     const prefill = takeSkvManualPrefill(rawId);
-    router.replace("/bookkeeping");
+    replaceWithout("skv_tx");
     if (!prefill) return;
     setSkvLink(prefill);
     setCopyPrefill(null);
     setShowNewEntry(true);
-  }, [searchParams, copyFromId, router]);
+  }, [searchParams, copyFromId, replaceWithout, canWrite]);
+
+  // ?new opens the empty "Nytt verifikat" dialog: the Bokföring area's create
+  // button in the sidebar links here. The param is consumed so a refresh or
+  // the back button does not reopen the dialog. The other deep links win.
+  const wantsNew = canWrite && searchParams.has("new");
+  useEffect(() => {
+    if (!wantsNew || copyFromId || searchParams.get("skv_tx")) return;
+    // With the booking screen switched on, the empty verifikat is booked
+    // there, and the screen returns to this list with its view kept.
+    if (bookingScreen) {
+      router.replace(
+        bookingScreenHref({ kind: "voucher" }, hrefWithout("new")),
+      );
+      return;
+    }
+    replaceWithout("new");
+    setCopyPrefill(null);
+    setSkvLink(null);
+    setShowNewEntry(true);
+  }, [
+    wantsNew,
+    copyFromId,
+    searchParams,
+    replaceWithout,
+    hrefWithout,
+    bookingScreen,
+    router,
+  ]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // "Tomt verifikat": the booking screen when it is switched on, else the dialog.
+  const openEmptyVoucher = () => {
+    if (bookingScreen) {
+      router.push(
+        bookingScreenHref(
+          { kind: "voucher" },
+          `/bookkeeping${window.location.search}`,
+        ),
+      );
+      return;
+    }
+    setCopyPrefill(null);
+    setSkvLink(null);
+    setShowNewEntry(true);
+  };
 
   const skvPrefill = useMemo<SkvLinkPrefill | null>(() => {
     if (!skvLink) return null;
@@ -269,7 +340,7 @@ function BookkeepingPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={t("title")}
+        title={tNav("v3_vouchers")}
         action={
           <SplitButton
             // Remount once ui_state loads so the primary face re-resolves
@@ -288,26 +359,28 @@ function BookkeepingPage() {
                 label: nextVoucher
                   ? `${t("create_tomt")} (${nextVoucher.series}${nextVoucher.next})`
                   : t("create_tomt"),
-                icon: Plus,
+                icon: PlusIcon,
                 description: t("create_tomt_desc"),
-                onSelect: () => {
-                  setCopyPrefill(null);
-                  setSkvLink(null);
-                  setShowNewEntry(true);
-                },
+                disabled: !canWrite,
+                disabledTitle: lockedTitle,
+                onSelect: openEmptyVoucher,
               },
               {
                 key: "mall",
                 label: t("create_mall"),
-                icon: LayoutTemplate,
+                icon: RectangleGroupIcon,
                 description: t("create_mall_desc"),
+                disabled: !canWrite,
+                disabledTitle: lockedTitle,
                 onSelect: () => setShowTemplateDialog(true),
               },
               {
                 key: "assistent",
                 label: t("create_with_assistant"),
-                icon: Sparkles,
+                icon: SparklesIcon,
                 description: t("create_assistent_desc"),
+                disabled: !canWrite,
+                disabledTitle: lockedTitle,
                 onSelect: () =>
                   openAgentSheet({
                     intentId: "verifikation.draft",
@@ -326,8 +399,6 @@ function BookkeepingPage() {
           losing expansion/selection/scroll. */}
       <JournalEntryList
         refreshToken={refreshKey}
-        initialShowMissingOnly={initialShowMissingOnly}
-        initialGapPeriodId={initialGapPeriodId}
         pristineSlot={
           <div className="animate-fade-in space-y-4">
             <StartCard
@@ -363,14 +434,7 @@ function BookkeepingPage() {
                         contextRef: "verifikation:new",
                       }),
                   ],
-                  [
-                    "tomt",
-                    () => {
-                      setCopyPrefill(null);
-                      setSkvLink(null);
-                      setShowNewEntry(true);
-                    },
-                  ],
+                  ["tomt", openEmptyVoucher],
                 ] as const
               )
                 .filter(([mode]) => createModes.includes(mode))
@@ -379,7 +443,9 @@ function BookkeepingPage() {
                     key={mode}
                     type="button"
                     onClick={onClick}
-                    className="rounded-lg border border-border bg-background p-4 text-left transition-colors duration-150 hover:bg-secondary/35 active:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    disabled={!canWrite}
+                    title={lockedTitle}
+                    className="rounded-lg p-4 text-left transition-colors duration-150 hover:bg-secondary/35 active:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-control shadow-raised"
                   >
                     <div className="text-[13px] font-medium">
                       {tStart(`bookkeeping_mini_${mode}_title`)}
@@ -436,33 +502,5 @@ function BookkeepingPage() {
 
 /** Accounted's src/app/(dashboard)/bookkeeping/loading.tsx. */
 function BookkeepingLoading() {
-  return (
-    <div className="space-y-8">
-      {/* Title (24px) + single "Nytt verifikat" split button (pill) */}
-      <PageHeader
-        title={<Skeleton className="h-4 w-40" />}
-        action={<Skeleton className="h-9 w-36 rounded-full" />}
-      />
-
-      {/* Borderless table (JournalEntryList): header row + single-line rows */}
-      <div>
-        <div className="flex h-10 items-center gap-4 border-b border-border px-4">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="ml-auto h-3 w-14" />
-        </div>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-48" />
-            <div className="flex items-center gap-6">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <ListPageSkeleton toolbar={false} />;
 }
