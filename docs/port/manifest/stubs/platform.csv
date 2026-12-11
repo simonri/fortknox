@@ -428,3 +428,7 @@ api.bookkeeping.fx_settlement.fx_deviation_too_large,bookkeeping,platform.tests.
 api.closing.ne_declaration_inputs.save_ne_declaration_inputs,closing,platform.tests.09,"src/lib/bokslut/enskild-firma/declaration-inputs.ts:saveNeDeclarationInputs (carries the insert/update policies' updated_by = auth.uid(): a user_id other than the acting user is refused)"
 api.migration_providers.service.resolve_provider_migration_party,import_export,platform.tests.09,function:resolve_provider_migration_party (helper of commit_provider_migration_records; tests/pg/org-number-key)
 api.customers.merge.customer_merge_preview,parties,platform.tests.09,function:customer_merge_preview (RPC; src/lib/customers/merge-customers.ts; tests/pg/org-number-key)
+api.companies.package_choice.set_company_package_choice,tenancy,platform.tests.09,function:set_company_package_choice (RPC; tests/pg/package-winding-down)
+api.companies.module_capabilities.load_company_capabilities,tenancy,platform.tests.09,src/lib/modules/capabilities.ts:loadCompanyCapabilities
+api.companies.packages.packages,tenancy,platform.tests.09,src/lib/modules/packages.ts:PACKAGES (a raising function until tenancy.api.07 ports the registry)
+api.transactions.payments.create_orders.create_payment_orders,banking,platform.tests.09,function:create_payment_orders (RPC; src/lib/payments/orders/prepare.ts; tests/pg/payment-order-settlement)

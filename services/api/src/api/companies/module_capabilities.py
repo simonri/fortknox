@@ -45,3 +45,10 @@ def capability_surface_without_company(entity_type: Any) -> dict[str, list[str]]
 async def load_open_obligations(session: AsyncSession, company_id: UUID, package_ids: list[str]) -> dict[str, list[str]]:
   """obligations.ts loadOpenObligations: the open obligations of the switched-off packages."""
   raise PortStub("src/lib/modules/obligations.ts:loadOpenObligations")
+
+
+async def load_company_capabilities(session: AsyncSession, company_id: UUID) -> dict[str, Any] | None:
+  """capabilities.ts loadCompanyCapabilities: the company's resolved capabilities (packages with availability,
+  reasons and open_obligations), None when the company is not found. Stub (PLAN 4.10), needed by platform.tests.09
+  (tests/pg/package-winding-down)."""
+  raise PortStub("src/lib/modules/capabilities.ts:loadCompanyCapabilities")
