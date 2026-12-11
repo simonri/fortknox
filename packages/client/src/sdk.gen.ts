@@ -369,6 +369,9 @@ import type {
   DeleteCustomerData,
   DeleteCustomerErrors,
   DeleteCustomerResponses,
+  DeletedCompanyArchiveData,
+  DeletedCompanyArchiveErrors,
+  DeletedCompanyArchiveResponses,
   DeleteDimensionData,
   DeleteDimensionErrors,
   DeleteDimensionResponses,
@@ -532,6 +535,8 @@ import type {
   GetAgiXmlData,
   GetAgiXmlErrors,
   GetAgiXmlResponses,
+  GetAnalyticsConsentData,
+  GetAnalyticsConsentResponses,
   GetAnpassaData,
   GetAnpassaResponses,
   GetArticleData,
@@ -593,12 +598,16 @@ import type {
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetMfaStatusData,
+  GetMfaStatusResponses,
   GetOpeningBalancesData,
   GetOpeningBalancesErrors,
   GetOpeningBalancesResponses,
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
+  GetOwnBankidIdentityData,
+  GetOwnBankidIdentityResponses,
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
@@ -649,6 +658,8 @@ import type {
   GetSalaryPain001Data,
   GetSalaryPain001Errors,
   GetSalaryPain001Responses,
+  GetSessionUserData,
+  GetSessionUserResponses,
   GetSettingsData,
   GetSettingsResponses,
   GetSignupAccessData,
@@ -765,6 +776,8 @@ import type {
   ListDeductionHistoryData,
   ListDeductionHistoryErrors,
   ListDeductionHistoryResponses,
+  ListDeletedCompaniesData,
+  ListDeletedCompaniesResponses,
   ListDimensionRulesData,
   ListDimensionRulesResponses,
   ListDimensionsData,
@@ -867,6 +880,8 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
+  LogoutData,
+  LogoutResponses,
   LookupData,
   LookupResponses,
   MakePrimaryData,
@@ -1009,6 +1024,8 @@ import type {
   ProposeInvoiceSendResponses,
   PruneAccountsData,
   PruneAccountsResponses,
+  PutAnalyticsConsentData,
+  PutAnalyticsConsentResponses,
   PutClientNumberData,
   PutClientNumberErrors,
   PutClientNumberResponses,
@@ -1246,6 +1263,8 @@ import type {
   UncreditSupplierInvoiceResponses,
   UnderlagStatusReadsData,
   UnderlagStatusReadsResponses,
+  UnenrollMfaFactorData,
+  UnenrollMfaFactorResponses,
   UnhideBookingTemplateData,
   UnhideBookingTemplateErrors,
   UnhideBookingTemplateResponses,
@@ -3605,6 +3624,41 @@ export const patchPreferences = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The user's choice about product analytics in the browser
+ *
+ * Port of src/app/api/user/analytics-consent/route.ts: null until the person was asked. Browser-only
+ * (session-route-parity: ui-only): consent is never given by an agent.
+ */
+export const getAnalyticsConsent = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAnalyticsConsentData, ThrowOnError>,
+): RequestResult<GetAnalyticsConsentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAnalyticsConsentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/analytics-consent",
+    ...options,
+  });
+
+/**
+ * Record the user's choice about product analytics
+ */
+export const putAnalyticsConsent = <ThrowOnError extends boolean = false>(
+  options?: Options<PutAnalyticsConsentData, ThrowOnError>,
+): RequestResult<PutAnalyticsConsentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutAnalyticsConsentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/analytics-consent",
+    ...options,
+  });
+
+/**
  * Set the user's display name
  */
 export const setProfile = <ThrowOnError extends boolean = false>(
@@ -3755,6 +3809,119 @@ export const authCallback = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Revoke this session, or every session of the user
+ */
+export const logout = <ThrowOnError extends boolean = false>(
+  options?: Options<LogoutData, ThrowOnError>,
+): RequestResult<LogoutResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<LogoutResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/logout",
+    ...options,
+  });
+
+/**
+ * The signed-in user as their own auth pages need it
+ */
+export const getSessionUser = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSessionUserData, ThrowOnError>,
+): RequestResult<GetSessionUserResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSessionUserResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/me",
+    ...options,
+  });
+
+/**
+ * The user's MFA factors and the session's assurance levels
+ */
+export const getMfaStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<GetMfaStatusData, ThrowOnError>,
+): RequestResult<GetMfaStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetMfaStatusResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/auth/mfa",
+      ...options,
+    },
+  );
+
+/**
+ * Remove an MFA factor
+ */
+export const unenrollMfaFactor = <ThrowOnError extends boolean = false>(
+  options?: Options<UnenrollMfaFactorData, ThrowOnError>,
+): RequestResult<UnenrollMfaFactorResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    UnenrollMfaFactorResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/mfa/unenroll",
+    ...options,
+  });
+
+/**
+ * The signed-in user's linked BankID identity
+ */
+export const getOwnBankidIdentity = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOwnBankidIdentityData, ThrowOnError>,
+): RequestResult<GetOwnBankidIdentityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOwnBankidIdentityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/bankid-identity",
+    ...options,
+  });
+
+/**
+ * The deleted companies whose archive the caller can still download
+ */
+export const listDeletedCompanies = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDeletedCompaniesData, ThrowOnError>,
+): RequestResult<ListDeletedCompaniesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDeletedCompaniesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/account/deleted-companies",
+    ...options,
+  });
+
+/**
+ * The full archive of a deleted company
+ *
+ * `?estimate=1` answers the size estimate instead. The ZIP streams as it is written, so years of underlag take
+ * minutes, not memory.
+ */
+export const deletedCompanyArchive = <ThrowOnError extends boolean = false>(
+  options: Options<DeletedCompanyArchiveData, ThrowOnError>,
+): RequestResult<
+  DeletedCompanyArchiveResponses,
+  DeletedCompanyArchiveErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DeletedCompanyArchiveResponses,
+    DeletedCompanyArchiveErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/account/deleted-companies/{company_id}/archive",
+    ...options,
+  });
+
+/**
  * Request a login-address change
  */
 export const changeEmail = <ThrowOnError extends boolean = false>(
@@ -3770,6 +3937,11 @@ export const changeEmail = <ThrowOnError extends boolean = false>(
 
 /**
  * List the company's API keys
+ *
+ * The keys homed in the active company (a member sees their own, an owner or admin every member's), plus the
+ * caller's own person keys homed in another company they belong to that reach the active one too. With `scope=mine`,
+ * the caller's own keys in every company they still belong to instead. Each row names its source, the partner behind
+ * a partner sign-in (`client_label`), a colleague's key's owner (`owner_name`) and its service account.
  */
 export const listApiKeys = <ThrowOnError extends boolean = false>(
   options?: Options<ListApiKeysData, ThrowOnError>,
