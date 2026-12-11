@@ -5570,9 +5570,9 @@ tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,todo,
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
-tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,platform,7,187,todo,
+tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,platform,7,187,done,services/api/src/api/tests/integrity/test_pg_suggestion_log_provenance.py; cases 7/7
 tests/pg/suggestion-log-removed-item.pg.test.ts,pg_test,platform,9,303,todo,
-tests/pg/suggestion-log.pg.test.ts,pg_test,platform,10,243,todo,
+tests/pg/suggestion-log.pg.test.ts,pg_test,platform,10,243,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log.py; cases 10/10 (1 split: the resolved_by = auth.uid() third dropped, PLAN 4.1 step 4)"
 tests/pg/suggestions-exit-check.pg.test.ts,pg_test,platform,2,228,todo,
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
 tests/pg/supplier-auto-debit.pg.test.ts,pg_test,parties,5,108,todo,

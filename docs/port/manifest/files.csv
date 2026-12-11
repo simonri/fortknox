@@ -12219,9 +12219,9 @@ tests/pg/stockholm-today.pg.test.ts,pg_test,api,83,platform,platform.tests.12,do
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,api,211,documents,documents.tests.02,todo,
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,api,169,bookkeeping,bookkeeping.tests.07,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,api,246,webshops,webshops.tests.01,todo,
-tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,api,187,platform,platform.tests.12,todo,
+tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,api,187,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log_provenance.py; cases 7/7 run: the member's insert and read under company_scope, the nullable provenance, no FK to pending_operations, the input_hash/checks/confidence_band CHECKs, and every provenance column refused by suggestion_log_append_only for the owner and for the member (the member's grants refusal becomes the trigger's, PLAN 4.1 step 4)"
 tests/pg/suggestion-log-removed-item.pg.test.ts,pg_test,api,303,platform,platform.tests.12,todo,
-tests/pg/suggestion-log.pg.test.ts,pg_test,api,243,platform,platform.tests.12,todo,
+tests/pg/suggestion-log.pg.test.ts,pg_test,api,243,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log.py; cases 10/10 run (1 split): member record and read, viewer reads and stranger sees nothing (CompanyScoped hook, company_scope, ORM), viewer and stranger INSERT refused by the kept enforce_company_writer_role (42501), the member's and the owner's UPDATE/DELETE refused by the kept suggestion_log_append_only, the gnubok.allow_delete DELETE, the bank-line cascade, the subject/acted_on/final/kind/actor_type CHECKs, the operation decision; the owner-in-another-user's-name third of the refusal case dropped (RLS WITH CHECK resolved_by = auth.uid(), no database counterpart, PLAN 4.1 step 4)"
 tests/pg/suggestions-exit-check.pg.test.ts,pg_test,api,228,platform,platform.tests.12,todo,
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,api,146,purchasing,purchasing.tests.01,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
 tests/pg/supplier-auto-debit.pg.test.ts,pg_test,api,108,parties,parties.tests.02,todo,
