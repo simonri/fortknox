@@ -15,4 +15,3 @@ export const ACCOUNT_CLASS_LABELS: Record<number, string> = {
   7: "Personalkostnader och avskrivningar",
   8: "Finansiella poster och resultat",
 };
-

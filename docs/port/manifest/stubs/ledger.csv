@@ -32,3 +32,7 @@ mcp:src/extensions/general/mcp-server/server.ts ledger tools,mcp,ledger (mcp_too
 agent:src/lib/operations/dimensions.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_create_dimension, gnubok_update_dimension, gnubok_delete_dimension over api.dimensions"
 agent:src/lib/operations/dimension-rules.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_list_dimension_rules, gnubok_create_dimension_rule, gnubok_update_dimension_rule, gnubok_delete_dimension_rule over api.dimensions rules"
 agent:src/lib/operations/dimension-retag.ts operations,agent,ledger (mcp_tools rows),the operation registry entry (agent.api.07/.09) gnubok_list_dimension_retag_log over api.dimensions retag log
+api.bookkeeping.posting_port.link_basis_columns,bookkeeping,ledger.delta.01,src/lib/links/stamp.ts:linkBasisColumns (currency_revaluation_business_event; built only while POSTING_EVENTS is on)
+api.bookkeeping.posting_port.posting_evidence,bookkeeping,ledger.delta.01,src/lib/core/bookkeeping/year-end-business-events.ts:postingEvidence (currency_revaluation_business_event)
+api.bookkeeping.posting_port.mapping_version,bookkeeping,ledger.delta.01,src/lib/posting/mapping-version.ts:mappingVersion (currency_revaluation_business_event)
+api.bookkeeping.posting_port.year_end_storno_business_event,bookkeeping,ledger.delta.01,src/lib/core/bookkeeping/year-end-business-events.ts:yearEndStornoBusinessEvent (the återföring storno's event in syncCurrencyRevaluationReversals)

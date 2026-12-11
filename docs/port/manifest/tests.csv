@@ -2461,7 +2461,7 @@ src/lib/bookkeeping/__tests__/credit-note-state.test.ts,test,bookkeeping,7,78,to
 src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,test,bookkeeping,4,112,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation-reversal.test.ts,test,bookkeeping,6,340,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation.engine-input.test.ts,test,bookkeeping,4,250,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,46,1543,delta,delta b0b481b9d..f55bc8614: +45/-4; services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 45/45
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,46,1543,done,delta b0b481b9d..f55bc8614: +45/-4; services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 46/46 (ledger.delta.01)
 src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,44,272,done,"delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08; ledger.delta.01: cases 44/44 (sekOfForeign, isKronorCurrency, isLedgerCurrency added)"
 src/lib/bookkeeping/__tests__/customer-receivable-lines.test.ts,test,bookkeeping,10,78,todo,
 src/lib/bookkeeping/__tests__/customer-share.test.ts,test,invoicing,14,110,done,"renamed upstream from src/lib/invoices/__tests__/customer-share.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 14/14 (test_api04_pure_libs.py)"

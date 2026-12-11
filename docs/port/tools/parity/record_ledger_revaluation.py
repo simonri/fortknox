@@ -38,7 +38,8 @@ CLOSING_DATES = ["2024-12-31", "2023-12-31", "2024-06-30", "2025-08-31"]
 def run(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=dict(os.environ))
+  # react-server: the module at f55bc8614 reaches server-only through the posting port.
+  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True, env=dict(os.environ))
 
 
 def money(rng: random.Random, top: float) -> float:

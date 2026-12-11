@@ -1,9 +1,8 @@
 """src/lib/bookkeeping/__tests__/currency-utils.test.ts (a bookkeeping.api.02 row; its subject is ledger's, so ported
 early by ledger.api.08). The full input grid is tests/parity/ledger/test_parity_dimensions.py."""
 
-from decimal import Decimal
-
 import math
+from decimal import Decimal
 
 from api.currency.currency_utils import (
   build_currency_metadata,
