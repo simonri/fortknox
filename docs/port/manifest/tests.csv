@@ -5565,7 +5565,7 @@ tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,skatteverket,8,27
 tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,pg_test,skatteverket,12,362,todo,
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
 tests/pg/sql-posting-business-events.pg.test.ts,pg_test,platform,8,660,todo,
-tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,todo,
+tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_paths_actor.py; cases 5/5 (1 split: grants and comment half dropped, PLAN 4.1 step 4)"
 tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,todo,
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,todo,
