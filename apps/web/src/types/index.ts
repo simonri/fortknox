@@ -10,7 +10,8 @@ export type EntityType =
   | "enskild_firma"
   | "aktiebolag"
   | "ideell_forening"
-  | "ekonomisk_forening";
+  | "ekonomisk_forening"
+  | "bostadsrattsforening";
 
 // Swedish accounting framework. K2 (BFNAR 2016:10) is the default simplified
 // ruleset for smaller AB; K3 (BFNAR 2012:1) is the principles-based ruleset
@@ -20,7 +21,7 @@ export type EntityType =
 export type AccountingFramework = "k2" | "k3";
 
 // Company role for multi-tenant access
-export type CompanyRole = "owner" | "admin" | "member" | "viewer";
+export type CompanyRole = "owner" | "admin" | "member" | "viewer" | "invoicer";
 
 // Team (consulting firm grouping). 'personal' teams are the implicit
 // one-per-user grouping; 'byra' teams are ops-created accounting-firm
@@ -138,7 +139,8 @@ export type FiscalYearResetBlockerCode =
   | "rot_rut_state"
   | "cross_year_reference"
   | "retained_import_history"
-  | "unfinished_import";
+  | "unfinished_import"
+  | "sie_import_in_place";
 
 export interface FiscalYearResetBlocker {
   code: FiscalYearResetBlockerCode;
@@ -526,6 +528,12 @@ export interface CompanySettings {
 
   // Preliminary tax
   preliminary_tax_monthly: number | null;
+  /**
+   * First förfallodag of the debiterad preliminärskatt per Skatteverket's
+   * decision (YYYY-MM-DD). No F-skatt payment deadline is generated for a
+   * month before it. Null: none.
+   */
+  preliminary_tax_first_due_date?: string | null;
 
   // Share capital per Bolagsverket (aktiekapital note in the annual report).
   // Kvotvärde is derived as aktiekapital / antal_aktier, never stored.
@@ -541,6 +549,17 @@ export interface CompanySettings {
   swish: string | null;
   iban: string | null;
   bic: string | null;
+  // Swedbank's own ids for pain.001 files (MIG 2.0): the SignerID goes in
+  // InitgPty, the Corporate Pay agreement id in Dbtr/Id. Read only when the
+  // company's bank resolves to Swedbank (lib/payments/swedbank.ts).
+  swedbank_signer_id?: string | null;
+  swedbank_corporate_pay_id?: string | null;
+  // Nordea's Signer ID for pain.001 files: InitgPty with SchmeNm CUST. Read
+  // only when the company's bank resolves to Nordea (lib/payments/nordea.ts).
+  nordea_signer_id?: string | null;
+  // Nordea's CCM agreement id for pain.001 files: Dbtr with SchmeNm BANK.
+  // Read only when the company's bank resolves to Nordea.
+  nordea_agreement_id?: string | null;
   // Foreign non-IBAN routing, only ever populated on the render-time copy
   // produced by companyWithInvoicePaymentAccount (never a DB column).
   bank_code?: string | null;
@@ -554,6 +573,20 @@ export interface CompanySettings {
   // #967: when true (accrual only), registering supplier invoices / sending
   // customer invoices does NOT book them; booking is a separate explicit step.
   defer_invoice_booking?: boolean;
+  /** Revalue open foreign-currency items at each month end, reversed the next day (default off). */
+  fx_revaluation_monthly?: boolean;
+  /**
+   * One click on a bank row's suggestion books it without a review when the
+   * direct-booking policy allows it (default on). Off: every suggestion
+   * opens a review (lib/transactions/direct-booking.ts, accounted#130).
+   */
+  direct_booking_enabled?: boolean;
+  /**
+   * An incoming payment that names one open customer invoice by its OCR or
+   * invoice number is booked against it on arrival, without a person
+   * (default off; lib/invoices/customer-payment-auto-book.ts).
+   */
+  auto_book_customer_payments?: boolean;
 
   // Invoice settings
   invoice_prefix: string | null;
@@ -602,6 +635,10 @@ export interface CompanySettings {
   // Invoice PDF settings
   ore_rounding: boolean;
   invoice_show_ocr: boolean;
+  // The OCR reference carries Bankgirot's length digit before the check
+  // digit (lib/invoices/ocr-reference.ts). Optional in TS: a row read before
+  // the column's migration has it absent, which prints the plain form.
+  invoice_ocr_length_digit?: boolean;
   invoice_show_bankgiro: boolean;
   invoice_show_plusgiro: boolean;
   invoice_show_swish: boolean;
@@ -612,10 +649,19 @@ export interface CompanySettings {
   // overrides it per invoice.
   invoice_qr_mode: InvoiceQrMode;
   invoice_show_logo: boolean;
+  // Print the article number column on the invoice PDF and send it as the
+  // seller's item identifier in the e-invoice (default false, crm#1084).
+  invoice_show_article_number?: boolean;
   invoice_show_company_name: boolean;
   invoice_company_name_position: "header" | "footer";
   invoice_late_fee_text: string | null;
   invoice_credit_terms_text: string | null;
+  // The English texts of the two above, printed on an invoice to an
+  // English-language customer; null or blank prints the Swedish text
+  // (lib/invoices/fine-print.ts, crm#1735). Optional: absent on a row read
+  // before migration 20261109183000.
+  invoice_late_fee_text_en?: string | null;
+  invoice_credit_terms_text_en?: string | null;
 
   // Opt-in for the invoice payment-link feature (default false): shows the
   // payment-link field in the invoice editor and enables automatic Stripe
@@ -646,6 +692,8 @@ export interface CompanySettings {
 
   // Automation
   send_invoice_reminders: boolean;
+  /** When send_invoice_reminders last went on (trigger-maintained); null while off. */
+  reminders_enabled_at?: string | null;
   reminder_days_level_1: number;
   reminder_days_level_2: number;
   reminder_days_level_3: number;
@@ -690,6 +738,14 @@ export interface CompanySettings {
   proforma_enabled: boolean;
   recurring_invoices_enabled: boolean;
   self_billing_enabled: boolean;
+  // Self-billing on the purchase side (migration 20261022130000, crm#1367):
+  // the series our självfakturor are numbered in (prefix + at least three
+  // digits, assigned by the insert trigger) and the acceptance clause the
+  // document prints (null = the built-in text). Optional: narrow selects and
+  // rows read before the migration do not carry them.
+  self_billing_prefix?: string;
+  next_self_billing_number?: number;
+  self_billing_acceptance_text?: string | null;
   // Per-company counter behind generate_sales_order_number (OR-<n>).
   next_sales_order_number?: number;
 
@@ -713,6 +769,10 @@ export interface CompanySettings {
   // the employer's own view always prints both (build-payslip-data).
   salary_payslip_show_employer_cost: boolean;
   salary_payslip_show_breakdown: boolean;
+  // Regionalt stöd (migration 20261026110000): employees work at a fast
+  // driftställe in a stödområde (lag 2001:1170). Snapshotted into each run's
+  // calculation_params at :calculate (lib/salary/regional-support.ts).
+  salary_regional_support?: boolean;
   // Avvikelseperiod (migration 20260918120000): the month a new salary run
   // reads absence and worked days from. 'previous_month' is the common
   // Swedish setup (innevarande månads lön, föregående månads avvikelser).
@@ -728,6 +788,12 @@ export interface CompanySettings {
   salary_calculation_policy?: Partial<
     import("@/lib/salary/calculation-policy").SalaryCalculationPolicy
   >;
+  // How the semesterlöneskuld is booked (migration 20261027213121): 'accrual'
+  // (the default, trued up at the semesterårsavslut) or 'remeasure' (every
+  // run books the difference to the computed liability). Changed only
+  // through POST /api/salary/vacation-liability/method, which books the
+  // catch-up first.
+  salary_vacation_liability_method?: import("@/lib/salary/vacation-liability-method").VacationLiabilityMethod;
 
   // Sandbox
   is_sandbox: boolean;
@@ -2396,6 +2462,8 @@ export interface BookingTemplateLibraryLine {
   type: "business" | "vat" | "settlement";
   ratio?: number;
   vat_rate?: number;
+  /** SIE dimension map on cost/revenue lines only, e.g. {"1":"KS01","6":"P001"}. */
+  dimensions?: Record<string, string>;
 }
 
 // Booking template library entry (system, team, or company-scoped)
@@ -5007,4 +5075,65 @@ export interface MileagePeriodSummary {
   total_mil: number;
   rate_per_mil: number;
   amount: number;
+}
+
+// Owner reopen of a year closed with a bokslut in Accounted (crm#1290;
+// migration 20261018120000, lib/core/bookkeeping/fiscal-year-reopen.ts).
+// form_not_supported is the app's own gate (a form without an årsredovisning);
+// every other code comes from fiscal_year_reopen_snapshot. Copied from the
+// pin's types by tenancy.delta.03 for FiscalYearReopenDialog.
+export type FiscalYearReopenBlockerCode =
+  | "not_closed_with_bokslut"
+  | "closed_externally"
+  | "annual_report_submitted"
+  | "annual_report_signed"
+  | "later_year_closed"
+  | "next_year_locked"
+  | "company_lock_date"
+  | "registry_unavailable"
+  | "annual_report_registered"
+  | "form_not_supported";
+
+export interface FiscalYearReopenBlocker {
+  code: FiscalYearReopenBlockerCode;
+  /** company_lock_date: the lock date. */
+  date?: string;
+  /** next_year_locked: the next year's name. */
+  name?: string;
+}
+
+/** A verifikat the reopen reverses by storno, in the order it does so. */
+export interface FiscalYearReopenEntry {
+  id: string;
+  kind:
+    | "result_appropriation"
+    | "opening_balance"
+    | "closing_entry"
+    | "currency_revaluation";
+  voucher_series: string | null;
+  voucher_number: number | null;
+  entry_date: string;
+  fiscal_period_id: string;
+}
+
+export interface FiscalYearReopenEligibility {
+  eligible: boolean;
+  blockers: FiscalYearReopenBlocker[];
+  /** A reopen that stopped midway: the year is open, its bokslut not yet reversed. */
+  resume: boolean;
+  period: {
+    id: string;
+    name: string;
+    period_start: string;
+    period_end: string;
+    closing_entry_id: string | null;
+  };
+  next_period: { id: string; name: string } | null;
+  entries: FiscalYearReopenEntry[];
+  annual_report: {
+    versions_to_supersede: number;
+    pending_signatures: number;
+    agm_date: string | null;
+  };
+  registry: { fetched_at: string | null; reports: number | null };
 }

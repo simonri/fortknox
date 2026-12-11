@@ -5,11 +5,13 @@
  */
 import type { PaletteNavGate } from "@/components/common/CommandPalette";
 import type { AcceptanceState } from "@/components/legal/LegalAcceptanceGate";
-import type { ForeignCompanyEntry } from "@/contexts/CompanyContext";
+import type {
+  CompanyContextValue,
+  ForeignCompanyEntry,
+} from "@/contexts/CompanyContext";
 import { INVITE_COOKIE_NAME } from "@/lib/auth/consume-invite-cookie";
 import { invoicerPageRedirect } from "@/lib/auth/invoicer-role";
 import { isNoCompanyDashboardPath } from "@/lib/company/no-company-routes";
-import type { ShellCompanyContextValue } from "@/lib/dashboard/company-switches";
 import type { CapabilitySurface } from "@/lib/modules/capabilities";
 
 export interface ExtensionNavItem {
@@ -55,7 +57,7 @@ interface DashboardContextBase {
   acceptance: AcceptanceState;
   /** getExtensionNavItems(): static, so every shell's sidebar carries it, with or without a company. */
   extensionNavItems: ExtensionNavItem[];
-  companyContext: ShellCompanyContextValue;
+  companyContext: CompanyContextValue;
 }
 
 export interface NoCompanyContext extends DashboardContextBase {

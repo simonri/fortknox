@@ -55,6 +55,10 @@ class BrandingConfig:
   nav_density: NavDensity = "standard"
 
 
+# The built-in mark; a deployment may set its own logo instead.
+DEFAULT_LOGO_PATH = "/favicon.svg"
+
+
 def _defaults() -> dict[str, Any]:
   return {
     "app_name": "Fortknox",
@@ -66,7 +70,7 @@ def _defaults() -> dict[str, Any]:
     "auth_email_from": "noreply@fortknox.example",
     "app_url": "https://app.fortknox.example",
     # The visible brand mark renders as text; this image path is the fallback for surfaces that need a file.
-    "logo_path": "/favicon.svg",
+    "logo_path": DEFAULT_LOGO_PATH,
     "favicon_path": "/favicon.svg",
     "apple_touch_icon_path": "/icons/icon-192.png",
     "pwa_icon_base_path": "/icons",

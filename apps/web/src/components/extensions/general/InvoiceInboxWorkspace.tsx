@@ -104,9 +104,9 @@ import { ROW_CHECKBOX_HIT_AREA_CLASS } from "@/components/ui/dry-table-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LateReveal } from "@/components/ui/late-reveal";
 import { LoadError } from "@/components/ui/load-error";
-import { useAssistantChatEnabled } from "@/contexts/assistant-chat-enabled";
 import {
   useAssistantAvailable,
+  useAssistantChatEnabled,
   useCapability,
   useCompanyOptional,
 } from "@/contexts/CompanyContext";

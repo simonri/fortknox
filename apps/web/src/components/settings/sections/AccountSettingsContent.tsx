@@ -9,7 +9,9 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { usePalette } from "@/components/providers/PaletteProvider";
+import { AnalyticsConsentRow } from "@/components/settings/AnalyticsConsentRow";
 import { CalendarFeedSettings } from "@/components/settings/CalendarFeedSettings";
+import { FabVisibilityRow } from "@/components/settings/FabVisibilityRow";
 import { InstallAppSection } from "@/components/settings/InstallAppSection";
 import { PalettePicker } from "@/components/settings/PalettePicker";
 import {
@@ -20,6 +22,11 @@ import {
   SettingsSectionHeader,
   SettingsSeg,
 } from "@/components/settings/SettingsRows";
+import { StartPageRow } from "@/components/settings/StartPageRow";
+import {
+  useAssistantChatEnabled,
+  useCompanyOptional,
+} from "@/contexts/CompanyContext";
 import { type Locale, SUPPORTED_LOCALES } from "@/i18n/config";
 import { fetchOwnAccountProfile } from "@/lib/auth/account-profile";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
@@ -29,6 +36,7 @@ import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
 import type { Palette } from "@/lib/theme/palettes";
 
 // Fortknox: the public pages are other modules' routes, linked by Accounted's paths.
+const TERMS_HREF: string = "/terms";
 const PRIVACY_HREF: string = "/privacy";
 const DPA_HREF: string = "/dpa";
 
@@ -39,6 +47,12 @@ export function AccountSettingsContent() {
   const { palette, setPalette } = usePalette();
   const [mounted, setMounted] = useState(false);
   const hasCalendarExtension = ENABLED_EXTENSION_IDS.has("calendar");
+  const assistantChatEnabled = useAssistantChatEnabled();
+  // Without the built-in chat the corner holds the support's button, where
+  // the company has the support assistant (the dashboard layout's rule).
+  const companyContext = useCompanyOptional();
+  const supportButton =
+    !assistantChatEnabled && companyContext?.supportAssistant === true;
   const { toast } = useToast();
   const activeLocale = useLocale() as Locale;
   const tCommon = useTranslations("common");
@@ -196,7 +210,7 @@ export function AccountSettingsContent() {
         intro={tIntro("account")}
       />
 
-      {/* Profile: name, appearance, language, install-as-app */}
+      {/* Profile: name, appearance, language, assistant button, install-as-app */}
       <SettingsGroup label={tSettings("group_profile")}>
         <SettingsRow
           label={tSettings("name_label")}
@@ -214,7 +228,7 @@ export function AccountSettingsContent() {
           />
           <SettingsRowEnd>
             <Button
-              size="sm"
+              variant="outline"
               onClick={handleSaveName}
               disabled={nameLoading || savingName || nameUnchanged}
             >
@@ -243,7 +257,7 @@ export function AccountSettingsContent() {
           />
           <SettingsRowEnd>
             <Button
-              size="sm"
+              variant="outline"
               onClick={handleSaveEmail}
               disabled={
                 !currentEmail ||
@@ -331,6 +345,17 @@ export function AccountSettingsContent() {
           />
         </SettingsRow>
 
+        {/* Where sign-in and a company switch land in the active company:
+            renders nothing without one. */}
+        <StartPageRow />
+
+        {/* The floating button in the corner, shown or hidden for this
+            person: the built-in assistant's, or the support's where the
+            company has no chat. No row where the corner has neither. */}
+        {(assistantChatEnabled || supportButton) && (
+          <FabVisibilityRow support={supportButton} />
+        )}
+
         {/* Install as app: renders nothing when already running installed */}
         <InstallAppSection />
       </SettingsGroup>
@@ -338,11 +363,22 @@ export function AccountSettingsContent() {
       {/* Calendar feed (extension-gated) */}
       {hasCalendarExtension && <CalendarFeedSettings />}
 
-      {/* Privacy & agreements: surface the otherwise-unlinked DPA + privacy policy */}
+      {/* Privacy & agreements: the documents, and the person's analytics choice */}
       <SettingsGroup label={tSettings("legal_title")}>
+        <AnalyticsConsentRow />
+        <SettingsRow label={tSettings("legal_terms")}>
+          <SettingsRowEnd>
+            <Button variant="outline" asChild>
+              <Link to={TERMS_HREF} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-2 h-3.5 w-3.5" />
+                {tCommon("open")}
+              </Link>
+            </Button>
+          </SettingsRowEnd>
+        </SettingsRow>
         <SettingsRow label={tSettings("legal_privacy")}>
           <SettingsRowEnd>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to={PRIVACY_HREF} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-2 h-3.5 w-3.5" />
                 {tCommon("open")}
@@ -352,7 +388,7 @@ export function AccountSettingsContent() {
         </SettingsRow>
         <SettingsRow label={tSettings("legal_dpa")}>
           <SettingsRowEnd>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to={DPA_HREF} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-2 h-3.5 w-3.5" />
                 {tCommon("open")}

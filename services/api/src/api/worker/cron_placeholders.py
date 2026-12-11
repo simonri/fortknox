@@ -95,7 +95,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/health/cron-runs/cron", "7-59/10 * * * *", "platform", "common.cron_runs_watch"),
   _route("/api/payments/orders/status/cron", "*/15 * * * *", "banking", "transactions.payment_orders_status"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
-  _route("/api/permissions/shadow-log/cleanup/cron", "15 2 * * *", "tenancy", "companies.permissions_shadow_log_cleanup"),
   _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),
   _route("/api/reminders/batch/cron", "45 6 * * *", "invoicing", "invoices.reminders_batch"),
   _route("/api/reports/ledger-account-days/build/cron", "*/10 * * * *", "reports", "reports.ledger_account_days_build"),

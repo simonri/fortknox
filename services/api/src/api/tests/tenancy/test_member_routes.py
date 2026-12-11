@@ -1,5 +1,6 @@
-"""Ports of src/app/api/company/members/invite/__tests__/route.test.ts (22) and
-src/app/api/company/members/invite/[id]/__tests__/route.test.ts (14).
+"""Ports of src/app/api/company/members/invite/__tests__/route.test.ts (30),
+src/app/api/company/members/invite/[id]/__tests__/route.test.ts (23), src/app/api/company/members/__tests__/route.test.ts
+(5) and src/app/api/company/members/[id]/__tests__/route.test.ts (19), at the f55bc8614 pin (tenancy.delta.01).
 
 The routes run against the migrated database. As in Accounted's tests, the invite token, the multi-user state, the
 mail service, the brand sender, the invite templates and the brand lookup behind the trusted-origin resolver are
@@ -7,12 +8,13 @@ replaced; the resolver itself is real.
 """
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+import pytest_asyncio
 from api.auth import service as auth_service
 from api.common.route_context import request_user
 from api.companies import members_endpoints, trusted_origin
@@ -23,8 +25,9 @@ from api.mailer.brand_sender import BrandSender
 from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
 from api.settings import settings
+from api.tests.fixtures.pg import insert_company_member, insert_user, scalar
 from api.tests.platform.mail_fakes import make_brand
-from api.tests.tenancy.conftest import make_company
+from api.tests.tenancy.conftest import make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -501,3 +504,442 @@ class TestRevokeInvite:
     assert response.json() == {"data": {"revoked": str(invite_id)}}
     row = await invite_row(session, invite_id)
     assert (row.status, row.token_hash) == ("revoked", "hash-old")
+
+
+class TestUpdateInviteRole:
+  """PATCH /company/members/invite/{id} (f55bc8614): change the role a pending invitation grants."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, mail: Mail) -> None:
+    response = await anonymous(app, "PATCH", f"/company/members/invite/{uuid4()}", json={"role": "member"})
+    assert response.status_code == 401
+
+  async def test_returns_400_for_a_role_an_invitation_cannot_grant_owner_included(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    invite_id = await pending_invite(session, company, user)
+    for body in ({"role": "owner"}, {"role": "boss"}, {}):
+      assert (await client.patch(f"/company/members/invite/{invite_id}", json=body)).status_code == 400
+    assert (await invite_role(session, invite_id)) == "viewer"
+
+  async def test_returns_403_for_a_caller_who_is_not_owner_or_admin_before_looking_up_the_invite(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail
+  ) -> None:
+    company_id = await make_company(session, user, role="member")
+    invite_id = await pending_invite(session, company_id, user)
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "admin"})
+    assert response.status_code == 403
+    assert response.json() == {"error": "Behörighet saknas."}
+    assert (await invite_role(session, invite_id)) == "viewer"
+
+  async def test_returns_404_when_the_invitation_is_not_in_the_active_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    other = await make_company(session, user, active=False)
+    invite_id = await pending_invite(session, other, user)
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "member"})
+    assert response.status_code == 404
+    assert (await invite_role(session, invite_id)) == "viewer"
+
+  async def test_answers_404_for_a_path_id_that_is_not_a_uuid_before_any_read(self, client: httpx.AsyncClient, company: UUID, mail: Mail) -> None:
+    response = await client.patch("/company/members/invite/inv-1", json={"role": "member"})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
+  async def test_returns_409_when_the_invitation_is_no_longer_pending(self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail) -> None:
+    company_id = await make_company(session, user, role="admin")
+    invite_id = await pending_invite(session, company_id, user, status="accepted")
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "member"})
+    assert response.status_code == 409
+    assert (await invite_role(session, invite_id)) == "viewer"
+
+  async def test_returns_409_when_the_invitation_stopped_being_pending_before_the_write(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    invite_id = await pending_invite(session, company, user)
+    real = members_endpoints._load_invite_for_management
+
+    async def accepted_meanwhile(ctx: Any, invite: str) -> Any:
+      loaded = await real(ctx, invite)
+      await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :id"), {"id": invite_id})
+      return loaded
+
+    monkeypatch.setattr(members_endpoints, "_load_invite_for_management", accepted_meanwhile)
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "member"})
+    assert response.status_code == 409
+    assert response.json() == {"error": "Inbjudan är inte längre aktiv."}
+    assert (await invite_role(session, invite_id)) == "viewer"
+
+  async def test_changes_the_role_of_a_pending_invitation_conditional_on_it_still_being_pending(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail
+  ) -> None:
+    company_id = await make_company(session, user, role="admin")
+    invite_id = await pending_invite(session, company_id, user)
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "admin"})
+    assert response.status_code == 200
+    assert response.json() == {"data": {"id": str(invite_id), "email": "client@example.com", "role": "admin", "status": "pending"}}
+    assert (await invite_role(session, invite_id)) == "admin"
+    # A role change rotates no token and mails nothing.
+    assert (await invite_row(session, invite_id)).token_hash == "hash-old"
+    assert mail.sent == []
+
+  async def test_writes_nothing_when_the_role_is_unchanged(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    invite_id = await pending_invite(session, company, user)
+    before = await scalar(session, "SELECT xmin::text FROM company_invitations WHERE id = :id", id=invite_id)
+    response = await client.patch(f"/company/members/invite/{invite_id}", json={"role": "viewer"})
+    assert response.status_code == 200
+    assert await scalar(session, "SELECT xmin::text FROM company_invitations WHERE id = :id", id=invite_id) == before
+
+
+async def invite_role(session: AsyncSession, invite_id: UUID) -> str:
+  return await scalar(session, "SELECT role FROM company_invitations WHERE id = :id", id=invite_id)
+
+
+# ── POST /company/members/invite: re-inviting and the byrå's profile pick (f55bc8614) ─────────────────────────
+
+
+async def existing_invite(session: AsyncSession, company_id: UUID, user: User, expires_at: datetime) -> UUID:
+  invite_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO company_invitations (id, company_id, email, role, token_hash, invited_by, status, expires_at)
+      VALUES (:id, :c, 'client@example.com', 'viewer', 'hash-old', :u, 'pending', :x)
+    """),
+    {"id": invite_id, "c": company_id, "u": user.id, "x": expires_at},
+  )
+  return invite_id
+
+
+class TestReinvite:
+  async def test_refuses_a_second_send_with_409_while_the_pending_invitation_is_still_valid(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    await existing_invite(session, company, user, datetime.now(UTC) + timedelta(hours=1))
+    response = await invite(client, {"email": "client@example.com", "role": "viewer"})
+    assert response.status_code == 409
+    assert response.json() == {"error": "En inbjudan har redan skickats till denna e-post."}
+    assert mail.sent == []
+
+  async def test_re_issues_a_pending_invitation_whose_link_has_expired_instead_of_answering_409(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    invite_id = await existing_invite(session, company, user, datetime.now(UTC) - timedelta(hours=1))
+    response = await invite(client, {"email": "client@example.com", "role": "viewer"})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["email_sent"] is True
+    assert data["inviteUrl"] == "https://app.accounted.test/invite/tok-plain"
+    assert [m.to for m in mail.sent] == ["client@example.com"]
+    # The invitation is updated in place with a fresh link.
+    rows = await invitations(session, company)
+    assert [(r.id, r.token_hash, r.status) for r in rows] == [(invite_id, "tok-hash", "pending")]
+
+
+@pytest_asyncio.fixture
+async def client_company(session: AsyncSession, user: User) -> UUID:
+  """A client company of the caller's byrå team (the caller is the byrå: an admin there)."""
+  team = await new_team(session, user, kind="byra", role="admin")
+  company_id = await make_company(session, user, name="Klient AB", role="admin", team_id=team)
+  await session.execute(
+    text("UPDATE companies SET suggested_profile_id = 'limited-company-no-employees', suggested_profile_version = 1 WHERE id = :c"), {"c": company_id}
+  )
+  return company_id
+
+
+async def company_profile(session: AsyncSession, company_id: UUID) -> tuple[Any, Any]:
+  row = (await session.execute(text("SELECT profile_id, profile_version FROM companies WHERE id = :c"), {"c": company_id})).one()
+  return (row.profile_id, row.profile_version)
+
+
+class TestInviteClientProfile:
+  """POST /company/members/invite: the byrå picks the client profile."""
+
+  async def test_requires_a_profile_from_the_byra_of_a_client_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, client_company: UUID, mail: Mail
+  ) -> None:
+    response = await invite(client, {"email": "kund@example.com"})
+    assert response.status_code == 400
+    assert response.json() == {"error": "Välj vilken profil kunden ska starta med."}
+    assert await company_profile(session, client_company) == (None, None)
+    assert mail.sent == []
+
+  async def test_stores_the_picked_profile_on_the_client_company_before_inviting(
+    self, client: httpx.AsyncClient, session: AsyncSession, client_company: UUID, mail: Mail
+  ) -> None:
+    response = await invite(client, {"email": "kund@example.com", "profile_id": "limited-company-with-employees"})
+    assert response.status_code == 200
+    assert await company_profile(session, client_company) == ("limited-company-with-employees", 1)
+    assert [m.to for m in mail.sent] == ["kund@example.com"]
+
+  async def test_writes_nothing_when_the_pick_is_the_profile_the_company_already_has(
+    self, client: httpx.AsyncClient, session: AsyncSession, client_company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await session.execute(text("UPDATE companies SET profile_id = 'retail', profile_version = 1 WHERE id = :c"), {"c": client_company})
+    stored: list[Any] = []
+
+    async def store(*args: Any) -> None:
+      stored.append(args)
+
+    monkeypatch.setattr(members_endpoints.client_profile, "store_client_profile", store)
+    response = await invite(client, {"email": "kund@example.com", "profile_id": "retail"})
+    assert response.status_code == 200
+    assert stored == []
+
+  async def test_creates_no_invitation_when_the_profile_cannot_be_stored(
+    self, client: httpx.AsyncClient, session: AsyncSession, client_company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failing(*args: Any) -> Exception:
+      return RuntimeError("boom")
+
+    monkeypatch.setattr(members_endpoints.client_profile, "store_client_profile", failing)
+    response = await invite(client, {"email": "kund@example.com", "profile_id": "association"})
+    assert response.status_code == 500
+    assert response.json() == {"error": "Kunde inte spara kundens profil."}
+    assert await invitations(session, client_company) == []
+    assert mail.sent == []
+
+  async def test_refuses_a_profile_from_anyone_who_is_not_the_clients_byra(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, mail: Mail
+  ) -> None:
+    response = await invite(client, {"email": "kollega@example.com", "profile_id": "sole-trader"})
+    assert response.status_code == 403
+    assert response.json() == {"error": "Bara kundens byrå kan välja profil."}
+    assert await company_profile(session, company) == (None, None)
+
+  async def test_refuses_a_profile_id_that_does_not_exist(self, client: httpx.AsyncClient, client_company: UUID, mail: Mail) -> None:
+    response = await invite(client, {"email": "kund@example.com", "profile_id": "freelancer"})
+    assert response.status_code == 400
+
+
+# ── GET /company/members (f55bc8614) ──────────────────────────────────────────────────────────────────────────
+
+
+async def set_profile(session: AsyncSession, user_id: UUID, email: str, full_name: str | None) -> None:
+  await session.execute(
+    text("""
+      INSERT INTO profiles (id, email, full_name) VALUES (:u, :e, :n)
+      ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, full_name = EXCLUDED.full_name
+    """),
+    {"u": user_id, "e": email, "n": full_name},
+  )
+
+
+class TestListMembers:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/company/members")).status_code == 401
+
+  async def test_returns_the_profile_choice_to_the_byra_of_a_client_company(self, client: httpx.AsyncClient, client_company: UUID, mail: Mail) -> None:
+    response = await client.get("/company/members")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["canInvite"] is True
+    assert data["profileChoice"] == {"current": None, "preselected": "limited-company-no-employees"}
+
+  async def test_returns_no_profile_choice_to_a_company_that_is_not_a_byra_client(self, client: httpx.AsyncClient, company: UUID, mail: Mail) -> None:
+    response = await client.get("/company/members")
+    assert response.status_code == 200
+    assert response.json()["data"]["profileChoice"] is None
+
+  async def test_never_asks_for_the_choice_when_the_caller_cannot_invite(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    team = await new_team(session, user, kind="byra", role="admin")
+    await make_company(session, user, name="Klient AB", role="member", team_id=team)
+    asked: list[Any] = []
+
+    async def spy(*args: Any) -> None:
+      asked.append(args)
+
+    monkeypatch.setattr(members_endpoints.client_profile, "read_client_profile_choice", spy)
+    data = (await client.get("/company/members")).json()["data"]
+    assert data["canInvite"] is False
+    assert data["profileChoice"] is None
+    assert asked == []
+
+  async def test_returns_each_members_name_for_the_attribution_lines_null_without_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, mail: Mail
+  ) -> None:
+    other = await insert_user(session)
+    await insert_company_member(session, company, other, "member")
+    await set_profile(session, user.id, "jonas@example.com", " Jonas Ek ")
+    await set_profile(session, other, "anna@example.com", None)
+    members = (await client.get("/company/members")).json()["data"]["members"]
+    assert sorted((m["user_id"], m["email"], m["full_name"]) for m in members) == sorted(
+      [(str(user.id), "jonas@example.com", "Jonas Ek"), (str(other), "anna@example.com", None)]
+    )
+
+
+# ── /company/members/{id} (f55bc8614) ─────────────────────────────────────────────────────────────────────────
+
+
+async def add_member(session: AsyncSession, company_id: UUID, *, role: str = "member", source: str = "direct") -> tuple[UUID, UUID]:
+  """Another user in the company: (member row id, user id)."""
+  other = await insert_user(session)
+  member_id = uuid4()
+  await session.execute(
+    text("INSERT INTO company_members (id, company_id, user_id, role, source) VALUES (:id, :c, :u, :r, :s)"),
+    {"id": member_id, "c": company_id, "u": other, "r": role, "s": source},
+  )
+  return member_id, other
+
+
+async def member_role(session: AsyncSession, member_id: UUID) -> str | None:
+  return await scalar(session, "SELECT role FROM company_members WHERE id = :id", id=member_id)
+
+
+class TestUpdateMemberRole:
+  """PATCH /company/members/{id}: owner only, never the caller's own row, the owner's row or a team-sourced row."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    response = await anonymous(app, "PATCH", f"/company/members/{uuid4()}", json={"role": "viewer"})
+    assert response.status_code == 401
+
+  async def test_returns_400_for_a_role_outside_the_grantable_ones_owner_included(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    member_id, _ = await add_member(session, company)
+    for body in ({"role": "owner"}, {"role": "superuser"}, {"role": ""}, {}):
+      assert (await client.patch(f"/company/members/{member_id}", json=body)).status_code == 400
+    assert await member_role(session, member_id) == "member"
+
+  @pytest.mark.parametrize("caller_role", ["admin", "member", "viewer", "invoicer"])
+  async def test_returns_403_for_a_caller_who_is_not_the_owner_admin_included_before_looking_up_the_member(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, caller_role: str
+  ) -> None:
+    company_id = await make_company(session, user, role=caller_role)
+    member_id, _ = await add_member(session, company_id)
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "viewer"})
+    assert response.status_code == 403
+    if caller_role in ("admin", "member"):
+      # Past the write gate: the route's own owner check refuses.
+      assert response.json() == {"error": "Behörighet saknas."}
+    assert await member_role(session, member_id) == "member"
+
+  async def test_returns_404_when_the_member_is_not_in_the_active_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    other_company = await make_company(session, user, active=False)
+    member_id, _ = await add_member(session, other_company)
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "viewer"})
+    assert response.status_code == 404
+    assert response.json() == {"error": "Medlem hittades inte."}
+    assert await member_role(session, member_id) == "member"
+
+  async def test_answers_404_for_a_path_id_that_is_not_a_uuid_before_any_read(self, client: httpx.AsyncClient, company: UUID) -> None:
+    response = await client.patch("/company/members/new", json={"role": "viewer"})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
+  async def test_refuses_the_callers_own_role(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    own = await scalar(session, "SELECT id FROM company_members WHERE company_id = :c AND user_id = :u", c=company, u=user.id)
+    response = await client.patch(f"/company/members/{own}", json={"role": "member"})
+    assert response.status_code == 400
+    assert response.json() == {"error": "Du kan inte ändra din egen roll."}
+    assert await member_role(session, own) == "owner"
+
+  async def test_refuses_the_owners_role_for_an_owner_caller_too(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company, role="owner")
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "admin"})
+    assert response.status_code == 400
+    assert response.json() == {"error": "Ägarens roll kan inte ändras här."}
+    assert await member_role(session, member_id) == "owner"
+
+  async def test_refuses_a_team_sourced_member_its_role_follows_the_team(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company, role="admin", source="team")
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "member"})
+    assert response.status_code == 400
+    assert "teamet" in response.json()["error"]
+    assert await member_role(session, member_id) == "admin"
+
+  async def test_refuses_demoting_the_last_owner_or_admin(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # The count of owners and admins reads 1, as Accounted's mock answered it. With an owner caller the database
+    # always holds two (the caller and the admin), so the count is narrowed to the admin being demoted.
+    member_id, _ = await add_member(session, company, role="admin")
+    monkeypatch.setattr(members_endpoints, "COMPANY_ADMIN_ROLES", ("admin",))
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "viewer"})
+    assert response.status_code == 409
+    assert response.json() == {"error": "Företaget måste ha minst en ägare eller administratör."}
+    assert await member_role(session, member_id) == "admin"
+
+  async def test_fails_closed_500_when_the_owner_and_admin_count_cannot_be_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    member_id, _ = await add_member(session, company, role="admin")
+    real_text = members_endpoints.text
+
+    def broken(sql: str) -> Any:
+      return real_text(sql.replace("role IN :roles", "role IN :roles AND 1/0 = 1") if "count(*)" in sql else sql)
+
+    monkeypatch.setattr(members_endpoints, "text", broken)
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "viewer"})
+    assert response.status_code == 500
+    assert await member_role(session, member_id) == "admin"
+
+  async def test_demotes_an_admin_while_another_owner_or_admin_remains(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company, role="admin")
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "member"})
+    assert response.status_code == 200
+    assert response.json()["data"]["role"] == "member"
+    assert await member_role(session, member_id) == "member"
+
+  async def test_changes_a_member_to_the_invoicing_role_scoped_to_the_member_and_the_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    member_id, other = await add_member(session, company)
+    # The same user in another company keeps its role there.
+    elsewhere = await make_company(session, user, active=False)
+    await insert_company_member(session, elsewhere, other, "member")
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "invoicer"})
+    assert response.status_code == 200
+    assert response.json() == {"data": {"id": str(member_id), "user_id": str(other), "role": "invoicer"}}
+    assert await member_role(session, member_id) == "invoicer"
+    assert await scalar(session, "SELECT role FROM company_members WHERE company_id = :c AND user_id = :u", c=elsewhere, u=other) == "member"
+
+  async def test_lets_the_owner_promote_a_member_to_admin(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company)
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "admin"})
+    assert response.status_code == 200
+    assert await member_role(session, member_id) == "admin"
+
+  async def test_writes_nothing_when_the_role_is_unchanged(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company)
+    before = await scalar(session, "SELECT xmin::text FROM company_members WHERE id = :id", id=member_id)
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "member"})
+    assert response.status_code == 200
+    assert await scalar(session, "SELECT xmin::text FROM company_members WHERE id = :id", id=member_id) == before
+
+  async def test_returns_500_when_the_update_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company)
+    await session.execute(text("CREATE FUNCTION pg_temp.refuse_role() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$"))
+    await session.execute(text("CREATE TRIGGER refuse_role BEFORE UPDATE ON company_members FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_role()"))
+    response = await client.patch(f"/company/members/{member_id}", json={"role": "viewer"})
+    assert response.status_code == 500
+    assert response.json() == {"error": "Kunde inte ändra rollen."}
+
+
+class TestRemoveMember:
+  """DELETE /company/members/{id} through the shared gate."""
+
+  async def test_returns_403_for_a_caller_who_is_not_owner_or_admin(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await make_company(session, user, role="member")
+    member_id, _ = await add_member(session, company_id)
+    response = await client.delete(f"/company/members/{member_id}")
+    assert response.status_code == 403
+    assert await member_role(session, member_id) == "member"
+
+  async def test_removes_a_direct_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await make_company(session, user, role="admin")
+    member_id, _ = await add_member(session, company_id)
+    response = await client.delete(f"/company/members/{member_id}")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"removed": str(member_id)}}
+    assert await member_role(session, member_id) is None
+
+  async def test_still_refuses_the_owner(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    member_id, _ = await add_member(session, company, role="owner")
+    response = await client.delete(f"/company/members/{member_id}")
+    assert response.status_code == 400
+    assert await member_role(session, member_id) == "owner"

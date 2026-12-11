@@ -2,7 +2,7 @@
 tenancy, python_service; ported by tenancy.api.01 for PATCH /company/current).
 
 Owner-only. A company with any verifikat, invoice or supplier invoice, with custom accounts, or with mapping,
-dimension or categorization rules referring to the seeded chart is refused; otherwise the seeded chart is replaced
+dimension or categorization rules or budget amounts referring to the seeded chart is refused; otherwise the seeded chart is replaced
 by the new form's, the form (and framework) written, and the change audit-logged.
 """
 
@@ -56,7 +56,9 @@ async def correct_company_entity_type(
     return {"ok": True, "changed": False, "entity_type": entity_type}
 
   # Serialise corrections of the same company and prove the books are empty.
-  await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('correct_company_entity_type:' || CAST(:c AS text), 0))"), {"c": company_id})
+  await session.execute(
+    text("SELECT pg_advisory_xact_lock(hashtextextended('correct_company_entity_type:' || CAST(CAST(:c AS uuid) AS text), 0))"), {"c": company_id}
+  )
   await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c FOR UPDATE"), {"c": company_id})
 
   entries = await _count(session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", company_id)
@@ -81,6 +83,8 @@ async def correct_company_entity_type(
       SELECT (SELECT count(*) FROM mapping_rules WHERE company_id = :c)
            + (SELECT count(*) FROM account_dimension_rules WHERE company_id = :c)
            + (SELECT count(*) FROM categorization_templates WHERE company_id = :c)
+           -- Budget amounts name accounts of the chart this replaces (accounted#134).
+           + (SELECT count(*) FROM budget_lines WHERE company_id = :c)
     """,
     company_id,
   )

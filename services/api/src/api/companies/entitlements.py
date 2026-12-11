@@ -8,7 +8,7 @@ The `multi_user` capability gates people, not a feature surface, so its lapse is
   frozen   : expired at least MULTI_USER_GRACE_DAYS ago, or never granted. Only owner memberships resolve; every
              other membership is dormant (rows untouched), and new invites are blocked.
 
-The gate is OFF by default (Accounted's founder decision 2026-09-10): FORTKNOX_MULTI_USER_SEAT_GATE=true re-arms it
+The gate is OFF by default (Accounted's product decision 2026-09-10): FORTKNOX_MULTI_USER_SEAT_GATE=true re-arms it
 on a hosted instance; a self-hosted one is never seat-gated. Reads fail open: a broken grants read must never lock
 people out of their books.
 """

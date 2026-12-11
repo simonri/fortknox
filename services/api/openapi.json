@@ -238,6 +238,494 @@
         }
       }
     },
+    "/settings/collections": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The collections settings page's state",
+        "description": "Everything the settings page renders from. Any member may read it (the page shows the status); the activation\nform's prefill (company details, payout accounts) is returned only to an owner or admin, and only while the\napplication has not been sent. The provider's profile comes from the Connect catalogue, or the fake's for a sandbox\nor local development.",
+        "operationId": "get_collections_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the live collections connection's rules",
+        "description": "Change the rules of the live connection (minimum amount, first step, the reminder fee and late interest the\ncompany's terms allow, delivery, the daily batch and its days). Turning delivery on and choosing the daily batch are\nstart work and pass their gates; turning the batch off withdraws the batch waiting for approval; everything else\nserves a connection that exists.",
+        "operationId": "update_collections_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/consent": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Consent to the collections provider's terms",
+        "description": "An owner or admin has read the provider's terms and agrees to share customer data with it. Creates the\nconnection row (connecting, not started) with the terms version, the data processing terms version, who and when.\nNothing leaves the app here.",
+        "operationId": "collections_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/onboarding": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Send the collections application",
+        "description": "\"Skicka ans\u00f6kan\". The company's details, know-your-customer answers and rules go to the provider through Connect;\nthe rules are stored on the connection first. A timeout leaves the application submitted and the status poll\nfinishes it (Connect gives onboarding 120 s and the adapter waits 130 s for it).",
+        "operationId": "collections_onboarding",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/signature": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Start the signature of the collections agreement",
+        "description": "Start the signature of the provider's agreement. sendToSigner false answers a signUrl the admin opens in a new\ntab; true has the provider mail the link to a firmatecknare. The provider returns the signer to this settings\npage.",
+        "operationId": "collections_signature",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/terms": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Accept the collections provider's newer terms",
+        "description": "Accept the provider's terms in the version it presents now, when that is not the version consented to before the\napplication. Stores the version, who and when, then tells the provider.",
+        "operationId": "collections_terms",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/refresh": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Refresh the collections connection's status",
+        "description": "\"Uppdatera status\". Reads the connection at the provider and stores what it says. Starts nothing, so no start\ngate: a company whose start gates have closed still sees where its connection stands.",
+        "operationId": "collections_refresh",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/cancel": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Cancel the collections activation",
+        "description": "\"Avbryt aktiveringen\", any time before the connection is active. Stopping work is never gated.",
+        "operationId": "collections_cancel",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/collections/disconnect": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "End the collections connection",
+        "description": "\"Avsluta kopplingen\". Refused while the company has open cases, unbooked collected payments or unbooked\nsettlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is\nended outside the app, per its terms.",
+        "operationId": "collections_disconnect",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/company/accounting-policies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The company's accounting policies",
+        "description": "The accounting policies the books depend on: today the model for internally generated intangible assets under\nK3 (punkt 18.7).",
+        "operationId": "get_accounting_policies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Choose the development expenditure model",
+        "description": "set_development_expenditure_model writes it for an owner or admin and records the change in audit_log, so the\nroute asks for an admin.",
+        "operationId": "update_accounting_policies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/anpassa": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The Anpassa page's packages",
+        "description": "The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status\nand whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open\nobligations of a switched-off package. A capability read that fails answers `packages: null` (the page's\n`.catch(() => null)`), which the page renders as its retry state.",
+        "operationId": "get_anpassa",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/data-sharing": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The company's data choices",
+        "description": "The company's data choices (Inst\u00e4llningar, Datadelning och AI): AI processing, pooled anonymous patterns,\ncontent contribution. Every member reads them.",
+        "operationId": "get_data_sharing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the company's data choices",
+        "description": "Owners and admins change them (set_company_data_choice asks the same predicate again). Each change is a\ncompany_capability_config row with who decided and a dated line in behandlingshistorik. Browser-only: what a company\nlets us do with its data is decided by a person, never an agent.",
+        "operationId": "update_data_sharing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/registered-office/from-register": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Fill a missing s\u00e4te from the register",
+        "description": "Asks the register for the company's s\u00e4te when it has none, and stores the answer. Never replaces a stored s\u00e4te,\nand answers 200 with what happened (present, filled, not_found, not_saved): the register having no answer is an\noutcome here, not an error. Owner and admin only, like every write to company_settings.",
+        "operationId": "registered_office_from_register",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/skattekonto-account": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The skattekonto's ledger account",
+        "description": "The skattekonto's ledger account (PH 175): what every skattekonto reader uses now, the stored choice, the\naccounts the legal form may choose, what the books suggest, and the balance on each choosable account.\n?view=account answers the account alone, for pages that only label or preview with it (one read, no balances).",
+        "operationId": "get_skattekonto_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Choose the skattekonto's ledger account",
+        "description": "Store the choice (owners and admins: a company setting). 2012 only for an enskild firma; the account is added to\nthe chart when missing. Nothing in the ledger moves: the answer says what is left on the previous account, and\nPOST .../transfer-draft drafts the transfer for the user to post.",
+        "operationId": "set_skattekonto_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/settings/skattekonto-account/transfer-draft": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Draft the skattekonto balance transfer",
+        "description": "After the skattekonto account changed (PH 175): one DRAFT verifikat that moves the balance left on the previous\naccount to the current one. Never posted here: the user reviews and posts it like any draft.",
+        "operationId": "skattekonto_transfer_draft",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/packages/{package_id}": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Switch a package on or off",
+        "description": "The Anpassa page's switch for one package. {enabled, dry_run: true} answers the dry run of packages.enable or\npackages.disable: for switching off, what is still open and will keep the package winding down; for switching on, a\nrefusal when the plan, the country or the legal form does not offer it. Without dry_run it stages enable_package or\ndisable_package as the signed-in user and answers the pending operation; the page then approves it through POST\n/pending-operations/{id}/commit, where set_company_package_choice re-checks that the approver is an owner or admin.",
+        "operationId": "switch_package",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Package Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/rot-rut-signal": {
       "get": {
         "tags": [
@@ -290,6 +778,7 @@
           "companies"
         ],
         "summary": "Save the company settings",
+        "description": "Moving the lock date back over a filed momsperiod is refused here as on the API and MCP doors (409\nBOOKKEEPING_LOCK_REOPENS_FILED_VAT, the periods in details.filed_periods) until the save carries\nacknowledge_filed_vat_periods: the page shows the periods, the person confirms, and the save comes again.",
         "operationId": "update_settings",
         "responses": {
           "200": {
@@ -357,6 +846,50 @@
       }
     },
     "/company/members/{id}": {
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the role of a member of the active company",
+        "description": "Change a member's role to one an invitation can grant (api.companies.member_roles). Only the company's owner may\nchange a role, the rule the trigger enforce_company_member_role_transitions holds for a user's own session; the\nroute holds it itself. Refused: a role outside the grantable ones (400), the caller's own row (400), the owner's row\n(400), a team-sourced row (400: its role follows the team role), and demoting the last owner or admin (409).",
+        "operationId": "update_member_role",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "companies"
@@ -469,6 +1002,50 @@
           }
         }
       },
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Change the role a pending invitation grants",
+        "description": "Change the role a pending invitation grants, to one the invite form offers (never owner, which the invitation\ntrigger enforce_company_invitation_role refuses too). Same gates as POST and DELETE. The link stays as it is: the\nrole is read when the invitation is accepted, so nothing is mailed again and no seat is added. The write is\nconditional on the invitation still being pending: one accepted or revoked in the meantime answers 409.",
+        "operationId": "update_invite_role",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "companies"
@@ -519,6 +1096,7 @@
           "companies"
         ],
         "summary": "Switch the active company",
+        "description": "Make `company_id` the signed-in user's active company, for every company switch in the browser\n(lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page\nin that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or\nCOMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401\nwhen signed out. requireAuth only: the request replaces the active company, so it must not depend on the current\none; set_active_company checks the membership and the seat gate of the target company itself.",
         "operationId": "switch_active_company",
         "responses": {
           "200": {
@@ -784,6 +1362,7 @@
           "companies"
         ],
         "summary": "Update a booking template",
+        "description": "A team template's lines are stored without dimensions: the codes are one company's own, and every company of\nthe team books the template.",
         "operationId": "update_booking_template",
         "security": [
           {
@@ -1054,6 +1633,7 @@
           "companies"
         ],
         "summary": "Rename a learned counterparty template",
+        "description": "Rename a learned template (rules_service.rename_counterparty_template, the same rename\ngnubok_rename_counterparty_template stages). The old name is kept as an alias so the matcher and the learn path\nkeep landing on this row for the merchant it was learned from.",
         "operationId": "rename_counterparty_template",
         "responses": {
           "200": {
@@ -1077,7 +1657,8 @@
         "tags": [
           "companies"
         ],
-        "summary": "Whether the ledger shows EU sales",
+        "summary": "Whether the ledger shows EU trade",
+        "description": "EU trade in the ledger over the last 15 months, read as the momsdeklaration reads it (the same rutor, the\ncompany's own momskoder included): has_eu_sales (rutor 35, 38, 39) is a periodisk sammanst\u00e4llning obligation (SFL 35\nkap.); has_eu_purchases (rutor 20, 21, 37), with EU sales, makes hel\u00e5rsmoms due earlier. The settings page prompts\nwith it; it never flips the flags itself.",
         "operationId": "eu_trade_signal",
         "responses": {
           "200": {
@@ -1102,6 +1683,7 @@
           "companies"
         ],
         "summary": "Whether the ledger shows kontrolluppgift-relevant postings",
+        "description": "An aktiebolag (or ekonomisk f\u00f6rening) whose ledger shows interest paid on a loan from the owner, or utdelning,\nowes kontrolluppgifter on 31 January (SFL 17 kap., 24 kap. 1 \u00a7), and AGI covers neither. The rule is the tax\nmodule's (lib/tax/ku-signal.ts); the answer names what triggered it. The window is the previous and the current\ncalendar year. The settings page prompts with it; it never flips the flag itself.",
         "operationId": "ku_signal",
         "responses": {
           "200": {
@@ -1232,11 +1814,12 @@
       }
     },
     "/company/check-org-number": {
-      "get": {
+      "post": {
         "tags": [
           "companies"
         ],
         "summary": "Check whether the caller already has a company with an org number",
+        "description": "A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into\nrequest logs. Returns the live companies with that org number the caller is a member of, as\n`{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several\ncopies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the\nserver. A soft \"you already have it\" note, not a uniqueness gate.",
         "operationId": "check_org_number",
         "responses": {
           "200": {
@@ -1267,6 +1850,31 @@
             }
           }
         }
+      }
+    },
+    "/company/accounting-framework": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The K2/K3 framework of every r\u00e4kenskaps\u00e5r",
+        "description": "The K2/K3 framework of every r\u00e4kenskaps\u00e5r of the active company (oldest first), the year a change applies to by\ndefault (the one running today) and the company default the next new year starts from. The settings form reads it;\nchanges go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the\nsettings form at the pin.",
+        "operationId": "list_accounting_frameworks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/company/current": {
@@ -2502,30 +3110,6 @@
         }
       }
     },
-    "/clients": {
-      "get": {
-        "tags": [
-          "teams"
-        ],
-        "summary": "The byr\u00e5 cockpit's client list",
-        "operationId": "list_clients",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/clients/landing": {
       "get": {
         "tags": [
@@ -2646,13 +3230,74 @@
         }
       }
     },
+    "/clients/{company_id}/client-number": {
+      "put": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Set or clear the byr\u00e5's customer number for a client",
+        "description": "The byr\u00e5 sets, changes or clears its own customer number for one client company (crm#1279), from the Klienter\nlist. Body `{client_number: string | null}`; an empty string clears it. Answers `{data: {company_id,\nclient_number}}`. The caller must be an owner or admin of a byr\u00e5 team, the roles that may create client companies,\nand the company one of that team's non-archived clients (404 otherwise, so other companies' existence does not\nleak). The write keeps the companies_update policy's condition (company admin, which team sync makes every byr\u00e5\nowner/admin): without it the update matches no row, a 403.",
+        "operationId": "put_client_number",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/bank-switch/remind": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Ask client companies to switch their bank connection",
+        "description": "A byr\u00e5 asks its client to switch the bank connection. `{company_id}` mails one client's owners and admins the\ncampaign announcement (at most once per 7 days per client); `{all: true}` does it for every client that has not\nswitched yet and answers how many went. The caller must belong to a byr\u00e5 team, the company must be one of that\nteam's clients, and the caller must hold a write role in it (any company_members role but viewer), which the team\nsync grants every byr\u00e5 member. Refused with a clear code while the campaign or its mails are off, so a byr\u00e5 never\npresses a button that silently does nothing.",
+        "operationId": "remind_bank_switch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/byra/overview": {
       "get": {
         "tags": [
           "teams"
         ],
         "summary": "The byr\u00e5 cockpit's client overview, for its pages",
-        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company\n(GET /clients is the withRouteContext route, which needs one).",
+        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company.\nThe Klienter list asks for the attest queues with ?attest=1 (fetchClientOverview's includeAttest) and reads the\nbank switch campaign its server page computed (bankSwitchCampaign: null while the campaign is off).",
         "operationId": "byra_overview",
         "responses": {
           "200": {
@@ -2685,6 +3330,26 @@
         }
       }
     },
+    "/byra/tasks": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's Uppgifter for one week",
+        "description": "loadByraTasksPage as the Uppgifter page read it: the signed-in user's byr\u00e5, the week of `?week=` (any day of it,\nthis week by default). A caller outside a byr\u00e5 team answers `redirect: \"/\"`, as the page redirected.",
+        "operationId": "byra_tasks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/clients/new-client": {
       "get": {
         "tags": [
@@ -2704,12 +3369,211 @@
         }
       }
     },
+    "/byra/tasks/rules": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Create a recurring byr\u00e5 task for one or more clients",
+        "description": "A recurring task for one client company or several at once (one rule per client), from Uppgifter in the byr\u00e5\ncockpit. Body `{company_ids, title, note?, cadence: 'weekly' | 'monthly', weekday (1 = Monday) | month_day,\nassignee_user_id}`. The owner must be a member of the byr\u00e5 team who reaches every chosen client. Answers 201\n`{data: {rules}}`; the rules start today.",
+        "operationId": "create_byra_task_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/tasks/rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Change a recurring byr\u00e5 task",
+        "description": "Change a recurring task's title, note, owner or schedule. Body: any of `{title, note, assignee_user_id, cadence\nwith weekday or month_day}`. Another schedule ends this rule today and starts a new one today, so earlier weeks keep\ntheir days and ticks: the answer `{data: {rule, replaced_rule_id}}` then names the new rule and the one it replaced.\n404 for a rule the caller does not reach, 409 for a removed one.",
+        "operationId": "update_byra_task_rule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Remove a recurring byr\u00e5 task",
+        "description": "Remove a recurring task. Its rule ends today: it no longer falls due, and the weeks before keep it with their\nticks. Answers `{data: {rule}}`; removing it again changes nothing.",
+        "operationId": "end_byra_task_rule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/tasks/rules/{rule_id}/done/{date}": {
+      "put": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Tick a byr\u00e5 task done for a due date",
+        "description": "Tick the task of that due date done. The tick records the caller and the time; ticking a day already done keeps\nthe first tick. Answers `{data: {done: {rule_id, occurrence_date, done_by, done_at}}}`. 400 for a day the task does\nnot fall due on, 404 for a rule the caller does not reach.",
+        "operationId": "set_byra_task_done",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Take back a byr\u00e5 task's tick for a due date",
+        "description": "Take the tick back, whoever made it. Answers `{data: {done: null}}`, also when the day was not ticked.",
+        "operationId": "clear_byra_task_done",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/team/accept": {
       "get": {
         "tags": [
           "teams"
         ],
         "summary": "Invite info for an invite token (public)",
+        "description": "Validates an invite token (the X-Invite-Token header) and returns invite info for the invite page. The token is\nread from the header only: a request that carries `token` in its query string is refused, so the token never lands\nin a URL this application serves (CASA 2.1.1). Every answer is no-store: the URL is the same for every invitation,\nso a cache keyed on it must never keep one invitation's answer for the next. An invitation that is no longer pending\nanswers 410 with a `reason`, or 200 `alreadyMember` for the signed-in person who already joined.",
         "operationId": "get_invite_info",
         "responses": {
           "200": {
@@ -2727,6 +3591,7 @@
           "teams"
         ],
         "summary": "Accept a company or byr\u00e5-team invitation",
+        "description": "Accepts a company or byr\u00e5-team invite after the user has signed up. An invitation is used once: both kinds are\nspent through the same claim (api.companies.pending_invites), and a second accept of the same token, concurrent or\nlater, finds nothing to claim, is refused as an invitation that is no longer pending, and creates nothing.",
         "operationId": "accept_invite",
         "responses": {
           "200": {
@@ -2862,6 +3727,7 @@
           "teams"
         ],
         "summary": "Change a byr\u00e5 team member's role",
+        "description": "Change a byr\u00e5 team member's role, or, with `{ companyIds }`, which client companies they reach.",
         "operationId": "update_team_member_role",
         "security": [
           {

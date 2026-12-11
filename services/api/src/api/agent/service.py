@@ -1,6 +1,6 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 from uuid import UUID
@@ -24,6 +24,11 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
+# src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
+# (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
+COMPANY_ADMIN_ROLES: tuple[str, ...] = ("owner", "admin")
+
+
 class ExpensePayoutDue(TypedDict):
   """src/lib/worklist/types.ts ExpensePayoutDue (type stub, RULINGS ruling 1; keys pinned by
   tests/parity/purchasing/test_parity_purchasing_api04.py): one person's registered utlägg, summed for a payout."""
@@ -44,10 +49,19 @@ class TicSnapshotResult:
 
   snapshot: dict[str, Any] | None
   source: Literal["cached", "fetched", "fallback"]
+  # Why a fallback has no fresh profile: TIC has no company under the number ('not_found'), or it could not be asked
+  # ('unavailable': TIC off, budget spent, timeout, upstream error, no org number).
+  reason: Literal["not_found", "unavailable"] | None = None
 
 
 async def ensure_tic_snapshot(
-  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, *, upgrade_v1: bool = False, timeout_ms: int = 5_000
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  *,
+  upgrade_v1: bool = False,
+  timeout_ms: int = 5_000,
+  purpose: str | None = None,
 ) -> TicSnapshotResult:
   """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
   days (and not a v1 shape when upgrade_v1), else a live TIC /profile fetch persisted on the company ('fetched'), else
@@ -87,17 +101,56 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
-def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:
+def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_failure_codes: Sequence[str] = ()) -> Any:
   """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
-  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv)."""
-  raise PortStub("src/lib/operations/session.ts:sessionFailureResponse")
+  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv). A code in
+  `write_failure_codes` is a failed database write: its own envelope with the database reason under details.reason.
+
+  Ported ahead by tenancy.delta.02 (stubs/tenancy.csv): the settings save's BOOKKEEPING_LOCK_REOPENS_FILED_VAT refusal
+  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys). No Fortknox outcome
+  carries a `remediation` yet, so none is passed on; agent brings that with lib/operations."""
+  from api.common.error_messages import get_error_message
+  from api.common.errors import error_response, error_response_from_code
+  from api.common.js_error import UNDEFINED
+
+  def field(*names: str) -> Any:
+    for name in names:
+      value = outcome.get(name) if isinstance(outcome, Mapping) else getattr(outcome, name, None)
+      if value is not None:
+        return value
+    return None
+
+  code = field("code")
+  error = field("error")
+  details = field("details")
+  message_sv = field("message_sv", "messageSv")
+  message_en = field("message_en", "messageEn")
+  if code in write_failure_codes:
+    return error_response_from_code(code, log, request_id=request_id, details={"reason": get_error_message(error)})
+  if error is not None:
+    return error_response(error, log, request_id=request_id, details=details if details is not None else UNDEFINED)
+  return error_response_from_code(
+    code,
+    log,
+    request_id=request_id,
+    details=details if details is not None else UNDEFINED,
+    message_sv=message_sv or None,
+    message_en=message_en if message_sv and message_en else None,
+  )
 
 
 async def require_company_admin(session: AsyncSession, user_id: UUID, company_id: UUID, message_sv: str) -> Any | None:
   """src/lib/operations/access.ts requireCompanyAdmin: None when the caller is owner/admin of the company (the
-  getCompanyRole membership read), else the failure outcome {ok: false, code: 'FORBIDDEN', messageSv, details:
-  {required_roles: ['owner', 'admin']}}."""
-  raise PortStub("src/lib/operations/access.ts:requireCompanyAdmin")
+  getCompanyRole membership read), else the failure OperationOutcome (ok False, code FORBIDDEN, message_sv, details
+  {required_roles: ['owner', 'admin']}), the shape the ports' callers read. Ported ahead by tenancy.delta.02 (stubs/tenancy.csv) for writeCompanySettings,
+  which the logo and invoice-font routes write through."""
+  from api.auth.service import get_company_role
+  from api.invoices.service import OperationOutcome
+
+  result = await get_company_role(session, user_id, company_id=company_id)
+  if result.ok and result.role in COMPANY_ADMIN_ROLES:
+    return None
+  return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=message_sv, details={"required_roles": list(COMPANY_ADMIN_ROLES)})
 
 
 def is_agents_page_enabled(company_id: str | None) -> bool:
@@ -160,6 +213,69 @@ def get_risk_level(operation_type: str) -> str:
   raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
 
 
+# src/lib/suggestions/package-switch.ts SWITCHABLE_PACKAGE_IDS: every package of lib/modules/packages.ts but Bokföring.
+# A value stub (RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py), needed by POST /packages/{package_id}
+# (tenancy.api.05): agent replaces this line when it ports package-switch.ts.
+SWITCHABLE_PACKAGE_IDS: tuple[str, ...] = (
+  "bank",
+  "customer-invoices",
+  "supplier-invoices-and-payments",
+  "receipts-and-documents",
+  "expenses",
+  "payroll",
+  "assets",
+  "pos-and-webshop",
+)
+
+
+def switch_on_refusal(capabilities: Mapping[str, Any], package_id: str) -> dict[str, str] | None:
+  """src/lib/operations/packages.ts switchOnRefusal (agent.api.22), copied ahead for the Anpassa page
+  (GET /settings/anpassa, tenancy.web.08): why switching a package on is refused, or None: the plan, the country or
+  the legal form does not offer it. Read from the resolved capabilities, the same reasons the menu and tools/list
+  decide with. agent keeps this when it ports packages.ts (stubs/tenancy.csv)."""
+  pkg = next((p for p in capabilities["packages"] if p["id"] == package_id), None)
+  if pkg is None:
+    return {"code": "PACKAGE_NOT_SWITCHABLE", "messageSv": "Paketet finns inte."}
+  if "unsupported_country" in pkg["reasons"]:
+    return {"code": "PACKAGE_NOT_IN_COUNTRY", "messageSv": f"{pkg['name_sv']} finns inte för företag i det här landet."}
+  not_for_form = any(m["package"] == pkg["id"] and "unsupported_legal_form" in m["reasons"] for m in capabilities["modules"])
+  if not_for_form:
+    return {
+      "code": "PACKAGE_NOT_FOR_LEGAL_FORM",
+      "messageSv": (
+        "Lön är inte påslaget för den här bolagsformen. Ange under Inställningar → Bokföring → Löner att företaget betalar ut lön, och slå sedan på Lön."
+        if pkg["id"] == "payroll"
+        else f"{pkg['name_sv']} är inte tillgängligt för företagets bolagsform."
+      ),
+    }
+  if "needs_plan" in pkg["reasons"]:
+    return {"code": "PACKAGE_NOT_IN_PLAN", "messageSv": f"{pkg['name_sv']} ingår inte i företagets abonnemang."}
+  return None
+
+
+@dataclass(frozen=True, slots=True)
+class OperationStub:
+  """A lib/operations operation (defineOperation) another module needs before agent ports it: its id, and `run`
+  raising PortStub. agent replaces each with the real operation."""
+
+  id: str
+  source: str
+
+  async def run(self, ctx: Any, input_: Any, *, dry_run: bool) -> Any:
+    raise PortStub(self.source)
+
+
+# src/lib/operations/packages.ts packagesEnable / packagesDisable (agent.api.22).
+PACKAGES_ENABLE = OperationStub("packages.enable", "src/lib/operations/packages.ts:packagesEnable")
+PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/packages.ts:packagesDisable")
+
+
+async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:
+  """src/lib/operations/stage.ts stageOperation (agent.api.23): the operation's dry run, then a pending_operations row
+  for an approver. Answers {ok: false, outcome} | {ok: true, dryRun: true, plan} | {ok: true, dryRun: false, plan, row}."""
+  raise PortStub("src/lib/operations/stage.ts:stageOperation")
+
+
 async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_id: str, transactions: list[dict[str, Any]]) -> None:
   """src/lib/operations/inbox-bank-match.ts proposeBankMatchesForArrivedRows: offer arrived bank rows to the open inbox
   items they could pay, as proposals. Stub (PLAN 4.10), needed by events.api.03 (the inbox-bank-match consumer of
@@ -173,3 +289,132 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
   PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
   inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+
+
+async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
+  """src/lib/worklist/categories.ts countInboxDocuments: the documents waiting in the Att göra inbox row (open
+  invoice_inbox_items with a document, counted per document). Stub (PLAN 4.10) for tenancy.api.06 (the
+  unhandled_documents obligation of api.companies.modules.obligations)."""
+  raise PortStub("src/lib/worklist/categories.ts:countInboxDocuments")
+
+
+# Company grants (migrations 20261017100000-100500): the RPCs src/lib/grants/* and the pending-operations commit call
+# (agent.api.12/15/17). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_grants.py). Each answers
+# the RPC's jsonb result as a dict; the RPCs that read auth.uid() read the session's user (app.user_id).
+
+
+async def create_company_grant(
+  session: AsyncSession,
+  company_id: UUID,
+  decided_by: UUID,
+  actor_type: str | None,
+  actor_label: str | None,
+  pending_operation_id: UUID | None,
+  operation_type: str,
+  counterparty_key: str,
+  counterparty_label: str,
+  direction: str,
+  category: str,
+  vat_treatment: str | None,
+  reverse_charge_kind: str | None,
+  account_number: str,
+  line_accounts: Sequence[str],
+  amount_limit_sek: Any,
+  monthly_limit_sek: Any,
+  credential_scope: str,
+  credential_id: UUID | None,
+  evidence: Mapping[str, Any],
+  supplier_id: UUID | None = None,
+  item_lines: Sequence[str] | None = None,
+) -> dict[str, Any]:
+  """The `create_company_grant(...)` RPC: a new grant version for the counterparty (superseding the live one), with
+  its audit rows; `{ok: true, grant_id, version, superseded_grant_id}` or `{ok: false, code[, field]}`."""
+  raise PortStub("function:create_company_grant")
+
+
+async def revoke_company_grant(
+  session: AsyncSession,
+  company_id: UUID,
+  grant_id: UUID,
+  decided_by: UUID,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+  pending_operation_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `revoke_company_grant(...)` RPC: `{ok, unchanged, revoked_reason, postings_count, postings}`."""
+  raise PortStub("function:revoke_company_grant")
+
+
+async def claim_company_grant(session: AsyncSession, pending_operation_id: UUID, api_key_id: UUID) -> dict[str, Any]:
+  """The `claim_company_grant(p_pending_operation_id, p_api_key_id)` RPC: the claim gate. `{matched: true, use_id,
+  company_id, grant_id, grant_version, amount_sek}` or `{matched: false, reason}`."""
+  raise PortStub("function:claim_company_grant")
+
+
+async def complete_company_grant_use(session: AsyncSession, use_id: UUID, journal_entry_id: UUID) -> dict[str, Any]:
+  """The `complete_company_grant_use(p_use_id, p_journal_entry_id)` RPC: `{ok, unchanged, pattern_verified}`."""
+  raise PortStub("function:complete_company_grant_use")
+
+
+async def release_company_grant_use(session: AsyncSession, use_id: UUID, reason: str) -> dict[str, Any]:
+  """The `release_company_grant_use(p_use_id, p_reason)` RPC."""
+  raise PortStub("function:release_company_grant_use")
+
+
+async def list_company_grant_postings(session: AsyncSession, company_id: UUID, only_unreviewed: bool = True, limit: int = 50) -> list[dict[str, Any]]:
+  """The `list_company_grant_postings(p_company_id, p_only_unreviewed, p_limit)` RPC: the caller's company's postings
+  a grant let through (none for a non-member)."""
+  raise PortStub("function:list_company_grant_postings")
+
+
+async def mark_company_grant_uses_reviewed(session: AsyncSession, company_id: UUID, use_ids: Sequence[UUID]) -> dict[str, Any]:
+  """The `mark_company_grant_uses_reviewed(p_company_id, p_use_ids)` RPC: `{ok: true, reviewed}` or `{ok: false,
+  code: 'GRANT_REVIEW_FORBIDDEN'}`."""
+  raise PortStub("function:mark_company_grant_uses_reviewed")
+
+
+async def set_company_grants_paused(session: AsyncSession, company_id: UUID, paused: bool) -> dict[str, Any]:
+  """The `set_company_grants_paused(p_company_id, p_paused)` RPC, the kill switch: `{ok, unchanged, paused}` or
+  `{ok: false, code: 'GRANT_ADMIN_REQUIRED'}`."""
+  raise PortStub("function:set_company_grants_paused")
+
+
+async def company_grant_candidate(session: AsyncSession, company_id: UUID, transaction_id: UUID, min_count: int = 5, window_months: int = 12) -> dict[str, Any]:
+  """The `company_grant_candidate(...)` RPC, the grant-candidate detector's input."""
+  raise PortStub("function:company_grant_candidate")
+
+
+def grant_counterparty_key(merchant_name: str | None, original_description: str | None, description: str | None) -> str:
+  """The SQL `grant_counterparty_key(...)` helper the grant RPCs carry: the counterparty identity of a bank line."""
+  raise PortStub("function:grant_counterparty_key")
+
+
+# Package choices (migration 20261016200400): the RPCs src/lib/operations/packages.ts and src/lib/suggestions/* call
+# (agent.api.22/26/27). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_package_choices.py).
+
+
+async def set_company_package_choice(
+  session: AsyncSession,
+  company_id: UUID,
+  package_id: str,
+  enabled: bool,
+  source: str,
+  decided_by: UUID,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+  pending_operation_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `set_company_package_choice(...)` RPC: writes the company_capability_config row `package:<id>` and its audit
+  row; `{ok, unchanged, enabled, previous_enabled, capability_config_id}` or `{ok: false, code}`."""
+  raise PortStub("function:set_company_package_choice")
+
+
+async def package_usage(session: AsyncSession, company_id: UUID, since: Any) -> list[dict[str, Any]]:
+  """The `package_usage(p_company_id, p_since)` RPC: `{package_id, used_since, open_obligations}` per switchable
+  package."""
+  raise PortStub("function:package_usage")
+
+
+async def package_open_obligations(session: AsyncSession, company_id: UUID, package_id: str) -> list[str]:
+  """The SQL `package_open_obligations(...)` helper package_usage carries: the open work that names the package."""
+  raise PortStub("function:package_open_obligations")

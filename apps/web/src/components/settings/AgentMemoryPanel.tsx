@@ -7,9 +7,14 @@ import {
 } from "@fortknox/ui/components/dry-table";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { Brain, Pin, Plus } from "lucide-react";
+import { Bookmark, Lightbulb, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocale } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  memoryLineWordsFrom,
+  memoryRowLine,
+  memoryRowText,
+} from "@/components/settings/agent-memory-row";
 import {
   SettingsSeg,
   SettingsSelect,
@@ -22,15 +27,17 @@ import type {
   FactKind as Kind,
   FactSource as Source,
 } from "@/lib/agent-context/agent-competence";
+import type { Creator } from "@/lib/attribution/person-names";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
-import { cn, formatDateLong } from "@/lib/utils";
+import type { AnsweredQuestionOfFact } from "@/lib/questions/fact-questions";
+import { cn } from "@/lib/utils";
 
-interface AgentMemoryRow {
+export interface AgentMemoryRow {
   id: string;
   kind: Kind;
   content: string;
@@ -42,34 +49,72 @@ interface AgentMemoryRow {
   last_accessed_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Who saved it (GET and POST only): the name or that the account is deleted, never the e-mail. */
+  created_by?: Creator | null;
+  /** The MCP client label that wrote it; null outside MCP. */
+  client: string | null;
+  /** The question the row answered, with the answer as the person gave it (GET only). */
+  answered_question?: AnsweredQuestionOfFact | null;
 }
 
-const KIND_LABEL: Record<Kind, string> = {
-  fact: "Fakta",
-  preference: "Preferens",
-  pattern: "Mönster",
-  correction: "Korrigering",
-};
+/** The kinds a memory can have, in the order the add form offers them. */
+const KINDS: readonly Kind[] = ["fact", "preference", "pattern", "correction"];
 
-const SOURCE_LABEL: Record<Source, string> = {
-  composer: "Inläst vid uppstart",
-  user_taught: "Du lärde mig",
-  agent_learned: "Jag noterade",
-  derived: "Härlett",
-};
+type KindFilter = "all" | Kind;
 
-const KIND_FILTER: { value: "all" | Kind; label: string }[] = [
-  { value: "all", label: "Alla" },
-  { value: "fact", label: "Fakta" },
-  { value: "preference", label: "Preferenser" },
-  { value: "pattern", label: "Mönster" },
-  { value: "correction", label: "Korrigeringar" },
-];
+/**
+ * The query of the panel's read (GET /api/agent/memory). `given` asks for
+ * the facts an agent is given, which leaves out a row a later fact replaced;
+ * the plain list reads so.
+ */
+export function memoryListQuery({
+  given,
+  includeDismissed,
+  kind,
+}: {
+  given: boolean;
+  includeDismissed: boolean;
+  kind: KindFilter;
+}): string {
+  const params = new URLSearchParams();
+  if (given) params.set("given", "true");
+  if (includeDismissed) params.set("include_dismissed", "true");
+  if (kind !== "all") params.set("kind", kind);
+  return params.toString();
+}
 
-export function AgentMemoryPanel() {
+/**
+ * What the assistant remembers about the company, to read, add to, edit, pin
+ * and hide. `plain` is the same panel as one list, newest first, with no
+ * kind filter, no help and no count line. Everything that changes a memory
+ * stays: adding one, each row's pin, edit and hide, and showing the hidden
+ * rows so one can be brought back.
+ *
+ * The plain list is the facts an agent is given (the read asks for
+ * `given`): a row a later fact replaced is not in it, shown or hidden, as it
+ * is not in the count on the agent picture's company card. The full list
+ * keeps every row that is not hidden, which is what the built-in assistant
+ * reads and what its own count line counts.
+ *
+ * Every text is read from the message files (settings.memory_*, the kind
+ * names from agentKnowledge), so the panel follows the reader's language.
+ */
+export function AgentMemoryPanel({ plain = false }: { plain?: boolean } = {}) {
+  const memory = useAgentMemory(plain);
+  return <AgentMemoryView plain={plain} memory={memory} />;
+}
+
+/**
+ * The panel's state and its requests: the memory list as read, what the
+ * person has open, and the calls that add, change, pin, hide and restore a
+ * memory. AgentMemoryView draws it. With `given`, the list is read as the
+ * facts an agent is given (memoryListQuery).
+ */
+function useAgentMemory(given: boolean) {
   const { toast } = useToast();
   const { canWrite } = useCanWrite();
   const errorLocale = useLocale() as ErrorLocale;
+  const t = useTranslations("settings");
 
   // null = the memory list is not known: still loading, or the read failed
   // (loadError). A failed read must never render the "Inga minnen ännu"
@@ -83,7 +128,7 @@ export function AgentMemoryPanel() {
   );
   const [reloadKey, setReloadKey] = useState(0);
   const [includeDismissed, setIncludeDismissed] = useState(false);
-  const [kindFilter, setKindFilter] = useState<"all" | Kind>("all");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -101,11 +146,10 @@ export function AgentMemoryPanel() {
 
     async function load() {
       setLoadError(null);
-      const params = new URLSearchParams();
-      if (includeDismissed) params.set("include_dismissed", "true");
-      if (kindFilter !== "all") params.set("kind", kindFilter);
       try {
-        const res = await apiFetch(`/agent/memory?${params.toString()}`);
+        const res = await apiFetch(
+          `/agent/memory?${memoryListQuery({ given, includeDismissed, kind: kindFilter })}`,
+        );
         if (!res.ok) {
           // Not-JSON bodies (an HTML error page, an empty 502) leave null, and
           // getErrorMessage falls back to the status map.
@@ -146,14 +190,7 @@ export function AgentMemoryPanel() {
     return () => {
       cancelled = true;
     };
-  }, [includeDismissed, kindFilter, errorLocale, reloadKey]);
-
-  const counts = useMemo(() => {
-    const active = rows?.filter((r) => r.is_active).length ?? 0;
-    const pinned = rows?.filter((r) => r.is_active && r.is_pinned).length ?? 0;
-    const dismissed = rows?.filter((r) => !r.is_active).length ?? 0;
-    return { active, pinned, dismissed };
-  }, [rows]);
+  }, [given, includeDismissed, kindFilter, errorLocale, reloadKey]);
 
   async function patch(
     id: string,
@@ -171,7 +208,7 @@ export function AgentMemoryPanel() {
         // getErrorMessage falls back to the status map.
         const json = await res.json().catch(() => null);
         toast({
-          title: "Kunde inte uppdatera",
+          title: t("memory_update_failed"),
           description: getErrorMessage(json, {
             statusCode: res.status,
             locale: errorLocale,
@@ -181,10 +218,14 @@ export function AgentMemoryPanel() {
         return;
       }
       const json = await res.json();
+      // The PATCH answer has no created_by: keep the one the list read.
       setRows(
         (prev) =>
-          prev?.map((r) => (r.id === id ? (json.data as AgentMemoryRow) : r)) ??
-          null,
+          prev?.map((r) =>
+            r.id === id
+              ? { ...r, ...(json.data as Partial<AgentMemoryRow>) }
+              : r,
+          ) ?? null,
       );
     } catch (err) {
       // A rejected fetch (offline, DNS failure) or a 200 whose body will not
@@ -193,7 +234,7 @@ export function AgentMemoryPanel() {
       // One toast per failed click, never two: TOAST_LIMIT is 1
       // (components/ui/use-toast.tsx) and a second would evict the first.
       toast({
-        title: "Kunde inte uppdatera",
+        title: t("memory_update_failed"),
         description: getErrorMessage(err, { locale: errorLocale }),
         variant: "destructive",
       });
@@ -216,7 +257,7 @@ export function AgentMemoryPanel() {
         // getErrorMessage falls back to the status map.
         const json = await res.json().catch(() => null);
         toast({
-          title: "Kunde inte spara minne",
+          title: t("memory_save_failed"),
           description: getErrorMessage(json, {
             statusCode: res.status,
             locale: errorLocale,
@@ -230,14 +271,14 @@ export function AgentMemoryPanel() {
       setNewContent("");
       setNewKind("fact");
       setShowAdd(false);
-      toast({ title: "Minne sparat" });
+      toast({ title: t("memory_saved") });
     } catch (err) {
       // A rejected fetch or a 200 whose body will not parse never reaches the
       // !res.ok arm above: the draft stays in the form and one toast says the
       // save did not land. One toast per outcome, never two: TOAST_LIMIT is 1
       // (components/ui/use-toast.tsx) and a second would evict the first.
       toast({
-        title: "Kunde inte spara minne",
+        title: t("memory_save_failed"),
         description: getErrorMessage(err, { locale: errorLocale }),
         variant: "destructive",
       });
@@ -261,67 +302,181 @@ export function AgentMemoryPanel() {
     setEditingId(null);
   }
 
+  return {
+    canWrite,
+    errorLocale,
+    rows,
+    loadError,
+    retry: () => setReloadKey((k) => k + 1),
+    includeDismissed,
+    setIncludeDismissed,
+    kindFilter,
+    setKindFilter,
+    busyId,
+    editingId,
+    setEditingId,
+    editDraft,
+    setEditDraft,
+    showAdd,
+    setShowAdd,
+    newContent,
+    setNewContent,
+    newKind,
+    setNewKind,
+    adding,
+    patch,
+    addMemory,
+    startEdit,
+    saveEdit,
+  };
+}
+
+/** What AgentMemoryView draws: the state useAgentMemory holds. */
+export type AgentMemoryState = ReturnType<typeof useAgentMemory>;
+
+/** The panel drawn from its state, with no request of its own. Exported for its render test. */
+export function AgentMemoryView({
+  plain = false,
+  memory,
+}: {
+  plain?: boolean;
+  memory: AgentMemoryState;
+}) {
+  const {
+    canWrite,
+    errorLocale,
+    rows,
+    loadError,
+    retry,
+    includeDismissed,
+    setIncludeDismissed,
+    kindFilter,
+    setKindFilter,
+    busyId,
+    editingId,
+    setEditingId,
+    editDraft,
+    setEditDraft,
+    showAdd,
+    setShowAdd,
+    newContent,
+    setNewContent,
+    newKind,
+    setNewKind,
+    adding,
+    patch,
+    addMemory,
+    startEdit,
+    saveEdit,
+  } = memory;
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
+  const tKnowledge = useTranslations("agentKnowledge");
+  const tAttribution = useTranslations("attribution");
+  // The words of the line under a row (who saved it and when): agent-memory-row.ts builds the line.
+  const lineWords = useMemo(
+    () =>
+      memoryLineWordsFrom({
+        settings: (key, values) => t(key, values),
+        knowledge: (key, values) => tKnowledge(key, values),
+        attribution: (key, values) => tAttribution(key, values),
+      }),
+    [t, tKnowledge, tAttribution],
+  );
+  const kindLabel = (kind: Kind): string =>
+    kind === "fact"
+      ? tKnowledge("kind_fact")
+      : kind === "preference"
+        ? tKnowledge("kind_preference")
+        : kind === "pattern"
+          ? tKnowledge("kind_pattern")
+          : tKnowledge("kind_correction");
+  const kindFilters: Array<{ value: KindFilter; label: string }> = [
+    { value: "all", label: t("memory_filter_all") },
+    { value: "fact", label: t("memory_filter_fact") },
+    { value: "preference", label: t("memory_filter_preference") },
+    { value: "pattern", label: t("memory_filter_pattern") },
+    { value: "correction", label: t("memory_filter_correction") },
+  ];
+
+  const counts = useMemo(() => {
+    const active = rows?.filter((r) => r.is_active).length ?? 0;
+    const pinned = rows?.filter((r) => r.is_active && r.is_pinned).length ?? 0;
+    const dismissed = rows?.filter((r) => !r.is_active).length ?? 0;
+    return { active, pinned, dismissed };
+  }, [rows]);
+
+  // The plain list reads newest first, whatever order the read came in.
+  const shownRows =
+    plain && rows
+      ? [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      : rows;
+
   // One clean list, the way every other v2 register reads: a toolbar (the
   // kind filter, the hidden toggle, the add button), a count line, then rows
   // of content with their meta beneath and quiet actions that show on hover.
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SettingsSeg
-          value={kindFilter}
-          onChange={setKindFilter}
-          options={KIND_FILTER}
-          aria-label="Filtrera minnen"
-        />
+        {!plain && (
+          // The segments scroll sideways on a phone instead of pushing the page wide.
+          <div className="max-w-full overflow-x-auto rounded-lg">
+            <SettingsSeg
+              value={kindFilter}
+              onChange={setKindFilter}
+              options={kindFilters}
+              aria-label={t("memory_filter_label")}
+            />
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setIncludeDismissed((v) => !v)}
           aria-pressed={includeDismissed}
-          className={cn(QUIET_LINK_CLASS, "ml-1 text-[12.5px]")}
+          className={cn(QUIET_LINK_CLASS, plain ? "text-xs" : "ml-1 text-xs")}
         >
-          {includeDismissed ? "Dölj dolda" : "Visa dolda"}
+          {includeDismissed ? t("memory_hide_hidden") : t("memory_show_hidden")}
         </button>
-        <HelpPopover className="shrink-0">
-          Bokföringsassistenten använder dessa anteckningar för att ge dig rätt
-          råd. Fäst det som alltid ska vara med, redigera fel, eller dölj det
-          som inte längre stämmer. Upp till 30 minnen ingår i samtal per tur.
-        </HelpPopover>
+        {!plain && (
+          <HelpPopover className="shrink-0">{t("memory_help")}</HelpPopover>
+        )}
         {canWrite && (
           <Button
-            size="sm"
             className="ml-auto"
             onClick={() => setShowAdd((v) => !v)}
             disabled={adding}
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-            Lägg till minne
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            {t("memory_add")}
           </Button>
         )}
       </div>
 
       {canWrite && showAdd && (
-        <div className="space-y-3 border-b border-border pb-4">
+        <div className="space-y-3 border-b-hairline pb-4">
           <SettingsTextarea
             value={newContent}
             onChange={(e) => setNewContent(e.target.value)}
-            placeholder="T.ex. Vi använder Stripe för B2C-betalningar; utbetalningar landar på 1930 var måndag."
+            placeholder={t("memory_new_placeholder")}
             rows={3}
             maxLength={2000}
             autoFocus
-            aria-label="Nytt minne"
+            aria-label={t("memory_new_label")}
             className="w-full border-border"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Typ</span>
+              <span className="text-xs text-muted-foreground">
+                {t("memory_kind_label")}
+              </span>
               <SettingsSelect
                 value={newKind}
                 onChange={(e) => setNewKind(e.target.value as Kind)}
-                aria-label="Typ"
+                aria-label={t("memory_kind_label")}
               >
-                {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+                {KINDS.map((k) => (
                   <option key={k} value={k}>
-                    {KIND_LABEL[k]}
+                    {kindLabel(k)}
                   </option>
                 ))}
               </SettingsSelect>
@@ -329,33 +484,37 @@ export function AgentMemoryPanel() {
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   setShowAdd(false);
                   setNewContent("");
                 }}
               >
-                Avbryt
+                {tCommon("cancel")}
               </Button>
               <Button
-                size="sm"
                 onClick={addMemory}
                 disabled={newContent.trim().length < 2}
                 loading={adding}
               >
-                Spara
+                {tCommon("save")}
               </Button>
             </div>
           </div>
         </div>
       )}
 
-      {rows && rows.length > 0 && (
-        <p className="text-[12.5px] tabular-nums text-muted-foreground">
-          {counts.active} aktiva · {counts.pinned} fästa
+      {!plain && rows && rows.length > 0 && (
+        <p className="text-xs tabular-nums text-muted-foreground">
           {includeDismissed && counts.dismissed > 0
-            ? ` · ${counts.dismissed} dolda`
-            : ""}
+            ? t("memory_counts_with_hidden", {
+                active: counts.active,
+                pinned: counts.pinned,
+                hidden: counts.dismissed,
+              })
+            : t("memory_counts", {
+                active: counts.active,
+                pinned: counts.pinned,
+              })}
         </p>
       )}
 
@@ -367,15 +526,12 @@ export function AgentMemoryPanel() {
             action={
               loadError.detail
                 ? undefined
-                : {
-                    label: "Försök igen",
-                    onClick: () => setReloadKey((k) => k + 1),
-                  }
+                : { label: tCommon("retry"), onClick: retry }
             }
           >
             {loadError.detail
-              ? `Minnena kunde inte läsas in just nu. ${loadError.detail}`
-              : "Minnena kunde inte läsas in just nu."}
+              ? `${t("memory_load_failed")} ${loadError.detail}`
+              : t("memory_load_failed")}
           </AttnLine>
         )}
       </div>
@@ -383,7 +539,7 @@ export function AgentMemoryPanel() {
       {rows === null && !loadError && (
         <div aria-busy>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="space-y-2 border-b border-border py-3.5">
+            <div key={i} className="space-y-2 border-b-hairline py-3.5">
               <Skeleton className="h-3.5 w-3/4" />
               <Skeleton className="h-3 w-40" />
             </div>
@@ -393,23 +549,24 @@ export function AgentMemoryPanel() {
 
       {rows && rows.length === 0 && (
         <EmptyState
-          icon={Brain}
-          title="Inga minnen ännu"
-          description="När du lär assistenten saker (eller när den noterar saker själv med ditt godkännande) dyker de upp här."
+          icon={Lightbulb}
+          title={t("memory_empty_title")}
+          description={t("memory_empty_description")}
         />
       )}
 
-      {rows && rows.length > 0 && (
+      {shownRows && shownRows.length > 0 && (
         <ul>
-          {rows.map((row) => {
+          {shownRows.map((row) => {
             const isEditing = editingId === row.id;
             const isBusy = busyId === row.id;
             const dimmed = !row.is_active;
+            const text = memoryRowText(row);
             return (
               <li
                 key={row.id}
                 className={cn(
-                  "group flex items-start gap-3 border-b border-border py-3.5",
+                  "group flex items-start gap-3 border-b-hairline py-3.5",
                   dimmed && "opacity-60",
                 )}
               >
@@ -422,16 +579,16 @@ export function AgentMemoryPanel() {
                       "mt-0.5 shrink-0 rounded-sm p-1 transition-colors duration-150",
                       row.is_pinned
                         ? "text-foreground"
-                        : "text-muted-foreground/50 hover:text-foreground",
+                        : "text-muted-foreground hover:text-foreground",
                     )}
-                    aria-label={row.is_pinned ? "Lossa" : "Fäst"}
+                    aria-label={
+                      row.is_pinned ? t("memory_unpin") : t("memory_pin")
+                    }
                     title={
-                      row.is_pinned
-                        ? "Lossa"
-                        : "Fäst: minnet skickas alltid med"
+                      row.is_pinned ? t("memory_unpin") : t("memory_pin_title")
                     }
                   >
-                    <Pin
+                    <Bookmark
                       className={cn(
                         "h-3.5 w-3.5",
                         row.is_pinned && "fill-current",
@@ -441,7 +598,7 @@ export function AgentMemoryPanel() {
                 ) : (
                   <span className="mt-0.5 shrink-0 p-1">
                     {row.is_pinned && (
-                      <Pin className="h-3.5 w-3.5 fill-current text-foreground" />
+                      <Bookmark className="h-3.5 w-3.5 fill-current text-foreground" />
                     )}
                   </span>
                 )}
@@ -454,39 +611,40 @@ export function AgentMemoryPanel() {
                         rows={3}
                         maxLength={2000}
                         autoFocus
-                        aria-label="Redigera minne"
+                        aria-label={t("memory_edit_label")}
                         className="w-full border-border"
                       />
                       <div className="flex items-center gap-2">
                         <Button
-                          size="sm"
                           onClick={() => saveEdit(row)}
                           disabled={editDraft.trim().length < 2}
                           loading={isBusy}
                         >
-                          Spara
+                          {tCommon("save")}
                         </Button>
                         <Button
                           variant="outline"
-                          size="sm"
                           onClick={() => setEditingId(null)}
                           disabled={isBusy}
                         >
-                          Avbryt
+                          {tCommon("cancel")}
                         </Button>
                       </div>
                     </div>
                   ) : (
-                    <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-foreground">
-                      {row.content}
-                    </p>
+                    <>
+                      {text.quiet && (
+                        <p className="break-words text-[13px] leading-6 text-muted-foreground">
+                          {text.quiet}
+                        </p>
+                      )}
+                      <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-foreground">
+                        {text.main}
+                      </p>
+                    </>
                   )}
-                  <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
-                    {KIND_LABEL[row.kind]} · {SOURCE_LABEL[row.source]} ·{" "}
-                    {formatDateLong(row.created_at)}
-                    {row.updated_at !== row.created_at &&
-                      ` · uppdaterad ${formatDateLong(row.updated_at)}`}
-                    {dimmed && " · dold"}
+                  <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                    {memoryRowLine(row, lineWords, errorLocale)}
                   </p>
                 </div>
                 {canWrite && !isEditing && (
@@ -502,17 +660,17 @@ export function AgentMemoryPanel() {
                           type="button"
                           onClick={() => startEdit(row)}
                           disabled={isBusy}
-                          className={cn(QUIET_LINK_CLASS, "text-[12.5px]")}
+                          className={cn(QUIET_LINK_CLASS, "text-xs")}
                         >
-                          Redigera
+                          {tCommon("edit")}
                         </button>
                         <button
                           type="button"
                           onClick={() => patch(row.id, { is_active: false })}
                           disabled={isBusy}
-                          className={cn(QUIET_LINK_CLASS, "text-[12.5px]")}
+                          className={cn(QUIET_LINK_CLASS, "text-xs")}
                         >
-                          Dölj
+                          {t("memory_hide")}
                         </button>
                       </>
                     ) : (
@@ -520,9 +678,9 @@ export function AgentMemoryPanel() {
                         type="button"
                         onClick={() => patch(row.id, { is_active: true })}
                         disabled={isBusy}
-                        className={cn(QUIET_LINK_CLASS, "text-[12.5px]")}
+                        className={cn(QUIET_LINK_CLASS, "text-xs")}
                       >
-                        Återställ
+                        {t("memory_restore")}
                       </button>
                     )}
                   </div>

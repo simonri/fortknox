@@ -1,5 +1,6 @@
 "use client";
 
+import { isStartPagePath } from "@/lib/company/start-page";
 import {
   encodeStorageValue,
   markCompanySwitchInFlight,
@@ -10,58 +11,45 @@ import {
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
- * Accounted's switchCompany server action (src/lib/company/actions.ts) as the API's POST /company/switch
- * (api.companies.page_endpoints over create_company.switch_company): `{}` on success, else `{ error }` with the
- * action's codes ('Unauthorized', 'not_member', 'company_locked', 'persist_failed'). A response without a readable
- * code is `persist_failed`, the action's "retryable, never a permissions claim" answer; a network failure rejects, as
- * a failed server-action call did.
- */
-async function switchCompany(companyId: string): Promise<{ error?: string }> {
-  const res = await apiFetch("/company/switch", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ company_id: companyId }),
-  });
-  if (res.ok) return {};
-  const body = (await res.json().catch(() => null)) as {
-    error?: unknown;
-  } | null;
-  return {
-    error: typeof body?.error === "string" ? body.error : "persist_failed",
-  };
-}
-
-/**
- * Client-side company switch: persists the new active company via the
- * server action, notifies sibling tabs, then hard-reloads onto the new
- * company. Shared by CompanySwitcher (mobile sheet), the sidebar user-menu
- * flyout and the byrå cockpit so all use the exact same mechanism.
+ * Client-side company switch: persists the new active company through
+ * POST /api/company/switch, notifies sibling tabs, then hard-reloads onto the
+ * new company. Shared by CompanySwitcher (mobile sheet), the sidebar
+ * user-menu flyout and the byrå cockpit so all use the exact same mechanism.
  *
- * `destination` (default '/') is where THIS tab lands after the switch: the
- * cockpit's soft switch (WL-09) enters a client directly on the target page
- * instead of bouncing via the start page. It is always a full-page load: the
- * hard navigation is what tears down React state, router cache, in-flight
- * fetches and blob URLs so nothing from the previous company survives.
+ * `destination` is where THIS tab lands after the switch: the cockpit's soft
+ * switch (WL-09) enters a client directly on the target page instead of
+ * bouncing via the start page. Without one the tab lands on the person's
+ * start page in the new company (lib/company/start-page.ts), which the switch
+ * route answers with: '/' unless they chose another. It is always a
+ * full-page load: the hard navigation is what tears down React state, router
+ * cache, in-flight fetches and blob URLs so nothing from the previous company
+ * survives.
  *
- * Returns an error code instead of navigating when the switch fails.
+ * Returns an error code instead of navigating when the switch fails:
+ * 'not_member', 'company_locked', 'Unauthorized' (signed out) or
+ * 'persist_failed' (anything else, retryable).
+ *
+ * Fortknox: the route is the API's POST /company/switch
+ * (api.companies.page_endpoints), reached through apiFetch, which carries the
+ * bearer token to the API's origin.
  */
 export async function performCompanySwitch(
   companyId: string,
   options: { destination?: string } = {},
 ): Promise<{ error: string } | undefined> {
-  // The tab guard blocks mutations from a mismatched tab, but the switch is
-  // the sanctioned exception: it is both dialog exits and the deliberate
-  // re-switch from a stale tab. Flag it around the call so the guard lets
-  // exactly this request through.
+  // The tab guard blocks /api mutations from a mismatched tab, but the
+  // switch is the sanctioned exception: it is both dialog exits and the
+  // deliberate re-switch from a stale tab. Flag it around the request so the
+  // patched fetch lets exactly this request through.
   markCompanySwitchInFlight(true);
-  let result: { error?: string };
+  let persisted: { error: string } | { startPath: string };
   try {
-    result = await switchCompany(companyId);
+    persisted = await persistActiveCompany(companyId);
   } finally {
     markCompanySwitchInFlight(false);
   }
-  if (result.error) {
-    return { error: result.error };
+  if ("error" in persisted) {
+    return { error: persisted.error };
   }
   // This tab's own switch: the broadcast below loops back into this tab's
   // CompanyTabSync (BroadcastChannel delivers to every same-name channel in
@@ -96,6 +84,72 @@ export async function performCompanySwitch(
   // Hard navigation: tears down React state, router cache, in-flight
   // fetches, blob URLs, etc. This is the whole point: nothing from the
   // previous company can survive the switch.
-  window.location.assign(options.destination ?? "/");
+  window.location.assign(options.destination ?? persisted.startPath);
   return undefined;
+}
+
+/** The switch route's refusals, as the codes every caller already handles. */
+const SWITCH_REFUSALS: Readonly<Record<string, string>> = {
+  COMPANY_SWITCH_NOT_MEMBER: "not_member",
+  COMPANY_SWITCH_LOCKED: "company_locked",
+};
+
+/**
+ * POST the switch. The start page to land on when the active company was
+ * saved (a known start page, else '/'), else the error code
+ * performCompanySwitch returns. Success is read from the body, not the
+ * status alone: a 200 that does not name the company (a redirect followed to
+ * a page) must not send the user on into the company they meant to leave.
+ */
+async function persistActiveCompany(
+  companyId: string,
+): Promise<{ error: string } | { startPath: string }> {
+  let res: Response;
+  try {
+    res = await apiFetch("/company/switch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ company_id: companyId }),
+    });
+  } catch {
+    // No answer at all (offline, a dropped connection): the switch may not
+    // have reached the server. Every caller turns this code into its own
+    // "the switch failed, try again" message, so the user can retry instead
+    // of facing a spinner that never stops.
+    return { error: "persist_failed" };
+  }
+  if (res.status === 401) return { error: "Unauthorized" };
+  const body = (await res.json().catch(() => null)) as {
+    data?: { company_id?: unknown; start_path?: unknown } | null;
+    error?: unknown;
+  } | null;
+  if (res.ok && body?.data?.company_id === companyId) {
+    // Whitelisted: only a known start page is ever followed.
+    const startPath = body?.data?.start_path;
+    return { startPath: isStartPagePath(startPath) ? startPath : "/" };
+  }
+  const code =
+    body?.error && typeof body.error === "object"
+      ? (body.error as { code?: unknown }).code
+      : undefined;
+  return {
+    error:
+      (typeof code === "string" && SWITCH_REFUSALS[code]) || "persist_failed",
+  };
+}
+
+/**
+ * The company_switcher message key for a switch that failed (the error code
+ * performCompanySwitch returns): a lost membership and a company paused for
+ * this account each say so; anything else is "could not be saved, try
+ * again". For every entry point that enters a company (the byrå client list,
+ * Nyckeltal), so a failed entry names its cause instead of a bare "could not
+ * open".
+ */
+export function companySwitchErrorKey(
+  error: string,
+): "error_no_access" | "error_locked" | "error_switch_failed" {
+  if (error === "not_member") return "error_no_access";
+  if (error === "company_locked") return "error_locked";
+  return "error_switch_failed";
 }

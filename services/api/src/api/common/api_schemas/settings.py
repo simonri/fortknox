@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, ConfigDict
 
-from api.common.api_schemas._shared import InvoiceEmailAddress, InvoiceEmailAddressList, Uuid
+from api.common.api_schemas._shared import InvoiceEmailAddress, InvoiceEmailAddressList, SaneIsoDate, Uuid
 from api.common.api_schemas.enums import (
   AccountingMethodSchema,
   CurrencySchema,
@@ -207,6 +207,20 @@ type InvoicePaymentAccountsSchema = Annotated[dict[CurrencySchema, InvoicePaymen
 
 def _drop_empty_labels(labels: dict[str, str]) -> dict[str, str]:
   return {letter: name for letter, name in labels.items() if len(name) > 0}
+
+
+class SetSkattekontoAccountSchema(ZodModel):
+  """PUT /settings/skattekonto-account: the skattekonto's ledger account (PH 175). Added ahead of platform's schemas.ts
+  delta by tenancy.api.05 (RULINGS 1)."""
+
+  account: Literal["1630", "2012"]
+
+
+class SkattekontoTransferDraftSchema(ZodModel):
+  """POST /settings/skattekonto-account/transfer-draft: the draft's date, today when omitted. Added ahead of
+  platform's schemas.ts delta by tenancy.api.05 (RULINGS 1)."""
+
+  entry_date: SaneIsoDate = OMIT
 
 
 type _Email = Annotated[ZString, email_format()]

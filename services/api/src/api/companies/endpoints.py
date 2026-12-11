@@ -1,8 +1,8 @@
 # ruff: noqa: A002, TRY400, E501 (the `id` path parameter keeps Accounted's [id]; failures are logged with their message as the TS did; Swedish messages stay on one line)
-"""Company routes (ports of src/app/api/company/**/route.ts, tenancy.api.01):
+"""Company routes (ports of src/app/api/company/**/route.ts, tenancy.api.01; at the f55bc8614 pin by tenancy.delta.01):
 
   GET    /company                              the caller's companies (owned / archived filters)
-  GET    /company/check-org-number             "you already have it" note for an org number
+  POST   /company/check-org-number             "you already have it" note for an org number (body: org_number)
   GET    /company/search                       SCB name search for the onboarding picker
   GET    /company/current                      the active company id (never cached)
   PATCH  /company/current                      accounting framework / legal-form correction (owner/admin)
@@ -15,10 +15,11 @@ The member and invitation routes are in api.companies.members_endpoints, the set
 peppol_endpoints; this router includes them.
 """
 
+import asyncio
 import json
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Request
@@ -28,19 +29,24 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import Response
 
+from api.billing import service as billing
+from api.common.api_schemas._shared import Uuid
 from api.common.api_schemas.enums import AccountingFrameworkSchema, EntityTypeSchema
-from api.common.api_schemas.tail import CompanyMigrationResetSchema, CompanySearchQuerySchema
+from api.common.api_schemas.tail import CheckOrgNumberBodySchema, CompanyMigrationResetSchema, CompanySearchQuerySchema
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
-from api.common.format import utc_date_stamp
+from api.common.file_response import file_response, streamed_body
 from api.common.http import private_no_store
 from api.common.invariants.org_number import normalize_org_number
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, ZodModel, ZString, compile_js_regex, min_len
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, compile_js_regex, max_len, min_len, transform
 from api.companies import (
   brand_endpoints,
+  collections_settings_endpoints,
+  company_policy_endpoints,
   company_settings_endpoints,
   entity_type_change,
   members_endpoints,
@@ -49,7 +55,10 @@ from api.companies import (
   profile_endpoints,
   settings_endpoints,
 )
+from api.companies.accounting_framework import company_default_framework, list_fiscal_year_frameworks, pick_current_fiscal_year
+from api.companies.accounting_framework_change import AccountingFrameworkChangeInput, change_accounting_framework
 from api.companies.active_company import get_active_company_id
+from api.companies.company_copies import order_company_copies
 from api.companies.entity_type import is_entity_type, is_entity_type_creatable, supports_accounting_framework
 from api.companies.http import RouteUser, require_auth
 from api.companies.router import router
@@ -61,12 +70,15 @@ from api.migration_providers import service as migration_service
 from api.parties import service as parties
 from api.postgres import DBSession
 from api.reports import full_archive_export
+from api.settings import Environment, settings
 
 # The member, settings and Peppol route files register on the same router (api.companies.router).
 _ROUTE_FILES = (
   brand_endpoints,
   members_endpoints,
   settings_endpoints,
+  collections_settings_endpoints,
+  company_policy_endpoints,
   company_settings_endpoints,
   peppol_endpoints,
   page_endpoints,
@@ -76,6 +88,13 @@ _ROUTE_FILES = (
 log = create_logger("api/company/delete")
 
 COMPANY_COOKIE = "gnubok-company-id"
+
+
+def _http_only_cookie_options(max_age: int) -> dict[str, Any]:
+  """lib/supabase/cookie-options.ts httpOnlyCookieOptions (expiredCookieOptions is max_age 0): HttpOnly, SameSite=Lax,
+  Secure in production, as every server-set cookie here is written (api.auth.proxy). The per-request https rule of
+  shouldUseSecureCookies comes with auth's port of cookie-options.ts."""
+  return {"path": "/", "httponly": True, "secure": settings.ENV == Environment.production, "samesite": "lax", "max_age": max_age}
 
 
 def _js_iso(value: datetime) -> str:
@@ -123,37 +142,53 @@ async def list_companies(request: Request, route_session: DBSession, route_user:
 # ── GET /company/check-org-number ────────────────────────────────────────────────────────────────────────────
 
 
-@router.get("/company/check-org-number", summary="Check whether the caller already has a company with an org number", response_model=None)
+@router.post("/company/check-org-number", summary="Check whether the caller already has a company with an org number", response_model=None)
 async def check_org_number(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+  """A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into
+  request logs. Returns the live companies with that org number the caller is a member of, as
+  `{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several
+  copies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the
+  server. A soft "you already have it" note, not a uniqueness gate."""
   user = await require_auth(route_session, route_user)
   if isinstance(user, Response):
     return user
-  raw = request.query_params.get("org_number") or ""
-  if not raw:
-    return JSONResponse({"error": "org_number is required"}, status_code=400)
+  try:
+    body = await validate_body(request, CheckOrgNumberBodySchema)
+  except ValidationFailed as failed:
+    return failed.response
 
-  canonical = normalize_org_number(raw)
+  canonical = normalize_org_number(body.org_number)
   if not canonical:
     # Malformed input is not a duplicate of anything by definition.
     return JSONResponse({"data": {"exists": False, "companies": []}})
 
-  # Scoped to the caller's own memberships, as the companies_select policy (id IN user_company_ids()) scoped it:
-  # nothing about other accounts leaves the server.
+  # The caller's own memberships, each with its company (a membership whose company does not match is left out).
   try:
     async with route_session.begin_nested():
       rows = (
         await route_session.execute(
           text("""
-            SELECT c.id, c.name FROM companies c
-            WHERE c.org_number = :o AND c.archived_at IS NULL
-              AND c.id IN (SELECT cm.company_id FROM company_members cm WHERE cm.user_id = :u)
+            SELECT c.id, c.name, c.created_at, cm.role, cs.company_name
+            FROM company_members cm
+            JOIN companies c ON c.id = cm.company_id
+            LEFT JOIN company_settings cs ON cs.company_id = c.id
+            WHERE cm.user_id = :u AND c.org_number = :o AND c.archived_at IS NULL
           """),
           {"o": canonical, "u": user.id},
         )
       ).all()
   except SQLAlchemyError as e:
     return JSONResponse({"error": _error_text(e)}, status_code=500)
-  companies = [{"id": str(r.id), "name": r.name} for r in rows]
+  ordered = order_company_copies(rows, created_at=lambda r: r.created_at, row_id=lambda r: str(r.id))
+  companies = [
+    {
+      "id": str(r.id),
+      "name": (r.company_name or "").strip() or r.name,
+      "role": r.role,
+      "created_at": r.created_at.isoformat() if r.created_at else None,
+    }
+    for r in ordered
+  ]
   return JSONResponse({"data": {"exists": len(companies) > 0, "companies": companies}})
 
 
@@ -181,16 +216,41 @@ async def search_companies(request: Request, route_session: DBSession, route_use
   if not parties.is_scb_configured():
     return error_response_from_code("SCB_NOT_CONFIGURED", request_id=request_id)
 
+  # A sole trader's firm is listed only when it is the caller's own: its org number is the owner's personnummer, so a
+  # name match is no proof of whose firm it is (crm#1456). Everyone else's firm stays out of the response.
   try:
-    result = await parties.scb_search_by_name(q, include_sole_traders=True)
-    suggestions = [company_lookup.to_company_suggestion(c) for c in result.candidates[: company_lookup.COMPANY_SUGGEST_MAX]]
-    return JSONResponse({"data": {"suggestions": suggestions, "truncated": result.truncated or len(result.candidates) > company_lookup.COMPANY_SUGGEST_MAX}})
+    result, own_hash = await asyncio.gather(
+      parties.scb_search_by_name(q, include_sole_traders=True), company_lookup.own_personal_number_hash(route_session, user.id)
+    )
+    candidates = company_lookup.offerable_search_hits(
+      [company_lookup.to_company_suggestion(c) for c in result.candidates],
+      lambda s: (s.get("orgNumber"), s.get("legalEntityType")),
+      own_hash,
+    )
+    suggestions = candidates[: company_lookup.COMPANY_SUGGEST_MAX]
+    return JSONResponse({"data": {"suggestions": suggestions, "truncated": result.truncated or len(candidates) > company_lookup.COMPANY_SUGGEST_MAX}})
   except Exception as err:
     search_log.warn(
       "scb search failed",
       {"status": err.status if isinstance(err, parties.ScbApiError) else None, "message": str(err)},
     )
     return error_response_from_code("SCB_LOOKUP_FAILED", request_id=request_id)
+
+
+# ── /company/accounting-framework ────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/company/accounting-framework", summary="The K2/K3 framework of every räkenskapsår", response_model=None)
+@with_route_context("company.accounting_framework.list")
+async def list_accounting_frameworks(ctx: RouteContext) -> Response:
+  """The K2/K3 framework of every räkenskapsår of the active company (oldest first), the year a change applies to by
+  default (the one running today) and the company default the next new year starts from. The settings form reads it;
+  changes go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the
+  settings form at the pin."""
+  years = await list_fiscal_year_frameworks(ctx.session, ctx.company_id)
+  company_framework = await company_default_framework(ctx.session, ctx.company_id)
+  current = pick_current_fiscal_year(years, today_iso_stockholm())
+  return JSONResponse({"data": {"years": years, "current_fiscal_period_id": current["id"] if current else None, "company_framework": company_framework}})
 
 
 # ── /company/current ─────────────────────────────────────────────────────────────────────────────────────────
@@ -205,10 +265,26 @@ async def get_current_company(route_session: DBSession, route_user: RouteUser) -
   return private_no_store(JSONResponse({"companyId": str(company_id) if company_id else None}))
 
 
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]")
+
+
 class CurrentCompanyPatchSchema(ZodModel):
-  """PATCH /company/current: companies-level fields (company_settings fields go to /settings)."""
+  """PATCH /company/current: the K2 / K3 framework of a räkenskapsår (with what BFNAR 2012:4 asks of a switch from K3
+  to K2) and the legal-form correction (company_settings fields go to /settings)."""
 
   accounting_framework: AccountingFrameworkSchema = OMIT
+  # The räkenskapsår the framework applies to. Omitted: the year running today; later years that only followed this
+  # one move with it.
+  fiscal_period_id: Uuid = OMIT
+  # BFNAR 2012:4 punkt 3: why the company leaves K3 for K2; printed in a note.
+  framework_change_reason: Annotated[ZString, max_len(2000), transform(lambda v: _CONTROL_CHARACTERS.sub("", v))] | None = OMIT
+  # Whether the company applied a K2 regelverk before (BFNAR 2012:4 punkt 2).
+  previously_applied_k2: ZBool | None = OMIT
+  # The stated reasons are särskilda skäl, not tax reasons.
+  special_reasons_confirmed: ZBool | None = OMIT
+  # The framework the previous årsredovisning was prepared under (none: no previous årsredovisning), when no reliable
+  # record of it exists.
+  previous_year_framework: Literal["k2", "k3", "none"] | None = OMIT
   # Legal-form correction for a company whose books are still empty (correct_company_entity_type).
   entity_type: EntityTypeSchema = OMIT
 
@@ -223,7 +299,7 @@ ENTITY_TYPE_CHANGE_ERRORS: dict[str, tuple[int, str]] = {
   ),
   "ENTITY_TYPE_CHANGE_CONFIGURED_ACCOUNTS": (
     409,
-    "Företagsformen kan bara ändras innan konteringsregler eller dimensionsregler har skapats: ta bort dem först.",
+    "Företagsformen kan bara ändras innan konteringsregler, dimensionsregler eller budgetbelopp har skapats: ta bort dem först.",
   ),
   "ENTITY_TYPE_CHANGE_CUSTOM_ACCOUNTS": (
     409,
@@ -248,7 +324,6 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
   fields = body.model_fields_set
   wants_framework = "accounting_framework" in fields and body.accounting_framework is not None
   wants_entity_type = "entity_type" in fields and body.entity_type is not None
-  updates: dict[str, Any] = {}
 
   if wants_framework or wants_entity_type:
     company = (await ctx.session.execute(text("SELECT entity_type, accounting_framework FROM companies WHERE id = :c"), {"c": ctx.company_id})).one_or_none()
@@ -266,9 +341,22 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
         },
         status_code=400,
       )
-    # With a legal-form change the correction writes the framework in the same transaction.
-    if wants_framework and not wants_entity_type:
-      updates["accounting_framework"] = body.accounting_framework
+
+  def framework_input() -> AccountingFrameworkChangeInput:
+    assert body.accounting_framework is not None
+    return AccountingFrameworkChangeInput(
+      framework=body.accounting_framework,
+      fiscal_period_id=UUID(body.fiscal_period_id) if "fiscal_period_id" in fields else None,
+      change_reason=body.framework_change_reason if "framework_change_reason" in fields else None,
+      previously_applied_k2=body.previously_applied_k2 if "previously_applied_k2" in fields else None,
+      special_reasons_confirmed=body.special_reasons_confirmed if "special_reasons_confirmed" in fields else None,
+      previous_year_framework=body.previous_year_framework if "previous_year_framework" in fields else None,
+    )
+
+  # Framework only: one räkenskapsår under BFNAR 2012:4.
+  if wants_framework and not wants_entity_type:
+    fiscal_year = await change_accounting_framework(ctx.session, ctx.company_id, ctx.user.id, framework_input())
+    return JSONResponse({"data": {**(await _company_row(ctx) or {}), "fiscal_year": fiscal_year.to_json()}})
 
   if wants_entity_type:
     assert body.entity_type is not None
@@ -287,22 +375,13 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
       code = result.get("code")
       status, message = ENTITY_TYPE_CHANGE_ERRORS.get(code or "", (400, "Företagsformen kunde inte ändras"))
       return JSONResponse({"error": message, **({"code": code} if code is not None else {})}, status_code=status)
+    # A changed form moves the open years with it (the trigger on companies.entity_type). With the form unchanged the
+    # correction only wrote the company default, so the framework is applied to the year as above.
+    if wants_framework and result.get("changed") is False:
+      await change_accounting_framework(ctx.session, ctx.company_id, ctx.user.id, framework_input())
 
-  if not updates:
-    # Nothing to write: surface the current row so the client can refresh without a no-op write.
-    return JSONResponse({"data": await _company_row(ctx)})
-
-  try:
-    async with ctx.session.begin_nested():
-      await ctx.session.execute(
-        text("UPDATE companies SET accounting_framework = :f WHERE id = :c"), {"f": updates["accounting_framework"], "c": ctx.company_id}
-      )
-      row = await _company_row(ctx)
-  except SQLAlchemyError as e:
-    return JSONResponse({"error": _error_text(e)}, status_code=500)
-  if row is None:
-    return JSONResponse({"error": _error_text({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"})}, status_code=500)
-  return JSONResponse({"data": row})
+  # Surface the row as it stands so the client can refresh its local state.
+  return JSONResponse({"data": await _company_row(ctx)})
 
 
 # ── POST /company/{id}/delete ────────────────────────────────────────────────────────────────────────────────
@@ -398,6 +477,21 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
   if body.confirm_name.strip() != display_name:
     return JSONResponse({"error": "Företagsnamnet stämmer inte överens."}, status_code=400)
 
+  # 3b. End the company's Stripe subscription (crm#1373): once the company is hidden nobody can open its billing page,
+  # yet the subscription went on charging every period. Ended before the archive and fail closed: a company that
+  # would keep being charged is not hidden. A failure after this point leaves the company visible and unsubscribed,
+  # which a retry of the delete completes.
+  try:
+    async with session.begin_nested():
+      stripe_ref = await billing.read_company_stripe_ref(session, company_id)
+    if stripe_ref is not None:
+      ended = await billing.end_company_subscriptions(billing.get_stripe(), company_id, stripe_ref)
+      if ended:
+        log.info("Ended the company subscription before archive", {"companyId": company_id_text, "subscriptionIds": ended})
+  except Exception as err:
+    log.error("Failed to end the company subscription before archive", {"companyId": company_id_text, "err": repr(err)})
+    return JSONResponse({"error": "Kunde inte avsluta företagets abonnemang. Försök igen om en stund."}, status_code=502)
+
   # 4. Soft delete.
   archived = datetime.now(UTC)
   archived_at = _js_iso(archived)
@@ -471,11 +565,22 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
   # 8. Emit the event.
   await events.event_bus.emit(event(CompanyDeleted(company_id=company_id_text, user_id=str(user.id), archived_at=archived_at)), session=session)
 
-  # 9. Clear the legacy company cookie if it named this company.
-  response = JSONResponse({"data": {"companyId": company_id_text, "archivedAt": archived_at}})
+  # 9. Where the user lands now: the same resolver as every request (the preference, then the first non-archived
+  # membership), which skips the company just archived. A failed read leaves the field out: unknown is not "no
+  # companies left", which the client turns into the delete-account action (crm#1042).
+  data: dict[str, Any] = {"companyId": company_id_text, "archivedAt": archived_at}
+  try:
+    async with session.begin_nested():
+      next_company_id = await get_active_company_id(session, user.id)
+    data["nextCompanyId"] = str(next_company_id) if next_company_id else None
+  except Exception as err:
+    log.error("Failed to resolve the next active company after archive", {"companyId": company_id_text, "err": repr(err)})
+
+  # 10. Clear the legacy company cookie if it named this company.
+  response = JSONResponse({"data": data})
   match = re.search(f"{COMPANY_COOKIE}=([^;]+)", request.headers.get("cookie") or "")
   if match and match.group(1) == company_id_text:
-    response.set_cookie(COMPANY_COOKIE, "", path="/", max_age=0)
+    response.set_cookie(COMPANY_COOKIE, "", **_http_only_cookie_options(0))
   return response
 
 
@@ -555,21 +660,8 @@ async def migration_reset_execute(request: Request, ctx: RouteContext, id: str) 
       }
     )
   )
-  from api.settings import Environment, settings
-
-  response.set_cookie(
-    COMPANY_COOKIE,
-    str(replacement),
-    path="/",
-    httponly=True,
-    secure=settings.ENV == Environment.production,
-    samesite="lax",
-    max_age=60 * 60 * 24 * 365,
-  )
+  response.set_cookie(COMPANY_COOKIE, str(replacement), **_http_only_cookie_options(60 * 60 * 24 * 365))
   return private_no_store(response)
-
-
-SIZE_LIMIT_BYTES = 80 * 1024 * 1024
 
 
 @router.get("/company/{id}/migration-reset/archive", summary="Archive of the retained migration source", response_model=None)
@@ -636,45 +728,46 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
   include_documents = request.query_params.get("include_documents") != "false"
   source_id: UUID = reset.source_company_id
 
-  try:
-    estimate = await full_archive_export.estimate_archive_size(session, source_id, "all")
-    planned = estimate.total_bytes if include_documents else max(0, estimate.total_bytes - estimate.document_bytes)
-    if estimate_only:
-      return private_no_store(
-        JSONResponse(
-          {
-            "data": {
-              "total_bytes": estimate.total_bytes,
-              "document_bytes": estimate.document_bytes,
-              "document_count": estimate.document_count,
-              "archived_at": reset.created_at.isoformat(),
-              "size_limit_bytes": SIZE_LIMIT_BYTES,
-              "within_limit": planned <= SIZE_LIMIT_BYTES,
-            }
-          }
-        )
+  if estimate_only:
+    try:
+      estimate = await full_archive_export.estimate_archive_size(session, source_id, "all")
+    except Exception as e:
+      ctx.log.error(
+        "migration reset source archive estimate failed", error=repr(e), userId=str(ctx.user.id), companyId=str(ctx.company_id), sourceCompanyId=str(source_id)
       )
-    if planned > SIZE_LIMIT_BYTES:
-      return private_no_store(JSONResponse({"error": "archive_too_large", "size_bytes": planned, "size_limit_bytes": SIZE_LIMIT_BYTES}, status_code=413))
+      return private_no_store(error_response_from_code("COMPANY_RESET_FAILED", ctx.log, request_id=ctx.request_id))
+    return private_no_store(
+      JSONResponse(
+        {
+          "data": {
+            "total_bytes": estimate.total_bytes,
+            "document_bytes": estimate.document_bytes,
+            "document_count": estimate.document_count,
+            "archived_at": reset.created_at.isoformat(),
+          }
+        }
+      )
+    )
 
-    zip_bytes = await full_archive_export.generate_full_archive(session, source_id, scope="all", include_documents=include_documents)
-    filename = f"migration_reset_archive_{utc_date_stamp(datetime.now(UTC))}.zip"
-    ctx.log.info(
-      "migration reset source archive generated",
-      userId=str(ctx.user.id),
-      companyId=str(ctx.company_id),
-      sourceCompanyId=str(source_id),
-      includeDocuments=include_documents,
-      filename=filename,
-      sizeBytes=len(zip_bytes),
-    )
-    return Response(
-      zip_bytes,
-      status_code=200,
-      headers={"Content-Type": "application/zip", "Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "private, no-store"},
-    )
-  except Exception as e:
-    ctx.log.error(
-      "migration reset source archive generation failed", error=repr(e), userId=str(ctx.user.id), companyId=str(ctx.company_id), sourceCompanyId=str(source_id)
-    )
-    return private_no_store(error_response_from_code("COMPANY_RESET_FAILED", ctx.log, request_id=ctx.request_id))
+  filename = f"migration_reset_archive_{today_iso_stockholm().replace('-', '')}.zip"
+  log_context = {
+    "userId": str(ctx.user.id),
+    "companyId": str(ctx.company_id),
+    "sourceCompanyId": str(source_id),
+    "includeDocuments": include_documents,
+    "filename": filename,
+  }
+  # Streamed as it is written (as /reports/full-archive): a failure after the headers can only cut the download off,
+  # so it is logged here.
+  archive = full_archive_export.stream_full_archive(source_id, scope="all", include_documents=include_documents)
+  return file_response(
+    streamed_body(
+      archive,
+      on_end=lambda size: ctx.log.info("migration reset source archive generated", **log_context, sizeBytes=size),
+      on_error=lambda error, sent: ctx.log.error("migration reset source archive generation failed", **log_context, error=repr(error), bytesSent=sent),
+      on_cancel=lambda sent: ctx.log.info("migration reset source archive download cancelled", **log_context, bytesSent=sent),
+    ),
+    filename=filename,
+    content_type="application/zip",
+    cache_control="private, no-store",
+  )

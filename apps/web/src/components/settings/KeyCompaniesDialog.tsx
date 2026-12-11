@@ -12,7 +12,7 @@ import {
 import { Label } from "@fortknox/ui/components/label";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import {
   CompanyPickerList,
   orderedSelection,
@@ -22,6 +22,10 @@ import {
   toggleInSet,
 } from "@/components/settings/CompanyPickerList";
 import type { ApiKeyRow } from "@/components/settings/useApiKeys";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
@@ -69,6 +73,7 @@ export function KeyCompaniesDialog({
   onSaved: () => void;
 }) {
   const t = useTranslations("settings_api_keys");
+  const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const activeCompanyId =
     companies.find((company) => company.is_active)?.company_id ?? null;
@@ -97,10 +102,10 @@ export function KeyCompaniesDialog({
       });
       const json = await res.json();
       if (!res.ok) {
-        const message =
-          typeof json.error === "string"
-            ? json.error
-            : (json.error?.message ?? t("toast_companies_failed"));
+        const message = getErrorMessage(json, {
+          locale: errorLocale,
+          fallback: t("toast_companies_failed"),
+        });
         toast({ title: message, variant: "destructive" });
         return;
       }

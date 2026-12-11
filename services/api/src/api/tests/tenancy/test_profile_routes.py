@@ -24,7 +24,9 @@ class Fetch:
   def __init__(self) -> None:
     self.calls: list[tuple[Any, Any]] = []
 
-  async def __call__(self, session: AsyncSession, user_id: Any, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> Any:
+  async def __call__(
+    self, session: AsyncSession, user_id: Any, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000, purpose: str = "lookup"
+  ) -> Any:
     self.calls.append((user_id, company_id))
     return agent.TicSnapshotResult(snapshot={"name": "Acme AB"}, source="fetched")
 
@@ -67,6 +69,8 @@ class TestRefreshCompanyProfile:
     assert (await anonymous(app, "POST", "/company/profile/refresh", json={"orgNumber": "556012-5790"})).status_code == 401
 
   async def test_refreshes_the_active_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, fetched: Fetch) -> None:
+    # A fill of the org number also writes the settings copy (tic-refresh.ts at the pin), so the company has a row.
+    await session.execute(text("INSERT INTO company_settings (company_id) VALUES (:c) ON CONFLICT (company_id) DO NOTHING"), {"c": company})
     response = await client.post("/company/profile/refresh", json={"orgNumber": "556012-5790"})
     assert response.status_code == 200
     body = response.json()

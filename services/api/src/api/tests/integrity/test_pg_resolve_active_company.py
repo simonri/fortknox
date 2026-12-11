@@ -1,4 +1,5 @@
-"""Port of tests/pg/resolve-active-company-rpc.pg.test.ts (migration 20260723161000_resolve_active_company_rpc).
+"""Port of tests/pg/resolve-active-company-rpc.pg.test.ts (migration 20260723161000_resolve_active_company_rpc), with
+the role column of 20261012101000 asserted (tenancy.delta.08; resolve-active-company-role.pg.test.ts is tenancy.tests.03's).
 
 resolve_active_company() is api.companies.active_company.resolve_active_company (the ungated arm of the resolver
 tenancy.api.01 ported). It mirrors the JS resolution: the validated preference wins, else the earliest non-archived
@@ -53,6 +54,8 @@ class TestResolveActiveCompany:
     assert row.used_fallback is False
     # locale is NOT NULL DEFAULT 'sv' (20260521120000): a prefs row always carries a locale.
     assert row.locale == "sv"
+    # The caller's role in the resolved company (20261012101000).
+    assert row.role == "owner"
 
   async def test_falls_back_to_the_first_membership_with_used_fallback_true_and_null_locale_without_a_prefs_row(self, session: AsyncSession) -> None:
     s = await seed_company(session)
@@ -113,6 +116,28 @@ class TestResolveActiveCompany:
     assert row.company_id is None
     assert row.locale == "en"
     assert row.used_fallback is True
+    assert row.role is None
+
+  async def test_reports_the_role_of_the_membership_row_it_resolved_the_preferred_or_the_fallback(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    viewer = await insert_user(session)
+    other = await insert_company(session, s.user_id, name="Other AB")
+    await insert_company_member(session, other, viewer, "invoicer")
+    async with as_user(session, viewer):
+      fallback = await resolve_active_company(session)
+    assert fallback is not None
+    assert (fallback.company_id, fallback.role, fallback.used_fallback) == (other, "invoicer", True)
+    await insert_company_member(session, s.company_id, viewer, "viewer")
+    # The later membership, so the fallback (still the invoicer row) and the preference name different rows.
+    await session.execute(
+      text("UPDATE company_members SET created_at = now() + interval '1 minute' WHERE company_id = :c AND user_id = :u"),
+      {"c": s.company_id, "u": viewer},
+    )
+    await _set_prefs(session, viewer, s.company_id)
+    async with as_user(session, viewer):
+      preferred = await resolve_active_company(session)
+    assert preferred is not None
+    assert (preferred.company_id, preferred.role, preferred.used_fallback) == (s.company_id, "viewer", False)
 
   async def test_returns_no_row_without_a_signed_in_user(self, session: AsyncSession) -> None:
     await seed_company(session)

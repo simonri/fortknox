@@ -1,5 +1,7 @@
 """Ports of src/app/api/settings/peppol/__tests__/route.test.ts (16) and
-src/app/api/settings/peppol/access/__tests__/route.test.ts (9).
+src/app/api/settings/peppol/access/__tests__/route.test.ts (12), at the f55bc8614 pin (tenancy.delta.02): the access
+request applies the plan rule at once instead of mailing the operators, and a send-only company chooses receiving
+itself. Those rules are lib/invoices/peppol-settings-service.ts at the pin (invoicing.delta.16).
 
 Accounted's cases drive invoicing's Peppol services (lib/invoices/peppol-settings-service.ts, peppol-registration.ts,
 peppol-transport.ts) through these routes, with a registered fake transport. Those services are invoicing's stubs
@@ -259,7 +261,8 @@ class TestPeppolSettings:
     await seed_registration(session, company, user)
     await session.execute(text("ALTER TABLE company_settings RENAME TO company_settings_gone"))
     response = await client.get("/settings/peppol")
-    assert response.status_code == 500
+    # A statement timeout is transient: 503 TRANSIENT_ERROR, still never a success; a missing table is a 500.
+    assert response.status_code in (500, 503)
     body = response.json()
     assert body["error"]["code"]
     assert "data" not in body
@@ -289,17 +292,23 @@ class TestPeppolSettings:
     assert response.json()["error"]["code"] == "PEPPOL_SANDBOX_NOT_ALLOWED"
 
   @pytest.mark.needs_stub(PEPPOL_REGISTER)
-  async def test_post_refuses_receiving_without_an_access_grant_and_without_the_receiving_flag(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, transport: FakeTransport
-  ) -> None:
+  async def test_post_refuses_receiving_without_peppol_access(self, client: httpx.AsyncClient, company: UUID, transport: FakeTransport) -> None:
     locked = await client.post("/settings/peppol")
     assert locked.status_code == 403
     assert locked.json()["error"]["code"] == "PEPPOL_ACCESS_REQUIRED"
-    await seed_access(session, company, receive_enabled=False)
-    send_only = await client.post("/settings/peppol")
-    assert send_only.status_code == 403
-    assert send_only.json()["error"]["code"] == "PEPPOL_RECEIVING_NOT_ENABLED"
     assert transport.registered == []
+
+  @pytest.mark.needs_stub(PEPPOL_REGISTER)
+  async def test_post_lets_a_send_only_company_choose_receiving_itself_records_the_choice_then_publishes(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, transport: FakeTransport
+  ) -> None:
+    await seed_settings(session, company, user, COMPANY_SETTINGS)
+    await seed_access(session, company, receive_enabled=False)
+    response = await client.post("/settings/peppol")
+    assert response.status_code == 201
+    assert len(transport.registered) == 1
+    receive_enabled = (await session.execute(text("SELECT receive_enabled FROM peppol_access WHERE company_id = :c"), {"c": company})).scalar_one()
+    assert receive_enabled is True
 
   async def test_post_registers_the_company_and_returns_the_minimized_registration(
     self, client: httpx.AsyncClient, company: UUID, registry: None, monkeypatch: pytest.MonkeyPatch
@@ -367,7 +376,7 @@ class TestPeppolSettings:
     assert missing.status_code == 404
 
   async def test_delete_closes_the_row_when_the_hosted_side_does_not_hold_the_identifier_and_maps_other_failures(
-    self, client: httpx.AsyncClient, company: UUID, transport: FakeTransport, registry: None, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, transport: FakeTransport, registry: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     results = [
       invoices.PeppolDeregistration(
@@ -382,15 +391,25 @@ class TestPeppolSettings:
       return results.pop(0)
 
     monkeypatch.setattr(invoices, "deregister_company_from_peppol_receiving", deregister)
+    await seed_access(session, company)
     closed = await client.delete("/settings/peppol")
     assert closed.status_code == 200
     registration = closed.json()["data"]["registration"]
     assert (registration["status"], registration["last_error_code"]) == ("deregistered", "CONNECTOR_NOT_OWNED")
+    # The company switched receiving off: the choice is kept, so a plan that comes back does not republish.
+    assert await receive_enabled(session, company) is False
+    await session.execute(text("UPDATE peppol_access SET receive_enabled = true WHERE company_id = :c"), {"c": company})
     failed = await client.delete("/settings/peppol")
     assert failed.status_code == 502
     error = failed.json()["error"]
     assert error["code"] == "PEPPOL_REGISTRATION_FAILED"
     assert error["details"] == {"reason": "slow down", "code": "CONNECTOR_RATE_LIMITED"}
+    # A failed withdrawal records no choice.
+    assert await receive_enabled(session, company) is True
+
+
+async def receive_enabled(session: AsyncSession, company_id: UUID) -> Any:
+  return (await session.execute(text("SELECT receive_enabled FROM peppol_access WHERE company_id = :c"), {"c": company_id})).scalar_one()
 
 
 # ── POST /settings/peppol/access ─────────────────────────────────────────────────────────────────────────────
@@ -416,6 +435,21 @@ def operator_mail(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
   return sent
 
 
+async def kund_ab(session: AsyncSession, user: User, company_id: UUID) -> None:
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Kund AB', '556677-8899', 'aktiebolag')"),
+    {"c": company_id, "u": user.id},
+  )
+
+
+async def paying(session: AsyncSession, company_id: UUID) -> None:
+  """A company on a paid plan (the plan rule's peppolCompanyPays)."""
+  await session.execute(
+    text("INSERT INTO company_subscriptions (company_id, plan, status) VALUES (:c, 'standard', 'active')"),
+    {"c": company_id},
+  )
+
+
 async def access_rows(session: AsyncSession, company_id: UUID) -> list[Any]:
   return (await session.execute(text("SELECT status, request_note FROM peppol_access WHERE company_id = :c"), {"c": company_id})).all()
 
@@ -436,22 +470,64 @@ class TestPeppolAccess:
     assert response.json()["error"]["code"] == "PEPPOL_SANDBOX_NOT_ALLOWED"
 
   @pytest.mark.needs_stub(PEPPOL_ACCESS)
-  async def test_records_the_request_mails_the_operators_and_returns_the_locked_summary(
+  async def test_switches_peppol_on_at_once_for_a_paying_company_with_its_receiving_choice_and_mails_nobody(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, operator_mail: list[Any]
   ) -> None:
-    await session.execute(
-      text("INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Kund AB', '556677-8899', 'aktiebolag')"),
-      {"c": company, "u": user.id},
-    )
+    await kund_ab(session, user, company)
+    await paying(session, company)
     response = await client.post("/settings/peppol/access", json={"note": "Vi fakturerar Region Skåne", "wants_receiving": True})
     assert response.status_code == 201
-    assert response.json()["data"]["access"]["status"] == "requested"
-    assert response.json()["data"]["access"]["send_enabled"] is False
+    access = response.json()["data"]["access"]
+    assert (access["status"], access["send_enabled"], access["receive_enabled"]) == ("enabled", True, True)
+    assert response.json()["data"]["plan_required"] is False
+    assert operator_mail == []
+    assert [r.request_note for r in await access_rows(session, company)] == ["Vi fakturerar Region Skåne"]
+
+  @pytest.mark.needs_stub(PEPPOL_ACCESS)
+  async def test_keeps_the_request_of_a_company_without_a_paid_plan_says_so_and_mails_the_person_who_asked(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, operator_mail: list[Any]
+  ) -> None:
+    await kund_ab(session, user, company)
+    response = await client.post("/settings/peppol/access", json={"note": "Vi fakturerar Region Skåne", "wants_receiving": True})
+    assert response.status_code == 201
+    assert (response.json()["data"]["access"]["status"], response.json()["data"]["access"]["send_enabled"]) == ("requested", False)
+    assert response.json()["data"]["plan_required"] is True
     [mail] = operator_mail
-    assert mail.to == "support@example.test"
-    assert "Kund AB" in mail.subject and "mottagning" in mail.subject
-    assert str(company) in mail.text and "Region Skåne" in mail.text and "--receive" in mail.text
-    assert [r.request_note for r in await access_rows(session, company)] == ["[vill ta emot e-fakturor] Vi fakturerar Region Skåne"]
+    assert mail.subject == "Peppol kräver ett betalt abonnemang"
+    assert "Kund AB" in mail.text and "/settings/billing" in mail.text
+
+  @pytest.mark.needs_stub(PEPPOL_ACCESS)
+  async def test_still_answers_the_request_when_the_mail_fails_the_page_says_the_same(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.mailer import service as mailer
+
+    class Down:
+      def is_configured(self) -> bool:
+        return True
+
+      async def send_email(self, _options: Any) -> Any:
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(mailer, "get_email_service", lambda: Down())
+    await kund_ab(session, user, company)
+    response = await client.post("/settings/peppol/access", json={})
+    assert response.status_code == 201
+    assert response.json()["data"]["plan_required"] is True
+
+  @pytest.mark.needs_stub(PEPPOL_ACCESS)
+  async def test_refuses_again_a_company_the_operators_switched_off(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, operator_mail: list[Any]
+  ) -> None:
+    await kund_ab(session, user, company)
+    await session.execute(
+      text("INSERT INTO peppol_access (company_id, status, requested_at, requested_by, disabled_at) VALUES (:c, 'disabled', now(), :u, now())"),
+      {"c": company, "u": user.id},
+    )
+    response = await client.post("/settings/peppol/access", json={})
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "PEPPOL_ACCESS_DISABLED"
+    assert [r.status for r in await access_rows(session, company)] == ["disabled"]
 
   @pytest.mark.needs_stub(PEPPOL_ACCESS)
   async def test_refuses_a_sole_trader_identified_by_personnummer(

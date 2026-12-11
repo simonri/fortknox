@@ -3,7 +3,7 @@ reporting (api.auth.cron, re-exported), and the CSP half of the edge proxy (src/
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 import structlog
@@ -40,9 +40,12 @@ _write_log = structlog.get_logger("auth/require-write")
 
 __all__ = [
   "CRON_REPORT_FAILURE_THRESHOLD",
+  "INVITE_GONE_REASONS",
+  "INVITE_TOKEN_HEADER",
   "CRON_REPORT_THROTTLE_MS",
   "MAX_TRACKED_CRON_KEYS",
   "CompanyRoleResult",
+  "InviteGoneReason",
   "ProvisionError",
   "WritePermissionResult",
   "company_admin_required_response",
@@ -62,6 +65,15 @@ __all__ = [
   "unlink_old_address_identities",
   "verify_cron_secret",
 ]
+
+
+# src/lib/auth/invite-token-header.ts INVITE_TOKEN_HEADER and src/lib/auth/invite-gone.ts INVITE_GONE_REASONS
+# (owner-value stubs, RULINGS 1, for tenancy.delta.02's GET /team/accept; pinned by
+# tests/tenancy/test_owner_value_stubs.py): the header that carries an invitation's token, never the URL (CASA 2.1.1),
+# and why an invitation that is no longer pending is gone.
+INVITE_TOKEN_HEADER = "X-Invite-Token"
+type InviteGoneReason = Literal["used", "used_other_account", "revoked", "expired"]
+INVITE_GONE_REASONS: tuple[InviteGoneReason, ...] = get_args(InviteGoneReason.__value__)
 
 
 @dataclass(frozen=True, slots=True)

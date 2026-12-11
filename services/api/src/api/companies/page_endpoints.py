@@ -1,7 +1,8 @@
 """The server halves of tenancy's pages (tenancy.web.01): what Accounted's server components and server actions read
 or did before rendering, as routes the TanStack pages call.
 
-  POST /company/switch           switchCompany (src/lib/company/actions.ts), the action performCompanySwitch called
+  POST /company/switch           src/app/api/company/switch/route.ts (tenancy.api.05, ported early by tenancy.delta.07
+                                 for switch-client.ts at the pin): the active company and the start page to land on
   POST /select-company           src/app/(onboarding)/select-company/page.tsx: invite recovery, then the BankID
                                  engagements not yet in Fortknox, or where to go when there is nothing to choose
   POST /company/new/context      src/app/companies/new/page.tsx: ensure_user_team (the personal team a new company
@@ -13,20 +14,26 @@ company reaches them.
 
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
+from uuid import uuid4
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.responses import Response
 
-from api.common.invariants.org_number import org_number_key, registration_number_key
+from api.common.errors import error_response_from_code
 from api.common.js_json import json_parse
+from api.common.logger import create_logger
+from api.common.port_stub import PortStub
 from api.common.validate import ValidationFailed, validate_json
 from api.common.zod import OMIT, ZodModel, ZString, uuid
-from api.companies.create_company import switch_company
+from api.companies.active_company import CompanyContextError
+from api.companies.context import set_active_company
 from api.companies.http import RouteUser, require_auth
 from api.companies.pending_invites import accept_pending_invite_by_token, has_pending_invite_for_email
 from api.companies.router import router
+from api.companies.start_page_server import resolve_start_path
+from api.company_lookup import service as company_lookup
 from api.parties import service as parties
 from api.postgres import DBSession
 from api.teams.service import ensure_user_team
@@ -52,12 +59,35 @@ class CompanySwitchSchema(ZodModel):
   company_id: Annotated[ZString, uuid()]
 
 
-# switchCompany's error codes as statuses; the body carries the code performCompanySwitch hands its caller.
-_SWITCH_STATUS = {"Unauthorized": 401, "not_member": 403, "company_locked": 403, "persist_failed": 500}
+# The switch route's codes, not yet in the generated registry (platform.delta.06 regenerates it from the pinned
+# structured-errors.ts): status and messages as the pin registers them.
+_SWITCH_ERRORS: dict[str, tuple[int, str, str]] = {
+  "COMPANY_SWITCH_NOT_MEMBER": (403, "Du har inte tillgång till detta företag.", "You are not a member of this company."),
+  "COMPANY_SWITCH_LOCKED": (
+    403,
+    "Företaget är pausat för ditt konto. Be ägaren uppgradera till betald plan.",
+    "The company is paused for your account until the owner upgrades to a paid plan.",
+  ),
+  "COMPANY_SWITCH_PERSIST_FAILED": (500, "Företagsbytet kunde inte sparas. Försök igen.", "The active company could not be saved."),
+}
+
+switch_log = create_logger("api/company/switch")
+
+
+def _switch_refusal(code: str, request_id: str) -> JSONResponse:
+  status, message_sv, message_en = _SWITCH_ERRORS[code]
+  return error_response_from_code(code, status=status, request_id=request_id, message_sv=message_sv, message_en=message_en)
 
 
 @router.post("/company/switch", summary="Switch the active company", response_model=None)
 async def switch_active_company(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+  """Make `company_id` the signed-in user's active company, for every company switch in the browser
+  (lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page
+  in that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or
+  COMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401
+  when signed out. requireAuth only: the request replaces the active company, so it must not depend on the current
+  one; set_active_company checks the membership and the seat gate of the target company itself."""
+  request_id = f"req_{uuid4()}"
   user = await require_auth(route_session, route_user)
   if isinstance(user, Response):
     return user
@@ -65,11 +95,25 @@ async def switch_active_company(request: Request, route_session: DBSession, rout
     body = validate_json(await _json_body(request), CompanySwitchSchema, operation="company.switch")
   except ValidationFailed as failed:
     return failed.response
-  result = await switch_company(route_session, user.id, body.company_id)
-  error = result.get("error")
-  if error is not None:
-    return JSONResponse({"error": error}, status_code=_SWITCH_STATUS.get(error, 500))
-  return JSONResponse({"data": {}})
+  company_id = body.company_id
+
+  try:
+    async with route_session.begin_nested():
+      await set_active_company(route_session, user.id, company_id)
+  except PortStub:
+    raise
+  except Exception as err:
+    if isinstance(err, CompanyContextError) and err.code == "not_member":
+      return _switch_refusal("COMPANY_SWITCH_NOT_MEMBER", request_id)
+    if isinstance(err, CompanyContextError) and err.code == "company_locked":
+      return _switch_refusal("COMPANY_SWITCH_LOCKED", request_id)
+    # A failed or unverified user_preferences write, or anything unexpected: retryable, and never reported as missing
+    # access.
+    switch_log.error("active company switch failed", err, {"requestId": request_id, "userId": str(user.id), "companyId": company_id})
+    return _switch_refusal("COMPANY_SWITCH_PERSIST_FAILED", request_id)
+
+  start_path = await resolve_start_path(route_session, user.id, company_id)
+  return JSONResponse({"data": {"company_id": company_id, "start_path": start_path}})
 
 
 # ── POST /select-company ─────────────────────────────────────────────────────────────────────────────────────
@@ -122,22 +166,14 @@ async def select_company(request: Request, route_session: DBSession, route_user:
   has_pending_invite = await has_pending_invite_for_email(route_session, user.email) if user.email else False
 
   member_companies = [m for m in memberships if m.archived_at is None]
-  # Both sides keyed the same way: a sole trader's CompanyRoles entry is the 16-digit TIC registration number, the
-  # stored firm the 10-digit personnummer, and only the shared key sees them as one company.
-  member_org_numbers = {key for key in (org_number_key(c.org_number) for c in member_companies) if key}
 
   # profile?.full_name?.split(' ')[0] ?? null
   first_name = full_name.full_name.split(" ")[0] if full_name is not None and full_name.full_name is not None else None
 
-  company_roles: list[Any] = enrichment.company_roles if enrichment is not None and isinstance(enrichment.company_roles, list) else []
-  # "Currently a director" = no position end date (loose == null: TIC has returned undefined for open positions).
-  active_roles = [r for r in company_roles if isinstance(r, dict) and r.get("positionEnd") is None]
-
-  def not_already_mine(role: dict[str, Any]) -> bool:
-    key = registration_number_key(role.get("companyRegistrationNumber"))
-    return not key or key not in member_org_numbers
-
-  candidates = [r for r in active_roles if not_already_mine(r)]
+  # Engagements in companies that still exist and are not the user's yet. Struck-off, merged and dissolved companies
+  # keep their last board in the register for good, so they are dropped on the company's status (crm#1034). Other
+  # accounts can independently use the same organisation number.
+  candidates = company_lookup.addable_engagements(enrichment.company_roles if enrichment is not None else None, [c.org_number for c in member_companies])
 
   enrichment_timestamp = (enrichment.updated_at or enrichment.created_at) if enrichment is not None else None
   enrichment_stale = _is_stale(enrichment_timestamp, datetime.now(UTC))

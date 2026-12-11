@@ -8,13 +8,15 @@ check, the capability resolver and the role checks. Here requests run through th
 database with real memberships; the MFA outcome, the capability check and the capability resolver are still replaced
 where a case forces them, as vi.mock forced them.
 
-The trace scope, the tab-company refusal, the invoicing-only role refusal and the permission shadow are owner stubs
-(platform, tenancy, auth) that neither session door calls yet: their cases are needs_stub.
+The tab-company refusal, the permission shadow and the package start gate are tenancy's and run here (the tenancy
+module gate wired them into the dispatcher); the trace scope and the invoicing-only role refusal are owner stubs
+(platform, auth) and their cases are needs_stub.
 
 The X-Request-Id header the dispatcher sets is overwritten by the app's RequestContextMiddleware (FOLLOWUPS), so the
 cases read the dispatcher's request id from the context and the error envelope, not from the header.
 """
 
+import asyncio
 import re
 from typing import Any
 from uuid import UUID, uuid4
@@ -28,6 +30,8 @@ from api.common.js_json import js_stringify
 from api.common.observability import trace_context
 from api.common.route_context import request_user
 from api.companies import active_company
+from api.companies.member_permissions import shadow_writer
+from api.companies.member_permissions.shadow import reset_permission_shadow_for_tests
 from api.companies.tab_guard import ACTIVE_COMPANY_HEADER, TAB_COMPANY_HEADER
 from api.integrations import endpoints
 from api.integrations.completion_log import CompletionLogNote, note_completion_log
@@ -418,7 +422,6 @@ class TestTabCompany:
     )
     return handler
 
-  @pytest.mark.needs_stub("api.companies.tab_guard.should_refuse_for_tab_company")
   async def test_refuses_a_write_from_a_tab_that_shows_another_company_before_the_handler_runs(
     self, client: httpx.AsyncClient, company: UUID, capability: dict[str, Any]
   ) -> None:
@@ -900,41 +903,132 @@ class TestCompletionLog:
 
 
 class TestPermissionShadow:
-  """Port of route.shadow.test.ts. The shadow itself (decide() beside the gates, the off switch, the row it writes on
-  a disagreement) is tenancy's stub; what runs here is the half the dispatcher owns: the viewer is refused, and the
-  answer is the same on every call."""
+  """Port of route.shadow.test.ts: the dispatcher tells the shadow what its role gates did, and the answer is the
+  same with the shadow off and on. The writer is replaced (as the TS mocked shadow-writer.ts): where the gate and
+  decide() agree nothing is written."""
 
   @staticmethod
   def snapshot(response: httpx.Response) -> tuple[int, str]:
     return response.status_code, re.sub(r"req_[0-9a-f-]{36}", "req_X", response.text)
 
-  async def test_refuses_a_viewer_on_an_ungated_write_route_by_default_and_answers_the_same(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, capability: dict[str, Any]
+  @pytest.fixture
+  def written(self, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    rows: list[Any] = []
+
+    async def insert_shadow_row(row: Any) -> None:
+      rows.append(row)
+
+    reset_permission_shadow_for_tests()
+    monkeypatch.setattr(shadow_writer, "insert_shadow_row", insert_shadow_row)
+    return rows
+
+  async def call_off_then_on(self, client: httpx.AsyncClient, url: str, written: list[Any], monkeypatch: pytest.MonkeyPatch) -> tuple[Any, Any]:
+    monkeypatch.setattr(endpoints.settings, "PERMISSIONS_SHADOW", "off")
+    off = self.snapshot(await client.post(url))
+    await asyncio.sleep(0)
+    assert written == []
+    monkeypatch.setattr(endpoints.settings, "PERMISSIONS_SHADOW", "")
+    on = self.snapshot(await client.post(url))
+    for _ in range(3):
+      await asyncio.sleep(0)
+    return off, on
+
+  async def test_refuses_a_viewer_on_an_ungated_write_route_by_default_where_decide_agrees_and_answers_the_same(
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    user: User,
+    capability: dict[str, Any],
+    written: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
   ) -> None:
     await join_company(session, user, "viewer")
     register("cloud-backup", ApiRouteDefinition(method="POST", path="/connect", handler=Handler(JSONResponse({"data": {"ok": True}}))))
 
-    first = self.snapshot(await client.post("/extensions/ext/cloud-backup/connect"))
-    second = self.snapshot(await client.post("/extensions/ext/cloud-backup/connect"))
+    off, on = await self.call_off_then_on(client, "/extensions/ext/cloud-backup/connect", written, monkeypatch)
 
-    assert first == second
-    assert first[0] == 403
+    assert on == off
+    assert on[0] == 403
+    assert written == []
 
   async def test_logs_nothing_where_the_gate_and_decide_agree_and_answers_the_same(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, capability: dict[str, Any]
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    user: User,
+    capability: dict[str, Any],
+    written: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
   ) -> None:
     await join_company(session, user, "viewer")
     register("cloud-backup", ApiRouteDefinition(method="POST", path="/sync", handler=Handler(JSONResponse({"data": {}})), require_write=True))
 
-    first = self.snapshot(await client.post("/extensions/ext/cloud-backup/sync"))
-    second = self.snapshot(await client.post("/extensions/ext/cloud-backup/sync"))
+    off, on = await self.call_off_then_on(client, "/extensions/ext/cloud-backup/sync", written, monkeypatch)
 
-    assert first == second
-    assert first[0] == 403
+    assert on == off
+    assert on[0] == 403
+    assert written == []
+
+  async def test_tells_the_shadow_the_door_the_role_and_what_the_gate_did(
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    user: User,
+    capability: dict[str, Any],
+    written: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+  ) -> None:
+    # Beyond the TS: the dispatcher hands the shadow the door, the role the resolution read and what its gate did.
+    await join_company(session, user, "member")
+    seen: list[Any] = []
+    monkeypatch.setattr(endpoints, "session_shadow", lambda **kw: lambda today: seen.append((kw["door"], kw["role"], today)))
+    register("cloud-backup", ApiRouteDefinition(method="POST", path="/admin", handler=Handler(JSONResponse({"data": {}})), require_admin=True))
+
+    response = await client.post("/extensions/ext/cloud-backup/admin")
+
+    assert response.status_code == 403
+    assert [(door, role, today.outcome, today.code, today.by) for door, role, today in seen] == [
+      ("ext:cloud-backup/admin", "member", "deny", "ADMIN_REQUIRED", "gate")
+    ]
 
 
 class TestOwnerValues:
-  """The header names the dispatcher stamps and reads, value stubs of tenancy's tab-guard.ts (RULINGS ruling 1)."""
+  """The header names the dispatcher stamps and reads (tenancy's tab-guard.ts)."""
 
   async def test_header_names_are_accounteds(self) -> None:
     assert (TAB_COMPANY_HEADER, ACTIVE_COMPANY_HEADER) == ("x-tab-company-id", "x-active-company-id")
+
+
+class TestPackageStartGate:
+  """The dispatcher's package start door (route.ts: startPackageForKey, packageStartRefusal), which Accounted's tests
+  left untested: a route that starts new work in a package the company switched off is refused before the handler."""
+
+  async def test_refuses_a_start_route_while_its_package_is_off_and_names_the_package(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, capability: dict[str, Any]
+  ) -> None:
+    company_id = await join_company(session, user, "owner")
+    await session.execute(
+      text("INSERT INTO company_capability_config (company_id, capability_key, enabled) VALUES (:c, 'package:bank', false)"), {"c": company_id}
+    )
+    handler = Handler()
+    register("enable-banking", ApiRouteDefinition(method="POST", path="/connect", handler=handler))
+
+    response = await client.post("/extensions/ext/enable-banking/connect")
+
+    assert response.status_code == 409
+    error = response.json()["error"]
+    assert (error["code"], error["details"]["package_id"], error["details"]["reason"]) == ("PACKAGE_OFF", "bank", "turned_off_by_company")
+    assert response.headers[ACTIVE_COMPANY_HEADER] == str(company_id)
+    assert handler.calls == []
+
+  async def test_lets_a_start_route_through_while_its_package_is_on(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, capability: dict[str, Any]
+  ) -> None:
+    await join_company(session, user, "owner")
+    handler = Handler()
+    register("enable-banking", ApiRouteDefinition(method="POST", path="/connect", handler=handler))
+
+    response = await client.post("/extensions/ext/enable-banking/connect")
+
+    assert response.status_code == 200
+    assert len(handler.calls) == 1

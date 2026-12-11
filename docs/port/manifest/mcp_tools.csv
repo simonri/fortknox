@@ -118,7 +118,7 @@ gnubok_list_accrual_schedules,src/extensions/general/mcp-server/server.ts,bookke
 gnubok_list_arsredovisning_versions,src/extensions/general/mcp-server/server.ts,closing,,todo,
 gnubok_list_articles,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_list_assets,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
-gnubok_list_byra_tasks,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_list_byra_tasks,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04) over tenancy's byra tasks (api.teams.tasks)"
 gnubok_list_cash_accounts,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
@@ -231,7 +231,7 @@ gnubok_bank_feed_overview,src/lib/operations/bank-feed.ts,banking,,todo,
 gnubok_bank_feed_switch_progress,src/lib/operations/bank-feed.ts,banking,,todo,
 gnubok_get_bank_feed_bank,src/lib/operations/bank-feed.ts,banking,,todo,
 gnubok_list_bank_feed_banks,src/lib/operations/bank-feed.ts,banking,,todo,
-gnubok_list_company_giro_numbers,src/lib/operations/bankgiro-lookup.ts,tenancy,,todo,
+gnubok_list_company_giro_numbers,src/lib/operations/bankgiro-lookup.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/bankgiro-lookup.ts operations (agent, later wave)"
 gnubok_lookup_bankgiro_creditor,src/lib/operations/bankgiro-lookup.ts,purchasing,,todo,
 gnubok_book_capital_change,src/lib/operations/bolaget-capital.ts,agent,,todo,
 gnubok_book_dividend,src/lib/operations/bolaget-capital.ts,corporate,,todo,
@@ -248,13 +248,13 @@ gnubok_get_owner_loans,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
 gnubok_set_k10_owner_inputs,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
 gnubok_set_owner_loan_interest,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
 gnubok_update_owner_loan,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
-gnubok_add_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_add_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/bolaget.ts operations (agent, later wave)"
 gnubok_confirm_beneficial_owners,src/lib/operations/bolaget.ts,corporate,,todo,
 gnubok_create_share_class,src/lib/operations/bolaget.ts,agent,,todo,
-gnubok_end_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_end_company_role,src/lib/operations/bolaget.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/bolaget.ts operations (agent, later wave)"
 gnubok_get_beneficial_owners,src/lib/operations/bolaget.ts,corporate,,todo,
 gnubok_get_share_register,src/lib/operations/bolaget.ts,corporate,,todo,
-gnubok_list_company_roles,src/lib/operations/bolaget.ts,tenancy,,todo,
+gnubok_list_company_roles,src/lib/operations/bolaget.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/bolaget.ts operations (agent, later wave)"
 gnubok_list_share_events,src/lib/operations/bolaget.ts,corporate,,todo,
 gnubok_register_share_event,src/lib/operations/bolaget.ts,corporate,,todo,
 gnubok_set_signatory_rule,src/lib/operations/bolaget.ts,agent,,todo,
@@ -268,10 +268,10 @@ gnubok_list_budgets,src/lib/operations/budgets.ts,agent,,todo,
 gnubok_spread_budget,src/lib/operations/budgets.ts,agent,,todo,
 gnubok_update_budget,src/lib/operations/budgets.ts,agent,,todo,
 gnubok_upsert_budget_lines,src/lib/operations/budgets.ts,agent,,todo,
-gnubok_complete_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
-gnubok_create_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
-gnubok_remove_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
-gnubok_update_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,
+gnubok_complete_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/byra-tasks.ts operations (agent, later wave)"
+gnubok_create_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/byra-tasks.ts operations (agent, later wave)"
+gnubok_remove_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/byra-tasks.ts operations (agent, later wave)"
+gnubok_update_byra_task,src/lib/operations/byra-tasks.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/byra-tasks.ts operations (agent, later wave)"
 gnubok_change_bank_ledgers,src/lib/operations/cash-accounts.ts,reports,,todo,
 gnubok_create_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, not on master): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over banking's ported cash-account services (RULINGS 14)"
 gnubok_set_invoice_payee_default,src/lib/operations/cash-accounts.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts operations (agent, wave 6): defined in src/lib/operations/cash-accounts.ts (agent.api.07) over invoicing's ported payee defaults (api.invoices.payee) (RULINGS 14)"

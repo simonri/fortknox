@@ -4,7 +4,7 @@ tenancy.api.01):
   GET    /settings/peppol         receiving status for the active company
   POST   /settings/peppol         publish the company's Peppol identifier for receiving
   DELETE /settings/peppol         withdraw the identifier from the Access Point
-  POST   /settings/peppol/access  ask for Peppol access (request row + mail to the operators)
+  POST   /settings/peppol/access  ask for Peppol access (the request row; the plan rule answers at once)
 
 The gates and the registry live in invoicing (lib/invoices/peppol-*), shared with the v1 operations; these doors map
 their outcomes onto the dashboard envelope. Accounted's maxDuration of 90 s (the connector waits up to 50 s for a
@@ -17,6 +17,8 @@ from typing import Any
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import Response
 
 from api.agent import service as operations
@@ -106,6 +108,13 @@ async def deregister_peppol(ctx: RouteContext) -> Response:
     if not result.ok:
       extra = _verdict_context(result.detail, result.reason) if is_transport_verdict_code(result.code) else {}
       return private_no_store(error_response_from_code(result.code or "", ctx.log, request_id=ctx.request_id, **extra))
+    # The company switched receiving off: that is its choice now, kept through a pause so a plan that comes back does
+    # not republish the id.
+    try:
+      async with ctx.session.begin_nested():
+        await ctx.session.execute(text("UPDATE peppol_access SET receive_enabled = false WHERE company_id = :c"), {"c": ctx.company_id})
+    except SQLAlchemyError as e:
+      raise RuntimeError(f"Failed to record the receiving choice: {e}") from e
     return private_no_store(_json({"data": {"registration": registration_payload(result.registration)}}))
   except Exception as err:
     return private_no_store(error_response(err, ctx.log, request_id=ctx.request_id))
@@ -118,9 +127,13 @@ async def request_peppol_access(request: Request, ctx: RouteContext) -> Response
     body = await validate_body(request, invoices.peppol_access_request_schema())
   except ValidationFailed as failed:
     return failed.response
-  outcome = await invoices.request_peppol_access_for_company(_ctx(ctx), body, requester_email=ctx.user.email)
+  # The door passes no requester address any more: the plan rule answers at once instead of an operator mail
+  # (invoicing.delta.16 brings the service to the pin).
+  outcome = await invoices.request_peppol_access_for_company(_ctx(ctx), body, requester_email=None)
   if not outcome.ok:
     return private_no_store(operations.session_failure_response(outcome, ctx.log, ctx.request_id))
   if outcome.dry_run:
     return private_no_store(_json({"data": outcome.preview}))
-  return private_no_store(_json({"data": {"access": outcome.data["access"]}}, status_code=201 if outcome.data.get("created") else 200))
+  # `plan_required` as the service answers it (undefined, so left out, until the service names it).
+  data = {"access": outcome.data["access"], **({"plan_required": outcome.data["plan_required"]} if "plan_required" in outcome.data else {})}
+  return private_no_store(_json({"data": data}, status_code=201 if outcome.data.get("created") else 200))

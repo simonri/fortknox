@@ -13,26 +13,18 @@ import {
   PeppolReceiveSettings,
   type PeppolSettingsPayload,
 } from "@/components/settings/PeppolReceiveSettings";
-import {
-  buildDisplay,
-  normalize,
-  ReminderEmailTextsSettings,
-  toOverrides,
-} from "@/components/settings/ReminderEmailTextsSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { SettingsHotkey } from "@/components/settings/SettingsHotkey";
 import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
-import { REMINDER_EMAIL_DEFAULT_TEXTS } from "@/lib/email/reminder-templates";
 import { getErrorEntry } from "@/lib/errors/structured-errors";
 import sv from "@/messages/sv.json";
-import type { CompanySettings } from "@/types";
 
 /**
- * Fortknox-only cases (Accounted had no test for these tenancy.web.05 components): the ⌘, hotkey, the reminder
- * texts editor's override diff and queued saves, the Peppol section's states (with Accounted's always-enabled
+ * Fortknox-only cases (Accounted had no test for these tenancy.web.05 components): the ⌘, hotkey, the Peppol
+ * section's states (with Accounted's always-enabled
  * controls for a viewer pinned), and the security group's password flow over POST /account/password while the
  * factor read is auth's stub.
  */
@@ -137,89 +129,6 @@ describe("SettingsHotkey", () => {
   });
 });
 
-describe("ReminderEmailTextsSettings", () => {
-  const settings = {
-    reminder_text_overrides: { level_2: { subject: "Egen rubrik" } },
-  } as unknown as CompanySettings;
-
-  it("stores only fields that differ from the standard text, and null for none", () => {
-    const display = buildDisplay(settings.reminder_text_overrides);
-    expect(display.level_1.subject).toBe(
-      REMINDER_EMAIL_DEFAULT_TEXTS.level_1.subject,
-    );
-    expect(display.level_2.subject).toBe("Egen rubrik");
-    expect(toOverrides(display)).toEqual({
-      level_2: { subject: "Egen rubrik" },
-    });
-    const cleared = normalize({
-      ...display,
-      level_2: { ...display.level_2, subject: "  " },
-    });
-    expect(cleared.level_2.subject).toBe(
-      REMINDER_EMAIL_DEFAULT_TEXTS.level_2.subject,
-    );
-    expect(toOverrides(cleared)).toBeNull();
-  });
-
-  it("skips a blur without edits and PUTs the whole object after an edit", async () => {
-    const onUpdate = vi.fn();
-    respond = () => json({ data: {} });
-    await renderWith(
-      <ReminderEmailTextsSettings settings={settings} onUpdate={onUpdate} />,
-    );
-    const subject = screen.getByLabelText(
-      sv.settings_reminder_texts.subject_label,
-    );
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls).toEqual([]);
-
-    fireEvent.change(subject, {
-      target: { value: "Påminnelse {fakturanummer}" },
-    });
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls).toEqual([
-      {
-        method: "PUT",
-        path: "/settings",
-        body: {
-          reminder_text_overrides: {
-            level_1: { subject: "Påminnelse {fakturanummer}" },
-            level_2: { subject: "Egen rubrik" },
-          },
-        },
-      },
-    ]);
-    expect(onUpdate).toHaveBeenCalledWith({
-      reminder_text_overrides: {
-        level_1: { subject: "Påminnelse {fakturanummer}" },
-        level_2: { subject: "Egen rubrik" },
-      },
-    });
-  });
-
-  it("toasts a failed save and retries the same object on the next blur", async () => {
-    respond = () => json({ error: "nope" }, 500);
-    await renderWith(
-      <ReminderEmailTextsSettings settings={settings} onUpdate={vi.fn()} />,
-    );
-    const subject = screen.getByLabelText(
-      sv.settings_reminder_texts.subject_label,
-    );
-    fireEvent.change(subject, { target: { value: "Ny" } });
-    fireEvent.blur(subject);
-    await settle();
-    expect(toastMock).toHaveBeenCalledWith({
-      title: sv.settings_reminder_texts.toast_save_failed,
-      variant: "destructive",
-    });
-    fireEvent.blur(subject);
-    await settle();
-    expect(calls.map((c) => c.method)).toEqual(["PUT", "PUT"]);
-  });
-});
-
 function peppol(
   overrides: Partial<PeppolSettingsPayload> = {},
 ): PeppolSettingsPayload {
@@ -234,6 +143,7 @@ function peppol(
       sent_count: 0,
       remaining_sends: null,
     },
+    plan_required: false,
     participant: { ok: true, code: null },
     registration: null,
     ...overrides,
@@ -254,19 +164,71 @@ describe("PeppolReceiveSettings", () => {
     expect(screen.queryByText(sv.settings_peppol.request_button)).toBeNull();
   });
 
-  it("posts the access request with wants_receiving and keeps the controls enabled for a viewer, as Accounted did", async () => {
-    respond = (call) =>
-      call.method === "POST"
-        ? json({ data: { access: {} } }, 201)
-        : json({ data: peppol() });
+  it("locks the access request for a viewer", async () => {
+    respond = () => json({ data: peppol() });
     await renderWith(<PeppolReceiveSettings />, { ...COMPANY, role: "viewer" });
     const button = screen.getByText(
       sv.settings_peppol.request_button,
     ) as HTMLButtonElement;
     const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    // useCanWrite() bound as an object: `!canWrite` is never true (FOLLOWUPS tenancy.web.05).
-    expect(button.disabled).toBe(false);
-    expect(checkbox.disabled).toBe(false);
+    expect(button.disabled).toBe(true);
+    expect(checkbox.disabled).toBe(true);
+  });
+
+  it("offers no new request for a row the operators switched off", async () => {
+    respond = () =>
+      json({
+        data: peppol({
+          access: { ...peppol().access, status: "disabled" },
+        }),
+      });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(screen.getByText(sv.settings_peppol.access_disabled)).toBeTruthy();
+    expect(screen.queryByText(sv.settings_peppol.request_button)).toBeNull();
+  });
+
+  it("leaves the access line to the upgrade note without a paid plan and says so after a request", async () => {
+    respond = (call) =>
+      call.method === "POST"
+        ? json({ data: { access: {}, plan_required: true } }, 201)
+        : json({ data: peppol({ plan_required: true }) });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(screen.queryByText(sv.settings_peppol.access_none)).toBeNull();
+    fireEvent.click(screen.getByText(sv.settings_peppol.request_button));
+    await settle();
+    expect(toastMock).toHaveBeenCalledWith({
+      title: sv.settings_peppol.request_plan_required_title,
+      description: sv.settings_peppol.request_plan_required_description,
+    });
+  });
+
+  it("offers the receiving switch once the company can send, before the receive grant", async () => {
+    respond = () =>
+      json({
+        data: peppol({
+          access: {
+            ...peppol().access,
+            status: "enabled",
+            send_enabled: true,
+          },
+        }),
+      });
+    await renderWith(<PeppolReceiveSettings />);
+    expect(
+      screen.getByRole("switch", { name: sv.settings_peppol.enable_label }),
+    ).toBeTruthy();
+  });
+
+  it("posts the access request with wants_receiving", async () => {
+    respond = (call) =>
+      call.method === "POST"
+        ? json({ data: { access: {} } }, 201)
+        : json({ data: peppol() });
+    await renderWith(<PeppolReceiveSettings />);
+    const button = screen.getByText(
+      sv.settings_peppol.request_button,
+    ) as HTMLButtonElement;
+    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
     fireEvent.click(checkbox);
     fireEvent.click(button);
     await settle();

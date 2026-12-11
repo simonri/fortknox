@@ -15,15 +15,22 @@ import { ChevronLeft } from "lucide-react";
 import {
   Children,
   cloneElement,
+  createContext,
   isValidElement,
+  useContext,
   useRef,
   useState,
 } from "react";
-import { HelpPopover } from "@/components/ui/help-popover";
+import {
+  HelpPopover,
+  type HelpPopoverContent,
+} from "@/components/ui/help-popover";
+import { ViewerLock } from "@/components/ui/viewer-lock";
 import { cn } from "@/lib/utils";
+import { SettingsTopBarPortal, useSettingsTopBarSlots } from "./SettingsTopBar";
 
 /**
- * The Fönster settings language (founder-approved concept 2026-07-25,
+ * The Fönster settings language (approved concept 2026-07-25,
  * full-page grid 2026-09-24): flat hairline rows with the label on the left
  * and every control in ONE fixed-width column on the right, so fields,
  * selects and read-only values start on the same line and buttons and
@@ -34,6 +41,14 @@ import { cn } from "@/lib/utils";
  *
  * All settings sections compose these primitives; do not hand-roll row
  * layouts or inline help paragraphs in section components.
+ *
+ * One named exception: the connection rows on Kopplingar show the first
+ * sentence of their help as a muted line under the name (ConnectionLabel in
+ * sections/ConnectionsSettingsContent.tsx). It is not a pattern to copy.
+ *
+ * Fortknox (tenancy.delta.04, at f55bc8614): written on the current kit where the head uses kit pieces not ported
+ * yet: lucide's ChevronLeft for ChevronLeftIcon, the field look spelled out for components/ui/field-classes'
+ * FIELD_CLASS, and a native date input for the shared Input's typed date field (FOLLOWUPS tenancy.delta.04 kit gaps).
  */
 
 interface SettingsSectionHeaderProps {
@@ -57,13 +72,39 @@ export function SettingsSectionHeader({
   action,
   mark,
 }: SettingsSectionHeaderProps) {
+  // On a settings page the top bar is the section's header (it already
+  // carries the section's name, from the sidebar's own labels): the help and
+  // the action move up there and nothing is drawn in the page flow, so a page
+  // never shows a second title (design convention 2). A brand mark stays, as
+  // a small line of its own.
+  const topBar = useSettingsTopBarSlots();
+  if (topBar) {
+    return (
+      <>
+        {intro ? (
+          <SettingsTopBarPortal slot="help">
+            <HelpPopover className="shrink-0">{intro}</HelpPopover>
+          </SettingsTopBarPortal>
+        ) : null}
+        {action ? (
+          <SettingsTopBarPortal slot="action">{action}</SettingsTopBarPortal>
+        ) : null}
+        {mark ? (
+          <div className="flex min-h-9 items-center leading-none">{mark}</div>
+        ) : null}
+      </>
+    );
+  }
   return (
     <header className="flex min-h-9 items-center justify-between gap-4">
       <div className="flex items-center gap-2">
         {mark ? <span className="shrink-0 leading-none">{mark}</span> : null}
         {/* data-ph-unmask: settings chrome (titles, labels) is static i18n
             text in session replays; values and controls stay masked. */}
-        <h2 data-ph-unmask="" className="font-display text-2xl tracking-tight">
+        <h2
+          data-ph-unmask=""
+          className="text-[15px] font-medium leading-[22px] text-strong"
+        >
           {title}
         </h2>
         {intro ? <HelpPopover className="shrink-0">{intro}</HelpPopover> : null}
@@ -87,10 +128,13 @@ export function SettingsBackLink({
   href: string;
   label: string;
 }) {
+  // The settings top bar names the hub before the page's own name.
+  const topBar = useSettingsTopBarSlots();
+  if (topBar) return null;
   return (
     <Link
       to={href}
-      className="mb-2 inline-flex items-center gap-1 text-[12.5px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+      className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
     >
       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
       {label}
@@ -106,6 +150,11 @@ interface SettingsGroupProps {
   help?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /**
+   * Kept for call sites: every group fills the settings column, which the
+   * shell centres at 880px.
+   */
+  wide?: boolean;
 }
 
 export function SettingsGroup({
@@ -113,11 +162,29 @@ export function SettingsGroup({
   help,
   children,
   className,
+  wide: _wide = false,
 }: SettingsGroupProps) {
+  const inSettings = useSettingsTopBarSlots() !== null;
   return (
-    <section className={cn("pt-10 first:pt-8", className)}>
+    <section
+      className={cn(
+        "pt-10",
+        inSettings ? "first:pt-4" : "first:pt-8",
+        className,
+      )}
+    >
       {label ? (
-        <p className="flex items-center gap-2 border-b border-border pb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <p
+          className={cn(
+            "flex items-center gap-2 border-b-hairline pb-2 font-medium",
+            // On a settings page the top bar is the title, so a group is the
+            // page's own section heading (15px); embedded in a form or a
+            // dialog elsewhere it stays the quiet eyebrow over its rows.
+            inSettings
+              ? "text-[15px] leading-[22px] text-strong"
+              : "text-xs text-muted-foreground",
+          )}
+        >
           <span data-ph-unmask="">{label}</span>
           {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
         </p>
@@ -127,12 +194,31 @@ export function SettingsGroup({
   );
 }
 
+const SettingsViewerScopeContext = createContext(false);
+
+/**
+ * Company settings a read-only member cannot change: every SettingsRow inside
+ * locks its control column (ViewerLock), while the label and its "?" help stay
+ * live. Renders no element. Settings that belong to the user stay outside it.
+ */
+export function SettingsViewerScope({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SettingsViewerScopeContext.Provider value={true}>
+      {children}
+    </SettingsViewerScopeContext.Provider>
+  );
+}
+
 interface SettingsRowProps {
   label: React.ReactNode;
   /** Ties the label to a control; renders a <label> instead of a <span>. */
   htmlFor?: string;
   /** Row help content: goes behind a "?" next to the label, never inline. */
-  help?: React.ReactNode;
+  help?: HelpPopoverContent;
   /** 'center' for toggles/selects/chips, 'baseline' for text inputs. */
   align?: "center" | "baseline";
   /** Drop the hairline (last row before a fold/reveal). */
@@ -151,6 +237,7 @@ export function SettingsRow({
   className,
 }: SettingsRowProps) {
   const labelClass = "text-[13px] text-foreground";
+  const viewerScoped = useContext(SettingsViewerScopeContext);
   // A bare switch is pushed to the column's end edge so every toggle in the
   // settings lines up with the buttons above and below it.
   const content = Children.map(children, (child) =>
@@ -158,29 +245,38 @@ export function SettingsRow({
       ? cloneElement(child, { className: cn("ml-auto", child.props.className) })
       : child,
   );
+  // The two columns come from the row's own width, not the viewport's: the
+  // settings content shares the screen with the nav, the settings rail and a
+  // docked assistant, so at a viewport breakpoint the 400px control column
+  // squeezed the label to nothing and the two ran into each other. Below
+  // 640px (the control column, the gap and a ~13rem label) the row stacks.
   return (
-    <div
-      className={cn(
-        "grid grid-cols-1 gap-2 py-3 md:min-h-[60px] md:grid-cols-[minmax(0,1fr)_minmax(0,var(--settings-control-w))] md:gap-x-8",
-        align === "center" ? "md:items-center" : "md:items-baseline",
-        !borderless && "border-b border-border",
-        className,
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        {htmlFor ? (
-          <label htmlFor={htmlFor} data-ph-unmask="" className={labelClass}>
-            {label}
-          </label>
-        ) : (
-          <span data-ph-unmask="" className={labelClass}>
-            {label}
-          </span>
+    <div className="@container">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-2 py-3 @min-[640px]:min-h-[60px] @min-[640px]:grid-cols-[minmax(0,1fr)_minmax(0,var(--settings-control-w))] @min-[640px]:gap-x-8",
+          align === "center"
+            ? "@min-[640px]:items-center"
+            : "@min-[640px]:items-baseline",
+          !borderless && "border-b-hairline",
+          className,
         )}
-        {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-        {content}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} data-ph-unmask="" className={labelClass}>
+              {label}
+            </label>
+          ) : (
+            <span data-ph-unmask="" className={labelClass}>
+              {label}
+            </span>
+          )}
+          {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          {viewerScoped ? <ViewerLock>{content}</ViewerLock> : content}
+        </div>
       </div>
     </div>
   );
@@ -201,16 +297,28 @@ export function SettingsRowEnd({
   );
 }
 
-/** Muted secondary text inside a row. */
+/**
+ * Muted secondary text inside a row. `fill` is for a state beside the row's
+ * actions: it takes the room left of them and wraps there, so a long state
+ * never pushes the buttons onto a line of their own below it.
+ */
 export function SettingsRowNote({
   children,
   className,
+  fill = false,
 }: {
   children: React.ReactNode;
   className?: string;
+  fill?: boolean;
 }) {
   return (
-    <span className={cn("text-[12.5px] text-muted-foreground", className)}>
+    <span
+      className={cn(
+        "text-xs text-muted-foreground",
+        fill && "min-w-0 flex-1 basis-0",
+        className,
+      )}
+    >
       {children}
     </span>
   );
@@ -222,18 +330,26 @@ export function SettingsRowNote({
  * every field starts on the same line.
  */
 const SETTINGS_FIELD_CLASS =
-  "min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-[13px] text-foreground " +
+  "w-full min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground " +
   "placeholder:text-muted-foreground/60 transition-colors duration-150 " +
   "focus-visible:border-foreground/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20 " +
   "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
 
-/** Boxed text input that fills the control column (read-only values render disabled). */
+/**
+ * Boxed text input that fills the control column (read-only values render
+ * disabled). A date field is the shared Input's typed date field (crm#1954):
+ * the settings date fields (fiscal year, lock date) take a typed date and
+ * open the calendar from its icon, like every other date in the app.
+ */
 export function SettingsInput({
   className,
   ...rest
 }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input {...rest} className={cn(SETTINGS_FIELD_CLASS, "h-9", className)} />
+    <input
+      {...rest}
+      className={cn(SETTINGS_FIELD_CLASS, "h-8 pointer-coarse:h-10", className)}
+    />
   );
 }
 
@@ -262,9 +378,10 @@ export function SettingsTextarea({
  * styled and clashes with the panel (same call as TeamPanel's role
  * dropdowns). The trigger is the same box as SettingsInput.
  */
-const SETTINGS_SELECT_TRIGGER_CLASS = cn(
+/** The SettingsSelect trigger's look, for a field-shaped picker of another kind (the attest settings' people picker). */
+export const SETTINGS_SELECT_TRIGGER_CLASS = cn(
   SETTINGS_FIELD_CLASS,
-  "h-9 w-full cursor-pointer justify-between gap-2",
+  "h-8 w-full cursor-pointer justify-between gap-2 pointer-coarse:h-10",
 );
 
 // Radix Select refuses empty-string item values; settings selects use '' for
@@ -421,10 +538,7 @@ export function SettingsSelect({
                  typeahead skip them; they render as muted eyebrow headers. */
               // biome-ignore lint/suspicious/noArrayIndexKey: optgroups carry no id; Accounted keyed them by position
               <SelectGroup key={`group-${index}`}>
-                <SelectLabel
-                  data-ph-unmask=""
-                  className="text-[11px] uppercase tracking-wider"
-                >
+                <SelectLabel data-ph-unmask="" className="text-xs">
                   {entry.label}
                 </SelectLabel>
                 {entry.options.map((option) => (
@@ -475,7 +589,7 @@ export function SettingsReveal({
       )}
     >
       <div className="min-h-0 overflow-hidden">
-        <div className={cn(indent && "ml-3 border-l border-border pl-4")}>
+        <div className={cn(indent && "ml-3 border-l-hairline pl-4")}>
           {children}
         </div>
       </div>
@@ -504,7 +618,7 @@ export function SettingsSeg<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex items-center gap-1 rounded-lg bg-muted/70 p-1"
+      className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5"
     >
       {options.map((o) => (
         <button
@@ -515,9 +629,9 @@ export function SettingsSeg<T extends string>({
           onClick={() => onChange(o.value)}
           data-ph-unmask=""
           className={cn(
-            "rounded-sm px-3 py-1 text-xs transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+            "h-full rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-40",
             o.value === value
-              ? "border border-border bg-card font-medium text-foreground"
+              ? "bg-control text-strong shadow-raised"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -531,18 +645,19 @@ export function SettingsSeg<T extends string>({
 /** Terracotta-tinted trailing block for destructive actions. */
 export function SettingsDangerZone({
   label,
+  help,
   children,
 }: {
   label: string;
+  /** Zone-level help ("?" after the label) for what holds for every row. */
+  help?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10 border-t border-destructive/30 pt-3">
-      <p
-        data-ph-unmask=""
-        className="px-1 text-[11px] font-medium uppercase tracking-wider text-destructive/80"
-      >
-        {label}
+    <section className="mt-10 border-t-hairline pt-3">
+      <p className="flex items-center gap-2 px-1 text-xs font-medium text-destructive/80">
+        <span data-ph-unmask="">{label}</span>
+        {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
       </p>
       <div>{children}</div>
     </section>

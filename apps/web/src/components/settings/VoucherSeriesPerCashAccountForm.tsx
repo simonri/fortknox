@@ -26,6 +26,13 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCashAccounts } from "@/lib/reference-data/hooks";
 import type { CashAccount, CompanySettings } from "@/types";
 
+/**
+ * Every letter a series can be. The pin's buildVoucherSeriesOptions(labels) lists the presets, then every other
+ * letter A-Z; the web copy (bookkeeping.delta.23 brings it to the pin) still takes the letters to add, and given all
+ * of them answers the same list.
+ */
+const ALL_SERIES_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
 // Sentinel for "no override" in the <select>: an empty option value renders
 // as the placeholder in some browsers, so use an explicit token instead.
 const FOLLOW_DEFAULT = "__default__";
@@ -53,10 +60,11 @@ function accountLabel(account: CashAccount): string {
  * Saves per row on change, no separate save button: each row is one field on
  * one account, and the bank-transaction booking dialog reads it live.
  *
- * The picker is the same closed list as the manual verifikat form: the fixed
- * Swedish presets plus every letter the company already uses. A free A-Z list
- * would let a typo start an undocumented series (BFNAR 2013:2 p. 9.2-9.15
- * wants the series in use enumerated in the systemdokumentation).
+ * The picker is the same list as the manual verifikat form: the Swedish
+ * presets, then every other letter A-Z (buildVoucherSeriesOptions). Each
+ * letter numbers on its own, and the systemdokumentation lists every series
+ * in use (BFNAR 2013:2 p. 9.2-9.15), so a letter outside the presets is
+ * documented too.
  */
 export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
   const t = useTranslations("settings_voucher_series");
@@ -87,22 +95,15 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
   // dialog with the reason, never a second copy of the rule here.
   const [removeTarget, setRemoveTarget] = useState<CashAccount | null>(null);
 
-  // Presets first, then any configured or already-assigned letter the presets
-  // do not cover, so a Select never renders blank on a value it does not offer.
-  // Names come from the company's own voucher_series_labels, presets as fallback.
+  // Presets first, then every other letter A-Z. Names come from the
+  // company's own voucher_series_labels, presets as fallback.
   const seriesOptions = useMemo(
     () =>
-      buildVoucherSeriesOptions(settings.voucher_series_labels, [
-        settings.default_voucher_series,
-        ...Object.values(settings.default_voucher_series_per_source_type ?? {}),
-        ...cashAccounts.map((a) => a.voucher_series),
-      ]),
-    [
-      settings.voucher_series_labels,
-      settings.default_voucher_series,
-      settings.default_voucher_series_per_source_type,
-      cashAccounts,
-    ],
+      buildVoucherSeriesOptions(
+        settings.voucher_series_labels,
+        ALL_SERIES_LETTERS,
+      ),
+    [settings.voucher_series_labels],
   );
 
   /** PATCH one account's override, then refresh the shared cash-account cache. */
@@ -319,7 +320,6 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={() => setPrimaryTarget(account)}
                         disabled={savingId === account.id}
                         aria-label={t("per_account_make_primary_aria", {
@@ -354,7 +354,6 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={() => setRemoveTarget(account)}
                         disabled={savingId === account.id}
                         aria-label={t("per_account_remove_aria", {
@@ -403,7 +402,6 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => setRemoveTarget(account)}
                   disabled={savingId === account.id}
                   aria-label={t("per_account_remove_aria", {

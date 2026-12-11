@@ -85,6 +85,15 @@ def derive_swedish_vat_number(org_number: str | None) -> str | None:
   raise PortStub("src/lib/vat/vat-number.ts:deriveSwedishVatNumber")
 
 
+def vat_registered_without_org_number(vat_registered: bool | None, org_number: str | None) -> bool:
+  """src/lib/vat/vat-number.ts vatRegisteredWithoutOrgNumber: a VAT-registered company without an org number, which
+  every creation door refuses (the momsregistreringsnummer is derived from it). Ported ahead of vat.api.01 by
+  tenancy.delta.07 (stubs/tenancy.csv)."""
+  from api.common.zod import js_trim
+
+  return vat_registered is True and not (js_trim(org_number) if isinstance(org_number, str) else org_number)
+
+
 def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
 
@@ -119,6 +128,13 @@ def default_country_for_party(party_type: str, vat_number: str | None = None) ->
 
 def check_country_consistency(*, party_type: str, country: str | None, vat_number: str | None = None) -> CountryConsistencyIssue | None:
   raise PortStub("src/lib/vat/country-codes.ts:checkCountryConsistency")
+
+
+async def list_vat_filings(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """src/lib/vat/filing-record-store.ts listVatFilings: the company's filed momsdeklarationer as VatFilingRecord dicts
+  (deadline_id, period_type, year, period, tax_period, period_start, period_end, filed_on, source, reference), from
+  its completed, undismissed VAT deadlines, most recently completed first."""
+  raise PortStub("src/lib/vat/filing-record-store.ts:listVatFilings")
 
 
 async def get_vat_ruta_source_lines(
@@ -223,3 +239,21 @@ def vat_number_country_prefix(vat_number: str | None) -> str | None:
   """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
   dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
   raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")
+
+
+async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:
+  """src/lib/vat/filed-periods-reopened.ts filedVatPeriodsReopenedBy: the filed momsdeklaration periods
+  ({tax_period, period_start, period_end, filed_on}, earliest first) that are locked today (start on or before
+  `before`) and open after the move (end after `after`, or every one when the lock is removed); [] when nothing is
+  locked today or the lock moves forward. Ported ahead by tenancy.delta.02 for PUT /settings (stubs/tenancy.csv), over
+  the list_vat_filings stub."""
+  if before is None:
+    return []
+  if after is not None and after >= before:
+    return []
+  reopened = [
+    {"tax_period": f["tax_period"], "period_start": f["period_start"], "period_end": f["period_end"], "filed_on": f["filed_on"]}
+    for f in await list_vat_filings(session, company_id)
+    if f["period_start"] <= before and (after is None or f["period_end"] > after)
+  ]
+  return sorted(reopened, key=lambda p: p["period_start"])

@@ -106,6 +106,22 @@ describe("an invited signup", () => {
   });
 });
 
+describe("the invitation lookup", () => {
+  // GET /team/accept refuses a query-string token (CASA 2.1.1), and the effect
+  // swallows a non-ok answer, so a token in the URL silently drops the pre-fill.
+  it("sends the token in the X-Invite-Token header, uncached", () => {
+    const effect = inviteEffect().replace(/\s+/g, " ");
+    expect(effect).toContain('fetch(apiUrl("/team/accept"), {');
+    expect(effect).toContain('headers: { "X-Invite-Token": inviteToken }');
+    expect(effect).toContain('cache: "no-store"');
+  });
+
+  it("never puts the token in the request URL", () => {
+    expect(CODE).not.toMatch(/team\/accept\?/);
+    expect(CODE).not.toContain("encodeURIComponent(inviteToken)");
+  });
+});
+
 describe("a signup that did not come from an invitation", () => {
   // The overwhelming majority. Nothing may lock or pre-fill for these users.
   it("starts with no invited address", () => {

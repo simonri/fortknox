@@ -2,11 +2,12 @@
 fiscal-period and format helpers of src/lib/company/{fiscal-year,first-year-defaults,connection-iban,
 compute-fiscal-period}.ts, ported in api.companies.company_helpers."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.companies import company_helpers
 from api.companies.company_helpers import (
   compute_fiscal_period,
@@ -44,8 +45,9 @@ def _number(value: Any) -> Any:
 
 
 def _fiscal_args(args: list[Any]) -> list[Any]:
+  # The recorded instant itself: the TS reads its Stockholm calendar month (stockholmYearMonth).
   settings, today = args
-  return [_defined(settings), today.date()]
+  return [_defined(settings), today]
 
 
 def _days_between(from_: Any, to: Any) -> int:
@@ -59,7 +61,7 @@ def _first_year(registration_date: Any, now: Any, opts: Any) -> dict[str, Any]:
 
 
 def _fiscal_period(now_iso: str, s: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-  monkeypatch.setattr(company_helpers, "_today", lambda: datetime.fromisoformat(now_iso).date())
+  monkeypatch.setattr(company_helpers, "_today", lambda: date.fromisoformat(today_iso_stockholm(datetime.fromisoformat(now_iso))))
   result = compute_fiscal_period(_defined(s))
   return {"error": result.error, "startStr": result.start_str, "endStr": result.end_str, "periodName": result.period_name}
 

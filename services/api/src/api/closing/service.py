@@ -590,3 +590,40 @@ class DisposeAssetSchema(ZodModel):
       )
     ctx.done()
     return self
+
+
+# src/lib/bokslut/assets/development-model.ts (closing.api.11): the K3 punkt 18.7 model for internally generated
+# intangible assets, needed by GET/PATCH /company/accounting-policies (tenancy.api.05). The schema and the error are
+# value stubs (RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py); the reader and the writer raise PortStub.
+DEVELOPMENT_MODELS: tuple[str, ...] = ("expense", "capitalise")
+type DevelopmentModel = Literal["expense", "capitalise"]
+
+
+class DevelopmentModelSchema(ZodModel):
+  development_expenditure_model: Literal["expense", "capitalise"]
+
+
+_DEVELOPMENT_MODEL_NOT_K3 = (
+  "Modellen för internt upparbetade immateriella tillgångar väljs bara enligt K3 (punkt 18.7); enligt K2 kostnadsförs eget utvecklingsarbete alltid."
+)
+_DEVELOPMENT_MODEL_CAPITALISED = "Aktiverat eget utvecklingsarbete finns i anläggningsregistret. Ett byte till kostnadsföringsmodellen är ett byte av redovisningsprincip (K3 kap. 10) och görs inte här."  # noqa: E501
+
+
+class DevelopmentModelRefusedError(Exception):
+  """Why the model cannot be set: not a K3 company, or own development is on the books."""
+
+  code = "DEVELOPMENT_MODEL_REFUSED"
+
+  def __init__(self, reason: Literal["not_k3", "capitalised_assets"]) -> None:
+    super().__init__(_DEVELOPMENT_MODEL_NOT_K3 if reason == "not_k3" else _DEVELOPMENT_MODEL_CAPITALISED)
+    self.reason = reason
+
+
+async def get_development_model(session: Any, company_id: Any) -> dict[str, Any]:
+  """development-model.ts getDevelopmentModel: {model, framework}."""
+  raise PortStub("src/lib/bokslut/assets/development-model.ts:getDevelopmentModel")
+
+
+async def set_development_model(session: Any, company_id: Any, model: DevelopmentModel, *, dry_run: bool = False, user_id: Any = None) -> DevelopmentModel:
+  """development-model.ts setDevelopmentModel: writes through set_development_expenditure_model (audited)."""
+  raise PortStub("src/lib/bokslut/assets/development-model.ts:setDevelopmentModel")

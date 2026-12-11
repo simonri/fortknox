@@ -1,10 +1,10 @@
 """Ports of the team route tests:
 
-- src/app/api/team/accept/__tests__/route.test.ts (14)
-- src/app/api/team/invite/__tests__/route.test.ts (13)
+- src/app/api/team/accept/__tests__/route.test.ts (28; single-use.test.ts is test_team_accept_single_use.py)
+- src/app/api/team/invite/__tests__/route.test.ts (18)
 - src/app/api/team/invite/[id]/__tests__/route.test.ts (13)
 - src/app/api/team/members/__tests__/route.test.ts (8)
-- src/app/api/team/members/[id]/__tests__/route.test.ts (18)
+- src/app/api/team/members/[id]/__tests__/route.test.ts (27)
 
 Accounted queued service-client responses; here teams, memberships and invitations are rows in the migrated
 database and each case asserts the rows the route left behind where the TS asserted the calls it made. As in the TS,
@@ -31,7 +31,6 @@ from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
 from api.tests.fixtures.pg import insert_user
 from api.tests.platform.mail_fakes import accounted_branding, make_brand  # noqa: F401 - the fixture
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -251,8 +250,10 @@ class TestAcceptTeamInvite:
     assert response.status_code == 200
     assert await active_company(session, user.id) == own_firma
 
-  @behind_pin("files", "src/app/api/team/accept/__tests__/route.test.ts", "team_invitations_role_check refuses an owner invitation at the pin")
   async def test_never_mints_a_team_owner_from_an_invitation_row(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # A hand-edited row: team_invitations_role_check refuses an owner invitation at the pin, so the test transaction
+    # lifts it to write one (rolled back with the test).
+    await session.execute(text("ALTER TABLE team_invitations DROP CONSTRAINT team_invitations_role_check"))
     _, team_id, _ = await self.byra(session, role="owner")
     response = await client.post("/team/accept", json={"token": "abc"})
     assert response.status_code == 200
@@ -275,12 +276,32 @@ class TestAcceptTeamInvite:
     assert response.status_code == 410
     assert (await one(session, "SELECT status FROM team_invitations WHERE id = :i", i=invite_id)).status == "expired"
 
-  async def test_returns_409_when_already_a_team_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    _, team_id, _ = await self.byra(session)
+  async def test_returns_409_when_already_a_team_member_and_the_invitation_stays_spent(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    _, team_id, invite_id = await self.byra(session)
     await add_member(session, team_id, user.id, "member")
     response = await client.post("/team/accept", json={"token": "abc"})
     assert response.status_code == 409
     assert response.json()["error"] == "Du är redan medlem."
+    # The membership exists, so the invitation is fulfilled: the claim is not given back.
+    assert (await one(session, "SELECT status FROM team_invitations WHERE id = :i", i=invite_id)).status == "accepted"
+
+  async def test_grants_only_the_companies_the_invitation_chose(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    admin, team_id, invite_id = await self.byra(session)
+    first = await make_company(session, admin, active=False, team_id=team_id, name="Första AB")
+    chosen_a = await make_company(session, admin, active=False, team_id=team_id, name="Vald A AB")
+    chosen_b = await make_company(session, admin, active=False, team_id=team_id, name="Vald B AB")
+    await session.execute(text("UPDATE team_invitations SET company_ids = :ids WHERE id = :i"), {"ids": [chosen_a, chosen_b], "i": invite_id})
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert response.status_code == 200
+    member = await one(session, "SELECT all_companies FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user.id)
+    assert member.all_companies is False
+    reached = {r.company_id for r in (await session.execute(text("SELECT company_id FROM company_members WHERE user_id = :u"), {"u": user.id})).all()}
+    assert reached == {chosen_a, chosen_b}
+    # The active company is picked among the chosen ones only.
+    assert await active_company(session, user.id) in (chosen_a, chosen_b)
+    assert first not in reached
 
 
 class TestInviteInfo:
@@ -288,7 +309,7 @@ class TestInviteInfo:
     admin = await add_user(session, "admin@byra.se")
     team_id = await add_team(session, admin)
     await add_team_invite(session, team_id, admin)
-    response = await anonymous(app, "GET", "/team/accept?token=abc")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["type"] == "team"
@@ -301,8 +322,151 @@ class TestInviteInfo:
     admin = await add_user(session, "admin@byra.se")
     team_id = await add_team(session, admin, kind="personal", name="Personal")
     await add_team_invite(session, team_id, admin)
-    response = await anonymous(app, "GET", "/team/accept?token=abc")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
     assert response.status_code == 404
+
+
+class TestInviteInfoTokenHeader:
+  """GET /team/accept takes the token from a header, never from the URL (CASA 2.1.1)."""
+
+  async def test_refuses_a_token_sent_in_the_query_string_before_any_lookup(self, app: FastAPI, session: AsyncSession) -> None:
+    admin = await add_user(session, "admin@byra.se")
+    await add_team_invite(session, await add_team(session, admin), admin, token="gnubok_inv_abc")
+    response = await anonymous(app, "GET", "/team/accept?token=gnubok_inv_abc")
+    assert response.status_code == 400
+    assert "skickas inte i adressen" in response.json()["error"]
+
+  async def test_refuses_a_query_string_token_even_when_the_header_is_sent_too(self, app: FastAPI) -> None:
+    response = await anonymous(app, "GET", "/team/accept?token=gnubok_inv_abc", headers={"X-Invite-Token": "gnubok_inv_abc"})
+    assert response.status_code == 400
+
+  async def test_answers_400_without_a_token(self, app: FastAPI) -> None:
+    response = await anonymous(app, "GET", "/team/accept")
+    assert response.status_code == 400
+    assert response.json()["error"] == "Token saknas."
+
+  async def test_marks_every_answer_no_store_since_the_url_no_longer_tells_invitations_apart(self, app: FastAPI) -> None:
+    response = await anonymous(app, "GET", "/team/accept")
+    assert response.headers["cache-control"] == "private, no-store"
+    assert response.headers["vary"] == "X-Invite-Token"
+
+
+class TestCompanyInviteInfo:
+  async def test_names_the_profile_the_byra_prepared_for_the_client(self, app: FastAPI, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.companies.client_profile import PreparedProfile
+    from api.teams import team_endpoints
+
+    reads: list[tuple[Any, Any]] = []
+
+    async def read_prepared_profile(_session: AsyncSession, company_id: Any, invited_by: Any) -> PreparedProfile:
+      reads.append((company_id, invited_by))
+      return PreparedProfile(id="sole-trader", name="Sole trader", name_sv="Enskild firma")  # type: ignore[arg-type]
+
+    monkeypatch.setattr(team_endpoints, "read_prepared_profile", read_prepared_profile)
+    byra_user = await add_user(session, "byra@byra.se")
+    company_id = await make_company(session, byra_user, active=False, name="Klient AB")
+    await add_company_invite(session, company_id, byra_user, email="kund@test.se")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["type"], data["companyName"]) == ("company", "Klient AB")
+    assert data["preparedProfile"] == {"id": "sole-trader", "name": "Sole trader", "name_sv": "Enskild firma"}
+    assert reads == [(company_id, byra_user)]
+
+  async def test_answers_null_when_nothing_was_prepared_and_the_invite_still_loads(self, app: FastAPI, session: AsyncSession) -> None:
+    owner = await add_user(session, "owner@acme.se")
+    company_id = await make_company(session, owner, active=False, name="Klient AB")
+    await add_company_invite(session, company_id, owner, email="kund@test.se")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
+    assert response.status_code == 200
+    assert response.json()["data"]["preparedProfile"] is None
+    assert response.json()["data"]["companyName"] == "Klient AB"
+
+
+def expect_nothing_leaked(body: Any) -> None:
+  """A stranger's answer names nobody and nothing that is being joined."""
+  import json
+
+  dumped = json.dumps(body, ensure_ascii=False)
+  for leak in ("example.com", "acme.se", "byra.se", "Klient AB", "Siffran AB"):
+    assert leak not in dumped, leak
+
+
+class TestSettledInviteInfo:
+  """For #206: one sentence ("redan använts") used to answer every invitation that was no longer pending, and it sent
+  the person who had already joined off to ask for a new one."""
+
+  async def company_invite(self, session: AsyncSession, status: str) -> UUID:
+    owner = await add_user(session, "owner@acme.se")
+    company_id = await make_company(session, owner, active=False, name="Klient AB")
+    await add_company_invite(session, company_id, owner, email="Test@example.com", status=status)
+    return company_id
+
+  async def get(self, client: httpx.AsyncClient) -> httpx.Response:
+    return await client.get("/team/accept", headers={"X-Invite-Token": "abc"})
+
+  async def test_says_a_revoked_invitation_was_withdrawn_without_asking_who_is_calling(self, app: FastAPI, session: AsyncSession) -> None:
+    await self.company_invite(session, "revoked")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
+    assert response.status_code == 410
+    assert response.json()["reason"] == "revoked"
+    assert "dragits tillbaka" in response.json()["error"]
+    expect_nothing_leaked(response.json())
+
+  async def test_says_an_invitation_marked_expired_has_expired(self, client: httpx.AsyncClient, session: AsyncSession) -> None:
+    await self.company_invite(session, "expired")
+    response = await self.get(client)
+    assert response.status_code == 410
+    assert response.json()["reason"] == "expired"
+    assert "gått ut" in response.json()["error"]
+    expect_nothing_leaked(response.json())
+
+  async def test_tells_a_caller_who_is_not_signed_in_only_that_it_was_used_and_that_they_can_log_in(self, app: FastAPI, session: AsyncSession) -> None:
+    await self.company_invite(session, "accepted")
+    response = await anonymous(app, "GET", "/team/accept", headers={"X-Invite-Token": "abc"})
+    assert response.status_code == 410
+    assert response.json()["reason"] == "used"
+    assert "logga in" in response.json()["error"]
+    expect_nothing_leaked(response.json())
+
+  async def test_answers_200_already_member_for_the_signed_in_person_who_joined_through_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    company_id = await self.company_invite(session, "accepted")
+    await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": company_id, "u": user.id})
+    response = await self.get(client)
+    assert response.status_code == 200
+    assert response.json()["data"] == {"type": "company", "alreadyMember": True, "companyName": "Klient AB"}
+
+  async def test_tells_a_signed_in_caller_with_another_address_that_this_account_has_not_joined(self, client: httpx.AsyncClient, session: AsyncSession) -> None:
+    owner = await add_user(session, "owner@acme.se")
+    company_id = await make_company(session, owner, active=False, name="Klient AB")
+    await add_company_invite(session, company_id, owner, email="stranger@acme.se", status="accepted")
+    response = await self.get(client)
+    assert response.status_code == 410
+    assert response.json()["reason"] == "used_other_account"
+    expect_nothing_leaked(response.json())
+
+  async def test_does_not_call_the_invitee_a_member_once_the_membership_is_gone(self, client: httpx.AsyncClient, session: AsyncSession) -> None:
+    await self.company_invite(session, "accepted")
+    response = await self.get(client)
+    assert response.status_code == 410
+    assert response.json()["reason"] == "used_other_account"
+    expect_nothing_leaked(response.json())
+
+  async def test_tells_the_same_cases_apart_for_a_byra_team_invitation(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    admin = await add_user(session, "admin@byra.se")
+    team_id = await add_team(session, admin)
+    invite_id = await add_team_invite(session, team_id, admin, email="test@example.com", status="revoked")
+    revoked = await self.get(client)
+    assert (revoked.status_code, revoked.json()["reason"]) == (410, "revoked")
+    expect_nothing_leaked(revoked.json())
+
+    await session.execute(text("UPDATE team_invitations SET status = 'accepted' WHERE id = :i"), {"i": invite_id})
+    await add_member(session, team_id, user.id, "member")
+    joined = await self.get(client)
+    assert joined.status_code == 200
+    assert joined.json()["data"] == {"type": "team", "alreadyMember": True, "companyName": "Siffran AB"}
 
 
 # ── POST /team/invite ────────────────────────────────────────────────────────────────────────────────────────
@@ -380,6 +544,40 @@ class TestTeamInvite:
     assert mail.from_address is None
     assert "https://app.gnubok.se/invite/gnubok_inv_test-token" in mail.html
     assert (row.role, row.token_hash, row.invited_by, row.status, row.expires_at) == ("member", "hash-test-token", user.id, "pending", FUTURE)
+
+  async def test_stores_the_chosen_companies_on_a_member_invitation(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await byra_with_caller(session, user, role="owner")
+    company_a = await make_company(session, user, active=False, team_id=team_id, name="Klient A AB")
+    company_b = await make_company(session, user, active=False, team_id=team_id, name="Klient B AB")
+    response = await client.post(
+      "/team/invite", json={"email": "konsult@byra.se", "role": "member", "companyIds": [str(company_a), str(company_b), str(company_a)]}
+    )
+    assert response.status_code == 200
+    # Duplicates are dropped by the schema.
+    assert response.json()["data"]["company_ids"] == [str(company_a), str(company_b)]
+    row = await one(session, "SELECT company_ids FROM team_invitations WHERE team_id = :t AND email = 'konsult@byra.se'", t=team_id)
+    assert row.company_ids == [company_a, company_b]
+
+  async def test_stores_null_every_company_when_no_companies_are_chosen(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await byra_with_caller(session, user, role="owner")
+    assert (await client.post("/team/invite", json={"email": "konsult@byra.se"})).status_code == 200
+    assert (await one(session, "SELECT company_ids FROM team_invitations WHERE team_id = :t", t=team_id)).company_ids is None
+
+  async def test_returns_400_when_a_chosen_company_is_not_a_client_of_the_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await byra_with_caller(session, user, role="owner")
+    company_a = await make_company(session, user, active=False, team_id=team_id, name="Klient A AB")
+    elsewhere = await make_company(session, user, active=False, name="Annan AB")
+    response = await client.post("/team/invite", json={"email": "konsult@byra.se", "companyIds": [str(company_a), str(elsewhere)]})
+    assert response.status_code == 400
+    assert response.json()["error"] == "Ett eller flera bolag hör inte till byrån."
+    assert await one(session, "SELECT 1 FROM team_invitations WHERE team_id = :t", t=team_id) is None
+
+  async def test_returns_400_for_chosen_companies_on_an_admin_invitation(self, client: httpx.AsyncClient) -> None:
+    response = await client.post("/team/invite", json={"email": "konsult@byra.se", "role": "admin", "companyIds": ["dddddddd-dddd-4ddd-8ddd-dddddddddddd"]})
+    assert response.status_code == 400
+
+  async def test_returns_400_for_an_empty_company_choice(self, client: httpx.AsyncClient) -> None:
+    assert (await client.post("/team/invite", json={"email": "konsult@byra.se", "companyIds": []})).status_code == 400
 
   async def test_sends_the_invite_mail_in_the_byra_brand(self, client: httpx.AsyncClient, session: AsyncSession, user: User, fakes: Fakes) -> None:
     team_id = await byra_with_caller(session, user)
@@ -617,8 +815,39 @@ class TestTeamMembers:
     await byra_with_caller(session, user)
     assert (await client.get(f"/team/members?teamId={uuid4()}")).status_code == 404
 
+  async def test_lists_the_team_companies_and_which_ones_each_limited_member_reaches(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    team_id = await byra_with_caller(session, user, role="owner")
+    konsult = await add_user(session, "konsult@byra.se")
+    await add_member(session, team_id, konsult, "member", joined_at=datetime(2026, 2, 2, tzinfo=UTC))
+    company_a = await team_client(session, team_id, "Alfa AB")
+    company_b = await team_client(session, team_id, "Beta AB")
+    company_c = await team_client(session, team_id, "Gamma AB")
+    elsewhere = await make_company(session, user, active=False, name="Annan AB")
+    await session.execute(text("UPDATE team_members SET all_companies = false WHERE team_id = :t AND user_id = :u"), {"t": team_id, "u": konsult})
+    await session.execute(text("DELETE FROM company_members WHERE user_id = :u"), {"u": konsult})
+    await session.execute(
+      text("""
+        INSERT INTO company_members (company_id, user_id, role, source)
+        VALUES (:a, :u, 'member', 'team'), (:b, :u, 'member', 'direct'), (:e, :u, 'member', 'direct')
+      """),
+      {"a": company_a, "b": company_b, "e": elsewhere, "u": konsult},
+    )
+    invite_id = await add_team_invite(session, team_id, user.id, email="ny@byra.se")
+    await session.execute(text("UPDATE team_invitations SET company_ids = ARRAY[CAST(:a AS uuid)] WHERE id = :i"), {"a": company_a, "i": invite_id})
 
-# ── /team/members/{id} ───────────────────────────────────────────────────────────────────────────────────────
+    data = (await client.get("/team/members")).json()["data"]
+
+    assert [c["id"] for c in data["companies"]] == [str(company_a), str(company_b), str(company_c)]
+    me = next(m for m in data["members"] if m["user_id"] == str(user.id))
+    assert (me["all_companies"], me["company_ids"], me["direct_company_ids"]) == (True, [], [])
+    limited = next(m for m in data["members"] if m["user_id"] == str(konsult))
+    assert (limited["all_companies"], limited["company_ids"], limited["direct_company_ids"]) == (False, [str(company_a)], [str(company_b)])
+    assert data["invitations"][0]["company_ids"] == [str(company_a)]
+
+
+# ── /team/members/{id}───────────────────────────────────────────────────────────────────────────────────────
 
 
 async def roster(
@@ -708,6 +937,85 @@ class TestUpdateTeamMemberRole:
     assert (await one(session, "SELECT xmin::text AS x FROM team_members WHERE id = :i", i=target)).x == before
 
 
+async def team_client(session: AsyncSession, team_id: UUID, name: str) -> UUID:
+  owner = (await one(session, "SELECT created_by FROM teams WHERE id = :t", t=team_id)).created_by
+  return await make_company(session, owner, active=False, team_id=team_id, name=name)
+
+
+async def reached_companies(session: AsyncSession, member_id: UUID) -> set[UUID]:
+  user_id = (await one(session, "SELECT user_id FROM team_members WHERE id = :i", i=member_id)).user_id
+  rows = (await session.execute(text("SELECT company_id FROM company_members WHERE user_id = :u AND source = 'team'"), {"u": user_id})).all()
+  return {r.company_id for r in rows}
+
+
+class TestUpdateTeamMemberCompanies:
+  """PATCH /team/members/{id} with companyIds: which client companies a member reaches."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "PATCH", f"/team/members/{uuid4()}", json={"companyIds": [str(uuid4())]})).status_code == 401
+
+  async def test_returns_400_for_an_empty_choice_or_a_non_uuid_id(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    _, target = await roster(session, user)
+    assert (await client.patch(f"/team/members/{target}", json={"companyIds": []})).status_code == 400
+    assert (await client.patch(f"/team/members/{target}", json={"companyIds": ["not-a-uuid"]})).status_code == 400
+
+  async def test_returns_404_when_the_membership_row_does_not_exist(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user)
+    assert (await client.patch(f"/team/members/{uuid4()}", json={"companyIds": [str(uuid4())]})).status_code == 404
+
+  async def test_returns_403_when_the_caller_is_a_plain_team_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id, target = await roster(session, user, caller_role="member")
+    company = await team_client(session, team_id, "Klient A AB")
+    assert (await client.patch(f"/team/members/{target}", json={"companyIds": [str(company)]})).status_code == 403
+    assert (await one(session, "SELECT all_companies FROM team_members WHERE id = :i", i=target)).all_companies is True
+
+  async def test_returns_400_when_the_target_is_an_admin_managers_have_every_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    team_id, target = await roster(session, user, caller_role="owner", target_role="admin")
+    company = await team_client(session, team_id, "Klient A AB")
+    response = await client.patch(f"/team/members/{target}", json={"companyIds": [str(company)]})
+    assert response.status_code == 400
+    assert response.json()["error"] == "Ägare och administratörer når alltid alla bolag."
+
+  async def test_returns_400_when_a_chosen_company_is_not_a_client_of_the_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id, target = await roster(session, user)
+    company = await team_client(session, team_id, "Klient A AB")
+    elsewhere = await make_company(session, user, active=False, name="Annan AB")
+    response = await client.patch(f"/team/members/{target}", json={"companyIds": [str(company), str(elsewhere)]})
+    assert response.status_code == 400
+    assert response.json()["error"] == "Ett eller flera bolag hör inte till byrån."
+    assert (await one(session, "SELECT all_companies FROM team_members WHERE id = :i", i=target)).all_companies is True
+
+  async def test_limits_a_member_to_the_chosen_companies(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id, target = await roster(session, user)
+    company_a = await team_client(session, team_id, "Klient A AB")
+    company_b = await team_client(session, team_id, "Klient B AB")
+    other = await team_client(session, team_id, "Klient C AB")
+    response = await client.patch(f"/team/members/{target}", json={"companyIds": [str(company_a), str(company_b)]})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["all_companies"], data["company_ids"]) == (False, [str(company_a), str(company_b)])
+    assert await reached_companies(session, target) == {company_a, company_b}
+    assert other not in await reached_companies(session, target)
+
+  async def test_null_gives_the_member_every_company_again_for_an_admin_target_too(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id, target = await roster(session, user, caller_role="owner", target_role="admin")
+    response = await client.patch(f"/team/members/{target}", json={"companyIds": None})
+    assert response.status_code == 200
+    assert response.json()["data"]["all_companies"] is True
+    assert (await one(session, "SELECT all_companies FROM team_members WHERE id = :i", i=target)).all_companies is True
+
+  async def test_returns_500_when_the_write_fails(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    team_id, target = await roster(session, user)
+    company = await team_client(session, team_id, "Klient A AB")
+    with monkeypatch.context() as patch:
+      fail_sql(patch, "UPDATE team_members SET all_companies = false")
+      response = await client.patch(f"/team/members/{target}", json={"companyIds": [str(company)]})
+    assert response.status_code == 500
+    assert response.json()["error"] == "Kunde inte ändra tillgången."
+
+
 class TestRemoveTeamMember:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "DELETE", f"/team/members/{uuid4()}")).status_code == 401
@@ -790,18 +1098,20 @@ class TestIgnoredDatabaseErrors:
     assert response.status_code == 410
     assert response.json()["error"] == "Inbjudan har gått ut."
 
-  async def test_a_company_invite_is_accepted_when_marking_it_accepted_fails(
+  async def test_a_company_invite_creates_nothing_when_the_claim_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    # At the pin the claim is the first write: a failed claim answers 500 and nobody joins (it used to be ignored).
     owner = await add_user(session, "owner@acme.se")
     company_id = await make_company(session, owner, active=False)
     invite_id = await add_company_invite(session, company_id, owner, email="test@example.com")
-    failed = fail_sql(monkeypatch, "UPDATE company_invitations SET status = 'accepted'")
-    response = await client.post("/team/accept", json={"token": "abc"})
+    with monkeypatch.context() as patch:
+      failed = fail_sql(patch, "UPDATE company_invitations SET status = 'accepted'")
+      response = await client.post("/team/accept", json={"token": "abc"})
     assert failed
-    assert response.status_code == 200
-    assert response.json()["data"] == {"type": "company", "companyId": str(company_id)}
-    assert await one(session, "SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :u", c=company_id, u=user.id) is not None
+    assert response.status_code == 500
+    assert response.json()["error"] == "Kunde inte lägga till medlem."
+    assert await one(session, "SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :u", c=company_id, u=user.id) is None
     assert (await one(session, "SELECT status FROM company_invitations WHERE id = :i", i=invite_id)).status == "pending"
 
   async def test_team_members_answers_no_invitations_when_their_read_fails(
@@ -877,15 +1187,16 @@ class TestIgnoredDatabaseErrors:
     assert response.status_code == 200
     assert await active_company(session, user.id) is None
 
-  async def test_a_team_invite_is_accepted_when_marking_it_accepted_fails(
+  async def test_a_team_invite_creates_nothing_when_the_claim_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     _, team_id, invite_id = await self.byra_invite(session)
-    failed = fail_sql(monkeypatch, "UPDATE team_invitations SET status = 'accepted'")
-    response = await client.post("/team/accept", json={"token": "abc"})
+    with monkeypatch.context() as patch:
+      failed = fail_sql(patch, "UPDATE team_invitations SET status = 'accepted'")
+      response = await client.post("/team/accept", json={"token": "abc"})
     assert failed
-    assert response.status_code == 200
-    assert (await one(session, "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user.id)).role == "member"
+    assert response.status_code == 500
+    assert await one(session, "SELECT 1 FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user.id) is None
     assert (await one(session, "SELECT status FROM team_invitations WHERE id = :i", i=invite_id)).status == "pending"
 
   # tenancy gate: the follow-up reads the TS also ran with their error ignored.

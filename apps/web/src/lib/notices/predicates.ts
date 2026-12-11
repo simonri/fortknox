@@ -1,4 +1,5 @@
-// Web copy of Accounted's src/lib/notices/predicates.ts (agent.api.06), copied by banking.web.02 under the web-copy rule for the transactions page.
+// Web copy of Accounted's src/lib/notices/predicates.ts (agent.api.06), copied by banking.web.02 under the web-copy rule for the transactions page;
+// skvConnectionState added by tenancy.delta.06 for the Kopplingar section.
 /**
  * Pure notice predicates: no queries, no side effects, no server-only
  * imports. Client pages ('use client') import from THIS file; the server
@@ -71,6 +72,23 @@ export function skvStatusNeedsReconnect(s: SkvStatusLike): boolean {
       !s.ombud &&
       (s.needsReconsent || (s.expired && !s.canRefresh)),
   );
+}
+
+/**
+ * The one-word state of the Skatteverket connection for a /status shape (the
+ * Kopplingar overview row). "connected" only when the company reads on the
+ * ombud grant or the caller's own session is live (or can still refresh).
+ * A stored but dead session is "reconnect", never "connected": counting the
+ * row alone showed Ansluten for a session expired a week earlier while the
+ * agent's tool rightly said needs_reconsent (crm#1622).
+ */
+export function skvConnectionState(
+  s: SkvStatusLike,
+): "connected" | "reconnect" | "off" {
+  if (s.ombud) return "connected";
+  if (!s.connected) return "off";
+  if (s.needsReconsent || (s.expired && !s.canRefresh)) return "reconnect";
+  return "connected";
 }
 
 /**

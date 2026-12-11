@@ -56,11 +56,7 @@ export interface BrandingConfig {
   navDensity: "standard" | "slim";
 }
 
-/**
- * The default brand mark (Accounted head DEFAULT_LOGO_PATH, here Fortknox's favicon), which StandaloneBrand inverts in
- * dark mode. Added ahead of tenancy's delta for web_shell.delta.02 (stub row web:apps/web/src/lib/branding/service.ts
- * DEFAULT_LOGO_PATH).
- */
+/** The default brand mark (Accounted head DEFAULT_LOGO_PATH, here Fortknox's favicon), which StandaloneBrand inverts in dark mode. */
 export const DEFAULT_LOGO_PATH = "/favicon.svg";
 
 const DEFAULT_BRANDING: BrandingConfig = {

@@ -542,9 +542,11 @@ class TestBuildBrandVarsCss:
 
   def test_scopes_light_sidebar_text_tokens_to_the_frame_sidebar(self) -> None:
     css = css_for(ACCESSIBLE_BLUE)
-    assert "html[data-brand] .bg-frame > aside {" in css
-    sidebar = css.split(".bg-frame > aside")[1]
+    assert "html[data-brand] nav[data-shell-rail] {" in css
+    sidebar = css.split("nav[data-shell-rail]")[1]
     assert "--foreground: 0 0% 98%;" in sidebar
+    # The active area's icon and name and the create button are in the strong ink: light on the deep tone.
+    assert "--strong: 0 0% 98%;" in sidebar.split("nav[data-mobile-nav]")[0]
     assert "--muted-foreground: 0 0% 75%;" in sidebar
     assert "--primary: 0 0% 98%;" in sidebar
     assert f"--primary-foreground: {hex_to_hsl_triplet(derive_chrome_color(ACCESSIBLE_BLUE))};" in sidebar

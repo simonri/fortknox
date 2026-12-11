@@ -1,5 +1,6 @@
-"""api.companies.tic_refresh (src/lib/company/tic-refresh.ts has no TS test): the action's result codes, and the
-RLS-equivalent admin predicate on its writes and member check before the fetch. ensure_tic_snapshot is the agent module's stub, faked while stubbed."""
+"""api.companies.tic_refresh beside test_tic_refresh_outcomes.py (the pin's tic-refresh.test.ts): the action's result
+codes, and the RLS-equivalent admin predicate on its writes and member scoping of its reads. ensure_tic_snapshot is the agent
+module's stub, faked while stubbed."""
 
 from typing import Any
 from uuid import UUID
@@ -25,10 +26,12 @@ CLEANED = "5560125790"
 class Fetch:
   def __init__(self, result: Any) -> None:
     self.result = result
-    self.calls: list[tuple[Any, Any, int]] = []
+    self.calls: list[tuple[Any, Any, int, str | None]] = []
 
-  async def __call__(self, session: AsyncSession, user_id: Any, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> Any:
-    self.calls.append((user_id, company_id, timeout_ms))
+  async def __call__(
+    self, session: AsyncSession, user_id: Any, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000, purpose: str | None = None
+  ) -> Any:
+    self.calls.append((user_id, company_id, timeout_ms, purpose))
     return self.result
 
 
@@ -42,6 +45,10 @@ async def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
   except PortStub:
     monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
   return fake
+
+
+async def with_settings(session: AsyncSession, company_id: UUID) -> None:
+  await session.execute(text("INSERT INTO company_settings (company_id) VALUES (:c) ON CONFLICT (company_id) DO NOTHING"), {"c": company_id})
 
 
 async def org_state(session: AsyncSession, company_id: UUID) -> Any:
@@ -63,6 +70,7 @@ async def test_refuses_a_malformed_org_number_before_writing(session: AsyncSessi
 
 async def test_persists_the_normalized_number_forces_staleness_and_returns_the_fresh_snapshot(session: AsyncSession, user: User, fetched: Fetch) -> None:
   company_id = await make_company(session, user)
+  await with_settings(session, company_id)
   await session.execute(text("UPDATE companies SET tic_snapshot_fetched_at = now() WHERE id = :c"), {"c": company_id})
   result = await refresh_company_profile(session, user.id, company_id, ORG)
   wire = result.to_wire()
@@ -72,32 +80,35 @@ async def test_persists_the_normalized_number_forces_staleness_and_returns_the_f
   state = await org_state(session, company_id)
   assert state.org_number == CLEANED
   assert state.tic_snapshot_fetched_at is None
-  assert fetched.calls == [(user.id, company_id, REFRESH_TIMEOUT_MS)]
+  assert fetched.calls == [(user.id, company_id, REFRESH_TIMEOUT_MS, "refresh")]
 
 
-async def test_answers_not_found_when_tic_falls_back(session: AsyncSession, user: User, fetched: Fetch) -> None:
+async def test_answers_not_found_when_tic_has_no_company_under_the_number(session: AsyncSession, user: User, fetched: Fetch) -> None:
   company_id = await make_company(session, user)
-  fetched.result = agent.TicSnapshotResult(snapshot={"name": "Old"}, source="fallback")
+  await with_settings(session, company_id)
+  fetched.result = agent.TicSnapshotResult(snapshot={"name": "Old"}, source="fallback", reason="not_found")
   assert (await refresh_company_profile(session, user.id, company_id, ORG)).to_wire() == {"error": "not_found"}
 
 
 async def test_a_member_changes_nothing_but_gets_the_fetched_snapshot(session: AsyncSession, user: User, fetched: Fetch) -> None:
-  # The companies/company_settings UPDATE policies (user_is_company_admin) matched no row for a plain member; the
-  # member's RLS-scoped ensureTicSnapshot still read the company and returned the fetch.
+  # The companies UPDATE policy (user_is_company_admin) matched no row for a plain member; the member's RLS-scoped
+  # ensureTicSnapshot still read the company and returned the fetch. The company's own number needs no write.
   company_id = await make_company(session, user)
+  await session.execute(text("UPDATE companies SET org_number = :o, tic_snapshot_fetched_at = now() WHERE id = :c"), {"o": CLEANED, "c": company_id})
   member = await insert_user(session)
   await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": company_id, "u": member})
   result = (await refresh_company_profile(session, member, company_id, ORG)).to_wire()
   assert result["ok"] is True
   assert result["snapshot"] == {"name": "Acme AB", "statuses": []}
-  assert (await org_state(session, company_id)).org_number is None
-  assert fetched.calls == [(member, company_id, REFRESH_TIMEOUT_MS)]
+  assert (await org_state(session, company_id)).tic_snapshot_fetched_at is not None
+  assert fetched.calls == [(member, company_id, REFRESH_TIMEOUT_MS, "refresh")]
 
 
-async def test_an_outsider_changes_nothing_and_gets_not_found_without_a_fetch(session: AsyncSession, user: User, fetched: Fetch) -> None:
-  # The UPDATE policies matched no row, and ensureTicSnapshot's RLS-scoped companies read found none: 'fallback'.
+async def test_an_outsider_changes_nothing_and_gets_no_fetch(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  # The RLS-scoped reads found neither row, so the number reads as a fill-in, which the settings write refuses.
   company_id = await make_company(session, user)
+  await session.execute(text("UPDATE companies SET org_number = :o WHERE id = :c"), {"o": CLEANED, "c": company_id})
   outsider = await insert_user(session)
-  assert (await refresh_company_profile(session, outsider, company_id, ORG)).to_wire() == {"error": "not_found"}
-  assert (await org_state(session, company_id)).org_number is None
+  assert (await refresh_company_profile(session, outsider, company_id, "202100-5489")).to_wire() == {"error": "persist_failed"}
+  assert (await org_state(session, company_id)).org_number == CLEANED
   assert fetched.calls == []

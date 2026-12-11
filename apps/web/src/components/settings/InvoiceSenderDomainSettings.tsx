@@ -6,7 +6,7 @@ import { Input } from "@fortknox/ui/components/input";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { Switch } from "@fortknox/ui/components/switch";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { Check, Copy, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -96,6 +96,11 @@ export function InvoiceSenderDomainSettings({
         return;
       }
       const json = await res.json();
+      // The read answers `available: false` for a company without the grant.
+      if (json.available === false) {
+        setAvailable(false);
+        return;
+      }
       setAvailable(true);
       applyRow(json.data ?? null);
     } catch {
@@ -137,7 +142,22 @@ export function InvoiceSenderDomainSettings({
         body: JSON.stringify({ domain: domainInput }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? t("claim_error_title"));
+      // The platform's email provider account is out of domains (crm#1288):
+      // nothing the user did or can fix, and their invoice mail is unaffected.
+      if (json.code === "SENDING_DOMAIN_CLAIM_PROVIDER_LIMIT") {
+        toast({
+          title: t("claim_unavailable_title"),
+          description: t("claim_unavailable_description"),
+        });
+        return;
+      }
+      if (!res.ok)
+        throw new Error(
+          getUserErrorMessage(json, {
+            locale: errorLocale,
+            fallback: t("claim_error_title"),
+          }),
+        );
       applyRow(json.data);
       setDomainInput("");
       toast({
@@ -156,7 +176,13 @@ export function InvoiceSenderDomainSettings({
     try {
       const res = await apiFetch(`${BASE}/verify`, { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? t("verify_error_title"));
+      if (!res.ok)
+        throw new Error(
+          getUserErrorMessage(json, {
+            locale: errorLocale,
+            fallback: t("verify_error_title"),
+          }),
+        );
       applyRow(json.data);
       toast(
         json.data.status === "verified"
@@ -190,7 +216,13 @@ export function InvoiceSenderDomainSettings({
           body: JSON.stringify(body),
         });
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? t("save_error_title"));
+        if (!res.ok)
+          throw new Error(
+            getUserErrorMessage(json, {
+              locale: errorLocale,
+              fallback: t("save_error_title"),
+            }),
+          );
         applyRow(json.data);
         toast({ title: t("saved_title") });
       } catch (err) {
@@ -217,7 +249,13 @@ export function InvoiceSenderDomainSettings({
     try {
       const res = await apiFetch(BASE, { method: "DELETE" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? t("remove_error_title"));
+      if (!res.ok)
+        throw new Error(
+          getUserErrorMessage(json, {
+            locale: errorLocale,
+            fallback: t("remove_error_title"),
+          }),
+        );
       applyRow(null);
       toast({ title: t("remove_success_title") });
     } catch (err) {
@@ -272,11 +310,7 @@ export function InvoiceSenderDomainSettings({
           className="flex items-center justify-between gap-4 px-1 py-3 text-sm"
         >
           <p className="text-muted-foreground">{t("load_error")}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchDomain()}
-          >
+          <Button variant="outline" onClick={() => void fetchDomain()}>
             {t("retry")}
           </Button>
         </div>
@@ -299,11 +333,11 @@ export function InvoiceSenderDomainSettings({
               }}
             />
             <Button
-              size="sm"
               onClick={() => void handleClaim()}
               disabled={!domainInput.trim()}
               loading={isClaiming}
             >
+              <Plus className="h-4 w-4" />
               {t("add_button")}
             </Button>
           </SettingsRow>
@@ -327,11 +361,10 @@ export function InvoiceSenderDomainSettings({
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => void handleVerify()}
                 loading={isChecking}
               >
-                {!isChecking && <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
+                {!isChecking && <RefreshCw className="h-3.5 w-3.5" />}
                 {t("check_again")}
               </Button>
               <Button
@@ -389,7 +422,7 @@ export function InvoiceSenderDomainSettings({
                   className="max-w-xs"
                 />
               </SettingsRow>
-              <div className="flex items-start gap-3 rounded-lg border border-border p-4 text-sm">
+              <div className="flex items-start gap-3 rounded-lg p-4 text-sm bg-control shadow-raised">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="space-y-1">
                   <p className="font-medium">
@@ -412,7 +445,6 @@ export function InvoiceSenderDomainSettings({
               <div className="flex justify-end px-1 pt-4">
                 <Button
                   type="button"
-                  size="sm"
                   onClick={handleSaveSender}
                   disabled={isSaving}
                 >
@@ -426,20 +458,20 @@ export function InvoiceSenderDomainSettings({
                 {t("dns_instructions")}
               </p>
               {records.length > 0 ? (
-                <div className="overflow-x-auto rounded-lg border border-border">
+                <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-border">
-                        <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      <tr className="border-b-hairline">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
                           {t("dns_type")}
                         </th>
-                        <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
                           {t("dns_name")}
                         </th>
-                        <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
                           {t("dns_value")}
                         </th>
-                        <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
                           {t("dns_status")}
                         </th>
                         <th className="px-3 py-2" />
@@ -450,7 +482,7 @@ export function InvoiceSenderDomainSettings({
                         <tr
                           // biome-ignore lint/suspicious/noArrayIndexKey: Accounted's key, kept as-is
                           key={`${r.type}-${r.name}-${i}`}
-                          className="border-b border-border last:border-0"
+                          className="border-b-hairline last:border-0"
                         >
                           <td className="px-3 py-2 font-mono text-xs">
                             {r.type}

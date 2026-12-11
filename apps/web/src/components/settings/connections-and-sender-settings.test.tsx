@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import {
   act,
   cleanup,
@@ -75,7 +77,9 @@ afterEach(() => {
 async function renderWith(node: ReactNode, company = COMPANY) {
   render(
     <IntlProvider locale="sv" messages={sv} onError={() => {}}>
-      <CompanyProvider value={company}>{node}</CompanyProvider>
+      <CompanyProvider value={company}>
+        <TooltipProvider>{node}</TooltipProvider>
+      </CompanyProvider>
     </IntlProvider>,
   );
   // Let the mount effects' requests settle.
@@ -180,6 +184,14 @@ describe("InvoiceSenderDomainSettings", () => {
     );
   });
 
+  it("renders nothing when the read answers that the company has no grant", async () => {
+    respond = () => json({ available: false });
+    await renderWith(<InvoiceSenderDomainSettings companyName="Acme AB" />);
+    expect(screen.queryByText(sv.settings_invoice_sender_domain.heading)).toBe(
+      null,
+    );
+  });
+
   it("shows the claim form when the company holds the grant", async () => {
     respond = () => json({ data: null });
     await renderWith(<InvoiceSenderDomainSettings companyName="Acme AB" />);
@@ -268,5 +280,66 @@ describe("McpConnectionsPanel", () => {
     expect(screen.queryByText(sv.settings_api_keys.hero_title)).toBe(null);
     expect(screen.getByText("Min nyckel")).toBeTruthy();
     expect(screen.getByText("gnubok_sk_ab12...")).toBeTruthy();
+  });
+
+  const row = (over: Record<string, unknown>) => ({
+    id: "k",
+    key_prefix: "gnubok_sk_x",
+    name: "Nyckel",
+    scopes: [],
+    rate_limit_rpm: 60,
+    last_used_at: null,
+    revoked_at: null,
+    created_at: "2026-01-04T10:00:00Z",
+    source: "signin" as const,
+    client: "claude",
+    ...over,
+  });
+
+  it("keeps the Claude hero over a colleague's connection and names its owner", async () => {
+    await renderWith(
+      <McpConnectionsPanel
+        keys={[row({ id: "c1", is_own: false, owner_name: "Anna Andersson" })]}
+        isLoading={false}
+        onRevoke={async () => {}}
+      />,
+    );
+    expect(screen.getByText(sv.settings_api_keys.hero_title_own)).toBeTruthy();
+    expect(
+      screen.getByText(
+        sv.settings_api_keys.badge_colleague_named.replace(
+          "{name}",
+          "Anna Andersson",
+        ),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("dates two rows that carry the same name", async () => {
+    await renderWith(
+      <McpConnectionsPanel
+        keys={[row({ id: "a" }), row({ id: "b" })]}
+        isLoading={false}
+        onRevoke={async () => {}}
+      />,
+    );
+    expect(screen.getAllByText(/^sedan /)).toHaveLength(2);
+  });
+
+  it("says the connections could not be read instead of offering the hero", async () => {
+    const onRetry = vi.fn();
+    await renderWith(
+      <McpConnectionsPanel
+        keys={[]}
+        isLoading={false}
+        loadFailed
+        onRetry={onRetry}
+        onRevoke={async () => {}}
+      />,
+    );
+    expect(
+      screen.getByText(sv.settings_api_keys.connections_load_failed),
+    ).toBeTruthy();
+    expect(screen.queryByText(sv.settings_api_keys.hero_title)).toBe(null);
   });
 });

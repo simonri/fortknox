@@ -27,17 +27,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as accounts_service
 from api.auth import service as auth_service
+from api.bookkeeping.validate_period_duration import check_period_duration
 from api.common.error_messages import get_error_message
+from api.common.invariants.iso_date import is_sane_date_string
 from api.common.invariants.org_number import normalize_org_number
 from api.common.js_error import UNDEFINED
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.common.zod import js_trim
-from api.companies.active_company import CompanyContextError
 from api.companies.context import set_active_company
-from api.companies.entity_type import ENTITY_TYPES, EntityType, is_entity_type, is_entity_type_creatable
+from api.companies.entity_type import ENTITY_TYPES, EntityType, fiscal_year_locked_to_calendar, is_entity_type, is_entity_type_creatable
 from api.companies.onboarding_input import CreateCompanyInput, FiscalPeriodInput
 from api.companies.registered_office import registered_office_from_registry
+from api.companies.signup_profile import profiles_apply_on_signup, signup_profile_columns
 from api.deadlines import service as deadlines_service
 from api.onboarding import service as onboarding_service
 from api.vat import service as vat_service
@@ -189,12 +191,14 @@ async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID |
 
 COMPANY_CREATION_ERRORS = {
   "org_number_invalid": "org_number_invalid",
+  "period_invalid": "period_invalid",
   "create_failed": "Kunde inte skapa företag. Försök igen.",
   "org_number_save_failed": "Kunde inte spara organisationsnummer. Försök igen.",
   "chart_failed": "Kunde inte skapa kontoplan. Försök igen.",
   "settings_failed": "Kunde inte spara inställningar. Försök igen.",
   "period_failed": "Kunde inte skapa räkenskapsår. Försök igen.",
   "deadlines_failed": "Kunde inte skapa skattedeadlines. Försök igen.",
+  "vat_needs_org_number": "Ett momsregistrerat företag behöver organisationsnummer.",
 }
 
 # UI-only and managed fields stripped from the wizard's settings before the upsert.
@@ -259,6 +263,27 @@ async def create_company_core(
   cleaned_org_number = normalize_org_number(raw_org_number)
   if raw_org_number and js_trim(raw_org_number) and not cleaned_org_number:
     return CreateCompanyResult(error=COMPANY_CREATION_ERRORS["org_number_invalid"])
+  # Every door checks this before it writes anything: the API and MCP schema say so field by field, but the web
+  # journey sends its settings as they are.
+  if vat_service.vat_registered_without_org_number(company_input.settings.get("vat_registered"), raw_org_number):
+    return CreateCompanyResult(error=COMPANY_CREATION_ERRORS["vat_needs_org_number"])
+
+  # The dates of the räkenskapsår come from the caller as well: the web journey works them out in the browser, a
+  # first year's from what the person picked. They are real dates in the shape BFL 3 kap. allows (check_period_duration,
+  # the one rule every door reads), or nothing is written; the fiscal_periods trigger stays the floor under it.
+  start_date, end_date = company_input.fiscal_period.start_date, company_input.fiscal_period.end_date
+  if (
+    not is_sane_date_string(start_date)
+    or not is_sane_date_string(end_date)
+    or check_period_duration(
+      start_date,
+      end_date,
+      is_first_period=company_input.settings.get("is_first_fiscal_year") is True,
+      calendar_year_only=fiscal_year_locked_to_calendar(company_input.entity_type),
+    )
+    is not None
+  ):
+    return CreateCompanyResult(error=COMPANY_CREATION_ERRORS["period_invalid"])
 
   # Säte comes from the register, never from the postal town in settings.city. Started now so the call overlaps the
   # steps below; it never fails and is capped by a deadline.
@@ -369,6 +394,32 @@ async def _create(
     await _rollback(session, new_company_id, "tax deadline generation failed", deadline_error)
     return CreateCompanyResult(error=COMPANY_CREATION_ERRORS["deadlines_failed"])
 
+  # 6. The profile derived from the legal form (Profiles and Suggestions): recorded as a suggestion, and the company's
+  # profile only when the caller applies it. Best-effort and last: the company is complete without it, and a failed
+  # write leaves Standard (every package on), which hides nothing.
+  profile_columns = signup_profile_columns(company_input.entity_type, company_input.apply_derived_profile is True)
+  if profile_columns is not None:
+    profile_error = await _step(
+      session,
+      lambda: session.execute(
+        text("""
+          UPDATE companies
+          SET suggested_profile_id = :sid, suggested_profile_version = :sv, profile_id = :pid, profile_version = :pv
+          WHERE id = :c
+        """),
+        {
+          "sid": profile_columns.suggested_profile_id,
+          "sv": profile_columns.suggested_profile_version,
+          # NULL, Standard, unless the caller applies the derived profile.
+          "pid": profile_columns.profile_id,
+          "pv": profile_columns.profile_version,
+          "c": new_company_id,
+        },
+      ),
+    )
+    if profile_error is not None:
+      log.warn("profile suggestion not recorded", {"error": str(profile_error)})
+
   saved_office = settings_to_save.get("registered_office")
   return CreateCompanyResult(
     company_id=new_company_id,
@@ -377,26 +428,6 @@ async def _create(
 
 
 # ── actions.ts ───────────────────────────────────────────────────────
-
-
-async def switch_company(session: AsyncSession, user_id: UUID | str | None, company_id: UUID | str) -> dict[str, str]:
-  """switchCompany: {} on success, else {error}: 'Unauthorized', 'not_member', 'company_locked', or 'persist_failed'
-  for a failed write and anything unexpected (retryable, never a permissions claim). The caller hard-navigates."""
-  if user_id is None:
-    return {"error": "Unauthorized"}
-  try:
-    async with session.begin_nested():
-      await set_active_company(session, user_id, company_id)
-  except PortStub:
-    raise
-  except Exception as e:
-    log.error("[switchCompany] failed", e)  # noqa: TRY400 - console.error, as the TS logged it
-    if isinstance(e, CompanyContextError) and e.code == "not_member":
-      return {"error": "not_member"}
-    if isinstance(e, CompanyContextError) and e.code == "company_locked":
-      return {"error": "company_locked"}
-    return {"error": "persist_failed"}
-  return {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -533,6 +564,10 @@ async def _create_from_onboarding(
       settings=settings,
       fiscal_period=fiscal_period,
       tic_lookup=tic_lookup,
+      # Public signup (any team but a byrå's) takes the profile derived from the legal form only while
+      # PROFILES_APPLY_ON_SIGNUP is on; until then it is recorded as a suggestion and the company keeps Standard. A
+      # byrå's client company picks its profile in the byrå's invite form.
+      apply_derived_profile=team_kind != "byra" and profiles_apply_on_signup(),
     ),
     create_company_row,
   )

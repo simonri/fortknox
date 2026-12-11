@@ -16,9 +16,12 @@ import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { AlertTriangle, Archive, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { getBranding } from "@/lib/branding/service";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
+import {
+  type ErrorLocale,
+  getErrorMessage as getUserErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useFormat } from "@/lib/hooks/use-format";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
@@ -37,17 +40,6 @@ interface CompanyMigrationResetDialogProps {
 
 const branding = getBranding();
 
-function readApiError(body: unknown, fallback: string): string {
-  if (!body || typeof body !== "object") return fallback;
-  const error = (body as { error?: unknown }).error;
-  if (typeof error === "string") return error;
-  if (error && typeof error === "object") {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string") return message;
-  }
-  return fallback;
-}
-
 export function CompanyMigrationResetDialog({
   companyId,
   companyName,
@@ -55,6 +47,7 @@ export function CompanyMigrationResetDialog({
   onOpenChange,
 }: CompanyMigrationResetDialogProps) {
   const t = useTranslations("settings_company");
+  const errorLocale = useLocale() as ErrorLocale;
   const router = useRouter();
   const { toast } = useToast();
   const { formatDateLong } = useFormat();
@@ -86,16 +79,25 @@ export function CompanyMigrationResetDialog({
         );
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(readApiError(body, loadFailedMessage));
+          if (!cancelled) {
+            setLoadError(
+              getUserErrorMessage(body, {
+                locale: errorLocale,
+                fallback: loadFailedMessage,
+              }),
+            );
+          }
+          return;
         }
         if (!cancelled)
           setEligibility(body.data as CompanyMigrationResetEligibility);
       } catch (error) {
         if (!cancelled) {
           setLoadError(
-            error instanceof Error
-              ? getUserErrorMessage(error)
-              : loadFailedMessage,
+            getUserErrorMessage(error, {
+              locale: errorLocale,
+              fallback: loadFailedMessage,
+            }),
           );
         }
       } finally {
@@ -107,7 +109,7 @@ export function CompanyMigrationResetDialog({
     return () => {
       cancelled = true;
     };
-  }, [companyId, loadFailedMessage, open]);
+  }, [companyId, errorLocale, loadFailedMessage, open]);
 
   function resetForm() {
     setEligibility(null);
@@ -211,7 +213,16 @@ export function CompanyMigrationResetDialog({
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(readApiError(body, t("reset_failed_default")));
+        toast({
+          title: t("reset_failed_title"),
+          description: getUserErrorMessage(body, {
+            locale: errorLocale,
+            fallback: t("reset_failed_default"),
+          }),
+          variant: "destructive",
+        });
+        setIsResetting(false);
+        return;
       }
 
       toast({
@@ -226,10 +237,10 @@ export function CompanyMigrationResetDialog({
     } catch (error) {
       toast({
         title: t("reset_failed_title"),
-        description:
-          error instanceof Error
-            ? getUserErrorMessage(error)
-            : t("reset_failed_default"),
+        description: getUserErrorMessage(error, {
+          locale: errorLocale,
+          fallback: t("reset_failed_default"),
+        }),
         variant: "destructive",
       });
       setIsResetting(false);
@@ -252,12 +263,12 @@ export function CompanyMigrationResetDialog({
             {t("reset_checking")}
           </div>
         ) : loadError ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="bg-destructive/8 rounded-lg p-4 text-sm text-destructive">
             {loadError}
           </div>
         ) : eligibility ? (
           <div className="space-y-5">
-            <div className="flex gap-3 rounded-lg border border-border bg-muted/40 p-4">
+            <div className="flex gap-3 rounded-lg p-4 bg-control shadow-raised">
               <Archive className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
               <div className="space-y-1 text-sm">
                 <p className="font-medium text-foreground">
@@ -270,7 +281,7 @@ export function CompanyMigrationResetDialog({
             </div>
 
             {eligibility.blockers.length > 0 ? (
-              <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+              <div className="bg-destructive/8 space-y-2 rounded-lg p-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-destructive">
                   <AlertTriangle className="h-4 w-4" />
                   {t("reset_blocked_title")}

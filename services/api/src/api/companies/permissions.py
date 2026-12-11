@@ -3,9 +3,11 @@
 Accounted's policies called SQL helpers with the caller from the JWT (`auth.uid()`). Here the caller is explicit, or,
 when `user_id` is omitted, the transaction's `app.current_user_id()` (the request's user, as the triggers see it).
 
-- `user_company_ids` / `is_company_member`: the companies a user is a current member of (archived companies excluded).
+- `user_company_ids` / `is_company_member`: the companies a user is a current member of (archived companies excluded),
+  never as an invoicer: that role starts from nothing and is given back only what invoicing reads (20261027130000).
 - `user_is_company_admin`: owner or admin of the company (the admin-only write policies).
-- `caller_can_write_company`: a member who is not a viewer (enforce_company_writer_role's predicate).
+- `caller_can_write_company`: a member who is neither a viewer nor an invoicer (enforce_company_writer_role's
+  predicate).
 - `user_team_ids`: teams the user created or is a member of.
 - `user_is_team_admin`: owner/admin of the team, or its creator.
 
@@ -32,7 +34,7 @@ async def user_company_ids(session: AsyncSession, user_id: UUID | None = None) -
   rows = await session.execute(
     text(f"""
       SELECT cm.company_id FROM company_members cm JOIN companies c ON c.id = cm.company_id
-      WHERE cm.user_id = {_CALLER} AND c.archived_at IS NULL
+      WHERE cm.user_id = {_CALLER} AND cm.role <> 'invoicer' AND c.archived_at IS NULL
     """),
     _params(user_id),
   )
@@ -43,7 +45,7 @@ async def is_company_member(session: AsyncSession, company_id: UUID, user_id: UU
   row = await session.execute(
     text(f"""
       SELECT 1 FROM company_members cm JOIN companies c ON c.id = cm.company_id
-      WHERE cm.user_id = {_CALLER} AND cm.company_id = :c AND c.archived_at IS NULL
+      WHERE cm.user_id = {_CALLER} AND cm.company_id = :c AND cm.role <> 'invoicer' AND c.archived_at IS NULL
       LIMIT 1
     """),
     _params(user_id, c=company_id),
@@ -63,7 +65,7 @@ async def caller_can_write_company(session: AsyncSession, company_id: UUID | Non
   if company_id is None:
     return False
   row = await session.execute(
-    text(f"SELECT 1 FROM company_members cm WHERE cm.user_id = {_CALLER} AND cm.company_id = :c AND cm.role <> 'viewer' LIMIT 1"),
+    text(f"SELECT 1 FROM company_members cm WHERE cm.user_id = {_CALLER} AND cm.company_id = :c AND cm.role NOT IN ('viewer', 'invoicer') LIMIT 1"),
     _params(user_id, c=company_id),
   )
   return row.first() is not None

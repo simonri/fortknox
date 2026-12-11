@@ -495,6 +495,15 @@ class CompanySearchQuerySchema(ZodModel):
   q: Annotated[ZString, trim(), min_len(3), max_len(120)]
 
 
+class CheckOrgNumberBodySchema(ZodModel):
+  """POST /company/check-org-number: the org number of a company being created, in the body rather than the query
+  string (a sole trader's org number is the owner's personnummer, and a query string reaches request logs).
+  Malformed numbers are answered by the route (no match), so only presence is checked here. Added ahead of
+  platform's schemas.ts delta by tenancy.delta.01 (RULINGS 1)."""
+
+  org_number: Annotated[ZString, trim(), min_len(1), max_len(20)]
+
+
 class PartyRegistryLookupQuerySchema(ZodModel):
   org_number: Annotated[ZString, trim(), min_len(1), max_len(20)]
 
@@ -522,3 +531,11 @@ class PartyAliasActionSchema(ZodModel):
       ctx.add("name is required for rename", ["name"])
     ctx.done()
     return self
+
+
+class PackageSwitchBodySchema(ZodModel):
+  """POST /packages/{package_id}: the Anpassa page's switch for one package. Added ahead of platform's schemas.ts delta
+  by tenancy.api.05 (RULINGS 1)."""
+
+  enabled: ZBool
+  dry_run: ZBool = OMIT

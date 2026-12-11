@@ -21,6 +21,7 @@ import pytest_asyncio
 from api.companies import settings_service
 from api.deadlines import service as tax_deadlines
 from api.models.user import User
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -575,3 +576,558 @@ class TestPutSettings:
     )
     await system_deadlines(session, user, company, 5)
     assert (await put(client, {"company_name": "Testbolaget AB"})).status_code == 200
+
+
+# ── The f55bc8614 pin's new cases (tenancy.delta.02) ───────────────────────────────────────────────────────────────
+# Most of them test lib/company/settings-service.ts at the pin (tenancy.delta.07) or the settings fields
+# lib/api/schemas.ts gained (platform.delta.03): behind_pin on that row until its chunk closes, and the saves among
+# them still wait for tax's deadline helpers (needs_tax).
+
+SCHEMA_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "UpdateSettingsSchema's fields at the pin (platform.delta.03)")
+needs_withdraw = pytest.mark.needs_stub("api.invoices.service.withdraw_pending_reminder_batches")
+
+
+async def pending_reminder_batch(session: AsyncSession, user: User, company_id: UUID) -> UUID:
+  return (
+    await session.execute(
+      text("""
+        INSERT INTO pending_operations (company_id, user_id, operation_type, status, title, params)
+        VALUES (:c, :u, 'reminder_daily_batch', 'pending', 'Påminnelser', '{}'::jsonb) RETURNING id
+      """),
+      {"c": company_id, "u": user.id},
+    )
+  ).scalar_one()
+
+
+async def operation(session: AsyncSession, operation_id: UUID) -> Any:
+  return (await session.execute(text("SELECT * FROM pending_operations WHERE id = :id"), {"id": operation_id})).mappings().one()
+
+
+class TestTurningRemindersOff:
+  """accounted#104: a pending reminder batch can no longer be approved once reminders are off; it used to wait in Att
+  göra for the next cron sweep."""
+
+  @needs_withdraw
+  @needs_tax
+  async def test_withdraws_the_companys_pending_reminder_batch_as_the_cron_would(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, send_invoice_reminders=True)
+    await system_deadlines(session, user, company, 5)
+    batch = await pending_reminder_batch(session, user, company)
+    assert (await put(client, {"send_invoice_reminders": False})).status_code == 200
+    row = await operation(session, batch)
+    assert (row["status"], row["rejection_category"], row["result_data"]) == ("rejected", "superseded", {"auto_rejected": True, "reason": "reminders_off"})
+
+  @needs_tax
+  async def test_leaves_the_batch_alone_when_reminders_stay_on_or_were_off_already(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.invoices import service as invoices
+
+    withdrawals: list[Any] = []
+
+    async def withdraw(*args: Any) -> int:
+      withdrawals.append(args)
+      return 0
+
+    monkeypatch.setattr(invoices, "withdraw_pending_reminder_batches", withdraw)
+    await stored(session, company, send_invoice_reminders=True, reminder_days_level_1=15, reminder_days_level_2=30, reminder_days_level_3=45)
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"reminder_days_level_1": 10})).status_code == 200
+    await stored(session, company, send_invoice_reminders=False)
+    assert (await put(client, {"send_invoice_reminders": False})).status_code == 200
+    assert withdrawals == []
+
+  @needs_tax
+  async def test_still_saves_when_the_withdrawal_fails_the_cron_sweeps_behind_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.invoices import service as invoices
+
+    async def withdraw(*_args: Any) -> int:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(invoices, "withdraw_pending_reminder_batches", withdraw)
+    await stored(session, company, send_invoice_reminders=True)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"send_invoice_reminders": False})
+    assert res.status_code == 200
+    assert res.json()["data"]["send_invoice_reminders"] is False
+
+
+IDENTITY = {
+  "entity_type": "aktiebolag",
+  "company_name": "Gamla Bolaget AB",
+  "org_number": "5566778899",
+  "address_line1": "Storgatan 1",
+  "address_line2": None,
+  "postal_code": "111 22",
+  "city": "Stockholm",
+  "country": "SE",
+  "vat_registered": True,
+  "vat_number": "SE556677889901",
+  "moms_period": "quarterly",
+}
+
+
+class StripeCustomer:
+  """The company's Stripe customer (crm#1378), as the TS mocked getStripe(): customers.update, listTaxIds (it already
+  has one tax ID) and createTaxId."""
+
+  def __init__(self) -> None:
+    self.updates: list[tuple[str, dict[str, Any]]] = []
+    self.created_tax_ids: list[Any] = []
+    self.fail = False
+    self.customers = self
+
+  async def update(self, customer_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    if self.fail:
+      raise RuntimeError("stripe down")
+    self.updates.append((customer_id, params))
+    return {}
+
+  async def list_tax_ids(self, _customer_id: str) -> dict[str, Any]:
+    return {"data": [{"id": "txi_1"}]}
+
+  async def create_tax_id(self, *args: Any) -> dict[str, Any]:
+    self.created_tax_ids.append(args)
+    return {}
+
+
+@pytest.fixture
+def stripe_customer(monkeypatch: pytest.MonkeyPatch) -> StripeCustomer:
+  from api.billing import service as billing
+
+  fake = StripeCustomer()
+  monkeypatch.setattr(billing, "get_stripe", lambda: fake)
+  return fake
+
+
+class TestCompanyIdentityOnItsStripeCustomer:
+  """crm#1378: the identity reached the Stripe customer once, at checkout, so a company that changed its details kept
+  getting renewal invoices made out to the old ones."""
+
+  async def rename(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> httpx.Response:
+    await stored(session, company, **IDENTITY)
+    await system_deadlines(session, user, company, 5)
+    await session.execute(text("INSERT INTO company_subscriptions (company_id, stripe_customer_id) VALUES (:c, 'cus_1')"), {"c": company})
+    return await put(client, {"company_name": "Nya Bolaget AB"})
+
+  @needs_tax
+  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
+  async def test_writes_a_changed_company_name_onto_the_stripe_customer(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
+  ) -> None:
+    assert (await self.rename(client, session, user, company)).status_code == 200
+    assert stripe_customer.updates[0][0] == "cus_1"
+    assert {"name": "Nya Bolaget AB", "business_name": "Nya Bolaget AB"}.items() <= stripe_customer.updates[0][1].items()
+    # The tax ID it already has is kept.
+    assert stripe_customer.created_tax_ids == []
+
+  @needs_tax
+  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
+  async def test_still_saves_when_stripe_refuses_the_update(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
+  ) -> None:
+    stripe_customer.fail = True
+    res = await self.rename(client, session, user, company)
+    assert res.status_code == 200
+    assert res.json()["data"]["company_name"] == "Nya Bolaget AB"
+
+  @needs_tax
+  async def test_leaves_stripe_alone_when_no_identity_column_changed(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
+  ) -> None:
+    await stored(session, company, **IDENTITY, mileage_enabled=False)
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"mileage_enabled": True})).status_code == 200
+    assert stripe_customer.updates == []
+
+
+class TestEnglishFinePrint:
+  """crm#1735: the English fine print beside the Swedish one."""
+
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_saves_the_english_late_fee_and_payment_terms_texts_and_clears_one_with_null(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="enskild_firma", invoice_credit_terms_text_en="Pay in 30 days.")
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"invoice_late_fee_text_en": "Interest is charged on late payments.", "invoice_credit_terms_text_en": None})
+    assert res.status_code == 200
+    assert res.json()["data"]["invoice_late_fee_text_en"] == "Interest is charged on late payments."
+    assert await column(session, company, "invoice_credit_terms_text_en") is None
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_an_english_fine_print_text_that_is_not_a_string(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company, entity_type="enskild_firma")
+    for body in ({"invoice_late_fee_text_en": 42}, {"invoice_credit_terms_text_en": {"en": "Pay in 30 days."}}):
+      assert (await put(client, body)).status_code == 400, body
+    assert await column(session, company, "invoice_late_fee_text_en") is None
+
+
+async def issued_invoice(session: AsyncSession, user: User, company_id: UUID, invoice_number: str) -> None:
+  customer_id = (
+    await session.execute(
+      text("INSERT INTO customers (company_id, user_id, name, customer_type) VALUES (:c, :u, 'Kund AB', 'swedish_business') RETURNING id"),
+      {"c": company_id, "u": user.id},
+    )
+  ).scalar_one()
+  await session.execute(
+    text("""
+      INSERT INTO invoices (company_id, user_id, customer_id, invoice_number, invoice_date, due_date, status, currency, subtotal, vat_amount, total)
+      VALUES (:c, :u, :cu, :n, '2026-01-10', '2026-02-09', 'sent', 'SEK', 100, 25, 125)
+    """),
+    {"c": company_id, "u": user.id, "cu": customer_id, "n": invoice_number},
+  )
+
+
+class TestInvoiceNumberSeries:
+  """ML 17 kap 24 § p. 2: a next number the series already has, or one under its highest number, would fill a hole in
+  the series or restart it."""
+
+  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
+  async def test_refuses_a_next_invoice_number_the_series_already_has_naming_the_number_to_use(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=669)
+    await issued_invoice(session, user, company, "668")
+    res = await put(client, {"next_invoice_number": 667})
+    assert res.status_code == 400
+    assert "upp till 668" in res.json()["error"]
+    assert "669 eller högre" in res.json()["error"]
+    assert await column(session, company, "next_invoice_number") == 669
+
+  @needs_tax
+  async def test_accepts_a_next_invoice_number_past_the_highest_one_in_the_series(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=1)
+    await issued_invoice(session, user, company, "668")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"next_invoice_number": 669})).status_code == 200
+
+  @needs_tax
+  async def test_judges_a_new_prefix_as_its_own_series(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=1)
+    await issued_invoice(session, user, company, "668")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"invoice_prefix": "F"})).status_code == 200
+    assert await column(session, company, "invoice_prefix") == "F"
+
+  @needs_tax
+  async def test_leaves_the_series_alone_when_the_save_keeps_the_prefix_and_the_next_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # A company an import left behind can still save other settings: the first issue asks where the series continues.
+    await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=1)
+    await issued_invoice(session, user, company, "668")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"company_name": "Nytt namn", "invoice_prefix": "", "next_invoice_number": 1})).status_code == 200
+
+
+class TestBankPaymentFileIds:
+  """Swedbank's payment-file ids and Nordea's Signer ID and agreement id (crm#1530): who the bank sees as the sender
+  and which agreement it debits under, so owner/admin only."""
+
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_saves_the_swedbank_payment_file_ids_normalised_for_an_admin(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "admin")
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"swedbank_signer_id": "123456789-ori-0001", "swedbank_corporate_pay_id": " 123456789 CPO 0001 "})
+    assert res.status_code == 200
+    assert await column(session, company, "swedbank_signer_id") == "123456789ORI0001"
+    assert await column(session, company, "swedbank_corporate_pay_id") == "123456789CPO0001"
+
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_clears_a_swedbank_payment_file_id_sent_empty(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", swedbank_signer_id="123456789ORI0001")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"swedbank_signer_id": ""})).status_code == 200
+    assert await column(session, company, "swedbank_signer_id") is None
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_a_swedbank_id_that_is_not_in_swedbank_format_naming_the_format(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    res = await put(client, {"swedbank_signer_id": "5566778899"})
+    assert res.status_code == 400
+    assert "123456789ORI0001" in res.text
+    assert await column(session, company, "swedbank_signer_id") is None
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_swedbanks_iso_1_0_agreement_number_saying_what_it_is_and_what_to_use_instead(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    res = await put(client, {"swedbank_signer_id": "06 5566778899 B001"})
+    assert res.status_code == 400
+    assert "avtalsnummer för ISO 20022 1.0" in res.text
+    assert "Betala via banken" in res.text
+
+  async def test_rejects_swedbank_payment_file_id_changes_from_a_regular_member(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "member")
+    res = await put(client, {"swedbank_corporate_pay_id": "123456789CPO0001"})
+    assert res.status_code == 403
+    assert res.json()["error"]["code"] == "FORBIDDEN"
+    assert await column(session, company, "swedbank_corporate_pay_id") is None
+
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_saves_the_nordea_signer_id_normalised_for_an_admin(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "admin")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"nordea_signer_id": "nb 10000-123456"})).status_code == 200
+    assert await column(session, company, "nordea_signer_id") == "NB10000123456"
+
+  async def test_rejects_a_nordea_signer_id_change_from_a_regular_member(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "member")
+    res = await put(client, {"nordea_signer_id": "NB10000123456"})
+    assert res.status_code == 403
+    assert res.json()["error"]["code"] == "FORBIDDEN"
+    assert await column(session, company, "nordea_signer_id") is None
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_a_nordea_signer_id_with_other_characters_than_letters_and_digits(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    res = await put(client, {"nordea_signer_id": "NB1000/0123"})
+    assert res.status_code == 400
+    assert "bokstäver och siffror" in res.text
+
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_saves_the_nordea_agreement_id_normalised_for_an_admin(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "admin")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"nordea_agreement_id": " nb-123 456 "})).status_code == 200
+    assert await column(session, company, "nordea_agreement_id") == "NB123456"
+
+  async def test_rejects_a_nordea_agreement_id_change_from_a_regular_member(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    await as_role(session, user, company, "member")
+    res = await put(client, {"nordea_agreement_id": "NB123456"})
+    assert res.status_code == 403
+    assert res.json()["error"]["code"] == "FORBIDDEN"
+    assert await column(session, company, "nordea_agreement_id") is None
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_a_nordea_agreement_id_with_other_characters_than_letters_and_digits(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag")
+    res = await put(client, {"nordea_agreement_id": "NB/123456"})
+    assert res.status_code == 400
+    assert "Avtals-ID får bara innehålla bokstäver och siffror" in res.text
+
+
+class TestOcrLengthDigitAndSendOrder:
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_accepts_the_ocr_length_digit_switch(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"invoice_ocr_length_digit": True})
+    assert res.status_code == 200
+    assert res.json()["data"]["invoice_ocr_length_digit"] is True
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_an_ocr_length_digit_switch_that_is_not_a_boolean(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company)
+    assert (await put(client, {"invoice_ocr_length_digit": "yes"})).status_code == 400
+
+  @pytest.mark.parametrize("value", [["kivra", "email"], None])
+  @SCHEMA_AT_PIN
+  @needs_tax
+  async def test_accepts_the_send_order(self, value: Any, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"invoice_send_order": value})
+    assert res.status_code == 200
+    assert res.json()["data"]["invoice_send_order"] == value
+
+  @SCHEMA_AT_PIN
+  async def test_rejects_a_send_order_with_an_unknown_way_a_duplicate_or_no_way(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company)
+    for value in (["fax"], ["email", "email"], []):
+      assert (await put(client, {"invoice_send_order": value})).status_code == 400, value
+
+
+UNANSWERED_EMPLOYER = {"entity_type": "aktiebolag", "pays_salaries": False, "employer_registered": None, "employer_seasonal": False}
+
+
+class TestEmployerFlags:
+  @needs_tax
+  async def test_a_save_without_employer_registered_leaves_it_out_of_the_write_so_an_unanswered_flag_stays_null(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, regenerate: Regenerations
+  ) -> None:
+    await stored(session, company, **UNANSWERED_EMPLOYER)
+    assert (await put(client, {"salary_pay_day": 27, "pays_salaries": False, "employer_seasonal": False})).status_code == 200
+    assert await column(session, company, "employer_registered") is None
+    assert await column(session, company, "salary_pay_day") == 27
+    assert regenerate.calls[0][2]["employer_registered"] is None
+
+  @needs_tax
+  async def test_writes_an_explicit_false_and_seasonal_goes_off_with_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, **{**UNANSWERED_EMPLOYER, "pays_salaries": True, "employer_registered": True, "employer_seasonal": True})
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"employer_registered": False, "employer_seasonal": True})).status_code == 200
+    assert (await column(session, company, "employer_registered"), await column(session, company, "employer_seasonal")) == (False, False)
+
+  @needs_tax
+  async def test_writes_an_explicit_true_over_an_unanswered_flag(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await stored(session, company, **UNANSWERED_EMPLOYER)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"pays_salaries": False, "employer_registered": True, "employer_seasonal": False})
+    assert res.status_code == 200
+    assert res.json()["data"]["employer_registered"] is True
+
+  async def test_returns_400_for_an_employer_registered_that_is_not_a_boolean_and_writes_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    await stored(session, company, **UNANSWERED_EMPLOYER)
+    assert (await put(client, {"employer_registered": "yes"})).status_code == 400
+    assert await column(session, company, "employer_registered") is None
+
+
+async def company_org_number(session: AsyncSession, company_id: UUID) -> Any:
+  return (await session.execute(text("SELECT org_number FROM companies WHERE id = :c"), {"c": company_id})).scalar_one()
+
+
+class TestOrgNumber:
+  """crm#1206: the company's own org number is writable while no valid one is stored (either copy), never replaced
+  once one is (lib/company/org-number-rule.ts)."""
+
+  @needs_tax
+  async def test_fills_in_an_empty_org_number_after_onboarding_on_both_copies_as_ten_digits(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag", org_number=None)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"org_number": "556012-5790"})
+    assert res.status_code == 200
+    assert res.json()["data"]["org_number"] == "5560125790"
+    assert await company_org_number(session, company) == "5560125790"
+
+  @needs_tax
+  async def test_fixes_a_stored_number_with_a_wrong_check_digit(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await session.execute(text("UPDATE companies SET entity_type = 'enskild_firma', org_number = '1212121213' WHERE id = :c"), {"c": company})
+    await stored(session, company, entity_type="enskild_firma", org_number="121212-1213")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"org_number": "19121212-1212"})).status_code == 200
+    assert await column(session, company, "org_number") == "1212121212"
+
+  async def test_refuses_to_replace_a_valid_number_409_and_writes_nothing(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", onboarding_complete=False, org_number="556012-5790")
+    res = await put(client, {"org_number": "202100-5489", "city": "Malmö"})
+    assert res.status_code == 409
+    assert res.json()["error"] == "Företaget har redan ett giltigt organisationsnummer, och det kan inte ändras."
+    assert (await column(session, company, "org_number"), await column(session, company, "city")) == ("556012-5790", None)
+
+  async def test_refuses_a_number_with_a_wrong_check_digit_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", org_number="")
+    res = await put(client, {"org_number": "556012-5791"})
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Organisationsnumret är inte giltigt")
+    assert await column(session, company, "org_number") == ""
+
+  async def test_refuses_a_personnummer_for_an_aktiebolag_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", org_number=None)
+    assert (await put(client, {"org_number": "121212-1212"})).status_code == 400
+    assert await column(session, company, "org_number") is None
+
+  @needs_tax
+  async def test_a_save_that_sends_the_stored_value_back_changes_nothing_about_it_valid_or_not(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, entity_type="aktiebolag", org_number="saknas")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"org_number": "saknas", "city": "Malmö"})).status_code == 200
+    assert (await column(session, company, "org_number"), await column(session, company, "city")) == ("saknas", "Malmö")
+
+  @needs_tax
+  async def test_returns_404_when_the_company_has_no_settings_row(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    assert (await put(client, {"org_number": "556012-5790"})).status_code == 404
+    assert await company_org_number(session, company) is None
+
+  async def test_returns_400_for_an_org_number_that_is_not_a_string(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await stored(session, company, entity_type="aktiebolag", org_number=None)
+    assert (await put(client, {"org_number": 5560125790})).status_code == 400
+
+
+async def posted_verifikat_this_year(session: AsyncSession, user: User, company_id: UUID) -> None:
+  """A fiscal year 2026 with one posted verifikat in it (the shared pg fixture: draft, lines, then posted)."""
+  from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
+
+  period_id = await insert_fiscal_period(session, user.id, company_id)
+  await insert_posted_journal_entry(session, Seeded(user_id=user.id, company_id=company_id, fiscal_period_id=period_id), voucher_number=1)
+
+
+async def guard_bypass_records(session: AsyncSession, company_id: UUID) -> list[Any]:
+  return list(
+    (
+      await session.execute(text("SELECT * FROM audit_log WHERE company_id = :c AND action = 'GUARD_BYPASSED' ORDER BY created_at"), {"c": company_id})
+    ).mappings()
+  )
+
+
+class TestAccountingMethodMidYear:
+  """PH 187 / crm#1303: the accounting method rule is the service's, so the settings page gets the same one as the API
+  and MCP doors."""
+
+  async def test_refuses_a_switch_in_a_fiscal_year_with_posted_verifikat_when_no_reason_is_given(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, accounting_method="accrual")
+    await posted_verifikat_this_year(session, user, company)
+    res = await put(client, {"accounting_method": "cash"})
+    assert res.status_code == 409
+    assert "rättelse" in res.json()["error"]
+    assert await column(session, company, "accounting_method") == "accrual"
+    assert await guard_bypass_records(session, company) == []
+
+  @needs_tax
+  async def test_saves_a_stated_correction_and_records_the_reason_in_audit_log(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, accounting_method="accrual")
+    await posted_verifikat_this_year(session, user, company)
+    await system_deadlines(session, user, company, 5)
+    res = await put(client, {"accounting_method": "cash", "accounting_method_correction_reason": "Fel metod valdes vid inflyttningen"})
+    assert res.status_code == 200
+    assert (await column(session, company, "accounting_method"), await column(session, company, "defer_invoice_booking")) == ("cash", False)
+    [record] = await guard_bypass_records(session, company)
+    assert record["user_id"] == user.id
+    assert {"guard": "accounting_method_mid_year", "from": "accrual", "to": "cash"}.items() <= record["new_state"].items()
+
+  @needs_tax
+  async def test_leaves_an_unchanged_method_alone_no_fiscal_year_read_no_record(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await stored(session, company, accounting_method="accrual")
+    await system_deadlines(session, user, company, 5)
+    assert (await put(client, {"accounting_method": "accrual", "default_voucher_series": "A"})).status_code == 200
+    assert await guard_bypass_records(session, company) == []

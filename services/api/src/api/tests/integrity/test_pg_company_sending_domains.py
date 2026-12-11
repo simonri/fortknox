@@ -166,6 +166,47 @@ async def test_tenant_guard_an_owner_cannot_open_a_claim_as_verified_nor_touch_v
     assert await _update(session, w.company, "sender_local_part = 'ekonomi', sender_name = 'Ekonomi', enabled = true") == 1
 
 
+async def test_tenant_guard_a_company_id_change_passes_only_for_a_recorded_migration_reset_pair_state_unchanged(session: AsyncSession) -> None:
+  # 20261018134300 (new at f55bc8614).
+  moving_owner = await insert_user(session)
+  source, replacement, unrelated = [await insert_company(session, moving_owner) for _ in range(3)]
+  for company_id in (source, replacement, unrelated):
+    await insert_company_member(session, company_id, moving_owner, "owner")
+  moving_domain = f"moving-{uuid4().hex[:8]}.example"
+  await session.execute(
+    text("INSERT INTO company_sending_domains (company_id, domain, status, resend_domain_id, verified_at) VALUES (:c, :d, 'verified', :rd, now())"),
+    {"c": source, "d": moving_domain, "rd": f"rd_{uuid4()}"},
+  )
+
+  # No reset recorded: an owner of both companies still cannot retarget.
+  async with as_user(session, moving_owner, source):
+    async with refused(session, "server-managed"):
+      await _update(session, source, "company_id = :to", to=replacement)
+
+  await session.execute(
+    text(
+      """INSERT INTO company_migration_resets (source_company_id, replacement_company_id, actor_id, reason, confirmation_snapshot, source_counts)
+      VALUES (:s, :r, :a, 'pg-real guard pair for the sending-domain move', '{}'::jsonb, '{}'::jsonb)"""
+    ),
+    {"s": source, "r": replacement, "a": moving_owner},
+  )
+
+  async with as_user(session, moving_owner, source):
+    # The recorded pair, but to another company: refused.
+    async with refused(session, "server-managed"):
+      await _update(session, source, "company_id = :to", to=unrelated)
+    # The recorded pair, but verification state changes along with it: refused.
+    async with refused(session, "server-managed"):
+      await _update(session, source, "company_id = :to, status = 'pending'", to=replacement)
+    # The recorded pair with nothing else changed: admitted.
+    moved = (
+      await session.execute(
+        text("UPDATE company_sending_domains SET company_id = :to WHERE company_id = :c RETURNING status"), {"to": replacement, "c": source}
+      )
+    ).all()
+  assert [r.status for r in moved] == ["verified"]
+
+
 async def test_tenant_guard_the_server_may_write_verification_state(session: AsyncSession) -> None:
   w = await _world(session)
   # Accounted's service role and direct sessions are both the server here: no app.user_id.

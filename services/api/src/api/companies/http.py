@@ -10,20 +10,24 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.responses import JSONResponse
 
+from api.auth.require_auth import require_auth as auth_require_auth
 from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
 from api.common.route_context import request_user, unauthorized_response
 from api.models.user import User
 from api.postgres import AsyncSession
-from api.users.service import user_service
 
 RouteUser = Annotated[UserInfo | None, Depends(request_user)]
 
 
 async def require_auth(session: AsyncSession, route_user: UserInfo | None) -> User | JSONResponse:
-  """The signed-in user, set as the transaction's actor; or requireAuth's 401 {"error": "Unauthorized"}."""
+  """The signed-in user, set as the transaction's actor; or requireAuth's refusal: 401 {"error": "Unauthorized"}, or
+  on hosted the MFA step-up's 403 for an AAL1 session of a user with a verified factor (api.auth.require_auth)."""
   if route_user is None:
     return unauthorized_response()
-  user = await user_service.get_or_create_by_sub(session, route_user.sub, route_user.email, email_verified=route_user.email_verified)
+  auth = await auth_require_auth(session, route_user)
+  if auth.error is not None or auth.user is None:
+    return auth.error or unauthorized_response()
+  user = auth.user
   await set_session_context(session, DBContext(user_id=user.id, actor_type="user"))
   return user

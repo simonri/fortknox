@@ -230,6 +230,8 @@ class Settings(BaseSettings):
   #   MULTI_USER_SEAT_GATE        re-arms the owner-only multi-user dormancy rule on a hosted instance (off by default)
   #   IDEELL_FORENING_ENABLED     a new company may be an ideell förening (Accounted's NEXT_PUBLIC_IDEELL_FORENING_ENABLED)
   #   EKONOMISK_FORENING_ENABLED  ... an ekonomisk förening (NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED)
+  #   BOSTADSRATTSFORENING_ENABLED ... a bostadsrättsförening (NEXT_PUBLIC_BOSTADSRATTSFORENING_ENABLED)
+  #   PROFILES_APPLY_ON_SIGNUP    public signup applies the profile derived from the legal form (`true` or `1`; off by default)
   #   AUTH_SIGNUPS_DISABLED       public signup is off: a company invite provisions the invitee's account first
   #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
   #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
@@ -242,6 +244,9 @@ class Settings(BaseSettings):
   # "outbox" moves the webhook fan-out from the emitting request to the outbox dispatcher (only with the mode shadow).
   EVENT_OUTBOX_MODE: str = ""
   EVENT_DELIVERY_WEBHOOKS: str = ""
+  # The permission shadow (api.companies.member_permissions.shadow), read at call time as Accounted read
+  # PERMISSIONS_SHADOW: "off" (any case, trimmed) switches it off; anything else, unset included, leaves it on.
+  PERMISSIONS_SHADOW: str = ""
   # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
   # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
   SKATTEVERKET_ENABLED: str = ""
@@ -252,6 +257,8 @@ class Settings(BaseSettings):
   DISABLE_PAYWALL: str = ""
   IDEELL_FORENING_ENABLED: str = ""
   EKONOMISK_FORENING_ENABLED: str = ""
+  BOSTADSRATTSFORENING_ENABLED: str = ""
+  PROFILES_APPLY_ON_SIGNUP: str = ""
   AUTH_SIGNUPS_DISABLED: str = ""
 
   # White-label branding (api.companies.branding_config get_branding: defaults < these < register_branding_service),
@@ -319,6 +326,10 @@ class Settings(BaseSettings):
   # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
+
+  # The booking screen at /bokfor (api.common.booking_screen_switch): `*` opens it for every company, a
+  # comma-separated list of company ids for those only; unset is nobody.
+  BOOKING_SCREEN_COMPANY_IDS: str = ""
 
   # The receipt hunt (api.expenses.receipt_hunt), read at call time as Accounted read process.env: the companies the
   # nightly actor hunts (RECEIPT_HUNT_COMPANY_IDS, comma-separated; unset hunts nobody), the adjudicator's model
