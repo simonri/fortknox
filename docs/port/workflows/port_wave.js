@@ -18,7 +18,7 @@ export const meta = {
   ],
 };
 
-// args: {wave: number, modules: [{id: string, chunks: [{id, layer, files, lines, parts?: string[][]}]}]}
+// args: {wave: number, partsDir?: string, modules: [{id: string, chunks: [{id, layer, files, lines, parts?: string[][] | number}]}]}
 // parts (wave_args.py --part-lines): a big chunk's row keys split into lists, each ported by a fresh agent, because an
 // agent's cost grows with the square of its session's length. A module with no chunks is only gated and landed.
 const REPO = "/home/simon/dev/fortknox";
@@ -112,10 +112,16 @@ const LEAN = `Keep your context lean, since every tool result is re-read on ever
 const checkpoint = (chunk) =>
   `Checkpoint as you go: after every few rows you finish, close them in docs/port/manifest/status/<module>.csv, commit (\`port(<module>): wip ${chunk.id}\`) and push. Before starting, look at \`git log --oneline origin/master..HEAD\` and the status file: rows of this chunk an earlier attempt already closed are done; continue with the rest.`;
 
+const partCount = (chunk) => (Array.isArray(chunk.parts) ? chunk.parts.length : chunk.parts);
+const partKeys = (chunk, part) =>
+  Array.isArray(chunk.parts)
+    ? `the rows with these keys (and the test files that cover them): ${chunk.parts[part].join(", ")}`
+    : `the rows whose keys are list ${part} (0-based) of the JSON array in ${args.partsDir}/${chunk.id}.json (and the test files that cover them)`;
+
 const partScope = (chunk, part) =>
   part === undefined
     ? ""
-    : `\nThis chunk is split into ${chunk.parts.length} parts, each ported by its own agent. You port part ${part + 1} only: the rows with these keys (and the test files that cover them); leave the rest to the other parts: ${chunk.parts[part].join(", ")}.${part === chunk.parts.length - 1 ? " As the last part, also close any of the chunk's rows no part lists (for example test files an earlier part left open) and the chunks.csv row once every row of the chunk is closed." : " Do not close the chunks.csv row; the last part does."}\n`;
+    : `\nThis chunk is split into ${partCount(chunk)} parts, each ported by its own agent. You port part ${part + 1} only: ${partKeys(chunk, part)}; leave the rest to the other parts.${part === partCount(chunk) - 1 ? " As the last part, also close any of the chunk's rows no part lists (for example test files an earlier part left open) and the chunks.csv row once every row of the chunk is closed." : " Do not close the chunks.csv row; the last part does."}\n`;
 
 const portPrompt = (
   module,
@@ -152,7 +158,7 @@ Return ok=true only if nothing is missing or wrong. List each problem concretely
 
 async function runChunk(module, chunk) {
   let result = null;
-  const parts = chunk.parts ? chunk.parts.map((_, i) => i) : [undefined];
+  const parts = chunk.parts ? [...Array(partCount(chunk)).keys()] : [undefined];
   const issues = [];
   for (const part of parts) {
     const r = await limited(portPrompt(module, chunk, null, part), {
@@ -247,7 +253,7 @@ const landPrompt = (
 
 You are in a fresh worktree of ${REPO}. Run \`git fetch origin\` and \`git checkout -B port/${module} origin/port/${module}\` (scripts/land.sh needs a named branch, not a detached HEAD), then scripts/worktree-setup.sh.
 
-Merge origin/master into it. Resolve conflicts: generated files (services/api/openapi.json, packages/client/src) by taking either side and running \`make clients\`; manifest: generated CSVs by taking either side and rerunning \`${INVENTORY}\` (statuses live in manifest/status/<module>.csv, which do not conflict); Alembic by repointing this branch's first new revision's down_revision to master's head. Push, then run scripts/land.sh (it opens the PR, waits for CI, merges, waits for the deploy job if any). land.sh takes 20-60 minutes (full checks, then CI), longer than one Bash call, so start it detached and wait on it in foreground calls: `nohup scripts/land.sh > /tmp/land-${module}.log 2>&1 & echo $! > /tmp/land-${module}.pid`, then repeat `timeout 540 tail --pid=$(cat /tmp/land-${module}.pid) -f /dev/null; tail -5 /tmp/land-${module}.log` (Bash timeout 600000 ms) until the process has exited. Never use run_in_background for it and never end your turn while it runs: the process dies with you. It is idempotent, so after a failure fix and start it again. Do not return until \`/usr/bin/gh pr view --json state\` says MERGED (or you have a concrete failure you could not fix); never return while land.sh is still running. If CI fails, fix on the branch and rerun land.sh. Never force-push. After it merged, run \`scripts/worktree-prune.sh --remove\` to remove finished worktrees.`;
+Merge origin/master into it. Resolve conflicts: generated files (services/api/openapi.json, packages/client/src) by taking either side and running \`make clients\`; manifest: generated CSVs by taking either side and rerunning \`${INVENTORY}\` (statuses live in manifest/status/<module>.csv, which do not conflict); Alembic by repointing this branch's first new revision's down_revision to master's head. Push, then run scripts/land.sh (it opens the PR, waits for CI, merges, waits for the deploy job if any). land.sh takes 20-60 minutes (full checks, then CI), longer than one Bash call, so start it detached and wait on it in foreground calls: \`nohup scripts/land.sh > /tmp/land-${module}.log 2>&1 & echo $! > /tmp/land-${module}.pid\`, then repeat \`timeout 540 tail --pid=$(cat /tmp/land-${module}.pid) -f /dev/null; tail -5 /tmp/land-${module}.log\` (Bash timeout 600000 ms) until the process has exited. Never use run_in_background for it and never end your turn while it runs: the process dies with you. It is idempotent, so after a failure fix and start it again. Do not return until \`/usr/bin/gh pr view --json state\` says MERGED (or you have a concrete failure you could not fix); never return while land.sh is still running. If CI fails, fix on the branch and rerun land.sh. Never force-push. After it merged, run \`scripts/worktree-prune.sh --remove\` to remove finished worktrees.`;
 
 const modules = (args && args.modules) || [];
 if (!modules.length) {
