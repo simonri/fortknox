@@ -5320,7 +5320,7 @@ tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,bookkeeping,5,131,done
 tests/pg/journal-entry-verified-principal.pg.test.ts,pg_test,bookkeeping,18,590,todo,
 tests/pg/journal-line-insert-busy-leaves-nothing.pg.test.ts,pg_test,bookkeeping,3,120,todo,
 tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,bookkeeping,25,718,delta,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 25/25 (22 ported earlier with cancel_orphaned_entry by bookkeeping.api.01; the engine-shape storno, the live-correction reference and the anon grant case by bookkeeping.tests.02, the anon case as 'no SQL function is left', DECISIONS)"
-tests/pg/k3-transition.pg.test.ts,pg_test,platform,11,503,todo,
+tests/pg/k3-transition.pg.test.ts,pg_test,platform,11,503,done,"services/api/src/api/tests/integrity/test_pg_k3_transition.py; cases 11/11, 9 needs_stub (assets, bookkeeping)"
 tests/pg/kontantmetod-carried-settlement-guard.pg.test.ts,pg_test,platform,10,242,todo,
 tests/pg/kontantmetod-cutoff-new-year-payment.pg.test.ts,pg_test,platform,16,1046,todo,
 tests/pg/kontantmetod-cutoff-per-invoice.pg.test.ts,pg_test,invoicing,33,851,todo,

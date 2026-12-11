@@ -399,3 +399,5 @@ api.mcp.service.apply_grant_door,mcp,platform.tests.07,src/extensions/general/mc
 api.companies.service.create_company_grant,tenancy,platform.tests.07,function:create_company_grant
 api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik
 api.supplier_invoices.service.rename_company_inbox,purchasing,platform.tests.07,function:rename_company_inbox (RPC of migration 20261021001100; db_objects python_service)
+api.assets.service.split_asset_at_k3_transition,assets,platform.tests.08,function:split_asset_at_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)
+api.bookkeeping.service.commit_k3_transition,bookkeeping,platform.tests.08,function:commit_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)

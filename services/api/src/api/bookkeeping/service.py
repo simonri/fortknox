@@ -866,3 +866,20 @@ async def create_journal_entry(session: AsyncSession, company_id: UUID | str, us
   from api.bookkeeping.engine import create_journal_entry as port
 
   return await port(session, company_id, user_id, input_)  # type: ignore[return-value]
+
+
+async def commit_k3_transition(
+  session: AsyncSession,
+  company_id: UUID | str,
+  entry_id: UUID | str | None,
+  equity_account: str,
+  opening_deferred_tax: Decimal | int,
+  deferred_tax_change: Decimal | int,
+  deferred_tax_items: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+  """The `commit_k3_transition(p_company_id, p_entry_id, p_equity_account, p_opening_deferred_tax,
+  p_deferred_tax_change, p_deferred_tax_items)` RPC (20261031201101_k3_transition): commit the transition voucher
+  (BFNAR 2012:1 kap. 35) through commit_journal_entry and mark the transition committed; returns its rows
+  [{voucher_number}]. Refusals as RpcError with the SQL's SQLSTATE (23514, 22023, PT409 K3_TRANSITION_COMMITTED /
+  K3_TRANSITION_NOT_K3). Stub (PLAN 4.10), needed by platform.tests.08 (tests/pg/k3-transition)."""
+  raise PortStub("function:commit_k3_transition")

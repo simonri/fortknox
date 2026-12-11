@@ -1207,6 +1207,8 @@ api.mcp.service.apply_grant_door,mcp,platform.tests.07,src/extensions/general/mc
 api.companies.service.create_company_grant,tenancy,platform.tests.07,function:create_company_grant,todo,
 api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik,todo,
 api.supplier_invoices.service.rename_company_inbox,purchasing,platform.tests.07,function:rename_company_inbox (RPC of migration 20261021001100; db_objects python_service),todo,
+api.assets.service.split_asset_at_k3_transition,assets,platform.tests.08,function:split_asset_at_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service),todo,
+api.bookkeeping.service.commit_k3_transition,bookkeeping,platform.tests.08,function:commit_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service),todo,
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py),todo,
 api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py),todo,
