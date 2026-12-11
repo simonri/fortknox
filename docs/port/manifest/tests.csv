@@ -5123,7 +5123,7 @@ tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,todo,
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 2 needs_stub (invoicing, agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
-tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,todo,
+tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13, 5 needs_stub (agent.api.15), the grants half of one case dropped"
 tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,todo,
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,platform,3,107,todo,
 tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,todo,
