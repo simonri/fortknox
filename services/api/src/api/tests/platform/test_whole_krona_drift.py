@@ -1,7 +1,9 @@
 """Accounted's src/lib/__tests__/whole-krona-drift.test.ts (#2597): a whole-krona floor or truncation applied to a
 sum of doubles that landed just under an integer. Same scenarios and expected values. The subjects are reports'
 sruAmount and closing's egenavgifter, periodiseringsfond and bolagsskatt calculators (wave 4), so every case waits
-on its stub. The sums are computed in doubles, as the TS computed them."""
+on its stub. The sums are computed in doubles, as the TS computed them. At f55bc8614 calculateBolagsskatt is pure and
+sync over `{result_before_tax, manual_adjustments}`, and egenavgifter takes R42 already summed (+ R40 - R41); closing's
+stub still carries the previous pin's async signature (FOLLOWUPS)."""
 
 from typing import Any
 
@@ -26,10 +28,10 @@ def avsattning(**input_: Any) -> dict[str, Any] | None:
   return propose_avsattning(input_)
 
 
-async def bolagsskatt(**input_: Any) -> dict[str, Any] | None:
+def bolagsskatt(**input_: Any) -> dict[str, Any]:
   from api.closing.service import calculate_bolagsskatt
 
-  return await calculate_bolagsskatt(None, "company-1", "period-1", input_)
+  return calculate_bolagsskatt(input_)  # type: ignore[call-arg,return-value]
 
 
 class TestWholeKronaDrift:
@@ -56,7 +58,8 @@ class TestWholeKronaDrift:
     [(10209.31, 1854.55, 43.86, 12020, 3005), (4721.11, 1915.69, 1804.80, 4832, 1208), (3507.45, 466.53, 421.98, 3552, 888)],
   )
   def test_keeps_r43_for_the_net_surplus(self, surplus: float, prior_schablon: float, prior_actual: float, net: int, expected: int) -> None:
-    result = egenavgifter(surplus_before_egenavgifter=surplus, prior_year_schablonavdrag=prior_schablon, prior_year_actual_charged=prior_actual)
+    # R42 as a caller sums it (+ R40 - R41), in doubles.
+    result = egenavgifter(surplus_before_egenavgifter=surplus + prior_schablon - prior_actual)
     assert result["ne_ruta"] == "R43"
     assert result["amount"] == expected
     assert result["computation"]["netSurplusForSchablon"] == net
@@ -65,7 +68,7 @@ class TestWholeKronaDrift:
   @pytest.mark.needs_stub("api.closing.service.calculate_egenavgifter")
   @pytest.mark.parametrize(("category", "expected"), [("pensioner", 1202), ("passive", 2404)])
   def test_keeps_the_category_schablonavdrag(self, category: str, expected: int) -> None:
-    result = egenavgifter(surplus_before_egenavgifter=10209.31, prior_year_schablonavdrag=1854.55, prior_year_actual_charged=43.86, category=category)
+    result = egenavgifter(surplus_before_egenavgifter=10209.31 + 1854.55 - 43.86, category=category)
     assert result["amount"] == expected
 
   @pytest.mark.needs_stub("api.closing.service.calculate_egenavgifter")
@@ -88,13 +91,11 @@ class TestWholeKronaDrift:
     assert proposal["computation"]["maxAmount"] == 2500
 
   @pytest.mark.needs_stub("api.closing.service.calculate_bolagsskatt")
-  @pytest.mark.asyncio
-  async def test_does_not_clamp_the_bolagsskatt_base_a_whole_ten_too_low(self) -> None:
-    proposal = await bolagsskatt(
-      result_before_tax_override=715.21,
+  def test_does_not_clamp_the_bolagsskatt_base_a_whole_ten_too_low(self) -> None:
+    proposal = bolagsskatt(
+      result_before_tax=715.21,
       manual_adjustments={"non_deductible_expenses": 19_196.29 + 1_515.44, "schablonintakt_periodiseringsfond": 19_658.68, "other": 15_024.38},
     )
-    assert proposal is not None
     assert proposal["computation"]["taxableResultClamped"] == 56_110
     assert proposal["amount"] == 11_559
     lines = proposal["lines"]
@@ -103,14 +104,12 @@ class TestWholeKronaDrift:
     assert (lines[1]["account_number"], lines[1]["debit_amount"], lines[1]["credit_amount"]) == ("2512", 0, 11_559)
 
   @pytest.mark.needs_stub("api.closing.service.calculate_bolagsskatt")
-  @pytest.mark.asyncio
   @pytest.mark.parametrize(
     ("result", "base", "tax"),
     [(56_110.0, 56_110, 11_559), (56_109.99, 56_100, 11_557), (56_119.99, 56_110, 11_559), (0.0, 0, 0), (-56_110.0, 0, 0)],
   )
-  async def test_preserves_tax_on_a_non_drifting_result(self, result: float, base: int, tax: int) -> None:
-    proposal = await bolagsskatt(result_before_tax_override=result)
-    assert proposal is not None
+  def test_preserves_tax_on_a_non_drifting_result(self, result: float, base: int, tax: int) -> None:
+    proposal = bolagsskatt(result_before_tax=result)
     assert proposal["computation"]["taxableResult"] == result
     assert proposal["computation"]["taxableResultClamped"] == base
     assert proposal["amount"] == tax

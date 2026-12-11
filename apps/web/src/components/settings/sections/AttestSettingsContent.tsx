@@ -35,7 +35,7 @@ import {
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { parseAmountInput } from "@/lib/money-input";
+import { parseAmountInput } from "@/lib/money";
 import { byteOrder, sameIdSet } from "@/lib/supplier-invoices/attest-policy";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 

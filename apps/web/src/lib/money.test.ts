@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { roundOre } from "@/lib/money";
 import {
   formatAmountInput,
   multiplyOre,
   parseAmountInput,
   parseDecimalInput,
-} from "@/lib/money-input";
+  roundOre,
+} from "@/lib/money";
 
 /**
- * Pins the stub to Accounted's src/lib/__tests__/money.test.ts at the pin (RULINGS ruling 1): every multiplyOre,
- * parseAmountInput, parseDecimalInput and formatAmountInput case. The call-site scan of parseAmountInput reads
- * Accounted's source tree and stays with platform's port of money.ts.
+ * The web copy of money.ts against Accounted's src/lib/__tests__/money.test.ts at the pin: every multiplyOre,
+ * parseAmountInput, parseDecimalInput and formatAmountInput case (the API's twin is api.money's own test). The
+ * call-site scan of parseAmountInput reads Accounted's source tree and is not repeated here.
  */
 describe("multiplyOre", () => {
   it("rounds the decimal product, not the float one, half away from zero: what round(a * b, 2) answers in PostgreSQL", () => {

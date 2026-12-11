@@ -1,4 +1,4 @@
-import { multiplyOre } from "@/lib/money-input";
+import { multiplyOre } from "@/lib/money";
 
 /**
  * Stub of sekOfForeign and isLedgerCurrency from Accounted's src/lib/bookkeeping/currency-utils.ts (ledger.api.08,

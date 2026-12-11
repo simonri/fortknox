@@ -51,8 +51,7 @@ import {
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { ACCOUNT_NUMBER_RE } from "@/lib/invariants/account-number";
 import { ISO_DATE_RE } from "@/lib/invariants/iso-date";
-import { roundOre } from "@/lib/money";
-import { formatAmountInput, parseAmountInput } from "@/lib/money-input";
+import { formatAmountInput, parseAmountInput, roundOre } from "@/lib/money";
 import { useAccounts, useCompanySettings } from "@/lib/reference-data/hooks";
 import type { InvoiceExtractionResult } from "@/types";
 

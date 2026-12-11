@@ -1927,7 +1927,7 @@ src/lib/__tests__/money.test.ts,test,platform,59,523,done,"services/api/src/api/
 src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
 src/lib/__tests__/status-display.test.ts,test,platform,9,110,done,"apps/web/src/lib/status-display.test.ts; cases 0/9 here (22 expanded): every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
 src/lib/__tests__/utils.test.ts,test,platform,14,101,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts)
-src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,delta,"delta b0b481b9d..f55bc8614: +18/-28; services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
+src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,done,"at f55bc8614 (module gate): services/api/src/api/tests/platform/test_whole_krona_drift.py brought to the pin; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
 src/lib/agent/__tests__/reply-language.test.ts,test,agent,3,34,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,agent,18,271,todo,
@@ -3278,7 +3278,7 @@ src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_ex
 src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,todo,
 src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,
-src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,delta,"delta b0b481b9d..f55bc8614: +15/-4; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project and api.bookkeeping.service.correct_entry_lines_inline"
+src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py unchanged; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project and api.bookkeeping.service.correct_entry_lines_inline"
 src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,todo,
 src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,todo,
 src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,todo,
