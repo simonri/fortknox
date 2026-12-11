@@ -1,7 +1,7 @@
 """Ports of:
 
-- src/app/api/bookkeeping/accounts/__tests__/prune.test.ts (9: usage and prune)
-- src/app/api/currency/rate/__tests__/route.test.ts (8)
+- src/app/api/bookkeeping/accounts/__tests__/prune.test.ts (11: usage and prune)
+- src/app/api/currency/rate/__tests__/route.test.ts (9)
 
 The account routes run against the migrated database (the TS's queued chart page and usage RPC are rows). The
 currency route's collaborators were mocked in the TS (readCachedRate, fetchExchangeRate, guardSandbox) and are
@@ -10,12 +10,15 @@ that may write it) has no Fortknox counterpart, every server path may write the 
 arguments the route passes instead.
 """
 
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 from api.accounts import endpoints as account_endpoints
+from api.common.dates import today_iso_stockholm
+from api.currency import endpoints as currency_endpoints
 from api.currency import riksbanken
 from api.models.user import User
 from api.onboarding import service as onboarding
@@ -23,6 +26,7 @@ from api.tests.ledger.conftest import account_row, anonymous, insert_account, in
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +45,21 @@ async def seed_chart(session: AsyncSession, company: UUID, user: User) -> None:
     await insert_entry(session, company, user.id, period, [("1930", 100, 0), ("3001", 0, 100)])
   for _ in range(8):
     await insert_entry(session, company, user.id, period, [("1930", 100, 0), ("2010", 0, 100)])
+
+
+async def insert_budget_lines(session: AsyncSession, company: UUID, user: User, account_number: str, months: int) -> None:
+  period = (await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c LIMIT 1"), {"c": company})).scalar_one()
+  budget_id = (
+    await session.execute(
+      text("INSERT INTO budgets (company_id, user_id, fiscal_period_id, name) VALUES (:c, :u, :p, 'Budget 2026') RETURNING id"),
+      {"c": company, "u": user.id, "p": period},
+    )
+  ).scalar_one()
+  for month in range(1, months + 1):
+    await session.execute(
+      text("INSERT INTO budget_lines (budget_id, company_id, account_number, month, amount) VALUES (:b, :c, :a, :m, 100)"),
+      {"b": budget_id, "c": company, "a": account_number, "m": date(2026, month, 1)},
+    )
 
 
 class TestAccountUsage:
@@ -122,6 +141,39 @@ class TestPruneAccounts:
     assert data["deleted"] == []
     assert data["skipped"] == ["3001"]
     assert await account_row(session, company, "3001") is not None
+
+  async def test_keeps_an_account_a_budget_uses_not_deletable_listed_as_used_with_its_budget_lines(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await seed_chart(session, company, user)
+    await insert_budget_lines(session, company, user, "5410", 12)
+
+    preview = await client.post("/bookkeeping/accounts/prune", json={"dry_run": True})
+    assert preview.status_code == 200
+    data = preview.json()["data"]
+    assert [a["account_number"] for a in data["deletable"]] == ["19301"]
+    used = {a["account_number"]: a for a in data["used"]}
+    assert used["5410"]["usage_count"] == 0
+    assert used["5410"]["budget_line_count"] == 12
+
+    res = await client.post("/bookkeeping/accounts/prune", json={"dry_run": False, "account_numbers": ["5410", "19301"]})
+    assert res.status_code == 200
+    assert res.json()["data"]["deleted"] == ["19301"]
+    assert res.json()["data"]["skipped"] == ["5410"]
+    assert await account_row(session, company, "5410") is not None
+
+  async def test_returns_500_when_the_budget_usage_read_fails_deleting_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await seed_chart(session, company, user)
+
+    async def boom(*args: Any) -> list[Any]:
+      raise DBAPIError("SELECT", {}, Exception("boom"))
+
+    monkeypatch.setattr(account_endpoints, "get_account_budget_line_counts", boom)
+    res = await client.post("/bookkeeping/accounts/prune", json={"dry_run": False, "account_numbers": ["5410"]})
+    assert res.status_code == 500
+    assert await account_row(session, company, "5410") is not None
 
   async def test_returns_403_when_the_member_lacks_write_permission(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await make_company(session, user, role="viewer")
@@ -209,6 +261,14 @@ class TestCurrencyRate:
     assert [(c[0], c[1]) for c in fx.fetch_calls] == [("EUR", "2025-01-15")]
     # The cache is warmed through the same session that read it.
     assert fx.fetch_calls[0][2] is fx.guard_calls[0][0]
+
+  async def test_reads_the_swedish_day_when_no_date_is_given_also_on_new_years_night(
+    self, client: httpx.AsyncClient, company: UUID, fx: CurrencyFakes, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    fx.cached = {"currency": "EUR", "rate": 11.42, "date": "2027-01-01"}
+    monkeypatch.setattr(currency_endpoints, "today_iso_stockholm", lambda: today_iso_stockholm(datetime(2026, 12, 31, 23, 30, tzinfo=UTC)))
+    await client.get("/currency/rate", params={"currency": "EUR"})
+    assert fx.cache_calls == [("EUR", "2027-01-01")]
 
   async def test_returns_502_when_both_the_cache_and_riksbanken_come_up_empty(self, client: httpx.AsyncClient, company: UUID, fx: CurrencyFakes) -> None:
     res = await client.get("/currency/rate", params={"currency": "EUR", "date": "2025-01-15"})

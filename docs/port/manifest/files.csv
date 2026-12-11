@@ -510,20 +510,20 @@ src/app/api/bolaget/signatory-rules/route.ts,route,api,24,corporate,corporate.ap
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
 src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
-src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,api,878,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_chart_account_routes.py
+src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,api,878,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,api,95,ledger,ledger.api.09,todo,
-src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,api,313,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +57/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py
-src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,api,201,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_account_read_routes.py
+src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,api,313,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,api,201,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/activate/route.ts,route,api,47,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
 src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,api,63,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 src/app/api/bookkeeping/accounts/bas-catalog/route.ts,route,api,31,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
-src/app/api/bookkeeping/accounts/bas-lookup/route.ts,route,api,104,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup)
+src/app/api/bookkeeping/accounts/bas-lookup/route.ts,route,api,104,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 src/app/api/bookkeeping/accounts/deactivate/route.ts,route,api,56,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
 src/app/api/bookkeeping/accounts/oss-countries/route.ts,route,api,31,ledger,ledger.api.09,todo,
-src/app/api/bookkeeping/accounts/prune/route.ts,route,api,183,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +29/-9; services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune)
+src/app/api/bookkeeping/accounts/prune/route.ts,route,api,183,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune); delta b0b481b9d..f55bc8614: budget lines keep an account (get_account_budget_line_counts, services/api/src/api/accounts/budget_line_counts.py); used rows carry budget_line_count"
 src/app/api/bookkeeping/accounts/reference/route.ts,route,api,39,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
-src/app/api/bookkeeping/accounts/route.ts,route,api,114,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts)
-src/app/api/bookkeeping/accounts/usage/route.ts,route,api,25,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage)
+src/app/api/bookkeeping/accounts/route.ts,route,api,114,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+src/app/api/bookkeeping/accounts/usage/route.ts,route,api,25,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 src/app/api/bookkeeping/accruals/[id]/__tests__/cancel-route.test.ts,test,api,85,bookkeeping,bookkeeping.api.13,todo,
 src/app/api/bookkeeping/accruals/[id]/__tests__/route.test.ts,test,api,140,bookkeeping,bookkeeping.api.13,todo,
 src/app/api/bookkeeping/accruals/[id]/cancel/route.ts,route,api,42,bookkeeping,bookkeeping.api.13,todo,
@@ -808,8 +808,8 @@ src/app/api/connector/sync/__tests__/route.test.ts,test,api,91,mcp,mcp.api.01,to
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,api,54,mcp,mcp.api.01,todo,
 src/app/api/connector/sync/cron/route.ts,route,api,37,mcp,mcp.api.01,todo,
 src/app/api/connector/sync/route.ts,route,api,55,mcp,mcp.api.01,todo,
-src/app/api/currency/rate/__tests__/route.test.ts,test,api,175,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +14/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py
-src/app/api/currency/rate/route.ts,route,api,60,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/currency/endpoints.py (GET /currency/rate)
+src/app/api/currency/rate/__tests__/route.test.ts,test,api,175,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+src/app/api/currency/rate/route.ts,route,api,60,ledger,ledger.api.01,done,"services/api/src/api/currency/endpoints.py (GET /currency/rate); delta b0b481b9d..f55bc8614: no date reads the Swedish day (today_iso_stockholm, riksbanken.ts exchangeRateDate); riksbanken.exchange_rate_date and fetch_exchange_rate's matching default arrive with ledger.delta.02's riksbanken.ts row"
 src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,test,api,120,parties,parties.api.04,todo,
 src/app/api/customers/[id]/collections-exclusion/route.ts,route,api,54,parties,parties.api.04,todo,
 src/app/api/customers/[id]/personal-number/route.ts,route,api,82,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
@@ -852,20 +852,20 @@ src/app/api/digital-mailboxes/__tests__/route.test.ts,test,api,76,channels,chann
 src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,api,55,channels,channels.api.05,todo,
 src/app/api/digital-mailboxes/cron/route.ts,route,api,53,channels,channels.api.05,todo,
 src/app/api/digital-mailboxes/route.ts,route,api,39,channels,channels.api.05,todo,
-src/app/api/dimensions/[id]/route.ts,route,api,59,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id})
+src/app/api/dimensions/[id]/route.ts,route,api,59,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,85,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
-src/app/api/dimensions/[id]/values/route.ts,route,api,40,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values)
-src/app/api/dimensions/__tests__/create-dimension.test.ts,test,api,166,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/[id]/values/route.ts,route,api,40,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
+src/app/api/dimensions/__tests__/create-dimension.test.ts,test,api,166,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,api,197,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 src/app/api/dimensions/__tests__/import-existing.test.ts,test,api,198,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py
 src/app/api/dimensions/__tests__/route.test.ts,test,api,136,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
-src/app/api/dimensions/__tests__/rules.test.ts,test,api,292,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_dimension_rule_routes.py
+src/app/api/dimensions/__tests__/rules.test.ts,test,api,292,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/value-id.test.ts,test,api,228,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 src/app/api/dimensions/__tests__/values.test.ts,test,api,175,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 src/app/api/dimensions/import-existing/route.ts,route,api,34,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-5; services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
-src/app/api/dimensions/route.ts,route,api,58,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +3/-5; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions)
-src/app/api/dimensions/rules/[id]/route.ts,route,api,48,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +3/-6; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id})
-src/app/api/dimensions/rules/route.ts,route,api,59,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-6; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules)
+src/app/api/dimensions/route.ts,route,api,58,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
+src/app/api/dimensions/rules/[id]/route.ts,route,api,48,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id}); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+src/app/api/dimensions/rules/route.ts,route,api,59,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,api,269,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +80/-4; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,api,375,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py
 src/app/api/dimensions/tagging/apply/route.ts,route,api,66,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +11/-8; services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)

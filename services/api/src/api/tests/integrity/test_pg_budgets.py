@@ -55,7 +55,6 @@ pytestmark = pytest.mark.asyncio
 UPSERT = pytest.mark.needs_stub("api.reports.budgets.upsert_budget_lines")
 ACTUALS = pytest.mark.needs_stub("api.reports.budgets.get_account_month_actuals")
 REDATE = pytest.mark.needs_stub("api.bookkeeping.fiscal_period_redate.redate_fiscal_period")
-LINE_COUNTS = pytest.mark.needs_stub("api.accounts.budget_line_counts.get_account_budget_line_counts")
 
 P_AND_L = ["3010", "4010", "5010", "6110", "8999"]
 
@@ -501,7 +500,6 @@ class TestRedateFiscalPeriodAndBudgets:
 
 
 class TestTheKontoplanSeesBudgetLines:
-  @LINE_COUNTS
   async def test_counts_budget_lines_per_account_apart_from_the_journal_usage_count(self, session: AsyncSession) -> None:
     c = await seed_budget_company(session)
     budget_id = await insert_budget(session, c)

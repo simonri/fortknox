@@ -13,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.common.dates import today_iso_stockholm
 from api.common.format import _civil_from_days, _days_from_civil
 from api.common.route_context import RouteContext, with_route_context
 from api.common.shared_types import FOREIGN_CURRENCIES
@@ -57,8 +58,8 @@ async def currency_rate(request: Request, ctx: RouteContext) -> Response:
   if date_str and day is None:
     return _error("Invalid date (expected YYYY-MM-DD)", 400)
 
-  # The same cache key fetch_exchange_rate computes.
-  formatted_date = day or riksbanken.utc_today()
+  # The same cache key fetch_exchange_rate computes (riksbanken.ts exchangeRateDate): without a date, the Swedish day.
+  formatted_date = day or today_iso_stockholm()
   blocked = await onboarding.guard_sandbox(ctx.session, ctx.company_id)
   cached = await riksbanken.read_cached_rate(ctx.session, currency, formatted_date)
   if blocked:

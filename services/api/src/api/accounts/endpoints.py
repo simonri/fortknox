@@ -34,6 +34,7 @@ from starlette.responses import Response
 from api.accounts import chart_of_accounts_service as coa
 from api.accounts.account_classifier import js_parse_int
 from api.accounts.bas_reference import BAS_REFERENCE, get_bas_reference, is_standard_bas_account
+from api.accounts.budget_line_counts import get_account_budget_line_counts
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, attempt, db_message
 from api.accounts.schemas import AccountListQuerySchema, ActivateAccountsSchema, DeactivateAccountsSchema
 from api.accounts.usage import get_account_usage_counts
@@ -358,8 +359,8 @@ DELETE_CHUNK_SIZE = 200
 async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
   """Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
 
-  `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
-  and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+  `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,
+  and no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
   guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
   skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
   are immutable under BFL and their lines must keep resolving to an account."""
@@ -392,8 +393,18 @@ async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
       return _legacy_error(get_error_message(usage_error))
     usage_by_account = {u["account_number"]: int(u["usage_count"]) for u in usage_read}
 
+    # An account a budget uses is not unused either (accounted#134). Its lines would go with the account (ON DELETE
+    # CASCADE), so it stays.
+    budget_usage: list[dict[str, Any]] | None = None
+    try:
+      async with session.begin_nested():
+        budget_usage = await get_account_budget_line_counts(session, company_id)
+    except DBAPIError as budget_usage_error:
+      return _legacy_error(get_error_message(budget_usage_error))
+    budget_lines_by_account = {u["account_number"]: int(u["budget_line_count"]) for u in budget_usage}
+
     def is_deletable(a: Any) -> bool:
-      return not a["is_system_account"] and a["account_number"] not in usage_by_account
+      return not a["is_system_account"] and a["account_number"] not in usage_by_account and a["account_number"] not in budget_lines_by_account
 
     if body.dry_run:
       deletable = [
@@ -414,6 +425,7 @@ async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
           "account_name": a["account_name"],
           "is_system_account": a["is_system_account"],
           "usage_count": usage_by_account.get(a["account_number"], 0),
+          "budget_line_count": budget_lines_by_account.get(a["account_number"], 0),
         }
         for a in accounts
         if not is_deletable(a)

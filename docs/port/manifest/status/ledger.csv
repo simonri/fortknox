@@ -3,64 +3,64 @@ files,src/app/api/bookkeeping/account-balances/route.ts,done,services/api/src/ap
 files,src/app/api/bookkeeping/accounts/[number]/route.ts,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
 files,src/app/api/bookkeeping/accounts/activate/route.ts,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
 files,src/app/api/bookkeeping/accounts/bas-catalog/route.ts,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
-files,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup)
+files,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 files,src/app/api/bookkeeping/accounts/deactivate/route.ts,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
-files,src/app/api/bookkeeping/accounts/prune/route.ts,delta,delta b0b481b9d..f55bc8614: +29/-9; services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune)
+files,src/app/api/bookkeeping/accounts/prune/route.ts,done,"services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune); delta b0b481b9d..f55bc8614: budget lines keep an account (get_account_budget_line_counts, services/api/src/api/accounts/budget_line_counts.py); used rows carry budget_line_count"
 files,src/app/api/bookkeeping/accounts/reference/route.ts,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
-files,src/app/api/bookkeeping/accounts/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts)
-files,src/app/api/bookkeeping/accounts/usage/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage)
-files,src/app/api/currency/rate/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/currency/endpoints.py (GET /currency/rate)
-files,src/app/api/dimensions/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id})
+files,src/app/api/bookkeeping/accounts/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+files,src/app/api/bookkeeping/accounts/usage/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+files,src/app/api/currency/rate/route.ts,done,"services/api/src/api/currency/endpoints.py (GET /currency/rate); delta b0b481b9d..f55bc8614: no date reads the Swedish day (today_iso_stockholm, riksbanken.ts exchangeRateDate); riksbanken.exchange_rate_date and fetch_exchange_rate's matching default arrive with ledger.delta.02's riksbanken.ts row"
+files,src/app/api/dimensions/[id]/route.ts,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 files,src/app/api/dimensions/[id]/values/[valueId]/route.ts,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
-files,src/app/api/dimensions/[id]/values/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values)
+files,src/app/api/dimensions/[id]/values/route.ts,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 files,src/app/api/dimensions/import-existing/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-5; services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
-files,src/app/api/dimensions/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-5; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions)
-files,src/app/api/dimensions/rules/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-6; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id})
-files,src/app/api/dimensions/rules/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-6; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules)
+files,src/app/api/dimensions/route.ts,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
+files,src/app/api/dimensions/rules/[id]/route.ts,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id}); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+files,src/app/api/dimensions/rules/route.ts,done,"services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 files,src/app/api/dimensions/tagging/apply/route.ts,delta,delta b0b481b9d..f55bc8614: +11/-8; services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)
 files,src/app/api/dimensions/tagging/lines/route.ts,delta,delta b0b481b9d..f55bc8614: +20/-6; services/api/src/api/dimensions/endpoints.py (GET /dimensions/tagging/lines)
 routes,src/app/api/bookkeeping/account-balances/route.ts,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
 routes,src/app/api/bookkeeping/accounts/[number]/route.ts,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
 routes,src/app/api/bookkeeping/accounts/activate/route.ts,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
 routes,src/app/api/bookkeeping/accounts/bas-catalog/route.ts,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
-routes,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup)
+routes,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 routes,src/app/api/bookkeeping/accounts/deactivate/route.ts,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
-routes,src/app/api/bookkeeping/accounts/prune/route.ts,delta,delta b0b481b9d..f55bc8614: +29/-9; services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune)
+routes,src/app/api/bookkeeping/accounts/prune/route.ts,done,"services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune); delta b0b481b9d..f55bc8614: budget lines keep an account (get_account_budget_line_counts, services/api/src/api/accounts/budget_line_counts.py); used rows carry budget_line_count"
 routes,src/app/api/bookkeeping/accounts/reference/route.ts,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
-routes,src/app/api/bookkeeping/accounts/route.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts)
-routes,src/app/api/bookkeeping/accounts/usage/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage)
-routes,src/app/api/currency/rate/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/currency/endpoints.py (GET /currency/rate)
-routes,src/app/api/dimensions/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id})
+routes,src/app/api/bookkeeping/accounts/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+routes,src/app/api/bookkeeping/accounts/usage/route.ts,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+routes,src/app/api/currency/rate/route.ts,done,"services/api/src/api/currency/endpoints.py (GET /currency/rate); delta b0b481b9d..f55bc8614: no date reads the Swedish day (today_iso_stockholm, riksbanken.ts exchangeRateDate); riksbanken.exchange_rate_date and fetch_exchange_rate's matching default arrive with ledger.delta.02's riksbanken.ts row"
+routes,src/app/api/dimensions/[id]/route.ts,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 routes,src/app/api/dimensions/[id]/values/[valueId]/route.ts,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
-routes,src/app/api/dimensions/[id]/values/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values)
+routes,src/app/api/dimensions/[id]/values/route.ts,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 routes,src/app/api/dimensions/import-existing/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-5; services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
-routes,src/app/api/dimensions/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-5; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions)
-routes,src/app/api/dimensions/rules/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-6; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id})
-routes,src/app/api/dimensions/rules/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-6; services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules)
+routes,src/app/api/dimensions/route.ts,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
+routes,src/app/api/dimensions/rules/[id]/route.ts,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id}); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
+routes,src/app/api/dimensions/rules/route.ts,done,"services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 routes,src/app/api/dimensions/tagging/apply/route.ts,delta,delta b0b481b9d..f55bc8614: +11/-8; services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)
 routes,src/app/api/dimensions/tagging/lines/route.ts,delta,delta b0b481b9d..f55bc8614: +20/-6; services/api/src/api/dimensions/endpoints.py (GET /dimensions/tagging/lines)
 files,src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 tests,src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 4/4
-files,src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_chart_account_routes.py
-tests,src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42
-files,src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,delta,delta b0b481b9d..f55bc8614: +57/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py
-tests,src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,delta,delta b0b481b9d..f55bc8614: +57/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
-files,src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_account_read_routes.py
-tests,src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7
+files,src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+tests,src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+files,src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+tests,src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 11/11
+files,src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+tests,src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 files,src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 tests,src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 3/3
-files,src/app/api/currency/rate/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py
-tests,src/app/api/currency/rate/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 8/8
-files,src/app/api/dimensions/__tests__/create-dimension.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_dimension_registry_routes.py
-tests,src/app/api/dimensions/__tests__/create-dimension.test.ts,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6
+files,src/app/api/currency/rate/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+tests,src/app/api/currency/rate/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
+files,src/app/api/dimensions/__tests__/create-dimension.test.ts,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+tests,src/app/api/dimensions/__tests__/create-dimension.test.ts,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 files,src/app/api/dimensions/__tests__/id.test.ts,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 tests,src/app/api/dimensions/__tests__/id.test.ts,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
 files,src/app/api/dimensions/__tests__/import-existing.test.ts,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py
 tests,src/app/api/dimensions/__tests__/import-existing.test.ts,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7
 files,src/app/api/dimensions/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 tests,src/app/api/dimensions/__tests__/route.test.ts,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 4/4
-files,src/app/api/dimensions/__tests__/rules.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_dimension_rule_routes.py
-tests,src/app/api/dimensions/__tests__/rules.test.ts,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13
+files,src/app/api/dimensions/__tests__/rules.test.ts,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+tests,src/app/api/dimensions/__tests__/rules.test.ts,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 files,src/app/api/dimensions/__tests__/value-id.test.ts,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 tests,src/app/api/dimensions/__tests__/value-id.test.ts,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 10/10
 files,src/app/api/dimensions/__tests__/values.test.ts,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
@@ -292,3 +292,4 @@ stubs,web:apps/web/src/components/dimensions/types.ts rule DTOs,done,ported: app
 stubs,web:apps/web/src/components/bookkeeping/ChartOfAccountsManager.tsx accounts routes,done,ported: services/api/src/api/accounts/endpoints.py (the /bookkeeping/accounts routes)
 stubs,web:apps/web/src/components/bookkeeping/EditAccountDialog.tsx dimension rules routes,done,ported: services/api/src/api/dimensions/endpoints.py (/dimensions/rules)
 stubs,web:apps/web/src/components/bookkeeping/JournalEntryForm.tsx ledger routes,done,ported: services/api/src/api/currency/endpoints.py (GET /currency/rate) and services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
+stubs,api.accounts.budget_line_counts.get_account_budget_line_counts,done,ported: services/api/src/api/accounts/budget_line_counts.py by ledger.delta.01 (the prune route reads it)
