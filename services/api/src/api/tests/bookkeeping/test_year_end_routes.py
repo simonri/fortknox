@@ -130,6 +130,9 @@ class TestAccrualsPreview:
     assert len(res.json()["data"]["autoDetected"]) == 1
     assert detect.args[0][1:] == (company, "period-1")
     assert detect.kwargs[0] == {"entity_type": "aktiebolag"}
+    # The signed-in member's wizard lists each employee's figures.
+    assert accruals["build"].args[0][1:] == (company, "period-1")
+    assert accruals["build"].kwargs[0] == {"employee_detail": True}
 
   async def test_threads_entity_type_enskild_firma_to_the_detector(
     self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch

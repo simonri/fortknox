@@ -532,7 +532,8 @@ async def depreciation_commit(request: Request, ctx: RouteContext, period_id: st
 @with_route_context("period.accruals_preview")
 async def accruals_preview(ctx: RouteContext, period_id: str) -> Response:
   try:
-    proposal = await closing.build_accruals_proposal(ctx.session, ctx.company_id, period_id)
+    # A signed-in member (this route takes no API key): the wizard's card lists each employee's days x day value.
+    proposal = await closing.build_accruals_proposal(ctx.session, ctx.company_id, period_id, employee_detail=True)
     try:
       # A savepoint, so a refused read leaves the request's transaction usable, as each Supabase call stood alone.
       async with ctx.session.begin_nested():
@@ -756,6 +757,11 @@ async def accruals_post(request: Request, ctx: RouteContext, period_id: str) -> 
       description = (
         f"Periodisering: {proposal['label']} (vänds {proposal['reverses_on']})" if proposal.get("reverses_on") else f"Bokslutsjustering: {proposal['label']}"
       )
+      # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the periodisering's event
+      # (ledger.accrual, or payroll.vacation_liability_adjusted: yearEndAccrualBusinessEvent, basis user_created) is
+      # recorded first and linked to the draft before a number is drawn. The port and its mode are bookkeeping.api.18
+      # (api.bookkeeping.posting_mode is still a stub) and the event bookkeeping.api.13, so this is the port's `off`
+      # path, the TS default: createJournalEntry with no business event.
       entry = await engine.create_journal_entry(
         ctx.session,
         ctx.company_id,

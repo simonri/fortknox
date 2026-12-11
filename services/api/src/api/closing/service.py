@@ -210,7 +210,8 @@ async def save_tax_depreciation_election(session: Any, company_id: Any, user_id:
 _ACCRUALS = "src/lib/bokslut/accruals/accrual-detector.ts:"
 
 
-async def build_accruals_proposal(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
+async def build_accruals_proposal(session: Any, company_id: Any, fiscal_period_id: str, *, employee_detail: bool = False) -> dict[str, Any]:
+  """`employee_detail` is the TS's `options.employeeDetail`: the per-employee days x day value on the card."""
   raise PortStub(_ACCRUALS + "buildAccrualsProposal")
 
 
