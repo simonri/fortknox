@@ -18,7 +18,6 @@ import httpx
 import pytest
 from api.accounts import endpoints as account_endpoints
 from api.common.dates import today_iso_stockholm
-from api.currency import endpoints as currency_endpoints
 from api.currency import riksbanken
 from api.models.user import User
 from api.onboarding import service as onboarding
@@ -266,7 +265,7 @@ class TestCurrencyRate:
     self, client: httpx.AsyncClient, company: UUID, fx: CurrencyFakes, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     fx.cached = {"currency": "EUR", "rate": 11.42, "date": "2027-01-01"}
-    monkeypatch.setattr(currency_endpoints, "today_iso_stockholm", lambda: today_iso_stockholm(datetime(2026, 12, 31, 23, 30, tzinfo=UTC)))
+    monkeypatch.setattr(riksbanken, "today_iso_stockholm", lambda: today_iso_stockholm(datetime(2026, 12, 31, 23, 30, tzinfo=UTC)))
     await client.get("/currency/rate", params={"currency": "EUR"})
     assert fx.cache_calls == [("EUR", "2027-01-01")]
 

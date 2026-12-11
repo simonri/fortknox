@@ -19,7 +19,7 @@ as a replace).
 import json
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal, get_args
+from typing import Any, Literal, NotRequired, TypedDict, get_args
 from uuid import UUID
 
 from sqlalchemy import bindparam, text
@@ -31,6 +31,7 @@ from sqlalchemy.types import Uuid
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, failure
 from api.common.db import sanctioned
 from api.common.error_messages import get_error_message
+from api.dimensions.retag_lock import RETAG_BLOCK_REASONS, RetagBlockReason, fetch_retag_lock_facts, retag_block_of
 
 type RetagMode = Literal["merge", "replace"]
 RETAG_MODES: tuple[RetagMode, ...] = get_args(RetagMode.__value__)
@@ -63,21 +64,39 @@ def dimensions_label(bag: Mapping[str, str]) -> str:
   return ", ".join(f"{key}={bag[key]}" for key in sorted(bag, key=float))
 
 
-_LINE_BAGS = text("""
-  SELECT l.id, l.dimensions
+class RetagLine(TypedDict):
+  """A line as the retag reads it: its account, its current bag, and the date and fiscal period of its verifikat (what
+  the lock check reads)."""
+
+  account_number: str
+  dimensions: LineDimensions
+  entry_date: str
+  fiscal_period_id: str | None
+
+
+_RETAG_LINES = text("""
+  SELECT l.id, l.account_number, l.dimensions, je.entry_date, je.fiscal_period_id
   FROM journal_entry_lines l
   JOIN journal_entries je ON je.id = l.journal_entry_id
   WHERE l.id = ANY(:ids) AND je.company_id = :c
 """).bindparams(bindparam("ids", type_=ARRAY(Uuid())))
 
 
-async def fetch_line_dimensions(session: AsyncSession, company_id: UUID, line_ids: Sequence[str]) -> dict[str, LineDimensions]:
-  """The current bag of each line that belongs to the company, by line id. journal_entry_lines has no company_id:
-  a line is kept only when its parent entry is the company's, so a foreign id is simply absent (and never tells
-  anyone another company's tags)."""
+async def fetch_retag_lines(session: AsyncSession, company_id: UUID, line_ids: Sequence[str]) -> dict[str, RetagLine]:
+  """The account, current bag and verifikat of each line that belongs to the company, by line id.
+  journal_entry_lines has no company_id: a line is kept only when its parent entry is the company's, so a foreign id
+  is simply absent (and never tells anyone another company's tags)."""
   ids = [UUID(str(line_id)) for line_id in line_ids]
-  rows = await session.execute(_LINE_BAGS, {"ids": ids, "c": company_id})
-  return {str(row.id): stored_dimensions(row.dimensions) for row in rows}
+  rows = await session.execute(_RETAG_LINES, {"ids": ids, "c": company_id})
+  return {
+    str(row.id): {
+      "account_number": str(row.account_number),
+      "dimensions": stored_dimensions(row.dimensions),
+      "entry_date": row.entry_date.isoformat(),
+      "fiscal_period_id": str(row.fiscal_period_id) if row.fiscal_period_id is not None else None,
+    }
+    for row in rows
+  }
 
 
 # ── retag_line_dimensions ────────────────────────────────────────────────────────────────────────────────────
@@ -225,35 +244,92 @@ async def retag_line_dimensions(
 
 # ── the service ──────────────────────────────────────────────────────────────────────────────────────────────
 
+# Why a line was left untagged: the lock check's reasons (api.dimensions.retag_lock), a line that is not the
+# company's, a dimension its account requires, or the retag's own refusal (a draft, a code that is not an active
+# registry value, a period locked after the lock check).
+type RetagFailureReason = RetagBlockReason | Literal["line_not_found", "required_dimension", "refused"]
+RETAG_FAILURE_REASONS: tuple[str, ...] = (*RETAG_BLOCK_REASONS, "line_not_found", "required_dimension", "refused")
+
+# How much of a retag went through: every line ('complete'), some ('partial') or none. A line that already carried
+# the tags counts as done.
+type RetagOutcome = Literal["complete", "partial", "none"]
+
+
+class RetagLineFailure(TypedDict):
+  line_id: str
+  # The refusal, in Swedish.
+  error: str
+  reason: RetagFailureReason
+  # The date of the line's verifikat, where the line was read.
+  entry_date: NotRequired[str]
+
+
+class RetagFailureGroup(TypedDict):
+  """The lines left untagged for one reason, counted."""
+
+  reason: RetagFailureReason
+  lines: int
+  # The refusal, in Swedish.
+  message: str
+  # First and last verifikat date among the lines, where known.
+  date_from: NotRequired[str]
+  date_to: NotRequired[str]
+
+
+def group_retag_failures(failed: Sequence[RetagLineFailure]) -> list[RetagFailureGroup]:
+  """Failures counted per reason and sentence, in the order they first occur: the whole count, also where a door
+  lists only the first lines."""
+  groups: dict[str, RetagFailureGroup] = {}
+  for line_failure in failed:
+    key = f"{line_failure['reason']}: {line_failure['error']}"
+    group = groups.get(key) or {"reason": line_failure["reason"], "lines": 0, "message": line_failure["error"]}
+    group["lines"] += 1
+    entry_date = line_failure.get("entry_date")
+    if entry_date:
+      if not group.get("date_from") or entry_date < group["date_from"]:
+        group["date_from"] = entry_date
+      if not group.get("date_to") or entry_date > group["date_to"]:
+        group["date_to"] = entry_date
+    groups[key] = group
+  return list(groups.values())
+
+
+def retag_result(retagged: int, unchanged: int, failed: list[RetagLineFailure]) -> dict[str, Any]:
+  outcome: RetagOutcome = "complete" if not failed else "partial" if retagged + unchanged > 0 else "none"
+  return {"outcome": outcome, "retagged": retagged, "unchanged": unchanged, "failed": failed, "failed_by_reason": group_retag_failures(failed)}
+
 
 async def retag_lines(
   ctx: LedgerOperationContext, line_ids: Sequence[str], dimensions: Mapping[str, str], mode: RetagMode, reason: str, *, dry_run: bool = False
 ) -> OperationOutcome:
-  """Retag the lines, each in its own transaction, in the order given. A merge reads the lines' bags first
-  (company-scoped); a line that is not the company's is refused without a retag call, never retagged with the
-  requested pairs alone, which would be a replace in disguise. A dry run reads and computes every line's resulting
-  bag and writes nothing; the retag's checks (period, lock date, registry, role) run at commit."""
+  """Retag the lines, each in its own transaction, in the order given. The lines are read first (company-scoped),
+  with the lock state of their periods. A line that is not the company's is refused without a retag call, never
+  retagged with the requested pairs alone, which would be a replace in disguise. A line in a closed or locked period,
+  or on or before the lock date (api.dimensions.retag_lock), is refused the same way, with that reason. A dry run
+  reads and computes every line's resulting bag and writes nothing; the retag's checks (period, lock date, registry,
+  role) run at commit."""
   session, company_id, log = ctx.session, ctx.company_id, ctx.log
 
-  current: dict[str, LineDimensions] | None = None
-  if mode == "merge" or dry_run:
-    try:
-      async with session.begin_nested():
-        current = await fetch_line_dimensions(session, company_id, line_ids)
-    except (DBAPIError, ValueError) as error:
-      log.error("retag: reading the lines failed", error=str(error))  # noqa: TRY400 (the TS's log.error)
-      return failure("UNKNOWN_ERROR", error=error)
+  try:
+    async with session.begin_nested():
+      current = await fetch_retag_lines(session, company_id, line_ids)
+    locks = await fetch_retag_lock_facts(session, company_id, [line["fiscal_period_id"] for line in current.values()])
+  except (DBAPIError, ValueError) as error:
+    # Nothing was written. A lock state that could not be read is never taken for open: the retag waits for a read
+    # that works.
+    log.error("retag: reading the lines or their period locks failed", error=str(error))  # noqa: TRY400 (the TS's log.error)
+    return failure("UNKNOWN_ERROR", error=error)
 
   if dry_run:
-    found = current or {}
     lines: list[dict[str, Any]] = []
     missing: list[str] = []
     unchanged_lines = 0
     for line_id in line_ids:
-      before = found.get(str(line_id))
-      if before is None:
+      line = current.get(str(line_id))
+      if line is None:
         missing.append(line_id)
         continue
+      before = line["dimensions"]
       after = resulting_dimensions(before, dimensions, mode)
       if same_dimensions(before, after):
         unchanged_lines += 1
@@ -262,36 +338,41 @@ async def retag_lines(
 
   retagged = 0
   unchanged = 0
-  failed: list[dict[str, str]] = []
+  failed: list[RetagLineFailure] = []
 
   # Sequential on purpose: each call locks the line and writes an audit row; concurrent transactions buy nothing and
   # contend with live bookkeeping.
   for line_id in line_ids:
-    bag: Mapping[str, str] = dimensions
-    if mode == "merge":
-      own = (current or {}).get(str(line_id))
-      if own is None:
-        failed.append({"line_id": line_id, "error": LINE_NOT_FOUND})
-        continue
-      bag = resulting_dimensions(own, dimensions, "merge")
+    own = current.get(str(line_id))
+    if own is None:
+      failed.append({"line_id": line_id, "error": LINE_NOT_FOUND, "reason": "line_not_found"})
+      continue
+    block = retag_block_of(locks, own)
+    if block is not None:
+      failed.append({"line_id": line_id, "error": block["message"], "reason": block["reason"], "entry_date": own["entry_date"]})
+      continue
+    bag = resulting_dimensions(own["dimensions"], dimensions, mode)
     try:
       async with session.begin_nested():
         result = await retag_line_dimensions(session, company_id, line_id, bag, reason, ctx.user_id)
     except (RetagRefused, DBAPIError) as error:
-      failed.append({"line_id": line_id, "error": str(get_error_message(error))})
+      failed.append({"line_id": line_id, "error": str(get_error_message(error)), "reason": "refused", "entry_date": own["entry_date"]})
       continue
     if result.get("changed"):
       retagged += 1
     else:
       unchanged += 1
 
-  return OperationOutcome(ok=True, data={"retagged": retagged, "unchanged": unchanged, "failed": failed})
+  return OperationOutcome(ok=True, data=retag_result(retagged, unchanged, failed))
+
+
+def no_line_retagged_message(result: Mapping[str, Any]) -> str:
+  """The refusal of a retag where no line went through, naming the first error."""
+  return f"Ingen rad kunde taggas om ({len(result['failed'])} rader misslyckades). Första felet: {result['failed'][0]['error']}"
 
 
 def every_retag_refused(result: Mapping[str, Any]) -> dict[str, str] | None:
-  """The machine doors' reading of a retag: partial success is success, but when every line was refused the
-  operation failed, and says why with the first error."""
-  failed = result["failed"]
-  if not failed or result["retagged"] > 0 or result["unchanged"] > 0:
-    return None
-  return {"messageSv": f"Ingen rad kunde taggas om ({len(failed)} rader misslyckades). Första felet: {failed[0]['error']}"}
+  """The machine doors' reading of a retag where no line went through (outcome 'none'): the operation failed, and
+  says why with the first error. A partial answer is not this failure: each line is its own transaction, and the
+  lines that went through stay retagged."""
+  return {"messageSv": no_line_retagged_message(result)} if result["outcome"] == "none" else None

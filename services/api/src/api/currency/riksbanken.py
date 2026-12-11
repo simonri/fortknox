@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.account_classifier import js_parse_int
 from api.common import fetch as fetch_module
+from api.common.dates import today_iso_stockholm
 from api.common.format import _civil_from_days, _days_from_civil, intl_decimal
 from api.common.shared_types import Currency, ExchangeRate
 from api.money import Number, from_double, to_double
@@ -46,6 +47,12 @@ BASE_URL = "https://api.riksbank.se/swea/v1/Observations"
 def utc_today() -> str:
   """`new Date().toISOString().split('T')[0]`."""
   return datetime.now(UTC).date().isoformat()
+
+
+def exchange_rate_date(day: str | None = None) -> str:
+  """The day a rate is read for, the rate cache's key: the date asked for, else the Swedish today (riksbanken.ts
+  exchangeRateDate, ported early by ledger.delta.01)."""
+  return day or today_iso_stockholm()
 
 
 def iso_day(year: int, month: int, day: int) -> str:
@@ -156,14 +163,14 @@ class _RateUnavailable(Exception):
 
 
 async def fetch_exchange_rate(currency: Currency, day: str | None = None, session: AsyncSession | None = None) -> ExchangeRate | None:
-  """The rate for a currency on a UTC day (today when None), read through the exchange_rates cache when a session is
+  """The rate for a currency on a day (the Swedish today when None), read through the exchange_rates cache when a session is
   given. When Riksbanken is unreachable or rate-limited even after one retry, the most recent CACHED observation on
   or before the day; with no cache hit either, None, never a hardcoded number (made-up fallback rates used to get
   booked silently into amount_sek)."""
   if currency == "SEK":
-    return {"currency": "SEK", "rate": Decimal(1), "date": utc_today()}
+    return {"currency": "SEK", "rate": Decimal(1), "date": today_iso_stockholm()}
 
-  formatted_date = day or utc_today()
+  formatted_date = exchange_rate_date(day)
   series_id = SERIES_IDS.get(currency)
   if not series_id:
     log.error(f"Unknown currency: {currency}")

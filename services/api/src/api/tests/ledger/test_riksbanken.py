@@ -9,7 +9,7 @@ replaced so the retry cases run at once, as the TS's fake timers did.
 
 import json
 import re
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, get_args
 
@@ -17,6 +17,7 @@ import httpx
 import pytest
 from api.common import fetch as fetch_module
 from api.common.api_schemas.enums import CurrencySchema
+from api.common.dates import today_iso_stockholm
 from api.common.shared_types import CURRENCIES, FOREIGN_CURRENCIES
 from api.common.zod import safe_parse
 from api.currency import riksbanken
@@ -88,6 +89,17 @@ class TestFetchExchangeRate:
     assert (result["currency"], result["rate"]) == ("SEK", 1)
     assert DAY.match(result["date"])
     assert fetch.urls == []
+
+  async def test_without_a_date_reads_the_swedish_day_the_rate_cache_keys_on(self, fetch: FakeFetch, monkeypatch: pytest.MonkeyPatch) -> None:
+    # 00:30 in Stockholm on 2 March is still 1 March in UTC: the rate is read for the Swedish day (exchangeRateDate).
+    just_after_midnight = datetime(2026, 3, 1, 23, 30, tzinfo=UTC)
+    monkeypatch.setattr(riksbanken, "today_iso_stockholm", lambda: today_iso_stockholm(just_after_midnight))
+    monkeypatch.setattr(riksbanken, "utc_today", lambda: "2026-03-01")
+    assert riksbanken.exchange_rate_date() == "2026-03-02"
+    assert riksbanken.exchange_rate_date("2025-01-15") == "2025-01-15"
+    fetch.queue.append(response(200, [{"value": "11.42", "date": "2026-03-02"}]))
+    assert await fetch_exchange_rate("EUR") == {"currency": "EUR", "rate": D("11.42"), "date": "2026-03-02"}
+    assert fetch.urls[0].endswith("/2026-03-02/2026-03-02")
 
   async def test_fetches_chf_from_the_sekchfpmi_series(self, fetch: FakeFetch) -> None:
     fetch.queue.append(response(200, [{"value": "11.88", "date": "2025-01-15"}]))

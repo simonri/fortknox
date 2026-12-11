@@ -29,6 +29,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.types import Uuid
 from starlette.responses import Response
 
@@ -52,6 +53,7 @@ from api.common.zod import zod_output
 from api.dimensions import registry_service as registry
 from api.dimensions import rules_service as rules
 from api.dimensions.import_existing import import_existing_dimension_codes
+from api.dimensions.retag_lock import fetch_retag_lock_facts, retag_block_of
 from api.dimensions.retag_service import retag_lines
 from api.invoices import service as invoices
 
@@ -283,7 +285,10 @@ async def delete_dimension_rule(ctx: RouteContext, rule_id: str) -> Response:
 async def tagging_apply(request: Request, ctx: RouteContext) -> Response:
   """ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once
   per map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200
-  {data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is."""
+  {data: {outcome, retagged, unchanged, failed: [{line_id, error, reason}], failed_by_reason: [{reason, lines,
+  message}]}}. outcome says how much went through ('complete', 'partial', 'none'), and failed_by_reason counts the
+  lines left untagged per reason. A line behind a lock (closed or locked period, the company lock date) is refused
+  before the retag with that reason; the retag's own Swedish domain errors pass through as is."""
   try:
     body = await validate_body(request, DimensionTaggingApplySchema, log=ctx.log, operation="dimensions.tagging.apply")
   except ValidationFailed as failed:
@@ -295,7 +300,17 @@ async def tagging_apply(request: Request, ctx: RouteContext) -> Response:
     return _json({"data": outcome.preview})
   data = outcome.data
   ctx.log.info("bulk retag applied", requested=len(body.line_ids), retagged=data["retagged"], unchanged=data["unchanged"], failedCount=len(data["failed"]))
-  return _json({"data": {"retagged": data["retagged"], "unchanged": data["unchanged"], "failed": data["failed"]}})
+  return _json(
+    {
+      "data": {
+        "outcome": data["outcome"],
+        "retagged": data["retagged"],
+        "unchanged": data["unchanged"],
+        "failed": data["failed"],
+        "failed_by_reason": data["failed_by_reason"],
+      }
+    }
+  )
 
 
 _ENTRY_COLUMNS = "je.id, je.entry_date, je.voucher_number, je.voucher_series, je.description, je.reversed_by_id, je.reverses_id, je.fiscal_period_id"
@@ -308,7 +323,9 @@ async def tagging_lines(request: Request, ctx: RouteContext) -> Response:
   "has a line in the account range", "has an untagged line") and every line of each one comes back, so tagging a
   voucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry
   and its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1
-  fetched, `total_capped`)."""
+  fetched, `total_capped`). retag_block says why a voucher's lines cannot be retagged (a closed or locked period, the
+  company lock date), else None: the lock check the apply route runs (api.dimensions.retag_lock), asked while
+  browsing, so the workbench shows what can be tagged before anyone tries."""
   log = ctx.log
   try:
     q = validate_query(request.query_params, DimensionTaggingLinesQuerySchema, log=log, operation="dimensions.tagging.lines")
@@ -403,6 +420,14 @@ async def tagging_lines(request: Request, ctx: RouteContext) -> Response:
     return error_response(lines_read.error, log, request_id=ctx.request_id)
   line_rows = lines_read.rows
 
+  # Step 3: which vouchers sit behind a lock. A lock state that cannot be read fails the browse: a voucher is never
+  # shown as taggable unread.
+  try:
+    locks = await fetch_retag_lock_facts(ctx.session, ctx.company_id, [e["fiscal_period_id"] for e in entries])
+  except DBAPIError as err:
+    log.error("tagging period lock fetch failed", error=str(err))  # noqa: TRY400 (the TS's log.error)
+    return error_response(err, log, request_id=ctx.request_id)
+
   lines_by_entry: dict[Any, list[Any]] = defaultdict(list)
   for line in line_rows:
     lines_by_entry[line["journal_entry_id"]].append(line)
@@ -421,6 +446,7 @@ async def tagging_lines(request: Request, ctx: RouteContext) -> Response:
       "reversed_by_id": e["reversed_by_id"],
       "reverses_id": e["reverses_id"],
       "fiscal_period_id": e["fiscal_period_id"],
+      "retag_block": retag_block_of(locks, {"entry_date": e["entry_date"].isoformat(), "fiscal_period_id": e["fiscal_period_id"]}),
       "lines": [
         {
           "id": line["id"],

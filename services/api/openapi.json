@@ -5725,7 +5725,7 @@
           "dimensions"
         ],
         "summary": "Bulk retag posted lines",
-        "description": "ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once\nper map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200\n{data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.",
+        "description": "ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once\nper map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200\n{data: {outcome, retagged, unchanged, failed: [{line_id, error, reason}], failed_by_reason: [{reason, lines,\nmessage}]}}. outcome says how much went through ('complete', 'partial', 'none'), and failed_by_reason counts the\nlines left untagged per reason. A line behind a lock (closed or locked period, the company lock date) is refused\nbefore the retag with that reason; the retag's own Swedish domain errors pass through as is.",
         "operationId": "tagging_apply",
         "responses": {
           "200": {
@@ -5750,7 +5750,7 @@
           "dimensions"
         ],
         "summary": "Posted vouchers for the retro-tagging workbench",
-        "description": "The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,\n\"has a line in the account range\", \"has an untagged line\") and every line of each one comes back, so tagging a\nvoucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry\nand its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1\nfetched, `total_capped`).",
+        "description": "The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,\n\"has a line in the account range\", \"has an untagged line\") and every line of each one comes back, so tagging a\nvoucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry\nand its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1\nfetched, `total_capped`). retag_block says why a voucher's lines cannot be retagged (a closed or locked period, the\ncompany lock date), else None: the lock check the apply route runs (api.dimensions.retag_lock), asked while\nbrowsing, so the workbench shows what can be tagged before anyone tries.",
         "operationId": "tagging_lines",
         "responses": {
           "200": {

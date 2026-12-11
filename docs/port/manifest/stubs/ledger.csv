@@ -37,3 +37,4 @@ api.bookkeeping.posting_port.posting_evidence,bookkeeping,ledger.delta.01,src/li
 api.bookkeeping.posting_port.mapping_version,bookkeeping,ledger.delta.01,src/lib/posting/mapping-version.ts:mappingVersion (currency_revaluation_business_event)
 api.bookkeeping.posting_port.year_end_storno_business_event,bookkeeping,ledger.delta.01,src/lib/core/bookkeeping/year-end-business-events.ts:yearEndStornoBusinessEvent (the återföring storno's event in syncCurrencyRevaluationReversals)
 web:apps/web/src/components/accounts/AddCardAccountDialog.tsx,ledger,ledger.delta.01,src/components/accounts/AddCardAccountDialog.tsx:AddCardAccountDialog (renders nothing; the Foretagskort row of AddAccountMenu opens it; ledger.web.02 ports it)
+api.bookkeeping.period_status.period_lock_verdict,bookkeeping,ledger.delta.01,src/lib/core/bookkeeping/period-status.ts:periodLockVerdict (retag-lock.ts retagBlockOf; PeriodLockFacts and PeriodLockForDate typed beside it)

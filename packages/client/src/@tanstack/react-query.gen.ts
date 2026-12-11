@@ -6662,7 +6662,10 @@ export const updateDimensionRuleMutation = (
  *
  * ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once
  * per map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200
- * {data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.
+ * {data: {outcome, retagged, unchanged, failed: [{line_id, error, reason}], failed_by_reason: [{reason, lines,
+ * message}]}}. outcome says how much went through ('complete', 'partial', 'none'), and failed_by_reason counts the
+ * lines left untagged per reason. A line behind a lock (closed or locked period, the company lock date) is refused
+ * before the retag with that reason; the retag's own Swedish domain errors pass through as is.
  */
 export const taggingApplyMutation = (
   options?: Partial<Options<TaggingApplyData>>,
@@ -6694,7 +6697,9 @@ export const taggingLinesQueryKey = (options?: Options<TaggingLinesData>) =>
  * "has a line in the account range", "has an untagged line") and every line of each one comes back, so tagging a
  * voucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry
  * and its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1
- * fetched, `total_capped`).
+ * fetched, `total_capped`). retag_block says why a voucher's lines cannot be retagged (a closed or locked period, the
+ * company lock date), else None: the lock check the apply route runs (api.dimensions.retag_lock), asked while
+ * browsing, so the workbench shows what can be tagged before anyone tries.
  */
 export const taggingLinesOptions = (options?: Options<TaggingLinesData>) =>
   queryOptions<
