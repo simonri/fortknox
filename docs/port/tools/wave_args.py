@@ -19,7 +19,10 @@ branch but not yet landed; a module whose chunks are all skipped stays in the ou
 workflow still gates and lands it.
 
 Usage: python3 docs/port/tools/wave_args.py <wave> [--module <id> ...] [--accounted <pinned tree>] [--all]
-         [--part-lines N] [--skip <chunk> ...] [--skip-file <path>]
+         [--part-lines N] [--skip <chunk> ...] [--skip-file <path>] [--parts-dir <dir>]
+
+With --parts-dir the parts are written to <dir>/<chunk>.json (frozen for the wave: rerunning wave_args mid-wave
+would split the rows still open differently) and `parts` is their count; pass the same dir as `partsDir` in the args.
 """
 
 import argparse
@@ -71,6 +74,8 @@ def main() -> None:
   ap.add_argument("--part-lines", type=int, default=1800, help="split chunks bigger than this into parts (0: never)")
   ap.add_argument("--skip", action="append", default=[], help="a chunk finished on its module branch, not yet landed")
   ap.add_argument("--skip-file", help="file with one chunk id to skip per line")
+  ap.add_argument("--parts-dir", help="write each split chunk's parts to <dir>/<chunk>.json and print only their count,"
+                  " which keeps the args small (the port agent reads its part's keys from the file)")
   args = ap.parse_args()
   skip = set(args.skip)
   if args.skip_file:
@@ -93,7 +98,12 @@ def main() -> None:
     if args.part_lines and chunk["lines"] > args.part_lines:
       parts = split(chunk_rows(chunk), args.part_lines)
       if len(parts) > 1:
-        chunk["parts"] = parts
+        if args.parts_dir:
+          Path(args.parts_dir).mkdir(parents=True, exist_ok=True)
+          (Path(args.parts_dir) / f"{chunk['id']}.json").write_text(json.dumps(parts, indent=1) + "\n")
+          chunk["parts"] = len(parts)
+        else:
+          chunk["parts"] = parts
     chunks.append(chunk)
   order = list(dict.fromkeys(r["module"] for r in rows))
   print(json.dumps({"wave": args.wave, "modules": [{"id": m, "chunks": modules[m]} for m in order if m in modules]}))
