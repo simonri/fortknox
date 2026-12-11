@@ -2719,6 +2719,14 @@ export const listDocuments = <ThrowOnError extends boolean = false>(
 
 /**
  * Upload a document
+ *
+ * Upload a document to the WORM archive. multipart/form-data: `file`, or for a file sent straight to storage first
+ * (POST /documents/uploads) `upload_id` + `file_name` + `mime_type`; `upload_source`, `journal_entry_id` and
+ * `journal_entry_line_id` (optional); `dedupe_by_content` ('true': answer the archived document when the same bytes
+ * are already there and reached a verifikat or Underlag, `deduplicated: true` and `duplicate_of`, instead of storing a
+ * copy). Sent by the Arkiv drop, whose upload is free-floating; ignored when the upload names a verifikat or a line:
+ * the same underlag legitimately sits on several verifikat as one copy each, and a document another verifikat holds
+ * cannot be linked to this one (enforce_document_journal_entry_immutability).
  */
 export const uploadDocument = <ThrowOnError extends boolean = false>(
   options?: Options<UploadDocumentData, ThrowOnError>,

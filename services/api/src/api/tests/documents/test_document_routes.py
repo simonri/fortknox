@@ -1,4 +1,4 @@
-"""Ports of src/app/api/documents/__tests__/route.test.ts (POST /documents, 9) and
+"""Ports of src/app/api/documents/__tests__/route.test.ts (POST /documents, 15) and
 src/app/api/documents/[id]/__tests__/route.test.ts (GET and DELETE /documents/{id}, 15).
 
 The routes run for real against the migrated database (auth, active company, write guard). What the TS mocked of
@@ -12,10 +12,12 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from api.bookkeeping import document_service
 from api.bookkeeping import service as bookkeeping
 from api.documents import preview
 from api.events import bus
-from api.tests.documents.conftest import anonymous, insert_doc, make_viewer
+from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, seed
+from api.tests.documents.test_document_collection_routes import StagedBucket, inbox_item
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -25,6 +27,7 @@ pytestmark = pytest.mark.asyncio
 
 JE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 PDF = b"%PDF-1.4\nreceipt\n%%EOF\n"
+UPLOAD_ID = "33333333-3333-4333-8333-333333333333"
 
 
 class UploadRecorder:
@@ -109,13 +112,136 @@ class TestPostDocuments:
     user_id, company_id, file, metadata = upload.calls[0]
     assert (user_id, company_id) == (tenant.user_id, tenant.company_id)
     assert (file["name"], file["type"], file["buffer"]) == ("kvitto.pdf", "application/pdf", PDF)
-    assert metadata == {"upload_source": "file_upload", "journal_entry_id": JE_ID, "journal_entry_line_id": None, "deferUploadedEvent": True}
+    assert metadata == {
+      "upload_source": "file_upload",
+      "journal_entry_id": JE_ID,
+      "journal_entry_line_id": None,
+      "linkBasis": {"link_basis": "user_confirmed", "link_evidence": None},
+      "deferUploadedEvent": True,
+    }
+
+  async def test_asks_for_the_content_dedupe_when_the_free_floating_arkiv_drop_sends_dedupe_by_content(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder
+  ) -> None:
+    upload.result = {"id": "doc-3", "journal_entry_id": None}
+    res = await client.post("/documents", data={"dedupe_by_content": "true"}, files=files())
+    data = res.json()["data"]
+    assert res.status_code == 200
+    assert upload.calls[0][3]["dedupeByContent"] is True
+    assert data["id"] == "doc-3"
+    assert "deduplicated" not in data and "duplicate_of" not in data
+
+  async def test_answers_the_archived_document_with_deduplicated_and_duplicate_of_when_the_bytes_already_sit_in_underlag(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, session: AsyncSession
+  ) -> None:
+    old = await insert_doc(session, tenant)
+    await inbox_item(session, tenant, old)
+    upload.result = {"id": str(old), "journal_entry_id": None, "deduplicated": True}
+    res = await client.post("/documents", data={"dedupe_by_content": "true"}, files=files())
+    assert res.status_code == 200
+    assert res.json()["data"] == {"id": str(old), "journal_entry_id": None, "deduplicated": True, "duplicate_of": str(old)}
+    assert len(upload.calls) == 1
+
+  async def test_answers_the_archived_document_when_a_verifikat_already_holds_it_without_looking_for_an_inbox_item(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.documents import repository
+
+    looked: list[str] = []
+    real = repository.fetch
+
+    async def fetch(session: Any, sql: str, params: Any = None) -> Any:
+      looked.append(sql)
+      return await real(session, sql, params)
+
+    monkeypatch.setattr(repository, "fetch", fetch)
+    upload.result = {"id": "doc-booked", "journal_entry_id": JE_ID, "deduplicated": True}
+    res = await client.post("/documents", data={"dedupe_by_content": "true"}, files=files())
+    assert res.json()["data"] == {"id": "doc-booked", "journal_entry_id": JE_ID, "deduplicated": True, "duplicate_of": "doc-booked"}
+    assert not any("invoice_inbox_items" in sql for sql in looked)
+    assert len(upload.calls) == 1
+
+  @pytest.mark.parametrize("lookup", ["no inbox item carries it", "the inbox lookup fails"])
+  async def test_stores_the_upload_again_when_the_archived_copy_reached_nothing(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, lookup: str
+  ) -> None:
+    from api.documents import repository
+
+    # Arkiv left it out of Underlag. Another company's inbox item on the same document id never counts.
+    orphan = await insert_doc(session, tenant)
+    other = await seed(session, name="Annat AB")
+    await inbox_item(session, other, orphan)
+    if lookup == "the inbox lookup fails":
+
+      async def failing(*_: Any) -> repository.Fetched:
+        return repository.Fetched(rows=[], error={"code": "XX000", "message": "boom"})
+
+      monkeypatch.setattr(repository, "fetch", failing)
+    answers = [{"id": str(orphan), "journal_entry_id": None, "deduplicated": True}, {"id": "doc-new", "journal_entry_id": None}]
+    calls: list[dict[str, Any]] = []
+
+    async def upload(session: Any, user_id: Any, company_id: Any, file: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+      calls.append(options)
+      return answers[len(calls) - 1]
+
+    monkeypatch.setattr(bookkeeping, "upload_document", upload)
+    data = (await client.post("/documents", data={"dedupe_by_content": "true"}, files=files())).json()["data"]
+    assert data["id"] == "doc-new"
+    assert "deduplicated" not in data
+    assert len(calls) == 2
+    assert calls[0]["dedupeByContent"] is True
+    assert "dedupeByContent" not in calls[1]
+
+  @pytest.mark.parametrize(
+    "target", [{"journal_entry_id": JE_ID}, {"journal_entry_line_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}], ids=["a verifikat", "a line"]
+  )
+  async def test_never_dedupes_an_upload_that_names_a_verifikat_or_a_line(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, target: dict[str, str]
+  ) -> None:
+    # The same underlag sits on several verifikat as one copy each.
+    upload.result = {"id": "doc-4", "journal_entry_id": JE_ID}
+    await client.post("/documents", data={"dedupe_by_content": "true", **target}, files=files())
+    assert "dedupeByContent" not in upload.calls[0][3]
+
+  async def test_leaves_the_dedupe_off_unless_asked_for(self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder) -> None:
+    # As the verifikat attachment zone and the supplier invoice form upload.
+    upload.result = {"id": "doc-5", "journal_entry_id": None}
+    await client.post("/documents", data={"upload_source": "file_upload"}, files=files())
+    await client.post("/documents", data={"dedupe_by_content": "yes"}, files=files())
+    assert "dedupeByContent" not in upload.calls[0][3]
+    assert "dedupeByContent" not in upload.calls[1][3]
 
   async def test_falls_back_to_file_upload_for_an_upload_source_outside_the_whitelist(
     self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder
   ) -> None:
     await client.post("/documents", data={"upload_source": "anything-goes"}, files=files())
     assert upload.calls[0][3]["upload_source"] == "file_upload"
+
+  # Over the hosted body cap the browser stages the file in storage first (POST /documents/uploads) and sends a
+  # reference instead of the bytes.
+  async def test_archives_a_file_staged_in_storage_exactly_like_an_inline_one(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    staged = StagedBucket()
+    monkeypatch.setattr(document_service, "bucket", lambda: staged)
+    bytes_ = b"%PDF-1.4\nbig scan\n%%EOF\n"
+    path = f"documents/{tenant.company_id}/{tenant.user_id}/pending/{UPLOAD_ID}_skanning.pdf"
+    staged.objects[path] = bytes_
+    upload.result = {"id": "doc-big", "journal_entry_id": JE_ID}
+    res = await client.post("/documents", data={"upload_id": UPLOAD_ID, "file_name": "skanning.pdf", "mime_type": "application/pdf", "journal_entry_id": JE_ID})
+    assert res.status_code == 200
+    assert staged.downloads == [path]
+    _, _, file, metadata = upload.calls[0]
+    assert (file["name"], file["type"], file["buffer"]) == ("skanning.pdf", "application/pdf", bytes_)
+    assert metadata["journal_entry_id"] == JE_ID
+
+  async def test_returns_404_when_the_staged_file_is_not_in_storage(
+    self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(document_service, "bucket", lambda: StagedBucket())
+    res = await client.post("/documents", data={"upload_id": UPLOAD_ID, "file_name": "skanning.pdf", "mime_type": "application/pdf"})
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "DOCUMENT_UPLOAD_NOT_FOUND")
+    assert upload.calls == []
 
 
 class Signer:

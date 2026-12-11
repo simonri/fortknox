@@ -36,7 +36,6 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from starlette.datastructures import UploadFile
 from starlette.responses import Response
 
 from api.agent import service as operations
@@ -96,13 +95,7 @@ def _message(error: Any) -> Any:
 # unknown values fall back to the default rather than 400ing an otherwise-valid upload.
 _VALID_SOURCES = ("camera", "file_upload", "email", "e_invoice", "scan", "api", "system")
 _SIZE_REFUSAL = re.compile(r"storlek|stor|MB", re.IGNORECASE)
-_PERIOD_LOCKED = re.compile(r"locked/closed fiscal period|Bokföringen är låst", re.IGNORECASE)
 _INVALID_CONTENT = re.compile(r"kunde inte verifieras|matchar inte den angivna filtypen", re.IGNORECASE)
-
-
-def _form_file(form: Any) -> UploadFile | None:
-  file = form.get("file")
-  return file if isinstance(file, UploadFile) else None
 
 
 def _form_text(form: Any, key: str) -> str | None:
@@ -113,15 +106,23 @@ def _form_text(form: Any, key: str) -> str | None:
 @router.post("/documents", summary="Upload a document", response_model=None)
 @with_route_context("document.upload", require_write=True)
 async def upload_document(request: Request, ctx: RouteContext) -> Response:
+  """Upload a document to the WORM archive. multipart/form-data: `file`, or for a file sent straight to storage first
+  (POST /documents/uploads) `upload_id` + `file_name` + `mime_type`; `upload_source`, `journal_entry_id` and
+  `journal_entry_line_id` (optional); `dedupe_by_content` ('true': answer the archived document when the same bytes
+  are already there and reached a verifikat or Underlag, `deduplicated: true` and `duplicate_of`, instead of storing a
+  copy). Sent by the Arkiv drop, whose upload is free-floating; ignored when the upload names a verifikat or a line:
+  the same underlag legitimately sits on several verifikat as one copy each, and a document another verifikat holds
+  cannot be linked to this one (enforce_document_journal_entry_immutability)."""
   log, request_id = ctx.log, ctx.request_id
   form = await request.form()
-  file = _form_file(form)
-  if file is None:
-    return error_response_from_code("DOC_UPLOAD_NO_FILE", log, request_id=request_id)
+  uploaded = await bookkeeping.read_uploaded_file(form, ctx.company_id, ctx.user.id)
+  if not uploaded.ok or uploaded.file is None:
+    return error_response_from_code(uploaded.code or "DOC_UPLOAD_NO_FILE", log, request_id=request_id)
+  file = uploaded.file
+  content = file.content
 
-  content = await file.read()
   # A HEIC dropped from a Mac arrives with no declared type: the extension says what it is, the bytes are verified.
-  declared_type = declared_document_type({"name": file.filename, "type": file.content_type or ""})
+  declared_type = declared_document_type({"name": file.name, "type": file.type})
   validation_error = bookkeeping.validate_document_file({"size": len(content), "type": declared_type})
   if validation_error:
     # The validator returns a Swedish string. Bucket the failure into a size or type code based on its content.
@@ -130,32 +131,50 @@ async def upload_document(request: Request, ctx: RouteContext) -> Response:
       code, log, request_id=request_id, details={"reason": validation_error, "sizeBytes": len(content), "mimeType": declared_type}
     )
 
-  op_log = log.bind(filename=file.filename, sizeBytes=len(content))
+  op_log = log.bind(filename=file.name, sizeBytes=len(content))
   try:
     raw_source = _form_text(form, "upload_source")
     upload_source = raw_source if raw_source in _VALID_SOURCES else "file_upload"
     journal_entry_id = _form_text(form, "journal_entry_id")
     journal_entry_line_id = _form_text(form, "journal_entry_line_id")
-    document = await bookkeeping.upload_document(
-      ctx.session,
-      ctx.user.id,
-      ctx.company_id,
-      {"name": file.filename or "", "buffer": content, "type": declared_type},
-      {
-        "upload_source": upload_source,
-        "journal_entry_id": journal_entry_id or None,
-        "journal_entry_line_id": journal_entry_line_id or None,
-        # The response is the stored row and nothing else; extraction is read later through
-        # /documents/{id}/extraction-status, which reports 'running' until the handler stamps the row.
-        "deferUploadedEvent": True,
-      },
-    )
-    return _json({"data": document})
+    dedupe_by_content = _form_text(form, "dedupe_by_content") == "true" and not journal_entry_id and not journal_entry_line_id
+
+    async def upload(dedupe: bool) -> dict[str, Any]:
+      return await bookkeeping.upload_document(
+        ctx.session,
+        ctx.user.id,
+        ctx.company_id,
+        {"name": file.name, "buffer": content, "type": declared_type},
+        {
+          "upload_source": upload_source,
+          "journal_entry_id": journal_entry_id or None,
+          "journal_entry_line_id": journal_entry_line_id or None,
+          # The person uploaded it onto the verifikat they named.
+          "linkBasis": bookkeeping.link_basis_columns("user_confirmed"),
+          # The response is the stored row and nothing else; extraction is read later through
+          # /documents/{id}/extraction-status, which reports 'running' until the handler stamps the row.
+          "deferUploadedEvent": True,
+          **({"dedupeByContent": True} if dedupe else {}),
+        },
+      )
+
+    document = await upload(dedupe_by_content)
+    # A hit counts only when the archived copy went somewhere: onto a verifikat, or into Underlag. Arkiv leaves a
+    # receipt it typed more than a day after it arrived out of the queue, so answering with that copy would leave the
+    # person's receipt nowhere; it is stored again, as before the dedupe.
+    if document.get("deduplicated") and not await repository.reached_the_books(ctx.session, ctx.company_id, document):
+      op_log.info("archived copy never reached a verifikat or Underlag: storing the upload", documentId=str(document["id"]))
+      document = await upload(False)
+
+    # A content hit is the archived document itself: the answer says so, and duplicate_of names it (the same id), so a
+    # caller never takes it for a new row.
+    return _json({"data": {**document, "deduplicated": True, "duplicate_of": document["id"]} if document.get("deduplicated") else document})
   except Exception as err:
     message = str(err)
-    # The DB trigger rejects inserts whose journal_entry_id points at an entry in a closed/locked period.
-    if _PERIOD_LOCKED.search(message):
-      return error_response_from_code("DOC_UPLOAD_PERIOD_LOCKED", op_log, request_id=request_id, details={"reason": _message(err)})
+    # The DB trigger rejects inserts whose journal_entry_id points at an entry in a closed/locked period: 400 with the
+    # reason and the way forward, which the registry message carries in full.
+    if is_period_lock_refusal(err):
+      return error_response_from_code("DOC_UPLOAD_PERIOD_LOCKED", op_log, request_id=request_id)
     # Magic-byte validation rejections are a client problem, not a storage failure.
     if _INVALID_CONTENT.search(message):
       op_log.warning("document upload rejected by content validation", reason=message)

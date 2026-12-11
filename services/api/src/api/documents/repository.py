@@ -43,6 +43,19 @@ async def fetch(session: AsyncSession, sql: str, params: dict[str, Any] | None =
   return Fetched(rows=rows)
 
 
+async def reached_the_books(session: AsyncSession, company_id: UUID, document: dict[str, Any]) -> bool:
+  """Whether an archived document went anywhere a person works it: a verifikat holds it, or an inbox item carries it.
+  A failed lookup answers False, which stores the upload as the route did before the dedupe."""
+  if document.get("journal_entry_id"):
+    return True
+  found = await fetch(
+    session,
+    "SELECT id FROM invoice_inbox_items WHERE company_id = :c AND document_id = CAST(CAST(:d AS text) AS uuid) LIMIT 1",
+    {"c": company_id, "d": str(document["id"])},
+  )
+  return found.error is None and len(found.rows) > 0
+
+
 async def stamp_abandoned_reading(session: AsyncSession, company_id: UUID, document_id: str, extracted_at: Any, stamp: str) -> Fetched:
   """`.update({ extracted_at, extraction_model }).eq('id').eq('company_id').is('extracted_at', null).select('id')`: the
   stamp of a reading that never finished, written only while the row is still unstamped (the updated ids)."""

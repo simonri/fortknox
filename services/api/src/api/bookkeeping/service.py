@@ -840,6 +840,18 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
+def link_basis_columns(door: str) -> dict[str, Any]:
+  """src/lib/links/stamp.ts linkBasisColumns without evidence (behaving stub until bookkeeping.api.18): the
+  link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
+  client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
+  pending-operation scope (agent_proposed_user_approved) is the owner's to add with its commit scope."""
+  from api.bookkeeping.actor_context import get_actor
+  from api.common.link_basis import door_link_basis
+
+  actor = get_actor()
+  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": None}
+
+
 # underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.
 UNDERLAG_COUNTS_CHUNK = 50
 
