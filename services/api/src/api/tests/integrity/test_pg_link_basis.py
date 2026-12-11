@@ -175,7 +175,9 @@ class TestTransactionsBasisFollowsTheLink:
     assert await basis_of(session, tx) == {"link_basis": None, "link_evidence": None}
 
     await session.execute(
-      text("""UPDATE transactions SET journal_entry_id = :e, link_basis = 'rule_amount_date', link_evidence = '{"rule_id":"auto_exact"}'::jsonb WHERE id = :t"""),
+      text(
+        """UPDATE transactions SET journal_entry_id = :e, link_basis = 'rule_amount_date', link_evidence = '{"rule_id":"auto_exact"}'::jsonb WHERE id = :t"""
+      ),
       {"t": tx, "e": third},
     )
     assert await basis_of(session, tx) == {"link_basis": "rule_amount_date", "link_evidence": {"rule_id": "auto_exact"}}
@@ -246,9 +248,7 @@ async def _with_actor_setting(session: AsyncSession, actor: str | None) -> None:
 class TestResolveLinkBasis:
   """The port of the SQL twin of linkBasisColumns."""
 
-  async def test_answers_what_resolve_link_basis_answers_for_every_door_and_actor_passed_or_read_from_the_setting(
-    self, session: AsyncSession
-  ) -> None:
+  async def test_answers_what_resolve_link_basis_answers_for_every_door_and_actor_passed_or_read_from_the_setting(self, session: AsyncSession) -> None:
     assert len(GRID) == 7 * 12
     for case in GRID:
       door, actor, expected = case["door"], case["actor"], case["basis"]

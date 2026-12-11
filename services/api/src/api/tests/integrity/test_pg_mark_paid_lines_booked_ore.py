@@ -116,16 +116,12 @@ def matches(actual: Any, expected: Any) -> bool:
 
 async def reload(session: AsyncSession, row: Mapping[str, Any]) -> dict[str, Any]:
   """The invoice as a door reads it again after a payment."""
-  stored = (
-    await session.execute(text("SELECT paid_amount, remaining_amount, status FROM invoices WHERE id = :id"), {"id": UUID(str(row["id"]))})
-  ).one()
+  stored = (await session.execute(text("SELECT paid_amount, remaining_amount, status FROM invoices WHERE id = :id"), {"id": UUID(str(row["id"]))})).one()
   return {**row, "status": stored.status, "paid_amount": stored.paid_amount, "remaining_amount": stored.remaining_amount}
 
 
 async def invoice_row(session: AsyncSession, invoice_id: Any) -> dict[str, Any]:
-  stored = (
-    await session.execute(text("SELECT status, paid_amount, remaining_amount FROM invoices WHERE id = :id"), {"id": UUID(str(invoice_id))})
-  ).one()
+  stored = (await session.execute(text("SELECT status, paid_amount, remaining_amount FROM invoices WHERE id = :id"), {"id": UUID(str(invoice_id))})).one()
   return {"status": stored.status, "paid": stored.paid_amount, "remaining": stored.remaining_amount}
 
 
@@ -216,9 +212,7 @@ class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
     assert await ledger(session, row["id"], issue_id, "3740") == 0
 
   @ore_left
-  async def test_rounded_down_rows_that_credit_1510_the_ore_total_are_refused_rows_that_clear_the_1000_settle_it(
-    self, session: AsyncSession
-  ) -> None:
+  async def test_rounded_down_rows_that_credit_1510_the_ore_total_are_refused_rows_that_clear_the_1000_settle_it(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_down(session, b)
 
