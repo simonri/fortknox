@@ -480,7 +480,7 @@ class TestActorTypeServiceAccount:
       await run_with_actor(CommitActor("robot", "x"), lambda: journal_rpc.commit_journal_entry(session, c.company_id, entry_id, "api_key"))  # type: ignore[arg-type]
     assert raised.value.code == "23514"
 
-  @pytest.mark.needs_stub("function:import_sie_chunk, function:replace_sie_import_job")
+  @pytest.mark.needs_stub("function:import_sie_chunk, function:replace_sie_import_job, files:src/lib/bookkeeping/actor-context.ts")
   async def test_keeps_a_service_account_as_the_actor_of_an_sie_import_chunk_and_of_a_replacement_undo(self, session: AsyncSession) -> None:
     # The SQL spelled the list in both bodies; the Python ports take the actor from the commit actor type the
     # committed_actor_type CHECK lists, so the type carries all seven.
