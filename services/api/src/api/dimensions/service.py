@@ -66,14 +66,15 @@ __all__ = [
 ]
 
 
-async def import_existing_dimension_codes(session: Any, company_id: UUID, log: Any) -> "OperationOutcome":
+async def import_existing_dimension_codes(session: Any, company_id: UUID, log: Any, *, user_id: UUID | None = None) -> "OperationOutcome":
   """Register the dimension codes already on journal lines as archived values (ok with data {created}, or a
-  failure code). The scan is api.dimensions.import_existing, imported here: the request schemas import this module
-  before the error machinery it needs has loaded."""
+  failure code); `user_id` is the actor its dimension_value.created events name. The scan is
+  api.dimensions.import_existing, imported here: the request schemas import this module before the error machinery it
+  needs has loaded."""
   from api.accounts.ops import LedgerOperationContext
   from api.dimensions import import_existing
 
-  return await import_existing.import_existing_dimension_codes(LedgerOperationContext(session=session, company_id=company_id, log=log))
+  return await import_existing.import_existing_dimension_codes(LedgerOperationContext(session=session, company_id=company_id, log=log, user_id=user_id))
 
 
 async def retag_line_dimensions(session: Any, company_id: Any, line_id: str, dimensions: dict[str, str], reason: str, user_id: Any = None) -> Any:
