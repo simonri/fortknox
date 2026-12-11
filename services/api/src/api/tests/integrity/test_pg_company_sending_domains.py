@@ -174,9 +174,7 @@ async def test_tenant_guard_a_company_id_change_passes_only_for_a_recorded_migra
     await insert_company_member(session, company_id, moving_owner, "owner")
   moving_domain = f"moving-{uuid4().hex[:8]}.example"
   await session.execute(
-    text(
-      "INSERT INTO company_sending_domains (company_id, domain, status, resend_domain_id, verified_at) VALUES (:c, :d, 'verified', :rd, now())"
-    ),
+    text("INSERT INTO company_sending_domains (company_id, domain, status, resend_domain_id, verified_at) VALUES (:c, :d, 'verified', :rd, now())"),
     {"c": source, "d": moving_domain, "rd": f"rd_{uuid4()}"},
   )
 
@@ -187,8 +185,8 @@ async def test_tenant_guard_a_company_id_change_passes_only_for_a_recorded_migra
 
   await session.execute(
     text(
-      "INSERT INTO company_migration_resets (source_company_id, replacement_company_id, actor_id, reason, confirmation_snapshot, source_counts)"
-      " VALUES (:s, :r, :a, 'pg-real guard pair for the sending-domain move', '{}'::jsonb, '{}'::jsonb)"
+      """INSERT INTO company_migration_resets (source_company_id, replacement_company_id, actor_id, reason, confirmation_snapshot, source_counts)
+      VALUES (:s, :r, :a, 'pg-real guard pair for the sending-domain move', '{}'::jsonb, '{}'::jsonb)"""
     ),
     {"s": source, "r": replacement, "a": moving_owner},
   )

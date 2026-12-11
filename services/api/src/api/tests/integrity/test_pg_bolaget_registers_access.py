@@ -24,7 +24,9 @@ type Insert = Callable[[AsyncSession, UUID, UUID], Awaitable[UUID]]
 
 
 async def insert_role(session: AsyncSession, company_id: UUID, user_id: UUID) -> UUID:
-  party = await scalar(session, "INSERT INTO parties (company_id, user_id, display_name) VALUES (:c, :u, 'Anna Andersson') RETURNING id", c=company_id, u=user_id)
+  party = await scalar(
+    session, "INSERT INTO parties (company_id, user_id, display_name) VALUES (:c, :u, 'Anna Andersson') RETURNING id", c=company_id, u=user_id
+  )
   return await scalar(
     session,
     "INSERT INTO company_roles (company_id, party_id, role, source, created_by) VALUES (:c, :p, 'vd', 'person', :u) RETURNING id",

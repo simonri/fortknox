@@ -16,6 +16,7 @@ from uuid import UUID
 
 import dramatiq
 import pytest
+from api.common.db.postgres import create_async_engine as create_engine
 from api.companies import jobs
 from api.companies.member_permissions import shadow, shadow_writer
 from api.companies.member_permissions.doors import DOOR_SPECS, OUTSIDE, DoorClass, DoorSpec
@@ -32,7 +33,6 @@ from api.companies.member_permissions.shadow import (
   shadow_permission,
   today_from_tool_failure,
 )
-from api.common.db.postgres import create_async_engine as create_engine
 from api.models.platform import PermissionShadowLog
 from api.settings import settings
 from api.tests.fixtures.database import get_database_url

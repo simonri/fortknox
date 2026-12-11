@@ -55,6 +55,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
   }),
   useCapability: () => true,
   useAssistantAvailable: () => true,
+  useAssistantChatEnabled: () => true,
 }));
 vi.mock("@/components/agent/AgentSheetProvider", () => ({
   useAgentSheet: () => ({

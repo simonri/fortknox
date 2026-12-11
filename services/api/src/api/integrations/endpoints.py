@@ -40,10 +40,10 @@ from api.companies.branding import get_request_app_name
 from api.companies.capabilities import require_capability
 from api.companies.http import RouteUser
 from api.companies.http import require_auth as require_route_user
-from api.companies.scoping import clear_scope, scope_session
 from api.companies.member_permissions.shadow import TodayOutcome, session_shadow
 from api.companies.modules.package_doors import start_package_for_key
 from api.companies.modules.package_gate import package_start_refusal
+from api.companies.scoping import clear_scope, scope_session
 from api.companies.tab_guard import (
   ACTIVE_COMPANY_CHANGED_MESSAGE_EN,
   ACTIVE_COMPANY_CHANGED_MESSAGE_SV,
