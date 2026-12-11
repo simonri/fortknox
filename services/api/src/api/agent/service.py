@@ -511,3 +511,36 @@ async def package_usage(session: AsyncSession, company_id: UUID, since: Any) -> 
 async def package_open_obligations(session: AsyncSession, company_id: UUID, package_id: str) -> list[str]:
   """The SQL `package_open_obligations(...)` helper package_usage carries: the open work that names the package."""
   raise PortStub("function:package_open_obligations")
+
+
+def passed(id: str, detail: str | None = None) -> dict[str, Any]:  # noqa: A002 - the TS parameter name
+  """src/lib/suggestion-log/checks.ts passed: a guard the door ran, which passed. A value stub with its TS body
+  (RULINGS ruling 1), needed by documents.delta.01 (deleteInboxItem's decision row); agent.api.26 replaces it."""
+  return {"id": id, "result": "pass", "detail": detail}
+
+
+async def snapshot_inbox_extraction(session: AsyncSession, company_id: Any, item: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/suggestion-log/inbox.ts snapshotInboxExtraction: what the model read of an inbox item's underlag, taken
+  before the item changes. Behaving PortStub (PLAN 4.10), needed by documents.delta.01 (deleteInboxItem): answers the
+  TS's starting snapshot, without the document's model reading or the read's inputs; agent.api.26 ports the rest."""
+  return {
+    "companyId": company_id,
+    "inboxItemId": item["id"],
+    "documentId": item.get("document_id"),
+    "extraction": item.get("extracted_data"),
+    "model": None,
+  }
+
+
+async def record_inbox_decision(
+  session: AsyncSession,
+  snapshot: Mapping[str, Any],
+  booking: Mapping[str, Any] | None,
+  user_id: Any,
+  checks: Sequence[Mapping[str, Any]] | None = None,
+  removed_item: Mapping[str, Any] | None = None,
+) -> None:
+  """src/lib/suggestion-log/inbox.ts recordInboxDecision: the suggestion_log row of a decision on an inbox item (a
+  deletion keeps the item's row as it was, so it can be put back). Behaving PortStub (PLAN 4.10), needed by
+  documents.delta.01 (deleteInboxItem): records nothing and never raises, as the TS never throws; agent.api.26 ports
+  it."""

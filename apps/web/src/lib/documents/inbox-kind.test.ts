@@ -244,9 +244,9 @@ describe("the company's own invoice (crm#1830)", () => {
     expect(
       resolveInboxKind({ kind_hint: "supplier_invoice", extracted_data: own }),
     ).toBe("other");
-    expect(resolveInboxKind({ kind_hint: "receipt", extracted_data: own })).toBe(
-      "other",
-    );
+    expect(
+      resolveInboxKind({ kind_hint: "receipt", extracted_data: own }),
+    ).toBe("other");
     // Not even with a credit's amounts: it credits nothing the company owes.
     expect(
       resolveInboxKind({
@@ -259,7 +259,10 @@ describe("the company's own invoice (crm#1830)", () => {
     ).toBe("other");
     expect(
       matchesInboxKindFilter(
-        resolveInboxKind({ kind_hint: "supplier_invoice", extracted_data: own }),
+        resolveInboxKind({
+          kind_hint: "supplier_invoice",
+          extracted_data: own,
+        }),
         "supplier_invoice",
       ),
     ).toBe(false);
@@ -271,7 +274,9 @@ describe("the company's own invoice (crm#1830)", () => {
       "doc_kind_other",
     );
     expect(
-      inboxKindLabelKey("supplier_invoice", { documentKind: "supplier_invoice" }),
+      inboxKindLabelKey("supplier_invoice", {
+        documentKind: "supplier_invoice",
+      }),
     ).toBe("doc_kind_supplier_invoice");
     expect(inboxKindLabelKey(null, null)).toBeNull();
   });

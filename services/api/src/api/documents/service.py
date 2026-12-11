@@ -392,3 +392,12 @@ def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booke
   from api.common.port_stub import PortStub
 
   raise PortStub("src/lib/documents/inbox-item-state.ts:itemStage")
+
+
+async def mirror_corrected_reading_to_document(session: AsyncSession, *, document_id: str | None, company_id: Any, reading: dict[str, Any]) -> str:
+  """src/lib/documents/reading-correction.ts mirrorCorrectedReadingToDocument: copy an inbox item's corrected reading
+  onto its document's extracted_data, keeping the model's reading in model_reading; never raises. Behaving PortStub
+  (PLAN 4.10), needed by documents.delta.01 (updateInboxItemFields): writes nothing and answers 'no_document' or
+  'failed', so the document keeps the model's reading as at the previous pin; documents.api.05 ports it with
+  model-reading.ts."""
+  return "no_document" if not document_id else "failed"

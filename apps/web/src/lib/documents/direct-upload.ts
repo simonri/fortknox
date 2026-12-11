@@ -28,8 +28,8 @@
  * pending object is swept on a later create).
  */
 
-import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
 import { exceedsHostedUploadLimit } from "@/lib/documents/upload-size";
+import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
 
 // Fortknox: the API's path for Accounted's /api/extensions/ext/invoice-inbox (the API is another origin, reached
 // through apiFetch with the bearer token; the signed Storage URL is absolute and fetched as it is).
@@ -181,11 +181,7 @@ export async function uploadViaSignedUrl(
   options: DirectUploadOptions = {},
 ): Promise<Response> {
   const fetchImpl = resolveFetch(options);
-  const staged = await stageInStorage(
-    INBOX_UPLOAD_CREATE_URL,
-    file,
-    fetchImpl,
-  );
+  const staged = await stageInStorage(INBOX_UPLOAD_CREATE_URL, file, fetchImpl);
   if (!staged.ok) return staged.response;
 
   return fetchImpl(INBOX_UPLOAD_COMPLETE_URL, {

@@ -2960,11 +2960,11 @@ src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,todo,
 src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,todo,
 src/lib/documents/__tests__/inbox-available.test.ts,test,documents,6,71,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inbox_available.py; cases 6/6
 src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,todo,
-src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,todo,
-src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,todo,
+src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,done,services/api/src/api/tests/documents/test_inbox_delete_decision.py; cases 2/2
+src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,done,services/api/src/api/tests/documents/test_inbox_delete_several.py; cases 4/4
 src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
 src/lib/documents/__tests__/inbox-item-claim.test.ts,test,documents,18,186,todo,
-src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,todo,
+src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,done,services/api/src/api/tests/documents/test_inbox_item_fields_mirror.py; cases 4/4
 src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 19/19
 src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,todo,
 src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,todo,

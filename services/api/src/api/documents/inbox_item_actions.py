@@ -17,14 +17,17 @@ A dry run reads and checks; it writes nothing. Outcomes are the TS OperationOutc
 api.documents.document_actions); each statement runs through `repository.fetch` (a savepoint).
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Any, Literal, TypedDict
 
+from api.agent import service as agent
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import truthy
 from api.common.js_json import js_stringify, to_js_value
 from api.common.pdf.number_text import js_date_parse_ms
 from api.common.zod import OMIT, ZMoney, ZodModel, ZString, max_len, refine, regex, trim
 from api.documents import repository
+from api.documents import service as documents_service
 from api.documents.document_actions import cursor_row, keyset_before
 from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_kind import InboxDocumentKind
@@ -229,13 +232,12 @@ async def get_inbox_item(ctx: OperationContext, inbox_item_id: str) -> Outcome:
 
 async def delete_inbox_item(ctx: OperationContext, inbox_item_id: str, *, dry_run: bool = False) -> Outcome:
   """Discard an inbox item. Refused once it became a supplier invoice or was booked. The document it carried stays in
-  the archive (a separate row with its own deletion rule)."""
+  the archive (a separate row with its own deletion rule), and the decision row keeps the item as it was, so it can be
+  put back (restoreInboxItem, lib/operations/inbox-restore.ts)."""
   fetched = await repository.fetch(
     ctx.session,
-    """
-      SELECT id, document_id, created_supplier_invoice_id, created_journal_entry_id
-      FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
-    """,
+    # The whole row: the decision keeps it as it was deleted.
+    "SELECT * FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
     {"id": inbox_item_id, "c": ctx.company_id},
   )
   item = fetched.first
@@ -250,12 +252,45 @@ async def delete_inbox_item(ctx: OperationContext, inbox_item_id: str, *, dry_ru
   if dry_run:
     return {"ok": True, "dryRun": True, "preview": {"inbox_item_id": item["id"], "document_id": item.get("document_id"), "would_delete": True}}
 
+  # Deleting the item dismisses the model's reading of its underlag.
+  extraction_snapshot = await agent.snapshot_inbox_extraction(ctx.session, ctx.company_id, item)
+
   deleted = await repository.fetch(
     ctx.session, "DELETE FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": inbox_item_id, "c": ctx.company_id}
   )
   if deleted.error is not None:
     return failed(deleted.error)
+  # Deleting ran one guard: the item was neither converted nor booked.
+  await agent.record_inbox_decision(ctx.session, extraction_snapshot, None, ctx.user_id, [agent.passed("already_booked")], item)
   return {"ok": True, "data": {"id": inbox_item_id, "deleted": True}}
+
+
+class InboxItemRemoval(TypedDict, total=False):
+  """What became of one item of a batch: gone (`removed` true), or refused with the code the single delete answers."""
+
+  id: str
+  removed: bool
+  code: str
+
+
+async def delete_inbox_items(ctx: OperationContext, inbox_item_ids: Sequence[str]) -> list[InboxItemRemoval]:
+  """Discard several inbox items, one at a time through delete_inbox_item, so each item meets the same rules as a
+  single delete (converted or booked: refused) and leaves the same decision row. One refusal or failure never stops
+  the rest: every id gets its own outcome, in the order asked (an id named twice is taken once)."""
+  results: list[InboxItemRemoval] = []
+  for id_ in dict.fromkeys(inbox_item_ids):
+    try:
+      outcome = await delete_inbox_item(ctx, id_)
+      if outcome["ok"]:
+        results.append({"id": id_, "removed": True})
+        continue
+      if outcome.get("error"):
+        ctx.log.error("inbox item removal failed", outcome["error"], {"inbox_item_id": id_, "code": outcome["code"]})
+      results.append({"id": id_, "removed": False, "code": outcome["code"]})
+    except Exception as error:
+      ctx.log.error("inbox item removal threw", error, {"inbox_item_id": id_})  # noqa: TRY400 - console.error, as the TS logged it
+      results.append({"id": id_, "removed": False, "code": "UNKNOWN_ERROR"})
+  return results
 
 
 # ── Release a transaction match ─────────────────────────────────────────────────────────────────────────────────
@@ -405,11 +440,14 @@ def merge_inbox_item_fields(current: Any, body: dict[str, Any]) -> dict[str, Any
 async def update_inbox_item_fields(ctx: OperationContext, inbox_item_id: str, body: dict[str, Any], *, dry_run: bool = False) -> Outcome:
   """Apply a field correction (`body`: UpdateInboxItemFieldsSchema's parse output). Optimistic concurrency on the
   trigger-maintained updated_at: the write is read-merge-write over the whole jsonb, so a racing save must not restore
-  its stale copy of every field; zero rows updated answers INBOX_ITEM_EDIT_CONFLICT and the caller re-reads."""
+  its stale copy of every field; zero rows updated answers INBOX_ITEM_EDIT_CONFLICT and the caller re-reads.
+
+  The corrected reading is then mirrored onto the document's extracted_data (mirror_corrected_reading_to_document),
+  best effort: a document in a locked period, or a failed write, is logged and the edit still stands."""
   fetched = await repository.fetch(
     ctx.session,
     """
-      SELECT id, extracted_data, created_supplier_invoice_id, updated_at
+      SELECT id, document_id, extracted_data, created_supplier_invoice_id, updated_at
       FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
     """,
     {"id": inbox_item_id, "c": ctx.company_id},
@@ -441,4 +479,7 @@ async def update_inbox_item_fields(ctx: OperationContext, inbox_item_id: str, bo
   row = updated.first
   if row is None:
     return {"ok": False, "code": "INBOX_ITEM_EDIT_CONFLICT"}
+  await documents_service.mirror_corrected_reading_to_document(
+    ctx.session, document_id=item.get("document_id"), company_id=ctx.company_id, reading=row["extracted_data"]
+  )
   return {"ok": True, "data": {"id": row["id"], "extracted_data": row["extracted_data"]}}

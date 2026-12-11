@@ -209,7 +209,9 @@ describe("postDocumentForm", () => {
   it("returns a refused reservation as it is and never calls the route", async () => {
     vi.stubEnv("FORTKNOX_SELF_HOSTED", "");
     const refused = jsonResponse(
-      { error: { code: "DOC_UPLOAD_TOO_LARGE", message: "Filen är för stor." } },
+      {
+        error: { code: "DOC_UPLOAD_TOO_LARGE", message: "Filen är för stor." },
+      },
       400,
     );
     const { fetchImpl, calls } = fetchSequence([refused]);
@@ -250,7 +252,8 @@ describe("postDocumentForm", () => {
 
     await postDocumentForm(ROUTE, new FormData(), picked, { fetchImpl });
 
-    const sent = (calls[0].init?.body as FormData).get("file") as File;
+    const form = calls[0].init?.body as FormData;
+    const sent = form.get("file") as File;
     expect(sent).not.toBe(picked);
     expect(sent.name).toBe("kvitto.pdf");
     expect(sent.type).toBe("application/pdf");
@@ -289,6 +292,7 @@ describe("postDocumentForm", () => {
     await postDocumentForm(ROUTE, new FormData(), bigPdf(), { fetchImpl });
 
     expect(calls.map((c) => c.url)).toEqual([ROUTE]);
-    expect((calls[0].init?.body as FormData).get("file")).toBeInstanceOf(File);
+    const sent = calls[0].init?.body as FormData;
+    expect(sent.get("file")).toBeInstanceOf(File);
   });
 });
