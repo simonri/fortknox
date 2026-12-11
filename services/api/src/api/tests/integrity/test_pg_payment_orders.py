@@ -608,8 +608,12 @@ class TestPaymentOrderLifecycle:
       await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=order_id)
       ids.append(order_id)
     refused_id, not_sent, unknown = ids
-    await run(session, "UPDATE payment_orders SET create_started_at = NULL, status = 'failed', provider_error_code = 'FORMAT_ERROR' WHERE id = :id", id=refused_id)
-    await run(session, "UPDATE payment_orders SET create_started_at = NULL, status = 'approved', provider_error_code = 'RATE_LIMITED' WHERE id = :id", id=not_sent)
+    await run(
+      session, "UPDATE payment_orders SET create_started_at = NULL, status = 'failed', provider_error_code = 'FORMAT_ERROR' WHERE id = :id", id=refused_id
+    )
+    await run(
+      session, "UPDATE payment_orders SET create_started_at = NULL, status = 'approved', provider_error_code = 'RATE_LIMITED' WHERE id = :id", id=not_sent
+    )
     await run(
       session, "UPDATE payment_orders SET create_started_at = NULL, outcome_unknown_at = now(), provider_error_code = 'TIMEOUT' WHERE id = :id", id=unknown
     )
@@ -716,3 +720,532 @@ class TestPaymentOrderBatches:
       await update("status = 'created'")
     async with refused(session, "immutable"):
       await update("order_count = 3")
+
+
+async def claim(session: AsyncSession, world: InvoiceWorld, order_ids: list[UUID], user_id: UUID | None = None) -> dict[str, Any]:
+  return await claim_payment_orders_for_signing(session, world.company_id, order_ids, "open_payments", user_id or world.user_id)
+
+
+async def two_approved_orders(session: AsyncSession) -> tuple[InvoiceWorld, list[UUID]]:
+  world = await seed_payable(session)
+  second_invoice = await insert_invoice(session, world)
+  first = await new_order(session, world)
+  second = await new_order(session, world, second_invoice)
+  await set_status(session, first, "approved")
+  await set_status(session, second, "approved")
+  return world, [first, second]
+
+
+class TestClaimPaymentOrdersForSigning:
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_moves_approved_orders_to_submitted_under_one_basket_signing_with_events(self, session: AsyncSession) -> None:
+    world, order_ids = await two_approved_orders(session)
+    result = await claim(session, world, order_ids)
+    assert result["ok"] is True
+    expected = {"signing_target": "basket", "order_count": 2, "status": "created", "provider": "open_payments"}
+    assert subset(result["batch"], expected) == expected
+    assert Decimal(str(result["batch"]["total_amount"])) == Decimal("1475")
+    for order in result["orders"]:
+      expected_order = {"status": "submitted", "provider": "open_payments", "batch_id": result["batch"]["id"], "submitted_by": world.user_id}
+      assert subset(order, expected_order) == expected_order
+    submitted = await scalar(
+      session, "SELECT count(*)::int FROM payment_order_events WHERE batch_id = :b AND event_type = 'submitted'", b=result["batch"]["id"]
+    )
+    assert submitted == 2
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_signs_a_single_order_as_the_payment_itself(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    await set_status(session, order_id, "approved")
+    result = await claim(session, world, [order_id])
+    assert subset(result["batch"], {"signing_target": 0, "order_count": 0}) == {"signing_target": "payment", "order_count": 1}
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_claims_nothing_when_one_order_is_not_approved_and_a_second_claim_of_the_same_orders_fails(self, session: AsyncSession) -> None:
+    world, order_ids = await two_approved_orders(session)
+    await set_status(session, order_ids[1], "draft")
+    assert outcome(await claim(session, world, order_ids)) == (False, "not_approved")
+    assert await scalar(session, "SELECT status FROM payment_orders WHERE id = :id", id=order_ids[0]) == "approved"
+
+    await set_status(session, order_ids[1], "approved")
+    assert (await claim(session, world, order_ids))["ok"] is True
+    assert outcome(await claim(session, world, order_ids)) == (False, "not_approved")
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_refuses_orders_from_different_accounts_unknown_orders_and_a_viewer(self, session: AsyncSession) -> None:
+    world, order_ids = await two_approved_orders(session)
+    other_account = await insert_cash_account(session, world.company_id, "1931")
+    await run(session, "UPDATE cash_accounts SET iban = 'SE4550000000058398257466' WHERE id = :id", id=other_account)
+    await run(session, "UPDATE payment_orders SET status = 'draft' WHERE id = :id", id=order_ids[1])
+    await run(session, "UPDATE payment_orders SET cash_account_id = :a WHERE id = :id", id=order_ids[1], a=other_account)
+    await set_status(session, order_ids[1], "approved")
+    assert outcome(await claim(session, world, order_ids)) == (False, "mixed_accounts")
+    assert outcome(await claim(session, world, [uuid4()])) == (False, "not_found")
+
+    viewer = await insert_user(session)
+    await insert_company_member(session, world.company_id, viewer, "viewer")
+    with pytest.raises(Exception, match="no write role"):
+      await claim(session, world, [order_ids[0]], viewer)
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_re_checks_the_invoice_refuses_one_paid_down_below_the_order_disputed_or_credited_since_approval(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    await set_status(session, order_id, "approved")
+
+    # A manual payment of 300 left 437.50 to pay; the order still says 737.50.
+    await run(session, "UPDATE supplier_invoices SET status = 'partially_paid', remaining_amount = 437.5 WHERE id = :id", id=world.invoice_id)
+    reduced = await claim(session, world, [order_id])
+    assert outcome(reduced) == (False, "ineligible")
+    assert "amount_exceeds_remaining" in _json(reduced)
+
+    await run(session, "UPDATE supplier_invoices SET status = 'disputed', remaining_amount = 737.5 WHERE id = :id", id=world.invoice_id)
+    disputed = await claim(session, world, [order_id])
+    assert outcome(disputed) == (False, "ineligible")
+    assert "not_payable" in _json(disputed)
+    assert await scalar(session, "SELECT status FROM payment_orders WHERE id = :id", id=order_id) == "approved"
+
+  async def _scenario_c(self, session: AsyncSession) -> tuple[InvoiceWorld, UUID, UUID]:
+    """Scenario C: an approved order and one the bank holds, then a manual payment marks both invoices paid."""
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    await set_status(session, order_id, "approved")
+    sent_invoice = await insert_invoice(session, world)
+    sent_id = await new_order(session, world, sent_invoice)
+    await set_status(session, sent_id, "approved")
+    await set_status(session, sent_id, "submitted", ", provider = 'open_payments', provider_payment_id = 'op-pay-sent'")
+    await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = ANY(:ids)", ids=[world.invoice_id, sent_invoice])
+    return world, order_id, sent_id
+
+  async def test_cancels_unsent_orders_when_their_invoice_is_paid_another_way_and_leaves_orders_the_bank_holds_alone(self, session: AsyncSession) -> None:
+    """The cancel_open_payment_orders_for_closed_invoice half; the claim refusing the cancelled order is the needs_stub
+    test after it."""
+    _, order_id, sent_id = await self._scenario_c(session)
+    statuses = await rows(session, "SELECT id, status FROM payment_orders WHERE id = ANY(:ids)", ids=[order_id, sent_id])
+    assert {r["id"]: r["status"] for r in statuses} == {order_id: "cancelled", sent_id: "submitted"}
+    reasons = await rows(
+      session,
+      "SELECT detail ->> 'reason' AS reason FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'cancelled'",
+      id=order_id,
+    )
+    assert reasons == [{"reason": "invoice_paid"}]
+    # The order the bank holds is left to the bank, and the close is on record.
+    closed = await rows(
+      session,
+      """
+        SELECT from_status, detail ->> 'invoice_status' AS invoice_status, detail ->> 'provider_payment_id' AS payment
+        FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'invoice_closed'
+      """,
+      id=sent_id,
+    )
+    assert closed == [{"from_status": "submitted", "invoice_status": "paid", "payment": "op-pay-sent"}]
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_a_cancelled_order_of_a_paid_invoice_is_never_claimed(self, session: AsyncSession) -> None:
+    world, order_id, _ = await self._scenario_c(session)
+    assert outcome(await claim(session, world, [order_id])) == (False, "not_approved")
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_gives_an_order_claimed_again_a_fresh_end_to_end_id_keeping_the_old_one_in_its_event(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order = await create_order(session, world, "737.5")
+    await set_status(session, order.id, "approved")
+    first = await claim(session, world, [order.id])
+    assert first["orders"][0]["end_to_end_id"] == order.end_to_end_id
+
+    # Its create never reached the bank: back to approved, then signed again.
+    await run(session, "UPDATE payment_orders SET status = 'approved', batch_id = NULL WHERE id = :id", id=order.id)
+    second = await claim(session, world, [order.id])
+    renewed = second["orders"][0]["end_to_end_id"]
+    assert re.match(E2E, renewed)
+    assert renewed != order.end_to_end_id
+    # submitted_at dates the new claim: the bank payments counter (lib/payments/usage.ts) puts the payment in its month.
+    later = await scalar(
+      session, "SELECT CAST(:t AS timestamptz) < submitted_at FROM payment_orders WHERE id = :id", t=first["orders"][0]["submitted_at"], id=order.id
+    )
+    assert later is True
+    previous = await rows(
+      session,
+      """
+        SELECT detail ->> 'previous_end_to_end_id' AS previous
+        FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'submitted' ORDER BY occurred_at
+      """,
+      id=order.id,
+    )
+    assert [r["previous"] for r in previous] == [None, order.end_to_end_id]
+    # Outside a new claim it never changes.
+    async with refused(session, "identity columns are immutable"):
+      await run(session, "UPDATE payment_orders SET end_to_end_id = 'ACC' || repeat('b', 32) WHERE id = :id", id=order.id)
+
+  @pytest.mark.needs_stub(CLAIM)
+  async def test_maps_a_mixed_currency_to_its_own_refusal(self, session: AsyncSession) -> None:
+    world, order_ids = await two_approved_orders(session)
+    await run(session, "UPDATE payment_orders SET status = 'draft' WHERE id = :id", id=order_ids[1])
+    await run(
+      session,
+      "UPDATE supplier_invoices SET currency = 'EUR' WHERE id = (SELECT supplier_invoice_id FROM payment_orders WHERE id = :id)",
+      id=order_ids[1],
+    )
+    await run(session, "UPDATE payment_orders SET currency = 'EUR' WHERE id = :id", id=order_ids[1])
+    await set_status(session, order_ids[1], "approved")
+    assert outcome(await claim(session, world, order_ids)) == (False, "mixed_currency")
+
+
+async def rebatch(session: AsyncSession, world: InvoiceWorld, batch_id: UUID) -> dict[str, Any]:
+  return await rebatch_payment_orders_for_signing(session, world.company_id, batch_id, world.user_id)
+
+
+async def signing_with_two_payments(session: AsyncSession, created: str = "both") -> tuple[InvoiceWorld, UUID, UUID, UUID, UUID]:
+  """Two approved orders claimed into one signing; the bank holds a payment for both, or for the first only."""
+  world = await seed_payable(session)
+  second_invoice = await insert_invoice(session, world)
+  first = await new_order(session, world)
+  second = await new_order(session, world, second_invoice)
+  await set_status(session, first, "approved")
+  await set_status(session, second, "approved")
+  batch_id = (await claim(session, world, [first, second]))["batch"]["id"]
+  await run(
+    session,
+    "UPDATE payment_orders SET provider_payment_id = 'pay-' || left(id::text, 8) WHERE batch_id = :b AND (:both OR id = :first)",
+    b=batch_id,
+    both=created == "both",
+    first=first,
+  )
+  return world, batch_id, first, second, second_invoice
+
+
+class TestRebatchPaymentOrdersForSigning:
+  @pytest.mark.needs_stub(CLAIM, REBATCH)
+  async def test_starts_the_same_signing_again_when_every_payment_still_waits_after_checking_its_invoices_again(self, session: AsyncSession) -> None:
+    world, batch_id, first, second, second_invoice = await signing_with_two_payments(session)
+    await run(session, "UPDATE payment_order_batches SET provider_batch_id = 'basket-same' WHERE id = :id", id=batch_id)
+    claimed_at = "SELECT id, submitted_at::text FROM payment_orders WHERE batch_id = :b ORDER BY id"
+    before = await rows(session, claimed_at, b=batch_id)
+
+    result = await rebatch(session, world, batch_id)
+
+    assert subset(result, {"ok": 0, "same": 0}) == {"ok": True, "same": True}
+    assert subset(result["batch"], {"id": 0, "status": 0}) == {"id": batch_id, "status": "created"}
+    assert sorted(o["id"] for o in result["orders"]) == sorted([first, second])
+    # Signing again leaves submitted_at: the payments reached the bank when first claimed, and count in that month.
+    assert await rows(session, claimed_at, b=batch_id) == before
+    assert await scalar(session, "SELECT count(*)::int FROM payment_order_batches WHERE company_id = :c", c=world.company_id) == 1
+
+    # The same signing is never started for an invoice paid meanwhile.
+    await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=second_invoice)
+    assert outcome(await rebatch(session, world, batch_id)) == (False, "ineligible")
+
+  @pytest.mark.needs_stub(CLAIM, REBATCH)
+  async def test_signs_nothing_while_a_create_of_the_signing_has_not_ended(self, session: AsyncSession) -> None:
+    world, batch_id, _, second, _ = await signing_with_two_payments(session, "first")
+    # The second create never started (its request died, or is still running).
+    result = await rebatch(session, world, batch_id)
+    assert subset(result, {"ok": 0, "code": 0, "details": 0}) == {"ok": False, "code": "create_in_progress", "details": [second]}
+    # Or it is on its way to the bank.
+    await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=second)
+    assert outcome(await rebatch(session, world, batch_id)) == (False, "create_in_progress")
+    assert await scalar(session, "SELECT count(*)::int FROM payment_order_batches WHERE company_id = :c", c=world.company_id) == 1
+
+  @pytest.mark.needs_stub(CLAIM, REBATCH)
+  async def test_moves_the_payments_still_waiting_to_a_new_signing_when_one_order_dropped_out(self, session: AsyncSession) -> None:
+    world, batch_id, first, second, _ = await signing_with_two_payments(session)
+    await set_status(session, second, "cancelled", ", cancelled_at = now(), cancelled_by = user_id")
+
+    result = await rebatch(session, world, batch_id)
+
+    assert result["ok"] is True
+    expected = {"signing_target": "payment", "order_count": 1, "status": "created"}
+    assert subset(result["batch"], expected) == expected
+    assert [o["id"] for o in result["orders"]] == [first]
+    row = (await rows(session, "SELECT batch_id, status, provider_payment_id FROM payment_orders WHERE id = :id", id=first))[0]
+    assert subset(row, {"batch_id": 0, "status": 0}) == {"batch_id": result["batch"]["id"], "status": "submitted"}
+    assert row["provider_payment_id"].startswith("pay-")
+    assert await scalar(session, "SELECT status FROM payment_order_batches WHERE id = :id", id=batch_id) == "cancelled"
+    rebatched = await scalar(session, "SELECT count(*)::int FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'rebatched'", id=first)
+    assert rebatched == 1
+
+  @pytest.mark.needs_stub(CLAIM, REBATCH)
+  async def test_refuses_an_invoice_paid_meanwhile_an_active_signing_and_a_signing_with_nothing_left_to_sign(self, session: AsyncSession) -> None:
+    world, batch_id, _, _, second_invoice = await signing_with_two_payments(session)
+    await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=second_invoice)
+    assert outcome(await rebatch(session, world, batch_id)) == (False, "ineligible")
+
+    await run(session, "UPDATE payment_order_batches SET status = 'awaiting_signature', provider_authorisation_id = 'auth-x' WHERE id = :id", id=batch_id)
+    assert outcome(await rebatch(session, world, batch_id)) == (False, "not_active")
+
+    other, other_batch, other_first, other_second, _ = await signing_with_two_payments(session)
+    await set_status(session, other_first, "cancelled", ", cancelled_at = now(), cancelled_by = user_id")
+    await set_status(session, other_second, "cancelled", ", cancelled_at = now(), cancelled_by = user_id")
+    assert outcome(await rebatch(session, other, other_batch)) == (False, "nothing_to_sign")
+
+
+async def claimed_order(session: AsyncSession, payment_id: str | None) -> tuple[InvoiceWorld, UUID, UUID]:
+  """One approved order claimed into its own signing; the bank holds payment_id for it when given."""
+  world = await seed_payable(session)
+  order_id = await new_order(session, world)
+  await set_status(session, order_id, "approved")
+  batch_id = (await claim(session, world, [order_id]))["batch"]["id"]
+  if payment_id:
+    await run(session, "UPDATE payment_orders SET provider_payment_id = :p WHERE id = :id", id=order_id, p=payment_id)
+  return world, order_id, batch_id
+
+
+async def events_of(session: AsyncSession, order_id: UUID) -> list[dict[str, Any]]:
+  return await rows(session, "SELECT event_type, detail FROM payment_order_events WHERE payment_order_id = :id ORDER BY occurred_at, event_type", id=order_id)
+
+
+def detail_of(events: list[dict[str, Any]], event_type: str) -> dict[str, Any] | None:
+  return next((e["detail"] for e in events if e["event_type"] == event_type), None)
+
+
+class TestReleasePaymentOrder:
+  @pytest.mark.needs_stub(CLAIM, RELEASE)
+  async def test_lets_go_of_an_order_whose_payment_the_bank_cancelled_recording_the_cancel_with_the_release(self, session: AsyncSession) -> None:
+    world, order_id, batch_id = await claimed_order(session, "op-pay-r1")
+    result = await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-r1", "CANC", "SIGNING_STOPPED", None, world.user_id)
+    assert result == {"ok": True, "status": "approved"}
+
+    row = await rows(session, "SELECT status, batch_id, provider_payment_id, provider_status FROM payment_orders WHERE id = :id", id=order_id)
+    assert row == [{"status": "approved", "batch_id": None, "provider_payment_id": None, "provider_status": "CANC"}]
+    events = await events_of(session, order_id)
+    assert (detail_of(events, "provider_cancelled") or {}).get("provider_payment_id") == "op-pay-r1"
+    released = detail_of(events, "released") or {}
+    assert subset(released, {"reason": 0, "cancelled_payment_id": 0}) == {"reason": "SIGNING_STOPPED", "cancelled_payment_id": "op-pay-r1"}
+
+  @pytest.mark.needs_stub(CLAIM, RELEASE)
+  async def test_cancels_instead_of_approving_an_order_whose_invoice_no_longer_needs_paying(self, session: AsyncSession) -> None:
+    world, order_id, batch_id = await claimed_order(session, "op-pay-r2")
+    await run(session, "UPDATE supplier_invoices SET status = 'paid', remaining_amount = 0 WHERE id = :id", id=world.invoice_id)
+
+    result = await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-r2", "CANC", "INVOICE_CLOSED")
+    assert result == {"ok": True, "status": "cancelled"}
+
+    row = (await rows(session, "SELECT status, cancelled_at FROM payment_orders WHERE id = :id", id=order_id))[0]
+    assert row["status"] == "cancelled"
+    assert row["cancelled_at"] is not None
+    events = await events_of(session, order_id)
+    assert {"provider_cancelled", "released", "cancelled"} <= {e["event_type"] for e in events}
+    assert detail_of(events, "cancelled") == {"reason": "invoice_paid"}
+
+  @pytest.mark.needs_stub(CLAIM, RELEASE)
+  async def test_refuses_an_order_that_moved_on_and_a_create_in_flight_without_the_bank_answer(self, session: AsyncSession) -> None:
+    world, order_id, batch_id = await claimed_order(session, "op-pay-r3")
+    assert await release_payment_order(session, world.company_id, order_id, batch_id, "op-pay-other", None, "SIGNING_STOPPED") == {
+      "ok": False,
+      "code": "moved",
+    }
+    assert await release_payment_order(session, world.company_id, order_id, uuid4(), "op-pay-r3", None, "SIGNING_STOPPED") == {
+      "ok": False,
+      "code": "moved",
+    }
+
+    in_flight, in_flight_order, in_flight_batch = await claimed_order(session, None)
+    await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=in_flight_order)
+    assert await release_payment_order(session, in_flight.company_id, in_flight_order, in_flight_batch, None, None, "SIGNING_STOPPED") == {
+      "ok": False,
+      "code": "create_in_progress",
+    }
+    assert await release_payment_order(session, in_flight.company_id, in_flight_order, in_flight_batch, None, None, "SIGNING_STOPPED", "RATE_LIMITED") == {
+      "ok": True,
+      "status": "approved",
+    }
+    row = await rows(session, "SELECT create_started_at, provider_error_code FROM payment_orders WHERE id = :id", id=in_flight_order)
+    assert row == [{"create_started_at": None, "provider_error_code": "RATE_LIMITED"}]
+
+
+async def sweep(session: AsyncSession, minutes: int) -> dict[str, Any]:
+  before = await scalar(session, "SELECT now() - make_interval(mins => :m)", m=minutes)
+  return await sweep_stale_payment_order_claims(session, before)
+
+
+class TestSweepStalePaymentOrderClaims:
+  @pytest.mark.needs_stub(CLAIM, SWEEP)
+  async def test_marks_a_create_that_never_got_its_answer_outcome_unknown_and_releases_a_claim_whose_create_never_started(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    ids: list[UUID] = []
+    for i in range(3):
+      order_id = await new_order(session, world, world.invoice_id if i == 0 else await insert_invoice(session, world))
+      await set_status(session, order_id, "approved")
+      ids.append(order_id)
+    await claim(session, world, ids)
+    died, never_started, running = ids
+    await run(session, "UPDATE payment_orders SET create_started_at = now() - interval '20 minutes' WHERE id = :id", id=died)
+    await run(session, "UPDATE payment_orders SET submitted_at = now() - interval '20 minutes' WHERE id = :id", id=never_started)
+    await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=running)
+
+    result = await sweep(session, 15)
+
+    assert result["marked_unknown"] >= 1
+    assert result["released"] >= 1
+    found = await rows(
+      session,
+      """
+        SELECT id, status, create_started_at IS NOT NULL AS in_flight, outcome_unknown_at IS NOT NULL AS unknown, provider_error_code
+        FROM payment_orders WHERE id = ANY(:ids)
+      """,
+      ids=ids,
+    )
+    assert {r["id"]: (r["status"], r["in_flight"], r["unknown"], r["provider_error_code"]) for r in found} == {
+      died: ("submitted", False, True, "CREATE_NOT_FINISHED"),
+      never_started: ("approved", False, False, None),
+      running: ("submitted", True, False, None),
+    }
+    assert detail_of(await events_of(session, died), "outcome_unknown") == {"code": "CREATE_NOT_FINISHED", "source": "status_sync"}
+    assert detail_of(await events_of(session, never_started), "released") == {"reason": "CREATE_NEVER_STARTED"}
+
+  @pytest.mark.needs_stub(CLAIM, SWEEP)
+  async def test_ends_a_signing_left_without_any_order_and_never_sweeps_closer_than_ten_minutes_back(self, session: AsyncSession) -> None:
+    _, order_id, batch_id = await claimed_order(session, None)
+    await run(session, "UPDATE payment_orders SET submitted_at = now() - interval '20 minutes' WHERE id = :id", id=order_id)
+    await sweep(session, 15)
+    assert await scalar(session, "SELECT status FROM payment_order_batches WHERE id = :id", id=batch_id) == "failed"
+    with pytest.raises(Exception, match="at least 10 minutes back"):
+      await sweep(session, 1)
+
+
+async def payment_row(session: AsyncSession, world: InvoiceWorld, invoice_id: UUID, amount: str) -> UUID:
+  payment_id = uuid4()
+  await run(
+    session,
+    """
+      INSERT INTO supplier_invoice_payments (id, supplier_invoice_id, payment_date, amount, currency, company_id, user_id)
+      VALUES (:id, :invoice, '2026-10-20', CAST(:amount AS numeric), 'SEK', :c, :u)
+    """,
+    id=payment_id,
+    invoice=invoice_id,
+    amount=amount,
+    c=world.company_id,
+    u=world.user_id,
+  )
+  return payment_id
+
+
+class TestResolvePaymentOrder:
+  @pytest.mark.needs_stub(CLAIM, RESOLVE)
+  async def test_lets_a_person_cancel_an_order_whose_bank_outcome_is_unknown_never_one_whose_create_may_still_answer(self, session: AsyncSession) -> None:
+    world, order_id, _ = await claimed_order(session, None)
+    await run(session, "UPDATE payment_orders SET create_started_at = now() WHERE id = :id", id=order_id)
+    assert outcome(await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", world.user_id)) == (False, "not_resolvable")
+
+    await run(session, "UPDATE payment_orders SET create_started_at = NULL, outcome_unknown_at = now() WHERE id = :id", id=order_id)
+    assert await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", world.user_id) == {"ok": True, "status": "cancelled"}
+
+    row = await rows(session, "SELECT status, cancelled_by, outcome_unknown_at FROM payment_orders WHERE id = :id", id=order_id)
+    assert row == [{"status": "cancelled", "cancelled_by": world.user_id, "outcome_unknown_at": None}]
+    events = await rows(
+      session, "SELECT actor_user_id, detail FROM payment_order_events WHERE payment_order_id = :id AND event_type = 'cancelled'", id=order_id
+    )
+    assert events == [{"actor_user_id": world.user_id, "detail": {"resolution": "not_at_bank", "by": "person", "bank_answer": "outcome_unknown"}}]
+
+  @pytest.mark.needs_stub(CLAIM, RESOLVE)
+  async def test_cancels_a_stranded_payment_only_when_the_bank_does_not_know_it_or_cannot_be_asked(self, session: AsyncSession) -> None:
+    world, order_id, _ = await claimed_order(session, "op-pay-s1")
+    await set_status(session, order_id, "accepted")
+    assert outcome(await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", world.user_id)) == (False, "not_resolvable")
+    still_there = await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", world.user_id, "still_there")
+    assert outcome(still_there) == (False, "not_resolvable")
+    no_provider = await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", world.user_id, "no_provider")
+    assert no_provider == {"ok": True, "status": "cancelled"}
+    row = await rows(session, "SELECT status, provider_payment_id FROM payment_orders WHERE id = :id", id=order_id)
+    assert row == [{"status": "cancelled", "provider_payment_id": "op-pay-s1"}]
+
+  @pytest.mark.needs_stub(CLAIM, RESOLVE)
+  async def test_settles_an_order_a_person_confirms_paid_against_the_payment_row_on_its_invoice(self, session: AsyncSession) -> None:
+    world, order_id, _ = await claimed_order(session, None)
+    await run(session, "UPDATE payment_orders SET outcome_unknown_at = now() WHERE id = :id", id=order_id)
+    other_invoice = await insert_invoice(session, world)
+
+    async def resolve_paid(payment_id: UUID) -> dict[str, Any]:
+      return await resolve_payment_order(session, world.company_id, order_id, "paid", world.user_id, None, payment_id)
+
+    assert outcome(await resolve_paid(await payment_row(session, world, other_invoice, "737.5"))) == (False, "payment_not_found")
+    assert outcome(await resolve_paid(await payment_row(session, world, world.invoice_id, "500"))) == (False, "payment_mismatch")
+    paid = await payment_row(session, world, world.invoice_id, "737.5")
+    assert await resolve_paid(paid) == {"ok": True, "status": "executed"}
+
+    row = await rows(
+      session,
+      "SELECT status, supplier_invoice_payment_id, outcome_unknown_at, matched_at IS NOT NULL AS matched FROM payment_orders WHERE id = :id",
+      id=order_id,
+    )
+    assert row == [{"status": "executed", "supplier_invoice_payment_id": paid, "outcome_unknown_at": None, "matched": True}]
+    matched = detail_of(await events_of(session, order_id), "matched") or {}
+    assert subset(matched, {"by": 0, "resolution": 0}) == {"by": "person", "resolution": "paid"}
+
+  @pytest.mark.needs_stub(CLAIM, RESOLVE)
+  async def test_is_for_a_member_who_may_write(self, session: AsyncSession) -> None:
+    """The write-role half of 'is for a member who may write, through the server only'; its EXECUTE grants are
+    dropped (module docstring)."""
+    world, order_id, _ = await claimed_order(session, None)
+    viewer = await insert_user(session)
+    await insert_company_member(session, world.company_id, viewer, "viewer")
+    with pytest.raises(Exception, match="no write role"):
+      await resolve_payment_order(session, world.company_id, order_id, "not_at_bank", viewer)
+
+
+class TestWhatIsKept:
+  async def test_keeps_events_append_only_no_update_no_delete_no_truncate(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    async with refused(session, "append-only"):
+      await run(session, "UPDATE payment_order_events SET event_type = 'error' WHERE payment_order_id = :id", id=order_id)
+    async with refused(session, "append-only"):
+      await run(session, "DELETE FROM payment_order_events WHERE payment_order_id = :id", id=order_id)
+    async with refused(session, "cannot be truncated"):
+      await run(session, "TRUNCATE payment_order_events")
+    async with refused(session, "cannot be truncated"):
+      await run(session, "TRUNCATE payment_orders CASCADE")
+
+  async def test_deletes_an_order_that_never_left_the_app_together_with_its_events_and_keeps_one_that_was_sent_to_a_bank(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    draft = await new_order(session, world)
+    await run(session, "DELETE FROM payment_orders WHERE id = :id", id=draft)
+    assert await scalar(session, "SELECT count(*)::int FROM payment_order_events WHERE payment_order_id = :id", id=draft) == 0
+
+    sent = await new_order(session, world)
+    await set_status(session, sent, "approved")
+    await set_status(session, sent, "submitted", ", provider = 'open_payments', provider_payment_id = 'op-pay-kept', submitted_at = now()")
+    async with refused(session, "sent to a bank is kept"):
+      await run(session, "DELETE FROM payment_orders WHERE id = :id", id=sent)
+
+    # A sanctioned delete may still remove it.
+    sanctioned_delete = await session.begin_nested()
+    await run(session, "SELECT set_config('gnubok.allow_delete', 'true', true)")
+    await run(session, "DELETE FROM payment_orders WHERE id = :id", id=sent)
+    await sanctioned_delete.rollback()
+
+  async def test_does_not_write_an_audit_row_for_a_poll_that_only_refreshed_when_the_bank_was_asked(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    await set_status(session, order_id, "approved")
+    await set_status(session, order_id, "submitted", ", provider = 'open_payments', provider_payment_id = 'op-pay-poll', provider_status = 'RCVD'")
+
+    async def audit_rows() -> int:
+      return await scalar(session, "SELECT count(*)::int FROM audit_log WHERE table_name = 'payment_orders' AND record_id::text = :id", id=str(order_id))
+
+    before = await audit_rows()
+    # Scenario F: four polls, nothing changed but the time the bank was asked.
+    for _ in range(4):
+      await run(session, "UPDATE payment_orders SET provider_status = 'RCVD', provider_status_at = now() WHERE id = :id", id=order_id)
+    assert await audit_rows() == before
+
+    await run(session, "UPDATE payment_orders SET provider_status = 'PATC', provider_status_at = now() WHERE id = :id", id=order_id)
+    assert await audit_rows() == before + 1
+
+
+class TestPaymentOrdersTenancy:
+  async def test_lets_members_read_their_company_rows_and_strangers_nothing(self, session: AsyncSession) -> None:
+    world = await seed_payable(session)
+    order_id = await new_order(session, world)
+    stranger = await insert_user(session)
+
+    async with company_scope(session, world.user_id, world.company_id):
+      own = (await session.execute(select(PaymentOrder.id).where(PaymentOrder.id == order_id))).scalars().all()
+      own_events = (await session.execute(select(PaymentOrderEvent.id).where(PaymentOrderEvent.payment_order_id == order_id))).scalars().all()
+    assert len(own) == 1
+    assert len(own_events) == 1
+
+    async with company_scope(session, stranger, world.company_id):
+      theirs = (await session.execute(select(PaymentOrder.id).where(PaymentOrder.id == order_id))).scalars().all()
+    assert theirs == []

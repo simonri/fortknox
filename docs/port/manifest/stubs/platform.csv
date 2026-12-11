@@ -434,3 +434,8 @@ api.companies.packages.packages,tenancy,platform.tests.09,src/lib/modules/packag
 api.transactions.payments.create_orders.create_payment_orders,banking,platform.tests.09,function:create_payment_orders (RPC; src/lib/payments/orders/prepare.ts; tests/pg/payment-order-settlement)
 api.companies.module_capabilities.load_open_obligations,tenancy,platform.tests.09,"src/lib/modules/obligations.ts:loadOpenObligations (tests/pg/package-winding-down; the module row of web_shell.delta.01 covers the file)"
 api.bookkeeping.fx_settlement.FX_SAME_DOCUMENT_LIMIT,bookkeeping,platform.tests.09,"src/lib/bookkeeping/fx-settlement.ts:FX_SAME_DOCUMENT_LIMIT (typed owner value, RULINGS 1; pinned by tests/integrity/test_pg_ore_settlement_residual_parity.py)"
+api.transactions.payments.order_signing.claim_payment_orders_for_signing,banking,platform.tests.10,function:claim_payment_orders_for_signing (RPC; src/lib/payments/orders/signing.ts; tests/pg/payment-orders)
+api.transactions.payments.order_signing.rebatch_payment_orders_for_signing,banking,platform.tests.10,function:rebatch_payment_orders_for_signing (RPC; src/lib/payments/orders/signing.ts; tests/pg/payment-orders)
+api.transactions.payments.order_release.release_payment_order,banking,platform.tests.10,function:release_payment_order (RPC; src/lib/payments/orders/release.ts; tests/pg/payment-orders)
+api.transactions.payments.order_sync.sweep_stale_payment_order_claims,banking,platform.tests.10,function:sweep_stale_payment_order_claims (RPC; src/lib/payments/orders/sync.ts; tests/pg/payment-orders)
+api.transactions.payments.order_lifecycle.resolve_payment_order,banking,platform.tests.10,function:resolve_payment_order (RPC; src/lib/payments/orders/lifecycle.ts; tests/pg/payment-orders)
