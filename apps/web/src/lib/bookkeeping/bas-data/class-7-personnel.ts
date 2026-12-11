@@ -1170,7 +1170,7 @@ export const CLASS_7_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "expense",
     normal_balance: "debit",
     description:
-      "Lagstadgade sociala avgifter (ca 31,42% av bruttolonen) till Skatteverket.",
+      "Lagstadgade sociala avgifter (ca 31,42% av bruttolönen) till Skatteverket.",
     sru_code: "7514",
     k2_excluded: false,
   },
@@ -1529,7 +1529,7 @@ export const CLASS_7_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "expense",
     normal_balance: "debit",
     description:
-      "Avdragsgill intern representation, t.ex. personalfester och jullunch.",
+      "Intern representation som är avdragsgill vid inkomstbeskattningen: enklare förtäring (högst 60 kr per person exkl. moms) och kringkostnader vid personalfest (högst 180 kr per person exkl. moms). Måltider, som jullunch, bokas på 7632.",
     sru_code: "7514",
     k2_excluded: false,
   },
@@ -1540,7 +1540,8 @@ export const CLASS_7_ACCOUNTS: BASReferenceAccount[] = [
     account_group: "76",
     account_type: "expense",
     normal_balance: "debit",
-    description: "Personalrepresentation, ej avdragsgill",
+    description:
+      "Intern representation som inte är avdragsgill vid inkomstbeskattningen: måltider (sedan 2017) och belopp över de avdragsgilla gränserna. Momsen kan ändå vara avdragsgill.",
     sru_code: "7514",
     k2_excluded: false,
   },

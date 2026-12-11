@@ -196,7 +196,7 @@ export const CLASS_5_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "expense",
     normal_balance: "debit",
     description:
-      "Lokalkostnader som inte passar i andra underkonton, t.ex. vatten och varme.",
+      "Lokalkostnader som inte passar i andra underkonton, t.ex. vatten och värme.",
     sru_code: "7513",
     k2_excluded: false,
   },
@@ -619,7 +619,7 @@ export const CLASS_5_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "expense",
     normal_balance: "debit",
     description:
-      "Inventarier med kort livslangd eller varde under halva prisbasbeloppet.",
+      "Inventarier med kort livslängd eller värde under halva prisbasbeloppet.",
     sru_code: "7513",
     k2_excluded: false,
   },
