@@ -22,6 +22,8 @@ interface PreviewStepProps {
   preview: YearEndPreview | null;
   isLoading: boolean;
   error: string | null;
+  /** The page's "Försök igen" (f55bc8614); the step renders it with its bookkeeping.delta.08 port. */
+  onRetry?: () => void;
   onBack: () => void;
   onContinue: () => void;
 }

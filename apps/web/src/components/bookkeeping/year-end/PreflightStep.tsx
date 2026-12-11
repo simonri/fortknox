@@ -17,6 +17,8 @@ interface PreflightStepProps {
   report: BokslutReadinessReport | null;
   isLoading: boolean;
   error: string | null;
+  /** The page's "Försök igen" (f55bc8614); the step renders it with its bookkeeping.delta.08 port. */
+  onRetry?: () => void;
   onContinue: () => void;
 }
 

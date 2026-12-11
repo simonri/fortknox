@@ -11,7 +11,9 @@ from api.bookkeeping.result_account_ranges import bas_deferral_direction, is_bas
 
 
 class TestLastOfMonth:
-  @pytest.mark.parametrize(("value", "expected"), [("2026-09-01", "2026-09-30"), ("2028-02-10", "2028-02-29"), ("2026-02-15", "2026-02-28"), ("2026-12-31", "2026-12-31")])
+  @pytest.mark.parametrize(
+    ("value", "expected"), [("2026-09-01", "2026-09-30"), ("2028-02-10", "2028-02-29"), ("2026-02-15", "2026-02-28"), ("2026-12-31", "2026-12-31")]
+  )
   def test_the_last_day_of_the_month(self, value: str, expected: str) -> None:
     assert last_of_month(value) == expected
 
@@ -51,4 +53,12 @@ class TestAccountRanges:
     assert [is_bas_interest_income_account(a) for a in ["8251", "8261", "8311", "8361", "8320", "8400"]] == [True, True, True, True, False, False]
 
   def test_deferral_direction_by_bas_name(self) -> None:
-    assert [bas_deferral_direction(a) for a in ["1710", "1740", "1790", "2970", "1750", "1770", "2990"]] == ["expense", "expense", "expense", "revenue", None, None, None]
+    assert [bas_deferral_direction(a) for a in ["1710", "1740", "1790", "2970", "1750", "1770", "2990"]] == [
+      "expense",
+      "expense",
+      "expense",
+      "revenue",
+      None,
+      None,
+      None,
+    ]

@@ -6,6 +6,7 @@
  */
 
 import { ALL_YEARS_VALUE } from "@/components/common/fiscal-year-storage";
+import { hasEnded, todayIsoStockholm } from "@/lib/dates/iso";
 import type { FiscalPeriod } from "@/types";
 
 export type { FiscalPeriod };
@@ -13,6 +14,26 @@ export type { FiscalPeriod };
 /** Today's UTC calendar date as `YYYY-MM-DD` (Accounted's lib/dates/iso.ts todayIsoUtc). */
 function todayIsoUtc(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * The periods a year-end flow can close: ended (hasEnded: the last day has
+ * passed), not closed, no closing entry yet. Oldest first, since accountants
+ * close in order.
+ *
+ * Ported early by bookkeeping.delta.02 (the year-end page) ahead of ledger's
+ * fiscal-scope.ts delta; row: docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export function closableFiscalPeriods(
+  periods: FiscalPeriod[],
+  today: string = todayIsoStockholm(),
+): FiscalPeriod[] {
+  return periods
+    .filter(
+      (p) =>
+        !p.is_closed && !p.closing_entry_id && hasEnded(p.period_end, today),
+    )
+    .sort((a, b) => a.period_start.localeCompare(b.period_start));
 }
 
 /** Newest first; optionally drops periods that have not started yet. */

@@ -66,7 +66,9 @@ class TestCreateAccrualRoute:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "ACCRUAL_ORIGIN_NOT_FOUND"
 
-  async def test_returns_400_with_what_remains_when_the_amount_exceeds_it(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_returns_400_with_what_remains_when_the_amount_exceeds_it(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     answer(
       monkeypatch,
       {"ok": False, "code": "ACCRUAL_BALANCE_EXCEEDED", "details": {"available_sek": 6000}, "messageSv": "Det finns 6 000,00 kr kvar."},

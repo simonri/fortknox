@@ -101,9 +101,7 @@ async def list_accruals(request: Request, ctx: RouteContext) -> Response:
   for schedule in schedules:
     installments = sorted(by_schedule.get(schedule["id"], []), key=lambda i: str(i["period_month"]))
     if schedule["status"] == "active":
-      due_count += sum(
-        1 for i in installments if i["status"] == "pending" and accruals_service.installment_due_date(schedule, str(i["period_month"])) <= today
-      )
+      due_count += sum(1 for i in installments if i["status"] == "pending" and accruals_service.installment_due_date(schedule, str(i["period_month"])) <= today)
     data.append({**schedule, "installments": installments})
 
   return JSONResponse({"data": data, "due_count": due_count})

@@ -83,7 +83,6 @@ class TestListAccruals:
     assert [s["status"] for s in cancelled["data"]] == ["cancelled"]
     assert cancelled["due_count"] == 0
 
-
   async def test_filters_on_the_schedules_of_one_invoice(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     # Head's ?supplier_invoice_id= / ?invoice_id= (an invoice page's "Ändra periodisering"); not a TS case.
     mine = await insert_schedule(session, company, user.id, [("2020-01-01", "pending")])

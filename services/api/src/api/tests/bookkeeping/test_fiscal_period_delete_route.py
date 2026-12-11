@@ -57,9 +57,7 @@ class TestDeleteFiscalPeriodRoute:
     assert [b["code"] for b in error["details"]["blockers"]] == ["not_first_year", "has_entries"]
     assert await exists(session, second)
 
-  async def test_removes_an_empty_first_year_with_the_acting_user(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
-  ) -> None:
+  async def test_removes_an_empty_first_year_with_the_acting_user(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     first, second = await two_years(session, company, user)
     res = await client.delete(f"/bookkeeping/fiscal-periods/{first}")
     assert res.status_code == 200
