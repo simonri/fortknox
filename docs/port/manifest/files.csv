@@ -12005,7 +12005,7 @@ tests/pg/payment-order-settlement.pg.test.ts,pg_test,api,311,platform,platform.t
 tests/pg/payment-orders-salary.pg.test.ts,pg_test,api,612,salary,salary.tests.02,todo,
 tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,api,422,tax,tax.tests.02,todo,
 tests/pg/payment-orders.pg.test.ts,pg_test,api,1277,platform,platform.tests.10,todo,
-tests/pg/payment-signers.pg.test.ts,pg_test,api,31,platform,platform.tests.10,todo,
+tests/pg/payment-signers.pg.test.ts,pg_test,api,31,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
 tests/pg/payment-signing-links.pg.test.ts,pg_test,api,115,corporate,corporate.tests.01,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,todo,
 tests/pg/payslip-text-rows.pg.test.ts,pg_test,api,287,salary,salary.tests.02,todo,
@@ -12028,7 +12028,7 @@ tests/pg/peppol-delivery-lifecycle.pg.test.ts,pg_test,api,512,peppol,peppol.test
 tests/pg/peppol-receiving.pg.test.ts,pg_test,api,166,peppol,peppol.tests.01,todo,
 tests/pg/peppol-resend-after-failure.pg.test.ts,pg_test,api,187,peppol,peppol.tests.01,todo,
 tests/pg/peppol-stage-as-actor.pg.test.ts,pg_test,api,117,peppol,peppol.tests.01,todo,
-tests/pg/permission-shadow-log.pg.test.ts,pg_test,api,163,platform,platform.tests.10,todo,
+tests/pg/permission-shadow-log.pg.test.ts,pg_test,api,163,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_permission_shadow_log.py; cases 4/6 run (server write/read/sweep, the today_outcome and expected_reason CHECKs, no FK so erasure and teardown pass, the created_at index); 2 dropped under PLAN 4.1 step 4: RLS/policies/grants and a member refused reading and writing (no client database roles; PermissionShadowLog is CompanyScoped, so a scoped member read would pin the opposite)"
 tests/pg/person-party-org-number.pg.test.ts,pg_test,api,96,parties,parties.tests.02,todo,
 tests/pg/phase1-exit-check.pg.test.ts,pg_test,api,644,platform,platform.tests.10,todo,
 tests/pg/pos-sales.pg.test.ts,pg_test,api,291,platform,platform.tests.10,todo,
