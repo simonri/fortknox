@@ -111,8 +111,8 @@ async def insert_signature_request(session: AsyncSession, s: Seeded, version_id:
         INSERT INTO arsredovisning_signature_requests (company_id, fiscal_period_id, role, signer_name, status, signed_at, annual_report_version_id,
                                                        signing_method, evidence_recorded_at, evidence_reference)
         VALUES (:c, :p, 'styrelseledamot', 'Anna Andersson', :status, CASE WHEN :status = 'signed' THEN now() END, :v,
-                CASE WHEN :status = 'signed' THEN 'bankid' END, CASE WHEN :status = 'signed' THEN now() END,
-                CASE WHEN :status = 'signed' THEN 'receipt:bankid-order-1' END)
+                CASE WHEN :status = 'signed' THEN 'paper_original' END, CASE WHEN :status = 'signed' THEN now() END,
+                CASE WHEN :status = 'signed' THEN 'archive:signed-original-1' END)
         RETURNING id
       """),
       {"c": s.company_id, "p": s.fiscal_period_id, "status": status, "v": version_id},
