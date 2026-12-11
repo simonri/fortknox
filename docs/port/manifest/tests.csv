@@ -5436,7 +5436,7 @@ tests/pg/posting-parity-opening-balances.pg.test.ts,pg_test,import_export,4,717,
 tests/pg/posting-parity-payroll.pg.test.ts,pg_test,salary,4,965,todo,
 tests/pg/posting-parity-rot-rut.pg.test.ts,pg_test,invoicing,4,1075,todo,
 tests/pg/posting-parity-sie-import.pg.test.ts,pg_test,import_export,4,630,todo,
-tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,todo,
+tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"services/api/src/api/tests/integrity/test_pg_posting_parity_sql_producers.py; cases 4/4 ported, 2 run as split halves (off mode, the bulk own-lines and template, voucher-link and payout flows); the rest needs_stub on the opening-balance stubs, the doors' deltas and the posting-mode stub"
 tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,purchasing,4,976,todo,
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,purchasing,4,1504,todo,
 tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,todo,
