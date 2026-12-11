@@ -29,7 +29,9 @@ _INSERT_LEASE = text("""
 """)
 
 
-async def insert_lease(session: AsyncSession, company: Seeded, initial_entry_id: UUID | None = None, *, user_id: UUID | None = None, name: str = "Grävmaskin") -> UUID:
+async def insert_lease(
+  session: AsyncSession, company: Seeded, initial_entry_id: UUID | None = None, *, user_id: UUID | None = None, name: str = "Grävmaskin"
+) -> UUID:
   lease_id = uuid4()
   await session.execute(
     _INSERT_LEASE, {"id": lease_id, "c": company.company_id, "u": user_id or company.user_id, "name": name, "initial_entry_id": initial_entry_id}

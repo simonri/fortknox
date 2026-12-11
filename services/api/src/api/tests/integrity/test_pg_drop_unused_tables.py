@@ -37,9 +37,7 @@ async def columns_of(session: AsyncSession, table: str) -> list[str]:
 class TestDropUnusedTables:
   async def test_drops_the_six_tables(self, session: AsyncSession) -> None:
     rows = await session.execute(
-      text("SELECT name, to_regclass('public.' || name)::text AS reg FROM unnest(:names) AS name").bindparams(
-        bindparam("names", type_=ARRAY(Text()))
-      ),
+      text("SELECT name, to_regclass('public.' || name)::text AS reg FROM unnest(:names) AS name").bindparams(bindparam("names", type_=ARRAY(Text()))),
       {"names": DROPPED_TABLES},
     )
     assert [row.name for row in rows if row.reg is not None] == []

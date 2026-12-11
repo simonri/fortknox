@@ -162,9 +162,7 @@ class TestTheCalendarYearOfAnEnskildFirma:
     who = await company(session, "enskild_firma")
     async with as_user(session, who.user_id, who.company_id):
       async with refused(session, "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR"):
-        await session.execute(
-          _INSERT_PERIOD, {"u": who.user_id, "c": who.company_id, "name": "x", "start": date(2026, 1, 1), "end": date(2026, 6, 30)}
-        )
+        await session.execute(_INSERT_PERIOD, {"u": who.user_id, "c": who.company_id, "name": "x", "start": date(2026, 1, 1), "end": date(2026, 6, 30)})
 
 
 class TestAStoredYearIsNotReJudged:

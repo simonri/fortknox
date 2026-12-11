@@ -163,10 +163,7 @@ DROPPED: tuple[Drop, ...] = (
   Drop("idx_agi_company", "agi_declarations", "agi_declarations_company_id_period_year_period_month_key", ("company_id",), None),
   # C. Unused (user_id, x) composites; the plain user_id index stays. idx_transactions_unmatched is
   # WHERE journal_entry_id IS NULL.
-  *(
-    Drop(index, table, kept_by, ("user_id",), None, dropped_partial=index == "idx_transactions_unmatched")
-    for index, table, kept_by in _USER_COMPOSITES
-  ),
+  *(Drop(index, table, kept_by, ("user_id",), None, dropped_partial=index == "idx_transactions_unmatched") for index, table, kept_by in _USER_COMPOSITES),
 )
 
 TABLES = sorted({drop.table for drop in DROPPED})
@@ -258,10 +255,7 @@ class TestDropRedundantIndexes:
       fk
       for fk in fks
       if any(
-        not drop.dropped_partial
-        and drop.table == fk.table_name
-        and len(fk.columns) <= len(drop.leads)
-        and _same_set(fk.columns, drop.leads[: len(fk.columns)])
+        not drop.dropped_partial and drop.table == fk.table_name and len(fk.columns) <= len(drop.leads) and _same_set(fk.columns, drop.leads[: len(fk.columns)])
         for drop in DROPPED
       )
     ]
@@ -271,11 +265,7 @@ class TestDropRedundantIndexes:
       f"{fk.table_name}.{fk.conname}"
       for fk in served
       if not any(
-        ix.table_name == fk.table_name
-        and ix.is_valid
-        and ix.predicate is None
-        and _same_set(ix.key_columns[: len(fk.columns)], fk.columns)
-        for ix in indexes
+        ix.table_name == fk.table_name and ix.is_valid and ix.predicate is None and _same_set(ix.key_columns[: len(fk.columns)], fk.columns) for ix in indexes
       )
     ]
     assert uncovered == []
