@@ -244,6 +244,8 @@ import type {
   CorrectRunResponses,
   CountInvoicesData,
   CountInvoicesResponses,
+  CreateAccrualData,
+  CreateAccrualResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateArticleData,
@@ -4719,8 +4721,10 @@ export const currencyRate = <ThrowOnError extends boolean = false>(
 /**
  * Accrual schedules with their installments
  *
- * Schedules with their installments for the periodiseringar page, plus a `due_count` of pending installments whose
- * month has begun (drives the "Bokför förfallna" banner).
+ * GET ?status=active|completed|cancelled|all[&supplier_invoice_id=...|&invoice_id=...]: schedules with their
+ * installments for the periodiseringar page and the invoice pages, plus a `due_count` of pending installments whose
+ * day has come (drives the "Bokför förfallna" banner), by the same rule the posting run books by
+ * (installment_due_date).
  */
 export const listAccruals = <ThrowOnError extends boolean = false>(
   options?: Options<ListAccrualsData, ThrowOnError>,
@@ -4734,10 +4738,32 @@ export const listAccruals = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Create a periodisering by hand (Ny periodisering)
+ *
+ * "Ny periodisering": a periodisering set up by hand from a posted verifikat or the ingående balans.
+ * { dry_run: true } answers the months and what remains to spread, and writes nothing; the dialog shows it before the
+ * user confirms. The rules live in createManualAccrualSchedule, the same service the v1 endpoint and
+ * gnubok_create_accrual_schedule run (operation accrual-schedules.create).
+ */
+export const createAccrual = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateAccrualData, ThrowOnError>,
+): RequestResult<CreateAccrualResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateAccrualResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accruals",
+    ...options,
+  });
+
+/**
  * Post the due accrual installments now
  *
- * Manual "Bokför förfallna periodiseringar" for the active company: the daily cron's service and CAS idempotency,
- * so nobody waits for the nightly run.
+ * Manual "Bokför förfallna periodiseringar" for the active company: complements the daily cron (same service, so a
+ * click during the cron's run posts nothing twice), so nobody waits for the nightly run after creating a schedule with
+ * elapsed months or after fixing a blocked installment.
  */
 export const postDue = <ThrowOnError extends boolean = false>(
   options?: Options<PostDueData, ThrowOnError>,

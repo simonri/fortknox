@@ -74,6 +74,11 @@ def is_accrued_income_account(account: str | None) -> bool:
   return isinstance(account, str) and _EXPENSE_RANGE.fullmatch(account) is not None
 
 
+def is_interim_balance_account(account: str | None) -> bool:
+  """Any interim account a periodisering can use, 17xx or 29xx (ported early by bookkeeping.delta.02)."""
+  return is_accrued_cost_account(account) or is_accrued_income_account(account)
+
+
 def is_accrued_balance_account(direction: AccrualDirection, account: str | None) -> bool:
   return is_accrued_cost_account(account) if direction == "expense" else is_accrued_income_account(account)
 

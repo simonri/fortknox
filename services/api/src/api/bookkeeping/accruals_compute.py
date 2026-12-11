@@ -5,6 +5,7 @@ All dates are ISO strings (YYYY-MM-DD) handled numerically, independent of serve
 öre math follows the TS (Math.round(total * 100), then whole öre per month).
 """
 
+import calendar
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -47,6 +48,15 @@ def first_of_month(value: str) -> str:
   """'2026-01-15' → '2026-01-01'."""
   year, month = _parse_iso(value)
   return _to_month_iso(year, month)
+
+
+def last_of_month(value: str) -> str:
+  """'2026-09-01' → '2026-09-30', '2028-02-10' → '2028-02-29' (Date.UTC(year, month, 0): a year 0..99 is 19xx).
+  Ported early by bookkeeping.delta.02 (the accrual list's due count)."""
+  year, month = _parse_iso(value)
+  if 0 <= year <= 99:
+    year += 1900
+  return f"{year:04d}-{month:02d}-{calendar.monthrange(year, month)[1]:02d}"
 
 
 def count_calendar_months(period_start: str, period_end: str) -> int:
@@ -141,3 +151,14 @@ def day_after(value: str) -> str:
   year_text = f"{y:04d}" if 0 <= y <= 9999 else f"{'+' if y > 0 else '-'}{abs(y):06d}"
   # toISOString().slice(0, 10): an expanded (±YYYYYY) year cuts the day off, as it did in the TS.
   return f"{year_text}-{m:02d}-{d:02d}"[:10]
+
+
+def deferral_release_date(period_month: str, release_day: int | None) -> str:
+  """The day a deferral's month is released: the month's first day without a release day, else that day clamped to
+  the month's last ('2026-02-01', 31 → '2026-02-28'). Ported early by bookkeeping.delta.02."""
+  if release_day is None:
+    return first_of_month(period_month)
+  if isinstance(release_day, bool) or not isinstance(release_day, int) or release_day < 1 or release_day > 31:
+    raise ValueError(f"Invalid release day: {release_day}")
+  last = last_of_month(period_month)
+  return f"{last[:8]}{min(release_day, int(last[8:10])):02d}"

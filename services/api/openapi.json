@@ -5799,10 +5799,33 @@
           "bookkeeping"
         ],
         "summary": "Accrual schedules with their installments",
-        "description": "Schedules with their installments for the periodiseringar page, plus a `due_count` of pending installments whose\nmonth has begun (drives the \"Bokf\u00f6r f\u00f6rfallna\" banner).",
+        "description": "GET ?status=active|completed|cancelled|all[&supplier_invoice_id=...|&invoice_id=...]: schedules with their\ninstallments for the periodiseringar page and the invoice pages, plus a `due_count` of pending installments whose\nday has come (drives the \"Bokf\u00f6r f\u00f6rfallna\" banner), by the same rule the posting run books by\n(installment_due_date).",
         "operationId": "list_accruals",
         "responses": {
           "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Create a periodisering by hand (Ny periodisering)",
+        "description": "\"Ny periodisering\": a periodisering set up by hand from a posted verifikat or the ing\u00e5ende balans.\n{ dry_run: true } answers the months and what remains to spread, and writes nothing; the dialog shows it before the\nuser confirms. The rules live in createManualAccrualSchedule, the same service the v1 endpoint and\ngnubok_create_accrual_schedule run (operation accrual-schedules.create).",
+        "operationId": "create_accrual",
+        "responses": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -5824,7 +5847,7 @@
           "bookkeeping"
         ],
         "summary": "Post the due accrual installments now",
-        "description": "Manual \"Bokf\u00f6r f\u00f6rfallna periodiseringar\" for the active company: the daily cron's service and CAS idempotency,\nso nobody waits for the nightly run.",
+        "description": "Manual \"Bokf\u00f6r f\u00f6rfallna periodiseringar\" for the active company: complements the daily cron (same service, so a\nclick during the cron's run posts nothing twice), so nobody waits for the nightly run after creating a schedule with\nelapsed months or after fixing a blocked installment.",
         "operationId": "post_due",
         "responses": {
           "200": {

@@ -3796,6 +3796,20 @@ export type ListAccrualsResponses = {
   200: unknown;
 };
 
+export type CreateAccrualData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accruals";
+};
+
+export type CreateAccrualResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
 export type PostDueData = {
   body?: never;
   path?: never;

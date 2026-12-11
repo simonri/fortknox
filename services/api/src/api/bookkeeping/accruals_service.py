@@ -23,7 +23,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
-from api.bookkeeping.accruals_compute import compute_installments, day_after, first_of_month, max_iso_date
+from api.bookkeeping.accruals_accounts import is_accrued_cost_account, is_accrued_income_account
+from api.bookkeeping.accruals_compute import compute_installments, day_after, deferral_release_date, first_of_month, max_iso_date
 from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, AccrualScheduleNotActiveError, AccrualScheduleNotFoundError
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
@@ -46,6 +47,21 @@ class PostDueResult:
 class DissolveResult:
   journal_entry_id: str
   amount: Decimal
+
+
+def is_accrued_schedule(schedule: dict[str, Any]) -> bool:
+  """An upplupen kostnad (29xx on an expense) or intäkt (17xx on revenue), not a deferral."""
+  return (
+    is_accrued_cost_account(schedule.get("balance_account"))
+    if schedule.get("direction") == "expense"
+    else is_accrued_income_account(schedule.get("balance_account"))
+  )
+
+
+def installment_due_date(schedule: dict[str, Any], period_month: str) -> str:
+  """installmentDueDate (ported early by bookkeeping.delta.02, the accrual list's due count): the day a month of
+  `schedule` falls due, its release day for a deferral and its month's first day for an upplupen kostnad or intäkt."""
+  return first_of_month(period_month) if is_accrued_schedule(schedule) else deferral_release_date(period_month, schedule.get("release_day"))
 
 
 def post_due_result_json(result: PostDueResult) -> dict[str, Any]:

@@ -2,12 +2,17 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.accruals_accounts import is_interim_balance_account
+from api.bookkeeping.result_account_ranges import is_bas_result_account
+from api.common.invariants.zod import AccountNumberSchema as AccountNumber
+from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
+from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 
 # src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
 # missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
@@ -281,6 +286,34 @@ class OperationStub:
 # src/lib/operations/packages.ts packagesEnable / packagesDisable (agent.api.22).
 PACKAGES_ENABLE = OperationStub("packages.enable", "src/lib/operations/packages.ts:packagesEnable")
 PACKAGES_DISABLE = OperationStub("packages.disable", "src/lib/operations/packages.ts:packagesDisable")
+
+
+# src/lib/operations/accrual-schedules.ts (agent.api.17): the "Ny periodisering" create fields, their period refine
+# and the operation. Owner-value stubs (RULINGS ruling 1, pinned by tests/bookkeeping/test_accrual_create_route.py):
+# the dashboard route POST /bookkeeping/accruals validates its body with them before agent lands. agent replaces them
+# when it ports accrual-schedules.ts; ACCRUAL_SCHEDULES_CREATE.run is createManualAccrualSchedule (bookkeeping.api.14)
+# with manualResult on the created row.
+class CreateManualAccrualFields(ZodModel):
+  direction: Literal["expense", "revenue"]
+  amount_sek: Annotated[ZMoney, gt(0), lte(99999999)]
+  balance_account: Annotated[AccountNumber, refine(is_interim_balance_account, "Balanskontot måste vara ett 17xx- eller 29xx-konto.")]
+  target_account: Annotated[AccountNumber, refine(is_bas_result_account, "Resultatkontot måste vara ett konto i klass 3-8.")]
+  period_start: SaneIsoDate
+  months: Annotated[ZInt, gte(1), lte(120)] = OMIT
+  period_end: SaneIsoDate = OMIT
+  description: Annotated[ZString, trim(), min_len(1), max_len(500)]
+  dimensions: dict[str, ZString] = OMIT
+  origin_journal_entry_id: Annotated[ZString, uuid()] = OMIT
+
+
+def create_names_period(value: Any) -> bool:
+  """createNamesPeriod: the input gives months or period_end."""
+  return getattr(value, "months", None) is not None or getattr(value, "period_end", None) is not None
+
+
+CREATE_NEEDS_A_PERIOD = {"message": "Ange antal månader eller ett slutdatum.", "path": ["months"]}
+
+ACCRUAL_SCHEDULES_CREATE = OperationStub("accrual-schedules.create", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCreate")
 
 
 async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:

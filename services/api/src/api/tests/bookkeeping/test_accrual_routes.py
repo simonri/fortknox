@@ -18,7 +18,9 @@ import httpx
 import pytest
 from api.bookkeeping import accruals_service
 from api.bookkeeping import jobs as bookkeeping_jobs
+from api.bookkeeping.accruals_compute import deferral_release_date, first_of_month
 from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, AccrualScheduleNotActiveError, AccrualScheduleNotFoundError
+from api.common.dates import today_iso_stockholm
 from api.models.user import User
 from api.tests.bookkeeping.conftest import anonymous
 from fastapi import FastAPI
@@ -79,6 +81,36 @@ class TestListAccruals:
     cancelled = (await client.get("/bookkeeping/accruals", params={"status": "cancelled"})).json()
     assert [s["status"] for s in cancelled["data"]] == ["cancelled"]
     assert cancelled["due_count"] == 0
+
+
+  async def test_filters_on_the_schedules_of_one_invoice(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    # Head's ?supplier_invoice_id= / ?invoice_id= (an invoice page's "Ändra periodisering"); not a TS case.
+    mine = await insert_schedule(session, company, user.id, [("2020-01-01", "pending")])
+    await insert_schedule(session, company, user.id, [("2020-01-01", "pending")])
+    supplier_invoice_id = (await session.execute(text("SELECT supplier_invoice_id FROM accrual_schedules WHERE id = :id"), {"id": mine})).scalar_one()
+    body = (await client.get("/bookkeeping/accruals", params={"supplier_invoice_id": str(supplier_invoice_id)})).json()
+    assert [s["id"] for s in body["data"]] == [str(mine)]
+    assert (await client.get("/bookkeeping/accruals", params={"invoice_id": str(uuid4())})).json()["data"] == []
+    assert (await client.get("/bookkeeping/accruals", params={"invoice_id": "not-a-uuid"})).status_code == 400
+
+  async def test_counts_a_deferral_month_due_only_from_its_release_day(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # installmentDueDate: this month is due on its release day, not on its first; not a TS case.
+    schedule = await insert_schedule(session, company, user.id, [("2020-01-01", "pending")])
+    this_month = first_of_month(today_iso_stockholm())
+    await session.execute(text("SET LOCAL session_replication_role = replica"))
+    await session.execute(
+      text("""
+        INSERT INTO accrual_schedule_installments (user_id, company_id, schedule_id, period_month, amount)
+        VALUES (:u, :c, :s, CAST(:m AS text)::date, 1000)
+      """),
+      {"u": user.id, "c": company, "s": schedule, "m": this_month},
+    )
+    await session.execute(text("UPDATE accrual_schedules SET release_day = 31 WHERE id = :id"), {"id": schedule})
+    await session.execute(text("SET LOCAL session_replication_role = origin"))
+    due_on_release_day = deferral_release_date(this_month, 31) <= today_iso_stockholm()
+    assert (await client.get("/bookkeeping/accruals")).json()["due_count"] == (2 if due_on_release_day else 1)
 
 
 # ── POST /bookkeeping/accruals/{id}/dissolve ─────────────────────────────────────────────────────────────────
