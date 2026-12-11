@@ -5808,7 +5808,6 @@ REGISTRY: dict[str, E] = {
     "AGI data is incomplete: verify the company has org number, contact name, phone, and email.",
   ),
   "COMPANY_NOT_FOUND": E(404, "Företaget kunde inte hittas.", "Company not found."),
-  # Owner value of auth.api.04 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
   "DELETED_COMPANY_EXPORT_CLOSED": E(
     410,
     "Tiden för att ladda ner arkivet för det raderade företaget har gått ut. Kontakta supporten om du behöver uppgifter ur bokföringen.",
@@ -7352,16 +7351,6 @@ REGISTRY: dict[str, E] = {
       "description": "Reverse the row's verifikat (storno) instead of unlinking it; the reversal releases the row back to the to-book list.",
       "tool": "gnubok_reverse_journal_entry",
     },
-  ),
-  # Owner value of auth.delta.01 (RULINGS 1): the f55bc8614 entry, ahead of platform.delta.06's regeneration.
-  "PASSWORD_CHANGED_REVOCATION_UNCONFIRMED": E(
-    500,
-    "Lösenordet är sparat, men vi kunde inte bekräfta att dina andra enheter loggades ut. Logga ut från alla enheter och logga in igen med det nya lösenordet.",
-    "The password was saved, but your other devices could not be confirmed signed out. Sign out of all devices and sign in again with the new password.",
-    remediation={
-      "description": "Do not send the same password again: it is already set (details.passwordChanged is true) and an unchanged password is refused. Sign the user out of all devices, then sign in with the new password."
-    },
-    retryable=False,
   ),
   "ECONNREFUSED": E(
     503,
