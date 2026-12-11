@@ -5527,7 +5527,7 @@ tests/pg/service-accounts.pg.test.ts,pg_test,platform,16,537,todo,
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/share-register-setup.pg.test.ts,pg_test,corporate,20,356,todo,
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
-tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,todo,
+tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
 tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,todo,
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,todo,
@@ -5566,7 +5566,7 @@ tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,pg_test,skatteverket,12,3
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
 tests/pg/sql-posting-business-events.pg.test.ts,pg_test,platform,8,660,todo,
 tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,todo,
-tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,todo,
+tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,todo,
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,

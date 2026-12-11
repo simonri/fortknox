@@ -12150,7 +12150,7 @@ tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests.01
 tests/pg/setup.ts,doc,knowledge,179,tooling,,replaced,
 tests/pg/share-register-setup.pg.test.ts,pg_test,api,356,corporate,corporate.tests.01,todo,
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py
-tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,api,153,platform,platform.tests.12,todo,
+tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,api,153,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5 run (13 with the eight refusals of the it.each): amount form CHECKs, validity order, the salary_line_items provenance pair, the NO ACTION back-link"
 tests/pg/shopify-connections.pg.test.ts,pg_test,api,130,webshops,webshops.tests.01,todo,
 tests/pg/shown-amount-order.ts,doc,knowledge,80,platform,platform.knowledge.09,done,"services/api/src/api/tests/fixtures/shown_amount_order.py shown_amounts/order_by_shown_amount (the Belopp-sort judge of verifikat-list-amount-sort and list-verifikat-missing-underlag, bookkeeping.tests.06/07); shown_amounts calls the stub api.bookkeeping.voucher_display_amount.voucher_display_amount (bookkeeping.api.16); 0 original test cases, checked by services/api/src/api/tests/platform/test_shown_amount_order.py (order: 8 run; shown amounts: 1 needs_stub)"
 tests/pg/sie-append-import.pg.test.ts,pg_test,api,280,import_export,import_export.tests.03,todo,
@@ -12215,7 +12215,7 @@ tests/pg/sql/underlag-left-on-replaced-copies.sql,doc,knowledge,130,platform,pla
 tests/pg/sql-posting-business-events.pg.test.ts,pg_test,api,660,platform,platform.tests.12,todo,
 tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,api,281,platform,platform.tests.12,todo,
 tests/pg/sql-supabase-client.ts,doc,knowledge,191,platform,platform.knowledge.09,replaced,"a supabase-js from/rpc stand-in over the pg-real pool that ran each call in its own committed transaction under the role PostgREST would present (service_role or the signed-in user, RLS applying), for the event-log-first-use-invoice-sent and -period-lock pg tests (platform.tests.07, bookkeeping.tests.04); Fortknox services, routes and event handlers take the test's AsyncSession (api.tests.fixtures.pg), there is no RLS role hop (PLAN 4.1 step 4), and step()/refused() are the per-call savepoints, as tests/pg/sie-client.ts and postgrest-over-pg.ts were replaced"
-tests/pg/stockholm-today.pg.test.ts,pg_test,api,83,platform,platform.tests.12,todo,
+tests/pg/stockholm-today.pg.test.ts,pg_test,api,83,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 run (1 split): the Swedish day in three session zones, unlike CURRENT_DATE, runs under as_user (the grants half dropped, PLAN 4.1 step 4); the CURRENT_DATE sweep expects the three functions that stayed SQL, the other four of Accounted's list being python_service with no SQL function left"
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,api,211,documents,documents.tests.02,todo,
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,api,169,bookkeeping,bookkeeping.tests.07,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,api,246,webshops,webshops.tests.01,todo,
