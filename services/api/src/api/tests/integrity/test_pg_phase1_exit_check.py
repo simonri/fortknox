@@ -25,6 +25,10 @@ the commit_journal_entry RPC under the service account as actor, as the TS's COM
 bookkeeping.delta.29: the journal_entry.committed event_log row commit_journal_entry writes in its own transaction
 (Accounted migration 20261016001100) is not in Fortknox's port yet.
 
+The verified principal (stamp_journal_entry_verified_principal): committed_auth_role is the database role, never
+Supabase's service_role (DECISIONS 2026-12-02), so 4-5 expects session_user; committed_auth_uid stays NULL as the TS has it,
+the key path being a trusted writer with no verified person.
+
 Dropped: 'the transport seam answers outside its grammar loudly' tests the PostgREST-over-pg shim the TS ran its
 service-role client through, and the afterEach guard on it; Fortknox's routes take the session, so there is no shim.
 """
@@ -287,7 +291,7 @@ class TestPhase1ExitCheck:
       "commit_method": "api_key",
       "committed_actor_type": "service_account",
       "committed_actor_label": ACCOUNT_NAME,
-      "committed_auth_role": "service_role",
+      "committed_auth_role": await scalar(session, "SELECT session_user::text"),
       "committed_auth_uid": None,
     }
     assert voucher_number > 0
