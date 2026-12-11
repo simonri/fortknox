@@ -150,8 +150,10 @@ class TestSchema:
     async with refused(session, "CORPORATE_MEETING_LOCKED"):
       await session.execute(
         text(
-          "INSERT INTO corporate_meetings (company_id, kind, organ, meeting_date, status, held_at) "
-          "VALUES (:c, 'styrelsemote', 'styrelse', '2027-03-01', 'held', now())"
+          """
+          INSERT INTO corporate_meetings (company_id, kind, organ, meeting_date, status, held_at)
+          VALUES (:c, 'styrelsemote', 'styrelse', '2027-03-01', 'held', now())
+          """
         ),
         {"c": a.company_id},
       )

@@ -110,22 +110,22 @@ class TestCronRuns:
     assert [row.id for row in called] == [late]
 
     # The wrapper's close, as it writes it, for all three.
-    close = (
-      "UPDATE cron_runs SET status = 'ok', finished_at = now(), duration_ms = 1200, http_status = 200 "
-      "WHERE id = :id AND status IN ('running', 'timed_out') RETURNING id"
-    )
+    close = """
+      UPDATE cron_runs SET status = 'ok', finished_at = now(), duration_ms = 1200, http_status = 200
+       WHERE id = :id AND status IN ('running', 'timed_out') RETURNING id
+    """
     assert [row.id for row in await returning(session, close, id=late)] == [late]
     assert [row.id for row in await returning(session, close, id=live)] == [live]
     assert await returning(session, close, id=closed) == []
 
     after = (await session.execute(text("SELECT id, status FROM cron_runs WHERE path = :p"), {"p": path})).all()
-    assert dict((row.id, row.status) for row in after) == {late: "ok", live: "ok", closed: "failed"}
+    assert {row.id: row.status for row in after} == {late: "ok", live: "ok", closed: "failed"}
 
   async def test_takes_a_failed_run_of_the_database_scheduler_once(self, session: AsyncSession) -> None:
-    copy = text(
-      "INSERT INTO cron_runs (path, operation, status, started_at, finished_at, error) "
-      "VALUES ('pg_cron:pg-test-job', 'pg_cron', 'failed', '2026-11-01T06:00:00Z', '2026-11-01T06:00:00Z', 'x')"
-    )
+    copy = text("""
+      INSERT INTO cron_runs (path, operation, status, started_at, finished_at, error)
+      VALUES ('pg_cron:pg-test-job', 'pg_cron', 'failed', '2026-11-01T06:00:00Z', '2026-11-01T06:00:00Z', 'x')
+    """)
     await step(session, copy)
     async with refused(session, "uq_cron_runs_pg_cron_failure"):
       await session.execute(copy)
@@ -200,7 +200,8 @@ class TestFailedPgCronRuns:
       text("""
         INSERT INTO cron.job_run_details (jobid, runid, database, username, command, status, return_message, start_time, end_time) VALUES
           (41, 1, current_database(), current_user, 'SELECT 1', 'failed', 'ERROR: older', now() - interval '3 hours', now() - interval '3 hours'),
-          (41, 2, current_database(), current_user, 'SELECT 1', 'failed', 'ERROR: writes to an archived company are refused', now() - interval '1 hour', now() - interval '1 hour'),
+          (41, 2, current_database(), current_user, 'SELECT 1', 'failed', 'ERROR: writes to an archived company are refused',
+           now() - interval '1 hour', now() - interval '1 hour'),
           (41, 3, current_database(), current_user, 'SELECT 1', 'succeeded', '1 row', now() - interval '30 minutes', now() - interval '30 minutes'),
           (41, 4, current_database(), current_user, 'SELECT 1', 'running', NULL, now(), NULL),
           (41, 5, current_database(), current_user, 'SELECT 1', 'failed', 'ERROR: last week', now() - interval '8 days', now() - interval '8 days')
