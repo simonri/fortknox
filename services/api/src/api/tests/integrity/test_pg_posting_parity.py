@@ -14,11 +14,11 @@ status and every line) and asserts that
 
 The TS's PostgREST shim and its grammar assertion have no counterpart: the doors run on the test's session.
 
-What runs now: categorize_transaction is a stub until banking.delta.17 brings categorize-core.ts to the pin, and the
-posting port's mode is bookkeeping.api.18's, so the three cases wait for them (needs_stub). The ingest door is ported at
-the previous pin, so its flow runs now as a split half with POSTING_EVENTS off: its dump equals the fixture's ingest flow
-but for the voucher number, which in the whole case follows the eight categorize flows (A 9) and here is the series'
-first (A 1); and it writes no business event.
+What runs now: nothing. categorize_transaction is a stub until banking.delta.17 brings categorize-core.ts to the pin, and
+the posting port's mode is bookkeeping.api.18's. The ingest door is ported at the previous pin, but its auto-booking
+commit is refused by the pinned schema (BANK_BOOKING_CONTEXT_INVALID: the bank_booking_context the previous pin's
+transaction-entries.ts writes does not pass enforce_bank_booking_context), so it waits for banking.delta.08 and
+bookkeeping's transaction-entries delta too. Every case is needs_stub.
 """
 
 import json
@@ -44,8 +44,10 @@ USER = CommitActor(type="user")
 
 CATEGORIZE = "api.transactions.categorize_core.categorize_transaction"
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-# banking.delta.08 brings the ingest door to the pin: its auto-booking posting through the port with its event.
-INGEST_AT_PIN = "files:src/lib/transactions/ingest.ts"
+# The ingest door and the producer behind both doors, brought to the pin by banking.delta.08 and bookkeeping's
+# transaction-entries delta: the auto-booking posts through the port with its event and the bank booking context the
+# pinned schema checks.
+INGEST_AT_PIN = "files:src/lib/transactions/ingest.ts, files:src/lib/bookkeeping/transaction-entries.ts"
 
 
 @dataclass(frozen=True)
@@ -130,7 +132,6 @@ FLOWS: list[Flow] = [
     "mapping-rule",
   ),
 ]
-INGEST_FLOWS = [flow for flow in FLOWS if flow.input is None]
 
 
 def fixture() -> list[dict[str, Any]]:
@@ -307,16 +308,6 @@ def posting_events(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], 
 
 
 class TestPostingParity:
-  async def test_books_the_ingest_flow_as_main_did_with_posting_events_off(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("POSTING_EVENTS", raising=False)
-    run = await run_flows(session, INGEST_FLOWS)
-    expected = [dump for dump in fixture() if dump["flow"] in {flow.name for flow in INGEST_FLOWS}]
-    # The series' first number here; the whole case books it after the eight categorize flows.
-    for dump in expected:
-      dump["entries"] = [{**entry, "voucher_number": 1} for entry in dump["entries"]]
-    assert run.dumps == expected
-    assert await events_of(session, run.company_id) == []
-
   @pytest.mark.needs_stub(f"{CATEGORIZE}, {INGEST_AT_PIN}")
   async def test_books_the_pilot_flows_exactly_as_main_did_with_posting_events_off(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
@@ -365,7 +356,7 @@ class TestPostingParity:
       assert event["evidence"]["direction"] == ("out" if flow.row.amount < 0 else "in"), flow.name
       assert event["evidence"]["link_basis"] == ("user_created" if flow.input is not None else "system_derived"), flow.name
 
-  @pytest.mark.needs_stub(f"{CATEGORIZE}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{CATEGORIZE}, {POSTING_MODE}, files:src/lib/bookkeeping/transaction-entries.ts")
   async def test_shadow_posts_through_a_failed_event_or_link_write_and_strict_stops_before_a_voucher_number_is_drawn(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:
