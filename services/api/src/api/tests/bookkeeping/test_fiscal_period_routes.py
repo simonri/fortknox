@@ -15,7 +15,7 @@ from uuid import UUID
 import httpx
 import pytest
 from api.models.user import User
-from api.tests.bookkeeping.conftest import anonymous, insert_period, period_row
+from api.tests.bookkeeping.conftest import anonymous, insert_period, period_row, refuse_writes
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -368,7 +368,9 @@ class TestUpdateFiscalPeriodContiguity:
 # ── the pin's re-date through redate_fiscal_period (crm#1982, crm#1010, crm#1140) ────────────────────────────
 # At the pin a re-date goes through the redate_fiscal_period RPC (python_service, still a stub) and the continuity
 # links follow the dates; the rules live in fiscal-year-service.ts, whose delta is bookkeeping.delta.26. These cases are
-# written against real rows; where the TS mocked the RPC's verdict, `redate_answers` fakes the service's verdict.
+# written against real rows; where the TS mocked the RPC's verdict, `redate_answers` fakes the service's verdict. It
+# patches the module attribute, so it intercepts only if the ported service calls
+# `fiscal_period_redate.redate_fiscal_period` through the module: adjust it to the port when the markers are lifted.
 
 REDATE = "api.bookkeeping.fiscal_period_redate.redate_fiscal_period"
 
@@ -442,10 +444,11 @@ class TestUpdateFiscalPeriodContinuityLinks:
 
   @pytest.mark.needs_stub(REDATE)
   async def test_a_failed_link_write_does_not_fail_the_re_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
-    # The dates have moved. The TS failed the previous_period_id write ('connection reset') and answered 200 with the
-    # moved year, previous_period_id still null; with the service ported this fakes the link write's failure.
+    # The dates have moved. The TS failed the previous_period_id write ('connection reset'); here the database refuses
+    # it, whichever code writes it.
     await insert_period(session, company, user.id, "2022-10-01", "2023-09-30")
     later = await insert_period(session, company, user.id, "2026-10-01", "2027-09-30")
+    await refuse_writes(session, "fiscal_periods", column="previous_period_id")
     res = await client.patch(f"{URL}/{later}", json={"period_start": "2023-10-01", "period_end": "2024-09-30"})
     assert res.status_code == 200
     assert res.json()["data"]["period_start"] == "2023-10-01"

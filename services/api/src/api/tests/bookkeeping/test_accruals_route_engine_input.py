@@ -13,6 +13,7 @@ a stub), so they are needs_stub on it.
 """
 
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,14 +21,16 @@ from uuid import UUID
 
 import httpx
 import pytest
+from api.agent.commit_scope import run_in_operation_commit
 from api.bookkeeping import engine
 from api.bookkeeping import year_end_endpoints as routes
 from api.closing import service as closing
 from api.models.user import User
 from api.money import js_math_round, to_double
-from api.tests.bookkeeping.conftest import insert_period
-from api.tests.fixtures.engine_input import record_engine_call
+from api.tests.bookkeeping.conftest import insert_period, refuse_writes
+from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
 from api.tests.tenancy.conftest import fake_while_stubbed
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -219,8 +222,10 @@ def calculators(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(closing, "propose_vacation_liability_change", vacation)
 
 
-async def run_scenarios(client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
+async def run_scenarios(
+  client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch, *, period: UUID | None = None
+) -> list[dict[str, Any]]:
+  period = period or await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
   ids = {str(company): COMPANY, str(user.id): USER, str(period): PERIOD}
   out: list[dict[str, Any]] = []
   for scenario in SCENARIOS:
@@ -255,34 +260,105 @@ class TestAccrualsEngineInput:
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # The TS ran the scenarios with POSTING_EVENTS off and shadow: each shadow call is the off call plus
-    # {businessEvent: {id: <uuid>, role: 'produced', onFailure: 'log'}}, one business_events row per verifikat whose
-    # ids are the links.
     monkeypatch.setenv("POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(client, session, user, company, monkeypatch)
-    assert [len(run["createJournalEntry"]) for run in shadow] == [4, 3]
+    off = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    for run, off_run in zip(shadow, off, strict=True):
+      assert len(run["createJournalEntry"]) == len(off_run["createJournalEntry"]), run["name"]
+      links: list[str] = []
+      for j, call in enumerate(run["createJournalEntry"]):
+        assert without_event_links(call) == off_run["createJournalEntry"][j], f"{run['name']} #{j}"
+        [link] = event_links_of(call)
+        assert UUID_RE.match(link["id"]), f"{run['name']} #{j}"
+        assert {k: v for k, v in link.items() if k != "id"} == {"role": "produced", "onFailure": "log"}
+        links.append(link["id"])
+      assert [e["id"] for e in await events_of(session, links)] == links, run["name"]
 
   @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # The TS refused the business_events insert (42501): the engine calls equal the off calls, and one event write was
-    # attempted per verifikat.
+    # The TS refused the business_events insert (42501) and also counted one attempted event write per verifikat; the
+    # database refuses it here, so the attempts are not counted.
+    await refuse_writes(session, "business_events")
     monkeypatch.setenv("POSTING_EVENTS", "shadow")
     refused = await run_scenarios(client, session, user, company, monkeypatch)
-    assert refused == json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert [run["createJournalEntry"] for run in refused] == [run["createJournalEntry"] for run in json.loads(FIXTURE.read_text(encoding="utf-8"))]
 
   @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # The TS asserted, with POSTING_EVENTS=shadow: the revisionsarvode's event is kind ledger.accrual, category null,
-    # occurred_on 2025-12-31, subject fiscal_period/<period>, party_type null, SEK 15000 (amount_sek 15000),
-    # tax_amounts [], evidence {link_basis: 'user_created'}, pending_operation_id null, jurisdiction SE and a
-    # mapping_version se.year-end-accruals@...; the prepaid, interest and deferred revenue are ledger.accrual 6000,
-    # 1251 and 2000; the semesterlöneskuld is payroll.vacation_liability_adjusted / expense.personnel 4200, then
-    # ledger.accrual 8000 and 3000; inside runInOperationCommit the evidence is agent_proposed_user_approved with the
-    # operation as pending_operation_id.
     monkeypatch.setenv("POSTING_EVENTS", "shadow")
-    runs = await run_scenarios(client, session, user, company, monkeypatch)
-    assert runs
+    period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
+    runs = await run_scenarios(client, session, user, company, monkeypatch, period=period)
+    events = [await events_of(session, [link["id"] for call in run["createJournalEntry"] for link in event_links_of(call)]) for run in runs]
+    audit_fee, prepaid, interest, deferred = events[0]
+    assert {k: audit_fee[k] for k in BUSINESS_TERMS} == {
+      "kind": "ledger.accrual",
+      "category": None,
+      "occurred_on": "2025-12-31",
+      "subject_type": "fiscal_period",
+      "subject_id": str(period),
+      "party_type": None,
+      "currency": "SEK",
+      "amount": 15000,
+      "amount_sek": 15000,
+      "tax_amounts": [],
+      "evidence": {"link_basis": "user_created"},
+      "pending_operation_id": None,
+      "jurisdiction": "SE",
+    }
+    assert audit_fee["mapping_version"].startswith("se.year-end-accruals@")
+    assert [(e["kind"], e["amount"]) for e in (prepaid, interest, deferred)] == [("ledger.accrual", 6000), ("ledger.accrual", 1251), ("ledger.accrual", 2000)]
+    # The semesterlöneskuld adjusted: the kind the semesterårsavslut records, a personnel cost.
+    assert [(e["kind"], e["category"], e["amount"]) for e in events[1]] == [
+      ("payroll.vacation_liability_adjusted", "expense.personnel", 4200),
+      ("ledger.accrual", None, 8000),
+      ("ledger.accrual", None, 3000),
+    ]
+    operation = "00000000-0000-4000-8000-0000000c0001"
+    staged = await run_in_operation_commit(operation, lambda: run_scenarios(client, session, user, company, monkeypatch, period=period))
+    [first] = await events_of(session, [event_links_of(staged[0]["createJournalEntry"][0])[0]["id"]])
+    assert first["evidence"]["link_basis"] == "agent_proposed_user_approved"
+    assert first["evidence"]["link_evidence"] == {"pending_operation_id": operation}
+    assert first["pending_operation_id"] == operation
+
+
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+BUSINESS_TERMS = (
+  "kind",
+  "category",
+  "occurred_on",
+  "subject_type",
+  "subject_id",
+  "party_type",
+  "currency",
+  "amount",
+  "amount_sek",
+  "tax_amounts",
+  "evidence",
+  "pending_operation_id",
+  "jurisdiction",
+)
+
+
+async def events_of(session: AsyncSession, ids: list[str]) -> list[dict[str, Any]]:
+  """The business_events rows with these ids, in that order, as the TS read the inserted payloads (amounts as numbers)."""
+  rows = (
+    (
+      await session.execute(
+        text("""
+          SELECT id::text AS id, kind, category, occurred_on::text AS occurred_on, subject_type, subject_id::text AS subject_id,
+                 party_type, currency, amount::float8 AS amount, amount_sek::float8 AS amount_sek, tax_amounts, evidence,
+                 pending_operation_id::text AS pending_operation_id, jurisdiction, mapping_version
+          FROM business_events WHERE id::text = ANY(:ids)
+        """),
+        {"ids": ids},
+      )
+    )
+    .mappings()
+    .all()
+  )
+  by_id = {row["id"]: dict(row) for row in rows}
+  return [by_id[i] for i in ids if i in by_id]

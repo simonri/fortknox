@@ -94,6 +94,17 @@ async def period_row(session: AsyncSession, period_id: UUID | str) -> Any:
   return (await session.execute(text("SELECT * FROM fiscal_periods WHERE id = CAST(:id AS uuid)"), {"id": str(period_id)})).mappings().one()
 
 
+async def refuse_writes(session: AsyncSession, table: str, *, column: str | None = None) -> None:
+  """From here on in the test's transaction, an insert into `table` (or an update of `column`, or of any column) is
+  refused with 42501, as the TS mocks answered a refused write: a fault injected without naming the code that writes."""
+  name = f"refuse_{uuid4().hex}"
+  await session.execute(
+    text(f"CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused' USING ERRCODE = '42501'; END $$")
+  )
+  of = f" OF {column}" if column else ""
+  await session.execute(text(f"CREATE TRIGGER {name} BEFORE INSERT OR UPDATE{of} ON {table} FOR EACH ROW EXECUTE FUNCTION {name}()"))
+
+
 async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx.Response:
   """A request without a signed-in user (requireAuth's 401)."""
   override = app.dependency_overrides.pop(request_user)
