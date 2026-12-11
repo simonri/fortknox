@@ -78,7 +78,10 @@ import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
 import { useFormat } from "@/lib/hooks/use-format";
 import { peppolConnectionState } from "@/lib/invoices/peppol-access";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
-import { type SkvStatusLike, skvConnectionState } from "@/lib/notices/predicates";
+import {
+  type SkvStatusLike,
+  skvConnectionState,
+} from "@/lib/notices/predicates";
 import {
   type PaymentsConnectionRow,
   paymentsConnectionRow,
@@ -158,9 +161,7 @@ function ConnectionLabel({
       <span className="flex min-w-0 flex-col">
         <span className="flex items-center gap-2">
           {name}
-          {rest ? (
-            <HelpPopover className="shrink-0">{rest}</HelpPopover>
-          ) : null}
+          {rest ? <HelpPopover className="shrink-0">{rest}</HelpPopover> : null}
         </span>
         <SettingsRowNote>{first}</SettingsRowNote>
       </span>
@@ -334,9 +335,8 @@ export function ConnectionsSettingsContent() {
   const pendingSwitchIds = useMemo(
     () =>
       new Set(
-        switchCampaign.progress?.company?.pending.map(
-          (p) => p.connection_id,
-        ) ?? [],
+        switchCampaign.progress?.company?.pending.map((p) => p.connection_id) ??
+          [],
       ),
     [switchCampaign.progress],
   );
@@ -1008,7 +1008,9 @@ export function ConnectionsSettingsContent() {
                   )}
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to={"/e/general/invoice-inbox" as string}>{t("open")}</Link>
+                  <Link to={"/e/general/invoice-inbox" as string}>
+                    {t("open")}
+                  </Link>
                 </Button>
               </SettingsRowEnd>
             </SettingsRow>

@@ -30,9 +30,7 @@ describe("peppolConnectionState", () => {
     expect(peppolConnectionState({ send_enabled: false }, "pending")).toBe(
       "receiving",
     );
-    expect(peppolConnectionState({ send_enabled: true }, null)).toBe(
-      "sending",
-    );
+    expect(peppolConnectionState({ send_enabled: true }, null)).toBe("sending");
     expect(peppolConnectionState({ send_enabled: false }, "failed")).toBe(
       "off",
     );
