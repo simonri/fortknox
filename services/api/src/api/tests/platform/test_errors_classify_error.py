@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 import structlog
+from api.common.abort import DOMException
 from api.bookkeeping.service import JournalEntryNotFoundError
 from api.common import errors, refusal
 from api.common.errors import error_response, get_structured_error
@@ -63,8 +64,7 @@ CASES: list[tuple[str, Any, str]] = [
   ("a serialization failure", lambda: {"code": "40001", "message": "could not serialize access"}, "TRANSIENT_ERROR"),
   ("a statement timeout", lambda: {"code": "57014", "message": "canceling statement due to statement timeout"}, "TRANSIENT_ERROR"),
   ("a refused connection", lambda: Exception("connect ECONNREFUSED 127.0.0.1:5432"), "TRANSIENT_ERROR"),
-  # What AbortSignal.timeout rejects a fetch with (a DOMException named TimeoutError): here Python's TimeoutError.
-  ("a call that ran out of time", lambda: TimeoutError("The operation was aborted due to timeout"), "TRANSIENT_ERROR"),
+  ("a call that ran out of time", lambda: DOMException("The operation was aborted due to timeout", "TimeoutError"), "TRANSIENT_ERROR"),
   ("a coded refusal", lambda: coded_refusal("PERIOD_NOT_LOCKED", "Period must be locked before closing"), "PERIOD_NOT_LOCKED"),
   ("an argument check", lambda: _bad_argument("invoice_id", "invoice_id is required"), "VALIDATION_ERROR"),
   (

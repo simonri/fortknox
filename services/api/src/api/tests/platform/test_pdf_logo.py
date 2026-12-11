@@ -109,6 +109,52 @@ class TestEmbeddableLogoUrl:
     serve(monkeypatch, content=b'<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000"/>', content_type="image/svg+xml")
     assert await embeddable_logo_url("https://cdn.example.org/huge.svg") is None
 
+  async def test_an_svg_reaches_nothing_beyond_its_own_bytes(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    import http.server
+    import threading
+
+    requests: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+      def do_GET(self) -> None:
+        requests.append(self.path)
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.end_headers()
+        self.wfile.write(raster("PNG", (4, 4)))
+
+      def log_message(self, *_args: Any) -> None:
+        pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    local = tmp_path / "secret.png"
+    local.write_bytes(raster("PNG", (4, 4)))
+    base = f"http://127.0.0.1:{server.server_port}"
+    svg = (
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="40">'
+      f'<style>@import url("{base}/import.css");</style>'
+      f'<image href="{base}/internal-metadata" width="10" height="10"/>'
+      f'<image xlink:href="{base}/xlink" width="10" height="10"/>'
+      f'<image href="file://{local}" width="10" height="10"/>'
+      '<rect x="20" width="100" height="40" fill="#1a1a1a"/></svg>'
+    ).encode()
+    try:
+      serve(monkeypatch, content=svg, content_type="image/svg+xml")
+      image = png_of(await embeddable_logo_url("https://example.test/ssrf.svg"))
+    finally:
+      server.shutdown()
+    assert requests == []
+    assert image.size == (480, 160)
+    # The file: image is not drawn either: its corner stays transparent.
+    assert image.getpixel((0, 0)) == (0, 0, 0, 0)
+
+  async def test_decodes_a_raster_served_as_svg_by_its_bytes(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, content=raster("PNG"), content_type="image/svg+xml")
+    image = png_of(await embeddable_logo_url("https://cdn.example.org/mislabelled.svg"))
+    assert image.size == (120, 40)
+    assert image.getpixel((0, 0)) == (26, 26, 26)
+
   async def test_sniffs_an_svg_behind_a_byte_order_mark(self, monkeypatch: pytest.MonkeyPatch) -> None:
     serve(monkeypatch, content=b"\xef\xbb\xbf\n" + SVG_LOGO, content_type="application/octet-stream")
     assert png_of(await embeddable_logo_url("https://example.test/bom.svg")).size == (480, 160)

@@ -4,11 +4,14 @@ contract, raise-site remediation, `.single()` with no row and a Zod error that r
 import re
 from typing import Annotated, Any
 
+import anyio
 import pytest
+from api.common.abort import AbortSignal
 from api.common import refusal
 from api.common.db_error import db_error
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
+from api.common.fetch_with_timeout import FetchTimeoutError
 from api.common.js_error import error_with
 from api.common.refusal import coded_refusal
 from api.common.structured_errors import get_error_entry
@@ -210,10 +213,16 @@ class TestRetryableContract:
       assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
 
   # A fetch that outlives AbortSignal.timeout rejects with the platform's own error: a DOMException named
-  # TimeoutError, "The operation was aborted due to timeout" (here Python's TimeoutError with that sentence). No
-  # pattern knew it, so twelve Skatteverket calls on 2026-11-05 answered UNKNOWN_ERROR, not retryable.
-  def test_classifies_the_platform_timeout_as_transient_and_says_what_to_do(self) -> None:
-    result = get_structured_error(TimeoutError("The operation was aborted due to timeout"))
+  # TimeoutError, "The operation was aborted due to timeout". No pattern knew it, so twelve Skatteverket calls on
+  # 2026-11-05 answered UNKNOWN_ERROR, not retryable.
+  @pytest.mark.asyncio
+  async def test_classifies_the_platform_timeout_as_transient_and_says_what_to_do(self) -> None:
+    signal = AbortSignal.timeout(1)
+    await anyio.sleep(0.05)
+    timeout = signal.reason
+    assert (getattr(timeout, "name", None), str(timeout)) == ("TimeoutError", "The operation was aborted due to timeout")
+
+    result = get_structured_error(timeout)
     assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
     assert (
       result.message_en
@@ -224,6 +233,12 @@ class TestRetryableContract:
   def test_keeps_the_words_of_a_failure_that_wraps_the_platform_timeout(self) -> None:
     result = get_structured_error(Exception("Bank sync failed: The operation was aborted due to timeout"))
     assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "Bank sync failed: The operation was aborted due to timeout")
+
+  def test_keeps_the_words_of_a_timeout_its_raiser_worded(self) -> None:
+    # Added in the port: Python's TimeoutError and fetch_with_timeout's FetchTimeoutError are not the platform's.
+    for worded in (FetchTimeoutError("Skatteverket svarade inte inom 30 s"), TimeoutError("Skatteverket svarade inte inom 30 s")):
+      result = get_structured_error(worded)
+      assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "Skatteverket svarade inte inom 30 s")
 
   def test_reads_a_timeout_by_its_name_whatever_it_says(self) -> None:
     named = error_with("gave up waiting", name="TimeoutError")

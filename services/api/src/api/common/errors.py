@@ -26,6 +26,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from api.common.abort import DOMException
 from api.common.database_refusal import database_refusal
 from api.common.error_entry import StructuredErrorEntry, StructuredErrorRemediation
 from api.common.error_messages import get_error_message
@@ -122,11 +123,11 @@ _TRANSIENT_MESSAGE_PATTERNS = [
 
 def _is_platform_timeout(error: Any) -> bool:
   """The platform's own error for a deadline that ran out: what a fetch rejects with when it outlives
-  AbortSignal.timeout, here Python's TimeoutError. Its sentence ("The operation was aborted due to timeout") names
-  neither what was waited for nor what to do, so it is answered with the sentences below; a timeout its raiser worded
-  (or an error that wraps this one) keeps its words. A call that got no answer may still have been carried out, hence
-  the check."""
-  return isinstance(error, TimeoutError)
+  AbortSignal.timeout, a DOMException named TimeoutError (api.common.abort.timeout_error). Its sentence ("The operation
+  was aborted due to timeout") names neither what was waited for nor what to do, so it is answered with the sentences
+  below; a timeout its raiser worded (a FetchTimeoutError, or an error that wraps this one) keeps its words. A call that
+  got no answer may still have been carried out, hence the check."""
+  return isinstance(error, DOMException) and error.name == "TimeoutError"
 
 
 _TIMEOUT_MESSAGE_SV = "En tjänst som behövs för det här svarade inte i tid. Försök igen om en stund."

@@ -147,6 +147,7 @@ def _rasterise_svg(content: bytes) -> "PILImage":
   image, rendered with a transparent fill."""
   import pypdfium2
   from weasyprint import HTML
+  from weasyprint.urls import URLFetcher
 
   width, height = _svg_size(content)
   scale = SVG_DENSITY_DPI / 72
@@ -155,7 +156,9 @@ def _rasterise_svg(content: bytes) -> "PILImage":
   data_url = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
   style = f"@page{{margin:0;size:{width}px {height}px}}html,body{{margin:0}}img{{display:block;width:{width}px;height:{height}px}}"
   html = f'<html><head><style>{style}</style></head><body><img src="{data_url}"></body></html>'
-  pdf = HTML(string=html).write_pdf()
+  # Only data: URLs load. A tenant's SVG may name http(s) or file URLs (an image element, an @import in its style),
+  # which WeasyPrint's default fetcher would request from this server; sharp/librsvg in Accounted fetched nothing.
+  pdf = HTML(string=html, url_fetcher=URLFetcher(allowed_protocols={"data"})).write_pdf()
   doc = pypdfium2.PdfDocument(pdf)
   try:
     # A PDF point is 4/3 CSS px, and the SVG's px are taken at 72 dpi.
@@ -165,14 +168,19 @@ def _rasterise_svg(content: bytes) -> "PILImage":
 
 
 def _encode_png(content: bytes, is_svg: bool) -> bytes:
-  from PIL import Image
+  from PIL import Image, UnidentifiedImageError
 
   if is_svg:
-    # SVGs are rasterised at a higher density, or they come out at their intrinsic (often tiny) size and blurry.
-    image = _rasterise_svg(content)
+    # sharp detects the format from the bytes and is_svg only adds the density, so a raster body served as SVG (or
+    # starting with "<") still decodes as the raster it is.
+    try:
+      image = Image.open(io.BytesIO(content))
+    except UnidentifiedImageError:
+      # SVGs are rasterised at a higher density, or they come out at their intrinsic (often tiny) size and blurry.
+      image = _rasterise_svg(content)
   else:
     image = Image.open(io.BytesIO(content))
-    image.load()
+  image.load()
   if image.mode not in ("RGB", "RGBA", "LA", "L"):
     image = image.convert("RGBA")
   # sharp's resize fit 'inside' withoutEnlargement: shrink to fit 600x600, never enlarge.
