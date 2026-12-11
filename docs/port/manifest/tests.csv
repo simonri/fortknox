@@ -5444,7 +5444,7 @@ tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,todo,
 tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
 tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
-tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,todo,
+tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 4/7; dropped 3: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
 tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,todo,
@@ -5457,7 +5457,7 @@ tests/pg/provider-migration-replaced-copy-link.pg.test.ts,pg_test,import_export,
 tests/pg/provider-migration-reused-supplier-number.pg.test.ts,pg_test,import_export,1,25,todo,
 tests/pg/provider-migration-review-accept.pg.test.ts,pg_test,import_export,1,15,todo,
 tests/pg/provider-migration-source-rate-links.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/prune-delivery-events.pg.test.ts,pg_test,platform,4,80,todo,
+tests/pg/prune-delivery-events.pg.test.ts,pg_test,platform,4,80,done,services/api/src/api/tests/integrity/test_pg_schema_05_functions.py TestPruneDeliveryEvents; cases 3/4; dropped 1: the service-role grant case (PLAN 4.1 step 4)
 tests/pg/quote-partial-invoicing.pg.test.ts,pg_test,invoicing,7,203,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_quote_source_conversion_guards.py; the concurrent case on a scratch database)
 tests/pg/rattelse-actor-names.pg.test.ts,pg_test,bookkeeping,7,251,todo,
@@ -5469,7 +5469,7 @@ tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,done,cas
 tests/pg/redate-fiscal-period-ink3.pg.test.ts,pg_test,bookkeeping,2,82,todo,
 tests/pg/redate-fiscal-period.pg.test.ts,pg_test,bookkeeping,26,617,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,todo,
-tests/pg/register-repair-progress.pg.test.ts,pg_test,platform,5,80,todo,
+tests/pg/register-repair-progress.pg.test.ts,pg_test,platform,5,80,done,services/api/src/api/tests/integrity/test_pg_register_repair_progress.py; cases 4/5; dropped: the signed-in-user grant halves (PLAN 4.1 step 4)
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,20,588,delta,"delta b0b481b9d..f55bc8614: +30/-17; cases 19/19 (services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py; the escape hatch is sanctioned('gnubok.allow_delete'); reset_fiscal_year, delete_last_voucher and release_reversed_entry_transactions are the Python ports)"
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,todo,
@@ -5480,14 +5480,14 @@ tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,delta,del
 tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,todo,
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
 tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,todo,
-tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,todo,
-tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,todo,
+tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,dropped,"cases 0/4; the one-time data migration 20261023011000 over existing charts has no Fortknox counterpart (PLAN 1 Data, DECISIONS 2026-11-15)"
+tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,done,services/api/src/api/tests/integrity/test_pg_request_trace_ids.py; cases 7/7
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
-tests/pg/reskontra-population-rpc.pg.test.ts,pg_test,platform,12,606,todo,
+tests/pg/reskontra-population-rpc.pg.test.ts,pg_test,platform,12,606,done,"services/api/src/api/tests/integrity/test_pg_reskontra_population_rpc.py; cases 11/12, all needs_stub; dropped 1 and the port halves: comparisons with the replaced JS ports"
 tests/pg/resolve-active-company-role.pg.test.ts,pg_test,tenancy,11,218,done,"services/api/src/api/tests/integrity/test_pg_resolve_active_company_role.py; cases 11/11 (the uncounted definitions it.each dropped: grants and SECURITY DEFINER, no client database role)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,tenancy,9,174,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)
-tests/pg/resource-psus.pg.test.ts,pg_test,platform,4,96,todo,
-tests/pg/restated-functions.pg.test.ts,pg_test,platform,1,72,todo,
+tests/pg/resource-psus.pg.test.ts,pg_test,platform,4,96,done,services/api/src/api/tests/integrity/test_pg_resource_psus.py; cases 3/4; dropped 1: the anon/authenticated role case (PLAN 4.1 step 4)
+tests/pg/restated-functions.pg.test.ts,pg_test,platform,1,72,done,"services/api/src/api/tests/integrity/test_pg_restated_functions.py; cases 1/1 (against the entity files, not Accounted's migration)"
 tests/pg/rls-initplan-hot-tables.pg.test.ts,pg_test,billing,7,235,todo,
 tests/pg/rls-role-gate.pg.test.ts,pg_test,platform,6,105,done,"delta b0b481b9d..f55bc8614: +2/-10; services/api/src/api/tests/integrity/test_pg_rls_role_gate.py, unchanged: the pin moves setActiveCompany into the fixtures (Fortknox already uses api.tests.fixtures.pg.set_active_company); cases 5/6 (1 run: a member's customer insert; 2 needs_stub api.auth.service.require_write_permission, which replaces the dropped current_user_can_write; 2 needs_stub api.bookkeeping.service.commit_journal_entry; 'blocks a viewer from INSERTing a customer under RLS' is an RLS WITH CHECK, dropped under PLAN 4.1 step 4); the api.bookkeeping.service needs_stub markers were dropped when bookkeeping.api.01 ported them early, so those cases run"
 tests/pg/rot-rut-apply-beslut-rpc.pg.test.ts,pg_test,invoicing,5,223,done,cases 5/5 (services/api/src/api/tests/invoicing/test_pg_rot_rut_payouts.py TestApplyRotRutBeslut; the port gained the plpgsql's non-array guard and the SECURITY INVOKER membership filter)
@@ -5517,7 +5517,7 @@ tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,pg_test,onboarding,3,278,tod
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1306,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,331,todo,
-tests/pg/scale-indexes.pg.test.ts,pg_test,platform,10,218,todo,
+tests/pg/scale-indexes.pg.test.ts,pg_test,platform,10,218,done,services/api/src/api/tests/integrity/test_pg_scale_indexes.py; cases 10/10 (the two candidate functions read from the repository's statements)
 tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,439,done,"delta b0b481b9d..f55bc8614: +68/-54; services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py at the pin; cases 16/17 as 17 tests (14 run, 3 strict xfail). Run: the viewer insert refused by enforce_company_writer_role, next_voucher_number x2 and commit_journal_entry (ported early by bookkeeping), create_document_version, the owner-seat cases on the kept member/team/company triggers, the owner invitation refused by company_invitations_role_check (23514) with admin/member/viewer allowed (behind_pin marker removed), the new team invitation case (team_invitations_role_check, 23514; admin and member allowed), the new 'owner-invitation trigger is gone' case, the first-owner self-insert through api.teams.service.ensure_user_team as the pin does, the last assertion of 'tightens the leftover grants', the 'accepts a draft' half of the direct-header case. Strict xfail with Accounted's expected values: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS. Removed with the pin: the import_sie_journal_entries viewer case and validate_version_chain. Dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS)"
 tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,2,163,done,delta b0b481b9d..f55bc8614: +8/-101; services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py at the pin: Accounted removed the 6 reserve/release_voucher_range cases (RPCs dropped in 20261012100300) that Fortknox had already dropped; docstring updated; cases 2/2 (1 run: rotate_company_inbox; 1 needs_stub: api.sie.service.mark_entry_as_opening_balance)

@@ -58,9 +58,7 @@ async def count(session: AsyncSession, table: str, key: str, id_: UUID) -> int:
 
 class TestResourcePsus:
   async def test_the_server_reads_upserts_and_deletes_both(self, session: AsyncSession, psus: Psus) -> None:
-    row = (
-      await session.execute(text("SELECT psu_id_enc, source FROM bank_connection_psus WHERE connection_id = :id"), {"id": psus.connection_id})
-    ).one()
+    row = (await session.execute(text("SELECT psu_id_enc, source FROM bank_connection_psus WHERE connection_id = :id"), {"id": psus.connection_id})).one()
     assert (row.psu_id_enc, row.source) == ("\\xc0ffee", "typed")
     await session.execute(
       text("""
