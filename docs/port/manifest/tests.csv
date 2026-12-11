@@ -2849,11 +2849,11 @@ src/lib/core/bookkeeping/__tests__/correct-entry-locked-year.tool.test.ts,test,b
 src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,pg_test,banking,2,133,todo,
 src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,test,bookkeeping,10,190,todo,
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,17,251,delta,delta b0b481b9d..f55bc8614: +106/-0; services/api/src/api/tests/bookkeeping/test_correction_chain.py; cases 7/7 (real Postgres chains)
-src/lib/core/bookkeeping/__tests__/correction-column-policy.pg.test.ts,pg_test,platform,2,132,todo,
+src/lib/core/bookkeeping/__tests__/correction-column-policy.pg.test.ts,pg_test,platform,2,132,todo,"blocked by open stub api.bookkeeping.correction_column_policy.CORRECTION_COLUMN_POLICY (bookkeeping, wave 1): the test pins src/lib/core/bookkeeping/correction-column-policy.ts, bookkeeping's, against journal_entries; both are chunked into bookkeeping.api.16, which ports them together"
 src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,delta,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/correction-paths.test.ts,test,bookkeeping,15,110,todo,
-src/lib/core/bookkeeping/__tests__/correction-payment-relink.pg.test.ts,pg_test,platform,2,138,todo,
+src/lib/core/bookkeeping/__tests__/correction-payment-relink.pg.test.ts,pg_test,platform,2,138,todo,"blocked by open stub api.bookkeeping.correction_payment_relink.relink_payment_rows_to_entry (bookkeeping, wave 1): the test runs correction-payment-relink.ts's UPDATE as the user (RLS invoice_payments_update, the writer-role gate, the payment-row triggers); in Fortknox the company half is the function's company scope, so bookkeeping.api.16 ports the test with the function"
 src/lib/core/bookkeeping/__tests__/correction-payment-relink.test.ts,test,bookkeeping,5,104,todo,
 src/lib/core/bookkeeping/__tests__/correction-shape.test.ts,test,bookkeeping,9,114,todo,
 src/lib/core/bookkeeping/__tests__/fiscal-year-reopen.test.ts,test,bookkeeping,15,325,todo,
