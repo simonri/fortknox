@@ -11931,7 +11931,7 @@ tests/pg/kpi-report-aggregates-rpc.pg.test.ts,pg_test,api,546,reports,reports.te
 tests/pg/ledger-account-days.pg.test.ts,pg_test,api,755,reports,reports.tests.02,todo,
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,api,382,reports,reports.tests.01,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,api,869,reports,reports.tests.01,todo,
-tests/pg/legal-acceptances-and-data-choices.pg.test.ts,pg_test,api,246,platform,platform.tests.08,todo,
+tests/pg/legal-acceptances-and-data-choices.pg.test.ts,pg_test,api,246,platform,platform.tests.08,done,"services/api/src/api/tests/integrity/test_pg_legal_acceptances_and_data_choices.py; cases 12/14 (7 run: own record and read, the foreign-company and company-less refusals under company_scope (CrossTenantWriteError where the WITH CHECK refused; the policy's person half has no database counterpart), the hidden company-less row of another person, legal_acceptances_once, the three CHECKs, the service-role signup row, the analytics consent; 5 needs_stub on the tenancy stub api.companies.data_choices.set_company_data_choice; 2 dropped under PLAN 4.1 step 4: 'is append-only for the authenticated and service roles' and 'is not callable by the authenticated role' assert role grants, no trigger stands in)"
 tests/pg/legal-form-profiles.pg.test.ts,pg_test,api,53,tenancy,tenancy.tests.02,todo,
 tests/pg/link-bank-row-voucher-booked-ore.pg.test.ts,pg_test,api,285,bookkeeping,bookkeeping.tests.06,todo,
 tests/pg/link-basis-sql-writers.pg.test.ts,pg_test,api,1102,platform,platform.tests.09,todo,

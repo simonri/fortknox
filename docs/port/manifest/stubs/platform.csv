@@ -410,3 +410,4 @@ api.mcp.service.execute_gnubok_tool,mcp,platform.tests.08,src/extensions/general
 api.agent.service.commit_pending_operation,agent,platform.tests.08,src/lib/pending-operations/commit.ts:commitPendingOperation
 api.vat.service.treatment_deducts_input_vat,vat,platform.tests.08,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat (the inbox conversion's line checks)
 api.public_v1.service.decode_default_cursor,public_api,platform.tests.08,src/lib/api/v1/pagination.ts:decodeDefaultCursor (listInboxItemsPage)
+api.companies.data_choices.set_company_data_choice,tenancy,platform.tests.08,"function:set_company_data_choice (RPC, db_objects python_service; tests/pg/legal-acceptances-and-data-choices; called by src/lib/legal/data-choices-store.ts:setCompanyDataChoice)"
