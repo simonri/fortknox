@@ -11715,8 +11715,8 @@ tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,api,70,ledger,ledger.tests
 tests/pg/check-email-exists.pg.test.ts,pg_test,api,91,channels,channels.tests.01,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,api,268,closing,closing.tests.01,todo,
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,api,349,banking,banking.tests.05,todo,
-tests/pg/collection-cases.pg.test.ts,pg_test,api,491,platform,platform.tests.05,todo,
-tests/pg/collection-connections.pg.test.ts,pg_test,api,353,platform,platform.tests.05,todo,
+tests/pg/collection-cases.pg.test.ts,pg_test,api,491,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11: 8 run against the kept guards (collection_case_invoice_guard, shape CHECKs, append-only trail, collection_obligation_counts, block_cancel_invoice_with_open_collection_case, cleanup_sandbox_user), reads under company_scope; 2 needs_stub: collection_open_invoice_ids (api.invoices.collection_reads, invoicing) and collection_attention_case_ids (api.agent.worklist_collections, agent.api.13), each checked to reach its PortStub; dropped under PLAN 4.1 step 4: the grants case and the members' 'write nothing' half"
+tests/pg/collection-connections.pg.test.ts,pg_test,api,353,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10, all run against the kept triggers and constraints (one live row, shape CHECKs, lifecycle guard over collection_obligation_counts, the event trail trigger and its immutability, audit_collection_connection, the collection_sync_state seed, cleanup_sandbox_user); reads under company_scope; dropped halves under PLAN 4.1 step 4: the members' 'write nothing' (grants) and the role_table_grants/has_function_privilege checks"
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,api,265,platform,platform.tests.05,todo,
 tests/pg/collection-payment-forwards.pg.test.ts,pg_test,api,740,platform,platform.tests.06,todo,
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,api,107,platform,platform.tests.06,todo,
