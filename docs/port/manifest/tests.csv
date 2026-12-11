@@ -29,7 +29,7 @@ src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done
 src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
-src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,todo,
+src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,todo,"open after bookkeeping.delta.02 part 1: pins the page's agent-picture reads (profile line, written rules, invoicer redirect); ported with rules/page.tsx once bookkeeping.web.11 and the agent reads land"
 src/app/(dashboard)/skills/__tests__/pages.test.ts,test,agent,12,201,todo,
 src/app/(dashboard)/wiki/__tests__/page.test.ts,test,agent,9,137,todo,
 src/app/(onboarding)/onboarding/__tests__/agent-page-redirect.test.ts,test,onboarding,1,27,todo,
