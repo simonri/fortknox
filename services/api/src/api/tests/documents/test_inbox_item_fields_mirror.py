@@ -2,7 +2,7 @@
 onto the document row (document_attachments.extracted_data), best effort: the edit stands whatever the mirror answers,
 a dry run, a frozen item and a conflict write nothing to the document.
 
-The mirror is spied on as the TS's vi.mock did (its port, reading-correction.ts, is documents.api.05's); the rows are
+The mirror is spied on as the TS's vi.mock did (its own cases are test_reading_correction.py); the rows are
 real, and the conflict is the zero-row answer of the guarded UPDATE.
 """
 

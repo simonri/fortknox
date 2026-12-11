@@ -14,6 +14,7 @@ from api.documents.deletion import DocumentDeleteRefusal as DocumentDeleteRefusa
 from api.documents.deletion import can_delete_document as can_delete_document
 from api.documents.deletion import document_delete_refusal as document_delete_refusal
 from api.documents.deletion import read_document_delete_pins as read_document_delete_pins
+from api.documents.reading_correction import mirror_corrected_reading_to_document as mirror_corrected_reading_to_document
 from api.documents.upload_types import ALLOWED_DOCUMENT_TYPES as ALLOWED_DOCUMENT_TYPES
 from api.documents.upload_types import OFFICE_DOCUMENT_TYPES as OFFICE_DOCUMENT_TYPES
 from api.documents.upload_types import declared_document_type as declared_document_type
@@ -392,12 +393,3 @@ def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booke
   from api.common.port_stub import PortStub
 
   raise PortStub("src/lib/documents/inbox-item-state.ts:itemStage")
-
-
-async def mirror_corrected_reading_to_document(session: AsyncSession, *, document_id: str | None, company_id: Any, reading: dict[str, Any]) -> str:
-  """src/lib/documents/reading-correction.ts mirrorCorrectedReadingToDocument: copy an inbox item's corrected reading
-  onto its document's extracted_data, keeping the model's reading in model_reading; never raises. Behaving PortStub
-  (PLAN 4.10), needed by documents.delta.01 (updateInboxItemFields): writes nothing and answers 'no_document' or
-  'failed', so the document keeps the model's reading as at the previous pin; documents.api.05 ports it with
-  model-reading.ts."""
-  return "no_document" if not document_id else "failed"
