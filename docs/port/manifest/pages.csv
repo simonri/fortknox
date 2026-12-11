@@ -32,7 +32,7 @@ url,file,module,lines,status,notes
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1399,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,416,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,556,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
-/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,2140,delta,delta b0b481b9d..f55bc8614: +1384/-745; apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
+/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,2140,done,brought to f55bc8614 by bookkeeping.delta.01: apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
 /bookkeeping/year-end/forenklat-arsbokslut,src/app/(dashboard)/bookkeeping/year-end/forenklat-arsbokslut/page.tsx,bookkeeping,22,todo,
 /bookkeeping/year-end/inventering,src/app/(dashboard)/bookkeeping/year-end/inventering/page.tsx,bookkeeping,15,todo,
 /bookkeeping/year-end/leasing,src/app/(dashboard)/bookkeeping/year-end/leasing/page.tsx,bookkeeping,9,todo,

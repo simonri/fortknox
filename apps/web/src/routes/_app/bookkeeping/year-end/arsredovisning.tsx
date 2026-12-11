@@ -1,16 +1,19 @@
 "use client";
 
-// Årsredovisning: the annual report workspace (narrative, disclosures, signatures, versions, PDF and digital filing).
+// Årsredovisning: the annual report workspace (steps, narrative, disclosures, signatures, versions, AGM, PDF and
+// digital filing).
 //
 // Port of Accounted's src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx; year-end/loading.tsx is its
 // pendingComponent. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router
 // and search params are useAppRouter and the router-state useSearchParams, next/link is the router's Link, next-intl is
-// use-intl. The PDF link is a fetched file (lib/bookkeeping/api-file, DECISIONS). AnnualReportStudio and DigitalInlamning
-// are closing's (stubs until closing.web.01, RULINGS 14).
+// use-intl. The PDF links are fetched files (lib/bookkeeping/api-file, DECISIONS). AnnualReportStudio, StepRail,
+// StepSectionHeader, K3DisclosureEditor, ArsredovisningBankIdSigning and DigitalInlamning are closing's (stubs until
+// closing.web.01/02, RULINGS 14).
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
 import { Checkbox } from "@fortknox/ui/components/checkbox";
+import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
 import { PageHeader } from "@fortknox/ui/components/page-header";
@@ -21,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -33,36 +36,100 @@ import {
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ExternalLink,
-  FileDown,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { AnnualReportStudio } from "@/components/bokslut/AnnualReportStudio";
+import {
+  type AnnualReportComplianceSummary,
+  AnnualReportStudio,
+} from "@/components/bokslut/AnnualReportStudio";
+import {
+  ArsredovisningBankIdSigning,
+  useVersionSigningRequests,
+} from "@/components/bokslut/ArsredovisningBankIdSigning";
 import {
   DigitalInlamning,
   INLAMNING_COMING_SOON,
 } from "@/components/bokslut/DigitalInlamning";
-import { FyPicker } from "@/components/common/FyPicker";
+import { K3DisclosureEditor } from "@/components/bokslut/K3DisclosureEditor";
+import { StepRail } from "@/components/bokslut/StepRail";
+import {
+  annualReportStepAnchor,
+  StepSectionHeader,
+} from "@/components/bokslut/StepSectionHeader";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import {
+  ArrowDownOnSquareIcon,
+  ArrowTopRightOnSquareIcon,
+  ArrowUpTrayIcon,
+  CheckCircleIcon,
+  DocumentArrowDownIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@/components/icons";
+import {
+  useFiscalScope,
+  useUrlFiscalPeriod,
+} from "@/components/providers/FiscalScopeProvider";
+import { useSigningAvailability } from "@/components/signing/use-signing-availability";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyNoFiscalYear, LoadError } from "@/components/ui/empty-state";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import { useCompany } from "@/contexts/CompanyContext";
+import type { ArkivDocumentRow } from "@/lib/arkiv/document-row";
 import type { AnnualReportVersionSummary } from "@/lib/bokslut/arsredovisning/compliance-types";
+import {
+  defaultDispositionText,
+  isGeneratedDispositionText,
+} from "@/lib/bokslut/arsredovisning/disposition-text";
+import {
+  askRegisterForRegisteredOffice,
+  loadReportWithRegisteredOffice,
+} from "@/lib/bokslut/arsredovisning/registered-office-fill";
+import {
+  documentEvidenceReference,
+  evidenceDocumentId,
+  orderEvidenceCandidates,
+} from "@/lib/bokslut/arsredovisning/signature-evidence";
 import type { SignatureRequest } from "@/lib/bokslut/arsredovisning/signature-service";
+import { deriveArsredovisningSigningTrack } from "@/lib/bokslut/arsredovisning/signing-track";
 import type { ArsredovisningData } from "@/lib/bokslut/arsredovisning/types";
+import { isAuditorRole } from "@/lib/bokslut/arsredovisning/workflow-schemas";
+import {
+  type AnnualReportStep,
+  type AnnualReportStepKey,
+  deriveAnnualReportWorkflow,
+  isAgmRecorded,
+} from "@/lib/bokslut/arsredovisning/workflow-steps";
 import { openApiFile } from "@/lib/bookkeeping/api-file";
+import { useBranding } from "@/lib/branding/brand-context";
+import { todayIsoStockholm } from "@/lib/dates/iso";
+import { postDocumentForm } from "@/lib/documents/direct-upload";
+import { DOCUMENT_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { parseAmountInput } from "@/lib/money";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
-import { formatCurrency } from "@/lib/utils";
+import { useFiscalPeriods } from "@/lib/reference-data/hooks";
+import {
+  ANNUAL_MEETING_MONTHS,
+  BOLAGSVERKET_FILING_MONTHS,
+  deadlineAfterYearEnd,
+} from "@/lib/tax/annual-report-deadlines";
+import { formatRowAmount } from "@/lib/utils";
 
 const SIGNATURE_EVIDENCE_REFERENCE_PATTERN =
   /^(archive|document|receipt):[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$/;
+
+/** An archive document as the signed-copy picker shows it. */
+type EvidenceDocument = Pick<
+  ArkivDocumentRow,
+  "document_id" | "title" | "document_date" | "created_at" | "doc_type"
+>;
+
+const TEXT_LINK_CLASS =
+  "text-foreground underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground";
 
 /** Note overrides as the server rendered them: overridden notes carry the
  *  generated text in generated_body and the user's text in body. */
@@ -86,6 +153,21 @@ function sameNoteOverrides(
   );
 }
 
+/**
+ * The disposition sentence the report prints for the dividend in the field
+ * when the board writes none (disposition-text.ts). An empty or unreadable
+ * amount reads as no dividend; the save refuses an unreadable one anyway.
+ */
+function dispositionDefaultFor(
+  dividendInput: string,
+  distributable: number,
+): string {
+  return defaultDispositionText({
+    proposed_dividend: parseAmountInput(dividendInput) ?? 0,
+    total: distributable,
+  });
+}
+
 export const Route = createFileRoute(
   "/_app/bookkeeping/year-end/arsredovisning",
 )({
@@ -97,14 +179,84 @@ function ArsredovisningPage() {
   const router = useAppRouter();
   const searchParams = useSearchParams();
   const periodId = searchParams.get("period");
+  // The year is app-wide context: a visit without ?period takes the sidebar
+  // year into the URL, and a pick in the sidebar moves the URL.
+  useUrlFiscalPeriod(periodId, "/bookkeeping/year-end/arsredovisning", {
+    allowAll: false,
+    hideFuture: true,
+  });
+  // With no year in the URL and none begun, there is nothing to pick: the
+  // company has no started räkenskapsår yet.
+  const { periodId: scopePeriodId, ready: scopeReady } = useFiscalScope({
+    allowAll: false,
+    hideFuture: true,
+  });
   const { toast } = useToast();
   const tStudio = useTranslations("annualReportStudio");
   const tNotes = useTranslations("annualReportNotes");
+  const tSteps = useTranslations("annualReportSteps");
+  const tHelp = useTranslations("annualReportHelp");
+  const tSign = useTranslations("annualReportSigning");
+  const tBoard = useTranslations("bolaget_roles");
+  // Avtal och åtaganden (Bolaget): what the registers write when a field is left empty.
+  const tCommitments = useTranslations("bolaget_commitments");
+  const tCommon = useTranslations("common");
+  const { appName } = useBranding();
+  const { periods: fiscalPeriods, isLoading: periodsLoading } =
+    useFiscalPeriods();
 
   const [data, setData] = useState<ArsredovisningData | null>(null);
+  const distributableEquity =
+    data?.forvaltningsberattelse.resultatdisposition_amounts.total ?? 0;
   const [signatures, setSignatures] = useState<SignatureRequest[]>([]);
+  // The signer roster could not be read: said in the roster, not shown as
+  // an empty one.
+  const [signaturesFailed, setSignaturesFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Försök igen" to load the same year again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  // A missing säte is fetched from the register while the report loads
+  // (lib/bokslut/arsredovisning/registered-office-fill.ts). What that needs
+  // from the page is read through refs, so it adds nothing to what makes the
+  // report load again: a reload replaces unsaved text.
+  const { company, role } = useCompany();
+  const companyId = company?.id ?? null;
+  // Storing a säte is an owner's or admin's write, like every company
+  // setting: nobody else asks the register.
+  const mayStoreRegisteredOffice = role === "owner" || role === "admin";
+  const registerAskerRef = useRef<{
+    companyId: string | null;
+    mayStore: boolean;
+  }>({ companyId: null, mayStore: false });
+  useEffect(() => {
+    registerAskerRef.current = {
+      companyId,
+      mayStore: mayStoreRegisteredOffice,
+    };
+  }, [companyId, mayStoreRegisteredOffice]);
+  // The register is asked once per company and visit, not once per year
+  // picked or retry: every load that finds no säte waits for the same answer,
+  // so a year picked while the question is out still gets it.
+  const registerAnswerRef = useRef<{
+    companyId: string;
+    answer: Promise<string | null>;
+  } | null>(null);
+  // A fetched säte is said once, where it came from and where to change it,
+  // also when the person has left this page by the time the register answered.
+  const announceRegisteredOfficeRef = useRef<
+    (registeredOffice: string) => void
+  >(() => {});
+  useEffect(() => {
+    announceRegisteredOfficeRef.current = (registeredOffice) => {
+      toast({
+        title: tStudio("registered_office_fetched_title"),
+        description: tStudio("registered_office_fetched_description", {
+          office: registeredOffice,
+        }),
+      });
+    };
+  }, [toast, tStudio]);
 
   // Editable narrative fields: persisted to arsredovisning_narratives so
   // the PDF always reflects the latest saved version and a refresh / new
@@ -187,24 +339,79 @@ function ArsredovisningPage() {
     useState(false);
   const [savedCashFlowOmissionConfirmed, setSavedCashFlowOmissionConfirmed] =
     useState(false);
+  // The flerårsöversikt in thousands of kronor (tkr) in the PDF and the
+  // iXBRL document; the statements stay in whole kronor.
+  const [overviewTkr, setOverviewTkr] = useState(false);
+  const [savedOverviewTkr, setSavedOverviewTkr] = useState(false);
   const [savingNarrative, setSavingNarrative] = useState(false);
+  const { canWrite, lockedTitle } = useViewerLock();
+  const [k3DisclosuresDirty, setK3DisclosuresDirty] = useState(false);
   const [narrativeRevision, setNarrativeRevision] = useState<string | null>(
     null,
   );
 
   // Add-signer form
   const [signerName, setSignerName] = useState("");
+  // Board members and VD from Styrelse och firmateckning not yet on the
+  // roster; empty outside the Bolaget rollout (the route answers 404).
+  const [boardCandidates, setBoardCandidates] = useState(0);
+  const [addingBoard, setAddingBoard] = useState(false);
   const [signerRole, setSignerRole] = useState("Styrelseledamot");
   const [versions, setVersions] = useState<AnnualReportVersionSummary[]>([]);
-  const [blockingCount, setBlockingCount] = useState<number | null>(null);
   const [selectedSignatureVersionId, setSelectedSignatureVersionId] =
     useState("");
+  // Evidence recorded by hand: a paper original, or an e-signature made in
+  // another service (Scrive with BankID and the like). 'bankid' is written
+  // only by the board's BankID signing in the app (SIGNING_METHOD_RESERVED).
   const [signingMethod, setSigningMethod] = useState<
-    "paper_original" | "advanced_e_signature" | "bankid"
+    "paper_original" | "advanced_e_signature"
   >("paper_original");
   const [signatureEvidence, setSignatureEvidence] = useState("");
-  const [signatureDate, setSignatureDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+  const [signatureDate, setSignatureDate] = useState(() => todayIsoStockholm());
+  // The signed copy is picked from (or uploaded into) the archive: the
+  // evidence reference used to be typed by hand, and nobody could know an
+  // archive id to type (PH 186). null until the list is loaded.
+  const [evidenceDocuments, setEvidenceDocuments] = useState<
+    EvidenceDocument[] | null
+  >(null);
+  // The archive could not be read: the picker says so instead of "empty".
+  const [evidenceFailed, setEvidenceFailed] = useState(false);
+  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const evidenceFileInput = useRef<HTMLInputElement>(null);
+  const hasLockedVersion = versions.some(
+    (version) => version.status === "ready_for_signature",
+  );
+  // The board's BankID signing (lib/bokslut/arsredovisning/bankid-signing.ts):
+  // offered only where it is open for this company (its own rollout on top of
+  // signing, SIGNING_ARSREDOVISNING_ENABLED, and the plan), one track per version.
+  const signingAvailable = useSigningAvailability().arsredovisning;
+  const [signingReload, setSigningReload] = useState(0);
+  const [manualOpen, setManualOpen] = useState(false);
+  // A version the board signed with BankID is no longer a locked one: its
+  // panel stays, to say what comes next.
+  const bankIdSignedVersionId =
+    !selectedSignatureVersionId &&
+    signatures.length > 0 &&
+    signatures.every((sig) => sig.status === "signed") &&
+    signatures.some((sig) => sig.signing_method === "bankid")
+      ? signatures[0]!.annual_report_version_id
+      : null;
+  const signingVersionId =
+    selectedSignatureVersionId || bankIdSignedVersionId || null;
+  const versionSigningRequests = useVersionSigningRequests(
+    signingVersionId,
+    signingReload,
+  );
+
+  // The compliance check as the studio last loaded it (null while loading)
+  // and a counter that makes the studio reload it after a signer change:
+  // the roster trigger clears the roster confirmation server-side.
+  const [complianceSummary, setComplianceSummary] =
+    useState<AnnualReportComplianceSummary | null>(null);
+  const [complianceRefresh, setComplianceRefresh] = useState(0);
+  const refreshCompliance = useCallback(
+    () => setComplianceRefresh((n) => n + 1),
+    [],
   );
 
   const handleVersionsChanged = useCallback(
@@ -230,6 +437,31 @@ function ArsredovisningPage() {
     [],
   );
 
+  // The archive is the company's, not the year's: load it once, when there is
+  // a locked version to sign.
+  useEffect(() => {
+    if (!hasLockedVersion || evidenceDocuments !== null) return;
+    let cancelled = false;
+    apiFetch("/arkiv/documents?limit=100")
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then((body: { data?: EvidenceDocument[] }) => {
+        if (cancelled) return;
+        setEvidenceFailed(false);
+        setEvidenceDocuments(orderEvidenceCandidates(body.data ?? []));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setEvidenceFailed(true);
+        setEvidenceDocuments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLockedVersion, evidenceDocuments]);
+
   useEffect(() => {
     if (!periodId) return;
     let cancelled = false;
@@ -238,15 +470,42 @@ function ArsredovisningPage() {
     // loads, and drop a stale error so the picker stays reachable.
     setLoading(true);
     setError(null);
-    Promise.all([
+    const loadReport = () =>
       apiFetch(`/bookkeeping/fiscal-periods/${periodId}/arsredovisning`).then(
         (r) => r.json(),
-      ),
+      );
+    Promise.all([
+      // A report without a säte: the register is asked before anything is
+      // shown (lib/bokslut/arsredovisning/registered-office-fill.ts).
+      loadReportWithRegisteredOffice({
+        loadReport,
+        askRegister: () => {
+          const { companyId: askingFor, mayStore } = registerAskerRef.current;
+          if (!askingFor || !mayStore) return Promise.resolve(null);
+          if (registerAnswerRef.current?.companyId !== askingFor) {
+            const answer = askRegisterForRegisteredOffice();
+            registerAnswerRef.current = { companyId: askingFor, answer };
+            void answer.then((registeredOffice) => {
+              if (registeredOffice)
+                announceRegisteredOfficeRef.current(registeredOffice);
+            });
+          }
+          return registerAnswerRef.current.answer;
+        },
+      }),
+      // A failed roster read is not an empty roster: null, said in the roster.
       apiFetch(
         `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/signatures`,
-      ).then((r) => r.json()),
+      )
+        .then(async (r) => {
+          const body = r.ok ? await r.json().catch(() => null) : null;
+          return Array.isArray(body?.data)
+            ? (body.data as SignatureRequest[])
+            : null;
+        })
+        .catch(() => null), // null is the failed roster, which the roster section says
     ])
-      .then(([arBody, sigBody]) => {
+      .then(([arBody, signerRows]) => {
         if (cancelled) return;
         if (arBody?.error) {
           setError(
@@ -357,7 +616,12 @@ function ArsredovisningPage() {
         setSavedCashFlowOmissionConfirmed(
           d.disclosures.kassaflodesanalys_omission_confirmed ?? false,
         );
-        setSignatures((sigBody.data ?? []) as SignatureRequest[]);
+        setOverviewTkr(d.forvaltningsberattelse.flerarsoversikt_tkr ?? false);
+        setSavedOverviewTkr(
+          d.forvaltningsberattelse.flerarsoversikt_tkr ?? false,
+        );
+        setSignatures(signerRows ?? []);
+        setSignaturesFailed(signerRows === null);
       })
       .catch(() => {
         if (!cancelled) setError("Kunde inte hämta årsredovisning");
@@ -368,16 +632,19 @@ function ArsredovisningPage() {
     return () => {
       cancelled = true;
     };
-  }, [periodId]);
+  }, [periodId, loadAttempt]);
 
-  const hasUnsavedNarrative =
+  // The AGM fields are step 7, everything else is step 3; both are saved by
+  // the same narrative POST.
+  const hasUnsavedAgm =
+    agmDate !== savedAgmDate ||
+    agmDispositionOutcome !== savedAgmDispositionOutcome ||
+    agmDispositionDecision !== savedAgmDispositionDecision;
+  const hasUnsavedContent =
     description !== savedDescription ||
     importantEvents !== savedImportantEvents ||
     resultatdisposition !== savedResultatdisposition ||
     proposedDividend !== savedProposedDividend ||
-    agmDate !== savedAgmDate ||
-    agmDispositionOutcome !== savedAgmDispositionOutcome ||
-    agmDispositionDecision !== savedAgmDispositionDecision ||
     longTermDebt !== savedLongTermDebt ||
     securitiesPledged !== savedSecuritiesPledged ||
     contingentLiabilities !== savedContingentLiabilities ||
@@ -395,7 +662,25 @@ function ArsredovisningPage() {
     parentCompanyConfirmed !== savedParentCompanyConfirmed ||
     !sameNoteOverrides(noteOverrides, savedNoteOverrides) ||
     omitCashFlow !== savedOmitCashFlow ||
-    cashFlowOmissionConfirmed !== savedCashFlowOmissionConfirmed;
+    cashFlowOmissionConfirmed !== savedCashFlowOmissionConfirmed ||
+    overviewTkr !== savedOverviewTkr;
+  const hasUnsavedNarrative =
+    hasUnsavedContent || hasUnsavedAgm || k3DisclosuresDirty;
+
+  // The K3 disclosure answers save on their own; the document and the check
+  // are decided server-side, so refresh both quietly after a save.
+  const handleK3DisclosuresSaved = useCallback(
+    (updatedAt: string | null) => {
+      apiFetch(`/bookkeeping/fiscal-periods/${periodId}/arsredovisning`)
+        .then((r) => r.json())
+        .then((refreshed) => {
+          if (refreshed?.data) setData(refreshed.data as ArsredovisningData);
+        })
+        .catch(() => undefined); // a refresh: the save stands, the next load shows it
+      setNarrativeRevision(updatedAt);
+    },
+    [periodId],
+  );
 
   const handleSaveNarrative = useCallback(async () => {
     if (!periodId) return;
@@ -404,8 +689,8 @@ function ArsredovisningPage() {
     // non-numeric input with a toast so the API doesn't return a 400.
     let longTermDebtParsed: number | null = null;
     if (longTermDebt.trim()) {
-      const parsed = Number(longTermDebt.replace(",", "."));
-      if (!Number.isFinite(parsed) || parsed < 0) {
+      const parsed = parseAmountInput(longTermDebt);
+      if (parsed === null || parsed < 0) {
         toast({
           title: "Ogiltigt belopp",
           description:
@@ -434,10 +719,8 @@ function ArsredovisningPage() {
     }
     let proposedDividendParsed = 0;
     if (proposedDividend.trim()) {
-      const parsed = Number(
-        proposedDividend.replace(/\s/g, "").replace(",", "."),
-      );
-      if (!Number.isFinite(parsed) || parsed < 0) {
+      const parsed = parseAmountInput(proposedDividend);
+      if (parsed === null || parsed < 0) {
         toast({
           title: "Ogiltigt belopp",
           description:
@@ -446,7 +729,7 @@ function ArsredovisningPage() {
         });
         return;
       }
-      proposedDividendParsed = Math.round(parsed * 100) / 100;
+      proposedDividendParsed = parsed;
     }
     // ÅRL 6 kap. 3 § amounts: empty means "inga"; otherwise a non-negative
     // amount in kronor.
@@ -455,8 +738,8 @@ function ArsredovisningPage() {
       label: string,
     ): number | null | false => {
       if (!raw.trim()) return null;
-      const parsed = Number(raw.replace(/\s/g, "").replace(",", "."));
-      if (!Number.isFinite(parsed) || parsed < 0) {
+      const parsed = parseAmountInput(raw);
+      if (parsed === null || parsed < 0) {
         toast({
           title: "Ogiltigt belopp",
           description: `${label} måste vara noll eller ett positivt belopp (eller lämnas tomt).`,
@@ -464,7 +747,7 @@ function ArsredovisningPage() {
         });
         return false;
       }
-      return Math.round(parsed * 100) / 100;
+      return parsed;
     };
     const insatserRepayableParsed = parseMemberAmount(
       insatserRepayable,
@@ -486,7 +769,12 @@ function ArsredovisningPage() {
           body: JSON.stringify({
             description,
             important_events: importantEvents,
-            resultatdisposition,
+            // The generated sentence is not stored as the board's text:
+            // stored, it would keep stating this dividend after the
+            // dividend changes. Null lets the report write it per amount.
+            resultatdisposition: isGeneratedDispositionText(resultatdisposition)
+              ? null
+              : resultatdisposition,
             proposed_dividend: proposedDividendParsed,
             agm_date: agmDate || null,
             agm_disposition_outcome: agmDispositionOutcome || null,
@@ -512,6 +800,7 @@ function ArsredovisningPage() {
             note_overrides: noteOverrides,
             omit_kassaflodesanalys: omitCashFlow,
             kassaflodesanalys_omission_confirmed: cashFlowOmissionConfirmed,
+            flerarsoversikt_tkr: overviewTkr,
           }),
         },
       );
@@ -549,6 +838,7 @@ function ArsredovisningPage() {
       setSavedNoteOverrides(noteOverrides);
       setSavedOmitCashFlow(omitCashFlow);
       setSavedCashFlowOmissionConfirmed(cashFlowOmissionConfirmed);
+      setSavedOverviewTkr(overviewTkr);
       // Whether the cash-flow choice is honoured, and the generated note
       // texts, are decided server-side: refresh the document data quietly
       // so the verdict and the K3 summary reflect what was just saved.
@@ -557,7 +847,7 @@ function ArsredovisningPage() {
         .then((refreshed) => {
           if (refreshed?.data) setData(refreshed.data as ArsredovisningData);
         })
-        .catch(() => undefined);
+        .catch(() => undefined); // a refresh: the save stands, the next load shows it
       setNarrativeRevision(
         typeof body.data?.updated_at === "string" ? body.data.updated_at : null,
       );
@@ -598,8 +888,53 @@ function ArsredovisningPage() {
     noteOverrides,
     omitCashFlow,
     cashFlowOmissionConfirmed,
+    overviewTkr,
     toast,
   ]);
+
+  // Upload the signed copy into the archive (kept seven years, BFL 7 kap.)
+  // and point the evidence at it.
+  const handleUploadEvidence = useCallback(
+    async (file: File) => {
+      setUploadingEvidence(true);
+      try {
+        const form = new FormData();
+        form.append("upload_source", "file_upload");
+        form.append("dedupe_by_content", "true");
+        const response = await postDocumentForm("/documents", form, file);
+        const body = await response.json().catch(() => null);
+        const documentId: string | undefined = body?.data?.id;
+        if (!response.ok || !documentId) {
+          throw new Error(getUserErrorMessage(body?.error) ?? "");
+        }
+        const uploaded: EvidenceDocument = {
+          document_id: documentId,
+          title: file.name,
+          document_date: null,
+          created_at: new Date().toISOString(),
+          doc_type: null,
+        };
+        setEvidenceDocuments((current) => [
+          uploaded,
+          ...(current ?? []).filter(
+            (document) => document.document_id !== documentId,
+          ),
+        ]);
+        setSignatureEvidence(documentEvidenceReference(documentId));
+      } catch (err) {
+        toast({
+          title: tSteps("signature_document_upload_error"),
+          description:
+            err instanceof Error ? getUserErrorMessage(err) : undefined,
+          variant: "destructive",
+        });
+      } finally {
+        setUploadingEvidence(false);
+        if (evidenceFileInput.current) evidenceFileInput.current.value = "";
+      }
+    },
+    [tSteps, toast],
+  );
 
   const handleMarkSigned = useCallback(
     async (signatureId: string) => {
@@ -611,8 +946,7 @@ function ArsredovisningPage() {
       ) {
         toast({
           title: "Underskriftsbevis saknas",
-          description:
-            "Välj en låst version och ange datum samt en strukturerad referens, till exempel archive:AR-2026-001.",
+          description: tSteps("signature_evidence_hint"),
           variant: "destructive",
         });
         return;
@@ -646,15 +980,9 @@ function ArsredovisningPage() {
             s.id === signatureId ? (body.data as SignatureRequest) : s,
           ),
         );
-        const versionsResponse = await apiFetch(
-          `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/versions`,
-        );
-        if (versionsResponse.ok) {
-          const versionsBody = await versionsResponse.json();
-          handleVersionsChanged(
-            (versionsBody.data ?? []) as AnnualReportVersionSummary[],
-          );
-        }
+        // The last signature moves the version to signed: the studio
+        // reloads the versions and hands them back via onVersionsChanged.
+        refreshCompliance();
         toast({ title: "Underskrift registrerad" });
       } catch (err) {
         toast({
@@ -666,12 +994,13 @@ function ArsredovisningPage() {
       }
     },
     [
-      handleVersionsChanged,
       periodId,
+      refreshCompliance,
       selectedSignatureVersionId,
       signatureDate,
       signatureEvidence,
       signingMethod,
+      tSteps,
       toast,
     ],
   );
@@ -701,6 +1030,7 @@ function ArsredovisningPage() {
       }
       setSignatures((prev) => [...prev, body.data as SignatureRequest]);
       setSignerName("");
+      refreshCompliance();
       toast({
         title: "Undertecknare tillagd",
         description: `${signerRole}: ${signerName}`,
@@ -713,7 +1043,55 @@ function ArsredovisningPage() {
         variant: "destructive",
       });
     }
-  }, [periodId, signerName, signerRole, toast]);
+  }, [periodId, refreshCompliance, signerName, signerRole, toast]);
+
+  // Ask the roles which board members and VD are missing from the roster.
+  useEffect(() => {
+    if (!periodId) return;
+    let cancelled = false;
+    apiFetch(
+      `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/signatures/from-roles`,
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { data?: { candidates?: unknown[] } } | null) => {
+        if (!cancelled)
+          setBoardCandidates(
+            Array.isArray(body?.data?.candidates)
+              ? body!.data!.candidates!.length
+              : 0,
+          );
+      })
+      .catch(() => undefined); // a convenience: without it the roster is typed by hand
+    return () => {
+      cancelled = true;
+    };
+  }, [periodId, signatures.length]);
+
+  const handleAddFromBoard = useCallback(async () => {
+    if (!periodId) return;
+    setAddingBoard(true);
+    try {
+      const res = await apiFetch(
+        `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/signatures/from-roles`,
+        { method: "POST" },
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({
+          title: tBoard("roster_failed"),
+          description: getUserErrorMessage(body?.error) ?? "",
+          variant: "destructive",
+        });
+        return;
+      }
+      const added = (body?.data?.added ?? []) as SignatureRequest[];
+      setSignatures((prev) => [...prev, ...added]);
+      refreshCompliance();
+      toast({ title: tBoard("roster_added", { count: added.length }) });
+    } finally {
+      setAddingBoard(false);
+    }
+  }, [periodId, refreshCompliance, tBoard, toast]);
 
   const handleRemoveSigner = useCallback(
     async (signatureId: string) => {
@@ -730,6 +1108,7 @@ function ArsredovisningPage() {
         setSignatures((current) =>
           current.filter((signature) => signature.id !== signatureId),
         );
+        refreshCompliance();
         toast({ title: tStudio("signer_removed") });
       } catch (err) {
         toast({
@@ -740,56 +1119,83 @@ function ArsredovisningPage() {
         });
       }
     },
-    [periodId, tStudio, toast],
+    [periodId, refreshCompliance, tStudio, toast],
   );
 
-  if (!periodId) {
+  // A BankID request was sent, reminded or cancelled, or a signature landed:
+  // the slots, the requests and the compliance check are read again.
+  const reloadSigning = useCallback(() => {
+    if (!periodId) return;
+    apiFetch(
+      `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/signatures`,
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then((body: { data?: SignatureRequest[] }) => {
+        if (!Array.isArray(body?.data)) throw new Error("no roster");
+        setSignatures(body.data);
+        setSignaturesFailed(false);
+      })
+      // A refresh: a roster on screen stays, a failed one stays failed.
+      .catch(() => undefined); // the roster section already shows the read that failed
+    setSigningReload((n) => n + 1);
+    refreshCompliance();
+  }, [periodId, refreshCompliance]);
+
+  // A deep link to a step (#ar-step-agm from the member signing page) lands
+  // there once the page has rendered its sections.
+  const scrolledToHash = useRef(false);
+  useEffect(() => {
+    if (loading || scrolledToHash.current) return;
+    const hash =
+      typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    if (!hash.startsWith("ar-step-")) return;
+    scrolledToHash.current = true;
+    document.getElementById(hash)?.scrollIntoView({ block: "start" });
+  }, [loading]);
+
+  // A rail step scrolls to its section; the bokslut lives on its own page.
+  const goToStep = useCallback(
+    (key: string) => {
+      if (key === "bokslut") {
+        if (periodId) router.push(`/bookkeeping/year-end?period=${periodId}`);
+        return;
+      }
+      const section = document.getElementById(
+        annualReportStepAnchor(key as AnnualReportStepKey),
+      );
+      if (!section) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      section.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    [periodId, router],
+  );
+
+  if (!periodId && scopeReady && !scopePeriodId) {
     return (
       <div className="space-y-8">
-        <PageHeader
-          title="Årsredovisning"
-          description="Förhandsgranska och ladda ner årsredovisningen för valt räkenskapsår."
-        />
-        <div className="max-w-xl px-1">
-          <h3 className="font-sans text-sm font-medium">Välj räkenskapsår</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Välj det räkenskapsår du vill se årsredovisningen för. Du kan
-            förhandsgranska och ladda ner PDF-utkastet utan att stänga året: det
-            fullständiga bokslutet görs sedan via{" "}
-            <Link
-              to={"/bookkeeping/year-end" as string}
-              className="text-foreground underline underline-offset-4 decoration-muted-foreground/40 hover:decoration-foreground"
-            >
-              Bokslut
-            </Link>
-            .
-          </p>
-          <div className="mt-4">
-            <FyPicker
-              value={null}
-              onChange={(id) => {
-                if (id)
-                  router.replace(
-                    `/bookkeeping/year-end/arsredovisning?period=${id}`,
-                  );
-              }}
-              includeAllOption={false}
-              hideFuturePeriods
-            />
-          </div>
-        </div>
+        <PageHeader title="Årsredovisning" />
+        <EmptyNoFiscalYear />
       </div>
     );
   }
 
-  if (loading) {
+  // No year in the URL yet: the sidebar year is on its way into it.
+  if (!periodId || loading) {
     return (
       <div className="space-y-8">
         <PageHeader title="Årsredovisning" />
-        <div className="space-y-3">
+        <LateReveal className="space-y-3">
           <Skeleton className="h-6 w-1/3" />
           <Skeleton className="h-32 w-full" />
-        </div>
+        </LateReveal>
       </div>
     );
   }
@@ -798,9 +1204,10 @@ function ArsredovisningPage() {
     return (
       <div className="space-y-8">
         <PageHeader title="Årsredovisning" />
-        <p className="py-4 text-sm text-destructive">
-          {error ?? "Kunde inte hämta data"}
-        </p>
+        <LoadError
+          title={error ?? "Kunde inte hämta data"}
+          onRetry={() => setLoadAttempt((n) => n + 1)}
+        />
       </div>
     );
   }
@@ -809,14 +1216,14 @@ function ArsredovisningPage() {
   // table. The save button below writes overrides; the URL stays clean.
   const pdfUrl = `/bookkeeping/fiscal-periods/${periodId}/arsredovisning/pdf`;
 
-  // Fortknox: the PDF link as a fetched file, opened in the tab the click opens. A failed route shows its error
+  // Fortknox: a PDF link as a fetched file, opened in the tab the click opens. A failed route shows its error
   // message, where Accounted's browser rendered the JSON envelope in that tab.
-  const openPdfDraft = async () => {
+  const openPdf = async (url: string) => {
     try {
-      const result = await openApiFile(pdfUrl, { newTab: true });
+      const result = await openApiFile(url, { newTab: true });
       if (!result.ok) {
         toast({
-          title: "Kunde inte hämta PDF-utkastet",
+          title: "Kunde inte hämta PDF:en",
           description: getUserErrorMessage(result.body, {
             statusCode: result.status,
           }),
@@ -825,7 +1232,7 @@ function ArsredovisningPage() {
       }
     } catch (err) {
       toast({
-        title: "Kunde inte hämta PDF-utkastet",
+        title: "Kunde inte hämta PDF:en",
         description: getUserErrorMessage(err),
         variant: "destructive",
       });
@@ -841,12 +1248,40 @@ function ArsredovisningPage() {
   const draftVersionCount = versions.filter(
     (version) => version.status === "draft",
   ).length;
+  // The version the paper filing prints: the newest signed one, else the
+  // newest locked one. Only these carry the signature lines and the
+  // fastställelseintyg (pdfModeForVersionStatus); the live draft explains
+  // those pages instead.
+  const filingVersion = (() => {
+    const signed = versions.filter((version) =>
+      ["signed", "filed", "registered"].includes(version.status),
+    );
+    const pool = signed.length > 0 ? signed : lockedVersions;
+    return (
+      [...pool].sort((a, b) => b.version_number - a.version_number)[0] ?? null
+    );
+  })();
+  const filingPdfUrl = filingVersion
+    ? `${pdfUrl}?version=${filingVersion.id}`
+    : null;
+  const agmDeadline = deadlineAfterYearEnd(
+    data.fiscal_period.period_end,
+    ANNUAL_MEETING_MONTHS,
+  );
+  const bolagsverketDeadline = deadlineAfterYearEnd(
+    data.fiscal_period.period_end,
+    BOLAGSVERKET_FILING_MONTHS,
+  );
+  const blockingCount = complianceSummary
+    ? complianceSummary.issues.filter((issue) => issue.severity === "error")
+        .length
+    : null;
   const noLockedVersionHint = (() => {
     if (lockedVersions.length > 0) return null;
     const draftNote =
       draftVersionCount > 0 ? "Versionsutkast kan inte signeras. " : "";
     if (blockingCount === null) {
-      return `${draftNote}Lås en version under Fullständighetskontroll så dyker den upp här.`;
+      return `${draftNote}Lås en version under Granska och lås så dyker den upp här.`;
     }
     if (blockingCount > 0) {
       const what =
@@ -854,20 +1289,114 @@ function ArsredovisningPage() {
           ? "det blockerande felet"
           : `de ${blockingCount} blockerande felen`;
       const done = blockingCount === 1 ? "åtgärdat" : "åtgärdade";
-      return `${draftNote}Knappen Lås version för underskrift är grå tills ${what} under Fullständighetskontroll är ${done}.`;
+      return `${draftNote}Knappen Lås version för underskrift är grå tills ${what} är ${done}.`;
     }
-    return `${draftNote}Klicka på Lås version för underskrift under Fullständighetskontroll så dyker versionen upp här.`;
+    return `${draftNote}Klicka på Lås version för underskrift under Granska och lås så dyker versionen upp här.`;
   })();
   const pendingSignatureCount = signatures.filter(
     (sig) => sig.status !== "signed" && sig.status !== "declined",
   ).length;
+  // The archive document the evidence points at, when it is one the picker lists.
+  const pickedEvidenceDocumentId = (() => {
+    const documentId = evidenceDocumentId(signatureEvidence);
+    return documentId &&
+      evidenceDocuments?.some((document) => document.document_id === documentId)
+      ? documentId
+      : null;
+  })();
+  const signingSlots = signingVersionId
+    ? signatures.filter(
+        (sig) => sig.annual_report_version_id === signingVersionId,
+      )
+    : [];
+  const signingTrack = deriveArsredovisningSigningTrack(
+    signingSlots,
+    versionSigningRequests ?? [],
+  );
+  // One track per version: a BankID request open, or a BankID signature
+  // made, closes recording by hand; while both ways are open and BankID is
+  // available, recording by hand is the secondary way, folded away.
+  // The revisor's påteckning is recorded by hand whichever way the board
+  // signs (bankid-signing.ts): on the BankID track only those slots stay open.
+  const boardSigningSlots = signingSlots.filter(
+    (sig) => !isAuditorRole(sig.role),
+  );
+  const revisorPending = signingSlots.some(
+    (sig) => isAuditorRole(sig.role) && sig.status === "pending",
+  );
+  const manualBlocked = signingTrack.kind === "bankid" && !revisorPending;
+  const manualFolded =
+    signingAvailable && signingTrack.kind === "none" && !manualOpen;
   const signReadinessHint = !selectedSignatureVersionId
     ? "Välj en låst version ovan, sedan går det att markera underskrifter."
     : !SIGNATURE_EVIDENCE_REFERENCE_PATTERN.test(signatureEvidence.trim())
-      ? "Ange en bevisreferens (t.ex. archive:AR-2026-001) så aktiveras Markera som signerad."
+      ? tSteps("signature_evidence_hint")
       : !signatureDate
         ? "Ange underskriftsdatum så aktiveras Markera som signerad."
         : null;
+
+  // The steps, derived from what is stored (workflow-steps.ts). They wait
+  // for the compliance check and the fiscal-year list so the rail never
+  // shows a guess.
+  const period = fiscalPeriods.find((candidate) => candidate.id === periodId);
+  const workflow =
+    complianceSummary && !periodsLoading
+      ? deriveAnnualReportWorkflow({
+          yearClosed: Boolean(
+            period && (period.is_closed || period.closing_entry_id),
+          ),
+          issues: complianceSummary.issues,
+          signerRosterConfirmed: complianceSummary.signerRosterConfirmed,
+          unsavedContent: hasUnsavedContent,
+          unsavedAgm: hasUnsavedAgm,
+          signers: signatures,
+          versions,
+          agmRecorded: isAgmRecorded({
+            agm_date: savedAgmDate,
+            agm_disposition_outcome: savedAgmDispositionOutcome,
+            agm_disposition_decision: savedAgmDispositionDecision,
+          }),
+        })
+      : null;
+  const primaryAction = workflow?.next?.action ?? null;
+  const stepSub = (
+    step: AnnualReportStep,
+  ): { sub: string | null; warn: boolean } => {
+    const detail = step.detail;
+    switch (detail.kind) {
+      case "done":
+        return { sub: tSteps("sub_done"), warn: false };
+      case "errors":
+        return {
+          sub: tSteps("sub_errors", { count: detail.count }),
+          warn: true,
+        };
+      case "unsaved":
+        return { sub: tSteps("sub_unsaved"), warn: true };
+      case "draft":
+        return { sub: tSteps("sub_draft"), warn: false };
+      case "version":
+        return {
+          sub: tSteps("sub_version", { number: detail.number }),
+          warn: false,
+        };
+      case "progress":
+        return {
+          sub: tSteps("sub_progress", {
+            done: detail.done,
+            total: detail.total,
+          }),
+          warn: false,
+        };
+      case "k3_draft_only":
+        return { sub: tSteps("sub_k3"), warn: true };
+      default:
+        return {
+          sub: step.state === "current" ? tSteps("sub_next") : null,
+          warn: false,
+        };
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -880,57 +1409,66 @@ function ArsredovisningPage() {
               : data.company.name}
           </span>
         }
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* The year switch has to live on the loaded view too: the
-                no-period branch above auto-jumps to the remembered scope (or
-                the newest year) before anyone sees its picker, so without
-                this the only way to another year's årsredovisning was to
-                change the scope on some other page and come back. */}
-            <FyPicker
-              value={periodId}
-              onChange={(id) => {
-                if (id && id !== periodId) {
-                  router.replace(
-                    `/bookkeeping/year-end/arsredovisning?period=${id}`,
-                  );
-                }
-              }}
-              includeAllOption={false}
-              hideFuturePeriods
-            />
-            <Button size="sm" variant="outline" asChild>
-              <Link to={`/bookkeeping/year-end?period=${periodId}` as string}>
-                <ArrowLeft className="mr-2 h-4 w-4" /> Tillbaka till bokslut
-              </Link>
-            </Button>
-          </div>
-        }
+        // The year is the sidebar's (app-wide context); the way back to
+        // the bokslut is the rail's first step (Bokslut).
       />
 
-      {data.accounting_framework === "k3" && (
-        <div className="px-1 text-sm">
-          <p className="font-medium">Årsredovisning enligt K3 (BFNAR 2012:1)</p>
-          {/* Enumerate only what buildK3Noter and buildArsredovisningData
-              actually emit. The uppskjuten skatt-noten needs a 2240/8940
-              balance (which the engine no longer creates: K3 29.37 gross in
-              juridisk person), the anläggningsnoter need assets in the
-              register, and the kassaflödesanalys is dropped with a warning
-              when it cannot be generated. Promising any of them
-              unconditionally is false in the normal case. */}
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {data.kassaflodesanalys
-              ? "Dokumentet följer K3-mallen: kassaflödesanalys, förändring av eget kapital som egen räkning och noter enligt K3."
-              : data.kassaflodesanalys_omission?.omitted
-                ? tNotes("cashflow_omitted_notice")
-                : "Dokumentet följer K3-mallen: förändring av eget kapital som egen räkning och noter enligt K3. Kassaflödesanalysen kunde inte beräknas för perioden: se varningarna längre ner."}{" "}
-            Vilka noter som kommer med styrs av bokföringen: noten Uppskjutna
-            skatter tas med först när konto 2240 eller 8940 har ett saldo, och
-            anläggningsnoterna när det finns tillgångar i anläggningsregistret.
+      {/* One numbered sequence for the whole page: what is done, what is
+          next and what blocks (crm#1172). Each step scrolls to its section. */}
+      {workflow ? (
+        <div className="space-y-3">
+          <StepRail
+            compact
+            ariaLabel={tSteps("rail_label")}
+            steps={workflow.steps.map((step) => ({
+              key: step.key,
+              label: tSteps(`step_${step.key}`),
+              state: step.state,
+              ...stepSub(step),
+            }))}
+            onSelect={goToStep}
+          />
+          <p className="px-1 text-[13px] leading-5">
+            {workflow.next ? (
+              <>
+                <span className="text-muted-foreground">
+                  {tSteps("next_label")}
+                </span>{" "}
+                {tSteps(`next_${workflow.next.action}`)}{" "}
+                {workflow.next.action === "close_year" ? (
+                  <Link
+                    to={`/bookkeeping/year-end?period=${periodId}` as string}
+                    className={TEXT_LINK_CLASS}
+                  >
+                    {tSteps("open_bokslut")}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => goToStep(workflow.next?.step ?? "scope")}
+                    className={TEXT_LINK_CLASS}
+                  >
+                    {tSteps("go_to_step")}
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">
+                {tSteps("all_done")}
+              </span>
+            )}
           </p>
         </div>
+      ) : (
+        <LateReveal className="space-y-3 px-1" aria-hidden="true">
+          <Skeleton className="h-7 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+        </LateReveal>
       )}
 
+      {/* Steps 2 to 5 render inside the studio, which owns the compliance
+          check; steps 3 and 4 are this page's inputs, passed in so each
+          step's fields, open points and confirm button sit together. */}
       <AnnualReportStudio
         periodId={periodId}
         periodStart={data.fiscal_period.period_start}
@@ -938,64 +1476,1013 @@ function ArsredovisningPage() {
         framework={data.accounting_framework}
         hasUnsavedNarrative={hasUnsavedNarrative}
         narrativeRevision={narrativeRevision}
+        refreshKey={complianceRefresh}
+        primaryAction={primaryAction}
         onVersionsChanged={handleVersionsChanged}
-        onBlockingCountChanged={setBlockingCount}
+        onComplianceChanged={setComplianceSummary}
+        contentHelp={
+          <HelpPopover>
+            <div className="space-y-2">
+              <p>{tHelp("content_pdf")}</p>
+              {data.accounting_framework === "k3" && (
+                <>
+                  <p className="font-medium">{tHelp("k3_title")}</p>
+                  {/* Enumerate only what buildK3Noter and buildArsredovisningData
+                      actually emit. The uppskjuten skatt-noten needs a 2240/8940
+                      balance (which the engine no longer creates: K3 29.37 gross in
+                      juridisk person), the anläggningsnoter need assets in the
+                      register, and the kassaflödesanalys is dropped with a warning
+                      when it cannot be generated. Promising any of them
+                      unconditionally is false in the normal case. */}
+                  <p>
+                    {data.kassaflodesanalys
+                      ? tHelp("k3_template")
+                      : data.kassaflodesanalys_omission?.omitted
+                        ? tNotes("cashflow_omitted_notice")
+                        : tHelp("k3_template_cashflow_failed")}{" "}
+                    {tHelp("k3_notes_scope")}
+                  </p>
+                </>
+              )}
+            </div>
+          </HelpPopover>
+        }
+        boardHelp={<HelpPopover>{tSteps("board_intro")}</HelpPopover>}
+        contentSection={
+          <>
+            <div className="max-w-[760px] space-y-4 px-1 pt-2">
+              <div className="space-y-2">
+                <Label htmlFor="ar-description">Verksamhetsbeskrivning</Label>
+                <Textarea
+                  id="ar-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ar-events">Väsentliga händelser</Label>
+                <Textarea
+                  id="ar-events"
+                  value={importantEvents}
+                  onChange={(e) => setImportantEvents(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ar-rd">Resultatdisposition</Label>
+                <Textarea
+                  id="ar-rd"
+                  value={resultatdisposition}
+                  onChange={(e) => setResultatdisposition(e.target.value)}
+                  rows={3}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ar-dividend">Föreslagen utdelning (kr)</Label>
+                <Input
+                  id="ar-dividend"
+                  inputMode="decimal"
+                  value={proposedDividend}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    // A text that is still the generated sentence follows
+                    // the dividend, so it never says the result is carried
+                    // forward beside a dividend. A text the board wrote stays.
+                    if (isGeneratedDispositionText(resultatdisposition)) {
+                      setResultatdisposition(
+                        dispositionDefaultFor(next, distributableEquity),
+                      );
+                    }
+                    setProposedDividend(next);
+                  }}
+                  placeholder="0"
+                  className="max-w-[220px] tabular-nums"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Beloppet används i resultatdispositionen i samma version av
+                  PDF och iXBRL.
+                </p>
+              </div>
+              <div className="pt-4 border-t-hairline space-y-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-sans text-xs font-medium text-muted-foreground">
+                    Lagstadgade upplysningar
+                  </h3>
+                  <HelpPopover>
+                    <div className="space-y-2">
+                      <p>{tHelp("disclosures_intro")}</p>
+                      <ul className="list-disc space-y-1 pl-4">
+                        <li>{tHelp("ref_medelantal")}</li>
+                        <li>{tHelp("ref_long_term_debt")}</li>
+                        <li>{tHelp("ref_securities")}</li>
+                        <li>{tHelp("ref_contingent")}</li>
+                        <li>{tHelp("ref_parent")}</li>
+                      </ul>
+                      <p>{tHelp("parent_org_nr_format")}</p>
+                    </div>
+                  </HelpPopover>
+                </div>
+                {data?.company.entity_type === "ekonomisk_forening" && (
+                  <div className="space-y-4 pb-4 border-b-hairline">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-medium">
+                        {tHelp("members_title")}
+                      </h4>
+                      <HelpPopover>
+                        <div className="space-y-2">
+                          <p>{tHelp("members_intro")}</p>
+                          <p>{tHelp("members_refs")}</p>
+                        </div>
+                      </HelpPopover>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ar-member-count">
+                        Väsentliga förändringar i medlemsantalet
+                      </Label>
+                      <Textarea
+                        id="ar-member-count"
+                        value={memberCountChange}
+                        onChange={(e) => setMemberCountChange(e.target.value)}
+                        placeholder="T.ex. Antalet medlemmar ökade från 42 till 55 under året."
+                        rows={2}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ar-insatser-repayable">
+                        Insatser som ska återbetalas under nästa räkenskapsår
+                        (kr)
+                      </Label>
+                      <Input
+                        id="ar-insatser-repayable"
+                        type="text"
+                        inputMode="decimal"
+                        value={insatserRepayable}
+                        onChange={(e) => setInsatserRepayable(e.target.value)}
+                        placeholder="0"
+                        className="max-w-[220px] tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ar-forlags-right">
+                        Rätt till utdelning som förlagsinsatser medför
+                      </Label>
+                      <Textarea
+                        id="ar-forlags-right"
+                        value={forlagsDividendRight}
+                        onChange={(e) =>
+                          setForlagsDividendRight(e.target.value)
+                        }
+                        placeholder="Lämna tomt om föreningen saknar förlagsinsatser."
+                        rows={2}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ar-forlags-redeemable">
+                        Uppsagda förlagsinsatser som ska lösas in inom två
+                        räkenskapsår (kr)
+                      </Label>
+                      <Input
+                        id="ar-forlags-redeemable"
+                        type="text"
+                        inputMode="decimal"
+                        value={forlagsRedeemable}
+                        onChange={(e) => setForlagsRedeemable(e.target.value)}
+                        placeholder="0"
+                        className="max-w-[220px] tabular-nums"
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="ar-medelantal">Medelantal anställda</Label>
+                  <Input
+                    id="ar-medelantal"
+                    type="text"
+                    inputMode="numeric"
+                    value={medelantalOverride}
+                    onChange={(e) => setMedelantalOverride(e.target.value)}
+                    placeholder="Beräknas från Löner"
+                    className="max-w-[220px] tabular-nums"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {tHelp("medelantal_hint")}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ar-ltd">
+                    Långfristiga skulder förfallande efter mer än fem år (kr)
+                  </Label>
+                  <Input
+                    id="ar-ltd"
+                    type="text"
+                    inputMode="decimal"
+                    value={longTermDebt}
+                    onChange={(e) => setLongTermDebt(e.target.value)}
+                    placeholder="0"
+                    className="max-w-[220px] tabular-nums"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {tHelp("long_term_debt_hint")}
+                  </p>
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      id="ar-ltd-confirmed"
+                      checked={longTermDebtConfirmed}
+                      onCheckedChange={(checked) =>
+                        setLongTermDebtConfirmed(Boolean(checked))
+                      }
+                    />
+                    Jag har kontrollerat uppgiften, även om beloppet är noll.
+                  </label>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ar-securities">Ställda säkerheter</Label>
+                  <Textarea
+                    id="ar-securities"
+                    value={securitiesPledged}
+                    onChange={(e) => setSecuritiesPledged(e.target.value)}
+                    rows={2}
+                    placeholder={
+                      data?.disclosures.from_registers?.securities_pledged ??
+                      "t.ex. Företagsinteckning 500 000 kr som säkerhet för bankkredit."
+                    }
+                  />
+                  {data?.disclosures.from_registers?.securities_pledged && (
+                    <p className="text-xs text-muted-foreground">
+                      {tCommitments("ar_register_hint")}
+                    </p>
+                  )}
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      id="ar-securities-confirmed"
+                      checked={securitiesPledgedConfirmed}
+                      onCheckedChange={(checked) =>
+                        setSecuritiesPledgedConfirmed(Boolean(checked))
+                      }
+                    />
+                    Jag har kontrollerat ställda säkerheter, även om svaret är
+                    inga.
+                  </label>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ar-contingent">Eventualförpliktelser</Label>
+                  <Textarea
+                    id="ar-contingent"
+                    value={contingentLiabilities}
+                    onChange={(e) => setContingentLiabilities(e.target.value)}
+                    rows={2}
+                    placeholder={
+                      data?.disclosures.from_registers
+                        ?.contingent_liabilities ??
+                      "t.ex. Borgensåtagande för dotterbolags krediter 200 000 kr."
+                    }
+                  />
+                  {data?.disclosures.from_registers?.contingent_liabilities && (
+                    <p className="text-xs text-muted-foreground">
+                      {tCommitments("ar_register_hint")}
+                    </p>
+                  )}
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      id="ar-contingent-confirmed"
+                      checked={contingentLiabilitiesConfirmed}
+                      onCheckedChange={(checked) =>
+                        setContingentLiabilitiesConfirmed(Boolean(checked))
+                      }
+                    />
+                    Jag har kontrollerat eventualförpliktelser, även om svaret
+                    är inga.
+                  </label>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ar-parent-name">
+                    Moderföretag: namn (om koncerntillhörighet)
+                  </Label>
+                  <Input
+                    id="ar-parent-name"
+                    value={parentName}
+                    onChange={(e) => setParentName(e.target.value)}
+                    placeholder={
+                      data?.disclosures.from_registers?.parent_company?.name ??
+                      "t.ex. AB Koncernholding"
+                    }
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {tHelp("parent_name_hint")}
+                  </p>
+                  {data?.disclosures.from_registers?.parent_company && (
+                    <p className="text-xs text-muted-foreground">
+                      {tCommitments("ar_register_parent_hint")}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="ar-parent-orgnr">
+                      Moderföretagets org.nr
+                    </Label>
+                    <Input
+                      id="ar-parent-orgnr"
+                      value={parentOrgNr}
+                      onChange={(e) => setParentOrgNr(e.target.value)}
+                      placeholder="556677-8899 eller CHE-123.456.789"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ar-parent-city">Moderföretagets säte</Label>
+                    <Input
+                      id="ar-parent-city"
+                      value={parentCity}
+                      onChange={(e) => setParentCity(e.target.value)}
+                      placeholder="Stockholm eller Zug, Schweiz"
+                    />
+                  </div>
+                </div>
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    id="ar-parent-confirmed"
+                    checked={parentCompanyConfirmed}
+                    onCheckedChange={(checked) =>
+                      setParentCompanyConfirmed(Boolean(checked))
+                    }
+                  />
+                  Jag har kontrollerat koncernförhållandet, även om bolaget
+                  saknar moderföretag.
+                </label>
+              </div>
+
+              {data.accounting_framework === "k3" && (
+                <div className="pt-4 border-t-hairline space-y-4">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-sans text-xs font-medium text-muted-foreground">
+                      {tNotes("notes_title")}
+                    </h3>
+                    <HelpPopover>{tNotes("notes_description")}</HelpPopover>
+                  </div>
+                  {data.noter
+                    .filter((note) => note.key)
+                    .map((note) => {
+                      const key = note.key as string;
+                      const generated = note.generated_body ?? note.body;
+                      const edited = key in noteOverrides;
+                      return (
+                        <div key={key} className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Label htmlFor={`ar-note-${key}`}>
+                              {tNotes("note_label", {
+                                number: note.number,
+                                title: note.title,
+                              })}
+                            </Label>
+                            {edited && (
+                              <div className="flex items-center gap-2">
+                                <Badge variant="secondary">
+                                  {tNotes("note_edited")}
+                                </Badge>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setNoteOverrides((prev) => {
+                                      const next = { ...prev };
+                                      delete next[key];
+                                      return next;
+                                    })
+                                  }
+                                >
+                                  {tNotes("reset_note")}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          <Textarea
+                            id={`ar-note-${key}`}
+                            value={noteOverrides[key] ?? generated}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              setNoteOverrides((prev) => {
+                                const next = { ...prev };
+                                if (value === generated || value.trim() === "")
+                                  delete next[key];
+                                else next[key] = value;
+                                return next;
+                              });
+                            }}
+                            rows={key === "redovisningsprinciper" ? 10 : 3}
+                            maxLength={8000}
+                          />
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+
+              {data.accounting_framework === "k3" && data.k3_disclosures && (
+                <K3DisclosureEditor
+                  periodId={periodId}
+                  evaluations={data.k3_disclosures}
+                  answers={data.disclosures.disclosure_answers ?? {}}
+                  equityYear={data.equity_specification?.current ?? null}
+                  equityOverrides={
+                    data.disclosures.equity_movement_overrides ?? {}
+                  }
+                  equityStatementSeparate={
+                    data.disclosures.equity_statement_separate ?? false
+                  }
+                  onSaved={handleK3DisclosuresSaved}
+                  onDirtyChange={setK3DisclosuresDirty}
+                />
+              )}
+
+              {data.accounting_framework === "k3" &&
+                data.kassaflodesanalys_omission?.withheld && (
+                  <div className="pt-4 border-t-hairline space-y-3">
+                    <h3 className="font-sans text-xs font-medium text-muted-foreground">
+                      {tNotes("cashflow_title")}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {tNotes("cashflow_withheld")}
+                    </p>
+                  </div>
+                )}
+
+              {data.accounting_framework === "k3" &&
+                data.kassaflodesanalys_omission &&
+                !data.kassaflodesanalys_omission.withheld && (
+                  <div className="pt-4 border-t-hairline space-y-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-sans text-xs font-medium text-muted-foreground">
+                        {tNotes("cashflow_title")}
+                      </h3>
+                      <HelpPopover>{tNotes("cashflow_rule")}</HelpPopover>
+                    </div>
+                    {data.kassaflodesanalys_omission.rule === "forbidden" ? (
+                      <>
+                        <p className="text-sm">
+                          {tNotes(
+                            data.kassaflodesanalys_omission.required_by_form
+                              ? "cashflow_required_by_form"
+                              : "cashflow_forbidden",
+                          )}
+                        </p>
+                        {/* A choice saved before the company became a större
+                          företag is not honoured; let the user clear it. */}
+                        {savedOmitCashFlow && (
+                          <label className="flex cursor-pointer items-center gap-3 text-sm">
+                            <Checkbox
+                              id="ar-omit-cashflow"
+                              checked={omitCashFlow}
+                              onCheckedChange={(checked) =>
+                                setOmitCashFlow(Boolean(checked))
+                              }
+                            />
+                            {tNotes("cashflow_omit")}
+                          </label>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs text-muted-foreground">
+                          {data.kassaflodesanalys_omission.rule === "allowed"
+                            ? tNotes("cashflow_allowed")
+                            : tNotes("cashflow_needs_confirmation")}
+                        </p>
+                        <label className="flex cursor-pointer items-center gap-3 text-sm">
+                          <Checkbox
+                            id="ar-omit-cashflow"
+                            checked={omitCashFlow}
+                            onCheckedChange={(checked) =>
+                              setOmitCashFlow(Boolean(checked))
+                            }
+                          />
+                          {tNotes("cashflow_omit")}
+                        </label>
+                        {data.kassaflodesanalys_omission.rule ===
+                          "requires_confirmation" &&
+                          omitCashFlow && (
+                            <label className="flex cursor-pointer items-center gap-3 text-sm">
+                              <Checkbox
+                                id="ar-omit-cashflow-confirmed"
+                                checked={cashFlowOmissionConfirmed}
+                                onCheckedChange={(checked) =>
+                                  setCashFlowOmissionConfirmed(Boolean(checked))
+                                }
+                              />
+                              {tNotes("cashflow_confirm")}
+                            </label>
+                          )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+              <div className="space-y-2 border-t-hairline pt-4">
+                <h3 className="font-sans text-xs font-medium text-muted-foreground">
+                  Flerårsöversikt
+                </h3>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>År</TableHead>
+                      <TableHead className="text-right">
+                        Nettoomsättning
+                      </TableHead>
+                      <TableHead className="text-right">
+                        Resultat efter fin.
+                      </TableHead>
+                      <TableHead className="text-right">Soliditet</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.forvaltningsberattelse.flerarsoversikt.map((row) => (
+                      <TableRow key={row.year}>
+                        <TableCell>{row.year}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatRowAmount(row.net_revenue)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatRowAmount(row.result_after_financial)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {row.soliditet_pct === null
+                            ? "-"
+                            : `${row.soliditet_pct.toFixed(1)} %`}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    id="ar-overview-tkr"
+                    checked={overviewTkr}
+                    onCheckedChange={(checked) =>
+                      setOverviewTkr(Boolean(checked))
+                    }
+                  />
+                  {tNotes("overview_tkr")}
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  {tNotes("overview_tkr_hint")}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <div className="text-xs text-muted-foreground">
+                  {hasUnsavedNarrative ? (
+                    <span>Ändringar sparas inte automatiskt.</span>
+                  ) : narrativeRevision ? (
+                    <span className="inline-flex items-center gap-1 text-success">
+                      <CheckCircleIcon className="h-3.5 w-3.5" /> Sparat
+                    </span>
+                  ) : (
+                    <span>Alla ändringar är sparade.</span>
+                  )}
+                </div>
+                <Button
+                  variant={
+                    primaryAction === "save_text" ? "default" : "outline"
+                  }
+                  onClick={handleSaveNarrative}
+                  disabled={!canWrite || !hasUnsavedNarrative}
+                  title={lockedTitle}
+                  loading={savingNarrative}
+                >
+                  {savingNarrative ? (
+                    "Sparar…"
+                  ) : (
+                    <>
+                      <ArrowDownOnSquareIcon className="h-4 w-4" /> Spara texten
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </>
+        }
+        boardSection={
+          <div className="max-w-[760px] space-y-4 px-1 pt-2">
+            {signingAvailable && (
+              <p className="text-xs leading-5 text-muted-foreground">
+                {tSign("board_name_rule")}
+              </p>
+            )}
+            {signaturesFailed ? (
+              <AttnLine
+                action={{ label: tCommon("retry"), onClick: reloadSigning }}
+              >
+                {tSteps("board_load_failed")}
+              </AttnLine>
+            ) : signatures.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">
+                {tSteps("board_empty")}
+              </p>
+            ) : (
+              signatures.map((sig) => (
+                <div
+                  key={sig.id}
+                  className="flex items-center justify-between gap-3 border-b-hairline pb-3 last:border-b-0 last:pb-0"
+                >
+                  <div>
+                    <p className="text-sm font-medium">{sig.signer_name}</p>
+                    <p className="text-xs text-muted-foreground">{sig.role}</p>
+                  </div>
+                  {sig.status === "pending" &&
+                    sig.annual_report_version_id === null && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="min-w-11"
+                        aria-label={tStudio("remove_signer")}
+                        disabled={!canWrite}
+                        title={lockedTitle}
+                        onClick={() => void handleRemoveSigner(sig.id)}
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </Button>
+                    )}
+                </div>
+              ))
+            )}
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-end">
+              <div className="space-y-1">
+                <Label htmlFor="signer-role" className="text-xs">
+                  Roll
+                </Label>
+                <Select value={signerRole} onValueChange={setSignerRole}>
+                  <SelectTrigger id="signer-role" className="sm:w-56">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Styrelseledamot">
+                      Styrelseledamot
+                    </SelectItem>
+                    <SelectItem value="Styrelseordförande">
+                      Styrelseordförande
+                    </SelectItem>
+                    <SelectItem value="VD">VD</SelectItem>
+                    <SelectItem value="Verkställande direktör">
+                      Verkställande direktör
+                    </SelectItem>
+                    {/* The revisor's slot holds the revisorspåteckning (ABL 9 kap. 28 §). */}
+                    <SelectItem value="Auktoriserad revisor">
+                      Auktoriserad revisor
+                    </SelectItem>
+                    <SelectItem value="Godkänd revisor">
+                      Godkänd revisor
+                    </SelectItem>
+                    <SelectItem value="Huvudansvarig revisor">
+                      Huvudansvarig revisor
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1 flex-1 min-w-[200px]">
+                <Label htmlFor="signer-name" className="text-xs">
+                  Namn
+                </Label>
+                <Input
+                  id="signer-name"
+                  value={signerName}
+                  onChange={(e) => setSignerName(e.target.value)}
+                  placeholder="t.ex. Anna Andersson"
+                />
+              </div>
+              <Button
+                variant={primaryAction === "add_signer" ? "default" : "outline"}
+                className="w-full sm:w-auto"
+                onClick={handleAddSigner}
+                disabled={!canWrite || !signerName.trim()}
+                title={lockedTitle}
+              >
+                <PlusIcon className="h-4 w-4" /> Lägg till
+              </Button>
+              {boardCandidates > 0 && (
+                <Button
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={handleAddFromBoard}
+                  loading={addingBoard}
+                  disabled={!canWrite}
+                  title={lockedTitle}
+                >
+                  {tBoard("roster_from_board", { count: boardCandidates })}
+                </Button>
+              )}
+            </div>
+          </div>
+        }
       />
 
-      <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Förvaltningsberättelse: narrativ
-          </h3>
-          <div className="h-px flex-1 bg-border/60" />
-        </div>
-        <p className="px-1 text-xs leading-5 text-muted-foreground">
-          Texten nedan visas i PDF:en. Klicka på <strong>Spara texten</strong>{" "}
-          nedan för att behålla ändringarna mellan sessioner.
-        </p>
-        <div className="space-y-4 px-1 pt-4">
-          <div className="space-y-2">
-            <Label htmlFor="ar-description">Verksamhetsbeskrivning</Label>
-            <Textarea
-              id="ar-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-            />
+      <section
+        id={annualReportStepAnchor("signatures")}
+        className="scroll-mt-24"
+      >
+        <StepSectionHeader
+          step="signatures"
+          title={tSteps("section_signatures")}
+          help={
+            <HelpPopover>
+              <div className="space-y-2">
+                <p>{tSteps("signatures_intro")}</p>
+                <p>{tHelp("signatures_evidence", { appName })}</p>
+              </div>
+            </HelpPopover>
+          }
+        />
+        <div className="max-w-[760px] space-y-4 px-1 pt-2">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="signature-version">Låst version</Label>
+              <Select
+                value={selectedSignatureVersionId}
+                onValueChange={setSelectedSignatureVersionId}
+                disabled={lockedVersions.length === 0}
+              >
+                <SelectTrigger id="signature-version">
+                  <SelectValue
+                    placeholder={
+                      lockedVersions.length === 0
+                        ? "Ingen låst version ännu"
+                        : "Välj version"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {lockedVersions.map((version) => (
+                    <SelectItem key={version.id} value={version.id}>
+                      Version {version.version_number}:{" "}
+                      {version.content_hash.slice(0, 12)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {noLockedVersionHint && (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {noLockedVersionHint}{" "}
+                  <a
+                    href={`#${annualReportStepAnchor("lock")}`}
+                    className={TEXT_LINK_CLASS}
+                  >
+                    Gå till Granska och lås
+                  </a>
+                </p>
+              )}
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="ar-events">Väsentliga händelser</Label>
-            <Textarea
-              id="ar-events"
-              value={importantEvents}
-              onChange={(e) => setImportantEvents(e.target.value)}
-              rows={4}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ar-rd">Resultatdisposition</Label>
-            <Textarea
-              id="ar-rd"
-              value={resultatdisposition}
-              onChange={(e) => setResultatdisposition(e.target.value)}
-              rows={3}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ar-dividend">Föreslagen utdelning (kr)</Label>
-            <Input
-              id="ar-dividend"
-              inputMode="decimal"
-              value={proposedDividend}
-              onChange={(event) => setProposedDividend(event.target.value)}
-              placeholder="0"
-              className="max-w-[220px] tabular-nums"
-            />
-            <p className="text-xs text-muted-foreground">
-              Beloppet används i resultatdispositionen i samma version av PDF
-              och iXBRL.
+          {signingVersionId &&
+            (signingAvailable || signingTrack.kind === "bankid") && (
+              <ArsredovisningBankIdSigning
+                fiscalPeriodId={periodId}
+                versionId={signingVersionId}
+                slots={boardSigningSlots}
+                requests={versionSigningRequests}
+                track={signingTrack}
+                available={signingAvailable}
+                onChanged={reloadSigning}
+              />
+            )}
+          {manualBlocked ? (
+            <p className="text-[13px] text-muted-foreground">
+              {tSign("manual_blocked_bankid")}
             </p>
-          </div>
+          ) : (
+            <>
+              {signingAvailable && signingTrack.kind === "none" && (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    className={QUIET_LINK_CLASS}
+                    aria-expanded={manualOpen}
+                    onClick={() => setManualOpen((open) => !open)}
+                  >
+                    {manualOpen ? tSign("manual_hide") : tSign("manual_show")}
+                  </button>
+                  <p className="text-xs text-muted-foreground">
+                    {tSign("manual_when")}
+                  </p>
+                </div>
+              )}
+              {!manualFolded && (
+                <>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="signature-method">
+                        Underskriftsmetod
+                      </Label>
+                      <Select
+                        value={signingMethod}
+                        onValueChange={(next) =>
+                          setSigningMethod(
+                            next as "paper_original" | "advanced_e_signature",
+                          )
+                        }
+                      >
+                        <SelectTrigger id="signature-method">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="paper_original">
+                            {tSign("method_paper")}
+                          </SelectItem>
+                          <SelectItem value="advanced_e_signature">
+                            {tSign("method_e_signature")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signature-date">Underskriftsdatum</Label>
+                      <Input
+                        id="signature-date"
+                        type="date"
+                        value={signatureDate}
+                        onChange={(event) =>
+                          setSignatureDate(event.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signature-document">
+                        {tSteps("signature_document_label")}
+                      </Label>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Select
+                          value={pickedEvidenceDocumentId ?? ""}
+                          onValueChange={(documentId) =>
+                            setSignatureEvidence(
+                              documentEvidenceReference(documentId),
+                            )
+                          }
+                          disabled={
+                            !evidenceDocuments || evidenceDocuments.length === 0
+                          }
+                        >
+                          <SelectTrigger
+                            id="signature-document"
+                            className="min-w-0 flex-1"
+                          >
+                            <SelectValue
+                              placeholder={
+                                evidenceDocuments &&
+                                evidenceDocuments.length === 0 &&
+                                !evidenceFailed
+                                  ? tSteps("signature_document_empty")
+                                  : tSteps("signature_document_placeholder")
+                              }
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(evidenceDocuments ?? []).map((document) => (
+                              <SelectItem
+                                key={document.document_id}
+                                value={document.document_id}
+                              >
+                                {document.title} (
+                                {document.document_date ??
+                                  document.created_at.slice(0, 10)}
+                                )
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <input
+                          ref={evidenceFileInput}
+                          type="file"
+                          accept={DOCUMENT_UPLOAD_ACCEPT}
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) void handleUploadEvidence(file);
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="shrink-0"
+                          onClick={() => evidenceFileInput.current?.click()}
+                          disabled={!canWrite || !hasLockedVersion}
+                          title={lockedTitle}
+                          loading={uploadingEvidence}
+                        >
+                          {!uploadingEvidence && (
+                            <ArrowUpTrayIcon className="h-4 w-4" />
+                          )}
+                          {uploadingEvidence
+                            ? tSteps("signature_document_uploading")
+                            : tSteps("signature_document_upload")}
+                        </Button>
+                      </div>
+                      {evidenceFailed && (
+                        <p className="text-xs leading-5 text-muted-foreground">
+                          {tSteps("signature_document_load_failed")}{" "}
+                          <button
+                            type="button"
+                            className={TEXT_LINK_CLASS}
+                            onClick={() => {
+                              setEvidenceFailed(false);
+                              setEvidenceDocuments(null);
+                            }}
+                          >
+                            {tCommon("retry")}
+                          </button>
+                        </p>
+                      )}
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        {tSteps("signature_document_help")}
+                      </p>
+                      <Label
+                        htmlFor="signature-evidence"
+                        className="text-xs text-muted-foreground"
+                      >
+                        {tSteps("signature_reference_label")}
+                      </Label>
+                      {/* A picked document shows in the picker; this field is for a reference of one's own. */}
+                      <Input
+                        id="signature-evidence"
+                        value={
+                          pickedEvidenceDocumentId ? "" : signatureEvidence
+                        }
+                        onChange={(event) =>
+                          setSignatureEvidence(event.target.value)
+                        }
+                        placeholder="archive:AR-2026-001"
+                        maxLength={128}
+                        autoComplete="off"
+                      />
+                    </div>
+                  </div>
+                  {pendingSignatureCount > 0 && signReadinessHint && (
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {signReadinessHint}
+                    </p>
+                  )}
+                  {signatures
+                    .filter(
+                      (sig) =>
+                        signingTrack.kind !== "bankid" ||
+                        isAuditorRole(sig.role),
+                    )
+                    .map((sig) => (
+                      <div
+                        key={sig.id}
+                        className="flex flex-col gap-3 border-b-hairline pb-3 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <p className="text-sm font-medium">
+                            {sig.signer_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {sig.role}
+                          </p>
+                        </div>
+                        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                          {sig.status === "signed" ? (
+                            <span className="text-xs text-muted-foreground">
+                              Signerad
+                            </span>
+                          ) : sig.status === "declined" ? (
+                            <Badge variant="destructive">Avböjd</Badge>
+                          ) : (
+                            <>
+                              <span className="text-xs text-muted-foreground">
+                                Väntar på underskrift
+                              </span>
+                              <Button
+                                variant="outline"
+                                onClick={() => void handleMarkSigned(sig.id)}
+                                title={lockedTitle}
+                                disabled={
+                                  !canWrite ||
+                                  !selectedSignatureVersionId ||
+                                  !SIGNATURE_EVIDENCE_REFERENCE_PATTERN.test(
+                                    signatureEvidence.trim(),
+                                  ) ||
+                                  !signatureDate
+                                }
+                              >
+                                Markera som signerad
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      <section id={annualReportStepAnchor("agm")} className="scroll-mt-24">
+        <StepSectionHeader
+          step="agm"
+          title={tSteps("section_agm")}
+          help={<HelpPopover>{tSteps("agm_intro")}</HelpPopover>}
+        />
+        <div className="max-w-[760px] space-y-4 px-1 pt-2">
           <div className="space-y-2">
             <Label htmlFor="ar-agm-date">Datum för årsstämma</Label>
             <Input
@@ -1050,665 +2537,61 @@ function ArsredovisningPage() {
             </div>
           )}
 
-          <div className="pt-4 border-t border-border space-y-4">
-            <div>
-              <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Lagstadgade upplysningar
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                Noter som krävs enligt ÅRL men inte kan härledas automatiskt.
-                Tomma fält visas som &quot;Inga.&quot; i PDF:en.
-              </p>
-            </div>
-            {data?.company.entity_type === "ekonomisk_forening" && (
-              <div className="space-y-4 pb-4 border-b border-border">
-                <div>
-                  <h4 className="text-sm font-medium">
-                    Medlemmar och insatser (ÅRL 6 kap. 3 §)
-                  </h4>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Förvaltningsberättelsen i en ekonomisk förening ska ange
-                    väsentliga förändringar i medlemsantalet, insatser som ska
-                    återbetalas och förlagsinsatsernas villkor. Tomma belopp
-                    visas som &quot;inga&quot;.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ar-member-count">
-                    Väsentliga förändringar i medlemsantalet
-                  </Label>
-                  <Textarea
-                    id="ar-member-count"
-                    value={memberCountChange}
-                    onChange={(e) => setMemberCountChange(e.target.value)}
-                    placeholder="T.ex. Antalet medlemmar ökade från 42 till 55 under året."
-                    rows={2}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ar-insatser-repayable">
-                    Insatser som ska återbetalas under nästa räkenskapsår (kr)
-                  </Label>
-                  <Input
-                    id="ar-insatser-repayable"
-                    type="text"
-                    inputMode="decimal"
-                    value={insatserRepayable}
-                    onChange={(e) => setInsatserRepayable(e.target.value)}
-                    placeholder="0"
-                    className="max-w-[220px] tabular-nums"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    EFL 10 kap. 11 och 16 §§.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ar-forlags-right">
-                    Rätt till utdelning som förlagsinsatser medför
-                  </Label>
-                  <Textarea
-                    id="ar-forlags-right"
-                    value={forlagsDividendRight}
-                    onChange={(e) => setForlagsDividendRight(e.target.value)}
-                    placeholder="Lämna tomt om föreningen saknar förlagsinsatser."
-                    rows={2}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ar-forlags-redeemable">
-                    Uppsagda förlagsinsatser som ska lösas in inom två
-                    räkenskapsår (kr)
-                  </Label>
-                  <Input
-                    id="ar-forlags-redeemable"
-                    type="text"
-                    inputMode="decimal"
-                    value={forlagsRedeemable}
-                    onChange={(e) => setForlagsRedeemable(e.target.value)}
-                    placeholder="0"
-                    className="max-w-[220px] tabular-nums"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    EFL 11 kap. 7 §.
-                  </p>
-                </div>
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="ar-medelantal">Medelantal anställda</Label>
-              <Input
-                id="ar-medelantal"
-                type="text"
-                inputMode="numeric"
-                value={medelantalOverride}
-                onChange={(e) => setMedelantalOverride(e.target.value)}
-                placeholder="Beräknas från Löner"
-                className="max-w-[220px] tabular-nums"
-              />
-              <p className="text-xs text-muted-foreground">
-                ÅRL 5:20 §. Lämna tomt för att använda antalet anställda från
-                Löner. Ägare som tar ut lön räknas som anställd; fyll i om lönen
-                bokförts utan anställd i Löner.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ar-ltd">
-                Långfristiga skulder förfallande efter mer än fem år (kr)
-              </Label>
-              <Input
-                id="ar-ltd"
-                type="text"
-                inputMode="decimal"
-                value={longTermDebt}
-                onChange={(e) => setLongTermDebt(e.target.value)}
-                placeholder="0"
-                className="max-w-[220px] tabular-nums"
-              />
-              <p className="text-xs text-muted-foreground">
-                ÅRL 5:13 §. Lämna tomt om inga skulder förfaller senare än fem
-                år.
-              </p>
-              <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <Checkbox
-                  id="ar-ltd-confirmed"
-                  checked={longTermDebtConfirmed}
-                  onCheckedChange={(checked) =>
-                    setLongTermDebtConfirmed(Boolean(checked))
-                  }
-                />
-                Jag har kontrollerat uppgiften, även om beloppet är noll.
-              </label>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ar-securities">Ställda säkerheter</Label>
-              <Textarea
-                id="ar-securities"
-                value={securitiesPledged}
-                onChange={(e) => setSecuritiesPledged(e.target.value)}
-                rows={2}
-                placeholder="t.ex. Företagsinteckning 500 000 kr som säkerhet för bankkredit."
-              />
-              <p className="text-xs text-muted-foreground">ÅRL 5:14 §.</p>
-              <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <Checkbox
-                  id="ar-securities-confirmed"
-                  checked={securitiesPledgedConfirmed}
-                  onCheckedChange={(checked) =>
-                    setSecuritiesPledgedConfirmed(Boolean(checked))
-                  }
-                />
-                Jag har kontrollerat ställda säkerheter, även om svaret är inga.
-              </label>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ar-contingent">Eventualförpliktelser</Label>
-              <Textarea
-                id="ar-contingent"
-                value={contingentLiabilities}
-                onChange={(e) => setContingentLiabilities(e.target.value)}
-                rows={2}
-                placeholder="t.ex. Borgensåtagande för dotterbolags krediter 200 000 kr."
-              />
-              <p className="text-xs text-muted-foreground">ÅRL 5:15 §.</p>
-              <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <Checkbox
-                  id="ar-contingent-confirmed"
-                  checked={contingentLiabilitiesConfirmed}
-                  onCheckedChange={(checked) =>
-                    setContingentLiabilitiesConfirmed(Boolean(checked))
-                  }
-                />
-                Jag har kontrollerat eventualförpliktelser, även om svaret är
-                inga.
-              </label>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ar-parent-name">
-                Moderföretag: namn (om koncerntillhörighet)
-              </Label>
-              <Input
-                id="ar-parent-name"
-                value={parentName}
-                onChange={(e) => setParentName(e.target.value)}
-                placeholder="t.ex. AB Koncernholding"
-              />
-              <p className="text-xs text-muted-foreground">
-                BFNAR 2016:10 kap. 19 / BFNAR 2012:1 kap. 8. Lämna tomt om
-                bolaget inte ingår i en koncern: noten utelämnas då.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="ar-parent-orgnr">Moderföretagets org.nr</Label>
-                <Input
-                  id="ar-parent-orgnr"
-                  value={parentOrgNr}
-                  onChange={(e) => setParentOrgNr(e.target.value)}
-                  placeholder="556677-8899 eller CHE-123.456.789"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Svenskt org.nr NNNNNN-NNNN. Utländskt moderföretag:
-                  registreringsnumret som det står i hemlandets register.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ar-parent-city">Moderföretagets säte</Label>
-                <Input
-                  id="ar-parent-city"
-                  value={parentCity}
-                  onChange={(e) => setParentCity(e.target.value)}
-                  placeholder="Stockholm eller Zug, Schweiz"
-                />
-              </div>
-            </div>
-            <label className="flex cursor-pointer items-center gap-3 text-sm">
-              <Checkbox
-                id="ar-parent-confirmed"
-                checked={parentCompanyConfirmed}
-                onCheckedChange={(checked) =>
-                  setParentCompanyConfirmed(Boolean(checked))
-                }
-              />
-              Jag har kontrollerat koncernförhållandet, även om bolaget saknar
-              moderföretag.
-            </label>
-          </div>
-
-          {data.accounting_framework === "k3" && (
-            <div className="pt-4 border-t border-border space-y-4">
-              <div>
-                <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {tNotes("notes_title")}
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {tNotes("notes_description")}
-                </p>
-              </div>
-              {data.noter
-                .filter((note) => note.key)
-                .map((note) => {
-                  const key = note.key as string;
-                  const generated = note.generated_body ?? note.body;
-                  const edited = key in noteOverrides;
-                  return (
-                    <div key={key} className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Label htmlFor={`ar-note-${key}`}>
-                          {tNotes("note_label", {
-                            number: note.number,
-                            title: note.title,
-                          })}
-                        </Label>
-                        {edited && (
-                          <div className="flex items-center gap-2">
-                            <Badge variant="secondary">
-                              {tNotes("note_edited")}
-                            </Badge>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                setNoteOverrides((prev) => {
-                                  const next = { ...prev };
-                                  delete next[key];
-                                  return next;
-                                })
-                              }
-                            >
-                              {tNotes("reset_note")}
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                      <Textarea
-                        id={`ar-note-${key}`}
-                        value={noteOverrides[key] ?? generated}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          setNoteOverrides((prev) => {
-                            const next = { ...prev };
-                            if (value === generated || value.trim() === "")
-                              delete next[key];
-                            else next[key] = value;
-                            return next;
-                          });
-                        }}
-                        rows={key === "redovisningsprinciper" ? 10 : 3}
-                        maxLength={8000}
-                      />
-                    </div>
-                  );
-                })}
-            </div>
-          )}
-
-          {data.accounting_framework === "k3" &&
-            data.kassaflodesanalys_omission && (
-              <div className="pt-4 border-t border-border space-y-3">
-                <div>
-                  <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {tNotes("cashflow_title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {tNotes("cashflow_rule")}
-                  </p>
-                </div>
-                {data.kassaflodesanalys_omission.rule === "forbidden" ? (
-                  <>
-                    <p className="text-sm">{tNotes("cashflow_forbidden")}</p>
-                    {/* A choice saved before the company became a större
-                      företag is not honoured; let the user clear it. */}
-                    {savedOmitCashFlow && (
-                      <label className="flex cursor-pointer items-center gap-3 text-sm">
-                        <Checkbox
-                          id="ar-omit-cashflow"
-                          checked={omitCashFlow}
-                          onCheckedChange={(checked) =>
-                            setOmitCashFlow(Boolean(checked))
-                          }
-                        />
-                        {tNotes("cashflow_omit")}
-                      </label>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="text-xs text-muted-foreground">
-                      {data.kassaflodesanalys_omission.rule === "allowed"
-                        ? tNotes("cashflow_allowed")
-                        : tNotes("cashflow_needs_confirmation")}
-                    </p>
-                    <label className="flex cursor-pointer items-center gap-3 text-sm">
-                      <Checkbox
-                        id="ar-omit-cashflow"
-                        checked={omitCashFlow}
-                        onCheckedChange={(checked) =>
-                          setOmitCashFlow(Boolean(checked))
-                        }
-                      />
-                      {tNotes("cashflow_omit")}
-                    </label>
-                    {data.kassaflodesanalys_omission.rule ===
-                      "requires_confirmation" &&
-                      omitCashFlow && (
-                        <label className="flex cursor-pointer items-center gap-3 text-sm">
-                          <Checkbox
-                            id="ar-omit-cashflow-confirmed"
-                            checked={cashFlowOmissionConfirmed}
-                            onCheckedChange={(checked) =>
-                              setCashFlowOmissionConfirmed(Boolean(checked))
-                            }
-                          />
-                          {tNotes("cashflow_confirm")}
-                        </label>
-                      )}
-                  </>
-                )}
-              </div>
-            )}
-
-          <div className="flex items-center justify-between pt-2">
-            <div className="text-xs text-muted-foreground">
-              {hasUnsavedNarrative ? (
-                <span>Ändringar sparas inte automatiskt.</span>
-              ) : narrativeRevision ? (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Sparat
-                </span>
-              ) : (
-                <span>Alla ändringar är sparade.</span>
-              )}
-            </div>
+          <div className="flex justify-end pt-2">
             <Button
+              variant={primaryAction === "save_agm" ? "default" : "outline"}
               onClick={handleSaveNarrative}
-              disabled={!hasUnsavedNarrative}
+              disabled={!canWrite || !hasUnsavedNarrative}
+              title={lockedTitle}
               loading={savingNarrative}
             >
-              {savingNarrative ? (
-                "Sparar…"
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" /> Spara texten
-                </>
+              {!savingNarrative && (
+                <ArrowDownOnSquareIcon className="h-4 w-4" />
               )}
+              {tSteps("save_agm")}
             </Button>
           </div>
         </div>
       </section>
 
-      <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Flerårsöversikt
-          </h3>
-          <div className="h-px flex-1 bg-border/60" />
-        </div>
-        <div className="px-1 pt-2">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>År</TableHead>
-                <TableHead className="text-right">Nettoomsättning</TableHead>
-                <TableHead className="text-right">
-                  Resultat efter fin.
-                </TableHead>
-                <TableHead className="text-right">Soliditet</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.forvaltningsberattelse.flerarsoversikt.map((row) => (
-                <TableRow key={row.year}>
-                  <TableCell>{row.year}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(row.net_revenue)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(row.result_after_financial)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {row.soliditet_pct === null
-                      ? "-"
-                      : `${row.soliditet_pct.toFixed(1)} %`}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Underskrifter
-          </h3>
-          <div className="h-px flex-1 bg-border/60" />
-        </div>
-        <p className="px-1 text-xs leading-5 text-muted-foreground">
-          Lägg till varje styrelseledamot och eventuell VD. Lås först en version
-          i arbetsflödet ovan. När originalet eller en extern e-signatur är klar
-          registrerar du datum och bevisreferens mot exakt den version som
-          skrevs under.
-        </p>
-        <div className="space-y-4 px-1 pt-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="signature-version">Låst version</Label>
-              <Select
-                value={selectedSignatureVersionId}
-                onValueChange={setSelectedSignatureVersionId}
-                disabled={lockedVersions.length === 0}
-              >
-                <SelectTrigger id="signature-version">
-                  <SelectValue
-                    placeholder={
-                      lockedVersions.length === 0
-                        ? "Ingen låst version ännu"
-                        : "Välj version"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {lockedVersions.map((version) => (
-                    <SelectItem key={version.id} value={version.id}>
-                      Version {version.version_number}:{" "}
-                      {version.content_hash.slice(0, 12)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {noLockedVersionHint && (
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {noLockedVersionHint}{" "}
-                  <a
-                    href="#ar-fullstandighetskontroll"
-                    className="text-foreground underline underline-offset-4 decoration-muted-foreground/40 hover:decoration-foreground"
-                  >
-                    Gå till Fullständighetskontroll
-                  </a>
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="signature-method">Underskriftsmetod</Label>
-              <Select
-                value={signingMethod}
-                onValueChange={(next) =>
-                  setSigningMethod(
-                    next as
-                      | "paper_original"
-                      | "advanced_e_signature"
-                      | "bankid",
-                  )
-                }
-              >
-                <SelectTrigger id="signature-method">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="paper_original">
-                    Undertecknat original på papper
-                  </SelectItem>
-                  <SelectItem value="advanced_e_signature">
-                    Avancerad e-signatur
-                  </SelectItem>
-                  <SelectItem value="bankid">
-                    BankID via extern signeringstjänst
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="signature-date">Underskriftsdatum</Label>
-              <Input
-                id="signature-date"
-                type="date"
-                value={signatureDate}
-                onChange={(event) => setSignatureDate(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="signature-evidence">Bevisreferens</Label>
-              <Input
-                id="signature-evidence"
-                value={signatureEvidence}
-                onChange={(event) => setSignatureEvidence(event.target.value)}
-                placeholder="archive:AR-2026-001"
-                maxLength={128}
-                autoComplete="off"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground md:col-span-2">
-              Fortknox registrerar beviset men skapar inte själva underskriften.
-              Spara originalet eller signeringskvittot enligt bolagets
-              dokumenthantering.
-            </p>
-          </div>
-          {signatures.length === 0 && (
-            <p className="text-sm text-muted-foreground italic">
-              Inga undertecknare tillagda än.
-            </p>
-          )}
-          {pendingSignatureCount > 0 && signReadinessHint && (
-            <p className="text-xs leading-5 text-muted-foreground">
-              {signReadinessHint}
-            </p>
-          )}
-          {signatures.map((sig) => (
-            <div
-              key={sig.id}
-              className="flex flex-col gap-3 border-b border-border pb-3 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-sm font-medium">{sig.signer_name}</p>
-                <p className="text-xs text-muted-foreground">{sig.role}</p>
-              </div>
-              <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-                {sig.status === "signed" ? (
-                  <span className="text-xs text-muted-foreground">
-                    Signerad
-                  </span>
-                ) : sig.status === "declined" ? (
-                  <Badge variant="destructive">Avböjd</Badge>
-                ) : (
-                  <>
-                    <Badge variant="outline">Väntar på underskrift</Badge>
-                    {sig.annual_report_version_id === null && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="min-w-11"
-                        aria-label={tStudio("remove_signer")}
-                        onClick={() => void handleRemoveSigner(sig.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void handleMarkSigned(sig.id)}
-                      disabled={
-                        !selectedSignatureVersionId ||
-                        !SIGNATURE_EVIDENCE_REFERENCE_PATTERN.test(
-                          signatureEvidence.trim(),
-                        ) ||
-                        !signatureDate
-                      }
-                    >
-                      Markera som signerad
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="space-y-1">
-              <Label htmlFor="signer-role" className="text-xs">
-                Roll
-              </Label>
-              <Select value={signerRole} onValueChange={setSignerRole}>
-                <SelectTrigger id="signer-role" className="sm:w-56">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Styrelseledamot">
-                    Styrelseledamot
-                  </SelectItem>
-                  <SelectItem value="Styrelseordförande">
-                    Styrelseordförande
-                  </SelectItem>
-                  <SelectItem value="VD">VD</SelectItem>
-                  <SelectItem value="Verkställande direktör">
-                    Verkställande direktör
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1 flex-1 min-w-[200px]">
-              <Label htmlFor="signer-name" className="text-xs">
-                Namn
-              </Label>
-              <Input
-                id="signer-name"
-                value={signerName}
-                onChange={(e) => setSignerName(e.target.value)}
-                placeholder="t.ex. Anna Andersson"
-              />
-            </div>
-            <Button
-              className="w-full sm:w-auto"
-              onClick={handleAddSigner}
-              disabled={!signerName.trim()}
-            >
-              <Plus className="mr-1 h-4 w-4" /> Lägg till
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            PDF för pappersinlämning
-          </h3>
-          <div className="h-px flex-1 bg-border/60" />
-        </div>
+      <section id={annualReportStepAnchor("filing")} className="scroll-mt-24">
+        <StepSectionHeader step="filing" title={tSteps("section_filing")} />
         <div className="space-y-4 px-1 pt-2 text-sm">
-          <p className="text-muted-foreground">
-            Ladda ner PDF-utkastet och granska det. För pappersinlämning ska
-            årsredovisningens original skrivas under av samtliga
-            styrelseledamöter och eventuell VD. En bestyrkt kopia med
-            fastställelseintyg skickas sedan per post till Bolagsverket.
-            PDF-filen kan inte laddas upp som digital årsredovisning.
-          </p>
+          <div className="space-y-2">
+            <p className="font-medium">{tSteps("filing_paper_title")}</p>
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+              <li>{tSteps("filing_paper_step_sign")}</li>
+              <li>{tSteps("filing_paper_step_agm", { date: agmDeadline })}</li>
+              <li>{tSteps("filing_paper_step_certify")}</li>
+              <li>
+                {tSteps("filing_paper_step_send", {
+                  date: bolagsverketDeadline,
+                })}
+              </li>
+            </ol>
+            <p className="text-xs text-muted-foreground">
+              {tSteps("filing_pdf_not_digital")}
+            </p>
+          </div>
+          {!filingPdfUrl && (
+            <p className="text-xs text-muted-foreground">
+              {tSteps("filing_no_locked_version")}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
-            {/* Fortknox: Accounted linked to the PDF route in a new tab (target="_blank"); a link carries no bearer
-                token to the API, so the click fetches the draft and opens it there (lib/bookkeeping/api-file). */}
-            <Button onClick={() => void openPdfDraft()}>
-              <FileDown className="mr-2 h-4 w-4" /> Ladda ner PDF (utkast)
+            {filingPdfUrl && (
+              // Fortknox: Accounted linked to the PDF route in a new tab (target="_blank"); a link carries no
+              // bearer token to the API, so the click fetches the PDF and opens it there (lib/bookkeeping/api-file).
+              <Button onClick={() => void openPdf(filingPdfUrl)}>
+                <DocumentArrowDownIcon className="mr-2 h-4 w-4" />
+                {tSteps("filing_download_version", {
+                  number: filingVersion!.version_number,
+                })}
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => void openPdf(pdfUrl)}>
+              <DocumentArrowDownIcon className="mr-2 h-4 w-4" />{" "}
+              {tSteps("filing_preview_draft")}
             </Button>
             {/* Bolagsverket-delarna blurras tills integrationen är godkänd:
                 rubriken, instruktionstexten och PDF-knappen förblir skarpa. */}
@@ -1728,8 +2611,8 @@ function ArsredovisningPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <ExternalLink className="mr-2 h-4 w-4" /> Bolagsverket om
-                  årsredovisning
+                  <ArrowTopRightOnSquareIcon className="mr-2 h-4 w-4" />{" "}
+                  Bolagsverket om årsredovisning
                 </a>
               </Button>
             </span>
@@ -1741,7 +2624,7 @@ function ArsredovisningPage() {
               them alongside the coming-soon Bolagsverket parts made the
               pre-submission checklist unreadable in the default config. */}
           {data.warnings.length > 0 && (
-            <div className="space-y-1 border-t border-border pt-3 text-xs">
+            <div className="space-y-1 border-t-hairline pt-3 text-xs">
               <p className="font-medium">Innan inlämning till Bolagsverket:</p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 {data.warnings.map((w, i) => (

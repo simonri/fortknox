@@ -27,6 +27,7 @@
  */
 
 import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
+import { PortStub } from "@/lib/port-stub";
 
 // Fortknox: the API's path for Accounted's /api/extensions/ext/invoice-inbox (the API is another origin, reached
 // through apiFetch with the bearer token; the signed Storage URL is absolute and fetched as it is).
@@ -124,4 +125,18 @@ export async function uploadViaSignedUrl(
       skip_extraction: options.skipExtraction === true,
     }),
   });
+}
+
+/**
+ * Stub of postDocumentForm (documents.api.02 brings this file to the pin), which the årsredovisning page's signed-copy
+ * upload calls (bookkeeping.delta.01): it rejects, so the upload shows its failure toast. Row:
+ * docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export async function postDocumentForm(
+  _url: string,
+  _form: FormData,
+  _picked: File,
+  _options: DirectUploadOptions = {},
+): Promise<Response> {
+  throw new PortStub("src/lib/documents/direct-upload.ts:postDocumentForm");
 }

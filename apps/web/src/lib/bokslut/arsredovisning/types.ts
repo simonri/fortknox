@@ -1,6 +1,30 @@
 // Types-only stub of Accounted's src/lib/bokslut/arsredovisning/types.ts (closing.api.03): the whole file is types,
-// copied for the årsredovisning page (bookkeeping.web.02), except KassaflodesAnalysisSummary, which derives from reports'
-// kassaflodesanalys and is loosened here. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// copied for the årsredovisning page (bookkeeping.web.02, brought to the pin by bookkeeping.delta.01), except the
+// types it imports from closing's equity, disclosure and fixed-asset-note modules and reports' kassaflodesanalys, which
+// are loosened here. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+
+import type { AuditorOpinion } from "./workflow-schemas";
+
+// Stub: Accounted imports these from ./equity-specification, ./equity-kinds, ./disclosures/types and
+// ./k2-fixed-asset-note (closing, not ported yet). The page reads only EquitySpecification.current and passes the
+// rest through to K3DisclosureEditor, so they are loosened; K3FirstYearStatus is copied.
+type EquitySpecification = Record<string, unknown> & { current: unknown };
+type EquityMovementKind = string;
+type DisclosureAnswers = Readonly<Record<string, unknown>>;
+type DisclosureEvaluation = Record<string, unknown>;
+type K3FirstYearStatus = "not_first" | "new_company" | "after_k2" | "unknown";
+type FixedAssetNoteTable = Record<string, unknown>;
+
+/**
+ * A förvaltningsberättelse text the K3 disclosure matrix adds, with the K3
+ * taxonomy (fdr) concept it is tagged with in iXBRL (the K3 iXBRL adapter,
+ * ixbrl/k3-adapters.ts, reads this shape).
+ */
+export interface K3ForvaltningsberattelseItem {
+  concept: string | null;
+  heading: string;
+  text: string;
+}
 
 /**
  * Structured data for a K2 årsredovisning. Generated server-side from
@@ -36,6 +60,33 @@ export interface NoteEntry {
   key?: string;
   /** The generated text, present only when the user replaced the body. */
   generated_body?: string;
+  /**
+   * The rows of the K2 "Avskrivningar" note per balance sheet post: the
+   * iXBRL document tags each as its post's table of avskrivningsprinciper.
+   * The body carries the same rows as text. Absent on every other note and
+   * on versions locked before it existed.
+   */
+  depreciationPrinciples?: DepreciationPrinciple[];
+  /**
+   * The K2 note on anläggningstillgångar as tables per balance sheet post
+   * (k2-fixed-asset-note.ts): the body is the same rows as text, and the
+   * iXBRL document tags the figures from these.
+   */
+  fixedAssets?: FixedAssetNoteTable[];
+}
+
+/** One row of the "Avskrivningar" note: a kind of asset and the period it is depreciated over. */
+export interface DepreciationPrinciple {
+  /** What the row is called ("Inventarier"). */
+  label: string;
+  /** The nyttjandeperiod as printed ("5 år", "3-5 år"). */
+  period: string;
+  /**
+   * The balance sheet post the assets are booked on (K2 concept), which
+   * names the taxonomy's table the row is tagged as. Null when no post
+   * covers the assets' account.
+   */
+  post: string | null;
 }
 
 /** See cash-flow-omission.ts for the legal rule behind these values. */
@@ -53,11 +104,17 @@ export interface CashFlowOmissionState {
   confirmed: boolean;
   /** Final outcome: the statement is left out of this document. */
   omitted: boolean;
+  /** K3 mindre företag: left out by the product whatever the choice, until
+   *  the statement meets K3 kapitel 7 (model.ts applyCashFlowOmission). */
+  withheld?: boolean;
+  /** The form always carries the statement whatever its size (a
+   *  bostadsrättsförening, ÅRL 2 kap. 1 §): never withheld, never omitted. */
+  required_by_form?: boolean;
 }
 
 /**
  * One presentation row of the RR/BR in ÅRL uppställningsform. Post-level
- * only — labels must never contain BAS account numbers (Bolagsverket
+ * only - labels must never contain BAS account numbers (Bolagsverket
  * rejects balans-/resultaträkningar med kontonummer). Rows are derived
  * from the K2 risbs mapping in lib/bokslut/arsredovisning/statement-rows.ts.
  */
@@ -107,11 +164,10 @@ export interface ArsredovisningData {
     org_number: string;
     entity_type: string;
     /** Företagets säte: company_settings.registered_office, the municipality
-     *  the company is registered in (never the postal town). Null when
-     *  unknown; while the founder default holds, the postal town stands in
-     *  with a warning (registered-office.ts). Printed on the cover, in
-     *  förvaltningsberättelsen and on the underskrifter and
-     *  fastställelseintyg place lines. */
+     *  the company is registered in (never the postal town). Null when the
+     *  company has none stored; completeness then refuses to finalise the
+     *  report. Printed on the cover, in förvaltningsberättelsen and on the
+     *  underskrifter and fastställelseintyg place lines. */
     registered_office: string | null;
   };
   fiscal_period: {
@@ -134,6 +190,14 @@ export interface ArsredovisningData {
    *  page and a richer note set) and lets the UI label the document
    *  correctly. K2 is the default for AB without an explicit election. */
   accounting_framework: "k2" | "k3";
+  /** The year has no closing entry yet, so its result (exact) still sits on
+   *  the result accounts: the balance sheet shows Årets resultat from the
+   *  income statement as the books stand (bokslut entries not booked yet and
+   *  the close's currency revaluation still change it), and a balance on
+   *  2099 carried in from an earlier year (`carried_in`) under Balanserat
+   *  resultat. Completeness keeps the report from being locked until the
+   *  close is booked. Absent for a closed year. */
+  result_pending_close?: { result: number; carried_in: number };
   forvaltningsberattelse: {
     /** Beskrivning av verksamheten (företaget kan editera). */
     description: string;
@@ -142,7 +206,14 @@ export interface ArsredovisningData {
     /** Har kontrollbalansräkning upprättats? */
     kontrollbalans_required: boolean;
     flerarsoversikt: FlerarsoversiktRow[];
-    /** Förändring av eget kapital. */
+    /** The year states the flerårsöversikt's amounts in thousands of kronor
+     *  (arsredovisning_narratives.flerarsoversikt_tkr). The rows above stay
+     *  whole kronor: the PDF and the iXBRL document round them with
+     *  roundThousands. Present only when true, so the content hash of every
+     *  other report is unchanged. */
+    flerarsoversikt_tkr?: boolean;
+    /** The equity posts at year end (kept for versions saved before the
+     *  specification; a new report prints `equity_specification`). */
     egen_kapital_changes: EgenKapitalRow[];
     /** Styrelsens förslag till resultatdisposition (manual input). */
     resultatdisposition: string;
@@ -190,24 +261,57 @@ export interface ArsredovisningData {
    *  buildCanonicalAnnualReport once the size classification is known;
    *  when `omitted` is true, `kassaflodesanalys` is absent. */
   kassaflodesanalys_omission?: CashFlowOmissionState;
-  /** K3-only: separate "Förändring av eget kapital" statement. K2 keeps the
-   *  egen_kapital_changes inside förvaltningsberättelsen; K3 lifts it out
-   *  into its own statement per ÅRL 6:5 + BFNAR 2012:1 ch.6. */
+  /** The specification of changes in equity (ÅRL 6 kap. 2 § andra stycket,
+   *  K3 6.3), from the year's equity movements in the ledger: both
+   *  frameworks, printed in förvaltningsberättelsen or, when chosen, as a
+   *  statement of its own (equity-specification.ts). Absent only on
+   *  versions saved before it existed. */
+  equity_specification?: EquitySpecification;
+  /** Versions saved before the specification: the K3 statement derived from
+   *  closing balances. No longer produced; the PDF still renders a stored one. */
   equity_changes_statement?: {
     rows: EgenKapitalRow[];
     closing_total: number;
   };
-  /** Underskrifter: names of board members + VD. Filled by signature flow. */
+  /** K3 only: the förvaltningsberättelse texts the disclosure matrix adds
+   *  (K3 3.7 c-g, 3.11, ÅRL 6 kap. 1 §), in document order, printed after
+   *  the väsentliga händelser. */
+  k3_forvaltningsberattelse?: K3ForvaltningsberattelseItem[];
+  /** K3 only: the disclosure matrix evaluated for this report (what each
+   *  requirement asks, its status and what the document prints). Set by
+   *  buildCanonicalAnnualReport once the size class is known. */
+  k3_disclosures?: DisclosureEvaluation[];
+  /** K3 only: whether the K3 document is a granskningsutkast or released
+   *  (k3-release.ts). Absent on versions saved before the release flag: a
+   *  granskningsutkast. */
+  k3_release?: "review_draft" | "final";
+  /** K3 only: whether this is the company's first K3 year (K3 35.3). */
+  k3_first_year?: K3FirstYearStatus;
+  /** Underskrifter: names of board members + VD, and the revisor's slots
+   *  (revisor roles, the revisorspåteckning). Filled by signature flow. */
   signatures: {
     role: string;
     name: string;
     signed_at: string | null;
   }[];
+  /** The profile's revisorspåteckning facts, read live when a file is
+   *  rendered (the revisor gives them after the board signed). Absent on
+   *  versions and drafts made before the revisor package. */
+  auditor_pateckning?: {
+    required: boolean;
+    firm_name: string | null;
+    opinion: AuditorOpinion | null;
+  } | null;
   /** Pre-download blockers / warnings the UI surfaces so the user knows the
    *  PDF is not yet Bolagsverket-fileable as-is. Examples: aktiekapital
    *  uppgifter saknas, AGM-datum saknas, K3 entity. Never an error: the
    *  user can still download to iterate. */
   warnings: string[];
+  /** Faults the build found that make the document wrong as filed (the
+   *  anläggningar note not tying to the balansräkning while the register
+   *  holds write-downs). Completeness reports each as an error, so the
+   *  version cannot be locked. Absent when there is none. */
+  errors?: string[];
   /** Manual disclosure overrides persisted on arsredovisning_narratives.
    *  Drive the long-term debt, säkerheter, eventualförpliktelser, and
    *  koncernförhållanden notes. Null means "use the boilerplate". */
@@ -218,6 +322,20 @@ export interface ArsredovisningData {
     parent_company_name: string | null;
     parent_company_org_number: string | null;
     parent_company_city: string | null;
+    /** What the registers in Avtal och åtaganden say on the balance date
+     *  (lib/commitments): the säkerheter and eventualförpliktelser texts and
+     *  the parent company. The fields above override them when filled in
+     *  (register-disclosures.ts). Absent when no register has anything, so
+     *  the content hash of every other report is unchanged. */
+    from_registers?: {
+      securities_pledged: string | null;
+      contingent_liabilities: string | null;
+      parent_company: {
+        name: string;
+        org_number: string | null;
+        city: string | null;
+      } | null;
+    };
     /** ÅRL 5:20 §: manual medelantal anställda. Null means "computed from
      *  the employees table"; the note and the iXBRL fact already reflect
      *  whichever won. */
@@ -233,6 +351,14 @@ export interface ArsredovisningData {
      *  honoured when the law permits (cash-flow-omission.ts). */
     omit_kassaflodesanalys: boolean;
     kassaflodesanalys_omission_confirmed: boolean;
+    /** K3 only: the answers to the disclosure matrix, keyed by requirement id. */
+    disclosure_answers?: DisclosureAnswers;
+    /** K3 only: the user's classification of equity verifikat the ledger
+     *  cannot classify (journal entry id to kind, K3 6.3). */
+    equity_movement_overrides?: Record<string, EquityMovementKind>;
+    /** K3 only: print the specification of changes in equity as a statement
+     *  of its own instead of in förvaltningsberättelsen. */
+    equity_statement_separate?: boolean;
     confirmations: {
       long_term_debt_over_five_years: boolean;
       securities_pledged: boolean;

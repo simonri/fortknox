@@ -1,6 +1,7 @@
 // Types-only stub of Accounted's src/lib/bokslut/arsredovisning/compliance-types.ts (closing.api.02): the
 // AnnualReportVersionSummary the årsredovisning page (bookkeeping.web.02) and AnnualReportStudio's stub read, with the
-// AnnualReportFramework alias it uses. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// AnnualReportFramework alias it uses, and AnnualReportComplianceIssue for the page's workflow steps (bookkeeping.delta.01).
+// Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
 
 import type { AccountingFramework } from "@/types";
 
@@ -28,4 +29,22 @@ export interface AnnualReportVersionSummary {
     last_name: string;
     role: string;
   } | null;
+}
+
+export type AnnualReportIssueSeverity = "error" | "warning" | "info";
+
+export interface AnnualReportComplianceIssue {
+  code: string;
+  severity: AnnualReportIssueSeverity;
+  section:
+    | "scope"
+    | "company"
+    | "management_report"
+    | "statements"
+    | "notes"
+    | "signatures"
+    | "agm"
+    | "filing";
+  message: string;
+  remediation?: string;
 }
