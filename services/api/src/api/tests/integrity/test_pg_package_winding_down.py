@@ -8,10 +8,9 @@ the obligation probes, src/lib/modules/obligations.ts).
   member session (v1, MCP, approvals: the service role in Accounted).
 
 The TS ran supabase-js over a PostgREST shim (postgrest-over-pg.ts) and asserted the shim answered every request; the
-Python doors read the database through the session, so that afterEach check has no counterpart. Every case needs
-tenancy's ports, which are stubs today: set_company_package_choice (api.companies.package_choice), loadCompanyCapabilities
-and loadOpenObligations (api.companies.module_capabilities), PACKAGES (api.companies.packages) and packageStartRefusal
-(api.companies.package_gate); the cases are needs_stub.
+Python doors read the database through the session, so that afterEach check has no counterpart. Tenancy's ports are
+in (api.companies.modules: capabilities, obligations, packages, package_gate); the two cases that switch a package wait
+for set_company_package_choice (api.companies.package_choice), still a stub (needs_stub).
 """
 
 from uuid import UUID, uuid4
@@ -20,8 +19,8 @@ import pytest
 from api.companies.module_capabilities import load_open_obligations
 from api.companies.modules.capabilities import load_company_capabilities
 from api.companies.modules.package_gate import package_start_refusal
+from api.companies.modules.packages import PACKAGES
 from api.companies.package_choice import set_company_package_choice
-from api.companies.packages import packages
 from api.companies.scoping import company_scope
 from api.tests.fixtures.pg import seed_company
 from sqlalchemy import text
@@ -74,18 +73,18 @@ class TestWindingDown:
     )
     assert audit == ["Switched package off: payroll"]
 
-  @pytest.mark.needs_stub("api.companies.module_capabilities.load_open_obligations")
+  # The unhandled_documents probe counts through agent's count_inbox_documents, a stub that reads as owing.
+  @pytest.mark.needs_stub("api.agent.service.count_inbox_documents")
   async def test_runs_every_probe_on_the_real_schema_an_empty_company_owes_nothing_in_any_package(self, session: AsyncSession) -> None:
     s = await seed_company(session)
-    every = packages()
-    open_ = await load_open_obligations(session, s.company_id, [p["id"] for p in every])
-    for p in every:
-      if p["switchable"]:
-        assert open_[p["id"]] == [], p["id"]
+    open_ = await load_open_obligations(session, s.company_id, [p.id for p in PACKAGES])
+    for p in PACKAGES:
+      if p.switchable:
+        assert open_[p.id] == [], p.id
 
 
 class TestThePackageStartGate:
-  @pytest.mark.needs_stub("api.companies.package_gate.package_start_refusal")
+  @pytest.mark.needs_stub("api.companies.package_choice.set_company_package_choice")
   async def test_reads_the_switch_with_no_member_session_and_as_a_member(self, session: AsyncSession) -> None:
     s = await seed_company(session)
 
@@ -107,7 +106,6 @@ class TestThePackageStartGate:
     async with company_scope(session, s.user_id, s.company_id):
       assert await package_start_refusal(session, s.company_id, "assets") is None
 
-  @pytest.mark.needs_stub("api.companies.package_gate.package_start_refusal")
   async def test_refuses_a_start_the_profile_leaves_off_for_a_member(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await session.execute(text("UPDATE companies SET profile_id = 'limited-company-no-employees', profile_version = 1 WHERE id = :id"), {"id": s.company_id})

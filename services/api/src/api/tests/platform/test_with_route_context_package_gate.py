@@ -2,8 +2,9 @@
 
 A session route that starts new work in a package (lib/modules/package-doors.ts) answers PACKAGE_OFF while the
 company has the package switched off; every other route never asks. The gate (lib/modules/package-gate.ts) is
-tenancy's (tenancy.api.07) and with_route_context asks it with lib/api/with-route-context.ts at the pin
-(platform.delta.03): every case waits for it (needs_stub). Paths are Fortknox's, without Accounted's /api prefix.
+tenancy's (api.companies.modules.package_gate) and with_route_context asks it with lib/api/with-route-context.ts at
+the pin (platform.delta.03); the gate's read is replaced by a recorder. Paths are Fortknox's, without Accounted's /api
+prefix; the package doors key them with it.
 """
 
 from typing import Any
@@ -14,7 +15,7 @@ from api.common.route_context import with_route_context
 from api.tests.platform.test_with_route_context import COMPANY, Collaborators, _ok, collab, make_client  # noqa: F401 (fixtures)
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.companies.package_gate.package_start_refusal")]
+pytestmark = pytest.mark.asyncio
 
 
 class Gate:

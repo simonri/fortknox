@@ -2,9 +2,10 @@
 
 with_route_context tells the shadow what its gates did, the response is the same with the shadow on and off, and a
 disagreement schedules exactly one log write. The shadow (lib/permissions/shadow.ts and shadow-writer.ts) is
-tenancy's (tenancy.api.08) and the door tells it with lib/api/with-route-context.ts at the pin (platform.delta.03):
-every case waits for it (needs_stub). PERMISSIONS_SHADOW=off is the setting of the same name. Paths are Fortknox's,
-without Accounted's /api prefix.
+tenancy's (api.companies.member_permissions) and the door tells it with lib/api/with-route-context.ts at the pin
+(platform.delta.03); the log write (shadow_writer.insert_shadow_row) is replaced, as the TS mocked shadow-writer.ts.
+PERMISSIONS_SHADOW=off is the setting of the same name. Paths are Fortknox's, without Accounted's /api prefix; the door
+catalog keys them with it.
 """
 
 import asyncio
@@ -20,7 +21,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.companies.permission_shadow.insert_shadow_row")]
+pytestmark = pytest.mark.asyncio
 
 ID = "7f3c2a10-1b2c-4d5e-8f90-123456789abc"
 

@@ -250,7 +250,7 @@ def with_route_context(
           return stamp(error_response_from_code("ACTIVE_COMPANY_CHANGED", company_log, request_id=request_id))
 
         record_shadow = permission_shadow.session_shadow(
-          door=f"session:{operation}", method=request.method, pathname=pathname, company_id=str(company_id), user_id=str(user.id), role=resolved.role
+          door=f"session:{operation}", method=request.method, pathname=f"/api{pathname}", company_id=str(company_id), user_id=str(user.id), role=resolved.role
         )
 
         # The invoicing-only role reaches the routes on its allowlist and nothing else. A scoped route runs its
@@ -292,8 +292,9 @@ def with_route_context(
             return stamp(refused)
 
         # A route that starts new work in a package refuses while the company has that package switched off or
-        # winding down. Every other route skips this: the match is in memory.
-        start_package = package_doors.start_package_for_session_request(request.method, pathname)
+        # winding down. Every other route skips this: the match is in memory. The door catalogs (package doors and the
+        # permission shadow) key requests by Accounted's /api paths.
+        start_package = package_doors.start_package_for_session_request(request.method, f"/api{pathname}")
         if start_package:
           refusal = await package_gate.package_start_refusal(handler_session, company_id, start_package)
           if refusal:
