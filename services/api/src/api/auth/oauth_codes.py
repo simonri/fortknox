@@ -3,7 +3,8 @@
 A code is the AES-256-GCM sealed JSON payload (iv 12 | tag 16 | ciphertext, base64url), valid five minutes; the
 integration OAuth callbacks (Stripe, Zettle) mint and read them. Accounted keyed the cipher with
 SHA-256(SUPABASE_SERVICE_ROLE_KEY); Fortknox has no service-role key, so the key is SHA-256 of
-FORTKNOX_CREDENTIALS_ENCRYPTION_KEY, the server secret that already guards third-party credentials.
+FORTKNOX_CREDENTIALS_ENCRYPTION_KEY, the server secret that already guards third-party credentials. At f55bc8614 the
+sealing moved into src/lib/crypto/aes-gcm.ts (platform.api.09) with the same layout, which this module writes inline.
 """
 
 import base64
@@ -50,7 +51,10 @@ def _b64url_decode(value: str) -> bytes:
 
 
 def create_auth_code(payload: dict[str, Any], *, now: int | None = None) -> str:
-  """Seal {userId, codeChallenge, redirectUri, scopes?, companyId?, companyIds?, readOnlyCompanyIds?} with exp."""
+  """Seal {userId, codeChallenge, redirectUri, scopes?, companyId?, companyIds?, readOnlyCompanyIds?,
+  partnerClientId?} with exp. partnerClientId (f55bc8614) is the oauth_partner_clients slug /authorize resolved the
+  redirect URI to: /token records the key under that client and, when it holds a secret, exchanges the code only for a
+  request that authenticates as it."""
   data = {**payload, "exp": (_now_ms() if now is None else now) + CODE_TTL_MS}
   key = _key()
   iv = os.urandom(12)

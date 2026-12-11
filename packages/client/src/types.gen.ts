@@ -2069,6 +2069,34 @@ export type PatchPreferencesResponses = {
   200: unknown;
 };
 
+export type GetAnalyticsConsentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/analytics-consent";
+};
+
+export type GetAnalyticsConsentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutAnalyticsConsentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/analytics-consent";
+};
+
+export type PutAnalyticsConsentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SetProfileData = {
   body?: never;
   path?: never;
@@ -2217,6 +2245,119 @@ export type AuthCallbackData = {
 };
 
 export type AuthCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LogoutData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/logout";
+};
+
+export type LogoutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSessionUserData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/me";
+};
+
+export type GetSessionUserResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetMfaStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/mfa";
+};
+
+export type GetMfaStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnenrollMfaFactorData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/mfa/unenroll";
+};
+
+export type UnenrollMfaFactorResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOwnBankidIdentityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/bankid-identity";
+};
+
+export type GetOwnBankidIdentityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListDeletedCompaniesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/deleted-companies";
+};
+
+export type ListDeletedCompaniesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeletedCompanyArchiveData = {
+  body?: never;
+  path: {
+    /**
+     * Company Id
+     */
+    company_id: string;
+  };
+  query?: never;
+  url: "/account/deleted-companies/{company_id}/archive";
+};
+
+export type DeletedCompanyArchiveErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeletedCompanyArchiveError =
+  DeletedCompanyArchiveErrors[keyof DeletedCompanyArchiveErrors];
+
+export type DeletedCompanyArchiveResponses = {
   /**
    * Successful Response
    */

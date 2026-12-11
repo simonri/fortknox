@@ -22,17 +22,25 @@ What changed with the platform (DECISIONS 2026-11-16, auth.api.03):
   verified token (`UserInfo.aal`). Unknown factor state fails closed (stepped up), as require_auth does.
 - Cookie writes (the auth-method hint clear, home-ok, locale, company and books-gate cookies) are returned as data;
   the SPA holds those cookies and sends them back in the gate request.
+
+At f55bc8614 (auth.delta.03), without a counterpart: the session the auth service could not check (a rate-limited or
+unreachable GoTrue: the Auth0 token is verified here, there is no per-request auth round trip or refresh), the signed
+no-verified-factor and active-company verdicts the proxy forwarded to the route and the render (the API checks the
+token's claim and resolves the company itself, so a forged header has nothing to reach), and the Supabase session
+cookie's options and legacy upgrade.
 """
 
 import re
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Protocol
 from urllib.parse import parse_qsl, quote, quote_plus, urlsplit
 
 import structlog
+from starlette.datastructures import Headers
 
+from api.auth.cookie_options import ServerCookieOptions, expired_cookie_options, http_only_cookie_options, request_protocol_from_headers
 from api.auth.mfa import mfa_step_up_applies, should_enforce_mfa
 from api.auth.mfa_gate import api_path_skips_mfa_gate
 from api.auth.passwords import user_has_password
@@ -43,12 +51,15 @@ from api.auth.proxy_timing import (
   create_proxy_timings,
   format_proxy_server_timing,
   proxy_route_template,
+  should_log_proxy_completion,
   timed,
 )
+from api.auth.request_repeat_report import describe_repeated_request, reaches_repeat_threshold
 from api.auth.safe_return_to import _resolve_absolute_path, safe_return_to
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import (
   SESSION_AUTH_METHOD_HINT_COOKIE,
+  SESSION_ENDED_REASON,
   SESSION_TIMEOUT_REASON_HEADER,
   SessionAuthMethod,
   SessionTimeoutReason,
@@ -63,7 +74,8 @@ from api.auth.session_timeout import (
   verify_session_timeout_state,
 )
 from api.common.observability.timing_headers import should_expose_timing_headers
-from api.settings import Environment, settings
+from api.companies.no_company_routes import is_formation_path, is_no_company_dashboard_path
+from api.workspace.legal import LEGAL_PATHS
 
 log = structlog.get_logger("proxy")
 
@@ -88,8 +100,9 @@ def home_domain_ok_value(user_id: str, host: str) -> str:
   return f"{user_id}~{host}"
 
 
-def _secure() -> bool:
-  return settings.ENV == Environment.production
+# Public API endpoints that never read the session: the build-version probe every open tab polls, the health probe and
+# the anonymous client log sink. Exact paths only; every route that does read the session keeps the full treatment.
+SESSIONLESS_API_PATHS = frozenset({"/api/version", "/api/health", "/api/log"})
 
 
 # ── Request, response, user ───────────────────────────────────────────────────────────────────────────────────
@@ -106,11 +119,12 @@ def _normalise_path(path: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ProxyRequest:
-  """The request as the gate reads it: the full URL (origin, path and query), the headers and the cookies."""
+  """The request as the gate reads it: the full URL (origin, path and query), the headers, the cookies and the method."""
 
   url: str
   headers: Mapping[str, str] = field(default_factory=dict)
   cookies: Mapping[str, str] = field(default_factory=dict)
+  method: str = "GET"
 
   @property
   def origin(self) -> str:
@@ -280,20 +294,66 @@ async def update_session(
   kind = classify_proxy_request(pathname, request.headers)
   if should_expose_timing_headers():
     response.headers[PROXY_TIMING_HEADER if kind == "api" else "Server-Timing"] = format_proxy_server_timing(timing, total_ms)
-  log.info(
-    "proxy completed",
-    kind=kind,
-    route=proxy_route_template(pathname),
-    status=response.status,
-    **timing.as_dict(),
-    totalMs=total_ms,
-  )
+  if should_log_proxy_completion(kind, brought_session(request)):
+    log.info(
+      "proxy completed",
+      kind=kind,
+      route=proxy_route_template(pathname),
+      status=response.status,
+      **timing.as_dict(),
+      totalMs=total_ms,
+    )
   return response
+
+
+def brought_session(request: ProxyRequest) -> bool:
+  """Whether the request brought a web session, read from what it sent, before (and whatever) the token resolved to.
+  Accounted read its session cookie (`sb-<ref>-auth-token`); Fortknox's web session is the Auth0 bearer of the web app,
+  so it is an Authorization header outside the machine surfaces whose bearer is their own credential (/api/v1, the MCP
+  endpoint, the probes and the OAuth routes: api_request_skips_session_timeout). The page adapter forwards the
+  header of the gate request (api.auth.session_gate)."""
+  return request.header("authorization") is not None and not api_request_skips_session_timeout(request.pathname, True)
+
+
+def _request_protocol(request: ProxyRequest) -> str:
+  """x-forwarded-proto's first hop, else the request URL's own scheme (`request.nextUrl.protocol`)."""
+  return request_protocol_from_headers(Headers(headers=dict(request.headers))) or f"{urlsplit(request.url).scheme}:"
+
+
+def _cookie(name: str, value: str, options: ServerCookieOptions) -> CookieWrite:
+  return CookieWrite(
+    name,
+    value,
+    path=options["path"],
+    max_age=options.get("max_age"),
+    http_only=options["http_only"],
+    secure=options["secure"],
+    same_site=options["same_site"],
+  )
 
 
 async def _update_session_inner(request: ProxyRequest, user: GateUser | None, deps: ProxyDeps, timing: ProxyTimings) -> ProxyResponse:
   response = ProxyResponse()
   pathname = request.pathname
+
+  # The public probes and the log sink never read the session: no lookups and no cookie writes.
+  if pathname in SESSIONLESS_API_PATHS:
+    return response
+
+  # Every cookie the gate writes is HttpOnly (and Secure over TLS), the locale cookie excepted (DECISIONS 2026-12-05).
+  request_protocol = _request_protocol(request)
+
+  # One line when a session keeps repeating a request, with what the logs otherwise cannot tell.
+  if user is not None:
+    route = proxy_route_template(pathname)
+    if reaches_repeat_threshold(f"{user.id} {request.method} {route}"):
+      log.warning(
+        "one session keeps repeating a request",
+        operation="request_repeated",
+        userId=user.id,
+        route=route,
+        **describe_repeated_request(method=request.method, url=request.url, headers=request.headers),
+      )
 
   timeout_config = get_session_timeout_config()
   has_authorization_header = request.header("authorization") is not None
@@ -339,7 +399,7 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
   # Routes authenticate themselves; the gate closes the MFA gap for web sessions. Bearer-auth surfaces (/api/v1,
   # the MCP endpoint) and the AAL1 escape hatches / OAuth routes pass straight through (api_path_skips_mfa_gate).
   if pathname.startswith("/api"):
-    skip_mfa_gate = api_path_skips_mfa_gate(pathname, has_authorization_header)
+    skip_mfa_gate = api_path_skips_mfa_gate(pathname, has_authorization_header, request.method)
     if not skip_mfa_gate and user is not None and mfa_step_up_applies(user.info):
       has_factor = await timed(timing, "mfaMs", lambda: deps.has_verified_factor(user))
       if has_factor is not False and _verified_aal(user) != "aal2":
@@ -356,18 +416,35 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
   if pathname.startswith("/payslip"):
     return response
 
+  # The token links opened without an account, each resolved server-side against its own table: the signatory link
+  # (/koppla, bank_connect_invites), the payment signing link (/betala, payment_signing_links), the attest mail's link
+  # (/attest/, supplier_invoice_attest_links), the signing link (/signera/, signing_request_signers) and the reminder
+  # mail's answer link (/invoice-action/, invoice_reminders).
+  if pathname.startswith(("/koppla", "/betala", "/attest/", "/signera/", "/invoice-action/")):
+    return response
+
+  # The public check of a signed copy: the browser hashes the file, only the SHA-256 is sent.
+  if pathname == "/verifiera":
+    return response
+
   # Reset-password is reachable in both auth states.
   if pathname.startswith("/reset-password"):
     return response
 
-  # Email-change confirmations are reachable in both auth states.
+  # Email-change confirmations are reachable in both auth states. A hook-built link waits on /auth/confirm for its
+  # click (apps/web lib/auth/confirm-link.ts), so that page passes with the same markers (middleware.ts at f55bc8614,
+  # brought over early by auth.delta.01).
   if pathname.startswith("/auth/email-change") or (
-    pathname.startswith("/auth/callback") and (request.param("type") == "email_change" or request.param("flow") == "email_change")
+    pathname.startswith(("/auth/callback", "/auth/confirm")) and (request.param("type") == "email_change" or request.param("flow") == "email_change")
   ):
     return response
 
   # Public agent-discovery and API docs surfaces.
   if pathname in ("/llms.txt", "/llms-full.txt", "/docs") or pathname.startswith("/docs/"):
+    return response
+
+  # The legal documents (terms, privacy policy, DPA, sub-processor list) are read before an account exists.
+  if pathname in LEGAL_PATHS:
     return response
 
   # Public auth routes: a signed-in user goes where the auth page would have sent them, the dashboard otherwise.
@@ -378,9 +455,10 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
       return _redirect(response, _absolute(destination, request.origin))
     return response
 
-  # Protected routes: require authentication.
+  # Protected routes: require authentication. A request that brought a session and has no user had it ended (signed
+  # out elsewhere, removed, its token refused), and /login says so.
   if user is None:
-    return _bounce_to_auth(request, response, "/login")
+    return _bounce_to_auth(request, response, "/login", SESSION_ENDED_REASON if brought_session(request) else None)
 
   # ── Home-domain affinity (WL) ───────────────────────────────────────────────────────────────────────────────
   redirect_to, cache_ok = await _resolve_home_domain_outcome(deps, user, request)
@@ -388,13 +466,10 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
     return _redirect(response, redirect_to)
   if cache_ok:
     response.set_cookie(
-      CookieWrite(
+      _cookie(
         HOME_DOMAIN_OK_COOKIE,
         home_domain_ok_value(user.id, deps.normalize_host(request.hostname)),
-        http_only=True,
-        secure=_secure(),
-        same_site="lax",
-        max_age=HOME_DOMAIN_OK_MAX_AGE,
+        http_only_cookie_options(HOME_DOMAIN_OK_MAX_AGE, request_protocol),
       )
     )
 
@@ -444,16 +519,24 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
 
   # A company cookie we can no longer resolve is cleared; never on degraded resolution.
   if not degraded and cookie_company_id and cookie_company_id != company_id:
-    response.set_cookie(CookieWrite(COMPANY_COOKIE, "", max_age=0))
+    response.set_cookie(_cookie(COMPANY_COOKIE, "", expired_cookie_options(request_protocol)))
 
-  # Sync the locale cookie from user_preferences.
+  # Sync the locale cookie from user_preferences. Accounted made it HttpOnly (only its server read it); the web app
+  # reads it from document.cookie, so it keeps script access and takes the helper's other attributes (DECISIONS
+  # 2026-12-05, auth.delta.02).
   cookie_locale = request.cookies.get(LOCALE_COOKIE)
   effective_locale = db_locale if is_locale(db_locale) else DEFAULT_LOCALE
   if not degraded and cookie_locale != effective_locale:
-    response.set_cookie(CookieWrite(LOCALE_COOKIE, effective_locale, same_site="lax", secure=_secure(), max_age=60 * 60 * 24 * 365))
+    locale_options = http_only_cookie_options(60 * 60 * 24 * 365, request_protocol)
+    response.set_cookie(replace(_cookie(LOCALE_COOKIE, effective_locale, locale_options), http_only=False))
 
-  # Routes that stay accessible when the user has no active company.
-  is_no_company_allowed = pathname.startswith(("/onboarding", "/select-company", "/settings/account", "/api/account/", "/api/company"))
+  # Routes that stay accessible when the user has no active company, the dashboard pages (Profil and the
+  # delete-account page) and the formation page from the list shared with the dashboard layout.
+  is_no_company_allowed = (
+    pathname.startswith(("/onboarding", "/select-company", "/api/account/", "/api/company"))
+    or is_formation_path(pathname)
+    or is_no_company_dashboard_path(pathname)
+  )
 
   if not company_id:
     if is_no_company_allowed:
@@ -471,7 +554,7 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
     destination = "/select-company" if await deps.has_bankid_enrichment(user.id) else "/onboarding"
     return _redirect(response, _absolute(destination, request.origin))
 
-  response.set_cookie(CookieWrite(COMPANY_COOKIE, company_id, http_only=True, secure=_secure(), same_site="lax", max_age=60 * 60 * 24 * 365))
+  response.set_cookie(_cookie(COMPANY_COOKIE, company_id, http_only_cookie_options(60 * 60 * 24 * 365, request_protocol)))
 
   if pathname.startswith(("/select-company", "/companies/new", "/onboarding")):
     return response
@@ -526,7 +609,7 @@ def _verified_aal(user: GateUser) -> str | None:
 def _clear_auth_method_hint(request: ProxyRequest, response: ProxyResponse) -> None:
   if SESSION_AUTH_METHOD_HINT_COOKIE not in request.cookies:
     return
-  response.set_cookie(CookieWrite(SESSION_AUTH_METHOD_HINT_COOKIE, "", max_age=0, same_site="lax", secure=_secure()))
+  response.set_cookie(_cookie(SESSION_AUTH_METHOD_HINT_COOKIE, "", expired_cookie_options()))
 
 
 def _redirect(response: ProxyResponse, location: str) -> ProxyResponse:
@@ -566,13 +649,24 @@ def _session_timeout_response(request: ProxyRequest, response: ProxyResponse, re
 AUTH_DESTINATION_PARAM = {"/login": "next", "/mfa/verify": "returnTo", "/mfa/enroll": "returnTo"}
 
 
-def _bounce_to_auth(request: ProxyRequest, response: ProxyResponse, target: Literal["/login", "/mfa/verify", "/mfa/enroll"]) -> ProxyResponse:
+def _bounce_to_auth(
+  request: ProxyRequest,
+  response: ProxyResponse,
+  target: Literal["/login", "/mfa/verify", "/mfa/enroll"],
+  reason: Literal["ended"] | None = None,
+) -> ProxyResponse:
   """Bounce to an auth page, remembering where the user was heading (same-origin relative paths only, through
-  safe_return_to); the original query string never travels onto the auth page."""
+  safe_return_to); the original query string never travels onto the auth page. `reason` (SESSION_ENDED_REASON) tells
+  /login the browser had a session that is gone: a fixed word, never anything from the request."""
   destination = safe_return_to(request.pathname + request.search, "/")
   location = _absolute(target, request.origin)
+  query: list[str] = []
   if destination != "/":
-    location += f"?{AUTH_DESTINATION_PARAM[target]}={_encode_uri_component(destination)}"
+    query.append(f"{AUTH_DESTINATION_PARAM[target]}={_encode_uri_component(destination)}")
+  if reason:
+    query.append(f"reason={reason}")
+  if query:
+    location += "?" + "&".join(query)
   return _redirect(response, location)
 
 
@@ -585,7 +679,7 @@ def is_affinity_exempt_host(host: str) -> bool:
 
 
 async def _resolve_home_domain_outcome(deps: ProxyDeps, user: GateUser, request: ProxyRequest) -> tuple[str | None, bool]:
-  """(redirect URL or None, cache_ok). Rules (founder call 2026-08-05):
+  """(redirect URL or None, cache_ok). Rules (product call 2026-08-05):
   1. A byrå team member's home is their brand's domain: any other product host redirects there, EXCEPT on the
      canonical platform host when the member also has a company homed there.
   2. A non-member on a brand domain redirects to the platform app URL, UNLESS one of their companies is homed under

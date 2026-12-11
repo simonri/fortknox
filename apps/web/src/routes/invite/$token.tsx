@@ -52,7 +52,8 @@ const branding = getBranding();
  * clears. Never set this beyond the invite TTL: a cookie outliving the
  * server-side bound would be lifetime the server does not honour.
  */
-const INVITE_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+// INVITE_TTL_SECONDS (api.auth.invite_ttl, 24 hours): the cookie lives exactly as long as the invitation.
+const INVITE_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 /**
  * The single construction site for the invite cookie. Three hops write it

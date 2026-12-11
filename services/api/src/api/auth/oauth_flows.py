@@ -13,7 +13,10 @@ completion to the initiating user before exchanging the code.
 Every consume is a single UPDATE or DELETE whose WHERE clause is the whole check: a replayed or concurrent callback
 loses the row-lock race and gets None, with no read-then-write window. Every failure mode (unknown, forged, expired,
 consumed, wrong origin, unreadable ciphertext) is the same None: the callbacks are unauthenticated and must not be an
-oracle. The rows are read and written with plain SQL: the callbacks run without a company context.
+oracle. Only after a refusal, the inspect functions say which check it was, for the log and for recognising a second
+delivery of a flow that already finished. Claiming the handoff leaves a spent row behind: the flow's identity with no
+secret, which no consume can match again. The rows are read and written with plain SQL: the callbacks run without a
+company context.
 """
 
 import json
@@ -23,6 +26,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -30,6 +34,8 @@ from starlette.requests import Request
 from api.auth.oauth_flow_crypto import decrypt_oauth_flow_value, encrypt_oauth_flow_value
 from api.common.whatwg_url import url_origin
 from api.companies import service as companies_service
+
+log = structlog.get_logger("auth/oauth-flows")
 
 type OAuthFlowKind = Literal["skatteverket"]
 
@@ -236,6 +242,88 @@ async def peek_oauth_flow_handoff(session: AsyncSession, handoff_id: str, origin
   )
 
 
+@dataclass(frozen=True, slots=True)
+class UsedOAuthFlow(OAuthFlowIdentity):
+  """A flow whose state was consumed and has not expired: who, where, and when (epoch ms, database clock)."""
+
+  id: str
+  return_to: str | None
+  started_at: int
+  used_at: int
+
+
+@dataclass(frozen=True, slots=True)
+class OAuthFlowStateInspection:
+  """What a state row says after a peek or consume refused it. `live` means the row is unconsumed and unexpired, so
+  the refusal was not about the state (a failed read); `lookup_failed` means this read failed too."""
+
+  status: Literal["used", "unknown", "expired", "live", "lookup_failed"]
+  flow: UsedOAuthFlow | None = None
+
+
+def _epoch_ms(value: datetime) -> int:
+  return int(value.timestamp() * 1000)
+
+
+async def inspect_oauth_flow_state(session: AsyncSession, state: str, kind: OAuthFlowKind) -> OAuthFlowStateInspection:
+  """Read a state row with no liveness filter, to tell a refusal apart: never there (or purged), past its expiry
+  (used or not), consumed, or still live. Never a gate: it consumes nothing. A consumed flow comes back with its
+  identity so the callback can recognise a second delivery of a flow that already finished."""
+  try:
+    async with session.begin_nested():
+      row = (
+        await session.execute(
+          text("SELECT id, company_id, user_id, origin, return_to, created_at, expires_at, used_at FROM oauth_flows WHERE id = :id AND kind = :kind"),
+          {"id": state, "kind": kind},
+        )
+      ).one_or_none()
+  except Exception:
+    return OAuthFlowStateInspection("lookup_failed")
+  if row is None:
+    return OAuthFlowStateInspection("unknown")
+  if row.expires_at <= datetime.now(UTC):
+    return OAuthFlowStateInspection("expired")
+  if row.used_at is None:
+    return OAuthFlowStateInspection("live")
+  return OAuthFlowStateInspection(
+    "used",
+    UsedOAuthFlow(
+      user_id=str(row.user_id),
+      company_id=str(row.company_id),
+      origin=row.origin,
+      id=row.id,
+      return_to=row.return_to,
+      started_at=_epoch_ms(row.created_at),
+      used_at=_epoch_ms(row.used_at),
+    ),
+  )
+
+
+# Why a handoff was refused, for the log. A claimed handoff is gone (the claim removes it), so it reads as unknown.
+type OAuthFlowHandoffRefusal = Literal["handoff_unknown", "handoff_expired", "handoff_wrong_origin", "lookup_failed"]
+
+
+async def inspect_oauth_flow_handoff(session: AsyncSession, handoff_id: str, origin: str, kind: OAuthFlowKind) -> OAuthFlowHandoffRefusal:
+  """Same as inspect_oauth_flow_state, for a handoff refused on `origin`. Never a gate."""
+  try:
+    async with session.begin_nested():
+      row = (
+        await session.execute(
+          text("SELECT origin, handoff_expires_at FROM oauth_flows WHERE handoff_id = :h AND kind = :kind"), {"h": handoff_id, "kind": kind}
+        )
+      ).one_or_none()
+  except Exception:
+    return "lookup_failed"
+  if row is None:
+    return "handoff_unknown"
+  if row.handoff_expires_at <= datetime.now(UTC):
+    return "handoff_expired"
+  if row.origin != origin:
+    return "handoff_wrong_origin"
+  # Live and on this origin: the refusal was a failed read, not the handoff.
+  return "lookup_failed"
+
+
 async def consume_oauth_flow_state(session: AsyncSession, state: str, kind: OAuthFlowKind) -> OAuthFlow | None:
   """Consume the state once: the UPDATE's WHERE clause is the entire check (unconsumed, unexpired, of the expected
   kind). None for every failure."""
@@ -294,9 +382,28 @@ async def mint_oauth_flow_handoff(session: AsyncSession, flow: OAuthFlow, *, pro
   return handoff_id
 
 
+async def _keep_spent_oauth_flow(session: AsyncSession, row: dict) -> None:
+  """Put back what is left of a flow once its handoff is claimed: who started it, where it finishes, and when it was
+  started and used. No verifier, no connector state, no provider result. Consumed and without a handoff, so no consume
+  can match it again; purged with the rest an hour after expiry. Best-effort: without it a second delivery of the same
+  provider redirect is refused as unknown, which is what happened before it existed."""
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          INSERT INTO oauth_flows (id, kind, company_id, user_id, origin, redirect_uri, return_to, created_at, expires_at, used_at)
+          VALUES (:id, :kind, :company_id, :user_id, :origin, :redirect_uri, :return_to, :created_at, :expires_at, :used_at)
+        """),
+        {k: row[k] for k in ("id", "kind", "company_id", "user_id", "origin", "redirect_uri", "return_to", "created_at", "expires_at", "used_at")},
+      )
+  except Exception as e:
+    log.warning("spent oauth flow could not be kept", error=str(e))
+
+
 async def consume_oauth_flow_handoff(session: AsyncSession, handoff_id: str, origin: str, kind: OAuthFlowKind) -> OAuthFlowHandoff | None:
   """Hop 2: claim the handoff once, only from the origin it was minted for. DELETE RETURNING, so the held provider
-  code leaves the database the moment it is read. None for every failure, including unreadable ciphertext."""
+  code leaves the database the moment it is read; the row comes back as a spent row without it
+  (_keep_spent_oauth_flow). None for every failure, including unreadable ciphertext."""
   try:
     row = (
       (
@@ -304,7 +411,7 @@ async def consume_oauth_flow_handoff(session: AsyncSession, handoff_id: str, ori
           text(f"""
             DELETE FROM oauth_flows
              WHERE handoff_id = :h AND origin = :origin AND kind = :kind AND handoff_expires_at > now()
-            RETURNING {FLOW_COLUMNS}, handoff_code, handoff_error
+            RETURNING {FLOW_COLUMNS}, created_at, expires_at, used_at, handoff_code, handoff_error
           """),
           {"h": handoff_id, "origin": origin, "kind": kind},
         )
@@ -317,6 +424,7 @@ async def consume_oauth_flow_handoff(session: AsyncSession, handoff_id: str, ori
   if row is None:
     return None
   data = dict(row)
+  await _keep_spent_oauth_flow(session, data)
   try:
     flow = _row_to_flow(data)
     user_id = str(data["user_id"])

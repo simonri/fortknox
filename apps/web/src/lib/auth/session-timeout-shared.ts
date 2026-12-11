@@ -4,6 +4,18 @@ export const SESSION_TIMEOUT_CHANNEL = "gnubok-session-timeout";
 /** Set by middleware on the 401 it answers an expired cookie session with. */
 export const SESSION_TIMEOUT_REASON_HEADER = "x-session-timeout-reason";
 
+/**
+ * The /login `reason` for a session that ended without this browser signing out (signed out on another device,
+ * removed, its refresh token refused): /login says that the sign-in has ended.
+ */
+export const SESSION_ENDED_REASON = "ended";
+
+/**
+ * The /login `reason` after "Logga ut från alla enheter" that the auth server did not confirm: this browser is
+ * signed out, the other devices may not be.
+ */
+export const SIGN_OUT_EVERYWHERE_UNCONFIRMED_REASON = "everywhere_unconfirmed";
+
 export type SessionAuthMethod = "password" | "bankid";
 export type SessionTimeoutReason = "idle" | "absolute";
 

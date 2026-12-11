@@ -30,6 +30,8 @@ class Factor:
   id: str
   factor_type: str
   status: FactorStatus
+  # GoTrue's friendly_name; Auth0's authentication method `name`, when it has one.
+  friendly_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +74,11 @@ class IdentityProvider(Protocol):
 
   async def list_factors(self, sub: str) -> list[Factor]: ...
 
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    """Remove one of the user's MFA factors (GoTrue's mfa.unenroll; Auth0 DELETE
+    /users/{id}/authentication-methods/{method}). GoTrue's AAL2 rule for a verified factor is the caller's to apply."""
+    ...
+
   async def update_user(
     self,
     sub: str,
@@ -98,11 +105,20 @@ class IdentityProvider(Protocol):
     the address can sign up again (Accounted's erasure wiped all of these from auth.users)."""
     ...
 
-  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupOutcome:
     """Create an email+password account that must confirm its address (Auth0 /dbconnections/signup; GoTrue's
-    signUp). 'duplicate' for an address that already has an account (GoTrue's obfuscated answer), 'session' never on
-    Auth0 (a signup is never signed in at once). `redirect_to` is where the confirmation link lands; it rides along
-    for the confirmation mail (user_metadata.signup_redirect_to on Auth0)."""
+    signUp). Status 'duplicate' for an address that already has an account (GoTrue's obfuscated answer, no sub),
+    'session' never on Auth0 (a signup is never signed in at once). `redirect_to` is where the confirmation link
+    lands; it rides along for the confirmation mail (user_metadata.signup_redirect_to on Auth0)."""
+    ...
+
+  async def list_sessions(self, sub: str) -> list[str]:
+    """The ids of the user's live sessions at the provider (Auth0 GET /users/{id}/sessions)."""
+    ...
+
+  async def revoke_session(self, session_id: str) -> None:
+    """End one session and the refresh tokens issued under it (Auth0 POST /sessions/{id}/revoke). A session that is
+    already gone counts as ended."""
     ...
 
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
@@ -127,6 +143,13 @@ class IdentityProvider(Protocol):
 type SignupStatus = Literal["session", "duplicate", "confirmation_sent"]
 
 
+@dataclass(frozen=True, slots=True)
+class SignupOutcome:
+  status: SignupStatus
+  # The new account's subject; None for a duplicate, which created nothing.
+  sub: str | None = None
+
+
 @dataclass
 class InMemoryIdentityProvider:
   """The provider development and tests use: users kept in memory, every call recorded, and failures injectable per
@@ -137,6 +160,8 @@ class InMemoryIdentityProvider:
   fail: dict[str, BaseException] = field(default_factory=dict)
   # Forces signup's answer (e.g. "session" for an auto-confirming provider); None: decided from the stored users.
   signup_status: SignupStatus | None = None
+  # Live session ids per subject.
+  sessions: dict[str, list[str]] = field(default_factory=dict)
 
   def add_user(self, sub: str, email: str | None = None, **kwargs: Any) -> IdentityUser:
     user = IdentityUser(sub=sub, email=email, **kwargs)
@@ -160,6 +185,13 @@ class InMemoryIdentityProvider:
     self._check("list_factors", sub, {})
     user = self.users.get(sub)
     return list(user.factors) if user else []
+
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    self._check("delete_factor", sub, {"factor_id": factor_id})
+    user = self.users.get(sub)
+    if user is None or not any(f.id == factor_id for f in user.factors):
+      raise IdentityError("Factor not found", code="mfa_factor_not_found", status=404)
+    user.factors = [f for f in user.factors if f.id != factor_id]
 
   async def update_user(
     self,
@@ -207,14 +239,24 @@ class InMemoryIdentityProvider:
     self._check("delete_user", sub, {})
     self.users.pop(sub, None)
 
-  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupOutcome:
     self._check("signup", email, {"password": password, "redirect_to": redirect_to})
-    if self.signup_status is not None:
-      return self.signup_status
-    if any(u.email and u.email.lower() == email.lower() for u in self.users.values()):
-      return "duplicate"
-    self.add_user(new_sub(), email, password=password, user_metadata={"signup_redirect_to": redirect_to})
-    return "confirmation_sent"
+    if self.signup_status == "duplicate":
+      return SignupOutcome("duplicate")
+    if self.signup_status is None and any(u.email and u.email.lower() == email.lower() for u in self.users.values()):
+      return SignupOutcome("duplicate")
+    user = self.add_user(new_sub(), email, password=password, user_metadata={"signup_redirect_to": redirect_to})
+    return SignupOutcome(self.signup_status or "confirmation_sent", user.sub)
+
+  async def list_sessions(self, sub: str) -> list[str]:
+    self._check("list_sessions", sub, {})
+    return list(self.sessions.get(sub, []))
+
+  async def revoke_session(self, session_id: str) -> None:
+    self._check("revoke_session", session_id, {})
+    for ids in self.sessions.values():
+      if session_id in ids:
+        ids.remove(session_id)
 
   async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
     args: dict[str, Any] = {"result_url": result_url}
@@ -281,10 +323,26 @@ class Auth0ManagementProvider:
     data = await self._request("GET", f"/users/{_quote(sub)}/authentication-methods") or []
     methods = data.get("authenticators", data) if isinstance(data, dict) else data
     return [
-      Factor(id=str(m.get("id")), factor_type=str(m.get("type")), status="verified" if m.get("confirmed") else "unverified")
+      Factor(
+        id=str(m.get("id")),
+        factor_type=_factor_type(str(m.get("type"))),
+        status="verified" if m.get("confirmed") else "unverified",
+        friendly_name=m.get("name") if isinstance(m.get("name"), str) else None,
+      )
       for m in methods
       if m.get("type") not in ("password", "email")
     ]
+
+  async def delete_factor(self, sub: str, factor_id: str) -> None:
+    async with httpx.AsyncClient(timeout=10.0) as client:
+      token = await self._bearer(client)
+      response = await client.delete(
+        f"{self._base}/api/v2/users/{_quote(sub)}/authentication-methods/{_quote(factor_id)}", headers={"Authorization": f"Bearer {token}"}
+      )
+    if response.status_code == 404:
+      raise IdentityError("Factor not found", code="mfa_factor_not_found", status=404)
+    if response.status_code >= 400:
+      raise _auth0_error(response)
 
   async def update_user(
     self,
@@ -342,14 +400,35 @@ class Auth0ManagementProvider:
     async with httpx.AsyncClient(timeout=10.0) as client:
       return await client.post(f"{self._base}{path}", json={"client_id": client_id, "connection": DATABASE_CONNECTION, **body})
 
-  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupOutcome:
     response = await self._authentication("/dbconnections/signup", {"email": email, "password": password, "user_metadata": {"signup_redirect_to": redirect_to}})
     if response.status_code < 400:
-      return "confirmation_sent"
+      # The answer names the new database user by its id without the connection prefix (`_id`).
+      try:
+        created = response.json()
+      except ValueError:
+        created = {}
+      user_id = created.get("_id") if isinstance(created, dict) else None
+      return SignupOutcome("confirmation_sent", f"auth0|{user_id}" if user_id else None)
     error = _auth0_signup_error(response)
     if error is None:
-      return "duplicate"
+      return SignupOutcome("duplicate")
     raise error
+
+  async def list_sessions(self, sub: str) -> list[str]:
+    ids: list[str] = []
+    cursor: str | None = None
+    while True:
+      query = "take=100" + (f"&from={_quote(cursor)}" if cursor else "")
+      page = await self._request("GET", f"/users/{_quote(sub)}/sessions?{query}") or {}
+      ids.extend(str(s["id"]) for s in page.get("sessions", []) if s.get("id"))
+      cursor = page.get("next")
+      if not cursor:
+        return ids
+
+  async def revoke_session(self, session_id: str) -> None:
+    # 202 accepted; a session that no longer exists is a 404, which _request reads as done.
+    await self._request("POST", f"/sessions/{_quote(session_id)}/revoke")
 
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
     from urllib.parse import quote
@@ -421,6 +500,14 @@ def _auth0_signup_error(response: httpx.Response) -> IdentityError | None:
   if code in ("bad.email", "invalid_email"):
     return IdentityError(message, code="email_address_invalid", status=400)
   return _auth0_error(response)
+
+
+# Auth0 splits GoTrue's `webauthn` factor type in two; the others (totp, phone, ...) keep their names.
+_WEBAUTHN_TYPES = frozenset({"webauthn-roaming", "webauthn-platform"})
+
+
+def _factor_type(auth0_type: str) -> str:
+  return "webauthn" if auth0_type in _WEBAUTHN_TYPES else auth0_type
 
 
 def _quote(value: str) -> str:

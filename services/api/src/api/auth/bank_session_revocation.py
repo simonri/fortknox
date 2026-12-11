@@ -1,10 +1,12 @@
 """The single-revocation claim on a shared bank consent: the port of the `claim_bank_session_revocation` and
 `finish_bank_session_revocation` RPCs (db_objects: auth, python_service).
 
-An Enable Banking session can be attached to bank connections in several companies. Revoking it at the provider
-(a DELETE over HTTP) is only safe once no live connection holds it, and only once: the claim takes the session's
-advisory lock (`lock_bank_provider_session`, kept SQL), refuses while any non-revoked connection holds the session,
-and leaves a `bank_session_revocations` marker with a two-minute lease and a fresh completion token. The kept trigger
+A provider session is namespaced by its aggregator (`bank_session_namespace`: 'enablebanking', or 'openpayments' for
+Open Payments); only the connections of the same namespace hold it. An Enable Banking session can be attached to bank
+connections in several companies. Revoking it at the provider (a DELETE over HTTP) is only safe once no live
+connection holds it, and only once: the claim takes the session's advisory lock (`lock_bank_provider_session`, kept
+SQL), refuses while any non-revoked connection holds the session, and leaves a `bank_session_revocations` marker with
+a two-minute lease and a fresh completion token. The kept trigger
 `guard_bank_provider_session_claim` takes the same lock on every attachment and refuses one once a marker exists
 (`PT409 BANK_SESSION_REVOCATION_STARTED`), so a new sharer cannot attach between the last-holder check and the
 provider call. The caller commits the claim before the HTTP call and finishes it with the token afterwards
@@ -18,7 +20,9 @@ from typing import Any, Literal, TypedDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-PROVIDER = "enablebanking"
+PROVIDER = "enablebanking"  # Enable Banking's namespace, the one the shared-consent revocation claims
+# The provider-session namespaces (bank_session_namespace): one per aggregator.
+PROVIDERS = ("enablebanking", "openpayments")
 
 
 class BankSessionRevocationError(Exception):
@@ -41,7 +45,7 @@ class NotClaimed(TypedDict):
 
 
 def _require_provider(provider: str | None) -> None:
-  if provider != PROVIDER:
+  if provider not in PROVIDERS:
     raise BankSessionRevocationError("BANK_SESSION_PROVIDER_INVALID", "22023")
 
 
@@ -53,8 +57,8 @@ async def claim_bank_session_revocation(session: AsyncSession, provider: str, se
   await session.execute(text("SELECT lock_bank_provider_session(:p, :s)"), {"p": provider, "s": session_id})
   shared = (
     await session.execute(
-      text("SELECT EXISTS (SELECT 1 FROM bank_connections WHERE session_id = :s AND status <> 'revoked')"),
-      {"s": session_id},
+      text("SELECT EXISTS (SELECT 1 FROM bank_connections WHERE session_id = :s AND status <> 'revoked' AND bank_session_namespace(aggregator) = :p)"),
+      {"s": session_id, "p": provider},
     )
   ).scalar_one()
   if shared:

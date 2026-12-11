@@ -13,6 +13,7 @@ import {
   useMemo,
 } from "react";
 import { InviteProblemFlash } from "@/components/auth/InviteProblemFlash";
+import { setLocalSessionEnder } from "@/lib/auth/sign-out";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
 import { setBrowserRequestToken } from "@/lib/browser/api-auth";
 import { client } from "@/lib/client";
@@ -150,6 +151,13 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
     setAccessTokenRefresher(() => token({ cacheMode: "off" }));
     return () => setAccessTokenRefresher(null);
   }, [token]);
+
+  // lib/auth/sign-out.ts: forget the session in this browser without the redirect a full logout makes.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setLocalSessionEnder(() => logout({ openUrl: false }));
+    return () => setLocalSessionEnder(null);
+  }, [isAuthenticated, logout]);
 
   const auth = useMemo<Auth>(
     () => ({

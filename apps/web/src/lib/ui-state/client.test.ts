@@ -16,6 +16,7 @@ import {
   persistUiState,
   rememberCreateMode,
   resolveInitialMode,
+  saveUiState,
 } from "./client";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -43,6 +44,27 @@ describe("persistUiState", () => {
     ).not.toThrow();
     await flush();
     expect(postMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("saveUiState", () => {
+  it("POSTs the patch to /user/ui-state and hands back the response", async () => {
+    const refused = { ok: false, status: 400 };
+    postMock.mockResolvedValue({ response: refused });
+
+    await expect(
+      saveUiState({ nav_favorites: ["/accounts", "/invoices"] }),
+    ).resolves.toBe(refused);
+    expect(postMock).toHaveBeenCalledWith({
+      url: "/user/ui-state",
+      headers: { "Content-Type": "application/json" },
+      body: { nav_favorites: ["/accounts", "/invoices"] },
+    });
+  });
+
+  it("lets a network failure reach the caller", async () => {
+    postMock.mockRejectedValue(new Error("offline"));
+    await expect(saveUiState({ nav_favorites: [] })).rejects.toThrow("offline");
   });
 });
 

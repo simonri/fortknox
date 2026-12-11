@@ -2990,6 +2990,53 @@
         ]
       }
     },
+    "/user/analytics-consent": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "The user's choice about product analytics in the browser",
+        "description": "Port of src/app/api/user/analytics-consent/route.ts: null until the person was asked. Browser-only\n(session-route-parity: ui-only): consent is never given by an agent.",
+        "operationId": "get_analytics_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Record the user's choice about product analytics",
+        "operationId": "put_analytics_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/user/profile": {
       "post": {
         "tags": [
@@ -3246,6 +3293,203 @@
         ]
       }
     },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Revoke this session, or every session of the user",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "The signed-in user as their own auth pages need it",
+        "operationId": "get_session_user",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mfa": {
+      "get": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "The user's MFA factors and the session's assurance levels",
+        "operationId": "get_mfa_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mfa/unenroll": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Remove an MFA factor",
+        "operationId": "unenroll_mfa_factor",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/bankid-identity": {
+      "get": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "The signed-in user's linked BankID identity",
+        "operationId": "get_own_bankid_identity",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/deleted-companies": {
+      "get": {
+        "tags": [
+          "user",
+          "account"
+        ],
+        "summary": "The deleted companies whose archive the caller can still download",
+        "operationId": "list_deleted_companies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/deleted-companies/{company_id}/archive": {
+      "get": {
+        "tags": [
+          "user",
+          "account"
+        ],
+        "summary": "The full archive of a deleted company",
+        "description": "`?estimate=1` answers the size estimate instead. The ZIP streams as it is written, so years of underlag take\nminutes, not memory.",
+        "operationId": "deleted_company_archive",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account/email": {
       "post": {
         "tags": [
@@ -3277,6 +3521,7 @@
           "api-keys"
         ],
         "summary": "List the company's API keys",
+        "description": "The keys homed in the active company (a member sees their own, an owner or admin every member's), plus the\ncaller's own person keys homed in another company they belong to that reach the active one too. With `scope=mine`,\nthe caller's own keys in every company they still belong to instead. Each row names its source, the partner behind\na partner sign-in (`client_label`), a colleague's key's owner (`owner_name`) and its service account.",
         "operationId": "list_api_keys",
         "responses": {
           "200": {

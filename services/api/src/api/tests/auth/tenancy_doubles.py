@@ -81,6 +81,8 @@ class Tenancy:
   landing_calls: list[tuple[UUID, str]] = field(default_factory=list)
   team_invite: TeamInviteAcceptOutcome | BaseException = field(default_factory=lambda: TeamInviteAcceptOutcome(status="invalid"))
   team_invite_calls: list[tuple[UUID, str | None, str]] = field(default_factory=list)
+  redeem: str | BaseException = "accepted"
+  redeem_calls: list[tuple[UUID, Any]] = field(default_factory=list)
 
   async def resolve_brand_result_by_host(self, host: str) -> BrandResult:
     self.brand_lookups.append(host)
@@ -147,6 +149,12 @@ class Tenancy:
       raise self.team_invite
     return self.team_invite
 
+  async def redeem_company_invitation(self, session: Any, user_id: UUID, invite: Any) -> str:
+    self.redeem_calls.append((user_id, invite))
+    if isinstance(self.redeem, BaseException):
+      raise self.redeem
+    return self.redeem
+
 
 @pytest.fixture
 def tenancy(monkeypatch: pytest.MonkeyPatch) -> Tenancy:
@@ -165,4 +173,6 @@ def tenancy(monkeypatch: pytest.MonkeyPatch) -> Tenancy:
   ):
     monkeypatch.setattr(companies_service, name, getattr(doubles, name))
   monkeypatch.setattr(companies_service, "normalize_host", normalize_host)
+  # The auth callback imports tenancy's claim by name (api.companies.pending_invites, a stub until tenancy lands).
+  monkeypatch.setattr("api.auth.callback.redeem_company_invitation", doubles.redeem_company_invitation)
   return doubles

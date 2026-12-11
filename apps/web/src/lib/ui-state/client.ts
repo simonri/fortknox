@@ -36,6 +36,11 @@ export interface UserUiState {
   trial_expired_ack?: Record<string, string>;
   /** Transaktioner column visibility. */
   tx_columns?: { hidden?: string[] };
+  /**
+   * Favoriter: the hrefs of the menu rows this person pinned, in the order they were added. Per person, not per
+   * company: the sidebar draws only the ones the open company's menu shows.
+   */
+  nav_favorites?: string[];
 }
 
 export const UI_STATE_ENDPOINT = "/user/ui-state";
@@ -56,6 +61,24 @@ export function persistUiState(patch: Partial<UserUiState>): void {
       }),
     )
     .catch(() => {});
+}
+
+/**
+ * Stores a ui_state patch and hands back the response, for a preference whose
+ * refused save is shown and put back instead of swallowed (the favourite menu
+ * rows, components/dashboard/use-nav-favorites.ts). A network failure reaches
+ * the caller.
+ */
+export async function saveUiState(
+  patch: Partial<UserUiState>,
+): Promise<Response> {
+  const { response, error } = await client.post({
+    url: UI_STATE_ENDPOINT,
+    headers: { "Content-Type": "application/json" },
+    body: patch,
+  });
+  if (!response) throw error;
+  return response;
 }
 
 /**

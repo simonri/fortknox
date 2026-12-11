@@ -3,8 +3,11 @@
  * /auth/callback page runs (DECISIONS 2026-11-16 auth.api.01: the API's POST /auth/callback keeps everything that
  * followed the sign-in and answers where to go and which cookies to write).
  *
- * Two things stay in the browser:
- * - A mail link whose token_hash is an Auth0 ticket (a password reset, an address verification) is sent on to the
+ * Three things stay in the browser:
+ * - An emailed link's token_hash is only held (lib/auth/confirm-link.ts) and the browser sent to /auth/confirm; the
+ *   button there continues the callback with the held token (`confirmClick`), so a mail scanner's fetch never spends
+ *   it. Accounted's GET held it in a cookie and its POST verified it.
+ * - On that click, a token that is an Auth0 ticket (a password reset, an address verification) is sent on to the
  *   tenant's ticket page. Only `type=email_change` tokens are the API's own (FOLLOWUPS: auth switch-on).
  * - The answer's cookie writes are applied to document.cookie before the hard navigation, as the route's redirect
  *   response carried them.
@@ -12,6 +15,11 @@
 
 import { apiUrl } from "@/lib/api-base-url";
 import { MFA_VERIFY_RETURN } from "@/lib/auth/auth-settings";
+import {
+  confirmPageQuery,
+  holdConfirmLinkToken,
+  takeConfirmLinkToken,
+} from "@/lib/auth/confirm-link";
 import {
   consumeInviteCookie,
   INVITE_COOKIE_NAME,
@@ -56,6 +64,12 @@ export interface FinishCallbackDeps {
   /** Records an invite problem for the destination page's toast (lib/auth/invite-problem-flash). */
   stashInviteProblem?: typeof stashInviteProblem;
   host?: string;
+  /** The confirm click from /auth/confirm: spends the token the callback held for it. */
+  confirmClick?: boolean;
+  /** Holds an emailed link's token for the click (lib/auth/confirm-link.ts holdConfirmLinkToken). */
+  holdToken?: (token: string) => void;
+  /** Takes (and clears) the held token on the click (lib/auth/confirm-link.ts takeConfirmLinkToken). */
+  takeHeldToken?: () => string | null;
 }
 
 /**
@@ -84,18 +98,32 @@ export async function finishCallback(
     else navigate(url);
   };
 
-  const tokenHash = params.get("token_hash");
   const type = params.get("type");
-  if (tokenHash) {
-    const ticketUrl = auth0TicketUrl(type, tokenHash);
+  const tokenHash = params.get("token_hash");
+  // An emailed link only holds its token: nothing on arrival spends it, so a mail scanner's fetch leaves the link
+  // working for the user. The confirm page's query never carries it.
+  if (!deps.confirmClick && tokenHash) {
+    (deps.holdToken ?? holdConfirmLinkToken)(tokenHash);
+    const query = confirmPageQuery(params).toString();
+    navigate(query ? `/auth/confirm?${query}` : "/auth/confirm");
+    return;
+  }
+  // The click: the held token, or none when it is gone (a dead link, answered without spending anything).
+  const heldToken = deps.confirmClick
+    ? (deps.takeHeldToken ?? takeConfirmLinkToken)()
+    : null;
+  if (heldToken) {
+    const ticketUrl = auth0TicketUrl(type, heldToken);
     if (ticketUrl) {
       navigate(ticketUrl);
       return;
     }
   }
 
-  const body: Record<string, string | null> = {};
+  const body: Record<string, string | boolean | null> = {};
   for (const key of CALLBACK_QUERY_KEYS) body[key] = params.get(key);
+  body.token_hash = heldToken;
+  if (deps.confirmClick) body.confirm_click = true;
   body.invite_token = (deps.readInviteCookie ?? readInviteCookie)();
   body.host = deps.host ?? window.location.host;
 

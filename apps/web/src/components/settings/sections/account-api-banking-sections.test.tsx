@@ -115,7 +115,9 @@ beforeEach(() => {
       const answer = respond(call);
       if (answer) return answer;
       if (call.path === "/auth/me")
-        return json({ id: "u1", email: "Anna@Acme.se", timezone: null });
+        return json({
+          data: { id: "u1", email: "Anna@Acme.se", new_email: null },
+        });
       return json({ data: null });
     }),
   );

@@ -82,3 +82,9 @@ def resolve_sandbox_salary_periods(today: Any) -> dict[str, Any]:
 
 def build_sandbox_vat_deadline(today: Any) -> dict[str, Any]:
   raise PortStub("src/app/api/sandbox/seed/vat-deadline.ts:buildSandboxVatDeadline")
+
+
+# src/lib/onboarding/checklist.ts SKIPPABLE_SETUP_STEPS: the Kom igång steps a person may skip (ui_state.setup_skipped,
+# validated by POST /user/ui-state). A value stub (RULINGS 1) until onboarding ports checklist.ts.
+type SkippableSetupStep = Literal["skatteverket", "receipts", "claude"]
+SKIPPABLE_SETUP_STEPS: tuple[SkippableSetupStep, ...] = ("skatteverket", "receipts", "claude")

@@ -1,4 +1,9 @@
-import { markPortStub, PortStub } from "@/lib/port-stub";
+import {
+  fetchMfaStatus,
+  fetchSessionUser,
+  isInsufficientAal,
+  unenrollFactor,
+} from "@/lib/auth/session-client";
 
 /** A TOTP factor as SecuritySettings reads it (GoTrue's Factor, the two fields used). */
 export interface OwnMfaFactor {
@@ -15,30 +20,51 @@ export interface OwnSecurityStatus {
 }
 
 /**
- * Stub of the two reads SecuritySettings (tenancy.web.05) made with the browser Supabase client on mount:
- * `auth.mfa.listFactors()` and `auth.getUser()`. Under Auth0 the caller's factors and app_metadata are a server
- * lookup (api.auth.identity), so auth replaces this with a read over its API. Until then it resolves what both reads
- * handed back on an error result (`{ data: null }` / `{ data: { user: null } }`): no verified factor and an unknown
- * password state, so the MFA row settles on "inactive" instead of a spinner that never stops (the effect has no
- * catch). Row: docs/port/manifest/stubs/tenancy.csv.
+ * The two reads SecuritySettings (tenancy.web.05) made with the browser Supabase client on mount:
+ * `auth.mfa.listFactors()` and `auth.getUser()`. Accounted's head reads them through session-client
+ * (`fetchMfaStatus()` and `fetchSessionUser()`, GET /auth/mfa and GET /auth/me), and so does this: the TOTP factors
+ * of the status, and the user's app_metadata. A failed read resolves null, as each read's error result did.
  */
 export async function fetchOwnSecurityStatus(): Promise<OwnSecurityStatus> {
-  markPortStub(
-    "src/components/settings/SecuritySettings.tsx:auth.mfa.listFactors/auth.getUser",
-  );
-  return { factors: null, user: null };
+  const [status, user] = await Promise.all([
+    fetchMfaStatus(),
+    fetchSessionUser(),
+  ]);
+  return {
+    factors: status
+      ? {
+          totp: status.factors
+            .filter((factor) => factor.factor_type === "totp")
+            .map((factor) => ({
+              id: factor.id,
+              status: factor.status === "verified" ? "verified" : "unverified",
+            })),
+        }
+      : null,
+    user: user ? { app_metadata: user.app_metadata } : null,
+  };
 }
 
+/** GoTrue's refusal text for an unenrolment below AAL2, which SecuritySettings matches to send the user to step up. */
+export const AAL2_REQUIRED_TO_UNENROLL =
+  "AAL2 required to unenroll verified factor";
+
 /**
- * Stub of `auth.mfa.unenroll({ factorId })`, which SecuritySettings called to turn MFA off. The real port resolves
- * `{ error }` (GoTrue's error, whose message names AAL2 when the session must step up first). Until auth ports it,
- * it rejects into the component's generic error toast; with the status stub above no factor is ever shown, so the
- * button that calls it does not render. Row: docs/port/manifest/stubs/tenancy.csv.
+ * `auth.mfa.unenroll({ factorId })`, which SecuritySettings called to turn MFA off: POST /auth/mfa/unenroll through
+ * session-client's `unenrollFactor`. The component tells a refusal below AAL2 by "AAL2" in the message, as GoTrue
+ * worded it; the API's envelope carries the localised message, so that refusal (`isInsufficientAal`) answers with
+ * GoTrue's text, and every other error with the server's message.
  */
 export async function unenrollOwnMfaFactor(
-  _factorId: string,
+  factorId: string,
 ): Promise<{ error: { message?: string } | null }> {
-  throw new PortStub(
-    "src/components/settings/SecuritySettings.tsx:auth.mfa.unenroll",
-  );
+  const { error } = await unenrollFactor(factorId);
+  if (!error) return { error: null };
+  return {
+    error: {
+      message: isInsufficientAal(error)
+        ? AAL2_REQUIRED_TO_UNENROLL
+        : error.message,
+    },
+  };
 }
