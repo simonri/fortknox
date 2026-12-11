@@ -5089,11 +5089,11 @@ tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,todo,
 tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,todo,
 tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,ledger,4,219,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,pg_test,banking,10,330,todo,
-tests/pg/bulk-book-link-several-dates.pg.test.ts,pg_test,platform,5,225,todo,
+tests/pg/bulk-book-link-several-dates.pg.test.ts,pg_test,platform,5,225,done,services/api/src/api/tests/integrity/test_pg_bulk_book_link_several_dates.py; cases 5/5 (3 behind_pin: banking.delta.19)
 tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,ledger,4,240,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_mixed_currency.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,banking,6,200,delta,"delta b0b481b9d..f55bc8614: +5/-3; cases 6/6 (services/api/src/api/tests/banking/test_pg_bulk_book_transactions.py TestBulkBookTransactionsServiceActor; 'no JWT context' is a strict xfail (DECISIONS banking.api.02), the grants/overload case asserts no SQL function is left and the user_id default; DECISIONS banking.tests.01)"
 tests/pg/bulk-book-transactions.pg.test.ts,pg_test,banking,12,527,done,cases 12/12 (services/api/src/api/tests/banking/test_pg_bulk_book_transactions.py)
-tests/pg/business-events.pg.test.ts,pg_test,platform,6,266,todo,
+tests/pg/business-events.pg.test.ts,pg_test,platform,6,266,done,services/api/src/api/tests/integrity/test_pg_business_events.py; cases 5/6; grants case dropped (PLAN 4.1 step 4)
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,tenancy,10,255,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
 tests/pg/byra-client-number.pg.test.ts,pg_test,tenancy,7,162,todo,
 tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,invoicing,22,479,todo,
