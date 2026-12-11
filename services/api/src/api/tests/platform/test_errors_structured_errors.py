@@ -1,7 +1,7 @@
 """Port of src/lib/errors/__tests__/structured-errors.test.ts: the registry, and error_response's envelope.
 
-The typed bookkeeping errors (lib/bookkeeping/errors.ts) are bookkeeping's to port: the cases that construct one wait
-for those stubs (needs_stub)."""
+The typed bookkeeping errors (lib/bookkeeping/errors.ts) are bookkeeping's, ported by bookkeeping.api.02; the cases
+that construct one run against them."""
 
 import json
 from typing import Annotated, Any
@@ -155,7 +155,6 @@ class TestErrorResponse:
     error = envelope(response)["error"]
     assert (error["code"], error["message"], error["details"]["pgCode"]) == ("CONFLICT", "En konflikt uppstod. Ladda om sidan och försök igen.", "PT409")
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.bookkeeping_error_response")
   def test_keeps_the_legacy_bookkeeping_response_status_consistent_with_a_bank_conflict(self) -> None:
     from api.bookkeeping.service import bookkeeping_error_response
 
@@ -297,8 +296,8 @@ class TestRegressionExplicitNullDetails:
 def _contract_instance(cls: type[Exception], message: str, **fields: Any) -> Exception:
   """An instance of a bookkeeping/dimension stub class built without its (stub) __init__, carrying the fields the TS
   constructor sets (name, message, the camelCase fields, and code where the constructor computes it). It runs the
-  platform's error_response dispatch on the contract the stub docstrings fix; the needs_stub cases above still run
-  the owner's real constructor in wave 7."""
+  platform's error_response dispatch on the contract the stub docstrings fix; the cases above run the owner's real
+  constructor."""
   err = Exception.__new__(cls)
   Exception.__init__(err, message)
   err.name = cls.__name__  # type: ignore[attr-defined]
@@ -323,9 +322,8 @@ def _bookkeeping_database_error_contract(cause: str, pg_code: str | None = None)
 
 
 class TestErrorResponseTypedErrorContract:
-  """The 6 typed-error cases of the TS file whose needs_stub originals above wait for the bookkeeping/ledger classes,
-  run now against contract-shaped instances (same inputs, same expected envelopes). bookkeepingErrorResponse is a
-  plain stub function and has no counterpart here."""
+  """The 6 typed-error cases of the TS file, also run against contract-shaped instances (same inputs, same expected
+  envelopes)."""
 
   def test_answers_a_named_bank_refusal_with_its_own_code_and_swedish_message(self) -> None:
     code = "BANK_BOOKING_SOURCE_CHANGED"

@@ -98,7 +98,6 @@ class TestPayslipMail:
     )
     return sender, mail
 
-  @pytest.mark.needs_stub("api.salary.service.build_payslip_link_email")
   @pytest.mark.asyncio
   async def test_branded_brand_sender_and_brand_domain_link(self, brand: BrandResolver) -> None:
     brand.result = VERIFIED
@@ -108,7 +107,6 @@ class TestPayslipMail:
     assert not _accounted(mail.html)
     assert mail.html == SNAPSHOTS["payslip mail (template class: payslip) > branded: brand sender and brand-domain link 1"]
 
-  @pytest.mark.needs_stub("api.salary.service.build_payslip_link_email")
   @pytest.mark.asyncio
   async def test_unbranded_canonical_link_platform_sender_unchanged_body(self, brand: BrandResolver) -> None:
     sender, mail = await self._compose()
@@ -117,7 +115,6 @@ class TestPayslipMail:
     assert "https://app.gnubok.se/payslip/tok-1" in mail.html
     assert mail.html == SNAPSHOTS["payslip mail (template class: payslip) > unbranded: canonical link, platform sender, unchanged body 1"]
 
-  @pytest.mark.needs_stub("api.salary.service.build_payslip_link_email")
   @pytest.mark.asyncio
   async def test_unverified_sender_domain_via_accounted_fallback(self, brand: BrandResolver) -> None:
     brand.result = UNVERIFIED
