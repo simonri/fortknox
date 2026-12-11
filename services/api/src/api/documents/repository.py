@@ -43,6 +43,20 @@ async def fetch(session: AsyncSession, sql: str, params: dict[str, Any] | None =
   return Fetched(rows=rows)
 
 
+async def stamp_abandoned_reading(session: AsyncSession, company_id: UUID, document_id: str, extracted_at: Any, stamp: str) -> Fetched:
+  """`.update({ extracted_at, extraction_model }).eq('id').eq('company_id').is('extracted_at', null).select('id')`: the
+  stamp of a reading that never finished, written only while the row is still unstamped (the updated ids)."""
+  return await fetch(
+    session,
+    """
+      UPDATE document_attachments SET extracted_at = :at, extraction_model = :stamp
+      WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND extracted_at IS NULL
+      RETURNING id
+    """,
+    {"at": extracted_at, "stamp": stamp, "id": document_id, "c": company_id},
+  )
+
+
 class RpcError(Exception):
   """A RAISE of a ported RPC: its message and SQLSTATE, as the PostgREST error carried them."""
 

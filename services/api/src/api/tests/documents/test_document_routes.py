@@ -13,6 +13,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from api.bookkeeping import service as bookkeeping
+from api.documents import preview
 from api.events import bus
 from api.tests.documents.conftest import anonymous, insert_doc, make_viewer
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
@@ -199,6 +200,24 @@ class TestGetDocument:
     assert res.json()["data"]["download_url"] == "https://example.com/signed"
     assert signer.calls == [(path, 3600)]
 
+  @pytest.mark.parametrize(
+    "storage_path",
+    [
+      "documents/{other}/user-9/1767000000000_faktura.pdf",
+      "documents/{company}/../{other}/user-9/1767000000000_faktura.pdf",
+      "user-9/{other}/inbox/faktura.pdf",
+    ],
+    ids=["another company folder", "a key that leaves the company folder", "a key outside the documents root"],
+  )
+  async def test_answers_404_and_signs_nothing_for_a_row_whose_key_is_not_the_companys(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, signer: Signer, accessed: list[Any], storage_path: str
+  ) -> None:
+    doc = await insert_doc(session, tenant, storage_path=storage_path.format(company=tenant.company_id, other=uuid4()))
+    res = await client.get(f"/documents/{doc}")
+    assert (res.status_code, res.json()["error"]) == (404, "Document not found")
+    assert signer.calls == []
+    assert [e for e in accessed if e.type == "document.accessed"] == []
+
 
 async def hold(session: AsyncSession, tenant: Seeded, doc: Any, pin: str) -> None:
   """Seed the record that holds `doc`, as readDocumentDeletePins reads it (deletion.ts): a supplier invoice's or an
@@ -368,3 +387,58 @@ class TestDeleteDocument:
     )
     res = await client.delete(f"/documents/{doc}")
     assert (res.status_code, res.json()["data"]) == (200, {"id": str(doc), "deleted": True})
+
+
+class RemovingBucket:
+  """The documents bucket deleteDocument removes the erased row's files from (the TS mocked the service-role storage)."""
+
+  def __init__(self) -> None:
+    self.removed: list[list[str]] = []
+
+  async def remove(self, paths: list[str]) -> str | None:
+    self.removed.append(list(paths))
+    return None
+
+
+@pytest.fixture
+def removing(monkeypatch: pytest.MonkeyPatch) -> RemovingBucket:
+  from api.bookkeeping import document_service
+
+  fake = RemovingBucket()
+  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  return fake
+
+
+class TestDeleteDocumentFiles:
+  """deleteDocument's file cleanup after the row is gone (document-service.ts at f55bc8614, bookkeeping.delta.28)."""
+
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
+  async def test_keeps_a_file_another_row_still_names_and_removes_the_rest(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket
+  ) -> None:
+    legacy = f"documents/{tenant.user_id}/kvitto.pdf"
+    doc = await insert_doc(session, tenant, file_name="kvitto.pdf", storage_path=legacy)
+    # A copy of the file on another verifikat names the same key.
+    await insert_doc(session, tenant, file_name="kvitto.pdf", storage_path=legacy)
+    res = await client.delete(f"/documents/{doc}")
+    assert res.status_code == 200
+    assert removing.removed == [[f"documents/{tenant.company_id}/{tenant.user_id}/kvitto.pdf", preview.preview_path(str(tenant.company_id), str(doc))]]
+
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
+  async def test_removes_the_legacy_key_a_repointed_row_was_copied_from(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket
+  ) -> None:
+    """The TS case's second half (the rows naming a key cannot be read, so every file is kept) mocked a failed read
+    that a real database does not give; it is left to the owner's own suite (document-service.test.ts)."""
+    repointed = f"documents/{tenant.company_id}/{tenant.user_id}/kvitto.pdf"
+    doc = await insert_doc(session, tenant, file_name="kvitto.pdf", storage_path=repointed)
+    assert (await client.delete(f"/documents/{doc}")).status_code == 200
+    assert removing.removed == [[repointed, f"documents/{tenant.user_id}/kvitto.pdf", preview.preview_path(str(tenant.company_id), str(doc))]]
+
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
+  async def test_removes_only_keys_inside_the_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket) -> None:
+    """A row whose key is in another company's folder loses its row, not that file."""
+    doc = await insert_doc(session, tenant, file_name="faktura.pdf", storage_path=f"documents/{uuid4()}/user-9/1767000000000_faktura.pdf")
+    assert (await client.delete(f"/documents/{doc}")).status_code == 200
+    # The company's own preview goes; the other folder's object is never named.
+    assert removing.removed == [[preview.preview_path(str(tenant.company_id), str(doc))]]

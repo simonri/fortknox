@@ -2995,7 +2995,7 @@ src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,t
 src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,todo,
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,delta,delta b0b481b9d..f55bc8614: +76/-6; services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
 src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,delta,delta b0b481b9d..f55bc8614: +81/-5; services/api/src/api/tests/documents/test_classify.py; cases 16/16
-src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,todo,
+src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_set_type.py; cases 7/7
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
 src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
 src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
@@ -3302,7 +3302,7 @@ src/lib/inkorg/__tests__/expectations-read.test.ts,test,documents,6,171,todo,
 src/lib/inkorg/__tests__/expectations.test.ts,test,documents,47,488,todo,
 src/lib/inkorg/__tests__/fields.test.ts,test,documents,18,248,todo,
 src/lib/inkorg/__tests__/fixtures.ts,test,documents,0,49,todo,
-src/lib/inkorg/__tests__/flag.test.ts,test,documents,5,49,todo,
+src/lib/inkorg/__tests__/flag.test.ts,test,documents,5,49,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inkorg_flag.py; cases 5/5
 src/lib/inkorg/__tests__/focus.test.ts,test,documents,15,102,todo,
 src/lib/inkorg/__tests__/inbox-page.test.ts,test,documents,19,239,todo,
 src/lib/inkorg/__tests__/items.test.ts,test,documents,37,375,todo,

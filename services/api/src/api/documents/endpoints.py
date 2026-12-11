@@ -31,7 +31,9 @@ role. Here every statement is the request's, filtered on the active company as t
 in the database answers as the TS's `{ error }` branch did (repository.fetch keeps the transaction usable).
 """
 
+import math
 import re
+import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -43,19 +45,22 @@ from starlette.responses import Response
 
 from api.agent import service as operations
 from api.ai import get_ai_status
+from api.ai.call_limit import with_ai_deadline
 from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
 from api.common.api_schemas.salary import LinkDocumentSchema
 from api.common.content_disposition import content_disposition
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response, error_response_from_code
+from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
 from api.common.js_error import database_error_fields
 from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
+from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import safe_parse
-from api.documents import preview, repository, service
+from api.documents import inkorg_flag, preview, repository, service
 from api.documents.classify.classify import record_human_classification
+from api.documents.classify.set_type import set_document_type_by_person
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
 from api.documents.js_number import js_parse_int
@@ -64,6 +69,7 @@ from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionF
 from api.documents.upload_types import declared_document_type
 from api.events import bus
 from api.events.types import DocumentAccessed, DocumentRef, event
+from api.integrations.registry import extension_registry
 from api.transactions import service as transactions
 
 router = APIRouter(tags=["documents"])
@@ -385,19 +391,20 @@ async def get_document(ctx: RouteContext, id: str) -> Response:
     ctx.session, "SELECT * FROM document_attachments WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": id, "c": ctx.company_id}
   )
   doc = fetched.first
-  if fetched.error is not None or doc is None:
+  # A row whose key is not inside the company has no file here (storage-key.ts).
+  if fetched.error is not None or doc is None or not bookkeeping.is_document_key_of_company(doc["storage_path"], ctx.company_id):
     return _error("Document not found", 404)
 
   # Sign the download URL (60 minutes) and persist the access event. The TS ran the two in parallel; they share the
   # request's session here, so one after the other (the emit never fails the request: the bus settles its handlers).
   # The row fetch (explicit company filter) is the authorization, mirroring the inline proxy route.
-  signed_url, sign_error = await bookkeeping.sign_documents_bucket_url(doc["storage_path"], 3600)
+  signed_url, sign_error = await bookkeeping.sign_document_object(doc["storage_path"], ctx.company_id, 3600)
   await bus.event_bus.emit(
     event(DocumentAccessed(document=DocumentRef(id=str(doc["id"]), file_name=doc["file_name"]), user_id=str(ctx.user.id), company_id=str(ctx.company_id))),
     session=ctx.session,
   )
-  if sign_error is not None:
-    return _error(f"Failed to create download URL: {_message({'message': sign_error})}", 500)
+  if sign_error is not None or not signed_url:
+    return _error(f"Failed to create download URL: {_message({'message': sign_error} if sign_error is not None else None)}", 500)
   return _json({"data": {**doc, "download_url": signed_url}})
 
 
@@ -434,8 +441,6 @@ async def admission(request: Request, ctx: RouteContext, id: str) -> Response:
   """The answer to "Är du säker på att det här rör bolaget?". Admit records a human classification (relevance
   relevant, keeping the model's type), starts retention and queues the extraction; discard removes the held file,
   which never became räkenskapsinformation. Only held documents can be discarded here."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
   try:
     body = await validate_body(request, AdmissionBody, log=ctx.log, operation="document.admission")
   except ValidationFailed as failed:
@@ -464,36 +469,24 @@ async def admission(request: Request, ctx: RouteContext, id: str) -> Response:
 @router.post("/documents/{id}/classification", summary="Set the document's type", response_model=None)
 @with_route_context("document.classification", require_write=True)
 async def classification(request: Request, ctx: RouteContext, id: str) -> Response:
-  """A person says what the document is: the current classification, never overridden by the model. A held document
-  is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
-  the old type derived is withdrawn unless the new type is the same kind of agreement."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
+  """A person says what the document is: the rules are in api.documents.classify.set_type, which an approved
+  gnubok_set_document_type runs too."""
   try:
     body = await validate_body(request, ClassificationBody, log=ctx.log, operation="document.classification")
   except ValidationFailed as failed:
     return failed.response
-  _doc, refused = await _owned_document(ctx, id)
-  if refused is not None:
-    return refused
 
-  # Withdraw first, save the type after: a failed withdrawal leaves the old type in place with nothing
-  # half-corrected, and the withdrawal is idempotent, so the person's retry finishes the job.
-  withdrawn = await arkiv.withdraw_derived_agreement(ctx.session, id, body.doc_type, f"Dokumentet är {body.doc_type}, inte ett avtal (rättat av en person)")
-  if withdrawn.status == "error":
-    return _error(withdrawn.reason, 500)
-  out = await record_human_classification(ctx.session, id, ctx.user.id, doc_type=body.doc_type, relevance="relevant")
-  if out.status != "classified":
-    return _error(out.reason if out.reason is not None else "Kunde inte spara.", 500)
-  # The brain reads the record out of the retyped document; the shelf keeps the type and the pages.
-  if arkiv.is_arkiv_brain_enabled(ctx.company_id):
-    await service.enqueue_document_job(ctx.session, ctx.company_id, id, "extract")
-  ctx.log.info("document type set by person", doc=id, type=body.doc_type, withdrawn=withdrawn.agreement_id if withdrawn.status == "withdrawn" else None)
+  out = await set_document_type_by_person(ctx.session, company_id=ctx.company_id, document_id=id, user_id=ctx.user.id, doc_type=body.doc_type)
+  if out.status == "not_found":
+    return _not_found()
+  if out.status == "error":
+    return _error(out.reason, 500)
+  ctx.log.info("document type set by person", doc=id, type=body.doc_type, withdrawn=out.withdrawn_agreement_id)
   return _json({"data": {"document_id": id, "doc_type": body.doc_type}})
 
 
 @router.post("/documents/{id}/detach", summary="Detach a duplicate underlag", response_model=None)
-@with_route_context("documents.detach", require_write=True)
+@with_route_context("documents.detach", require_write=True, uuid_params={"id": "DOC_NOT_FOUND"})
 async def detach(ctx: RouteContext, id: str) -> Response:
   """Detach a redundant duplicate underlag from its posted verifikation (detach_underlag_duplicate). The document is
   never deleted: it returns to the unlinked document pool."""
@@ -525,10 +518,11 @@ async def detach(ctx: RouteContext, id: str) -> Response:
 @with_route_context("document.extraction")
 async def extraction(ctx: RouteContext, id: str) -> Response:
   """Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
-  schema's field definitions. 404 outside the rollout, for another company's document, and before the first
-  extraction."""
+  schema's field definitions. The decision sheet asks for the reading of every document it opens, and "this document
+  has none" (the company is outside the rollout, or nothing has read it yet) is an answer to that question, not a
+  failed request: `{ data: null }`, never a 404."""
   if not arkiv.is_arkiv_brain_enabled(ctx.company_id):
-    return _not_found()
+    return _json({"data": None})
   fetched = await repository.fetch(
     ctx.session,
     """
@@ -541,16 +535,17 @@ async def extraction(ctx: RouteContext, id: str) -> Response:
     return _error(_message(fetched.error), 500)
   row = fetched.first
   if row is None:
-    return _not_found()
+    return _json({"data": None})
   view = {"extraction_id": row.pop("id"), **row, "fields": service.schema_for_type(row["schema_type"])["fields"]}
   return _json({"data": view})
 
 
 @router.post("/documents/{id}/extraction/fields", summary="Settle fields of the record", response_model=None)
-@with_route_context("document.extraction.fields")
+@with_route_context("document.extraction.fields", require_write=True)
 async def extraction_fields(request: Request, ctx: RouteContext, id: str) -> Response:
   """A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
-  fields out of review. An agreement is derived again from the settled record."""
+  fields out of review. An agreement is derived again from the settled record. A viewer is refused (require_write):
+  the record is written past the member's own rights."""
   if not arkiv.is_arkiv_brain_enabled(ctx.company_id):
     return _not_found()
   try:
@@ -576,14 +571,31 @@ async def extraction_fields(request: Request, ctx: RouteContext, id: str) -> Res
   return _error("Fälten kunde inte sparas. Försök igen.", 500)
 
 
+# The stamp of a reading that was still open long after its upload: the run reading it died.
+ABANDONED_STAMP = "failed:abandoned"
+# Far past the longest reading (250 s, EXTRACTION_DEADLINE_MS) and the 300 s the run reading it lives.
+_ABANDONED_AFTER_MS = 10 * 60_000
+# Only an upload this recent is reported: someone is at the screen, and the reading can still be looked into. An old
+# row that never got a stamp is settled the same way, without an alert nobody can act on.
+_REPORT_WITHIN_MS = 24 * 60 * 60_000
+
+
 @router.get("/documents/{id}/extraction-status", summary="The extraction's status", response_model=None)
-@with_route_context("document.extraction_status")
+@with_route_context("document.extraction_status", uuid_params={"id": "DOC_NOT_FOUND"})
 async def extraction_status(ctx: RouteContext, id: str) -> Response:
   """Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
-  also returns the facts a booking needs off it."""
+  also returns the facts a booking needs off it.
+
+  A reading that never stamped: the upload answers before the document is read, so a run that is frozen or killed
+  mid-reading leaves extracted_at NULL for good, and this route answered "running" for that document on every later
+  visit. A reading still open ten minutes after the upload is taken as interrupted: stamped failed:abandoned, reported
+  once, answered "failed". A later reading (the inbox's "read again") overwrites the stamp."""
   fetched = await repository.fetch(
     ctx.session,
-    "SELECT id, extracted_at, extracted_data, extraction_model FROM document_attachments WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
+    """
+      SELECT id, created_at, extracted_at, extracted_data, extraction_model FROM document_attachments
+      WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+    """,
     {"id": id, "c": ctx.company_id},
   )
   if fetched.error is not None:
@@ -591,15 +603,57 @@ async def extraction_status(ctx: RouteContext, id: str) -> Response:
   data = fetched.first
   if data is None:
     return _not_found()
-  status = derive_extraction_status(data, get_ai_status().configured)
+  row = {"extracted_at": data["extracted_at"], "extracted_data": data["extracted_data"], "extraction_model": data["extraction_model"]}
+  status = derive_extraction_status(row, get_ai_status().configured)
+
+  age_ms = (datetime.now(UTC) - data["created_at"]).total_seconds() * 1000
+  if status == "running" and age_ms > _ABANDONED_AFTER_MS:
+    if not extension_registry.get("document-extraction"):
+      # Nothing reads uploads on this deployment (the extension is off): not a reading that failed.
+      status = "disabled"
+    else:
+      status = "failed"
+      row["extracted_at"] = datetime.now(UTC)
+      row["extraction_model"] = ABANDONED_STAMP
+      # A system note, not the member's edit. Only a row still unstamped is written, so a reading that lands at this
+      # moment wins and the report is made once.
+      stamped = await repository.stamp_abandoned_reading(ctx.session, ctx.company_id, id, row["extracted_at"], ABANDONED_STAMP)
+      fields = {"doc": id, "companyId": str(ctx.company_id), "uploadedMinutesAgo": math.floor(age_ms / 60_000 + 0.5)}
+      if stamped.error is not None:
+        ctx.log.warning("abandoned reading not stamped", **fields, reason=stamped.error.get("message"))
+      elif stamped.rows:
+        if age_ms <= _REPORT_WITHIN_MS:
+          ctx.log.error("document reading was interrupted and never finished, stamped failed:abandoned", **fields)
+        else:
+          ctx.log.info("old document without a reading stamped failed:abandoned", **fields)
+      else:
+        # Nothing was written: the row got its stamp between the read above and the write, from a reading that landed
+        # just now or from another poll. The answer is what the row says now, not the verdict that lost: the screen
+        # takes "failed" as final and would never show the reading that did arrive.
+        fresh = await repository.fetch(
+          ctx.session,
+          """
+            SELECT id, extracted_at, extracted_data, extraction_model FROM document_attachments
+            WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+          """,
+          {"id": id, "c": ctx.company_id},
+        )
+        if fresh.error is not None:
+          ctx.log.warning("abandoned reading: row not read again", **fields, reason=fresh.error.get("message"))
+        elif fresh.first is not None and fresh.first["extracted_at"]:
+          row["extracted_at"] = fresh.first["extracted_at"]
+          row["extracted_data"] = fresh.first["extracted_data"]
+          row["extraction_model"] = fresh.first["extraction_model"]
+          status = derive_extraction_status(row, True)
+
   return _json(
     {
       "data": {
         "id": data["id"],
         "status": status,
-        "extracted_at": data["extracted_at"],
-        "extraction_model": data["extraction_model"],
-        "facts": transactions.read_underlag_facts(data["extracted_data"]) if status == "succeeded" else None,
+        "extracted_at": row["extracted_at"],
+        "extraction_model": row["extraction_model"],
+        "facts": transactions.read_underlag_facts(row["extracted_data"]) if status == "succeeded" else None,
       }
     }
   )
@@ -649,7 +703,8 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
     {"id": id, "c": ctx.company_id},
   )
   doc = fetched.first
-  if fetched.error is not None or doc is None:
+  # A row whose key is not inside the company has no file here (storage-key.ts).
+  if fetched.error is not None or doc is None or not bookkeeping.is_document_key_of_company(doc["storage_path"], ctx.company_id):
     return _error("Document not found", 404)
 
   resolved_type = resolve_content_type(doc["file_name"], doc["mime_type"])
@@ -672,7 +727,7 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
         },
       )
 
-  stored = await bookkeeping.download_documents_bucket_object(doc["storage_path"])
+  stored = await bookkeeping.download_document_object_of_company(doc["storage_path"], ctx.company_id)
   if stored.error is not None or stored.data is None:
     # `getUserErrorMessage(downloadError) ?? 'unknown error'`: the message always gives a string (its generic Swedish
     # sentence for a missing or unknown error), so the fallback never shows.
@@ -728,12 +783,13 @@ async def integrity(ctx: RouteContext, id: str) -> Response:
   membership = await repository.fetch(
     ctx.session, "SELECT company_id FROM company_members WHERE company_id = :c AND user_id = :u", {"c": doc["company_id"], "u": ctx.user.id}
   )
-  if not membership.rows:
+  # A row whose key is not inside its company has no file here (storage-key.ts).
+  if not membership.rows or not bookkeeping.is_document_key_of_company(doc["storage_path"], doc["company_id"]):
     return _error("Document not found", 404)
   if not doc["mime_type"]:
     return _json({"data": {"valid": True}})
 
-  stored = await bookkeeping.download_documents_bucket_object(doc["storage_path"])
+  stored = await bookkeeping.download_document_object_of_company(doc["storage_path"], doc["company_id"])
   if stored.error is not None or stored.data is None:
     ctx.log.error("storage download failed for integrity check", error=stored.error, documentId=id, companyId=str(doc["company_id"]))
     return _error("Integrity check unavailable", 500)
@@ -904,16 +960,21 @@ async def retire_link(ctx: RouteContext, id: str, link_id: str) -> Response:
 
 _AUTHORITY = frozenset({"registration.bolagsverket", "filing.bolagsverket", "decision.skatteverket"})
 _VOUCHER = frozenset({"receipt", "supplier_invoice", "credit_note"})
-_UNDERLAG_HREF = "/e/general/invoice-inbox"
+
+# No model call of an advanced step is still open past this point, counted from when the handler starts
+# (api.ai.call_limit). A model call's own limit is two minutes, twice what Accounted's function lived: a step that
+# needed more than the minute ended in the kill, its job left running with nobody able to take it over for ten minutes.
+# Cut here, the step is settled and the worker cron takes it from there (run_document_job_for leaves a step that ran out
+# of time alone).
+_PIPELINE_MODEL_STOP_MS = 45_000
 
 
 @router.get("/documents/{id}/pipeline", summary="Where an upload is on its way", response_model=None)
-@with_route_context("document.pipeline")
+@with_route_context("document.pipeline", uuid_params={"id": "DOC_NOT_FOUND"})
 async def pipeline(request: Request, ctx: RouteContext, id: str) -> Response:
   """Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document
   runs before the answer, so a person watching sees it land in seconds rather than on the cron's ticks."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
+  started_at = time.time() * 1000
   try:
     query = validate_query(request.query_params, PipelineQuery, log=ctx.log, operation="document.pipeline")
   except ValidationFailed as failed:
@@ -924,7 +985,7 @@ async def pipeline(request: Request, ctx: RouteContext, id: str) -> Response:
 
   try:
     if query.advance == "1":
-      await service.run_document_job_for(ctx.session, id, f"pipeline:{ctx.user.id}")
+      await with_ai_deadline(started_at + _PIPELINE_MODEL_STOP_MS, lambda: service.run_document_job_for(ctx.session, id, f"pipeline:{ctx.user.id}"))
   except Exception as err:
     return _error(_message(err), 500)
 
@@ -990,6 +1051,8 @@ async def pipeline(request: Request, ctx: RouteContext, id: str) -> Response:
   # where the type can be set.
   brain = arkiv.is_arkiv_brain_enabled(ctx.company_id)
   own = f"/arkiv/dokument/{d['id']}"
+  # An underlag lands in the company's inbox: the new Inkorg page inside its rollout, the workspace outside it.
+  underlag_href = inkorg_flag.inbox_href(inkorg_flag.is_inkorg_v2_enabled(str(ctx.company_id)))
   landed: dict[str, Any] | None = None
   doc_type = d["doc_type"]
   if steps["classify"] == "done" or d["admission_state"] == "held":
@@ -998,7 +1061,7 @@ async def pipeline(request: Request, ctx: RouteContext, id: str) -> Response:
     elif not doc_type or doc_type == "other":
       landed = {"kind": "review", "href": "/arkiv/granska#typ" if brain else own, "label": None, "matched": False}
     elif doc_type in _VOUCHER:
-      landed = {"kind": "underlag", "href": _UNDERLAG_HREF, "label": None, "matched": bool(inbox and inbox["matched_transaction_id"])}
+      landed = {"kind": "underlag", "href": underlag_href, "label": None, "matched": bool(inbox and inbox["matched_transaction_id"])}
     elif doc_type.startswith("agreement."):
       landed = (
         {"kind": "agreement", "href": f"/arkiv/avtal/{agr['id']}" if agr else "/arkiv/avtal", "label": agr["title"] if agr else None, "matched": False}
@@ -1032,12 +1095,10 @@ def _utf16_len(value: str) -> int:
 
 
 @router.get("/documents/{id}/text", summary="The document's text", response_model=None)
-@with_route_context("document.text")
+@with_route_context("document.text", uuid_params={"id": "DOC_NOT_FOUND"})
 async def document_text(ctx: RouteContext, id: str) -> Response:
   """The document as Arkiv read it, page by page (the text agents get through gnubok_get_source). Reads on demand
   what the history lanes left unread. Capped so a 300-page bundle does not become one answer."""
-  if not arkiv.is_arkiv_enabled(ctx.company_id):
-    return _not_found()
   doc, refused = await _owned_document(ctx, id, "id, page_count")
   if refused is not None or doc is None:
     return refused or _not_found()
@@ -1066,28 +1127,37 @@ async def document_text(ctx: RouteContext, id: str) -> Response:
 
 
 @router.post("/documents/{id}/versions", summary="Create a new version", response_model=None)
-@with_route_context("document.versions.create", require_write=True)
+@with_route_context("document.versions.create", require_write=True, uuid_params={"id": "DOC_NOT_FOUND"})
 async def create_version(request: Request, ctx: RouteContext, id: str) -> Response:
+  """A new version of an existing document (atomic). The multipart body carries `file`, or `upload_id` + `file_name` +
+  `mime_type` for one sent straight to storage first (staged-upload.ts)."""
   try:
     form = await request.form()
-    file = _form_file(form)
-    if file is None:
-      return _error("No file provided", 400)
-    content = await file.read()
-    validation_error = bookkeeping.validate_document_file({"size": len(content), "type": file.content_type or ""})
+    uploaded = await bookkeeping.read_uploaded_file(form, ctx.company_id, ctx.user.id)
+    if not uploaded.ok or uploaded.file is None:
+      if uploaded.code == "DOC_UPLOAD_NO_FILE":
+        return _error("No file provided", 400)
+      entry = get_error_entry(uploaded.code or "")
+      return _error(entry.message_sv if entry is not None else None, 404)
+    file = uploaded.file
+    validation_error = bookkeeping.validate_document_file({"size": len(file.content), "type": file.type})
     if validation_error:
       return _error(validation_error, 400)
     new_version = await bookkeeping.create_new_version(
-      ctx.session, ctx.user.id, ctx.company_id, id, {"name": file.filename or "", "buffer": content, "type": file.content_type or ""}
+      ctx.session, ctx.user.id, ctx.company_id, id, {"name": file.name, "buffer": file.content, "type": file.type}
     )
     return _json({"data": new_version})
   except Exception as err:
+    # A new version of an underlag on a verifikat in a locked or closed year is a new document row there, which
+    # enforce_period_lock_documents refuses: the 400 every document door gives it, not a 500.
+    if is_period_lock_refusal(err):
+      return error_response(err, ctx.log, request_id=ctx.request_id)
     ctx.log.error("version creation failed", error=repr(err))  # noqa: TRY400 (logged as the TS logged it, without a traceback)
     return _error(_message(err), 500)
 
 
 @router.get("/documents/{id}/versions", summary="List the version chain", response_model=None)
-@with_route_context("document.versions.list")
+@with_route_context("document.versions.list", uuid_params={"id": "DOC_NOT_FOUND"})
 async def list_versions(ctx: RouteContext, id: str) -> Response:
   fetched = await repository.fetch(
     ctx.session,

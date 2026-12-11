@@ -7,6 +7,7 @@ the TS's values while they are stubs. ensurePreview and decodeHeicToJpeg (docume
 mocked them.
 """
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -14,7 +15,7 @@ import httpx
 import pytest
 from api.bookkeeping import service as bookkeeping
 from api.documents import preview as documents_preview
-from api.documents.endpoints import resolve_content_type
+from api.documents.endpoints import ABANDONED_STAMP, resolve_content_type
 from api.documents.extraction_status import derive_extraction_status
 from api.documents.read import image as read_image
 from api.tests.documents.conftest import anonymous, fake_while_stubbed, insert_doc, seed
@@ -22,6 +23,7 @@ from api.tests.fixtures.pg import Seeded
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -48,15 +50,16 @@ class Bucket:
     self.calls: list[str] = []
     self.answer = bookkeeping.StoredObject(data=b"%PDF-1.4")
 
-  async def __call__(self, storage_path: str) -> bookkeeping.StoredObject:
+  async def __call__(self, storage_path: str, company_id: Any = None) -> bookkeeping.StoredObject:
     self.calls.append(storage_path)
     return self.answer
 
 
 @pytest.fixture
 def bucket(monkeypatch: pytest.MonkeyPatch) -> Bucket:
+  """downloadDocumentObject (storage-key.ts), whose storage download the TS mocked."""
   fake = Bucket()
-  monkeypatch.setattr(bookkeeping, "download_documents_bucket_object", fake)
+  monkeypatch.setattr(bookkeeping, "download_document_object_of_company", fake)
   return fake
 
 
@@ -142,6 +145,174 @@ class TestExtractionStatusRoute:
     assert (data["status"], data["facts"]) == ("running", None)
 
 
+# The reading runs after the upload answered. When the run reading it is frozen or killed, nothing ever stamps the
+# document, and the route answered "running" on every later visit.
+
+
+class Extensions:
+  def __init__(self) -> None:
+    self.asked: list[str] = []
+    self.installed = True
+
+  def get(self, extension_id: str) -> Any:
+    self.asked.append(extension_id)
+    return {"id": extension_id} if self.installed else None
+
+
+@pytest.fixture
+def extensions(monkeypatch: pytest.MonkeyPatch) -> Extensions:
+  from api.documents import endpoints
+
+  fake = Extensions()
+  monkeypatch.setattr(endpoints, "extension_registry", fake)
+  return fake
+
+
+class Stamps:
+  def __init__(self) -> None:
+    self.calls = 0
+    self.before: Any = None
+
+  def wrap(self, original: Any) -> Any:
+    async def stamp(session: AsyncSession, *args: Any) -> Any:
+      self.calls += 1
+      if self.before is not None:
+        await self.before(session)
+      return await original(session, *args)
+
+    return stamp
+
+
+@pytest.fixture
+def stamps(monkeypatch: pytest.MonkeyPatch) -> Stamps:
+  from api.documents import repository
+
+  fake = Stamps()
+  monkeypatch.setattr(repository, "stamp_abandoned_reading", fake.wrap(repository.stamp_abandoned_reading))
+  return fake
+
+
+def minutes_ago(n: float) -> str:
+  return (datetime.now(UTC) - timedelta(minutes=n)).isoformat()
+
+
+def levels(logs: list[dict[str, Any]], level: str) -> list[dict[str, Any]]:
+  return [entry for entry in logs if entry["log_level"] == level and "abandoned" in entry["event"]]
+
+
+async def unstamped(session: AsyncSession, tenant: Seeded, created_minutes_ago: float) -> Any:
+  return await insert_doc(session, tenant, created_at=minutes_ago(created_minutes_ago))
+
+
+async def stamp_of(session: AsyncSession, doc: Any) -> tuple[Any, Any]:
+  found = (await session.execute(text("SELECT extracted_at, extraction_model FROM document_attachments WHERE id = :d"), {"d": doc})).one()
+  return found.extracted_at, found.extraction_model
+
+
+class TestAbandonedReading:
+  async def test_answers_failed_for_a_reading_still_open_ten_minutes_after_the_upload_stamps_it_and_reports_it_once(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    doc = await unstamped(session, tenant, 11)
+    with capture_logs() as logs:
+      res = await client.get(f"/documents/{doc}/extraction-status")
+    data = res.json()["data"]
+    assert (res.status_code, data["status"], data["extraction_model"]) == (200, "failed", ABANDONED_STAMP)
+    assert data["extracted_at"] is not None
+    extracted_at, model = await stamp_of(session, doc)
+    assert extracted_at is not None and model == "failed:abandoned"
+    errors = [entry for entry in logs if entry["log_level"] == "error" and "interrupted" in entry["event"]]
+    assert len(errors) == 1
+    assert (errors[0]["doc"], errors[0]["companyId"]) == (str(doc), str(tenant.company_id))
+
+  async def test_answers_from_the_row_as_it_is_now_when_the_stamp_matched_nothing(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    """The reading landed between the read and the write: "failed" is final for the screen that polls, and it would
+    never have shown the reading that did arrive."""
+    doc = await unstamped(session, tenant, 11)
+
+    async def reading_lands(s: AsyncSession) -> None:
+      await s.execute(
+        text("UPDATE document_attachments SET extracted_at = now(), extracted_data = CAST(:x AS jsonb), extraction_model = 'claude' WHERE id = :d"),
+        {"x": '{"totals": {"vatAmount": 200, "total": 1000}, "vatBreakdown": [{"rate": 25, "base": 800, "amount": 200}]}', "d": doc},
+      )
+
+    stamps.before = reading_lands
+    with capture_logs() as logs:
+      data = (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]
+    assert (data["status"], data["extraction_model"]) == ("succeeded", "claude")
+    assert levels(logs, "error") == []
+
+  async def test_does_not_report_again_when_another_poll_stamped_it_first(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    doc = await unstamped(session, tenant, 11)
+
+    async def other_poll(s: AsyncSession) -> None:
+      await s.execute(text("UPDATE document_attachments SET extracted_at = now(), extraction_model = 'failed:abandoned' WHERE id = :d"), {"d": doc})
+
+    stamps.before = other_poll
+    with capture_logs() as logs:
+      data = (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]
+    assert (data["status"], data["extraction_model"]) == ("failed", ABANDONED_STAMP)
+    assert levels(logs, "error") == []
+
+  async def test_still_answers_failed_when_the_stamp_is_refused_with_a_warning(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """A document on a locked period: the database refuses the stamp."""
+    from api.documents import repository
+
+    async def refused(*_args: Any) -> repository.Fetched:
+      return repository.Fetched(rows=[], error={"message": "locked/closed fiscal period"})
+
+    monkeypatch.setattr(repository, "stamp_abandoned_reading", refused)
+    doc = await unstamped(session, tenant, 11)
+    with capture_logs() as logs:
+      assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "failed"
+    assert levels(logs, "error") == []
+    assert len(levels(logs, "warning")) == 1
+
+  async def test_leaves_a_reading_alone_while_it_can_still_be_running(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    doc = await unstamped(session, tenant, 9)
+    assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "running"
+    assert stamps.calls == 0
+    assert await stamp_of(session, doc) == (None, None)
+
+  async def test_settles_an_old_row_that_never_got_a_stamp_without_an_alert_nobody_can_act_on(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    doc = await unstamped(session, tenant, 3 * 24 * 60)
+    with capture_logs() as logs:
+      assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "failed"
+    assert levels(logs, "error") == []
+    assert len(levels(logs, "info")) == 1
+
+  async def test_answers_disabled_and_stamps_nothing_where_no_extension_reads_uploads_at_all(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    extensions.installed = False
+    doc = await unstamped(session, tenant, 11)
+    assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "disabled"
+    assert extensions.asked == ["document-extraction"]
+    assert stamps.calls == 0
+    assert await stamp_of(session, doc) == (None, None)
+
+  async def test_never_touches_a_document_that_has_its_stamp_however_old(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool], extensions: Extensions, stamps: Stamps
+  ) -> None:
+    doc = await insert_doc(session, tenant, created_at=minutes_ago(600), extracted_at=minutes_ago(599), extraction_model="failed:no_raw_text")
+    assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "failed"
+    assert stamps.calls == 0
+
+  async def test_is_404_for_an_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, tenant: Seeded, ai_configured: list[bool]) -> None:
+    res = await client.get("/documents/new/extraction-status")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "DOC_NOT_FOUND")
+
+
 # ── inline ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 NFD_FILE_NAME = "kvitto förvaring.pdf"
@@ -203,6 +374,15 @@ class TestInline:
     foreign = await inline_doc(session, await seed(session, name="Annat AB"))
     assert (await client.get(f"/documents/{foreign}/inline")).status_code == 404
     assert bucket.calls == []
+
+  async def test_returns_404_and_reads_nothing_for_a_row_whose_key_is_not_inside_the_company(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket, previews: Previews
+  ) -> None:
+    doc = await inline_doc(session, tenant, storage_path=f"documents/{uuid4()}/user-9/1767000000000_faktura.pdf")
+    res = await client.get(f"/documents/{doc}/inline")
+    assert (res.status_code, res.json()["error"]) == (404, "Document not found")
+    assert bucket.calls == []
+    assert previews.calls == []
 
   async def test_returns_500_when_the_storage_download_fails(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket) -> None:
     doc = await inline_doc(session, tenant)
@@ -403,6 +583,14 @@ class TestIntegrity:
   ) -> None:
     foreign = await insert_doc(session, await seed(session, name="Annat AB"))
     res = await client.get(f"/documents/{foreign}/integrity")
+    assert (res.status_code, res.json()["error"]) == (404, "Document not found")
+    assert bucket.calls == []
+
+  async def test_returns_404_and_reads_nothing_for_a_document_whose_key_is_not_inside_its_company(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket
+  ) -> None:
+    doc = await insert_doc(session, tenant, mime_type="application/pdf", storage_path=f"documents/{uuid4()}/user-9/bar.pdf")
+    res = await client.get(f"/documents/{doc}/integrity")
     assert (res.status_code, res.json()["error"]) == (404, "Document not found")
     assert bucket.calls == []
 

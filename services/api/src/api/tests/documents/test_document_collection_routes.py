@@ -12,7 +12,10 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.bookkeeping import document_service
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.documents_bucket import StoredBlob
+from api.common.structured_errors import get_error_entry
 from api.documents import repository
 from api.tests.documents.conftest import anonymous, insert_doc, insert_page, make_viewer, row, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_transaction
@@ -24,6 +27,8 @@ pytestmark = pytest.mark.asyncio
 
 JE_ID = "11111111-1111-4111-8111-111111111111"
 INBOX_ID = "33333333-3333-4333-8333-333333333333"
+# Route path ids are uuids: the routes answer their 404 to anything else before they read.
+DOC_1 = "07d97135-5e40-5982-b76e-60a9095f9139"
 TX_ID = "44444444-4444-4444-8444-444444444444"
 
 
@@ -191,7 +196,57 @@ def versioner(monkeypatch: pytest.MonkeyPatch) -> Versioner:
   return fake
 
 
+class StagedBucket:
+  """The documents bucket readUploadedFile reads a staged upload from (the TS mocked the service-role storage)."""
+
+  def __init__(self) -> None:
+    self.objects: dict[str, bytes] = {}
+    self.downloads: list[str] = []
+    self.removed: list[str] = []
+
+  async def download(self, path: str) -> tuple[Any, str | None]:
+    self.downloads.append(path)
+    if path not in self.objects:
+      return None, "Object not found"
+    return StoredBlob(self.objects[path], "application/pdf"), None
+
+  async def remove(self, paths: list[str]) -> str | None:
+    self.removed.extend(paths)
+    return None
+
+
+@pytest.fixture
+def staged(monkeypatch: pytest.MonkeyPatch) -> StagedBucket:
+  fake = StagedBucket()
+  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  return fake
+
+
+UPLOAD_ID = "33333333-3333-4333-8333-333333333333"
+STAGED_FORM = {"upload_id": UPLOAD_ID, "file_name": "kvitto.pdf", "mime_type": "application/pdf"}
+
+
 class TestVersions:
+  async def test_versions_a_file_staged_in_storage_like_an_inline_one(
+    self, client: httpx.AsyncClient, tenant: Seeded, versioner: Versioner, staged: StagedBucket
+  ) -> None:
+    pending = f"documents/{tenant.company_id}/{tenant.user_id}/pending/{UPLOAD_ID}_kvitto.pdf"
+    staged.objects[pending] = b"%PDF-1.4 v2"
+    res = await client.post(f"/documents/{DOC_1}/versions", data=STAGED_FORM, files={"other": ("x", b"x")})
+    assert res.status_code == 200
+    assert staged.downloads == [pending]
+    assert staged.removed == [pending]
+    _user_id, _company_id, document_id, file = versioner.calls[0]
+    assert (document_id, file["name"], file["type"], file["buffer"]) == (DOC_1, "kvitto.pdf", "application/pdf", b"%PDF-1.4 v2")
+
+  async def test_returns_404_when_the_staged_file_is_not_in_storage(
+    self, client: httpx.AsyncClient, tenant: Seeded, versioner: Versioner, staged: StagedBucket
+  ) -> None:
+    res = await client.post(f"/documents/{DOC_1}/versions", data=STAGED_FORM, files={"other": ("x", b"x")})
+    assert res.status_code == 404
+    assert "Ladda upp filen igen" in res.json()["error"]
+    assert versioner.calls == []
+
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, tenant: Seeded) -> None:
     assert (await anonymous(app, "POST", f"/documents/{uuid4()}/versions", files={"file": ("kvitto.pdf", b"%PDF", "application/pdf")})).status_code == 401
 
@@ -208,11 +263,34 @@ class TestVersions:
     assert (res.status_code, res.json()) == (400, {"error": "No file provided"})
 
   async def test_creates_a_new_version_on_the_happy_path(self, client: httpx.AsyncClient, tenant: Seeded, versioner: Versioner) -> None:
-    res = await client.post("/documents/doc-1/versions", files={"file": ("kvitto.pdf", b"%PDF-1.4", "application/pdf")})
+    res = await client.post(f"/documents/{DOC_1}/versions", files={"file": ("kvitto.pdf", b"%PDF-1.4", "application/pdf")})
     assert (res.status_code, res.json()["data"]) == (200, {"id": "doc-2", "version": 2})
     user_id, company_id, document_id, file = versioner.calls[0]
     # The active company goes to the owner, which looks the original up on it (the TS's RLS-scoped read).
-    assert (user_id, company_id, document_id, file["name"], file["type"]) == (tenant.user_id, tenant.company_id, "doc-1", "kvitto.pdf", "application/pdf")
+    assert (user_id, company_id, document_id, file["name"], file["type"]) == (tenant.user_id, tenant.company_id, DOC_1, "kvitto.pdf", "application/pdf")
+
+  async def test_returns_400_doc_upload_period_locked_when_the_verifikat_is_in_a_locked_or_closed_year(
+    self, client: httpx.AsyncClient, tenant: Seeded, versioner: Versioner, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def refused(*_args: Any) -> dict[str, Any]:
+      raise RuntimeError("Failed to create new version: Cannot attach documents to entries in a locked/closed fiscal period")
+
+    monkeypatch.setattr(bookkeeping, "create_new_version", refused)
+    res = await client.post(f"/documents/{DOC_1}/versions", files={"file": ("kvitto.pdf", b"%PDF-1.4", "application/pdf")})
+    assert res.status_code == 400
+    entry = get_error_entry("DOC_UPLOAD_PERIOD_LOCKED")
+    assert entry is not None
+    assert (res.json()["error"]["code"], res.json()["error"]["message"]) == ("DOC_UPLOAD_PERIOD_LOCKED", entry.message_sv)
+
+  async def test_still_returns_500_for_a_version_that_failed_for_another_reason(
+    self, client: httpx.AsyncClient, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failed(*_args: Any) -> dict[str, Any]:
+      raise RuntimeError("Failed to upload new version: socket closed")
+
+    monkeypatch.setattr(bookkeeping, "create_new_version", failed)
+    res = await client.post(f"/documents/{DOC_1}/versions", files={"file": ("kvitto.pdf", b"%PDF-1.4", "application/pdf")})
+    assert res.status_code == 500
 
   async def test_lists_the_version_chain(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     root = await insert_doc(session, tenant, is_current_version=False)

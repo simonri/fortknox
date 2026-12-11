@@ -1,6 +1,7 @@
 """Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
 
 import math
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar, Literal
@@ -885,3 +886,124 @@ async def commit_k3_transition(
   [{voucher_number}]. Refusals as RpcError with the SQL's SQLSTATE (23514, 22023, PT409 K3_TRANSITION_COMMITTED /
   K3_TRANSITION_NOT_K3). Stub (PLAN 4.10), needed by platform.tests.08 (tests/pg/k3-transition)."""
   raise PortStub("function:commit_k3_transition")
+
+
+# What documents.delta.01's routes call of src/lib/core/documents/storage-key.ts and staged-upload.ts (bookkeeping.api.17,
+# not ported yet): stubs that already behave as the TS does, built on the document service above, so the routes keep
+# working until the owner replaces them with its port (stubs/documents.csv).
+
+_UNSAFE_KEY_CHARACTER = re.compile(r"[\u0000-\u001f\u007f\\%?#]")
+
+
+def is_plain_storage_key(storage_path: str | None) -> bool:
+  """isPlainStorageKey: no empty, "." or ".." part and no control character, \\, %, ? or #."""
+  if not storage_path or _UNSAFE_KEY_CHARACTER.search(storage_path):
+    return False
+  return not any(part in ("", ".", "..") for part in storage_path.split("/"))
+
+
+def _document_key_parts(storage_path: str | None) -> list[str] | None:
+  if not is_plain_storage_key(storage_path):
+    return None
+  parts = str(storage_path).split("/")
+  return parts if parts[0] == "documents" else None
+
+
+def _same_company(segment: str | None, company_id: str) -> bool:
+  return segment is not None and segment.lower() == company_id.lower()
+
+
+def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
+  """isDocumentKeyOfCompany: the service role follows this key for a document row of this company, its folder
+  (documents/{companyId}/..., at least one level below) or a legacy key one folder deep (documents/{userId}/{file})."""
+  parts = _document_key_parts(storage_path)
+  if not parts or not company_id:
+    return False
+  return len(parts) >= 3 if _same_company(parts[1], str(company_id)) else len(parts) == 3
+
+
+# signDocumentObject's and downloadDocumentObject's answer for a key outside the company: a 403, never a not found.
+KEY_OUTSIDE_COMPANY = "storage key is not inside the document company"
+
+
+async def sign_document_object(storage_path: str, company_id: UUID | str, expires_in_seconds: int) -> tuple[str | None, str | None]:
+  """signDocumentObject: a signed URL only for a key inside the company, else (None, the 403 refusal)."""
+  if not is_document_key_of_company(storage_path, company_id):
+    return None, KEY_OUTSIDE_COMPANY
+  return await sign_documents_bucket_url(storage_path, expires_in_seconds)
+
+
+@dataclass(frozen=True, slots=True)
+class UploadedFile:
+  name: str
+  content: bytes
+  type: str
+
+
+@dataclass(frozen=True, slots=True)
+class UploadedFileResult:
+  ok: bool
+  file: UploadedFile | None = None
+  code: Literal["DOC_UPLOAD_NO_FILE", "DOCUMENT_UPLOAD_NOT_FOUND"] | None = None
+
+
+async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | str) -> UploadedFileResult:
+  """readUploadedFile: the multipart `file`, or the object a large upload staged first (`upload_id`, `file_name`,
+  `mime_type`), read back from the caller's own pending prefix and removed once read."""
+  from starlette.datastructures import UploadFile
+
+  from api.bookkeeping.document_content import build_pending_document_storage_path
+  from api.bookkeeping.document_service import bucket
+  from api.common.invariants.uuid import is_uuid
+  from api.common.zod import js_trim
+
+  inline = form.get("file")
+  if isinstance(inline, UploadFile):
+    return UploadedFileResult(ok=True, file=UploadedFile(inline.filename or "", await inline.read(), inline.content_type or ""))
+  upload_id, file_name, mime_type = form.get("upload_id"), form.get("file_name"), form.get("mime_type")
+  if mime_type is None:
+    mime_type = ""
+  if not is_uuid(upload_id) or not isinstance(file_name, str) or not isinstance(mime_type, str):
+    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
+  file_name, mime_type = js_trim(file_name), js_trim(mime_type)
+  if not 1 <= len(file_name.encode("utf-16-le")) // 2 <= 255 or len(mime_type.encode("utf-16-le")) // 2 > 120:
+    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
+
+  store = bucket()
+  pending_path = build_pending_document_storage_path(str(company_id), str(user_id), upload_id, file_name)
+  blob, error = await store.download(pending_path)
+  if error is not None or blob is None:
+    return UploadedFileResult(ok=False, code="DOCUMENT_UPLOAD_NOT_FOUND")
+  await store.remove([pending_path])
+  return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, mime_type))
+
+
+def document_storage_path_candidates_of_company(storage_path: str, company_id: UUID | str | None) -> list[str]:
+  """storage-key.ts documentStoragePathCandidates: every key that could hold a document row's bytes, the stored pointer
+  first; empty when the pointer is not the company's. A legacy pointer adds its company-scoped copy; no candidate is
+  derived by taking a folder off a key."""
+  if not company_id or not is_document_key_of_company(storage_path, company_id):
+    return []
+  parts = storage_path.split("/")
+  if _same_company(parts[1], str(company_id)):
+    return [storage_path]
+  return [storage_path, "/".join(["documents", str(company_id).lower(), *parts[1:]])]
+
+
+async def download_document_object_of_company(storage_path: str, company_id: UUID | str | None) -> StoredObject:
+  """storage-key.ts downloadDocumentObject: the object at the stored pointer, else at its company-scoped copy. When
+  every candidate fails, the FIRST error; a key outside the company is not fetched at all and answers the 403."""
+  from api.bookkeeping.document_service import bucket
+
+  candidates = document_storage_path_candidates_of_company(storage_path, company_id)
+  if not candidates:
+    return StoredObject(None, KEY_OUTSIDE_COMPANY)
+  store = bucket()
+  first_error: str | None = None
+  for candidate in candidates:
+    blob, error = await store.download(candidate)
+    if error is None and blob is not None:
+      return StoredObject(blob.data, None, candidate, blob.type)
+    if first_error is None:
+      first_error = error or "download returned no data"
+  return StoredObject(None, first_error, None)
