@@ -12270,8 +12270,8 @@ tests/pg/underlag-on-booking-doors.pg.test.ts,pg_test,api,488,documents,document
 tests/pg/unlink-supplier-invoice-voucher.pg.test.ts,pg_test,api,655,purchasing,purchasing.tests.05,todo,
 tests/pg/upgrade/assert.sql,doc,knowledge,161,tooling,,replaced,
 tests/pg/upgrade/seed.sql,doc,knowledge,243,tooling,,replaced,
-tests/pg/usage-requests.pg.test.ts,pg_test,api,76,platform,platform.tests.12,todo,
-tests/pg/usage-statements.pg.test.ts,pg_test,api,155,platform,platform.tests.12,todo,
+tests/pg/usage-requests.pg.test.ts,pg_test,api,76,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 run (1 split): the members' read through the CompanyScoped hook (company_scope, ORM), the kind and handled-after-created CHECKs, the bank_account/ai_document kinds and the manual statement status; the 'write nothing' half dropped under PLAN 4.1 step 4 (grants)"
+tests/pg/usage-statements.pg.test.ts,pg_test,api,155,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 run (2 split): consents and statements read through the CompanyScoped hook (company_scope, ORM), usage_consents_one_open, the price and revoked-shape CHECKs, the company/period/kind key, the amount, billed, period and kind CHECKs; the two 'write nothing' halves dropped under PLAN 4.1 step 4 (grants)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,done,"services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run: one payslip line per claim, tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)"
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.tests.03,todo,
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,todo,
@@ -12289,8 +12289,8 @@ tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,337,tax,tax.test
 tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,api,352,vat,vat.tests.02,todo,
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,api,282,closing,closing.tests.01,todo,
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,api,161,vat,vat.tests.02,todo,
-tests/pg/vector-function-grants.pg.test.ts,pg_test,api,46,platform,platform.tests.12,todo,
-tests/pg/vendor-logos.pg.test.ts,pg_test,api,90,platform,platform.tests.12,todo,
+tests/pg/vector-function-grants.pg.test.ts,pg_test,api,46,platform,platform.tests.12,dropped,"cases 0/3 (6 with the it.each); all assert EXECUTE grants for anon/authenticated/service_role/PUBLIC on match_documents and match_booking_templates, which Fortknox has no roles for (PLAN 4.1 step 4) and never created (both db_objects rows dropped, no caller)"
+tests/pg/vendor-logos.pg.test.ts,pg_test,api,90,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 run (the server reads and writes, the domain and found-has-file CHECKs); dropped 2: the signed-in member and anon cases, both the 42501 of missing grants (PLAN 4.1 step 4; the table is not CompanyScoped and no route serves it to a member)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,api,428,bookkeeping,bookkeeping.tests.07,todo,
 tests/pg/verifikat-meets-open-bank-row.pg.test.ts,pg_test,api,411,bookkeeping,bookkeeping.tests.07,todo,
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,api,358,bookkeeping,bookkeeping.tests.03,delta,delta b0b481b9d..f55bc8614: +145/-4; services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 8/8

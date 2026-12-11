@@ -5619,8 +5619,8 @@ tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,9,240,de
 tests/pg/underlag-left-on-replaced-copies.pg.test.ts,pg_test,documents,1,15,todo,
 tests/pg/underlag-on-booking-doors.pg.test.ts,pg_test,documents,9,488,todo,
 tests/pg/unlink-supplier-invoice-voucher.pg.test.ts,pg_test,purchasing,20,655,todo,
-tests/pg/usage-requests.pg.test.ts,pg_test,platform,3,76,todo,
-tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,todo,
+tests/pg/usage-requests.pg.test.ts,pg_test,platform,3,76,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 (1 split: the grants half dropped, PLAN 4.1 step 4)"
+tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 (2 split: the grants halves dropped, PLAN 4.1 step 4)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,salary,4,135,todo,
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,salary,3,76,todo,
@@ -5638,8 +5638,8 @@ tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,337,todo,
 tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,todo,
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,todo,
-tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,todo,
-tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,todo,
+tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
+tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
 tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,todo,
 tests/pg/verifikat-meets-open-bank-row.pg.test.ts,pg_test,bookkeeping,5,411,todo,
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,bookkeeping,15,358,delta,delta b0b481b9d..f55bc8614: +145/-4; services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 8/8
